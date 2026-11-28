@@ -1,0 +1,47 @@
+(function(root){
+'use strict';
+const ref=(title,source)=>({title,source});
+const nh=ref('健保署：頭部外傷症狀與急診','https://www.nhi.gov.tw/ch/cp-2782-dfe08-2951-1.html');
+const triage=ref('健保署：頭部撞擊後意識改變等急診檢傷','https://www.nhi.gov.tw/ch/cp-2655-9ad69-2950-1.html');
+const alert=ref('臺北榮總：頭部外傷後立即就醫的警訊','https://ihealth.vghtpe.gov.tw/media/346');
+const move=ref('臺灣全民安全指引：傷患勿任意移動及失去意識的求助','https://prepare.mnd.gov.tw/casualty-care-procedures');
+const risk=ref('NICE：頭部外傷與抗凝血用藥風險（報案號碼依臺灣119）','https://www.nice.org.uk/guidance/ng232/chapter/recommendations');
+const smsref=ref('消防署：各地119聽語障簡訊','https://www.nfa.gov.tw/cht/index.php?code=list&ids=67');
+const cfg={direct:true,category:'活動安全｜跌倒撞頭與頭頸傷',questionState:{focus:'cross-head-injury'}};
+const noMove=['不要扶起、抱到輪椅或復康車，也不要餵水','別讓傷者站起來試走或自行開車。不要扭轉頭頸或自行固定搬運；若現場有立即危險，或需要維持呼吸、開始急救，依119引導處理。不要為拍照或測試傷勢延誤。'];
+const monitor=['安全陪同，照119指示','留意有無反應及正常呼吸；若沒反應、沒有正常呼吸或不確定，直接告知119，照接線員指示急救，可請旁人沿安全路線取AED。若持續嘔吐，把情況告訴119，請接線員指導如何保持呼吸道安全。'];
+const report=['給救護人員的資訊','說清楚地址、樓層、出入口、何時怎麼跌、撞哪裡，有沒有曾昏倒、現在能不能叫醒及正常呼吸、有無嘔吐或頸痛，以及已知的用藥（例如抗凝血藥）。不自行停藥或加藥，不必等找到藥袋才求助。'];
+const group=['請一人通報，一人照看傷者，另一人引導','從安全處暫停使用受影響的樓梯或走道，留救護動線。若另有人只是擦傷，交給另一位照看，先處理意識變差、反覆吐或有頭頸傷警訊者，不等家屬、場館或主管到。'];
+const record=['救護接手後再處理紀錄與保險','記下事故時間、地點、可見情形、做了哪些處置和交接；依既有聯繫流程通知家屬，用承辦或保險公司正式管道核對所需文件、期限及承保範圍。不在群組貼姓名、照片、病歷或診斷，不承諾理賠。'];
+function route(q,prev){
+ const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>970||/^(?:另問|重開一題|換個問題|新題)/.test(s))return null;
+ const pick=s.match(/[;；]櫃檯頭頸傷確認:(live|after|plan)$/)?.[1];
+ const t=s.replace(/(?:不是|沒有|沒|並非)(?:有人|正在)?(?:跌倒撞頭|撞到頭|撞頭|頭部受傷|被打|哽塞|觸電|受傷|意識變差|哭鬧不止|叫不醒)/g,'');
+ const trauma=/撞(?:了|到|傷)?(?:頭|後腦|腦袋|額頭)|頭(?:部|頸)(?:遭|受)?(?:傷|挫傷|外傷|撞擊)|頭.{0,6}(?:碰到|撞上|撞到|磕到)|(?:跌倒|摔倒|滑倒|踩空|墜落).{0,14}(?:後腦|頭頸|頸痛)/.test(t);
+ const fall=/跌倒|摔倒|滑倒|踩空|跌了一跤|從.{0,8}摔下|墜落/.test(t);
+ const violent=/(?:正在被|仍被|被人|被家人|照顧者).{0,8}(?:強拉|拖走|毆打|打人)/.test(t);
+ const emergency=/難叫醒|叫不醒|很難喚醒|昏倒|昏迷|意識(?:變差|不清|不太清楚|混亂)|失去(?:反應|意識)|反應變慢|一直吐|反覆(?:吐|嘔吐)|(?:正在|又|開始)(?:吐|嘔吐)|抽搐|呼吸異常|沒有正常呼吸|脖子痛|頸部痛|頸痛|頸椎傷/.test(t.replace(/(?:是否|是不是|要不要)?(?:要)?等.{0,8}(?:昏倒|叫不醒|意識變差)才/g,''));
+ const anticoag=/抗凝血|抗血小板|血液稀釋|華法林/.test(t);
+ const illness=/想吐|噁心|吐|頭暈|頭痛/.test(t);
+ const sent=/(?:已|已經)(?:由救護車送醫|送醫|在醫院|送到醫院|由醫護接手)|救護(?:車|人員)已接手/.test(t);
+ const past=sent&&!/(?:現在|回家後|回來後).{0,10}(?:又|突然|再次|仍)(?:叫不醒|一直吐|昏倒|抽搐|吐|意識變差)/.test(t);
+ const planning=/演練|演習|訓練|還沒發生|沒有事故|現在沒事故|事前規劃|(?:假設|如果|萬一).{0,14}(?:撞頭|撞到頭|跌倒)/.test(t.replace(/不是(?:在)?(?:演練|演習|訓練)/g,''));
+ const maybe=/想先選|先讓我選|給我選|分開說|看選項/.test(t);
+ const actual=/現在|剛剛|今天|正在/.test(t)&&!/如果|萬一|或下個月|演練時/.test(t);
+ const knownPrior=prev&&/^(?:更正|補充|那|其實|如果後續)/.test(s)&&!/不是(?:跌倒撞頭|頭部外傷|頭部受傷)|沒有(?:撞頭|撞到頭)/.test(s);
+ if(!pick&&(violent||/(?:人被水沖走|溺水|觸電).{0,12}(?:倒下|無反應)/.test(t)))return null;
+ if(!pick&&!(trauma||fall&&/(?:已由救護車送醫|頸痛|脖子痛)/.test(t)||knownPrior&&(sent||emergency)||planning&&maybe&&fall&&emergency))return null;
+ const refs=[nh,triage,alert,move,...(anticoag?[risk]:[])];
+ if(!pick&&planning&&maybe)return {...cfg,title:'請分現場頭頸傷、已送醫或事前準備',summary:'若此刻有人撞頭後很難叫醒、持續嘔吐或疑似頭頸重傷，先打119，不用等選單。沒有真實事故時再選想了解的情況。',steps:[],refs,choiceHeading:'現在是哪一種情況？',choices:[['live','現場頭頸傷或意識變差'],['after','已由醫護接手，整理後續'],['plan','還沒發生，只想做演練']].map(([k,label])=>({label,question:raw+'；櫃檯頭頸傷確認:'+k}))};
+ if(pick==='after'||!pick&&past&&!planning)return {...cfg,title:'已送醫：先依醫護指示，再補事故紀錄',summary:'醫護已接手且沒有另一位急症患者，就不用為同一件事重打119。請保留經過、通報交接與場地處理紀錄。',steps:[record,['重新開放前確認陷阱已排除','先隔離濕滑、破損或不明動線，請場館及主辦排除風險。若傷者又出現危急症狀，按醫療指示立即求救。']],refs,headInjuryContext:{kind:'after'}};
+ if(pick==='plan'||!pick&&planning&&!actual)return {...cfg,title:'事前演練：先定119通報、照看與引導',summary:'沒有實際事故時，先安排誰打119、誰陪同傷者、誰保持通道並引導救護。演練時不實際搬動受傷者，也不要真的撥緊急專線。',steps:[group,record],refs,headInjuryContext:{kind:'plan'}};
+ const urgent=pick==='live'||emergency;
+ const local=/屏東/.test(t)&&!/(?:正在|人在|我們在|發生在|位於)(?:高雄|臺南|台南|臺北|台北|臺東|台東)/.test(t);
+ const sms=local&&/只會手語|聽語障|沒法講電話|沒辦法講電話|不能講電話|無法用語音|傳簡訊/.test(t);
+ const textStep=sms?[['在屏東不能用語音，可用消防119文字簡訊','屏東縣消防局0911-511-919。簡訊寫明確地址、目前反應與呼吸、以及回聯方式；有人能用語音，就請旁人立刻打119。']]:[];
+ return {...cfg,title:urgent?'撞頭後叫不醒、一直吐或頸部痛：先打119':'撞頭仍清醒：不要自己開車，儘速讓醫療評估',summary:urgent?'立刻打119，說明頭部受傷及目前反應或呼吸。不要扶起、搬去坐車或餵水；按接線員指示。':(anticoag?'即使能正常對話，撞頭且有用抗凝血藥時，請儘速到急診評估，不要自行開車。若開始叫不醒、出現頸痛、反覆嘔吐或無法安全送醫，打119。':'撞頭後若有擔心、持續出現頭痛、想吐或其他症狀，請儘速就醫評估，不自己開車；若意識、呼吸變差或疑頭頸重傷，打119。'),steps:[...textStep,noMove,report,monitor,group,record],refs:[...refs,...(sms?[smsref]:[])],headInjuryContext:{kind:urgent?'live':'evaluate'}};
+}
+if(typeof module==='object'&&module.exports)module.exports=route;
+else root.verifiedActivityHeadInjury=route;
+})(typeof window==='object'?window:globalThis);

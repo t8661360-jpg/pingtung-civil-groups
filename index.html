@@ -1613,6 +1613,7 @@ let rescheduledNoticeContext=null;
 let officeMoveContext=null;
 let foundPropertyContext=null;
 let elderSafetyContext=null;
+let headInjuryContext=null;
 let childSafetyContext=null;
 let publicConflictContext=null;
 let accessActivityContext=null;
@@ -1647,6 +1648,7 @@ async function ask(q){
   const heldOfficeMove=officeMoveContext;officeMoveContext=null;
   const heldFoundProperty=foundPropertyContext;foundPropertyContext=null;
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
+  const heldHeadInjury=headInjuryContext;headInjuryContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
   const heldPublicConflict=publicConflictContext;publicConflictContext=null;
   const heldAccessActivity=accessActivityContext;accessActivityContext=null;
@@ -1743,6 +1745,8 @@ async function ask(q){
   if(scaldSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯熱燙確認:(?:small|urgent|plan)$/, ""),scaldSafety);return;}
   const crowdSafety=window.verifiedActivityCrowdSafety?.(q);
   if(crowdSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯人流確認:(?:crush|blocked|plan)$/, ""),crowdSafety);return;}
+  const headInjury=window.verifiedActivityHeadInjury?.(q,heldHeadInjury);
+  if(headInjury){financeMeetingPlanner=null;headInjuryContext=headInjury.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯頭頸傷確認:(?:live|after|plan)$/,""),headInjury);return;}
   const donationFraud=window.verifiedDonationFraudSafety?.(q);
   if(donationFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯捐款安全確認:(?:verify|paid|leak)$/, ""),donationFraud);return;}
   const activityWaterRescue=window.verifiedActivityWaterRescue?.(q);
@@ -2660,6 +2664,7 @@ touch();
 <script src="activity-electrical-safety.js?v=20261129b"></script>
 <script src="activity-earthquake-elevator.js?v=20261129a"></script>
 <script src="activity-flood-safety.js?v=20261129a"></script>
+<script src="activity-head-injury.js?v=20261129a"></script>
 <script src="activity-allergy-emergency.js?v=20261129a"></script>
 <script src="activity-choking-safety.js?v=20261129b"></script>
 <script src="activity-scald-safety.js?v=20261129a"></script>
