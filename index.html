@@ -1727,6 +1727,8 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const electricalSafety=window.verifiedActivityElectricalSafety?.(q);
+  if(electricalSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯電氣確認:(?:wire|wet|plan)$/, ""),electricalSafety);return;}
   const fuelSafety=window.verifiedActivityFuelSafety?.(q,heldFuelSafety);
   if(fuelSafety){financeMeetingPlanner=null;fuelSafetyContext=true;renderAnswer(q.replace(/[；;]櫃檯燃氣確認:(?:ill|gas|plan)$/, ""),fuelSafety);return;}
   const donationFraud=window.verifiedDonationFraudSafety?.(q);
@@ -2643,6 +2645,7 @@ touch();
 <script src="activity-water-rescue.js?v=20261129b"></script>
 <script src="donation-fraud-safety.js?v=20261129a"></script>
 <script src="activity-fuel-safety.js?v=20261129a"></script>
+<script src="activity-electrical-safety.js?v=20261129a"></script>
 <script src="association-fee-charter.js?v=1"></script>
 <script src="association-sponsor-ballot.js?v=20261127-sponsor"></script>
 <script src="association-finance-inventory-download.js?v=20261127-roster-and-inventory"></script>
