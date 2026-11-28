@@ -1628,6 +1628,7 @@ let associationFormationStageContext=null;
 let noticeCalendarContext=null;
 let paymentOrderContext=false;
 let harassmentTriageContext=null;
+let publicRaiseContext=false;
 let foodDonationContext=false;
 let socialWorkPracticeContext=false;
 let communityCareServiceContext=false;
@@ -1642,6 +1643,7 @@ let candidateMembershipContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
+  const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
   const heldBallotStaffStage=ballotStaffStage;ballotStaffStage=null;
   const heldBallotAuth=ballotAuthContext;ballotAuthContext=null;
   const heldGrantFinance=grantFinanceContext;grantFinanceContext=null;
@@ -1753,6 +1755,8 @@ async function ask(q){
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
   const donationFraud=window.verifiedDonationFraudSafety?.(q);
   if(donationFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯捐款安全確認:(?:verify|paid|leak)$/, ""),donationFraud);return;}
+  const publicRaise=window.verifiedPublicFundraisingPermitTriage?.(q,heldPublicRaise);
+  if(publicRaise){financeMeetingPlanner=null;publicRaiseContext=publicRaise.publicRaiseContext||false;renderAnswer(q.replace(/[;；]櫃檯公開勸募確認:(?:passive|posted|approved)$/,""),publicRaise);return;}
   const activityWaterRescue=window.verifiedActivityWaterRescue?.(q);
   if(activityWaterRescue){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯水域確認:(?:wet|ashore|plan)$/, ""),activityWaterRescue);return;}
   const activityAed=window.verifiedActivityAedAccess?.(q);
@@ -2822,6 +2826,7 @@ touch();
 <script src="association-finance-record-retention.js?v=2"></script>
 <script src="charitable-permit-changes.js?v=20261128-asset-scope"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
+<script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
 <script src="association-event-private-contact.js?v=1"></script>
 <script src="association-guild-join-location.js?v=20261127-join-location"></script>
