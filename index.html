@@ -1725,6 +1725,8 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const activityAed=window.verifiedActivityAedAccess?.(q);
+  if(activityAed){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯AED確認:(?:borrow|set|live)$/, ""),activityAed);return;}
   const mealSafety=window.verifiedMealSafetyTriage?.(q,heldMealSafety);
   if(mealSafety){financeMeetingPlanner=null;mealSafetyContext=mealSafety.mealSafetyContext;renderAnswer(q.replace(/^櫃檯餐飲安全確認:[a-z]+$/i,'確認供餐、過敏與救護的現況'),mealSafety);return;}
   const missingPerson=window.verifiedMissingPersonTriage?.(q,heldMissingPerson);
@@ -2629,6 +2631,7 @@ touch();
 <script src="association-donation-tax.js?v=2"></script>
 <script src="election-dual-capacity.js?v=1"></script>
 <script src="election-transition-stages.js?v=20261129a"></script>
+<script src="activity-aed-access.js?v=20261129a"></script>
 <script src="association-fee-charter.js?v=1"></script>
 <script src="association-sponsor-ballot.js?v=20261127-sponsor"></script>
 <script src="association-finance-inventory-download.js?v=20261127-roster-and-inventory"></script>
