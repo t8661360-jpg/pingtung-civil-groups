@@ -1828,12 +1828,12 @@ async function ask(q){
   if(coopChair){financeMeetingPlanner=null;coopChairTransitionContext=coopChair.coopChairTransitionContext;renderAnswer(q.replace(/^櫃檯合作社主席確認:[a-z]+$/i,'確認合作社主席及社員的現況'),coopChair);return;}
   const coopBallots=window.verifiedCooperativeMeetingBallots?.(q);
   if(coopBallots){financeMeetingPlanner=null;renderAnswer(q,coopBallots);return;}
+  const paymentOrder=window.verifiedAssociationPaymentOrder?.(q,heldPaymentOrder);
+  if(paymentOrder){financeMeetingPlanner=null;paymentOrderContext=paymentOrder.paymentContext!==false;renderAnswer(q.replace(/[;；]櫃檯確認法院文書:[a-z]+$/i,""),paymentOrder);return;}
   const cooperativeCharter=window.verifiedCooperativeCharterMembership?.(q);
   if(cooperativeCharter){financeMeetingPlanner=null;renderAnswer(q,cooperativeCharter);return;}
   const communityContinuity=window.verifiedCommunityAssociationContinuity?.(q,heldCommunityContinuity);
   if(communityContinuity){financeMeetingPlanner=null;communityContinuityContext=communityContinuity.continuityContext||null;renderAnswer(q,communityContinuity);return;}
-  const paymentOrder=window.verifiedAssociationPaymentOrder?.(q,heldPaymentOrder);
-  if(paymentOrder){financeMeetingPlanner=null;paymentOrderContext=true;renderAnswer(q.replace(/[;；]櫃檯確認法院文書:[a-z]+$/i,""),paymentOrder);return;}
   const courtRepresentation=window.verifiedAssociationCourtRepresentation?.(q);
   if(courtRepresentation){financeMeetingPlanner=null;renderAnswer(q,courtRepresentation);return;}
   if(noticeCalendar){financeMeetingPlanner=null;noticeCalendarContext=noticeCalendar.nextNoticeDate||null;renderAnswer(q.replace(/[;；](?:通知日期確認|改選通知確認):[a-z]+$/i,""),noticeCalendar);return;}
@@ -2755,7 +2755,7 @@ touch();
 <script src="social-worker-practice-triage.js?v=1"></script>
 <script src="association-food-donation-safety.js?v=2"></script>
 <script src="association-harassment-triage.js?v=1"></script>
-<script src="association-payment-order.js?v=1"></script>
+<script src="association-payment-order.js?v=20261129b"></script>
 <script src="association-court-representation.js?v=20261128-r37"></script>
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=1"></script>
