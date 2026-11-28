@@ -143,21 +143,24 @@ function moveDetails(q,prior){
  if(command&&(!prior||!moveOptions[command]))return null;
  const continuing=prior&&/^(?:我剛(?:確認|查到)|剛查到|更正|其實|那|所以)(?:不是|我們|有|沒有|還|搬|要|只|也|已|這|了|是)/.test(t)&&/會址|法院|章程|縣市|內埔|正式|據點|地址|銀行|補助/.test(t);
  const association=/協會|社會團體|人民團體|社團法人|屏東.{0,6}(?:的|立案).{0,5}團體|(?:不是要搬|不搬)正式會址|會址暨章程/.test(t)||continuing||/會址/.test(t)&&/主管機關|章程|立案證書/.test(t);
- const office=/會址|主事務所|登記地址|正式地址|正式辦公地|實際辦公地|原辦公室/.test(t);
+ const renumber=/門牌.{0,8}(?:改編|整編|重編)|(?:改編|整編|重編).{0,5}門牌/.test(t)&&/沒搬|同一間|同一地點|原地|本址不動/.test(t);
+ const informalMove=/(?:協會|社會團體|社團法人).{0,12}(?:要|想|準備|打算|已經)?(?:搬到|搬去|搬往|搬家|搬遷)|(?:搬到|搬去|搬往|搬遷).{0,28}章程|(?:辦公室|主要辦公處).{0,22}(?:搬到|搬去|搬往|搬家|搬遷)/.test(t)&&/章程.{0,18}(?:門牌|地址|只寫|只載)|修章|修改章程/.test(t)&&!/會場|場地改期|開會地點|改選|換(?:新)?理事長|罷免/.test(t);
+ const office=/會址|主事務所|登記地址|正式地址|正式辦公地|實際辦公地|原辦公室/.test(t)||informalMove;
  const move=/搬|換|遷|改|移到|移往|異動|變更|舊址|舊會址/.test(t);
  const servicePoint=/(?:據點|服務點|辦事處|分支機構|分會)/.test(t);
  const noMove=/(?:不是|不|沒有要)(?:要|打算)?(?:搬|遷|變更|改)(?:正式|屏東)?(?:會址|主事務所)|(?:正式會址|登記地址|主事務所|原辦公室|本址)(?:都|仍|維持)?不(?:變|搬|動|改)/.test(t);
  const negCross=/(?:不是|沒有|不)(?:要)?(?:搬去|搬到|遷往)?外縣市|沒(?:有)?跨縣市|都在屏東|還在屏東|縣內|同一縣市/.test(t);
  const cross=!negCross&&/外縣市|跨縣市|別的縣市|別縣市|他縣市|屏東.{0,45}(?:高雄|臺南|台南|臺東|台東)|(?:會址|主事務所).{0,12}(?:高雄|臺南|台南|臺東|台東)/.test(t);
- const noCorp=/(?:沒有|並未|未曾|還沒|沒)(?:去|向|在)?(?:法院)?(?:辦過|辦理|做過|做|辦)?(?:法人)?登記|(?:不是|非)社團法人/.test(t);
- const uncertainCorp=/(?:不知|不確定|不知道|不清楚).{0,8}(?:法人|法院).{0,6}登記/.test(t);
- const corp=!noCorp&&!uncertainCorp&&/社團法人|(?:已|有).{0,6}(?:法院|法人)登記/.test(t);
+ const noCorp=/(?:沒有|並未|未曾|還沒|沒)(?:去|向|在)?(?:法院)?(?:辦過|辦理|做過|做|辦)?(?:法院)?(?:法人)?登記|(?:不是|非)社團法人/.test(t);
+ const uncertainCorp=/(?:不知|不確定|不知道|不清楚).{0,9}(?:法人(?:.{0,5}登記)?|法院.{0,7}登記)/.test(t);
+ const corp=!noCorp&&!uncertainCorp&&/社團法人|(?:已|有).{0,6}(?:法院|法人)登記|法院.{0,6}登記成法人/.test(t);
  const requestIndex=/(?:能|可|讓我|想).{0,7}(?:先)?選|不確定.{0,16}(?:郵寄|收信|會址)/.test(t)&&/收信|郵寄地址|通訊地址/.test(t)&&/據點|服務點|辦公室|會址|跨縣市設點/.test(t);
+ if(renumber&&(association||prior&&/^(?:更正|其實|不對)[:：]?/.test(t))&&/是否|要|怎麼|如何|可|換證|報/.test(t)&&!servicePoint)return {direct:true,category:'人民團體會務｜會址與分支',questionState:{focus:'cross-office-renumber'},title:'同一地點門牌改編，不等於搬家',summary:'先保留戶政的門牌改編證明。是否要改章程文字、立案資料或法人登記，要看這些文件原本怎麼記載；不宜直接套用搬家的決議流程，也不能只改收信地址就算辦完。',steps:[['向原立案主管機關確認','若章程列舊門牌，先請承辦說明可否憑改編證明辦更正、是否仍需修章；已有法院法人登記，也向登記法院確認應附文件。']],refs:[scopeRule,moveRule],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const narrow=(office&&move&&/章程|修章|換證|立案證書|法院|組織區域|主管機關/.test(t))||(servicePoint&&(office||noMove)&&/分支|服務點|據點/.test(t));
  if(!command&&!requestIndex&&!continuing&&(!association||!narrow||noMove&&!servicePoint&&!/通訊地址|聯絡地址|收信地址/.test(t)))return null;
  const known=continuing||command?prior||{}:{};
  const noNumber=/章程.{0,12}(?:只寫|只載|只列).{0,12}(?:屏東縣|縣市|所在縣|鄉鎮)|章程.{0,15}(?:沒寫|沒載|沒有寫|未載|不寫|不載|不是).{0,5}(?:完整)?(?:門牌|地址)/.test(t);
- const charter=!noNumber&&/章程.{0,9}(?:門牌|舊會址|舊地址)|章程上.{0,5}(?:寫|有).{0,6}(?:門牌|地址)/.test(t);
+ const charter=!noNumber&&/章程.{0,12}(?:門牌|舊會址|舊地址|完整地址|完整會址|全址)|章程上.{0,5}(?:寫|有).{0,6}(?:門牌|地址)/.test(t);
  let kind=requestIndex&&!command?'unclear':/^(?:formal|local|cross)$/.test(command||'')?'formal':command==='service'?'service':command==='mail'?'mail':noMove&&servicePoint?'service':office&&move?'formal':known.kind||'unclear';
  if(!command&&!servicePoint&&(noMove&&/通訊地址|聯絡地址|收信地址/.test(t)||/只(?:要)?(?:改|換)(?:通訊|聯絡|收信)地址/.test(t)&&!cross&&!office))kind='mail';
  if(!command&&/只改通訊地址/.test(t)&&cross&&!noMove)kind='formal';
@@ -165,7 +168,7 @@ function moveDetails(q,prior){
   status:command==='registered'?'yes':command==='notregistered'?'no':uncertainCorp?'unknown':corp?'yes':noCorp?'no':known.status||'unknown',
   charter:charter?'exact':noNumber?'county':known.charter||'unknown',
   branches:servicePoint||!!known.branches,business:/銀行|國稅|統編|稅籍|補助|核銷/.test(t)||!!known.business,
-  site:/口頭|房東|租約|場所證明|使用證明/.test(t)||!!known.site};
+  site:/口頭|房東|租約|場所證明|使用證明/.test(t)||!!known.site, voteQuestion:/三分之二|2\/3|同意.{0,8}(?:夠|通過)|票數|門檻|幾票|多少人/.test(t)||!!known.voteQuestion, minutes:/會議紀錄|會議記錄|大會紀錄|閉會|紀錄.{0,5}(?:報|備查)|不同日|隔週/.test(t)||!!known.minutes};
  const steps=[], refs=[scopeRule,moveRule]; let title,summary,keys=[];
  if(kind==='unclear'){
   title='先分收信、正式遷址或另設服務點'; summary='收信地址與正式會址是不同資料；若正式會址要搬，還要分原縣市內或跨縣市。請選一項，不用輸入門牌。'; keys=['mail','local','cross','service'];
@@ -184,16 +187,18 @@ function moveDetails(q,prior){
   if(ctx.charter==='county'&&!ctx.cross) steps.push(['若新址仍符合章程','章程只寫屏東縣、未列門牌且新址仍符合章程，不因門牌變動而必須修章或重新成立。']);
   else {
    const group='一般未辦法院法人登記的協會修章，須會員（代表）過半出席、出席者三分之二以上同意。';
-   const legal='已辦法院登記的社團法人，依民法第53條：全體會員過半出席、出席者四分之三以上同意，或全體會員三分之二以上書面同意。依法應經主管機關許可的章程變更，另須取得許可。';
+   const legal='已辦法院登記的社團法人：依民法第53條，以全體會員過半數出席、出席者四分之三以上同意，或有全體會員三分之二以上書面同意。這裡的三分之二不是出席人數。受設立許可的社團，修章另須得主管機關許可。';
    steps.push(['條文真的要改才另辦修章', (ctx.charter==='exact'?'章程載明舊門牌，換正式地址要修改相應條文。':'若新址超出章程所載地址範圍，或組織區域要變，先向主管機關確認修章程序。')+(ctx.status==='yes'?legal:ctx.status==='no'?group:group+legal)+'修章後三十日內報主管機關核備。']);if(ctx.status!=='no')refs.push(corpVote);
+   if(ctx.charter==='exact'&&ctx.status==='yes'&&ctx.voteQuestion)summary='不能只用出席者三分之二通過。章程寫了舊門牌，搬正式會址要分開辦：理事會決議新址、依法修章、再更新法院的登記。';
   }
   if(ctx.status==='yes'){
    steps.push(['已辦法人登記：縣府程序之外，另辦法院變更','由董事向管轄法院登記處聲請，附會址變更證明及依法應備的主管機關核准文件。跨法院轄區時，原登記法院依登記規則第30條記明原因並移送登記簿謄本或影本，先向登記處核對受理地院和文件。完成才換發法院法人登記證書。']);refs.push(moveCourt,nonContentious);
   }else if(ctx.status==='no'){
    steps.push(['未辦法人登記：這次不用去法院變更','縣府立案不等於法院法人登記。依原立案主管機關程序辦會址，不需先新辦法人登記，也不因這次搬家重辦成立。']);
-  }else if(ctx.cross||/法院|法人登記/.test(t)){
+  }else if(ctx.cross||/法院|法人登記/.test(t)||ctx.charter==='exact'&&ctx.voteQuestion){
    steps.push(['先找是否有法院核發的法人登記證書','縣府立案證書不能代替。已有法院登記才另外辦主事務所變更；沒有就走原立案機關程序，不先跑法院。']);keys=['registered','notregistered'];
   }
+  if(ctx.minutes){steps.push(['會議紀錄和異動申報不是同一件事','依實際召開的會議分別作成紀錄：理事會記會址決議，會員（代表）大會記修章議案和表決結果。會員（代表）大會紀錄於閉會後三十日內報備查（會務輔導辦法第12條）；章程異動依人民團體法第54條於三十日內報核備。不要用搬家日或收信日代算大會期限。']);refs.push(law('人民團體會務輔導辦法第12條：會議紀錄','D0020094'));}
   if(ctx.branches)steps.push(['舊址若要留作分會，另看實際用途','只是借場地或收件，和設正式分支機構是不同事；正式設分支須依章程擬組織簡則，經會員（代表）大會通過並報主管機關核准。']);
   if(ctx.business){steps.push(['銀行、稅籍、補助不會一起自動更新','保存核備或核准文件。有戶頭或已辦統編者，向往來銀行確認異動文件；非營利扣繳單位地址變更，向遷入地國稅局所屬分局或稽徵所辦理，不把換地址當成重申請統編。補助聯絡資料或核定場地不同，先按核定函向原補助承辦確認是否要事先同意。']);refs.push(ntbAddress);}
   if(ctx.cross||/公文|網站|公告|通知會員/.test(t))steps.push(['收公文、通知會員及網站公告不是立案變更','保留原收文管道，另向發文機關確認通訊欄位或掛號。不要以收信、轉寄或網站的新門牌當成正式改址。正式程序確認後，再依有效地址通知會員、更新網站及對外資訊。']);
