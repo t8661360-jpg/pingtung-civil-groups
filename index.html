@@ -1614,6 +1614,7 @@ let officeMoveContext=null;
 let foundPropertyContext=null;
 let elderSafetyContext=null;
 let childSafetyContext=null;
+let outdoorHeatContext=null;
 let mealSafetyContext=null;
 let entertainmentTaxContext=null;
 let administrativeReliefContext=null;
@@ -1643,6 +1644,7 @@ async function ask(q){
   const heldFoundProperty=foundPropertyContext;foundPropertyContext=null;
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
+  const heldOutdoorHeat=outdoorHeatContext;outdoorHeatContext=null;
   const heldMealSafety=mealSafetyContext;mealSafetyContext=null;
   const heldEntertainmentTax=entertainmentTaxContext;entertainmentTaxContext=null;
   const heldAdministrativeRelief=administrativeReliefContext;administrativeReliefContext=null;
@@ -1719,6 +1721,8 @@ async function ask(q){
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
   const mealSafety=window.verifiedMealSafetyTriage?.(q,heldMealSafety);
   if(mealSafety){financeMeetingPlanner=null;mealSafetyContext=mealSafety.mealSafetyContext;renderAnswer(q.replace(/^櫃檯餐飲安全確認:[a-z]+$/i,'確認供餐、過敏與救護的現況'),mealSafety);return;}
+  const outdoorHeat=window.verifiedOutdoorHeatTriage?.(q,heldOutdoorHeat);
+  if(outdoorHeat){financeMeetingPlanner=null;outdoorHeatContext=outdoorHeat.outdoorHeatContext;renderAnswer(q.replace(/^櫃檯高溫安全確認:[a-z]+$/i,'確認活動高溫的現況'),outdoorHeat);return;}
   const childSafety=window.verifiedChildSafeguarding?.(q,heldChildSafety);
   if(childSafety){financeMeetingPlanner=null;childSafetyContext=childSafety.childSafetyContext;renderAnswer(q.replace(/^櫃檯兒少安全確認:[a-z]+$/i,'確認兒少目前安全與支援需求'),childSafety);return;}
   const elderSafety=window.verifiedElderSafeguarding?.(q,heldElderSafety);
@@ -2653,6 +2657,7 @@ touch();
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=1"></script>
 <script src="child-safeguarding.js?v=1"></script>
+<script src="outdoor-heat-triage.js?v=1"></script>
 <script src="meal-safety-triage.js?v=1"></script>
 <script src="entertainment-tax.js?v=1"></script>
 <script src="administrative-relief.js?v=1"></script>
