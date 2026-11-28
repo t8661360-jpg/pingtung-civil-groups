@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const {route}=require('./public-conflict-disclosure');
+const txt=a=>[a.title,a.summary,...a.steps.flat()].join('\n');
+const rows=["我是公所人員，配偶是協會理事長。協會要向我的機關申請補助，我自己不經手，這樣就不用揭露或迴避嗎？","不是全部公務員，是公所主管，姊姊是申請團體的理事，但不是理事長。我沒有簽核，卻會參加評分；要不要揭露、誰迴避、補助能不能申請、怎樣跟政風查證？","縣府會公開徵件，協會負責人是評審的二親等親屬。要先查評審是否是利衝法列管身分、協會是不是關係人、公開補助例外、何時揭露、誰公告、官員怎麼迴避和結果可能怎麼處理？","我們協會要同時申請縣府補助、投標縣府採購、領會費、獲私人贊助、用主管配偶的公司印刷；主管是本團體監事，聲稱不進評審但有個案權限，縣府說是公開徵件，還有人說少額不用填、有人想事後補表。請按有無列管、關係人、主管監督、迴避、例外、表件、事後公告、不同交易，以及哪件先問政風答，不要先說都能做。","我還不知道是要申請政府補助、參加公開採購、或單純協會向會員收費，能先分三類讓我選嗎？","更正，沒有任何政府補助或採購，只是會員大會要通過協會內部固定會費；還要照這個利衝表嗎？","換題，長輩走丟是不是要等一天才可以通報？"];
+const a=route(rows[0]);assert.match(txt(a),/不會自動免除協會的揭露/);assert.match(txt(a),/不是所有公務員或所有主管/);
+const b=route(rows[1],a.publicConflictContext);assert.match(txt(b),/評分.+執行職務/);assert.match(txt(b),/立即書面迴避/);
+const c=route(rows[2],b.publicConflictContext);assert.match(txt(c),/公開徵件不等於一定可申請/);assert.match(txt(c),/申請或投標時填，成立後由機關公開/);
+const d=route(rows[3],c.publicConflictContext);assert.match(d.title,/政府補助、採購和協會內部費用/);assert.match(txt(d),/年度累計/);assert.match(txt(d),/不要假定事後補表/);
+const m=route(rows[4],d.publicConflictContext);assert.equal(m.choices.length,3);
+for(const [i,k] of ['grant','tender','private'].entries())assert.equal(route(m.choices[i].question,m.publicConflictContext).publicConflictContext.kind,k);
+const nv=route(rows[5],m.publicConflictContext);assert.equal(nv.publicConflictContext.kind,'private');assert.match(txt(nv),/不用把這筆內部會費/);
+assert.equal(route(m.choices[0].question),null);
+for(const q of [rows[6],'協會辦活動補助核銷有20天嗎？','那這期補助幾天內核銷？','理事會會費調整是否要核備？','協會購買電腦補助150萬元算一筆嗎？'])assert.equal(route(q,d.publicConflictContext),null,q);
+assert.equal(route('我們是申請政府補助，配偶是核簽公所主管，問利衝揭露',d.publicConflictContext).publicConflictContext.kind,'grant');
+console.log('verified public office conflict, grant/tender separation, correction and gated options');
