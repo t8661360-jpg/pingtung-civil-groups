@@ -1614,6 +1614,7 @@ let officeMoveContext=null;
 let foundPropertyContext=null;
 let elderSafetyContext=null;
 let childSafetyContext=null;
+let missingPersonContext=null;
 let outdoorHeatContext=null;
 let mealSafetyContext=null;
 let entertainmentTaxContext=null;
@@ -1644,6 +1645,7 @@ async function ask(q){
   const heldFoundProperty=foundPropertyContext;foundPropertyContext=null;
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
+  const heldMissingPerson=missingPersonContext;missingPersonContext=null;
   const heldOutdoorHeat=outdoorHeatContext;outdoorHeatContext=null;
   const heldMealSafety=mealSafetyContext;mealSafetyContext=null;
   const heldEntertainmentTax=entertainmentTaxContext;entertainmentTaxContext=null;
@@ -1721,6 +1723,8 @@ async function ask(q){
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
   const mealSafety=window.verifiedMealSafetyTriage?.(q,heldMealSafety);
   if(mealSafety){financeMeetingPlanner=null;mealSafetyContext=mealSafety.mealSafetyContext;renderAnswer(q.replace(/^櫃檯餐飲安全確認:[a-z]+$/i,'確認供餐、過敏與救護的現況'),mealSafety);return;}
+  const missingPerson=window.verifiedMissingPersonTriage?.(q,heldMissingPerson);
+  if(missingPerson){financeMeetingPlanner=null;missingPersonContext=missingPerson.missingPersonContext;renderAnswer(q.replace(/^櫃檯協尋安全確認:[a-z]+$/i,'確認人員目前的安全與協尋需求'),missingPerson);return;}
   const outdoorHeat=window.verifiedOutdoorHeatTriage?.(q,heldOutdoorHeat);
   if(outdoorHeat){financeMeetingPlanner=null;outdoorHeatContext=outdoorHeat.outdoorHeatContext;renderAnswer(q.replace(/^櫃檯高溫安全確認:[a-z]+$/i,'確認活動高溫的現況'),outdoorHeat);return;}
   const childSafety=window.verifiedChildSafeguarding?.(q,heldChildSafety);
@@ -2657,6 +2661,7 @@ touch();
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=1"></script>
 <script src="child-safeguarding.js?v=1"></script>
+<script src="missing-person-triage.js?v=1"></script>
 <script src="outdoor-heat-triage.js?v=1"></script>
 <script src="meal-safety-triage.js?v=1"></script>
 <script src="entertainment-tax.js?v=1"></script>
