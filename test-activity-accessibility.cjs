@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {route}=require('./activity-accessibility');
+const body=a=>[a.title,a.summary,...a.steps.flat()].join('\n');
+const cases=["協會借公所活動中心辦公開講座，輪椅使用者到場才發現階梯進不去；當下是我們先協助換場，還是先等公所處理？要找哪個窗口？","會員帶合格的導盲犬要進協會借的場地，管理員說一律禁寵物，可以拒絕或要求多付清潔費嗎？","我們不是公所，是協會辦收費講座。視障的人要求電子講義，聽障的人問手語，場地方說還有一段樓梯。哪些先問對方、哪些應向管理機關協調，能不能直接說沒有義務？","剛才不是帶自己的寵物，是有合格身分的輔助犬陪成人；也沒有要問養狗補助。小屏要先看哪個條件？","我還不清楚是現場進不去、輔助犬被拒，或只是活動前想請問字幕和手語，能讓我選嗎？","換題，協會上年度財務報表幾月底前報？"];
+const a=route(cases[0]);assert.match(body(a),/與場館|及場館/);assert.match(body(a),/公所場館窗口/);assert.match(body(a),/未經本人同意，不搬抬/);
+const b=route(cases[1]);assert.match(b.title,/合格輔助犬/);assert.match(body(b),/不得以禁寵為由拒絕、加條件或多收清潔費/);
+const c=route(cases[2]);assert.match(c.title,/場地與聽讀/);assert.match(body(c),/08-7372174/);assert.match(body(c),/不保證收費講座皆免費/);
+assert.match(route(cases[3],c.accessActivityContext).title,/合格輔助犬/);
+const d=route(cases[4]);assert.equal(d.choices.length,3);
+assert.deepEqual(d.choices.map(x=>route(x.question,d.accessActivityContext).accessActivityContext.kind),['entrance','dog','language']);
+assert.equal(route(d.choices[1].question),null);
+assert.match(body(route('活動入口有樓梯，手語也要安排，同場有人帶合格導盲犬可否進場？')),/安全|08-7372174/);
+for(const [q,p] of [[cases[5],d.accessActivityContext],['活動中心可帶我家的狗去嗎？'],['我在面試問輪椅及職場合理調整'],['慈善協會想捐輪椅給有需求的人，有沒有財產規定？'],['屏東鄉鎮有哪些身心障礙團體？'],['協會開會場地借用費怎麼算？']])assert.equal(route(q,p),null,q);
+console.log('verified accessible entrance, guide dogs, Pingtung sign/caption service, ambiguity and controls');

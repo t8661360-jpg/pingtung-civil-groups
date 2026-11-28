@@ -1614,6 +1614,7 @@ let officeMoveContext=null;
 let foundPropertyContext=null;
 let elderSafetyContext=null;
 let childSafetyContext=null;
+let accessActivityContext=null;
 let missingPersonContext=null;
 let outdoorHeatContext=null;
 let mealSafetyContext=null;
@@ -1645,6 +1646,7 @@ async function ask(q){
   const heldFoundProperty=foundPropertyContext;foundPropertyContext=null;
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
+  const heldAccessActivity=accessActivityContext;accessActivityContext=null;
   const heldMissingPerson=missingPersonContext;missingPersonContext=null;
   const heldOutdoorHeat=outdoorHeatContext;outdoorHeatContext=null;
   const heldMealSafety=mealSafetyContext;mealSafetyContext=null;
@@ -1727,6 +1729,8 @@ async function ask(q){
   if(missingPerson){financeMeetingPlanner=null;missingPersonContext=missingPerson.missingPersonContext;renderAnswer(q.replace(/^櫃檯協尋安全確認:[a-z]+$/i,'確認人員目前的安全與協尋需求'),missingPerson);return;}
   const outdoorHeat=window.verifiedOutdoorHeatTriage?.(q,heldOutdoorHeat);
   if(outdoorHeat){financeMeetingPlanner=null;outdoorHeatContext=outdoorHeat.outdoorHeatContext;renderAnswer(q.replace(/^櫃檯高溫安全確認:[a-z]+$/i,'確認活動高溫的現況'),outdoorHeat);return;}
+  const accessActivity=window.verifiedActivityAccessibility?.(q,heldAccessActivity);
+  if(accessActivity){financeMeetingPlanner=null;accessActivityContext=accessActivity.accessActivityContext;renderAnswer(q.replace(/^櫃檯活動近用確認:[a-z]+$/i,'確認活動參與及無障礙需求'),accessActivity);return;}
   const childSafety=window.verifiedChildSafeguarding?.(q,heldChildSafety);
   if(childSafety){financeMeetingPlanner=null;childSafetyContext=childSafety.childSafetyContext;renderAnswer(q.replace(/^櫃檯兒少安全確認:[a-z]+$/i,'確認兒少目前安全與支援需求'),childSafety);return;}
   const elderSafety=window.verifiedElderSafeguarding?.(q,heldElderSafety);
@@ -2661,6 +2665,7 @@ touch();
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=1"></script>
 <script src="child-safeguarding.js?v=1"></script>
+<script src="activity-accessibility.js?v=1"></script>
 <script src="missing-person-triage.js?v=1"></script>
 <script src="outdoor-heat-triage.js?v=1"></script>
 <script src="meal-safety-triage.js?v=1"></script>
