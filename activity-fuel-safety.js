@@ -1,0 +1,39 @@
+(function(root){
+'use strict';
+const src=(title,source)=>({title,source});
+const co=src('消防署：一氧化碳中毒預防及應變','https://www.nfa.gov.tw/cht/index.php?article_id=22367&code=list&flag=detail&ids=1468');
+const symptoms=src('消防機關：多人出現一氧化碳暴露徵象及119應變','https://119.tainan.gov.tw/cp.aspx?n=25534&s=17377');
+const gas=src('消防署：疑似瓦斯外洩的應變','https://www.nfa.gov.tw/cht/index.php?article_id=20171&code=list&flag=detail&ids=1468');
+const quake=src('內政部：地震後聞到瓦斯味，從室外打119','https://www.lceb.gov.tw/LCEB_Content.aspx?n=7291&s=281857&sms=11072');
+const report=['從安全處報案，不要自行返回','打119說明地址、樓層、燃燒設備或疑似漏氣、是否有人不舒服或還在裡面、是否有反應。告知消防人員最後看見受困者的位置；不要自己重回危險區救人或找漏氣點。'];
+const odor=['有瓦斯味：避免火花，先離開','不要點火，不要開或關燈、抽風機或其他電器，也不要插拔插頭或在疑似漏氣處打電話。如果瓦斯閥就在身邊且可安全關閉，可關閉後立即離開；不要為找閥或通風留在現場。到室外安全處打119，再依指示聯繫管理人或瓦斯供應商。'];
+const exposure=['熱水器、炭火或燃燒設備旁有人不舒服','立即離開到戶外新鮮空氣處並打119；即使沒有聞到味道，也不能排除一氧化碳。告訴接線員症狀和接觸情況，依指示處理，不靠自己診斷或等症狀消失。'];
+const prevention=['還在規劃：改用不需要室內燃燒的方式','密閉或通風不良的室內不要用木炭保暖或煮食，也不要用發電機。先請場館確認允許的設備、供電容量、通風與既有熱水器的型式、排氣；由合格技術人員檢查，勿由志工自行試機或改管。可改場地、改設備或取消該項安排。'];
+const cfg={direct:true,category:'場所安全｜一氧化碳與瓦斯',questionState:{focus:'compound'}};
+function answer(question,held){
+ const raw=String(question??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>750)return null;
+ const pick=s.match(/[;；]櫃檯燃氣確認:(ill|gas|plan)$/)?.[1];
+ const smell=/瓦斯味|煤氣味|聞到.{0,7}(?:臭雞蛋|瓦斯|煤氣)|瓦斯.{0,4}(?:外洩|洩漏|漏氣)|(?:漏|洩漏).{0,2}瓦斯/.test(s);
+ const toxic=/一氧化碳|CO中毒/i.test(s);
+ const kit=/瓦斯熱水器|燃氣熱水器|瓦斯爐|炭火|木炭|燒炭|燃燒設備|發電機|火鍋/.test(s);
+ const enclosed=/密閉|門窗.{0,3}(?:都關|關著|緊閉)|通風不良|室內|裡面|屋內/.test(s);
+ const sick=/頭暈|暈眩|頭痛|想吐|嘔吐|叫不醒|昏倒|昏迷|失去意識|全身無力|好幾人不舒服|喘不過氣/.test(s);
+ const cooking=/煮食|煮飯|煮東西|烹煮|煮火鍋|煮菜/.test(s);
+ const unclear=/不知道.{0,9}(?:是|有沒有)|還不確定.{0,10}(?:有沒有|是不是)|先分情況|先給我選/.test(s);
+ const clue=smell||toxic||kit&&(sick||enclosed||/安裝|檢查|排氣/.test(s))||cooking&&enclosed&&sick||unclear&&sick&&/設備檢查|瓦斯/.test(s);
+ const retired=/(?:已(?:經)?|都)(?:撤離|離開現場|到戶外)|已(?:經)?送醫|救護人員.{0,3}接手/.test(s)&&/回去|重開|重新開放|恢復使用|檢查|善後/.test(s)&&!/還有人留在|仍有人困在|還沒撤離|尚未送醫/.test(s);
+ if(!(pick||clue||held&&retired)||/職業安全.*化學品清單|瓦斯費發票|熱水器補助核銷/.test(s)&&!sick&&!smell)return null;
+ const plan=/演練|宣導教材|安全演習|這週想|明天想|下週想|事前|事先|只是.{0,8}(?:檢查|規劃|演練)|不是.{0,8}(?:有人中毒|目前外洩|正在漏氣)|沒有(?:人)?(?:中毒|聞到瓦斯味)|如果|假設/.test(s);
+ const realSick=sick&&(/叫不醒|昏倒|昏迷|失去意識|(?:同時|大家|好幾人|兩個人).{0,8}(?:頭痛|頭暈|想吐)|(?:剛|突然|現在).{0,10}(?:頭暈|想吐)/.test(s));
+ const realSmell=smell&&/(?:剛|現在|剛才|現場|住家|屋內|房內).{0,13}(?:有瓦斯味|聞到瓦斯味|聞到|瓦斯(?:味|外洩))/.test(s)&&!/如果|假設|不是.{0,5}聞到|沒(?:有)?聞到|不知道/.test(s);
+ const current=!unclear&&(realSick&&!/如果|假設|沒有人中毒|沒有症狀/.test(s)||realSmell);
+ if(!pick&&retired)return {...cfg,title:'已撤離或送醫：不要返回，由消防與場館確認安全',summary:'不要因味道散了就回去或重新使用設備。先依消防人員對現場的管制或解除指示；場館仍應找瓦斯供應商或合格技術人員檢查設備和管線，確認可安全使用後再開放。',steps:[['後續先確保沒有人仍在危險區','有人還沒出來或又有症狀，從安全處打119。傷者情況交由醫護，主辦只保留安全與停用需要的紀錄，不公開個資。']],refs:[co,gas]};
+ if(pick==='gas'||!pick&&smell&&(!plan||current)&&!unclear&&!/沒(?:有)?聞到瓦斯味|不是(?:有|聞到)瓦斯味|沒有瓦斯味/.test(s))return {...cfg,...(realSmell?{questionState:{focus:'cross-fuel-immediate'}}:{}),title:'聞到瓦斯味：先撤到安全處，再打119',summary:'先離開疑似漏氣區，到室外安全處撥119。不要在室內開關電器或點火，不要回頭找管線。',steps:realSick?[odor,report,exposure]:[odor,report],refs:[gas,quake,co]};
+ if(pick==='ill'||!pick&&sick&&(!plan||current)&&!unclear)return {...cfg,...(current?{questionState:{focus:'cross-fuel-immediate'}}:{}),title:'疑似一氧化碳暴露：先離開，再從安全處打119',summary:'先到戶外新鮮空氣處，再打119。若有人仍在裡面或叫不醒，立刻告訴119，不要未受防護就回去。',steps:[exposure,report,odor],refs:[symptoms,co,gas]};
+ if(pick==='plan'||!pick&&plan&&!current&&!unclear)return {...cfg,title:'密閉場所不要用炭火：先向場館確認設備與替代方案',summary:'既然只是事前準備，先不要在密閉室內使用木炭或其他燃燒設備。請場館確認可用的安全替代和通風設備。',steps:[prevention,['若後來真的有人不適或聞到瓦斯味','先到戶外安全處，打119；不要讓人返回或使用電器測試。']],refs:[co,gas]};
+ return {...cfg,title:'如現場有人不適或疑似漏氣，不用等選單',summary:'先到戶外安全處打119；沒聞到味道仍可能有一氧化碳。若現在沒有危險，請選最接近的情境。',steps:[],refs:[co,gas],questionState:{focus:'clarify'},choiceHeading:'目前是哪種狀況？',choices:[['ill','附近有人突然頭暈、想吐或昏倒'],['gas','聞到瓦斯味，懷疑漏氣'],['plan','現場沒事，只做設備檢查或規劃']].map(([key,label])=>({label,question:raw+'；櫃檯燃氣確認:'+key}))};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports=answer;return;}
+root.verifiedActivityFuelSafety=answer;
+})(typeof window!=='undefined'?window:globalThis);
