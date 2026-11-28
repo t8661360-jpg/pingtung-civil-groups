@@ -26,7 +26,7 @@ function route(input){
  const collapsed=/有(?:個)?人.{0,8}(?:倒下|倒地|昏倒)|(?:剛剛|現在|突然|當場|正在).{0,7}(?:昏倒|倒下|倒地)/.test(active);
  const emergency=pick==='live'||!retired&&!alreadyHyp&&(severe||collapsed);
  const isHousing=/公寓|管委會|社區大樓|住戶|物業/.test(s);
- const plan=/在哪|放哪|放在|位置|哪裡|誰可拿|誰能開門|沒開門|借用|置放|取用|拿不到|開放|上鎖|鎖著|門禁|備用|有貼|標誌/i.test(s);
+ const plan=/在哪|放哪|放在|位置|哪裡|誰可拿|誰能開門|沒開門|鎖門|借用|置放|取用|拿不到|開放|上鎖|鎖著|門禁|備用|有貼|標誌/i.test(s);
  const setup=/固定|自己買|要買|購置|購買|登錄|規定|必須|一定要設|安心場所|設置|該不該裝/.test(s)&&!/不是(?:在問)?購買/.test(s);
  const need=!pick&&!emergency&&(/還沒決定.{0,20}借用.{0,20}固定|不知道.{0,15}(?:借用|固定)|不確定.{0,20}(?:借用|固定)/.test(s)||!plan&&!setup&&!retired&&!isHousing);
  if(emergency)return {...cfg,title:'有人倒下、叫不醒：先打119，不要等AED',summary:'現在請立刻打119，告訴接線員位置、患者是否有反應及是否正常呼吸。別等找設備或找人開門才報案。',steps:[policy],refs:[fire,medical('14-2')]};
