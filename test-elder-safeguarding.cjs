@@ -23,3 +23,18 @@ assert.match(r('老人沒有被鎖，也沒有傷，只是獨居最近缺餐，�
 assert.match(r('我阿嬤被兒子打，我要怎麼辦？').summary,/先打113.+先打110/);
 assert.match(r('新題：長輩被打、怕家人知道，可以通報嗎？',urgent.elderSafetyContext).title,/疑似遭疏忽或虐待/);
 console.log('elder-safeguarding emergency, protective reporting, privacy, and choice tests passed');
+const cases=["社區據點一位七十多歲的長輩說家人把提款卡拿走，現在沒有受傷，他不想讓家人知道，志工能先私下找誰問，不用把事情貼群組嗎？","不是在問捐款，長輩今天說住同一屋的親屬扣住退休金還不給他吃飯。據點社工還沒上班，志工可不可以直接帶他去銀行、要不要先告訴家屬、哪個單位可以協助，該留什麼資料？","屏東長輩在活動中心被陪同的人強拉要走，現在在門口求救、手在流血，但說不想報案，有位志工只會手語，旁邊有人打算追出去。先找警察或救護、怎麼安全分工、能用保護專線代替嗎、要記下或公開什麼？","跨縣市合作社跟社區協會一起辦長照講座，陪同長輩的人說長輩同意把印章和卡留給他，長輩私下用筆寫說被逼把錢轉走但沒有立即危險；有人要直接辦退款、有人說等主管確認家庭關係、有人想聯絡銀行防詐、本會並沒有社工也不知道他實際住哪。是疑似家暴還是詐騙、要不要依規定通報、能否只請家人帶回、社區志工能不能核對存摺、誰應保留什麼跟後續怎麼做？","更正：不是家人發生暴力，長輩是剛接到假客服來電、還沒有匯錢，人現在安全，這時要打113還是165？","另問：合作社把會議通知寄到社員原地址，報名人數怎麼算？","我是據點志工，還不確定是家人拿走金融卡、有人正在拉扯，還是外面假客服騙錢。這是演練，可以先用選項區分嗎？","更正：不是家人代管錢，我現在看到照顧者用力把老人拽離據點，他大喊救命，現在正在發生，人有受傷。現場可先做什麼？","不是家暴也沒受傷；長輩同意請女兒拿提款卡去領生活費。這樣可以說一定遭遇經濟虐待嗎？"], control=["長輩跌倒了，是自己絆倒，沒有家人或照顧者推拉，怎樣找醫療協助？","不是家人拉扯，阿公在下個月的桌遊演練中扮演傷員，我們想學地震疏散。","正在高雄的協會活動，一位長者被人強拉、受傷，不能用語音報案，可以用屏東的簡訊嗎？","協會的提款卡要交給總幹事辦銀行帳戶，依規定誰可以用印？","一個孩子在托育處被照顧者打，現在有人看見。","家暴的長輩已送醫，志工要不要把紀錄傳給社工？","高齡長輩獨居今天沒有飯吃，沒人打他，還在等據點送餐。"];
+for(const i of [0,1,3])assert.match(text(r(cases[i])),/疑似被家人或照顧者.+113/);
+assert.match(text(r(cases[3])),/不要替本人處分款項/);
+for(const i of [2,7])assert.match(text(r(cases[i])),/先110.+不自行追趕/);
+assert.match(text(r(cases[2])),/0911-510-926.+0911-511-919/);
+assert.doesNotMatch(text(r(control[2])),/0911-510-926|0911-511-919/);
+const demo=r(cases[6]);assert.equal(demo.choices.length,3);
+const picked=demo.choices.map(c=>r(c.question,demo.elderSafetyContext));
+assert.match(text(picked[0]),/先110/);
+assert.match(text(picked[1]),/扣住生活費/);
+assert.match(text(picked[2]),/掛斷後再打165/);
+assert.match(text(r(cases[4],r(cases[3]).elderSafetyContext)),/掛斷後再打165/);
+assert.match(text(r(cases[8])),/自願請家人代領，不等於經濟虐待/);
+for(const i of [0,1,3,4])assert.equal(r(control[i]),null);
+assert.equal(r(cases[5],r(cases[4]).elderSafetyContext),null);
