@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');const {route}=require('./child-safeguarding.js');
+const txt=a=>[a.summary,...a.steps.flat()].join('\n');
+const a=route('協會課輔時小孩說今天不敢回家，老師看見有傷，還沒確定是不是家人做的。要先找警察、113、家長，還是等社工查到證據？');
+assert.match(a.title,/疑似兒少受傷或疏忽/);assert.match(txt(a),/最遲24小時/);assert.match(txt(a),/不用等家長同意/);
+const b=route('屏東協會的志工發現孩子好幾天沒吃飯，但沒有立即人身危險，家長願意談。這是通報兒保、通報脆弱家庭、轉介食物資源，還是可以先帶回志工家住？要留什麼資料？');
+assert.match(b.title,/家庭支持/);assert.match(txt(b),/社會福利服務中心/);assert.match(txt(b),/不自行安排留宿/);
+const c=route('協會有孩子遭監護人大聲威嚇，另一個孩子現在沒有立即人身危險但照顧不足，能先選嗎？');
+assert.match(c.title,/先打110/);assert.match(txt(c),/縣市主管機關/);
+const d=route('更正，不是現在有威嚇的孩子，而是班上另一位，只說最近晚上常獨自在家，現在安全且沒傷；能請協會先把他的名字和地址傳到群組討論嗎？',c.childSafetyContext);
+assert.match(d.title,/家庭支持/);assert.match(txt(d),/勿在群組/);assert.match(txt(d),/六歲以下/);
+const menu=route('我不確定是現在有危險、懷疑兒少遭傷、還是家庭照顧需要，可先選嗎？');
+assert.equal(menu.choices.length,3);
+for(const [i,re] of [/先打110/,/及早找113/,/家庭支持/].entries())assert.match(route(menu.choices[i].question,menu.childSafetyContext).title,re);
+assert.equal(route(menu.choices[0].question),null);
+for(const q of ['換題，開會員大會要改選理監事，正常要提前幾天通知？','協會課輔收費需要許可嗎？','志工可以帶小孩參加淨灘活動嗎？','獨居長輩可能受虐，誰通報？','兒童課輔班的入會程序怎麼辦？'])assert.equal(route(q,c.childSafetyContext),null,q);
+console.log('child safety urgency, reporting and family support separation passed');
