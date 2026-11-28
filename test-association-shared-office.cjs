@@ -32,3 +32,5 @@ assert.doesNotMatch(joined(local),/三分之二以上/);
 const sameFloor=route('我們普通協會只租了半間房，合作社也在同層但各自出錢，建物所有人只同意原租客，有沒有轉租權，會址和社址分別怎麼報，租約可不可以一份交兩處？');
 assert.match(sameFloor.title,/同一門牌/);
 assert.match(joined(sameFloor),/明確書面變更/);
+assert.match(joined(cross),/出席者四分之三以上同意/);
+assert.doesNotMatch(joined(cross),/依人民團體法第27條由會員/);
