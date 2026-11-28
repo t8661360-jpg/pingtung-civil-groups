@@ -1749,6 +1749,8 @@ async function ask(q){
   if(foundProperty){financeMeetingPlanner=null;foundPropertyContext=foundProperty.foundPropertyContext;renderAnswer(q.replace(/^櫃檯失物確認:[a-z]+$/i,'確認活動失物的狀況'),foundProperty);return;}
   const officeMove=window.verifiedAssociationOfficeMoveDetails?.(q,heldOfficeMove);
   if(officeMove){financeMeetingPlanner=null;officeMoveContext=officeMove.officeMoveContext;renderAnswer(q.replace(/^櫃檯會址確認:[a-z]+$/i,'確認會址、分支或法院登記'),officeMove);return;}
+  const electionTransition=window.verifiedElectionTransitionStages?.(q);
+  if(electionTransition){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]小屏改選階段:(?:pre|decline|office)$/, ""),electionTransition);return;}
   const noticeCalendar=window.verifiedMeetingNoticeCalendar?.(q,new Date(),heldNoticeCalendar);
   const knownElectionNotice=noticeCalendar&&(noticeCalendar.questionState?.focus==='cross-election-notice'||(/改選/.test(q)&&!/改期|改到|挪到|延期|改在|改為/.test(q)&&noticeCalendar.questionState?.focus==='cross-meeting-notice-calendar'));
   if(knownElectionNotice){financeMeetingPlanner=null;noticeCalendarContext=noticeCalendar.nextNoticeDate||null;renderAnswer(q.replace(/[;；](?:通知日期確認|改選通知確認):[a-z]+$/i,""),noticeCalendar);return;}
@@ -2626,6 +2628,7 @@ touch();
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
 <script src="association-donation-tax.js?v=2"></script>
 <script src="election-dual-capacity.js?v=1"></script>
+<script src="election-transition-stages.js?v=20261129a"></script>
 <script src="association-fee-charter.js?v=1"></script>
 <script src="association-sponsor-ballot.js?v=20261127-sponsor"></script>
 <script src="association-finance-inventory-download.js?v=20261127-roster-and-inventory"></script>
