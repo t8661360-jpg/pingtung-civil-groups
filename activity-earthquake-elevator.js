@@ -1,0 +1,47 @@
+(function(root){
+'use strict';
+const ref=(title,source)=>({title,source});
+const during=ref('氣象署：地震來時保命三步驟','https://pweb.cwa.gov.tw/PopularScience/ec/ec_4.html');
+const access=ref('國家災害防救科技中心：行動不便者地震指引','https://easy2do.ncdr.nat.gov.tw/disability/physical.html');
+const after=ref('氣象署：震後注意事項與建物損傷','https://scweb.cwa.gov.tw/zh-TW/Guidance/FAQdetail/111');
+const elevator=ref('內政部：電梯受困使用警鈴或對講，不強開門','https://www.nasc.gov.tw/News_Content.aspx?n=207&s=328194&sms=9342');
+const e119=ref('消防局：電梯受困打119，等候專業救援','https://www.mlfd.gov.tw/News_Content.aspx?n=8709&s=934125');
+const sms=ref('消防署：各縣市消防／救護簡訊號碼','https://www.nfa.gov.tw/cht/index.php?code=list&ids=67');
+const mobility=['輪椅使用者：固定、掩護、穩住','先鎖住輪椅煞車，保持坐姿並盡量降低身體，用手臂、靠墊或隨手可用的物品保護頭頸。搖晃時不要急推到室外或拉人離開輔具。有人無法保護頭部時，在安全情況下幫忙。'];
+const shelter=['室內：趴下、掩護、穩住','靠結實桌下等附近可安全取得的掩護保護頭頸，避開玻璃與易倒物。不要搶跑出口、衝樓梯或搭電梯，等搖晃停再評估。'];
+const outdoors=['戶外：離開掉落物的範圍','在安全可行時到空曠處，避開外牆、招牌、樹及電線。停止搖晃後仍要注意餘震；不返回疑受損處。'];
+const route=['撤離要用已確認安全的路線','不要搭電梯；安全可行時沿通暢路線到空曠處。無障礙路線不可用或人員無法安全疏散，向119說清所在位置及需要的協助。預先與輪椅使用者確認協助方式；沒有訓練不要自行抬人下樓。'];
+const cfg={direct:true,category:'場所安全｜地震與電梯',questionState:{focus:'cross-earthquake-elevator'}};
+function answer(question){
+ const raw=String(question??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>750)return null;
+ const pick=s.match(/[;；]櫃檯避難確認:(shaking|after|plan|trapped|empty)$/)?.[1];
+ const lift=/電梯|升降機/.test(s);
+ const quake=/地震|餘震|震後|地牛翻身|(?:活動中心|教室|房子|屋內|室內|大樓|地板).{0,8}(?:正在搖|一直搖|搖不停|剛搖完)|還在搖|已經不搖/.test(s);
+ const repair=/電梯.{0,12}(?:故障|卡住|停了|停在|停住|門壞)|(?:門|車廂).{0,7}(?:卡住|故障)|受困|困住|關在裡|出不來/.test(s);
+ const alone=/聽障|聽語障|不能(?:說話|打電話|用語音|用電話)|無法(?:打電話|用語音|通話)|只能(?:傳|發)簡訊|(?:傳|發)簡訊|文字報案/.test(s);
+ const local=/屏東|恆春|東港|佳冬|枋寮|潮州|內埔|萬巒|墾丁/.test(s)&&!/高雄|臺北|台北|桃園|臺中|台中|臺南|台南|花蓮|臺東|台東|新北|嘉義/.test(s);
+ const extra=alone?(local?['不能語音時的屏東消防簡訊','可安全請身旁的人立刻打119；無法用語音時，屏東縣消防／救護可發一般簡訊到0911-511-919。寫實際地址、樓層或電梯位置、幾人受困、有無受傷及可聯絡方式。小屏不會幫你發簡訊，請勿把資料貼在這裡。']:['不能語音時','可安全請身旁的人立刻打119；不能用語音可向事發縣市的消防簡訊號碼求救，各縣市號碼不同，可用消防署連結查。小屏不會幫你發簡訊。']):null;
+ const negativeQuake=/不是(?:因為|現在有)?地震|沒有(?:發生)?地震/.test(s);
+ const empty=/電梯(?:裡|內)?(?:完全)?沒(?:有)?人|梯內無人|沒(?:有)?人(?:受困|困住|被困)|無人(?:受困|在內)|只有門故障/.test(s);
+ const explicitTrapped=/有人.{0,6}(?:受困|困住|出不來|卡在)|(?:我|他|她|小孩|長輩|民眾|參加者).{0,6}(?:被困|困在|卡在|出不來)|電梯.{0,7}(?:有人被困|受困|關住人)|被關在.{0,5}(?:電梯|車廂)/.test(s)&&!empty;
+ const planned=/演練|演習|教材|下週|下個月|想預先|事先|計畫|防災訓練|如果|萬一/.test(s.replace(/不是(?:在)?(?:演練|演習)/g,''));
+ const stopped=/震後|地震後|剛.{0,5}(?:搖完|停了)|已(?:經)?不搖|停下來後|停止搖晃後|搖晃已停/.test(s);
+ const moving=/正在搖|還在搖|一直搖|搖不停|地震中|現在.{0,7}地震|剛.{0,6}地震/.test(s)&&!stopped&&!negativeQuake;
+ const unclear=/先讓我選|先給我選|不確定.{0,10}(?:哪種|哪個|現在是哪種)|不知道.{0,8}(?:哪種|哪個)/.test(s);
+ const injury=/有(?:人|長輩|小孩|志工|民眾|學員)受傷|有人被壓|有人昏倒|有人被困|受傷.{0,4}(?:流血|不動)|叫不醒|仍有人困/.test(s)&&!/沒(?:有)?人受傷|沒(?:有)?人受困/.test(s)&&!unclear;
+ const refs=arr=>extra?[...arr,sms]:arr;
+ if(!pick&&!(quake&&(!negativeQuake||planned)||lift&&(repair||empty)))return null;
+ if(!pick&&!lift&&!moving&&!stopped&&!injury&&!planned&&!unclear&&!/避難|安全|掩護|輪椅|受困|該怎麼辦|地震怎麼辦|地震要先/.test(s))return null;
+ if(pick==='empty'||!pick&&lift&&empty&&!moving&&(!quake||!injury))return {...cfg,title:'電梯故障但無人受困：先停用，通知場館或維保',summary:'既然已確認電梯內沒人，先停用並提醒不要搭乘；通知場館管理、保全或電梯維保公司檢查，可以使用場館提供的文字聯絡方式。不要自己撬門或試乘。',steps:[['若後來有人受困或受傷','立即用警鈴、對講機、請人打119或按消防機關指引求救。']],refs:[elevator,e119]};
+ if(pick==='trapped'||!pick&&lift&&explicitTrapped&&(!planned||/現在|剛剛/.test(s))&&!moving)return {...cfg,title:'電梯裡有人受困：打119，不要自行撬門',summary:'先按警鈴或對講機求援；從安全處打119並通知場館管理。不要強開內外門或爬出車廂，等消防與電梯專業人員。',steps:[['報清楚人在哪、是否有人受傷','告訴119地址、樓層（若能確認）、電梯位置、受困人數、是否震後及有無傷者。外面的人不要自行開門，可在安全位置安撫並引導救援。'],...(extra?[extra]:[])],refs:refs([elevator,e119])};
+ if(!pick&&moving&&!planned&&!unclear)return {...cfg,title:'正在搖：先保護頭頸，輪椅先固定，不要急著推出去',summary:'先在原地掩護、保護頭頸，等搖晃停止再評估安全撤離。坐輪椅就先鎖住輪子、保持坐姿掩護，不用急著把人推出去。',steps:[shelter,mobility,outdoors,route],refs:[during,access]};
+ if(pick==='shaking')return {...cfg,title:'仍在搖：先掩護、固定輔具，等搖晃停止',summary:'室內趴下、掩護、穩住；坐輪椅先固定、護住頭頸、穩住，不趕著推人或搭電梯。',steps:[shelter,mobility,outdoors],refs:[during,access]};
+ if(pick==='after'||!pick&&quake&&!negativeQuake&&stopped&&(!lift||injury||/牆裂|建物|牆壁|撤離/.test(s))&&!planned&&!unclear)return {...cfg,title:injury?'地震已停，有人受傷：打119，安全撤離，不搭電梯':'地震已停：走已確認安全的路線，不搭電梯',summary:injury?'有人受傷或受困先打119，說清地點、傷者和通行障礙。先保障人員，不用先處理課程、活動或核銷。':'先看有沒有傷者或受困者；有就叫119。若有明顯裂損或其他危險，在安全可行時離開；等場館或主管機關確認，不自己返回。',steps:[route,['先停用疑似受損場所','通知場館管理與必要的建物主管機關確認，注意餘震。人員安全後再改期、換場或向補助機關確認，不能只憑自己判斷牆面已安全。'],...(extra?[extra]:[])],refs:refs([after,access])};
+ if(pick==='plan'||!pick&&planned&&!explicitTrapped&&!injury&&!unclear)return {...cfg,title:'地震演練：室內、戶外與輪椅使用者分開安排',summary:'只是演練時，先和場館、現場人員及需要協助的人確認可及的避難路線；不要把平時疏散當成正在搖時要做的第一步。',steps:[shelter,outdoors,mobility,route],refs:[during,access,after]};
+ if(lift&&repair)return {...cfg,title:'電梯卡住：若有人出不來，先求援，不用等選單',summary:'如果人在電梯內出不來，先按警鈴或對講求救並打119，別自己撬門。若確認電梯裡無人，先停用，通知場館與維保。',steps:extra?[extra]:[],refs:refs([elevator,e119]),questionState:{focus:'cross-elevator-clarify'},choiceHeading:'目前電梯內有人嗎？',choices:[['trapped','有人在電梯內出不來'],['empty','電梯內沒有人，只是故障']].map(([key,label])=>({label,question:raw+'；櫃檯避難確認:'+key}))};
+ return {...cfg,title:'先分正在搖、地震已停，還是準備演練',summary:'正在搖先就地保護頭頸；已停且有人受傷或受困，安全處打119，不用等選單。',steps:extra?[extra]:[],refs:refs([during,after,access]),questionState:{focus:'cross-earthquake-clarify'},choiceHeading:'現在是哪種情況？',choices:[['shaking','現在還在搖'],['after','已停，有人或建物可能需要協助'],['plan','只是準備或演練']].map(([key,label])=>({label,question:raw+'；櫃檯避難確認:'+key}))};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports=answer;return;}
+root.verifiedActivityEarthquakeElevator=answer;
+})(typeof window!=='undefined'?window:globalThis);
