@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict');
+const f=require('./activity-allergy-emergency');
+const choke=require('./activity-choking-safety');
+const qs=["協會餐會有人一吃完就喘、嘴唇腫，還站得住，他說有帶醫師開的過敏急救筆。我們能先吃抗過敏藥再觀察，還是要叫救護車？","不是噎到，還能說話，但小朋友吃過點心後全身起疹、聲音變沙啞，老師打算讓他自己走去休息室找藥，家長在路上，我們先做什麼、要等家長同意嗎？","社區餐會我不知道是吃到花生過敏，還是食物卡在喉嚨。他開始咳，接著嘴唇腫了、說話很吃力，有自備急救筆，也有人想拍背，場內有兩個同名的孩子。要怎樣叫人幫忙、能不能餵水、如果突然沒反應怎麼辦？","我們是外縣市職業公會來屏東辦餐會，不是縣府辦的。有人吃完疑似過敏、喉嚨緊、發暈、不太能講話，身上疑有他自己的急救筆，另一桌只有一位說肚子不舒服；主辦想先帶去外面自行開車，有人只會比手語，還有人要把名單和病情貼群組，事後想問能不能向縣府報名餐費核銷，現場先後怎麼處理？","補充：沒有任何人不舒服，是在做餐會演練。只有口頭聽說有人過敏，我們活動前要不要請參加者把病史都公開？","重開一題：協會可以在哪裡找空白收據格式？"];
+const variants=["還沒到活動日。我想看選項：如果吃完點心後喉嚨腫喘，或只是噎到咳，或只在查成分，要怎麼區分？","更正：實際完全沒有過敏，食物卡住，突然沒法咳也沒法講話，還有意識。","是在屏東，吃完花生後喉嚨越來越緊、頭暈，現在沒辦法打電話講話，可以去哪裡傳簡訊求救？","午餐後好幾個人吐或拉肚子，沒有嘴唇腫，也沒人喘；我們先停餐，剩菜要留嗎，要通知屏東誰？","先說不是演練：他吃完就嘴唇腫和呼吸困難，問能不能自行開車。若我補充說是事後檢討，人已由救護車送醫，該留哪些資訊？"];
+const more=["不是現在，有人昨天吃完就嘴唇腫、喘，自己的急救筆用了，人已送醫。現在只想確認餐會後續如何留紀錄。","現在喉嚨越來越緊、呼吸困難，朋友說他吃了花生，附近沒人可以用語音；我們在高雄，能用屏東的簡訊嗎？","不是在演練，他剛吃了蝦就起疹、喉頭開始腫。還能講話，要等看看嗎？","下個月場地哪裡借輪椅，沒有任何人不舒服。","我們是協會，事前只想查包裝過敏原，有哪些要標示？","活動現在人群擠住，有人喘不過氣，沒有人吃食物或出現過敏。","昨晚同一桌好幾個人拉肚子，沒有嘴唇腫或喘，現在要問食安。","不是現在有人不舒服；我要查點心包裝花生的成分與供餐規劃。"];
+const urgent=/餐後喉嚨腫緊或喘：先打119/;
+for(const q of qs.slice(0,4)){const a=f(q);assert.match(a.title,urgent);assert.match(JSON.stringify(a),/本人醫師開/);assert.match(JSON.stringify(a),/照指示開始CPR/);}
+assert.match(JSON.stringify(f(qs[0])),/不等口服抗過敏藥/);
+assert.match(JSON.stringify(f(qs[1])),/不等家長到場/);
+assert.match(JSON.stringify(f(qs[2])),/同名/);
+const m=JSON.stringify(f(qs[3]));assert.match(m,/0911-511-919/);assert.match(m,/別把餐會自行認定為縣府補助項目/);assert.match(m,/不自行.*同一病因|不能自行判定是同一病因/);
+assert.match(f(qs[4]).title,/不公開病史/);
+assert.equal(f(qs[5]),null);
+const index=f(variants[0]);assert.equal(index.choices.length,3);index.choices.forEach(({question},i)=>assert.match(f(question).title,[urgent,/異物卡住/,/事前準備/][i]));
+assert.equal(f(variants[1]),null);assert.match(choke(variants[1]).title,/立即打119/);
+assert.match(JSON.stringify(f(variants[2])),/0911-511-919/);
+assert.equal(f(variants[3]),null);
+assert.match(f(variants[4]).title,urgent);assert.match(JSON.stringify(f(variants[4])),/救護已接手後/);
+assert.match(f(more[0]).title,/已送醫/);
+assert(!JSON.stringify(f(more[1])).includes('0911-511-919'));
+assert.match(f(more[2]).title,urgent);
+for(const q of more.slice(3))assert.equal(f(q),null,q);
+console.log('PASS acute allergy, negative/reordered and past contexts, Pingtung SMS scope, explicit choking and planning choices');

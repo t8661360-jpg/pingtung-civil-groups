@@ -1,0 +1,54 @@
+(function(root){
+'use strict';
+const ref=(title,source)=>({title,source});
+const hospital=ref('臺大醫院：兒童食物過敏之預防及治療','https://epaper.ntuh.gov.tw/health/202301/child_1.html');
+const nhi=ref('健保署資料：全身性嚴重過敏反應及第一線處置','https://www.nhi.gov.tw/ch/dl-89398-54617430fec0468cbd50d946b610d3f5-1.pdf');
+const foodSafety=ref('食藥署：疑似食品中毒就醫及通知衛生單位','https://www.fda.gov.tw/TC/sitecontent.aspx?sid=2572');
+const firstAid=ref('NHS：嚴重過敏的急救與姿勢（緊急電話依臺灣119）','https://www.nhs.uk/conditions/anaphylaxis/');
+const smsGuide=ref('內政部消防署：各地聽語障人士119簡訊報案','https://www.nfa.gov.tw/cht/index.php?code=list&ids=67');
+const chokeRef=ref('臺南市消防局：異物哽塞的辨識與急救','https://119.tainan.gov.tw/News_Content.aspx?n=25539&s=7694722');
+const personal=ref('個人資料保護法：蒐集、處理及利用的必要範圍','https://law.moj.gov.tw/LawClass/LawAll.aspx?PCode=I0050021');
+const base={direct:true,category:'場所安全｜餐後疑似嚴重過敏',questionState:{focus:'cross-allergy-emergency'}};
+const risk=/(?:嘴唇|舌頭|口唇|喉嚨|喉頭)(?:都|開始|又|有點|變得|越來越|變)?(?:腫|緊)|(?:聲音|嗓子)(?:突然|變)?(?:沙啞|啞了)|喘不過氣|呼吸困難|吸不到氣|不能呼吸|(?:不太能|很難|沒法|無法)(?:講話|說話)|(?:講話|說話)很吃力/;
+const airway=/(?:喉嚨|喉頭|舌頭)(?:開始|又|有點|變得|越來越|變)?(?:腫|緊)|(?:聲音|嗓子)(?:突然|變)?(?:沙啞|啞了)|喘不過氣|呼吸困難|吸不到氣|不能呼吸|(?:不太能|很難|沒法|無法)(?:講話|說話)|(?:講話|說話)很吃力/;
+const trigger=/(?:吃完|吃了|吃過|吃到|才吃|一吃|進食|用餐後|餐後|飯後|點心後)|(?:吃|喝)[^。？?；;，,]{0,16}(?:之後|以後|後|就)/;
+const choking=/噎(?:到|住)|異物(?:梗塞|哽塞)|食物卡(?:在喉嚨|住)|哈姆立克/;
+const dispatch=['分工求救，留在患者身邊','請一人打119、說清楚地址與樓層、患者反應、呼吸和發作時間，另一人陪著患者；只有一人就開擴音，按接線員指示。若知道食物或藥物，告訴救護人員，不為了找資料耽誤求救。'];
+const injection=['若有本人醫師開的過敏急救筆，依個人醫囑及裝置指示使用','腎上腺素急救筆與請人打119可同時進行。告知接線員有沒有急救筆以及是否已使用。不把別人的藥或孩子同名當成同一人，不等口服抗過敏藥生效。即使好轉也由救護及醫療人員評估。'];
+const wait=['不要讓人自己站起走動或走去找藥','不要自行開車取代救護，也不要餵水或食物。讓患者留在安全處，按接線員引導調整姿勢；呼吸難受時不要強逼平躺。孩子的家長可以由旁人同時聯絡，不等家長到場才求救。'];
+const cpr=['無反應且沒有正常呼吸','立即告知119，照指示開始CPR；另外請人取AED。有呼吸但無反應，也要立即告知119並照指示處置。'];
+const another=['另有人肚子不舒服，讓另一位工作人員去照看','按症狀協助就醫，不延誤呼吸困難的人。症狀不同不能自行判定是同一病因；若同餐多人出現類似腸胃症狀，停止供應疑似餐點並聯絡所在地衛生局。'];
+const privacy=['病情、名單不要貼群組','只把必要資訊交給救護或衛生人員，不公開病史。之後若問餐費核銷，用實際的補助案及核定文件確認，別把餐會自行認定為縣府補助項目。'];
+const afterStep=['救護已接手後，只留必要事實','紀錄用餐、症狀、發作和急救時間，保存餐點成分與原包裝；完整病情不在群組公開。有人在現場再出現喉腫或呼吸困難，仍須立即求救。'];
+function route(q){
+ const raw=String(q??'').trim(), s=raw.normalize('NFKC').replace(/\s/g,'');if(!s||s.length>900)return null;
+ const pick=s.match(/[;；]櫃檯過敏確認:(ill|choke|plan)$/)?.[1];
+ const noAllergy=/(?:完全沒有|不是|並非|沒有)(?:食物)?過敏/.test(s)&&!/(?:唇|舌|嘴巴|喉嚨)(?:又|開始|越來越)?腫/.test(s);
+ const t=s.replace(/(?:並不|沒有|並無|沒人|未出現|沒有出現|沒有任何人)(?:出現)?(?:嘴唇腫|舌頭腫|喉嚨腫|喘不過氣|呼吸困難|喘|喉嚨緊|聲音沙啞|不能呼吸)/g,'');
+ const meal=trigger.test(t), explicitly=/嚴重過敏|疑似過敏|過敏性休克|過敏急救筆|腎上腺素(?:急救筆|自動注射器)|自備急救筆/.test(t);
+ const companion=/起疹|蕁麻疹|(?:嘴唇|口唇|舌頭)(?:開始|又|變|變得)?腫|呼吸困難|喘不過氣|(?:[就會]|很)喘|頭暈|發暈|暈倒|快昏|失去意識/.test(t);
+ const relative=/(?:正在|現在|目前|剛剛|一吃完|吃完[^。?？]{0,4}(?:就|開始))/.test(t);
+ const fake=/(?:不是(?:在)?(?:做)?(?:演練|演習)|不(?:是)?訓練)/.test(t);
+ const idle=/沒(?:有)?(?:任何)?人(?:不舒服|發作|出事|受傷)|還沒到活動日|現場沒有人不舒服/.test(t);
+ const test=/(?:只是|是在做|是做|要做|做個|做一次)(?:餐會|急救|過敏)?(?:演練|演習)|活動前|事前準備|還沒到活動日/.test(t)&&!fake;
+ const question=/(?:先)?(?:給我選|讓我選|想看選項|請列選項)|要怎麼區分/.test(t);
+ const history=/(?:人|患者|小孩)?已(?:經)?(?:由救護車送醫|送醫|到醫院|被救護員接手)|救護人員已接手/.test(t);
+ const unsureCause=/還是(?:食物|異物|噎)|(?:食物|異物)卡住.{0,14}還是.{0,6}過敏/.test(t);
+ const antihist=/抗過敏藥|抗組織胺/.test(t);
+ const illness=(!noAllergy&&(meal||explicitly)&&(risk.test(t)&&(explicitly||companion||airway.test(t)&&/花生|起疹|嘴唇|舌頭/.test(t))||explicitly&&meal&&/過敏性休克|(?:嘴唇|舌頭|口唇)腫.{0,20}(?:喘|暈)/.test(t)));
+ const planPrivacy=/病史.{0,8}公開|公開.{0,8}病史/.test(t)&&/過敏/.test(t)&&(test||idle);
+ if(!pick&&!(illness||planPrivacy||(test||idle)&&question&&meal&&choking.test(t)&&/喉嚨腫|喉嚨緊|過敏/.test(t)))return null;
+ if(pick==='choke')return {...base,title:'異物卡住、不能說話或有效咳嗽：立即打119',summary:'如果確定食物卡在喉嚨，已經不能有效咳嗽、說話或呼吸，立刻打119，說明患者年齡與意識，照指示急救。',steps:[['若還能有力咳且能呼吸','鼓勵咳嗽，陪同留意，不餵水或盲掏。嬰兒和成人手法不同，聽從119。'],cpr],refs:[chokeRef]};
+ if(pick==='plan'||!pick&&(planPrivacy||idle&&!question||test&&!question&&!relative))return {...base,title:'餐會事前準備：查成分，不公開病史',summary:'如果現在沒有人不舒服，這是餐會準備。先跟供餐方確認成分及交叉接觸；不要讓參加者在群組公開病史。',steps:[['私下確認必要的餐食需求','有需要時，由指定工作人員以適當方式向當事人確認要避開的食材，不蒐集跟供餐無關的完整病史。不確定成分時不保證安全。'],['預先分工','準備地址、指派119通報和場內引導，演練用訓練器材。實際有人突然喉緊、喘或聲音變沙，需立即求救。']],refs:[hospital,firstAid,personal]};
+ if(!pick&&question&&(test||idle||!relative))return {...base,title:'區分嚴重過敏、異物卡住與事前查成分',summary:'現場有人呼吸或說話困難、喉嚨腫緊或失去反應，立刻打119，不必等選完。事前規劃可選最接近的情況。',steps:[],refs:[hospital,chokeRef],choiceHeading:'您想了解哪個情況？',choices:[['ill','餐後喉嚨腫緊或喘'],['choke','食物卡住、不能有效咳'],['plan','沒有人發作，只查成分及準備']].map(([k,label])=>({label,question:raw+'；櫃檯過敏確認:'+k}))};
+ if(!pick&&history&&!/若我補充|(?:如果|假設|萬一).{0,15}已/.test(t)&&!/現在[^。？?]{0,8}(?:又|仍)/.test(t))return {...base,title:'已送醫：留用餐及發作紀錄，不自行認定病因',summary:'救護已接手，先按醫療人員說明處理。不要把病情或名單貼到群組。',steps:[afterStep],refs:[hospital,personal]};
+ const differentPlace=/(?:在|到了|位於)(?:高雄|臺南|台南|臺北|台北|臺中|台中|彰化|嘉義|臺東|台東|花蓮|宜蘭|桃園|新北|新竹|苗栗|南投|雲林|基隆|澎湖|金門|連江)/.test(t);
+ const hasAnother=/(?:另一桌|另一位|另外有人|第二位).{0,18}(?:肚子|腹痛|不舒服|不適)/.test(t);
+ const canNotSpeak=/(?:簡訊|只會比手語|不能用語音|沒辦法打電話講話|不能講電話|聽語障)/.test(t);
+ const sms=!differentPlace&&/屏東/.test(t)&&/(?:簡訊|只會比手語|不能用語音|沒辦法打電話講話|不能講電話|聽語障)/.test(t);
+ return {...base,title:'餐後喉嚨腫緊或喘：先打119',summary:'不要等確定是過敏還是噎到。現在若喉嚨腫緊、喘、聲音沙啞或很難說話，請立即打119；有人能打電話，就請他現在打。'+(antihist?'不要先吃抗過敏藥再觀察。':''),
+ steps:[dispatch,...(sms?[['在屏東無法用語音時，可用消防119簡訊','屏東縣消防局 0911-511-919。簡訊寫地址、樓層、症狀與回聯方式；身邊有人能用語音，請他直接打119。']]:canNotSpeak?[['不能用語音時，請旁人打119或查事發地消防報案簡訊','消防簡訊號碼依事發縣市，不把屏東號碼用於其他縣市。']]:[]),injection,wait,...(unsureCause?[['不要只因咳或喉腫就判定異物','說明進食、咳嗽、腫脹和呼吸變化；若接線員研判為哽塞，依患者年齡及對方指示處置。']]:[]),cpr,...(hasAnother?[another]:[]),...(/病情|名單|核銷/.test(t)?[privacy]:[]),...(history?[afterStep]:[])],refs:[hospital,nhi,firstAid,...(hasAnother?[foodSafety]:[]),...(canNotSpeak?[smsGuide]:[]),...(unsureCause?[chokeRef]:[]),...(/病情|名單/.test(t)?[personal]:[])]};
+}
+if(typeof module==='object'&&module.exports)module.exports=route;
+else root.verifiedActivityAllergyEmergency=route;
+})(typeof window==='object'?window:globalThis);
