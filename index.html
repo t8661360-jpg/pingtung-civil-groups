@@ -1727,6 +1727,8 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const floodSafety=window.verifiedActivityFloodSafety?.(q);
+  if(floodSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯淹水確認:(?:plan|closure|trapped)$/, ""),floodSafety);return;}
   const electricalSafety=window.verifiedActivityElectricalSafety?.(q);
   if(electricalSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯電氣確認:(?:wire|wet|plan)$/, ""),electricalSafety);return;}
   const fuelSafety=window.verifiedActivityFuelSafety?.(q,heldFuelSafety);
@@ -2657,6 +2659,7 @@ touch();
 <script src="activity-fuel-safety.js?v=20261129a"></script>
 <script src="activity-electrical-safety.js?v=20261129b"></script>
 <script src="activity-earthquake-elevator.js?v=20261129a"></script>
+<script src="activity-flood-safety.js?v=20261129a"></script>
 <script src="activity-allergy-emergency.js?v=20261129a"></script>
 <script src="activity-choking-safety.js?v=20261129b"></script>
 <script src="activity-scald-safety.js?v=20261129a"></script>
