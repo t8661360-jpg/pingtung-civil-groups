@@ -25,16 +25,19 @@ function route(q,p){
  const reduced=t.replace(/(?:沒有|並無|並未|未出現|不是|沒有真的|沒有任何人|沒有人)(?:真的|出現)?(?:神智混亂|意識不清|昏倒|昏迷|倒下|叫不醒|抽搐|不省人事)/g,'');
  const severe=/昏倒|昏迷|當場倒下|叫不太醒|叫不醒|失去意識|沒反應|神智混亂|神志混亂|意識(?:不清|模糊|異常|混亂)|不省人事|抽搐|不能正常呼吸/.test(reduced);
  const mild=/頭暈|頭痛|噁心|想吐|痙攣|不適|不舒服|快暈|虛弱|冒冷汗/.test(reduced);
+ const shortHelp=/(?:中暑|熱衰竭).{0,20}(?:急救|救護車|119|打電話|打給誰|求救|送醫|怎麼辦|怎麼處理)|(?:急救|救護|119|怎麼處理).{0,20}(?:中暑|熱衰竭)/.test(reduced);
+ const handled=/(?:已經|已|剛)(?:送醫|到醫院|就醫|由救護員接手)|急救教材|寫教案/.test(t)&&!/又.{0,12}(?:昏倒|意識|叫不醒)|現在.{0,12}(?:昏倒|意識|叫不醒)/.test(reduced);
+ const activeHeatHelp=shortHelp&&!handled&&!noIncident&&!pre;
  const immediate=/現在|現場|正在|剛剛|突然|工作人員昏倒|有人昏倒|熱到昏倒/.test(reduced);
  const scopedEmergency=activity&&severe&&immediate&&/戶外|119/.test(t);
  const heatKnown=anyHeat||Boolean(p?.heatKnown&&(previous||pick));
  const food=/吃完|餐後|同餐|共餐|食品中毒|便當後|過敏原|花生過敏/.test(t);
- if(!pick&&food&&!strongHeat)return null;
- if(!pick&&!((strongHeat&&(activity||severe||mild||pre))||(anyHeat&&activity)||scopedEmergency||(previous&&(pre||severe||mild))||(choice&&/活動前預防|高溫/.test(t)&&/意識|頭暈/.test(t))))return null;
- const kind=pick||(choice&&!/目前有人昏倒|剛剛昏倒|已經昏倒|現在叫不醒/.test(t)?'unknown':severe&&!noIncident&&(!pre||immediate)?'urgent':pre||noIncident?'plan':mild?'mild':'unknown');
- const title={urgent:heatKnown?'高溫活動有人意識不清：先打119':'現場有人意識不清：先打119',mild:'高溫下頭暈、噁心：先停止活動、移到陰涼處',plan:'高溫活動開始前：調整時段、安排休息和急救',unknown:'先確認是活動前預防，還是現場有人不舒服'}[kind];
+ if(!pick&&(handled||food&&!strongHeat))return null;
+ if(!pick&&!(activeHeatHelp||(strongHeat&&(activity||severe||mild||pre))||(anyHeat&&activity)||scopedEmergency||(previous&&(pre||severe||mild))||(choice&&/活動前預防|高溫/.test(t)&&/意識|頭暈/.test(t))))return null;
+ const kind=pick||(choice&&!/目前有人昏倒|剛剛昏倒|已經昏倒|現在叫不醒/.test(t)?'unknown':(activeHeatHelp||severe&&!noIncident&&(!pre||immediate))?'urgent':pre||noIncident?'plan':mild?'mild':'unknown');
+ const title={urgent:activeHeatHelp&&!severe?'疑似中暑需要急救：先打119':heatKnown?'高溫活動有人意識不清：先打119':'現場有人意識不清：先打119',mild:'高溫下頭暈、噁心：先停止活動、移到陰涼處',plan:'高溫活動開始前：調整時段、安排休息和急救',unknown:'先確認是活動前預防，還是現場有人不舒服'}[kind];
  const summary={
- urgent:'有人昏倒、叫不醒或意識混亂，立刻打119。不等填表、問保險或量到特定溫度。不要灌水或餵食。',
+ urgent:activeHeatHelp&&!severe?'疑似中暑或熱衰竭、需要緊急救護，立刻打119。先說位置、意識和呼吸狀況，按接線員指示；若意識不清或無法吞嚥，不要灌水或餵食。':'有人昏倒、叫不醒或意識混亂，立刻打119。不等填表、問保險或量到特定溫度。不要灌水或餵食。',
  mild:'先停止這個人的工作或活動，移到陰涼通風處降溫，安排同伴留意。不要等保險，也不要讓他硬撐回場。',
  plan:'這是事先預防，不是目前有人受傷。先評估改到較涼時段、移到室內或延期，再備妥遮蔭、飲水、休息及緊急分工。',
  unknown:'若現在有人昏倒、叫不醒或意識混亂，直接打119，不用等選完。其餘請選最接近的情況。'

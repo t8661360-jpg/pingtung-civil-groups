@@ -20,3 +20,12 @@ for(const [i,k] of ['plan','mild','urgent'].entries())assert.equal(route(m.choic
 assert.equal(route(m.choices[0].question),null);
 for(const q of ['換題，很多人吃同一桌便當後腹瀉，廠商可以先拿走剩下的嗎？','吃完活動餐現在呼吸困難、昏倒了，先打119嗎？','換題，8月會員大會開會通知什麼時候發？','我們只是討論廚房設備溫度過高，不是問人不舒服','補助演練如何核銷場地費？'])assert.equal(route(q,m.outdoorHeatContext),null,q);
 console.log('verified outdoor heat emergencies, prevention, options, negation and scope controls');
+for(const q of ['換題，真正需要急救的高溫中暑先打電話給誰？','疑似中暑要打給誰？','熱衰竭需要送醫嗎？','中暑了怎麼辦？']){
+ const x=route(q,m.outdoorHeatContext);
+ assert.match(x.title,/疑似中暑需要急救/);
+ assert.match(x.summary,/立刻打119/);
+ assert.match(x.summary,/若意識不清或無法吞嚥/);
+}
+assert.match(route('高溫下要做中暑急救演練，並沒有人受傷').title,/高溫活動開始前/);
+for(const q of ['中暑的人已經送醫，接下來保險資料怎麼開？','做中暑急救教材怎麼找資料？','氣象署高溫警示目前幾級？','長輩走失有目擊落水要打119嗎？'])assert.equal(route(q,m.outdoorHeatContext),null,q);
+assert.match(route('中暑已就醫但回來現在又昏倒要打119嗎？').summary,/立刻打119/);
