@@ -1580,6 +1580,7 @@ let grantEvidenceContext=null;
 let coopStockContext=null;
 let noticeReviewContext=null;
 let officeResignationContext=null;
+let coopChairTransitionContext=null;
 let liquidationPathContext=null;
 let staffExpenseContext=null;
 let receiveAuthorityContext=null;
@@ -1664,6 +1665,7 @@ async function ask(q){
   const heldCoopStock=coopStockContext;coopStockContext=null;
   const heldNoticeReview=noticeReviewContext;noticeReviewContext=null;
   const heldOfficeResignation=officeResignationContext;officeResignationContext=null;
+  const heldCoopChairTransition=coopChairTransitionContext;coopChairTransitionContext=null;
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
   const heldStaffExpense=staffExpenseContext;staffExpenseContext=null;
   const heldReceiveAuthority=receiveAuthorityContext;receiveAuthorityContext=null;
@@ -1772,6 +1774,8 @@ async function ask(q){
   if(permitStatus){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
   const fineLiability=window.verifiedAssociationFineLiability?.(q);
   if(fineLiability){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認罰單對象:(?:group|person|unknown)$/i,''),fineLiability);return;}
+  const coopChair=window.verifiedCooperativeChairTransition?.(q,heldCoopChairTransition);
+  if(coopChair){financeMeetingPlanner=null;coopChairTransitionContext=coopChair.coopChairTransitionContext;renderAnswer(q.replace(/^櫃檯合作社主席確認:[a-z]+$/i,'確認合作社主席及社員的現況'),coopChair);return;}
   const coopBallots=window.verifiedCooperativeMeetingBallots?.(q);
   if(coopBallots){financeMeetingPlanner=null;renderAnswer(q,coopBallots);return;}
   const cooperativeCharter=window.verifiedCooperativeCharterMembership?.(q);
@@ -2612,6 +2616,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261128-357-u2"></script>
 <script src="office-resignation-scope.js?v=1"></script>
+<script src="cooperative-chair-transition.js?v=1"></script>
 <script src="association-assembly-recount.js?v=1"></script>
 <script src="mail-election-organization.js?v=20261128-357-u2"></script>
 <script src="association-handover-refusal.js?v=2"></script>
