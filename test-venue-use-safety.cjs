@@ -21,3 +21,9 @@ assert.equal(route(menu.choices[0].question),null);
 assert.match(route('借用的活動中心目前冒煙了，要等承辦嗎？').summary,/撤離到安全處再打119/);
 for(const q of ['換題，協會已縣府立案，法院登記要理事長一人簽嗎？','協會的戶外路跑要用道路和交管，場地要投保嗎？','協會會址只有招牌和通訊地址要改嗎？','志工要投保嗎？'])assert.equal(route(q,mixed.venueSafetyContext),null,q);
 console.log('venue purpose, obstruction priority, correction, and four safeguarded choices passed');
+for(const q of ['換題，協會活動室的出口用桌子擋住，能先縮小人數照開嗎？','用桌子擋住逃生門，協會活動室還能先讓大家上課嗎？','活動室的門之前堵住，桌子已搬走，但後門仍被雜物擋住，能辦嗎？']){
+ const a=route(q,mixed.venueSafetyContext);assert.match(a.title,/先停用/,q);
+}
+for(const q of ['活動室出口原先用桌子擋住，桌子已搬走，場地方要再確認什麼？','借來的教室出口正常關著但未上鎖，消防標示要怎麼看？']){
+ const a=route(q,mixed.venueSafetyContext);assert.ok(a,q);assert.doesNotMatch(a.title,/先停用/,q);
+}
