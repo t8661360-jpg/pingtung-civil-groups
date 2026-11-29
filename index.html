@@ -1817,6 +1817,8 @@ async function ask(q){
   if(officeMove){financeMeetingPlanner=null;officeMoveContext=officeMove.officeMoveContext;renderAnswer(q.replace(/^櫃檯會址確認:[a-z]+$/i,'確認會址、分支或法院登記'),officeMove);return;}
   const electionTransition=window.verifiedElectionTransitionStages?.(q);
   if(electionTransition){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]小屏改選階段:(?:pre|decline|office)$/, ""),electionTransition);return;}
+  const countedMeetingVotes=window.verifiedCountedMeetingVotes?.(q);
+  if(countedMeetingVotes){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯議案票數確認:[a-z]+$/i,""),countedMeetingVotes);return;}
   const stalledBoard=window.verifiedStalledBoardMeeting?.(q,heldStalledBoard);
   if(stalledBoard){financeMeetingPlanner=null;stalledBoardContext=stalledBoard.stalledBoardContext;renderAnswer(q.replace(/[；;]櫃檯卡會:(?:absence|noCall|noQuorum|assembly)$/,""),stalledBoard);return;}
   const noticeCalendar=window.verifiedMeetingNoticeCalendar?.(q,new Date(),heldNoticeCalendar);
@@ -2905,6 +2907,7 @@ touch();
 <script src="association-finance-report-kind.js?v=20261127-two-periods"></script>
 <script src="association-minutes-filing-kind.js?v=1"></script>
 <script src="association-decision-audit.js?v=1"></script>
+<script src="meeting-counted-votes.js?v=20261129a"></script>
 <script src="association-chair-vote.js?v=20261128-357"></script>
 <script src="association-office-status.js?v=20261127-deprivation"></script>
 <script src="land-agent-guild-practice.js?v=20261127-refusal-license"></script>
