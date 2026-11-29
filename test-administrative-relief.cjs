@@ -64,3 +64,7 @@ console.log('Administrative grant recovery and fine, distinct correction, early 
  a.equal(read('換個題目，林邊鄉文化類團體有幾個？',mixed.administrativeReliefContext),null);
  a.equal(read('協會收到法院支付命令，私人主張債權，要等二十天嗎？',mixed.administrativeReliefContext),null);
 }
+const noObjectionQs=["換一題，普通合作社的社員大會召集通知違反章程，我出席時沒當場反對，一個月內仍能請縣府撤銷？這不是選舉結果的異議。","普通合作社社員大會的通知違反章程，我有出席但沒有當場表示異議，能在決議後一個月內向縣府撤銷嗎？","一般合作社社員大會召集程序違反章程，我出席且當場表示異議，一個月內向主管機關書面請求撤銷嗎？","普通合作社社員大會通知違反章程，我沒有出席也沒有當場反對，一個月內可以請主管機關撤銷嗎？","一般合作社理事選舉我沒出席，對開票宣布的選舉結果有異議，要三日內向主管機關提出嗎？"];
+for(const ask of noObjectionQs.slice(0,2)){const x=r(ask);assert.match(x.summary,/不能依這一條請求撤銷/);assert.equal(x.choices,undefined);}
+for(const ask of noObjectionQs.slice(2))assert(!r(ask)?.summary?.includes('不能依這一條請求撤銷'));
+assert(!r('普通合作社社員大會通知違反章程，我有出席但另一人沒當場異議，一個月內能向縣府請求撤銷嗎？')?.summary.includes('不能依這一條請求撤銷'));

@@ -63,6 +63,17 @@ function assemblyRelief(t,prior){
  const dual=!coop&&board&&judicial&&(/告.{0,6}縣府|縣府.{0,8}(?:三十日|30日)|訴願|停止執行/.test(raw))&&(office||follow);
  if(tag&&!coopIssue)return null;
  if(!tag&&!coopIssue&&!dual&&!civilOnly&&!(office&&(org||follow)&&(hearingOnly&&docs||explicitFinal&&board)))return null;
+ // Distinguish the body conducting the procedure from the authority asked to review it.
+ const admittedNoObjection=coopIssue&&!tag&&!docs&&!explicitFinal
+  &&/(?:召集|通知|決議方法)/.test(raw)&&/撤銷/.test(raw)
+  &&!/(?:沒(?:有)?|未|不曾|沒有親自|未親自)(?:去|親自|實際)?(?:出席|到場)|缺席|被代理|未到場|代為出席/.test(raw)
+  &&/(?:我|本人)(?:當天|當日|確實|有|親自){0,3}(?:出席|到場)(?:時|了|當天)?(?:,)?(?:但|可是|並)?(?:我|本人)?(?:沒(?:有)?|未|不曾)(?:能|敢)?(?:在場|當場)(?:表示|提出)?(?:異議|反對|抗議)/.test(raw)
+  &&!/選舉結果/.test(raw.replace(/(?:不是|並非)選舉結果(?:的異議)?/g,''));
+ if(admittedNoObjection)return {direct:true,category:'合作社｜社員大會決議的程序爭議',title:'有出席卻未當場異議，不能依第49條之1請求撤銷',
+  summary:'不能依這一條請求撤銷。你已出席卻沒當場對召集程序或決議方法表示異議，即使還在決議後一個月內，也不符合第49條之1。',
+  steps:[coopStep,['保留通知和當時發生的事情','保存當次通知、章程、簽到、會議紀錄和在場有無表達異議的證明；如有其他爭點，向原主管機關或法律專業個別確認，不把選舉異議或縣府處分救濟的時限拿來套。']],
+  refs:[coopDecision],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-assembly-relief',domain:'assembly-procedure-remedy',reliefPriority:true},
+  administrativeReliefContext:{track:'assembly',coop:true,kind:'internal'}};
  const select=tag?.[1];
  const kind=select==='hearing'?'notice':select==='final'?'final':select==='internal'?'internal':civilOnly?'internal':coopIssue&&(!office||denyAdmin)?'internal':coopIssue?'coop-mixed':dual?'dual':explicitFinal?'final':'notice';
  const steps=kind==='notice'?[...(coopIssue?[coopStep]:[]),timely,legalEffect,preserve]:kind==='final'?[...(coopIssue?[coopStep]:[]),file,stay,halted,legalEffect,preserve]:kind==='dual'?[civilStep,file,['確認誰能對處分提起訴願','協會收到處分與個別會員可能是利害關係人，資格與起算不一定相同；訴願法第14條另列利害關係人知悉時計算等條件，不從會員身分直接判定。'],stay,halted,preserve]:kind==='internal'?[...(coop?[coopStep]:[civilStep]),halted,preserve]:[coopStep,timely,legalEffect,file,stay,halted,preserve];
