@@ -1590,6 +1590,7 @@ let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
 let govRecordsContext=null;
 let personalRightsContext=null;
+let heirSharesContext=null;
 let propertySecurityContext=null;
 let staffExpenseContext=null;
 let receiveAuthorityContext=null;
@@ -1728,6 +1729,7 @@ async function ask(q){
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
   const heldPersonalRights=personalRightsContext;personalRightsContext=null;
+  const heldHeirShares=heirSharesContext;heirSharesContext=null;
   const heldPropertySecurity=propertySecurityContext;propertySecurityContext=null;
   const heldStaffExpense=staffExpenseContext;staffExpenseContext=null;
   const heldReceiveAuthority=receiveAuthorityContext;receiveAuthorityContext=null;
@@ -1811,6 +1813,8 @@ async function ask(q){
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
   const workInjury=window.verifiedAssociationWorkInjury?.(q,heldWorkInjury);
   if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
+  const deceasedShares=window.verifiedCooperativeHeirShares?.(q,heldHeirShares);
+  if(deceasedShares?.heirSharesPriority){financeMeetingPlanner=null;heirSharesContext=deceasedShares.heirSharesContext;renderAnswer(q,deceasedShares);return;}
   const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
   if(personalRights){financeMeetingPlanner=null;personalRightsContext=personalRights.personalRightsContext;govRecordsContext=personalRights.govRecordsContext;renderAnswer(q.replace(/[;；]個資持有確認:(?:internal|government)$/i,""),personalRights);return;}
   const privacyInfoSharing=window.verifiedPrivacyInfoSharing?.(q);
@@ -2278,8 +2282,7 @@ async function ask(q){
   if(soldDonation){financeMeetingPlanner=null;renderAnswer(q,soldDonation);return;}
   const coopLease=typeof window.verifiedCoopExpiredChairLease==="function"?window.verifiedCoopExpiredChairLease(q):null;
   if(coopLease){financeMeetingPlanner=null;renderAnswer(q,coopLease);return;}
-  const deceasedShares=typeof window.verifiedCooperativeHeirShares==="function"?window.verifiedCooperativeHeirShares(q):null;
-  if(deceasedShares){financeMeetingPlanner=null;renderAnswer(q,deceasedShares);return;}
+  if(deceasedShares){financeMeetingPlanner=null;heirSharesContext=deceasedShares.heirSharesContext;renderAnswer(q,deceasedShares);return;}
   const creditExitVote=typeof window.verifiedCreditCooperativeExitVote==="function"?window.verifiedCreditCooperativeExitVote(q):null;
   if(creditExitVote){financeMeetingPlanner=null;renderAnswer(q,creditExitVote);return;}
   const exitShareTiming=typeof window.verifiedCooperativeExitShareTiming==="function"?window.verifiedCooperativeExitShareTiming(q):null;
@@ -2983,7 +2986,7 @@ touch();
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
-<script src="cooperative-heir-shares.js?v=20261127-inherited-shares"></script>
+<script src="cooperative-heir-shares.js?v=20261129-heir-scope-20261127-inherited-shares"></script>
 <script src="credit-cooperative-exit-vote.js?v=1"></script>
 <script src="cooperative-exit-chair-share-timing.js?v=20261128-exit-vote"></script>
 <script src="cooperative-grant-and-dividend.js?v=20261127-no-restricted-dividend"></script>
