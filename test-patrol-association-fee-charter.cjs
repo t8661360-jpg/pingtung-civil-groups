@@ -25,3 +25,21 @@ for (const q of [
   assert.ok(ans.refs.some(r=>r.source.endsWith('flno=14')));
 }
 for(const q of ['合作社會費的方式可以不寫在章程嗎？','商業同業公會章程沒寫會費怎麼辦？','協會章程漏寫會費，可以先追欠費及刪名冊嗎？','協會欠費，原本會費要改成轉帳，要修章嗎？']) assert.equal(documentedDues(q),null);
+const {duesEffect}=require('./association-fee-charter');
+const stageQs=["屏東一般協會的臨時會員大會昨天正式開完，現場只宣布新會費，沒表決；理事長說三十天內送縣府就能照新金額從下月收，可以嗎？","協會大會說新金額要開始收會員會費，現場只公告沒有投票；填報縣府可以嗎？","我們一般協會調整會費，會員大會已表決通過，但還沒有報縣府核備，可以先收嗎？","我們一般協會要改收會費，不確定是大會真的表決還是只有在群組公布，可以先選嗎？","不是協會，我們普通合作社大會沒表決就調整會費能先收嗎？","我們協會不是問會費金額，是問章程只寫每年要收，繳納方式完全不寫可以嗎？"];
+for(const q of stageQs.slice(0,2)){
+ const r=duesEffect(q);
+ assert.match(r.summary,/沒有表決通過.*不會讓新會費生效/);
+ assert.match(r.steps[1][1],/閉會後30日內.*不能填成通過.*異動後30日內/);
+ assert.equal(r.choices,undefined);
+}
+assert.match(duesEffect(stageQs[2]).summary,/還沒報主管機關核備.*不能先/);
+const stageChoices=duesEffect(stageQs[3]).choices;
+assert.equal(stageChoices.length,3);
+const stageBranches=stageChoices.map(x=>duesEffect(x.question));
+assert.ok(stageBranches.every(x=>x&&!x.choices));
+assert.match(stageBranches[0].title,/沒有表決/);
+assert.match(stageBranches[1].title,/未核備/);
+assert.match(stageBranches[2].title,/先查大會/);
+assert.equal(duesEffect(stageQs[4]),null);
+assert.match(documentedDues(stageQs[5]).summary,/應訂入章程/);

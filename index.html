@@ -1825,6 +1825,8 @@ async function ask(q){
   if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
   const budgetAssemblyVote=window.verifiedAssociationBudgetAssemblyVote?.(q,heldBudgetAssembly);
   if(budgetAssemblyVote?.budgetAssemblyPriority){financeMeetingPlanner=null;budgetAssemblyContext=budgetAssemblyVote.budgetAssemblyContext||null;renderAnswer(q,budgetAssemblyVote);return;}
+  const duesEffect=window.verifiedAssociationDuesEffect?.(q);
+  if(duesEffect){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]會費程序確認[:：](?:announce|pending|unknown)$/i,""),duesEffect);return;}
   const documentedDues=window.verifiedAssociationDocumentedDues?.(q);
   if(documentedDues){financeMeetingPlanner=null;renderAnswer(q,documentedDues);return;}
   const clubMembership=window.verifiedInternationalClubMembership?.(q,heldClubMembership);
@@ -2829,7 +2831,7 @@ touch();
 <script src="activity-choking-safety.js?v=20261129b"></script>
 <script src="activity-scald-safety.js?v=20261129a"></script>
 <script src="activity-crowd-safety.js?v=20261129a"></script>
-<script src="association-fee-charter.js?v=20261129-documented-dues"></script>
+<script src="association-fee-charter.js?v=20261129-dues-effective"></script>
 <script src="association-sponsor-ballot.js?v=20261127-sponsor"></script>
 <script src="association-finance-inventory-download.js?v=20261129-statement-scope"></script>
 <script src="association-joint-final-accounts.js?v=20261127-joint-audit"></script>

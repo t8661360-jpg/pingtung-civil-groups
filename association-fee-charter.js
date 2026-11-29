@@ -1,6 +1,27 @@
 (function(root){
 'use strict';
 const law=(title,code,n)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
+function duesEffect(q){
+ const raw=String(q??'').normalize('NFKC'), t=raw.replace(/\s/g,'');
+ if(!t||t.length>170||!/協會|社會團體/.test(t)||!/會費/.test(t)||!/新會費|改.{0,10}會費|調.{0,10}會費|會費.{0,10}(?:新標準|新金額|調整|改收)|新金額/.test(t)||!/大會|會員.{0,7}表決|決議|群組/.test(t))return null;
+ if(/合作社|社員|公會|工會|農會|漁會|基金會|財團法人|罷免|除名|貸款|選舉|補助|捐款|刷卡|扣款|遺產|解散|法院|書面同意|法院登記/.test(t))return null;
+ const fields=/(?:[;；]會費程序確認[:：](announce|pending|unknown))$/.exec(t);
+ const explicit=fields?.[1];
+ const notVoted=/沒(?:有)?表決|沒有投票|還沒.{0,3}(?:投票|表決|通過)|未(?:曾)?表決|未經(?:大會)?表決|只(?:是)?宣布|只(?:是)?公告|只(?:在)?群組.{0,8}(?:公布|公告)|沒(?:經)?大會通過/.test(t);
+ const unsure=/(?:不確定|不知道|尚未查明|還沒查|不清楚).{0,15}(?:表決|投票|通過|公告)/.test(t);
+ const pending=/已.{0,8}(?:表決通過|決議通過|投票通過).{0,18}(?:尚未|還沒|未經|沒有|未)(?:經)?(?:送|報|完成|取得|核備|向)/.test(t);
+ if(!explicit&&!notVoted&&!unsure&&!pending)return null;
+ const kind=explicit||(unsure?'unknown':notVoted?'announce':'pending');
+ const title=kind==='announce'?'只宣布新會費、沒有表決：不能先按新額收':kind==='pending'?'新會費已通過但未核備：先不要按新額收':'先查大會是否真的通過新會費，再核對核備';
+ const summary=kind==='announce'?'不能。大會只宣布、沒有表決通過，事後把會議紀錄送縣府，也不會讓新會費生效。':kind==='pending'?'合法表決是第一步，但還沒報主管機關核備，不能先按新額收。':'先不要改收。不能把群組公布當成表決紀錄，要先確認大會是否依法通過。';
+ const refs=[law('人民團體法','D0050091',33),law('人民團體法','D0050091',27),law('人民團體法','D0050091',54),law('社會團體財務處理辦法','D0050097',14),law('人民團體會務輔導辦法','D0020094',12)];
+ const steps=[
+  ['先按現行有效的會費標準','依人民團體法第33條，入會費和常年會費的數額、繳納方式，應經會員（代表）大會通過並報主管機關核備後施行。若尚未表決，依合法程序另提大會；若要改現行章程的標準或方式，須另核修章程序。已收取新額時，保留明細與原收據，由有權人核對是否須更正或退還，別先塗改紀錄。'],
+  ['大會紀錄的30日，不是新會費的生效日','會務輔導辦法第12條：大會紀錄於閉會後30日內報主管機關備查，應如實寫明未表決，不能填成通過。章程有異動，另依人民團體法第54條於異動後30日內報核備；未經核備不能直接按新額收。']
+ ];
+ const choices=kind==='unknown'&&!fields?{choiceHeading:'目前能確認哪一步？',choices:[{label:'只宣布，沒有表決',question:raw+'；會費程序確認:announce'},{label:'合法通過，還沒核備',question:raw+'；會費程序確認:pending'},{label:'還不能確認有沒有表決',question:raw+'；會費程序確認:unknown'}]}:{};
+ return {direct:true,title,summary,steps,refs,category:'人民團體財務｜會費生效',questionState:{focus:'compound'},...choices};
+}
 function documentedDues(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>140||!/章程/.test(t)||!/會費/.test(t)||/合作社|社員|公會|工會|農會|漁會|基金會|財團法人|政黨|商業會|工業會|欠費|收據|扣款|退費|退還|名冊|除名|罷免|投票|補助|捐款|解散|會址|抵銷|追溯|前任|理事長|會計年度|臨時動議/.test(t))return null;
@@ -28,8 +49,9 @@ function feeCharter(q){
  statutes:[law('社會團體財務處理辦法','D0050097',14),law('人民團體法','D0050091',33),law('人民團體法','D0050091',27),law('人民團體法','D0050091',54)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function keepFeeCharterQuestion(q,normalize){return matches(q)?String(q):normalize(q);}
-if(typeof module!=='undefined'&&module.exports){module.exports={feeCharter,documentedDues,keepFeeCharterQuestion};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={feeCharter,documentedDues,duesEffect,keepFeeCharterQuestion};return;}
 root.verifiedAssociationDocumentedDues=documentedDues;
+root.verifiedAssociationDuesEffect=duesEffect;
 const previous=root.verifiedRoundAnswer,normalize=root.normalizeQuestion;
 root.verifiedRoundAnswer=function(q,ctx){return documentedDues(q)||feeCharter(q)||previous.call(this,q,ctx);};
 root.normalizeQuestion=function(q){return keepFeeCharterQuestion(q,normalize);};
