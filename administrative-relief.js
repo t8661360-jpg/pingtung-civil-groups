@@ -6,8 +6,35 @@ const appeal=ref('訴願法第4、14、56至59、77條','https://law.moj.gov.tw/
 const labels={missing:'只有提醒或通知補件',decision:'收到不予核備、駁回或其他正式准駁',delivery:'已收到函，想先核對送達及期限'};
 const overview={missing:'單純提醒或通知補件，通常不是最後的駁回，不用只因收到這封就立刻訴願。先保住補件期限、請原承辦說明要補哪些資料；若內容已作成最後決定，則另看救濟。',decision:'若公文已對外作成駁回或不予核備的決定，先看救濟方式與合法送達日。補資料、請承辦再看或一般陳情，不會自動停止或延長訴願期限。',delivery:'先查哪一次是合法送達，不是看誰較晚拆信。依法規完成的電子送達也可能有效；資料不全時不要等到最晚的日期才處理。',unknown:'先分是叫您補資料，還是機關已作成最後決定。若正式處分可能已送達，現在就核對公文的救濟欄與送達證明，不要等補件或電話回覆才處理期限。'};
 const norm=s=>String(s||'').normalize('NFKC').replace(/\s/g,'');
+const newLabels={missing:'只是限期補件',order:'收到罰鍰或命令繳回',notice:'只有寄存通知，還沒領件'};
+const serviceRefs=[process,appeal,ref('行政程序法第69、72至74條：向團體送達、代收與寄存','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=A0030055'),ref('釋字第797號：依法寄存送達即生效','https://cons.judicial.gov.tw/docdata.aspx?fid=100&id=310978&rn=6488'),ref('訴願法第93條：另行申請停止執行','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030020&flno=93')];
+const addDocs=['一封一案保全期限與收件記錄','照通知把已交及本次補件分列，註明原收文號與原送件日期，列附件及仍欠項目，用正式管道保存收件證明。期限來不及可書面申請展延，未獲准仍按原期限處理。單純催補通常不是最終處分，若同時有另外的處分，另走該案救濟。'];
+const verify=['先看公文實際效果，不只看抬頭','若已撤銷補助、命限期繳回或裁罰，可能已對外作成行政處分；立即核對是否有救濟教示、發文名義及特別程序。只有通知補資料則依通知補，不把電話詢問、一般陳情或補文件當成訴願。看不清時可請原機關的法制或承辦確認，先保住可能的較早期限。'];
+const deliver=['舊會址、卸任理事長、櫃檯代收或寄存，先調送達證明','向發文機關核對送達對象、文書地址、正當收受人及簽收日期。於正確送達處所由符合規定的接收郵件人員代收，可能已完成，不一定等理事長拆信。依行政程序法第74條合法寄存完成時即生效，不等實際領件；舊址或舊代表是否有效仍須查正式變更資料、機關原登記及實際送達經過，不能只憑通知就下結論，宜立即領件及查證。'];
+const file=['訴願通常是合法送達次日起30日內','訴願法第14條自處分達到或公告期滿的次日起算，先看有無特別法。通常以原處分機關或受理機關收受日為準，經原處分機關向管轄機關提出。誤向其他機關正式提起時，以該機關收受日視為提起日，依法移送，不要故意寄錯。期限內向原處分機關或管轄機關明確表示不服，依第57條仍應於30日內補送訴願書。不能以普通陳情或補件當然取代。'];
+const stay=['提出訴願，不會自動暫停繳款或執行','依訴願法第93條，除另有規定，原處分不因訴願停止。原處分合法性顯有疑義，或執行可能造成難以回復損害、有急迫情形且非維護重大公共利益所必要時，可另向原處分機關或受理訴願機關申請停止執行；未准前不得自行當作不用繳。期限迫近或已有執行通知，儘早請法制窗口或法律專業協助。'];
+const records=['留原件，確認誰能代表團體','保留兩封文書各自文號、信封、寄存通知及送達證書、改選或代表／會址變更與送交證明、原核定函、憑證及之後收文紀錄。由現有合法代表人或有授權代理人提出，必要時附代表證明；不把含個資的公文或證件放到公開網站。'];
+function orderRoute(t,prior){
+ const pick=t.match(/^櫃檯行政函確認:(missing|order|notice)$/)?.[1];
+ if(pick&&prior?.track!=='order')return null;
+ if(/^(?:換個問題|換一題|換題|新題|另問)|法院(?:民事)?支付命令|民事判決|刑事判決|刑事告訴|勞資調解/.test(t))return null;
+ const neg=/不是(?:命令|要求|要|正式)?(?:把補助)?(?:繳回|追回|裁罰)|沒有(?:命令|要求)?(?:繳回|追回|罰鍰)/.test(t);
+ const gov=/縣府|縣政府|社會處|行政機關|主管機關|公所|教育處/.test(t);
+ const order=!neg&&/罰鍰|裁罰|撤銷補助|廢止補助|追回補助|追繳補助|補助.{0,12}(?:繳回|追回|追繳)|命.{0,9}(?:繳回|追繳)/.test(t);
+ const more=/公文|送達|訴願|停止執行|救濟|寄存|補件|簽收|限期/.test(t);
+ const only=/只通知|只是|只有/.test(t)&&/補送|補件|補正/.test(t)&&!order;
+ const clarify=/補件|補正|催補|補(?:送|交).{0,8}(?:憑證|資料)/.test(t);
+ const postal=/寄存通知|舊會址|舊地址|卸任理事長|法定送達|櫃檯人員|尚未領/.test(t);
+ const unknown=/不確定|不知道|分不清|先選/.test(t)&&clarify&&(order||postal);
+ const follow=prior?.track==='order'&&/^(?:先更正|更正|剛看|補充|那|其實)/.test(t)&&more;
+ if(!pick&&!unknown&&!(gov&&more&&(order||postal&&/寄存通知/.test(t)))&&!(follow&&(order||only||postal)))return null;
+ const kind=pick||(unknown?'unknown':order&&clarify&&!only&&/兩封|兩份|一封|另一張|另一封|一張催/.test(t)?'both':order?'order':only?'missing':'notice');
+ const v={unknown:['先分限期補件、正式處分或寄存','三種不能套同一個期限。如果可能已作正式處分，現在就查全文和送達紀錄，先保住救濟時限。'],both:['兩封公文分開：補件與補助處分，各有期限','補件照原案期限回；撤銷補助或命繳回另讀救濟教示。先領寄存文件並查送達，不要以補件或等理事長看到當成停算。'],missing:['只有限期補件：先補送及留收件證明','只有要求補憑證、尚未作成處分時，先按通知作業與保存收件；可提書面展延，但不以尚在等回覆為延期。'],order:['收到補助繳回命令或罰鍰：先保救濟期限','先確認是不是正式行政處分、查救濟教示與合法送達日，別用後來的拆信日或補件拖過期限。訴願不會自動停繳。'],notice:['收到寄存通知：先領件並核對送達','合法寄存並不等您領信才生效。先領全文，向發文機關要送達紀錄，核對地址、收受人及正式變更資料。']}[kind];
+ const steps=kind==='missing'?[addDocs,verify,records]:kind==='both'?[addDocs,verify,deliver,file,stay,records]:kind==='notice'?[deliver,verify,file,stay,records]:kind==='order'?[verify,deliver,file,stay,records]:[verify,deliver,addDocs];
+ return {direct:true,category:'團體會務｜補件、處分與救濟',title:v[0],summary:v[1],steps,refs:serviceRefs,questionState:{focus:'cross-administrative-relief'},administrativeReliefContext:{kind,track:'order',dated:postal||!!prior?.dated},...(kind==='unknown'?{choiceHeading:'手上主要是哪種文件？',choices:Object.entries(newLabels).map(([k,label])=>({label,question:'櫃檯行政函確認:'+k}))}:{})};
+}
 function route(q,prior){
- const raw=norm(q);const newQ=/^(?:換題|新題|另問)(?=$|[,:。，;!?])/;
+ const raw=norm(q);if(raw.length<=850){const order=orderRoute(raw,prior);if(order)return order;}const newQ=/^(?:換題|新題|另問)(?=$|[,:。，;!?])/;
  if(newQ.test(raw))prior=null;
  const t=raw.replace(/^(?:換題|新題|另問)(?=$|[,:。，;!?])[,.:。，;!?]*/,'');
  if(!t||t.length>430)return null;

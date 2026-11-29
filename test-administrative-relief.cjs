@@ -25,3 +25,14 @@ assert.equal(r('法院支付命令送達後多久提出異議，要不要補件�
 assert.equal(r('換題，協會辦售票純音樂會，還要辦娛樂稅免徵嗎？',missing.administrativeReliefContext),null);
 assert.equal(r('櫃檯行政函確認:missing'),null);
 console.log('Administrative relief procedural, decision, period, and choice checks pass');
+const orders=["協會被縣府要求把補助繳回，但公文寄給已卸任理事長，新理事長昨天才看到。先認哪天送達、要先補件還是提訴願、文件交哪裡？","更正，剛看不是命令繳回，只通知限五天補送憑證。我們之前寄過，能把原收文號與補件一併回嗎、能否先申請展延、還要不要提訴願、怎麼記時限？","不是協會，是有限責任合作社，收到縣府罰鍰公文，郵局把信給櫃檯人員，理事後來才看到。送達要看哪天、次日怎麼算、先寫給哪個機關、提出後還要繳嗎、可否申請停止執行、要留哪些證明？","我們是屏東社區發展協會，收到一張催補資料和另一張撤銷補助限期繳回，寄存通知貼在舊會址，信還沒領，理事長已換但縣府可能未登錄。怎麼分補件和正式處分、查哪個送達日、次日起算怎麼算、填錯機關會怎樣、可否先交異議、須不須繳回、能否請求停止執行、先查哪些送達證明、由誰代表、原核定資料要怎麼留？","不確定是補件通知、罰鍰或追回補助的處分，還是只拿到寄存通知，能先選嗎？","換一題：我們一般協會要發新會員名冊，理事可以直接在社群張貼所有電話嗎？","我們協會收到縣府公文，現在只有掛號寄存通知還沒領，怕來不及救濟，哪天才算送達？","協會活動補助申請要附議程、還是只要填預算書？","法院寄來民事支付命令，應向哪個法院提出異議？","會計說政府補助核銷有額度，理事會還要決議嗎？",{"q":"不確定是補件通知、罰鍰或追回補助的處分，還是只拿到寄存通知，能先選嗎？","choose":["只是限期補件"]},{"q":"不確定是補件通知、罰鍰或追回補助的處分，還是只拿到寄存通知，能先選嗎？","choose":["收到罰鍰或命令繳回"]},{"q":"不確定是補件通知、罰鍰或追回補助的處分，還是只拿到寄存通知，能先選嗎？","choose":["只有寄存通知，還沒領件"]}];
+const ord=r(orders[0]);assert.match(ord.title,/補助繳回命令/);assert.match(text(ord),/不能只憑通知就下結論/);assert.match(text(ord),/次日起30日內/);
+const cor=r(orders[1],ord.administrativeReliefContext);assert.match(cor.title,/只有限期補件/);assert.match(text(cor),/原收文號.*未獲准/);assert.doesNotMatch(text(cor),/次日起30日內/);
+const coop=r(orders[2],cor.administrativeReliefContext);assert.match(coop.title,/罰鍰/);assert.match(text(coop),/接收郵件人員代收.*不會自動暫停繳款/);
+const both=r(orders[3]);assert.match(both.title,/兩封公文分開/);assert.match(text(both),/合法寄存完成時即生效.*誤向其他機關.*30日內補送/);
+const choices=r(orders[4]);assert.equal(choices.choices.length,3);
+for(const [i,k] of ['missing','order','notice'].entries())assert.equal(r(choices.choices[i].question,choices.administrativeReliefContext).administrativeReliefContext.kind,k);
+assert.match(r(orders[6]).title,/先領件/);
+for(const i of [5,7,8,9])assert.equal(r(orders[i],ord.administrativeReliefContext),null,orders[i]);
+assert.equal(r('縣府是否會追繳補助？'),null);
+console.log('Administrative grant recovery and fine, distinct correction, early preservation and three file paths pass');
