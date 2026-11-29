@@ -1749,6 +1749,8 @@ async function ask(q){
   if(scaldSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯熱燙確認:(?:small|urgent|plan)$/, ""),scaldSafety);return;}
   const crowdSafety=window.verifiedActivityCrowdSafety?.(q);
   if(crowdSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯人流確認:(?:crush|blocked|plan)$/, ""),crowdSafety);return;}
+  const transportCrash=window.verifiedVolunteerTransportCrash?.(q);
+  if(transportCrash){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯接送事故確認:(?:injury|damage|plan)$/, ""),transportCrash);return;}
   const headInjury=window.verifiedActivityHeadInjury?.(q,heldHeadInjury?.kind==='general-fall'?null:heldHeadInjury);
   if(headInjury){financeMeetingPlanner=null;headInjuryContext=headInjury.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯頭頸傷確認:(?:live|after|plan)$/,""),headInjury);return;}
   const olderAdultFall=window.verifiedOlderAdultActivityFall?.(q,heldHeadInjury);
@@ -2779,6 +2781,7 @@ touch();
 <script src="association-payment-order.js?v=20261129c"></script>
 <script src="association-activity-lease.js?v=20261129a"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
+<script src="volunteer-transport-crash.js?v=20261129a"></script>
 <script src="association-court-representation.js?v=20261128-r37"></script>
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=1"></script>
