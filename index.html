@@ -1589,6 +1589,7 @@ let coopChairTransitionContext=null;
 let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
 let govRecordsContext=null;
+let propertySecurityContext=null;
 let staffExpenseContext=null;
 let receiveAuthorityContext=null;
 let grantAccrualContext=null;
@@ -1725,6 +1726,7 @@ async function ask(q){
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
+  const heldPropertySecurity=propertySecurityContext;propertySecurityContext=null;
   const heldStaffExpense=staffExpenseContext;staffExpenseContext=null;
   const heldReceiveAuthority=receiveAuthorityContext;receiveAuthorityContext=null;
   const heldGrantAccrual=grantAccrualContext;grantAccrualContext=null;
@@ -1813,6 +1815,8 @@ async function ask(q){
   if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
   const vacancySeats=window.verifiedBoardVacancySeats?.(q,heldBoardSeat);
   if(vacancySeats){financeMeetingPlanner=null;boardSeatContext=vacancySeats.boardSeatContext||null;renderAnswer(q.replace(/[;；]櫃檯缺額職位:[a-z]+$/i,""),vacancySeats);return;}
+  const propertySecurity=window.verifiedPropertySecurityTriage?.(q,heldPropertySecurity);
+  if(propertySecurity){financeMeetingPlanner=null;propertySecurityContext=propertySecurity.propertySecurityContext;renderAnswer(q.replace(/[;；]授信人確認:(?:inside|outside)$/i,""),propertySecurity);return;}
   const recordAccess=window.verifiedRecordAccessTriage?.(q,heldGovRecords);
   if(recordAccess?.questionState?.explicitGovRecords||recordAccess?.questionState?.explicitCoopRecords||recordAccess?.questionState?.explicitOfficerFiling){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q,recordAccess);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
@@ -2872,6 +2876,7 @@ touch();
 <script src="association-external-audits.js?v=1"></script>
 <script src="cooperative-concurrent-offices.js?v=1"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
+<script src="property-security-triage.js?v=20261129-property-security"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
 <script src="cooperative-contract-representation.js?v=1"></script>
 <script src="contract-signing-authority.js?v=1"></script>
