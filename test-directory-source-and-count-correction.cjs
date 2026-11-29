@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{query,response}=require('./directory-count-intent.js');
+const html=fs.readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
+const towns=eval(html.match(/const TOWNS=(.*?);/)[1]),cats=eval(html.match(/const CAT_ALIAS=(.*?);/)[1]);
+const {rows,meta}=require('./data/directory.json');
+const qs=["我想查屏東縣佳冬鄉有哪些文化團體，不是要新成立；能給數量、資料更新日期和名冊來源嗎？","不是查所有社團名字，我要找的是佳冬鄉文化類協會有幾個；文化跟社福都算進去嗎？","同一個名稱我記不清楚，林邊和佳冬都可能有，先說要補什麼條件，不要隨便猜是一家公司。","改成只算林邊鄉的文化團體。","換題：我們普通協會的理事會要多久開一次？","改成只算林邊鄉的文化團體。","前面不用了，改問一般協會財務報表何時送？","林邊鄉文化團體有幾個發起人？","不是要查存續，想算已解散的佳冬鄉文化團體有幾個。","改成只算林邊鄉的文化團體。","我們只算文化跟社福各類，不要合算；佳冬鄉學術文化和社會服務各有幾個？"];
+const run=(input,prev)=>query(input,towns,cats,prev);
+const show=(i,prior)=>response(qs[i],run(qs[i],prior),rows,meta);
+const one=show(0);
+assert.match(one.summary,/存續 5 個/);
+assert.match(one.summary,/2026-11-16/);
+assert.equal(one.refs[0].source,'https://data.gov.tw/dataset/142753');
+assert.match(JSON.stringify(one.steps),/社會處人民團體名冊匯出（2026-11-11）/);
+assert.match(JSON.stringify(one.steps),/本次統計使用的資料/);
+assert.match(JSON.stringify(one.steps),/符合條件的團體名稱/);
+assert.equal(one.groups,undefined);
+assert.match(show(1).summary,/分開計，不合算/);
+assert.equal(run(qs[2]).kind,'need-name');
+assert.match(show(3).summary,/林邊鄉｜學術文化團體：存續 17 個/);
+assert.equal(run(qs[4]),null);
+assert.equal(run(qs[6],run(qs[3])),null);
+assert.equal(run(qs[7],run(qs[3])),null);
+assert.equal(run(qs[9],{...run(qs[3]),scope:'gone'}).scope,'gone');
+

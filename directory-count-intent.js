@@ -27,6 +27,9 @@ function query(input,towns,cats,prior){
  for(const m of raw.matchAll(reset)){const tail=raw.slice(m.index+m[0].length);if(tail){s=tail;resetFound=true;}}
  const force=/名冊查詢確認:(全縣|先選鄉鎮)/.exec(s)?.[1];
  const needsDates=artifact.test(s),negativeName=noName.test(s),correction=correct.test(s);
+ const wantsSource=/名冊(?:的)?來源|來源連結|資料(?:的)?來源|哪一份(?:官方|縣府)?名冊|從哪(?:裡|邊).{0,7}(?:取|來|找|名冊)/.test(s);
+ const wantsNames=/(?:有哪些|可以列(?:出|一下)|列出名稱|名單有誰)/.test(s)&&!/不是查所有社團名字|不用列|不要列/.test(s);
+ const shiftCount=/^(?:那|所以|請|幫我)?(?:改成|換成|改為|改查|改看|改統計|換成只看|重算)?(?:只算|只統計|只計|改算|重算)(?=.{1,110})/.test(s);
  let relevant=s.replace(notRegion,'').replace(/(?:不是|並非|不查|不用查|不是問)(?:在|要)?(?:問|查|找)?(?:公司(?:營業)?登記|工商(?:營業)?登記|會員名冊|社員名冊|個人名單|特定團體|團體全名|哪個特定名稱)(?=$|[，,。；;、])/g,'');
  const replaceRegion=!resetFound&&!force&&prior?.kind==='count'&&/^(?:剛才|剛剛|前面|原先|把|更正|原本)/.test(s)&&/(?:改成|換成|改查|換查|改看)/.test(s);
  if(replaceRegion){
@@ -76,8 +79,11 @@ function query(input,towns,cats,prior){
  const statusGone=onlyGone.test(statusInput)||goneInCount;
  const justStatus=!resetFound&&!force&&prior?.kind==='count'&&(statusLive||statusGone)&&
    /^(?:那|再|請|幫我)?(?:改成|換成|改為|改看|改查)?(?:只|僅)(?:想|要|看|算|查|列|計)?(?:只|僅)?(?:看|算|查|列|計)?(?:存續|未解散|已解散|解散|還在運作)(?:的)?[。?!？！]*$/.test(s);
+ const separateCategory=filters.length>1&&/都算進去嗎|也(?:要|會)算進去嗎|一起算進去嗎|是否(?:也)?算進去/.test(s);
+ const uncertainName=regions.length>0&&/(?:團體|協會)?(?:全名|名稱|名字).{0,10}(?:記不清|不記得|不確定|記錯)|記不清.{0,8}(?:全名|名字|名稱)/.test(s)&&/(?:兩地|哪個|可能|補什麼|要補|想查|找哪個|找的)/.test(s)&&!/改名|取名|重名|撞名|設立|籌組|立新|成立|命名|登記可用/.test(s);
+ if(uncertainName&&!quant.test(s))return {kind:'need-name',regions};
  const explicitAll=/(?:全縣|整個屏東縣|屏東縣(?:全部|所有))/.test(relevant)||force==='全縣';
- const carry=!resetFound&&!force&&prior?.kind==='count'&&((correction&&regions.length===1&&/其他(?:條件)?一樣|其餘(?:條件)?不變|只想知道|總數|一共有/.test(s))||((replaceRegion||rejectedRegion)&&regions.length===1&&/一樣|相同|照舊|不變/.test(s))||exactSubtitle||justStatus);
+ const carry=!resetFound&&!force&&prior?.kind==='count'&&((correction&&regions.length===1&&/其他(?:條件)?一樣|其餘(?:條件)?不變|只想知道|總數|一共有/.test(s))||((replaceRegion||rejectedRegion)&&regions.length===1&&/一樣|相同|照舊|不變/.test(s))||exactSubtitle||justStatus||shiftCount&&regions.length===1);
  if(carry&&!regions.length&&!explicitAll)regions=[...prior.regions];
  const probe=locs.length?relevant.slice(locs.at(-1)[1]):relevant;
  const unsupported=(!filters.length&&!carry&&(regions.length||explicitAll)&&/存續|未解散|還在運作|總數|總計|團體數|小計|已解散/.test(relevant))?
@@ -85,7 +91,8 @@ function query(input,towns,cats,prior){
  const knownGeneric=/^(?:全|全部|所有|各|各種|各類|全部名冊|所有名冊|名冊|兩|三|四|五|這幾|這兩|這三)類(?:型)?$/;
  const unknownType=unsupported&&!knownGeneric.test(unsupported);
  const listTarget=filters.length||dword.test(relevant)||carry||unknownType||narrowSport;
- if(!(quant.test(relevant)||carry||force)||!listTarget)return null;
+ const standaloneShift=shiftCount&&(regions.length===1||explicitAll)&&filters.length>0;
+ if(!(quant.test(relevant)||carry||force||standaloneShift)||!listTarget)return null;
  if(!regions.length&&!explicitAll&&!force&&!(negativeName||needsDates||(goneInCount&&filters.length===1))&&!/比較|各有|分開/.test(s))return null;
  if(/幾個人|幾位|多少人|多少錢|多少費用|多少預算|幾天|幾年|幾月|幾歲|幾次|幾成|比例|每個團體|(?:有多少|有幾|多少名|幾位)(?:個|位|名)?(?:會員|社員|理事|監事|工作人員)|(?:會員|社員|理事).{0,5}(?:有多少|總數|有幾個)|一個團體.{0,9}(?:要|最多|至少)/.test(relevant))return null;
  if(/解散(?:後|時).{0,12}(?:清算|財產|登記|報備)|(?:如何|怎麼)(?:辦理)?清算|成立(?:需要|要件)|申請(?:資料|補助|流程)|怎麼(?:解散|成立|報名|加入)|如何(?:解散|成立|報名)|會員人數|理事名額|改選要|會員資格|補助款|法人登記|討論預算|費用要|法院扣押|會費|名冊要報|會員大會|註冊流程|(?:改|變更|修)章程|怎麼報名|怎麼成立|要申請|需要資金|怎麼辦理/.test(relevant))return null;
@@ -93,14 +100,14 @@ function query(input,towns,cats,prior){
  if(/(?:公司|工商)(?:營業)?登記|會員名冊|社員名冊/.test(relevant))return null;
  if(narrowSport&&regions.length&&quant.test(relevant))return {kind:'unsupported',name:narrowSport,regions,sport:true,scope:statusGone?'gone':statusExtra?'all':'live'};
  if(unknownType)return {kind:'unsupported',name:unsupported,regions};
- if(!carry&&!force&&!resetFound&&!correction&&!negativeName&&!needsDates&&!statusLive&&!statusGone&&!statusExtra&&!explicitCommunityAlias&&regions.length<2&&filters.length<2&&!/只要|比較|各有|總數|小計|總計|團體數/.test(s))return null;
+ if(!standaloneShift&&!carry&&!force&&!resetFound&&!correction&&!negativeName&&!needsDates&&!statusLive&&!statusGone&&!statusExtra&&!explicitCommunityAlias&&regions.length<2&&filters.length<2&&!/只要|比較|各有|總數|小計|總計|團體數/.test(s))return null;
  if(carry&&allFilters){filters.length=0;filters.push({name:'全部名冊類別',key:'all'});}
  else if(!filters.length&&carry)filters.push(...prior.filters);
  if(!filters.length&&/文化/.test(s))return null; // no agreed type: don't silently count all
  if(!filters.length)filters.push({name:'全部名冊類別',key:'all'});
  if(regions.length>5||filters.length>4)return {kind:'narrow',regions,filters,scope:'live'};
  if(explicitAll&&!regions.length)regions=[''];
- const preserveScope=carry&&!statusLive&&!statusGone&&!statusExtra&&!liveMention.test(s)&&(/其他(?:條件)?一樣|其餘(?:條件)?不變/.test(s)||replaceRegion&&/一樣|照舊|不變/.test(s)||exactSubtitle)&&['live','gone','all','both'].includes(prior.scope);
+ const preserveScope=carry&&!statusLive&&!statusGone&&!statusExtra&&!liveMention.test(s)&&(/其他(?:條件)?一樣|其餘(?:條件)?不變/.test(s)||replaceRegion&&/一樣|照舊|不變/.test(s)||exactSubtitle||shiftCount)&&['live','gone','all','both'].includes(prior.scope);
  const scope=preserveScope?prior.scope:statusGone&&!statusExtra?'gone':statusExtra?(statusLive||liveMention.test(s)||/差別|分開|各有|也想|如果|話是/.test(s)?'both':'all'):'live';
  if(!regions.length)return {kind:'region',regions,filters,scope,s,needsDates,waitingForRegion:force==='先選鄉鎮'};
  const relation=/各(?:類|種)|兩類|三類|這(?:兩|三)類|類別.{0,8}各|分開.{0,8}(?:小計|算|統計)|(?:學術文化|文化)類.{0,8}(?:慈善|宗教|體育)類.{0,8}各/.test(relevant);
@@ -112,17 +119,18 @@ function query(input,towns,cats,prior){
    const kinds=filters.filter(f=>f.key==='c'&&choices.some(([name,re])=>f.name===name&&new RegExp(re.source,re.flags.replace(/[gy]/g,'')).test(c))||f.key==='t'&&typeList.some(([name,re])=>f.name===name&&re.test(c)));
    if(local.length===1&&kinds.length===1)pairs.push([local[0],kinds[0]]);
   }
-  if(!/每個鄉鎮|每個地方|每一地區|每地各算/.test(relevant)&&pairs.length===regions.length&&new Set(pairs.map(x=>x[0])).size===regions.length)return {kind:'count',regions,filters,pairs,scope,needsDates};
+  if(!/每個鄉鎮|每個地方|每一地區|每地各算/.test(relevant)&&pairs.length===regions.length&&new Set(pairs.map(x=>x[0])).size===regions.length)return {kind:'count',regions,filters,pairs,scope,needsDates,wantsSource,wantsNames,separateCategory,refined:standaloneShift||shiftCount&&carry};
   if(!relation&&!/各有|各(?:幾|多少)|分開|比較/.test(relevant))return {kind:'narrow',regions,filters,scope};
  }
- return {kind:'count',regions,filters,scope,needsDates};
+ return {kind:'count',regions,filters,scope,needsDates,wantsSource,wantsNames,separateCategory,refined:standaloneShift||shiftCount&&carry};
 }
 function response(input,plan,rows,meta){
  if(!plan)return null;
  const q=String(input??'').trim();
  const nav={label:'到團體查詢頁篩選',view:'search',sub:''};
- const out=(title,summary,steps=[],tail={})=>({direct:true,category:'團體查詢',title,summary,steps,actions:[nav],questionState:{focus:tail.choices?'clarify':'compound'},...tail});
+ const out=(title,summary,steps=[],tail={})=>({direct:true,category:'團體查詢',title,summary,steps,actions:[nav],questionState:(plan.kind==='need-name'||plan.refined||plan.wantsSource||plan.wantsNames||plan.separateCategory)?{focus:'cross-directory-count-scope',domain:'directory-count-refinement'}:{focus:tail.choices?'clarify':'compound'},...tail});
  if(plan.kind==='unsupported'){const sportChoice=plan.sport&&plan.regions.length===1?{choiceHeading:'改查較大的名冊類別？',choices:[{label:'查看全部體育運動團體',question:plan.regions[0]+'體育運動團體有幾個？'+(plan.scope==='gone'?'只算已解散':plan.scope==='all'?'包含已解散':'只算存續')+'。'}]}:{};return out('團體名冊統計｜未找到這個獨立分類','「'+plan.name+'」不是這份名冊中小屏能獨立統計的類別，我不會把它算成 0，也不會改算全部。可到團體查詢頁以名稱關鍵字查找，或改用名冊中的正式類別，例如「體育運動團體」。',[],sportChoice);}
+ if(plan.kind==='need-name')return out('團體名稱記不清，可用名稱片段和鄉鎮查','不用猜是不是公司，也不用給個人的姓名或電話。知道團體名稱裡兩三個字、可能的鄉鎮或團體類別，就可以到團體查詢頁縮小。'+(plan.regions.length?'您目前提供的是'+plan.regions.join('、')+'；可保留兩地一起查，也可只看其中一地。':''));
  if(plan.kind==='narrow')return out('團體名冊統計｜先確認要分開數哪幾組','您提到多個鄉鎮市和類別。可補充「每個鄉鎮各算兩類」，或指定各地要算的類別；我不把不同條件一起合算。');
  if(plan.kind==='region'){
   const chosen=/名冊查詢確認:先選鄉鎮/.test(norm(q));
@@ -133,16 +141,29 @@ function response(input,plan,rows,meta){
  const provenance=date?'名冊更新：'+date+'（以下各項均採同一份名冊）。':'名冊沒有提供更新日期，不能當作今天的即時數量。';
  const stat=plan.scope==='gone'?'只計名冊標為已解散的團體。':plan.scope==='all'?'以下數量包含存續及名冊已標為解散的團體。':plan.scope==='both'?'分列存續、含已解散與差額。':'以下只計名冊未標示為已解散的團體。';
  const pairs=plan.pairs||plan.regions.flatMap(d=>plan.filters.map(f=>[d,f]));
- const unsupported=new Set(), summary=[];
+ const unsupported=new Set(), summary=[], listed=[];
  for(const [d,f] of pairs){
   if(f.key!=='all'&&!rows.some(r=>r[f.key]===f.name)){unsupported.add(f.name);continue;}
   const rs=rows.filter(r=>(!d||r.d===d)&&(f.key==='all'||r[f.key]===f.name));
   const alive=rs.filter(r=>r.s!=='已解散').length,gone=rs.length-alive;
   const count=plan.scope==='all'?'含已解散 '+rs.length+' 個':plan.scope==='gone'?'已解散 '+gone+' 個':plan.scope==='both'?'存續 '+alive+' 個，含已解散 '+rs.length+' 個（相差 '+gone+' 個）':'存續 '+alive+' 個';
   summary.push([(d||'屏東縣')+'｜'+f.name,count]);
+  if(plan.wantsNames&&pairs.length===1){
+   const names=(plan.scope==='gone'?rs.filter(r=>r.s==='已解散'):plan.scope==='live'?rs.filter(r=>r.s!=='已解散'):rs).map(r=>String(r.n??'').trim()).filter(Boolean);
+   if(names.length)listed.push(['符合條件的團體名稱'+(names.length>12?'（前12筆）':''),names.slice(0,12).join('、')]);
+  }
  }
  const first=summary.length===1?summary[0][0]+'：'+summary[0][1]+'。\n\n':'';
- return out('團體名冊統計｜'+(plan.regions.length===1?(plan.regions[0]||'屏東縣'):'各鄉鎮市分開統計'),first+provenance+'\n\n'+stat,summary.length>1?summary:[],{
+ const sourceSteps=[];
+ const sources=Array.isArray(meta?.sources)?meta.sources.map(String):[];
+ const official=sources.some(s=>s.includes('社會處人民團體名冊匯出'));
+ if(plan.wantsSource){
+   const socialDate=sources.find(s=>s.includes('社會處人民團體名冊匯出'))?.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+   sourceSteps.push(['本次統計使用的資料',official?'本站整合名冊的來源包括屏東縣政府社會處人民團體名冊匯出'+(socialDate?'（'+socialDate+'）':'')+'；上面的日期是本站名冊版本。政府資料開放平臺可另行查閱縣府公開名冊；兩邊版本及欄位不一定相同。':'本版沒有可核對的來源名稱，不能把其他名冊當作這個數字的來源。']);
+ }
+ const distinct=plan.separateCategory?'只查其中一個類別時，不把另一類加進去；以下把您提到的類別分開計，不合算。\n\n':'';
+ return out('團體名冊統計｜'+(plan.regions.length===1?(plan.regions[0]||'屏東縣'):'各鄉鎮市分開統計'),first+distinct+provenance+'\n\n'+stat,[...(summary.length>1?summary:[]),...listed,...sourceSteps],{
+  ...(plan.wantsSource&&official?{refs:[{title:'屏東縣人民團體名冊（政府資料開放平臺，供對照）',source:'https://data.gov.tw/dataset/142753'}]}:{}),
   notes:['依本站名冊的鄉鎮市、類別與登記狀態統計；不代表即時營運狀況。',...(unsupported.size?['這份名冊沒有可核對的類別：'+[...unsupported].join('、')+'，不當成零。']:[])]
  });
 }
