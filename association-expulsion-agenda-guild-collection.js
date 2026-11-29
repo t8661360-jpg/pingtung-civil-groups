@@ -60,6 +60,18 @@ function collectionPart(s){
 function agendaCollection(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>270)return null;
+ const soloBoardRemoval=/(?:理事會.{0,19}(?:除名|開除會員)|(?:除名|開除會員).{0,17}只經理事會)/.test(t)
+  &&/(?:大會|大會議).{0,9}(?:還沒開|沒開|未開|未召開|還沒表決|未決議)|沒有經過(?:會員)?大會|沒(?:有)?經(?:過)?(?:會員)?大會(?:表決|決議|通過)/.test(t)
+  &&!/(?:不是|並非|沒有|沒要)(?:要把我|要|問)?除名|社員|工會|公會|合作社|基金會|公司|農會|漁會|員工|志工|監事會除名|兩個團體/.test(t);
+ if(soloBoardRemoval){
+  const named=/協會|社會團體|人民團體/.test(t);
+  const ordinary='理事會單獨表決，不等於會員已依法除名，也不是會員自願退會。依法除名須由會員（會員代表）大會決議。';
+  return {...base,soloBoardRemoval:true,title:'理事會不能直接取代會員大會除名',
+   summary:named?ordinary:'如果你問的是一般協會：'+ordinary+' 若是合作社、工會或公會，請先告訴我團體類型，規則不同。',
+   steps:[vote,['先把書面理由、紀錄與異議留好','可書面請團體說明具體理由、章程依據、作成決定的機關、表決結果以及是否已正式通知。大會若準備審議，可要求陳述，並核對議程與應出席名冊；如現場被拒絕簽到或表決，當場提出並請記入紀錄，保留書面。再查章程的異議程序，必要時持紀錄洽原主管機關或法律專業；不把不同團體或案件一律套用同一救濟期限。']],
+   refs:[{title:'人民團體法第12、14–16、26、27條',source:act},exRefs[1],{title:'人民團體會務輔導辦法第12條：會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}],
+   actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
  const parts=t.split(/[；;。？！?!]+|另外|順便|再(?:請)?問|[，,](?=(?:至於|除此之外|一般協會|我們協會|協會|公司))/).filter(Boolean);
  const c=parts.findIndex(collectionPart);
  let e=parts.findIndex(x=>Boolean(expulsionPart(x)));

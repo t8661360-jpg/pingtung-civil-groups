@@ -24,3 +24,10 @@ assert.match(agendaCollection('協會應出席十五人，要幾票才能除名�
 assert.match(agendaCollection('現場臨時加這個議題嗎？協會全體會員30人，實際出席15人，除名要幾票同意？').summary,/沒有過半/);
 assert.match(agendaCollection('現場臨時加這件事嗎？協會全體會員30人，實際出席16人，除名要幾票同意？').summary,/11 票同意/);
 for(const q of ['合作社社員有十五人，臨時加除名要幾票？','不是除名，是罷免理事，只來十五個人能臨時加案嗎？'])assert.equal(agendaCollection(q),null);
+for(const q of ["更正，不是把我停權，是理事會已經表決把我除名，沒有通知我，大會還沒開。算已退會了嗎？誰有權決議、票數怎麼算、書面上該列什麼、我要怎麼提出異議？","我是一般協會會員，會員大會沒開，理事會表決把我除名也沒寄通知。這樣算出會嗎，誰能作決定、要幾票？","我在一般協會，大會還沒開，理事會已決議將我開除會員。這不是停權，我能要求看書面理由和提出異議嗎？"]) {
+ const x=agendaCollection(q);
+ assert(x?.soloBoardRemoval,q);
+ assert.match(x.summary,/也不是會員自願退會/);
+ assert.match(JSON.stringify(x.steps),/過半數出席.*三分之二以上同意.*書面/);
+}
+for(const q of ["我們一般協會臨時會員大會，通知已列除名議程，能決議嗎？","合作社理事會已經表決把我除名，社員大會還沒開，算已退會嗎？","我們一般協會不是除名，只問欠費被理事長口頭說停權，會員大會能不能出席？","一般協會會員已由大會決議除名，理事會還要處理通知嗎？"])assert(!agendaCollection(q)?.soloBoardRemoval,q);

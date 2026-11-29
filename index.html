@@ -1896,6 +1896,8 @@ async function ask(q){
   if(verifiedProxyEligibility){financeMeetingPlanner=null;meetingProxyScopeContext=verifiedProxyEligibility.meetingProxyScopeContext||null;renderAnswer(q.replace(/^核對合作社員資格[:：]/,""),verifiedProxyEligibility);return;}
   const reserveFund=window.verifiedOrganizationReserveFund?.(q,heldReserveFund);
   if(reserveFund){financeMeetingPlanner=null;reserveFundContext=reserveFund.reserveFundContext||null;renderAnswer(q.replace(/^確認準備基金類型[:：]/,""),reserveFund);return;}
+  const soloBoardRemoval=window.verifiedAssociationAgendaGuildCollection?.(q);
+  if(soloBoardRemoval?.soloBoardRemoval){financeMeetingPlanner=null;renderAnswer(q,soloBoardRemoval);return;}
   const duesVotingStatus=window.verifiedDuesVotingStatus?.(q);
   if(duesVotingStatus){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認欠費團體:(?:assoc|biz)$/i,""),duesVotingStatus);return;}
   const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
@@ -3026,7 +3028,7 @@ touch();
 <script src="credit-cooperative-funds-custody.js?v=1"></script>
 <script src="association-volunteer-insurance.js?v=20261128-r37"></script>
 <script src="association-overdue-term-signing.js?v=20261127-contract-rent"></script>
-<script src="association-expulsion-agenda-guild-collection.js?v=20261127-exp-vote"></script>
+<script src="association-expulsion-agenda-guild-collection.js?v=20261129-board-removal"></script>
 <script src="verified-clause-routing.js?v=1"></script>
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
 <script src="association-audit-borrowing.js?v=20261128-357-u2"></script>
