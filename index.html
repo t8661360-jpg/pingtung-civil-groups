@@ -1649,6 +1649,7 @@ let harassmentTriageContext=null;
 let publicRaiseContext=false;
 let fundraisingFactsContext=null;
 let resolutionConflictContext=null;
+let boardSeatContext=null;
 let foodDonationContext=false;
 let socialWorkPracticeContext=false;
 let communityCareServiceContext=false;
@@ -1666,6 +1667,7 @@ async function ask(q){
   const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
   const heldResolutionConflict=resolutionConflictContext;resolutionConflictContext=null;
+  const heldBoardSeat=boardSeatContext;boardSeatContext=null;
   const heldBallotStaffStage=ballotStaffStage;ballotStaffStage=null;
   const heldBallotAuth=ballotAuthContext;ballotAuthContext=null;
   const heldGrantFinance=grantFinanceContext;grantFinanceContext=null;
@@ -1805,6 +1807,8 @@ async function ask(q){
   if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
   const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
   if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
+  const vacancySeats=window.verifiedBoardVacancySeats?.(q,heldBoardSeat);
+  if(vacancySeats){financeMeetingPlanner=null;boardSeatContext=vacancySeats.boardSeatContext||null;renderAnswer(q.replace(/[;；]櫃檯缺額職位:[a-z]+$/i,""),vacancySeats);return;}
   const resolutionConflict=window.verifiedAssociationResolutionConflict?.(q,heldResolutionConflict);
   if(resolutionConflict){financeMeetingPlanner=null;resolutionConflictContext=resolutionConflict.resolutionConflictContext;renderAnswer(q.replace(/[;；]櫃檯決議法人:[a-z]+$/i,""),resolutionConflict);return;}
   const associationActivityLease=window.verifiedAssociationActivityLease?.(q);
@@ -2753,6 +2757,7 @@ touch();
 <script src="meeting-smoke-free.js?v=1"></script>
 <script src="association-cooperative-conversion.js?v=1"></script>
 <script src="board-vacancy-count.js?v=1"></script>
+<script src="board-vacancy-seats.js?v=20261129a"></script>
 <script src="payroll-date-guidance.js?v=1"></script>
 <script src="charter-meeting-date.js?v=20261127-date-scope"></script>
 <script src="association-expulsion-disclosure.js?v=1"></script>

@@ -1,0 +1,95 @@
+(function(root){
+'use strict';
+const ref=(title,p,n)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
+const ordinaryOrder=ref('人民團體選舉罷免辦法第15條：候補名次','D0050093',15);
+const ordinaryFill=ref('人民團體選舉罷免辦法第17條：遞補與補選','D0050093',17);
+const ordinaryReserved=ref('人民團體選舉罷免辦法第19條：名額比例與同類遞補','D0050093',19);
+const coopFill=ref('合作社選舉罷免辦法第7條：遞補、補選及代理','D0050022',7);
+const coopOrder=ref('合作社選舉罷免辦法第33條：候補名次','D0050022',33);
+const coopMeet=ref('合作社法第53、54條：理事會及監事會成會門檻','D0050112',53);
+const cfg={direct:true,category:'會務｜理事與監事出缺',questionState:{focus:'cross-board-vacancy-seats'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+const reset=/^(?:換(?:個|一個)?(?:新)?(?:題目|問題)|換一題|另問|新題|另外問)/;
+const forbidden=/信用合作社|銀行|工業(?:同業)?公會|商業(?:同業)?公會|職業公會|漁會|農會|工會|基金會|管委會/;
+const cnums='0-9零〇一二兩三四五六七八九十百';
+const number='(['+cnums+']{1,4})(?:個|人|名|位|席)?';
+const num=x=>{
+ if(/^\d+$/.test(x))return +x;
+ const d=c=>'零一二三四五六七八九'.indexOf(c==='兩'?'二':c==='〇'?'零':c);
+ if(x.length===1&&!/[十百]/.test(x))return d(x);
+ const m=/^(?:([一二兩三四五六七八九])百)?(?:零)?(?:([一二兩三四五六七八九])?十)?([一二兩三四五六七八九])?$/.exec(x);
+ if(!m)return NaN;
+ return (m[1]?100*d(m[1]):0)+(x.includes('十')?(m[2]?10*d(m[2]):10):0)+(m[3]?d(m[3]):0);
+};
+function facts(t,role){
+ const other=role==='理事'?'監事':'理事';
+ const exclusions=['理事會','監事會','理事長','監事會主席'];
+ const chunks=t.split(/[，,；;。？！!?]/).filter(Boolean);
+ let tot=[],cur=[];
+ for(let i=0;i<chunks.length;i++){
+  const a=chunks[i];
+  if(!a.includes(role)||a.includes(other)||exclusions.some(x=>a.includes(x)))continue;
+  let m=a.match(new RegExp('(?:章程(?:原定|原有|共|規定)?|原定|原有|法定|名額(?:共)?)'+number+role+'(?!長|會)'))||
+    a.match(new RegExp('^(?:另外|還有|那)?'+number+role+'(?!長|會)(?:候補)?(?:遞補|補完|剩下?|只剩)'))||
+    a.match(new RegExp(role+'(?:的)?(?:章程|法定|名額|原定|原有|共){1,4}'+number))||
+    a.match(new RegExp('(?:章程|原定|法定)'+role+'(?:名額)?'+number));
+  if(m)tot.push(num(m[1]));
+  m=a.match(new RegExp('(?:只剩|剩下?|現任(?:有)?|補完後?(?:還有)?|留下)'+number+'(?!['+cnums+'])'));
+  if(!m&&chunks[i+1]&&!/理事|監事|出席|到場|簽到/.test(chunks[i+1]))m=chunks[i+1].match(new RegExp('^(?:目前|現在|補完後?|候補補完)?(?:現任)?(?:只剩|剩下?|現任(?:有)?|還有)'+number));
+  if(m)cur.push(num(m[1]));
+ }
+ const unique=a=>[...new Set(a.filter(x=>Number.isInteger(x)&&x>=0&&x<=150))];
+ tot=unique(tot);cur=unique(cur);
+ return {tot:tot.length===1&&tot[0]>0?tot[0]:null,cur:cur.length===1?cur[0]:null};
+}
+const fillOrder=['先看公告的候補名次','理事只由候補理事補，監事只由候補監事補。一般席次照原公告名次；依法令或章程有選出比例限制的保留席，才在合格的同類候補中依次遞補。'];
+const optionMap={director:'理事',supervisor:'監事',chair:'理事會主席或監事會主席'};
+function route(q,prior){
+ const s=String(q||'').normalize('NFKC').trim().replace(/\s+/g,'');
+ const pick=/[;；]櫃檯缺額職位:(director|supervisor|chair)$/.exec(s);
+ const t=pick?s.slice(0,pick.index):s;
+ if(!t||t.length>420||forbidden.test(t))return null;
+ const u=t.replace(/(?:不是|並非|非)(?:一般(?:的)?)?(?:公會|協會|合作社)/g,'');
+ const follow=!!(prior&&!reset.test(t)&&/^(?:那|還有|另外|更正|補一下|補充|剛才|我們那個)/.test(t));
+ const namedCoop=/合作社/.test(u),namedAssociation=/協會|社會團體/.test(u);
+ const org=namedCoop?'coop':namedAssociation?'association':follow?prior.org:null;
+ if(!org)return null;
+ const qa={...cfg,boardSeatContext:{org}};
+ const role=/理事|監事/.test(t);
+ const vacancy=/出缺|缺額|空出|空缺|只剩|剩下|補完|候補|遞補|補選/.test(t);
+ const quota=/保留席|保留名額|保障(?:名額|席|有一席|條件)|同類候補|章程.{0,15}留給|法定.{0,8}比例/.test(t);
+ if(org==='association'&&(role||follow&&(prior.topic==='quota'||/那席|這席/.test(t)))&&vacancy&&quota){
+  const no=/(?:不是|不屬於|沒有|並無|未定|沒有訂)[^，,。；;？！!?]{0,8}(?:保障名額|保障席|選出比例|保留名額|保留席)|只(?:有|是)[^，,。；;？！!?]{0,11}(?:希望|建議|倡議|說)/.test(u)&&!/但.{0,12}(?:法律|法令)有/.test(t);
+  return {...qa,boardSeatContext:{org,topic:'quota'},title:no?'只有倡議，不會改變一般候補順序':'有法定或章程保留名額：由同類候補依序遞補',
+   summary:no?'如果法令和章程都沒有規定該席的產生比例，口頭希望提高某群體代表性，不會改變候補名次。':'如果這席依法令或章程確實是保留給某一類，應由符合該類條件的候補依名次遞補。非同類的候補票較多，也不能補這一席。',
+   steps:[fillOrder,['先核對三份資料','看當時有效的法令、章程的名額條文及當選與候補公告；不要拿本屆口頭倡議或之後才改的規則回頭排。候補不足與是否要補選，另看各該名額和現任人數。']],refs:[ordinaryReserved,ordinaryOrder,ordinaryFill]};
+ }
+ const ratio=/三分之二|2\/3|二分之一|半數|一半|(?:補完|候補|剩).{0,14}(?:不?補選)|同一個分母/.test(t);
+ const standaloneAttendance=/到場|簽到|出席|報到/.test(t)&&!/只剩|剩下|遞補|補完|出缺/.test(t);
+ const coopSpecific=org==='coop'&&role&&vacancy&&ratio&&!standaloneAttendance&&!/理事會主席|監事會主席/.test(t);
+ const associationSpecific=org==='association'&&/理事/.test(t)&&/監事/.test(t)&&vacancy&&ratio&&!standaloneAttendance&&!/理事長|會長|主席/.test(t);
+ if(coopSpecific||associationSpecific){
+  const coop=org==='coop', pct=coop?'一半':'三分之二', has=/理事/.test(t)?['理事']:[];if(/監事/.test(t))has.push('監事');
+  const info=has.map(r=>[r,facts(t,r)]);
+  const results=info.map(([r,{tot,cur}])=>{
+   if(tot==null||cur==null){
+    const missing=tot==null&&cur!=null?'已知目前有'+cur+'位'+r+'；還缺章程總名額，也要確認這'+cur+'位是不是遞補後的人數。':tot!=null?'章程名額是'+tot+'位，只需再確認遞補後仍在任的人數。':'需要章程規定的'+r+'總名額，以及依序遞補後仍在任的人數。';
+    return [r+'：還要確認數字',missing+' 出席人數不等於在任人數。'];
+   }
+   if(cur>tot)return [r+'：兩個數字對不上','現任人數超過章程名額，請核對職位及數字再算。'];
+   const min=Math.ceil(tot*(coop?1/2:2/3));
+   return [r+' '+cur+'/'+tot+'：'+(cur<min?'未達，應補選':'已達，不因這個門檻必須補選'),cur<min?(coop?'依規定召開社員大會或社員代表大會補選。':'如候補已用完，應補選足額，不是只補到三分之二。'):'已達章程名額的'+pct+'，包括剛好達到。仍要和是否有候補及能否成會分開。'];
+  });
+  return {...qa,boardSeatContext:{org,topic:'ratio'},title:coop?'一般合作社的補選門檻是一半，不是三分之二':'理事、監事各自算，不可合併後再比三分之二',
+   summary:coop?'一般合作社先由各自的候補依序遞補。遞補後，各自低於章程名額一半，才達到本條的補選條件。':'章程理事名額和監事名額分開比。先遞補，剩下的在任人數各自與章程規定的三分之二相比。',
+   steps:[...results,coop?['看原公告的候補名次','依原公告的候補名次各自遞補；不要把兩個職位的候補合在一起。要問能否開會，還要核對該會應出席與實際出席的人數。']:fillOrder],refs:coop?[coopFill,coopOrder,coopMeet]:[ordinaryFill,ordinaryOrder,ordinaryReserved]};
+ }
+ if(org==='coop'&&((follow&&prior.topic==='ratio'&&/離開|辭職|換誰|誰補/.test(t))||pick)){
+  const roleName=optionMap[pick?.[1]];
+  const label='一般合作社的出缺要看是哪個職位';
+  if(roleName)return {...qa,title:roleName+'出缺：用一般合作社規則',summary:pick[1]==='chair'?'主席出缺通常一個月內分別開理事會或監事會補選；剩餘任期未滿六個月，可以由該職的理事或監事互推一人代理。':'確定該職出缺後，由原公告的候補'+roleName+'依次補。遞補後仍不到章程的'+roleName+'名額一半，就要由社員大會或社員代表大會補選。',refs:[coopFill,coopOrder],steps:[]};
+  return {...qa,boardSeatContext:{org,topic:'ratio'},title:label,summary:'上一題是一般合作社。若確有出缺，理事、監事或主席的接手方式不同。請先選職位，不用提供姓名。',choiceHeading:'出缺的是哪一個職位？',choices:Object.entries(optionMap).map(([id,label])=>({label,question:'一般合作社職位出缺；櫃檯缺額職位:'+id})),refs:[coopFill],steps:[]};
+ }
+ return null;
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={route,facts};else root.verifiedBoardVacancySeats=route;
+})(typeof window!=='undefined'?window:globalThis);
