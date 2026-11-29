@@ -84,10 +84,23 @@ function rolesBeforeFiling(t){
    ['縣府核備與團體交接照常辦','依人民團體法第54條，選任職員簡歷冊或負責人名冊異動後30日內報主管機關核備。整屆改選依會務輔導辦法第18條列冊交接，含團體圖記。30日是報核備期限，不是金融機構必須受理新開戶的期限。']],
   refs,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function officerWithdrawal(t){
+ if(t.length>185||!/協會|社會團體/.test(t)||/不是(?:一般)?(?:協會|社會團體)|合作社|信合社|公會|工會|農會|漁會|郵局|公司|基金會|私人戶|個人戶|解散|清算|遺失|掛失|止付|代領公文|拒絕交接|不交接|欠薪|印花稅/.test(t))return null;
+ if(!/領.{0,7}(?:錢|款|經費)|提款|提領|提用存款|動支|付款/.test(t)||!/印章|印鑑|預留章|留存章|留印|舊章|蓋章|用印|拿章/.test(t))return null;
+ const ordinary=/(?:出納|財務人員|會計|經辦人)/.test(t)&&/拿章|手[上中]|章.{0,6}(?:在|拿)|一個人|自己|單獨|代領/.test(t);
+ if(!ordinary||/前任|舊任|卸任|前理事長|改選|異動|換負責人|法律責任|疑似盜領|爭議款|換銀行/.test(t))return null;
+ const refs=[law('社會團體財務處理辦法','D0050097',17),law('民法','B0000001',103)];
+ const steps=[
+  ['提款要符合共同用印；送件經辦人不等於授權人','社會團體財務處理辦法第17條要求團體負責人、秘書長或總幹事，以及財務人員共同在領款憑證蓋章。出納不能只因保管印章，就代替其他角色批准提款或自行用他人的印。三方用印完後，誰能帶憑證到銀行經辦、是否另須委託書及身分文件，請向原開戶單位確認。'],
+  ['若是活動費，先留好核支及付款資料','確認是本會帳戶、這筆活動費已按內部程序核准，再依帳戶約定辦理。不要把帳號、身分證件、存摺或印章照片貼到小屏。']
+ ];
+ return {direct:true,title:'出納拿著章，不能單獨領協會的錢',category:'人民團體財務｜提款與用印',summary:'不能只憑手上的章領款。先確認協會核支、領款憑證共同用印，再問開戶銀行是否需另帶授權書。',steps,refs,questionState:{focus:'compound'}};
+}
 function associationAccountSeal(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(t.length<=190){const ownership=accountOwnership(t);if(ownership)return ownership;}
  if(t.length<=220){const pending=rolesBeforeFiling(t);if(pending)return pending;}
+ const withdrawal=officerWithdrawal(t);if(withdrawal)return withdrawal;
  if(t.length>185||!/協會|社會團體/.test(t)||/不是(?:協會|社會團體)|(?:是|我們|本)(?:一間|一家)?(?:合作社|信合社|公會|農會|漁會|工會|基金會)|(?:農會|漁會)(?:自己|本身)的?理事長/.test(t))return null;
  const protection=postalAccountProtection(t);
  if(protection)return protection;

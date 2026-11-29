@@ -44,3 +44,16 @@ for(const q of [
 }
 assert.equal(answer('信用合作社的新理事主席會用郵局個人戶收公款，可以嗎？'),null);
 assert.match(answer('我們協會在銀行，協會名下的帳戶不是個人戶，換理事長要帶什麼印鑑？').summary,/往來銀行的原開戶單位/);
+for(const q of [
+ '我只是屏東協會的出納，不是理事長，銀行的預留章都在我手上。我要去領活動的錢，可以拿章就辦，還是要有另外的授權？',
+ '活動錢要提款，協會的章都在出納手中，他自己拿章去銀行就行嗎？'
+]){
+ const a=answer(q);assert.match(a.summary,/不能只憑手上的章/);assert.match(a.steps[0][1],/團體負責人、秘書長或總幹事.*財務人員共同/);assert.match(a.steps[0][1],/委託書及身分文件/);assert.equal(a.choices,undefined);
+}
+for(const q of [
+ '我們是普通合作社，不是協會，出納把銀行的章拿在手上，能自己提款嗎？',
+ '協會出納拿著章領款，但是使用私人戶，不是團體戶，可以拿活動款嗎？',
+ '協會在郵局的出納章不見了，要先掛失止付還是提款？'
+]){
+ const a=answer(q);assert.ok(!a||!a.title.includes('單獨領協會的錢'));
+}
