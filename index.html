@@ -2127,9 +2127,9 @@ async function ask(q){
   if(coopStockResult){financeMeetingPlanner=null;coopStockContext=coopStockResult.coopStockContext||null;renderAnswer(q,coopStockResult);return;}
   const memberDeathVoting=window.verifiedMemberDeathElectionContinuity?.(q);
   if(memberDeathVoting){financeMeetingPlanner=null;renderAnswer(q,memberDeathVoting);return;}
-  const procurementQuestion=heldProcFacts&&window.isGrantProcurementFactReply?.(q)?heldProcFacts+"；"+q:q;
-  const procurement=window.verifiedGrantProcurementThreshold?.(procurementQuestion);
-  if(procurement){financeMeetingPlanner=null;grantProcContext=procurement.needsProcFacts?procurementQuestion:null;renderAnswer(q,procurement);return;}
+  const isProcFollow=heldProcFacts&&window.isGrantProcurementFactReply?.(q);
+  const procurement=window.verifiedGrantProcurementThreshold?.(q,isProcFollow?heldProcFacts:null);
+  if(procurement){financeMeetingPlanner=null;grantProcContext=procurement.procFacts;renderAnswer(q.replace(/[；;]性質確認[:：][^。；]+。?$/,""),procurement);return;}
   const multipleGrants=window.verifiedGrantMultipleSources?.(q);
   if(multipleGrants){financeMeetingPlanner=null;renderAnswer(q,multipleGrants);return;}
   const dissolutionEstate=window.verifiedAssociationDissolutionEstate?.(q);
@@ -2883,7 +2883,7 @@ touch();
 <script src="event-fees-and-fundraising.js?v=1"></script>
 <script src="volunteer-team-governance.js?v=20261128-r37"></script>
 <script src="grant-multiple-sources.js?v=2"></script>
-<script src="grant-procurement-threshold.js?v=2"></script>
+<script src="grant-procurement-threshold.js?v=20261129-amounts"></script>
 <script src="association-legal-property.js?v=2"></script>
 <script src="community-multiple-membership.js?v=1"></script>
 <script src="director-absence-clarification.js?v=1"></script>
