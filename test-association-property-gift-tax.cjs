@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),a=require('./association-property-gift-tax.js');
+const q=["有人要把屏東的土地跟房子捐給我們社團法人，土增稅、契稅和贈與稅誰申報？","補充：土地還押在銀行，捐的人說債還是他還，我們可以先簽嗎？","更正，我們只有縣府立案，沒辦法院登記。","先更正，不是已經同意受贈，是有人想把一塊有抵押的土地捐給有法人登記的協會；能不能直接收、應先查哪些、誰決定、哪個環節要找地政？","把房地捐給社團法人，就可以免贈與稅嗎？","我們社團法人想收會員無償捐的房地，可先選要問稅還是能不能登記嗎？","私人捐土地給各級政府機關，由政府受贈，土增稅一定跟捐協會一樣嗎？","自然人捐土地給財團法人做社會福利使用，同時問土地增值稅和贈與稅，什麼條件才可能免？","公司想把房屋捐給我們協會，房屋的契稅、國稅局的贈與稅分別看什麼？","換一題，屏東協會買了一間房屋，不是贈與，只有立案證明可以登記協會名下嗎？","房子、土地、車子怎麼登記到協會","換一題：協會會員大會要在115年12月30日開，什麼時候通知？"];
+const first=a(q[0]);assert.match(first.title,/不會自動免稅/);
+assert.match(first.summary,/受贈人原則.*由受贈人申報.*贈與稅原則由贈與人/);
+const second=a(q[1],first.propertyGiftContext);assert.match(second.title,/有抵押/);assert(second.propertyGiftContext.house&&second.propertyGiftContext.land);assert.match(JSON.stringify(second),/不能把移轉所有權等同接手借款/);
+const third=a(q[2],second.propertyGiftContext);assert.match(third.title,/只有縣府立案/);assert(third.propertyGiftContext.mortgage&&third.propertyGiftContext.house);assert.match(JSON.stringify(third),/先查原立案.*地政/);
+assert.match(a(q[3]).title,/有抵押/);
+assert.match(a(q[4]).title,/不會自動免稅/);assert.match(JSON.stringify(a(q[4])),/不能因有公益宗旨就套/);
+const c=a(q[5]).choices;assert.equal(c.length,3);assert.match(a(c[0].question).title,/不會自動免稅/);assert.match(JSON.stringify(a(c[2].question)),/抵押與原借款責任分開/);
+assert.match(a(c[1].question).title,/先看法院法人資格/);
+assert.match(a(q[6]).summary,/各級政府受贈私有土地/);
+assert.match(a(q[7]).title,/基金會受贈/);
+assert.match(JSON.stringify(a(q[8])),/法人贈與不屬自然人贈與稅範圍/);
+for(const z of q.slice(9))assert.equal(a(z,third.propertyGiftContext),null,z);
+assert.equal(a('協會要買屋，已完成法人登記，請問登記的文件？'),null);
+assert.equal(a('我們收到捐贈的一台車，協會到哪裡辦車過戶？'),null);
+const html=require('node:fs').readFileSync(__dirname+'/index.html','utf8');assert.doesNotMatch(html,/受贈的私有土地免徵土地增值稅/);assert.match(html,/普通協會不適用第28條各級政府受贈私有土地免稅/);
+console.log('Property gift tax: triage, accurate taxpayers, title and mortgage correction, links and unrelated controls');
