@@ -9,7 +9,9 @@ const docs={
  claim:ref('勞保局：未加保或雇主不協助時的申請方式','https://events.bli.gov.tw/Activities/202608_02/'),
  notice:ref('職業安全衛生法第37條：事故調查與通報','https://laws.mol.gov.tw/FLAW/FLAWDOC01.aspx?flno=37&id=FL015013'),
  volunteer:ref('志願服務法第16條：志工意外事故保險','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050131&flno=16'),
- labor:ref('勞動部：勞動契約的實質從屬性','https://www.mol.gov.tw/1607/28690/2282/2326/2288/82217/post')
+ labor:ref('勞動部：勞動契約的實質從屬性','https://www.mol.gov.tw/1607/28162/28296/28340/28342/28344/'),
+ payroll:ref('勞動基準法第22、23、30條：工資及出勤紀錄','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=N0030001'),
+ canceled:ref('民法第487條：雇主拒絕接受約定勞務時的報酬','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=487')
 };
 const titles={employee:'員工工作受傷：先留下紀錄，再分職災、請假和保險',volunteer:'志工服務中受傷：先找運用單位確認事故和意外保險',coop:'合作社受傷：分清實際工作身分，再核對通勤與保障',index:'活動或通勤受傷：先確認事發時的身分'};
 const labels={employee:'協會或其他單位的受僱人員',volunteer:'志願服務隊的志工',coop:'合作社社員或另受僱的職員'};
@@ -24,18 +26,32 @@ function answer(q,prev){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>850||/^(?:換個問題|換一題|換題|新題|另問)/.test(t))return null;
  if(/叫不醒|沒呼吸|沒有呼吸|失去意識|正在流血|大量出血|呼吸困難|卡在車內|CPR|現在.{0,9}(?:動不了|站不起來|不能動|剛摔)/i.test(t))return null;
+ const noVolunteer=/(?:不是|並非|不屬於|並不是)(?:受傷的|原本的|真正的|無給的|一般|單純|名稱上的){0,3}(?:志工|志願服務人員|志願服務者|志願服務隊員)/.test(t);
+ const correction=/^(?:更正|修正|其實|補充|剛才|剛剛|他不是|不是|如果不是|確認一下|確認|這次|後來)/.test(t);
+ const roleWords=t.replace(/(?:不是|並非|不屬於|也非|未受)(?:一位|一名|有薪的){0,2}(?:員工|受[僱雇](?:者|人員)?|工讀生|兼職(?:人員|員工)?|有薪(?:員工|助教|人員))/g,'');
+ const paidEvidence=/(?:是|改成|其實|有|原為)(?:一名|一位|名|本來就|領時薪的|領薪的|有排班的|(?:協會|團體|該單位|本會|廠商|主辦方)的?){0,3}(?:員工|受[僱雇](?:者|人員)?|工讀生|兼職(?:人員|員工)?|有薪(?:員工|助教|人員))/.test(roleWords)||(/時薪|日薪|按小時領薪/.test(roleWords)&&/排班|派班|打卡|聽.{0,9}指揮|出勤|受指派/.test(roleWords));
+ const wageMix=/時薪|減薪|薪水|工資|出勤|停班|取消|補助沒|補助也沒/.test(t);
+ const injuryCarry=(prev==='volunteer'||prev==='index'||prev==='employee')&&correction&&noVolunteer&&paidEvidence&&!/合作社|社員/.test(t);
+ if(injuryCarry&&wageMix&&!/(?:先別|先不)談(?:原本的)?薪資/.test(t)){
+  return {direct:true,category:'實際聘用｜薪資與事故保障',title:'不是志工：薪資、出勤和受傷保障分開處理',summary:'先按實際工作關係認定，不能只因是短期助教或補助沒有撥就當成志工。已工作的工資不能因此被減掉，也不能刪掉真實出勤。',steps:[
+   ['看實際誰指揮、排班、付薪，不只看職稱','保存原排班、工作指令、報到／工作時間及時薪約定，查清雇主是協會、承辦廠商或其他單位。領時薪及受排班控制是判斷受僱的重要線索，仍以實際整體關係認定。'],
+   ['已工作和取消而未做的班分開','已給付的勞務依約與勞基法給付工資、保留出勤及工資明細；單位不能把沒收到補助當減薪或抹掉實際出勤的理由。取消前尚未工作時段另看既定班表、是否已到班或準備提供勞務、取消原因與契約，不先承諾一律有薪或無薪。若雇主沒有法定理由、也沒與勞工合意就叫人停掉約定班，因而構成拒絕受領勞務，民法第487條規定勞工仍可請求報酬。可帶紀錄向工作地的勞工主管機關確認。'],
+   ['若承上是執行工作時受傷，另外核對職災','查受指派工作、事故紀錄、就醫和投保資料，找實際雇主及勞保局確認是否適用職災保險和補償。不能用志工意外保險取代，也不以補助是否撥款決定員工保障；不要將保單或診斷等私資料貼到群組。']
+  ],refs:[docs.labor,docs.payroll,docs.canceled,docs.law,docs.insured],workInjuryContext:'employee',questionState:{focus:'cross-work-injury'}};
+ }
  const pick=t.match(/;櫃檯工作傷害確認:(employee|volunteer|coop)$/)?.[1];
  const role=/員工|受[僱雇]|兼職|打工|工讀|志工|志願服務|社員|職員|雇主|勞工/.test(t);
  const incident=/職災(?!保險|保費)|公傷病假|職業災害(?!保險|保費)|摔傷|扭傷|骨折|受傷|工作.{0,6}出事|通勤事故/.test(t);
  const scope=/協會|社團|社區|團體|合作社|志願服務|雇主|運用單位|活動|職災|公傷病假|下班|上班/.test(t);
  const admin=/看醫生|就醫|出院|證明|單據|紀錄|報案|通報|保單|保險|請假|給付|薪|工資|補償|理賠|核對|勞保局|怎麼辦|怎樣處理/.test(t);
- const following=!!prev&&/^(?:更正|補充|那|不是|如果|其實)/.test(t)&&/事故|前面|當天|這次|這筆|受傷|工傷|病假|醫療|診斷|理賠|不協助/.test(t);
+ const following=injuryCarry||!!prev&&/^(?:更正|補充|那|不是|如果|其實)/.test(t)&&/事故|前面|當天|這次|這筆|受傷|工傷|病假|醫療|診斷|理賠|不協助/.test(t);
  const isIndex=/不確定|不知道|分不清/.test(t)&&/先選|選項|哪一種/.test(t)&&/受僱|社員|志工/.test(t)&&(/社員|受僱/.test(t)&&/志工|社員/.test(t));
- if(!pick&&!(isIndex&&(prev||incident||/工傷/.test(t))||role&&(incident||following&&admin)&&(scope||following)&&admin))return null;
+ if(!pick&&!(isIndex&&(prev||incident||/工傷/.test(t))||(role||injuryCarry)&&(incident||following&&admin)&&(scope||following)&&admin))return null;
  if(!pick&&/預計|未來|還沒發生|只是想投保|保費可以核銷/.test(t)&&!/已.{0,5}(?:受傷|就醫)|事故後|出院/.test(t))return null;
- const volunteerOnly=/(?:志願服務|志工|服務隊)/.test(t)&&(!/員工|受[僱雇]|工讀/.test(t)||/不是.{0,10}(?:員工|受[僱雇]|工讀)|沒有僱傭/.test(t));
+ const volunteerOnly=!noVolunteer&&/(?:志願服務|志工|服務隊)/.test(t)&&(!/員工|受[僱雇]|工讀/.test(t)||/不是.{0,10}(?:員工|受[僱雇]|工讀)|沒有僱傭/.test(t));
  const coopOnly=/合作社|社員|出工酬勞/.test(t);
- const k=pick||(isIndex?'index':coopOnly?'coop':volunteerOnly?'volunteer':/員工|受[僱雇]|兼職|打工|工讀|雇主|勞工/.test(t)?'employee':following?prev:role?'employee':null);
+ if(!pick&&noVolunteer&&!paidEvidence&&!coopOnly&&!isIndex)return null;
+ const k=pick||(isIndex?'index':coopOnly?'coop':injuryCarry?'employee':volunteerOnly?'volunteer':/員工|受[僱雇]|兼職|打工|工讀|雇主|勞工/.test(t)?'employee':following?prev:role?'employee':null);
  if(!k||!titles[k])return null;
  const commutes=/通勤|下班|上班途中|路線|返家|回家路上/.test(t);
  const step=k==='index'?[evidence]:k==='employee'?[evidence,employee,leave,...(commutes?[commute]:[]),notify]:k==='volunteer'?[evidence,volunteer]:[evidence,coop,commute,employee,leave,notify];

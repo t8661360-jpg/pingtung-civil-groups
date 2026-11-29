@@ -17,3 +17,14 @@ for(const [n,x] of [/員工工作受傷/,/志工服務中受傷/,/合作社受�
 for(const q of ['我們長輩輪椅翻倒現在叫不醒，協會志工在現場要怎麼辦？','換個問題：我們協會剛辦完會員大會，紀錄幾天內報縣府？','那協會想替正式志工投保，保費可以核銷嗎？','那我們協會員工薪水誰決定？','協會的工讀生下月想投保，還沒發生事故怎麼辦？','協會受雇員工的職災保險去哪投保？']) assert.equal(answer(q,'employee'),null,q);
 assert.match(JSON.stringify(answer('協會員工下班回家路上車禍，通勤事故職災要留什麼紀錄？')),/應經途中/);
 console.log('post-injury employee, volunteer and cooperative evidence, leave, reporting and regressions passed');
+const corrected=answer('更正，他不是志工，是領時薪、有人排班的助教。活動被取消，老闆要當天減時薪不報出勤，補助也沒給，原薪水跟保險怎麼辦？','volunteer');
+assert.match(corrected.title,/不是志工/);
+assert.match(JSON.stringify(corrected),/已工作和取消而未做的班分開.*不能用志工意外保險取代/);
+assert.equal(corrected.workInjuryContext,'employee');
+const injury=answer('更正，他不是志工，而是受僱員工，佈置活動時受傷，保險和診斷要跟誰確認？','volunteer');
+assert.match(injury.title,/員工工作受傷/);
+assert.equal(answer('換一題，我們協會只是想幫志工投保，活動還沒開始','volunteer'),null);
+assert.equal(answer('重新問，這次開會員大會不是志工例會','volunteer'),null);
+assert.equal(answer('他不是志工也不是受僱人員，當時受傷。保單誰幫忙核對？','volunteer'),null);
+const correctedInjury=answer('更正，他不是志工，而是協會的受僱員工，佈置活動時受傷，保單、診斷要跟誰確認？','volunteer');
+assert.match(correctedInjury.title,/員工工作受傷/);
