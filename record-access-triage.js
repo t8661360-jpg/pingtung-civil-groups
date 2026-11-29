@@ -6,16 +6,21 @@ const pd={title:'個人資料保護法第5、19、20條',source:'https://law.moj
 const gov={title:'政府資訊公開法第3、7、9至18、20條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020026'};
 const subsidyRule={title:'屏東縣政府對民間團體補助經費作業要點第9點',source:'https://portal.ptc.edu.tw/bulletin/view.php?sn=B114003910'};
 const moi={title:'內政部函釋：會議紀錄調閱及主管機關持有文件',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256756'};
+const monitor={title:'合作社監事監查規則第2、6至11條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050122'};
 const coop={title:'合作社法第35至37、39條：社員及債權人查閱',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'};
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500||/信用合作社|信合社|農會|漁會|工業會|商業公會|工會|管委會|公司股東/.test(t))return null;
- const pick=t.match(/;櫃檯確認資料來源:(minutes|finance|gov)$/)?.[1];
+ const pick=t.match(/;櫃檯確認資料來源:(minutes|finance|gov|coopaudit|coopmember)$/)?.[1];
  const b=t.replace(/;櫃檯確認資料來源:[a-z]+$/,'').replace(/(?:不是|並非)(?:在問|要問)?(?:一般)?(?:協會|合作社)(?=[,、;。是而])/g,'');
  const govFollow=prior?.publicRecords&&/^(?:那|所以|更正|補充|我想知道)/.test(b)&&!/協會自己|合作社|公所場地|我要申請補助|先換|另問|換個題/.test(b)&&/持有|作成|取得|轉給|轉件|不給|拒絕|駁回|答覆|回覆|遮蔽|去識別|補件|補正|期限|書面|十五/.test(b);
  const access=/查閱|查查看|調閱|閱覽|想看|想查|要查|要.{0,5}查合作社|能查|可以查|向合作社查|能看|要看|怎麼看|怎麼給|影印|複製|副本|整(?:份|卷)|索取|拍照|貼到|貼網路|看(?:紀錄|記錄|帳冊|書類|社務|財務)|調資料|申請公開/.test(b);
  const social=/協會|社團法人|團體|社會團體|我是.{0,5}會員/.test(b);
  const ordinaryCoop=/合作社|社員|社務/.test(b);
+ const roleUnknown=/沒說|不確定|不知道|這兩種人|兩種身分/.test(b)&&/(?:監事(?:還是|或|跟|和|與)(?:一般|普通)?社員|社員(?:還是|或|跟|和|與)(?:合作社)?監事)/.test(b);
+ const monitoringText=b.replace(/(?:不是|不是我在當|並非|非)(?:合作社)?監事(?:會)?/g,'');
+ const auditIntent=/監事(?:會|想|要|查|看|能|可|說要)|我是.{0,8}監事|我(?:擔任|是)(?:本社)?監事/.test(monitoringText)&&/監查|查|提供|看|說明|出示|水單|憑證|收據|傳票|租約/.test(b);
+ const concreteRecords=/會計憑證|原始.{0,5}(?:單據|憑證|發票|收據)|傳票|水單|帳冊|明細.{0,9}(?:憑證|押金|租金)|(?:押金|租金).{0,18}(?:憑證|明細|收據|租約)/.test(b);
  const government=/縣府|公所|政府|主管機關/.test(b);
  const govRecipient=/向(?:屏東縣)?(?:縣府|政府|公所|主管機關).{0,12}(?:看|申請|索取|調閱|要|查)|(?:縣府|政府|主管機關)(?:已經|早就|早已|已|所)?(?:收到|收過|持有|留存)|政府資訊(?:公開|申請)|政資公開/.test(b);
  const subsidy=/補助金額|公帑|核定項目|(?:核銷|報銷)單據|(?:補助|補貼).{0,13}(?:金額|結案|項目|核銷)|(?:支付|接受).{0,7}補助/.test(b);
@@ -62,6 +67,21 @@ function route(q,prior){
    ],[{title:'人民團體法第54條：立案後的章程、職員及負責人異動',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'}],{questionState:{focus:'association-officer-filing-not-record-request',explicitOfficerFiling:true}});
   }
   if(!ordinaryCoop)return null;
+ }
+ if(!isPublic&&!government&&concreteRecords&&(ordinaryCoop&&(roleUnknown||pick==='coopaudit'||pick==='coopmember'||auditIntent)||social&&!ordinaryCoop&&auditIntent)){
+  const priority={questionState:{focus:'cross-record-access',explicitCoopRecords:true}};
+  const roleRef=[coop,monitor,pd];
+  if(ordinaryCoop&&roleUnknown&&!pick){
+   return answer('先分清楚監事監查，還是社員查閱','監事可依職務核對必要帳證；社員依合作社法第37條查閱法定書類。兩種都不是一律有權拿走原件或取得未遮蔽的副本。',[care],roleRef,{...priority,choiceHeading:'您以哪一種身分查資料？',choices:[['我是合作社監事','coopaudit'],['我是普通社員','coopmember']].map(([label,k])=>({label,question:String(q??'')+'；櫃檯確認資料來源:'+k}))});
+  }
+  if(ordinaryCoop&&pick==='coopmember')return answer('社員可以查法定書類，不是調取所有原始憑證','請向合作社說明要查哪個年度和文件。依第37條，可查第35、36條所列書類，例如章程、社員大會紀錄及資產負債表；沒有一律索取所有發票、租約或副本的權利。',[care],roleRef,priority);
+  if(ordinaryCoop)return answer('一般合作社監事可以查必要帳證，不只看公告報表','可以在監查職務範圍內請理事會提供相關帳冊、書表及依法應備的資料，必要時請理事或承辦職員說明。查押金或租金時，先列清交易及期間，核對租約、收款憑證、入帳水單和帳冊。',[
+   ['個別監查，和請理事會辦理，是兩件事','監事可個別行使監查，不必等監事會先表決才能查。把監查結果向監事會報告；如要送請理事會辦理，由監事會先通過，再送理事會書面答覆。'],
+   ['不用把房客或其他人的資料公布','監事及監查員對因監查知悉的資料負保密義務，依法提出監查報告不等於能公開原件。核對必要欄位，不把房客身分資料或契約貼給無關的人。']
+  ],roleRef,priority);
+  return answer('一般社會團體由監事會查帳，不必公開完整收據','可以。監事會依職權核對會計帳冊及原始憑證，例如就混列的租金、押金請會計帶收據及傳票說明；不等同將原件交個別會員，或貼上會員群組。',[
+   ['分開查核與公告','可按租約及各筆收付紀錄區分租金和押金，在監事會依法查核。財務收支應定期公告，不等於要公開附有住址、簽章或銀行資料的完整憑證。'],care
+  ],[fin,pd],priority);
  }
  if(!access&&!pick&&!govFollow&&!((govRecipient||transfer)&&(files||subsidy||transfer)))return null;
  if(isPublic){

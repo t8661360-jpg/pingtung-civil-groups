@@ -43,3 +43,16 @@ assert.match(JSON.stringify(route('另外問新的：不是協會，我是合作
 assert.doesNotMatch(s('另外問新的：不是協會，我是合作社社員，只想在合作社查社員大會紀錄，不是向政府申請。'),/15日內決定准駁/);
 assert.match(s('我是合作社社員，不是只向合作社看。我也要向縣府申請它已收到的合作社年度財務報表。'),/縣府已持有的資料.*15日內決定准駁/);
 assert.equal(route('我們協會更正普通會員自己的聯絡地址，只要辦會員資料，不向縣府申請。'),null);
+
+const auditCases=["我是一般合作社監事，不是承租人。理事會把招租押金存在哪沒說，能請他們帶帳冊、租約、入帳水單來說明嗎，還是一定要先等監事會同意？","更正，上一題不是我在當監事，我是普通社員。只想看社員大會紀錄和已承認的資產負債表，不是要留存房客租約。我可以看嗎？","換個問題，我們是一般社會團體，監事會都有開，不是合作社；房租與押金有混在一筆，監事會能請會計出示原始收據嗎，會員群組也要貼完整嗎？","合作社的會計憑證要給我看，但我沒說我是監事還是社員，這兩種人都能拿副本嗎？","另問：一般合作社監事查社有店面租金和押金，說要從明細查到原始憑證，但理事會只給公告的資產負債表，監事能都看嗎，要不要把房客身分資料也公布？","不是查帳，我是一般協會活動的承租人，想問借用場地時押金要給誰、付款如何記帳？","信用合作社的監事可以把內部財務憑證複製給社員嗎？"];
+for(const i of [0,2,3,4]) assert.ok(route(auditCases[i])?.questionState?.explicitCoopRecords,auditCases[i]);
+assert.match(route(auditCases[0]).title,/監事可以查必要帳證/);
+assert.match(route(auditCases[0]).steps.flat().join(' '),/不必等監事會先表決才能查/);
+assert.match(route(auditCases[1]).title,/社員或債權人/);
+assert.match(route(auditCases[2]).title,/社會團體由監事會/);
+assert.match(route(auditCases[4]).steps.flat().join(' '),/保密義務/);
+assert.ok(!route(auditCases[5])?.questionState?.explicitCoopRecords);
+assert.equal(route(auditCases[6]),null);
+const roleChoices=route(auditCases[3]).choices;assert.equal(roleChoices.length,2);
+assert.match(route(roleChoices[0].question).title,/監事可以查必要帳證/);
+assert.match(route(roleChoices[1].question).title,/社員可以查法定書類/);
