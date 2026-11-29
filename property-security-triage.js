@@ -5,10 +5,50 @@ const auth={vote:law('人民團體法第27條：財產處分決議','D0050091',2
 const land=['大會與地政各有一步','一般協會的房地買賣、轉讓或設定抵押，依社會團體財務處理辦法第13條，原則先由會員（代表）大會通過。依人民團體法第27條，應有會員（代表）過半數出席、出席者三分之二以上同意。特殊需要時，須有大會事前授權，經理事會及監事會或理監事聯席會議通過，再提大會追認；不是單一監事簽名或先做再補。依民法第758條，抵押等不動產物權設定另須書面及登記，登記不能補足內部授權。'];
 const grant=['有補助，先核對原核定文件','把核定函、補助契約、核銷與補助財產登錄一併核對。若有用途、處分或設定擔保限制，先依約定向原補助機關確認；不能憑「有補助」就說一律可抵押或一律禁止，也不能把一般立案或名冊核備當成同意。'];
 const fn=(title,summary,steps,refs,kind)=>({direct:true,category:'團體財產｜借款、保證與抵押',title,summary,steps,refs,questionState:{focus:'cross-property-security'},propertySecurityContext:typeof kind==='string'?{kind}:kind});
+const tradeLaw=law('工商團體財務處理辦法第16條：購置與處分不動產','D0050106',16);
+function propertyDeal(t,prior,raw){
+ const pick=t.match(/;櫃檯確認不動產授權:(yes|no)$/)?.[1];
+ const b=t.replace(/;櫃檯確認不動產授權:[a-z]+$/,'').replace(/(?:不是|並非|不談)(?:一般)?(?:社會團體|協會|合作社|商業同業公會|工業同業公會)/g,'');
+ if(/信用合作社|信合社|合作社|農會|漁會|工會|公寓大廈|解散|清算|理事長私人|理事長個人|借名|創辦人.{0,7}名下|寄存送達/.test(b))return null;
+ const guild=/商業同業公會|工業同業公會|工商團體/.test(b);
+ const association=/協會|社會團體|社團法人/.test(b);
+ if((guild&&association)||(/公會/.test(b)&&!guild))return null;
+ const continuing=prior?.kind==='association-land'&&!guild&&!/換個問題|換一題|另問/.test(t)&&/^(?:補充|更正|那|所以|另外)/.test(t);
+ const actual=b.replace(/(?:不是(?:要)?|沒(?:有)?(?:打算|要)?|並非(?:要)?|不要|未打算)(?:出售|賣掉|賣|轉讓|出租|抵押)(?:會館|會所|房子|土地)?/g,'');
+ const property=/不動產|會館|會所|土地|房地|店面|房屋|房間|把地過戶/.test(b);
+ const noSale=/(?:不是(?:要)?|沒(?:有)?(?:打算|要)?|並非(?:要)?|不要)(?:出售|賣掉|賣|轉讓)/.test(b);
+ const sell=/出售|賣掉|想賣|要賣|買賣契約|轉讓|過戶給買家|處分土地/.test(actual)||continuing&&!noSale&&prior.sale;
+ const buy=/購置|買下|買入|想買|要買/.test(actual);
+ const lease=/出租/.test(actual);
+ const mortgage=/抵押|設定他項權利/.test(actual);
+ const funding=/補助|核定函|補助契約/.test(actual)&&!/(?:沒有|沒用|不涉及)補助/.test(actual);
+ const procedural=/授權|追認|通過|決議|簽(?:約|名)|理事會|監事會|大會|備查|分開寫/.test(b);
+ if(!procedural||!property&&!continuing)return null;
+ if(guild&&(buy||sell)){
+  const steps=[
+   ...(buy?[['購置：一般程序和特殊需要分開','原則由會員（代表）大會先通過。若購置確有特殊需要，會員（代表）大會得先授權理監事聯席會議，經聯席會議通過後才能處理，買入後再報大會追認並報主管機關備查。只有大會授權、沒有聯席會決議，不能直接買。']]:[]),
+   ...(sell?[['出售、轉讓或設定他項權利：不要套購置例外','把要出售的舊會館另提會員（代表）大會，通過後才處理並報主管機關備查。特殊需要先由聯席會議處理的例外只適用購置，不能先賣再追認。']]:[])
+  ];
+  return fn('工商公會買賣會館：購置特例不能拿來出售','購置與出售請分案。依工商團體財務處理辦法第16條，只有符合特殊需要的購置能走事前授權聯席會、事後追認的例外；出售不是。',steps,[tradeLaw],'guild-land');
+ }
+ if(!(association||continuing)||!sell&&!(lease&&mortgage))return null;
+ const splitLease=['一般出租不等同設定抵押','普通出租先核對章程、內部授權、房屋所有權、租期與契約條件，不只因同一標的就視為已許可抵押。若另設定地上權等他項權利，也不是此處的一般租賃。請把兩種權限、議案、決議與文件分開寫清楚。'];
+ const saleSteps=[
+  ['先看大會授權是否涵蓋這次交易','社會團體財務處理辦法第13條：出售、轉讓或設定他項權利，原則是會員（代表）大會先通過才能處理。有特殊需要且大會已事前授權這案時，仍須由理事會及監事會或理監事聯席會議合法通過，再提報大會追認，不能把一般或過往的籠統同意當成這筆已核准。'],
+  ['一位監事簽名，不是監事會決議','先查授權範圍，再依章程及適用規則把本筆交易列明於通知及議程，依法補足應有會議與決議，留存每次通知、議案、出席、票數和紀錄。若尚未簽，不先簽再追認；若已簽，保留文件請法律專業看權限及對外效力，不自行宣告有效或無效。']
+ ];
+ if(sell){
+  const response=fn('一般協會出售不動產：不能只靠理事會或一名監事',pick==='yes'?'有大會事前授權，還要核對是否確屬特殊需要、這筆交易是否在授權內，以及理事會與監事會或聯席會是否已合法通過。尚未完成前不要簽。':pick==='no'?'還沒有大會授權或決議，請先提會員（代表）大會。只有理事會決議，不能先代表協會賣不動產。':'先不要簽。出售通常要會員（代表）大會先通過；若是特殊需要，也須先有大會授權並經完整理監事決議程序，才可處理及事後追認。',[...saleSteps,...(lease||/出租/.test(b)?[splitLease]:[]),...(funding?[grant]:[])],[auth.land,auth.vote,...(funding?[auth.grant]:[])],{kind:'association-land',sale:true});
+  if(!pick&&/(?:還)?(?:不知道|不確定|尚不清楚).{0,14}(?:是否)?大會.{0,9}授權/.test(b)){response.choiceHeading='大會有沒有事前授權處理這一筆？';response.choices=[['大會已授權這筆交易','yes'],['還沒有大會授權','no']].map(([label,key])=>({label,question:raw+'；櫃檯確認不動產授權:'+key}));}
+  return response;
+ }
+ return fn('一般協會出租和抵押：不是同一種授權','同一間會館也要分開處理。一般出租先查章程和租約授權；設定抵押須先履行不動產議決程序，再辦書面與地政登記。',[splitLease,land,['借款與租約分別留好文件','各自留章程、會議通知、議案、決議、租約和抵押借款文件。正式核對借款人、借款用途、抵押範圍及還款安排，不把租約簽署權當作抵押權。'],...(funding?[grant]:[])],[auth.land,auth.vote,auth.registration,...(funding?[auth.grant]:[])],{kind:'association-land',sale:false});
+}
 function route(q,prior){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>480)return null;
  if(/(?:向|跟)(?:屏東縣政府|縣府|公所|主管機關|政府).{0,12}(?:查|調閱|申請.{0,8}(?:文件|資料|憑證)|索取).{0,24}(?:核銷|文件|資料|報表|單據)|政府資訊公開/.test(t)&&!/不是.{0,5}(?:向|跟)(?:縣府|公所).{0,4}(?:查|調閱)/.test(t))return null;
+ const deal=propertyDeal(t,prior,raw);if(deal)return deal;
  const b=t.replace(/(?:不是|並非)(?:在問|要問)?(?:一般)?(?:協會或信用合作社|協會或信合社|信用合作社|信合社|社會團體|協會|合作社)(?=[,、;。是而])/g,'');
  if(/信用合作社|信合社/.test(b)&&/理事(?:長)?|負責人|授信職員/.test(b)&&/借款|貸款|房貸|抵押/.test(b)&&/簽|代表|核准|授信|放款|誰辦/.test(b)){
   const pick=b.match(/;授信人確認:(inside|outside)$/)?.[1];
