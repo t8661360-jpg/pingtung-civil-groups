@@ -42,3 +42,14 @@ const reordered=route('廠商還沒付、押金還沒收；我們有去法院登
 a.match(all(reordered), /要34票.*這組數字達到.*押金可能是應收/);
 const index=require('node:fs').readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
 a.ok(index.indexOf("focus==='cross-association-liquidation'") < index.indexOf('const permitStatus='));
+const shortClosureCases=["協會不做了，剩下的會費能退嗎？","剩下的會費想退給會員，我們協會打算收掉，只有縣府立案、沒有法院登記。","我找到了，確定有法院法人登記。","協會還在運作，只停一堂課，不是要解散，報名費能不能退？","我是協會會員，沒有解散，我退會了，已繳的會費能退嗎？","一般合作社要解散，社員股金拿不拿得回？","我們不是要解散協會，是要停辦一堂課，場地押金和報名費怎麼退？","地震後活動停辦，剩下的會費怎麼處理？","協會沒有要解散，剩下的會費可下年使用嗎？"];
+const shortClose=route(shortClosureCases[0]);
+a.match(shortClose.summary,/會員（代表）大會決議.*不要先分會費/);
+a.deepEqual(shortClose.choices.map(x=>x.label),['已辦法院法人登記','只有立案，未辦法院法人登記']);
+a.match(all(route(shortClose.choices[0].question,shortClose.liquidationPathContext)),/公益法人不得歸自然人/);
+const reversed=route(shortClosureCases[1]);
+a.match(reversed.title,/僅立案、未辦法院登記/);
+a.match(all(reversed),/由理事長或章程所定代理人.*不直接套用法人歸屬規則/);
+const recorrected=route(shortClosureCases[2],reversed.liquidationPathContext);
+a.match(recorrected.title,/已辦社團法人登記/);
+for(const x of shortClosureCases.slice(3)) a.equal(route(x,recorrected.liquidationPathContext),null,x);

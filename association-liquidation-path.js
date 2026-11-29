@@ -39,8 +39,13 @@ function parse(q,prior){
  const c=follow?prior:{};
  const courtFollow=!!specified&&/解散.{0,12}哪兩邊.{0,10}理事/.test(reduced);
  const org=assoc.test(reduced)||!!c.org||courtFollow;
+ const noClosure=/(?:不是|並非|沒有|沒|無意|不打算|不想|不會|不)要?(?:準備|打算|想)?解散|協會還在(?:正常)?運作|只(?:想|要)?(?:停掉|停辦|取消)(?:一堂|一場|這堂|這場|活動|課程)/.test(reduced);
+ if(noClosure)return null;
+ // Only infer closure if it is the association itself that stops, and the question is about dues left in the association.
+ const shortClosure=/(?:協會|社會團體|社團法人)(?:不做了|不再運作|(?:打算|準備|想|要|決定)(?:正式)?(?:收掉|不做了|結束運作))|(?:要|打算|想)(?:把)?(?:整個)?(?:協會|社會團體)(?:收掉|結束運作)/.test(reduced)
+   &&/(?:剩下|剩餘|賸餘|帳上還有)(?:的|一筆)?(?:常年)?會費|(?:常年)?會費(?:還)?剩/.test(reduced);
  const verbal=/停掉不做|收掉|不再運作/.test(reduced)&&/會員大會|清算|剩下|賸餘|財產|關戶/.test(reduced)&&!/只(?:想|要)停辦/.test(reduced);
- if(!follow&&!verbal&&!/解散|清算|結束(?:營業|會務|運作)?|不做了/.test(reduced))return null;
+ if(!follow&&!verbal&&!shortClosure&&!/解散|清算|結束(?:營業|會務|運作)?|不做了/.test(reduced))return null;
  if(!follow&&!org&&!( /^(?:我們)?團體/.test(reduced)&&/解散/.test(reduced)&&/票|錢|財產/.test(reduced)))return null;
  if(!follow&&/被主管機關(?:命令|勒令)解散|命令解散|認定違法|欠錢還不起|(?:已|遭)宣告破產|停止業務/.test(reduced))return null;
  const votes=/表決|票|多少人|幾個人|幾人|多少會員|門檻|贊成|同意|半數|一半|理事會.{0,9}(?:拍板|通過|決定)|還是要開會員大會/.test(reduced);
@@ -56,10 +61,10 @@ function parse(q,prior){
  const proxy=/委託書|代理出席|委託投票/.test(reduced);
  const otherExample=/(?:如果|假如|若是|若)(?:還)?(?:沒有|沒辦|未辦|還沒).{0,8}(?:法人)?登記/.test(reduced);
  const realized=/已(?:經)?(?:決議|完成|確定)解散|正在清算|清算中/.test(reduced);
- if(!follow&&!(votes||filing||account||assets&&debts||assets&&/新(?:成立|設立|組成)?(?:的)?(?:社區)?(?:協會|團體)|捐給|贈與|移轉/.test(reduced)||written))return null;
- if(!follow&&/退會|退費|退還會費|停權|除名|公益勸募.{0,8}(?:剩餘財物|延長)專案/.test(reduced)&&!filing&&!written&&!votes)return null;
+ if(!follow&&!(shortClosure||votes||filing||account||assets&&debts||assets&&/新(?:成立|設立|組成)?(?:的)?(?:社區)?(?:協會|團體)|捐給|贈與|移轉/.test(reduced)||written))return null;
+ if(!follow&&!shortClosure&&/退會|退費|退還會費|停權|除名|公益勸募.{0,8}(?:剩餘財物|延長)專案/.test(reduced)&&!filing&&!written&&!votes)return null;
  const any=(x,key)=>!!(x||c[key]);
- return {org,plainDissolution:verbal||courtFollow||!!follow||!!(specified&&parseCounts(reduced)),reg:specified||c.reg||null,realized:any(realized,'realized'),counts:parseCounts(reduced)||c.counts||null,votes:any(votes,'votes'),debts:any(debts,'debts'),assets:any(assets,'assets'),filing:any(filing,'filing'),account:any(account,'account'),written:any(written,'written'),proxy:any(proxy,'proxy'),otherExample:any(otherExample,'otherExample'),grant:!/先(?:別|不)談補助/.test(reduced)&&any(/補助/.test(reduced),'grant'),borrowed:any(/(?:借[來的給]|借用|借我們|借的)|公所.{0,10}借/.test(reduced),'borrowed'),restricted:any(/指定|限制用途|指定用途/.test(reduced)&&/捐|贊助|物資/.test(reduced),'restricted'),staff:any(/薪水|欠薪|工資|資遣|員工/.test(reduced),'staff'),deposit:any(/押金|保證金/.test(reduced),'deposit'),concreteLocal:any(/縣府|屏東|公所/.test(reduced),'concreteLocal'),bankrupt:/已宣告破產|確定破產/.test(reduced)&&!/沒有破產|未破產/.test(reduced)};
+ return {org,plainDissolution:shortClosure||verbal||courtFollow||!!follow||!!(specified&&parseCounts(reduced)),reg:specified||c.reg||null,realized:any(realized,'realized'),counts:parseCounts(reduced)||c.counts||null,votes:any(votes,'votes'),debts:any(debts,'debts'),assets:any(assets,'assets'),filing:any(filing,'filing'),account:any(account,'account'),written:any(written,'written'),proxy:any(proxy,'proxy'),otherExample:any(otherExample,'otherExample'),grant:!/先(?:別|不)談補助/.test(reduced)&&any(/補助/.test(reduced),'grant'),borrowed:any(/(?:借[來的給]|借用|借我們|借的)|公所.{0,10}借/.test(reduced),'borrowed'),restricted:any(/指定|限制用途|指定用途/.test(reduced)&&/捐|贊助|物資/.test(reduced),'restricted'),staff:any(/薪水|欠薪|工資|資遣|員工/.test(reduced),'staff'),deposit:any(/押金|保證金/.test(reduced),'deposit'),concreteLocal:any(/縣府|屏東|公所/.test(reduced),'concreteLocal'),bankrupt:/已宣告破產|確定破產/.test(reduced)&&!/沒有破產|未破產/.test(reduced)};
 }
 function route(q,prior){
  const s=parse(q,prior);if(!s)return null;
