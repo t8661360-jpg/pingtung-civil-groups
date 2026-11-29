@@ -1651,6 +1651,7 @@ let associationTaxSplitContext=null;
 let employmentExitContext=null;
 let noticeCalendarContext=null;
 let paymentOrderContext=false;
+let fineLiabilityContext=null;
 let charterConsentContext=null;
 let harassmentTriageContext=null;
 let publicRaiseContext=false;
@@ -1705,6 +1706,7 @@ async function ask(q){
   const heldEmploymentExit=employmentExitContext;employmentExitContext=null;
   const heldNoticeCalendar=noticeCalendarContext;noticeCalendarContext=null;
   const heldPaymentOrder=paymentOrderContext;paymentOrderContext=false;
+  const heldFineLiability=fineLiabilityContext;fineLiabilityContext=null;
   const heldCharterConsent=charterConsentContext;charterConsentContext=null;
   const heldHarassmentTriage=harassmentTriageContext;harassmentTriageContext=null;
   const heldFoodDonation=foodDonationContext;foodDonationContext=false;
@@ -1889,6 +1891,8 @@ async function ask(q){
   if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
   if(recordAccess?.questionState?.govOnly){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[;；]櫃檯確認資料來源:[a-z]+$/i,""),recordAccess);return;}
+  const clearAdminFine=window.isClearAdministrativeExecution?.(q)&&window.verifiedAssociationFineLiability?.(q,heldFineLiability);
+  if(clearAdminFine){financeMeetingPlanner=null;fineLiabilityContext=clearAdminFine.fineContext;renderAnswer(q,clearAdminFine);return;}
   const feeReconciliation=window.verifiedAssociationFeeReconciliation?.(q,heldFeeReconciliation);
   if(feeReconciliation){financeMeetingPlanner=null;feeReconciliationContext=feeReconciliation.trackFeeReconciliation;renderAnswer(q.replace(/[;；]櫃檯確認款項:(?:dues|activity|expense)$/i,""),feeReconciliation);return;}
   const taxSplit=window.verifiedAssociationTaxRegistrationSplit?.(q,heldTaxSplit);
@@ -1964,8 +1968,8 @@ async function ask(q){
   if(permitStatus){financeMeetingPlanner=null;permitStatusContext=permitStatus.permitStatusContext;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
   const paymentOrder=window.verifiedAssociationPaymentOrder?.(q,heldPaymentOrder);
   if(paymentOrder){financeMeetingPlanner=null;paymentOrderContext=paymentOrder.paymentContext!==false;renderAnswer(q.replace(/[;；]櫃檯確認法院文書:[a-z]+$/i,""),paymentOrder);return;}
-  const fineLiability=window.verifiedAssociationFineLiability?.(q);
-  if(fineLiability){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認罰單對象:(?:group|person|unknown)$/i,''),fineLiability);return;}
+  const fineLiability=window.verifiedAssociationFineLiability?.(q,heldFineLiability);
+  if(fineLiability){financeMeetingPlanner=null;fineLiabilityContext=fineLiability.fineContext;renderAnswer(q.replace(/[;；]櫃檯確認罰單對象:(?:group|person|unknown)$/i,''),fineLiability);return;}
   const coopChair=window.verifiedCooperativeChairTransition?.(q,heldCoopChairTransition);
   if(coopChair){financeMeetingPlanner=null;coopChairTransitionContext=coopChair.coopChairTransitionContext;renderAnswer(q.replace(/^櫃檯合作社主席確認:[a-z]+$/i,'確認合作社主席及社員的現況'),coopChair);return;}
   const ballotAuth=window.verifiedAssociationBallotAuthentication?.(q,heldBallotAuth);
@@ -2926,7 +2930,7 @@ touch();
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=1"></script>
 <script src="cooperative-meeting-ballots.js?v=1"></script>
-<script src="association-fine-liability.js?v=1"></script>
+<script src="association-fine-liability.js?v=20261129-execution"></script>
 <script src="association-permit-status.js?v=20261129-permit-stage-1"></script>
 <script src="association-post-removal-election.js?v=20261129-1320"></script>
 <script src="record-access-triage.js?v=20261129-public-records"></script>
