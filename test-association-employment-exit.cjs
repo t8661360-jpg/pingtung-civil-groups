@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {route}=require('./association-employment-exit');
+const qs=["屏東協會專職行政做了1年半，補助到期理事長要他隔天不要來。要提前多久通知、資遣費何時給、怎麼開離職證明？","不是選任的理事或志工，是正職社工，協會還在。縣府專案不續聘但他有不定期契約，還有其他工作能不能調，預告能用錢代替、幾天前報勞工處、最後一筆工資何時結？","我們沒有辭退，是員工自行辭職。工作3年半，還有未休特休、工資、代墊和勞退，能不能要求簽自願離職、何時退保、員工要什麼證明、要不要資遣通報？","我們是在屏東的立案協會，補助沒了但不解散。計畫助理名義一年一聘已連續三年，同時做日常會計，能不能直接說約滿、要找新工作給他嗎、若資遣何時通知、何時通報、資遣費、代通知金、最後工資、未休特休怎算、怎麼辦退保和勞退、服務證明與非自願離職證明給什麼？","我更正，這不是資遣，員工從來沒有簽辭職。只是補助要求停計畫，還有會務在做，這樣可以叫他明天不用到嗎？","換問題，佳冬鄉文化類團體有幾個？","協會的員工要離職，工資和特休怎麼算？","協會的員工要離職，工資和特休怎麼算？","協會的員工要離職，工資和特休怎麼算？","合作社理事要辭職，監事能不能代他？","協會志工不想來，也不領薪水，要不要資遣？","我們協會把專職助理做了8個月，經協會要資遣，預告多久？"];
+const all=a=>[a.title,a.summary,...a.steps.flat()].join(' ');
+const basic=route(qs[0]);assert.match(all(basic),/補助到期.*隔天不用到.*提前20日.*理事會通過.*10日前.*30日內.*服務證明書/);
+const cont=route(qs[1],basic.employmentExitContext);assert.match(all(cont),/有適當工作可安置.*不足日數的工資.*10日前/);
+const self=route(qs[2],cont.employmentExitContext);assert.match(all(self),/一般不是雇主資遣.*未休完.*服務證明書/);
+const fixed=route(qs[3],self.employmentExitContext);assert.match(all(fixed),/不能只看契約寫一年.*第9條.*提前30日.*10日前.*30日內/);
+assert.match(all(route(qs[4],fixed.employmentExitContext)),/補助到期或計畫停止，不等於.*隔天不用到/);
+assert.equal(route(qs[5],fixed.employmentExitContext),null);
+const chooser=route(qs[6]);assert.equal(chooser.choices.length,3);for(const x of chooser.choices)assert.ok(route(x.question,chooser.employmentExitContext));
+assert.equal(route(qs[9]),null);assert.equal(route(qs[10]),null);
+assert.match(all(route(qs[11])),/提前10日/);
+assert.equal(route('協會理事出缺要補選嗎？'),null);
+assert.equal(route('志工可以帶家人一起來嗎？'),null);
+console.log('association employment exit: three branches, timing and scope passed');

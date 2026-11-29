@@ -1636,6 +1636,7 @@ let entertainmentTaxContext=null;
 let administrativeReliefContext=null;
 let associationFormationStageContext=null;
 let associationTaxSplitContext=null;
+let employmentExitContext=null;
 let noticeCalendarContext=null;
 let paymentOrderContext=false;
 let harassmentTriageContext=null;
@@ -1680,6 +1681,7 @@ async function ask(q){
   const heldAdministrativeRelief=administrativeReliefContext;administrativeReliefContext=null;
   const heldFormationStage=associationFormationStageContext;associationFormationStageContext=null;
   const heldTaxSplit=associationTaxSplitContext;associationTaxSplitContext=null;
+  const heldEmploymentExit=employmentExitContext;employmentExitContext=null;
   const heldNoticeCalendar=noticeCalendarContext;noticeCalendarContext=null;
   const heldPaymentOrder=paymentOrderContext;paymentOrderContext=false;
   const heldHarassmentTriage=harassmentTriageContext;harassmentTriageContext=null;
@@ -1822,6 +1824,8 @@ async function ask(q){
   const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
   const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
   if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
+  const exit=window.verifiedAssociationEmploymentExit?.(q,heldEmploymentExit);
+  if(exit){financeMeetingPlanner=null;employmentExitContext=exit.employmentExitContext;renderAnswer(q.replace(/^確認協會員工離職:[a-z]+$/,'確認員工離職原因'),exit);return;}
   const chairStatus=window.verifiedAssociationChairStatus?.(q,heldChairStatus);
   if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
@@ -2727,6 +2731,7 @@ touch();
 <script src="association-venue-use-and-grants.js?v=20261128-357-u2"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
 <script src="association-tax-registration-split.js?v=1"></script>
+<script src="association-employment-exit.js?v=1"></script>
 <script src="association-donation-tax.js?v=2"></script>
 <script src="election-dual-capacity.js?v=1"></script>
 <script src="election-transition-stages.js?v=20261129a"></script>
