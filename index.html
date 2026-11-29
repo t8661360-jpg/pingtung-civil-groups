@@ -1620,6 +1620,7 @@ let officeMoveContext=null;
 let foundPropertyContext=null;
 let elderSafetyContext=null;
 let headInjuryContext=null;
+let workInjuryContext=null;
 let childSafetyContext=null;
 let publicConflictContext=null;
 let accessActivityContext=null;
@@ -1658,6 +1659,7 @@ async function ask(q){
   const heldFoundProperty=foundPropertyContext;foundPropertyContext=null;
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldHeadInjury=headInjuryContext;headInjuryContext=null;
+  const heldWorkInjury=workInjuryContext;workInjuryContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
   const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
   const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
@@ -1767,6 +1769,8 @@ async function ask(q){
   if(headInjury){financeMeetingPlanner=null;headInjuryContext=headInjury.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯頭頸傷確認:(?:live|after|plan)$/,""),headInjury);return;}
   const olderAdultFall=window.verifiedOlderAdultActivityFall?.(q,heldHeadInjury);
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
+  const workInjury=window.verifiedAssociationWorkInjury?.(q,heldWorkInjury);
+  if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
   const privacyInfoSharing=window.verifiedPrivacyInfoSharing?.(q);
   if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
   const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
@@ -2744,6 +2748,7 @@ touch();
 <script src="association-liquidation-path.js?v=1"></script>
 <script src="staff-volunteer-cost.js?v=1"></script>
 <script src="association-required-worktime.js?v=20261129a"></script>
+<script src="association-work-injury-followup.js?v=20261129a"></script>
 <script src="charitable-fundraising-closeout.js?v=20261129a"></script>
 <script src="staff-relative-conflicts.js?v=20261128-357"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
