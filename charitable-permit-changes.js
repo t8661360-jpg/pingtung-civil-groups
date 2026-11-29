@@ -43,11 +43,37 @@ function dissolution(t,raw,prior){
  steps,refs:[f(22),law('人民團體法','D0050091',59),law('人民團體會務輔導辦法','D0020094',27),civil(40),civil(44),...(borrow?[civil(464)]:[]),...(wage?[law('勞動基準法','N0030001',28)]:[])],
  questionState:{focus:'compound',domain:'association-dissolution-estate'},retainPermitQuestion:true,actions:[counsel],...(choices.length?{choiceHeading:'協會是否已辦過法院法人登記？',choices}:{})};
 }
+function explicitPermit(q,t,prior,raw){
+ const pick=t.match(/;櫃檯確認勸募變更:(purpose|plan)$/)?.[1];
+ const b=t.replace(/;櫃檯確認勸募變更:[a-z]+$/,'');
+ const known=/公益(?:勸募|募款)|公開(?:勸募|募款)|原許可|許可只|(?:募款|勸募).{0,13}(?:核准|獲准|許可)|核准.{0,12}(?:勸募|募款)/.test(b)||!!prior&&/募款|勸募|捐款/.test(b);
+ const explicitPassive=/(?:自己|主動).{0,10}(?:捐|匯款|送(?:來|一筆|給))|沒有對外募款|沒貼文向外募款|沒有邀募/.test(b)&&!/不是(?:個人|企業)?主動捐|已核准的公開/.test(b);
+ const namedUse=/指定.{0,20}(?:送餐|餐費|長輩|物資|公益|服務對象|用途)|寫明.{0,9}(?:供|用於|只能)|說只能買|指定捐款/.test(b);
+ const switchCost=/先拿去|先墊|改買|挪用|改作|改用|用這筆.{0,9}(?:付|繳)|再補回/.test(b);
+ const planChange=/(?:原本|本來).{0,38}(?:改成|改為|改供|改做)|變更.{0,7}(?:受益|使用計畫)|改.{0,9}(?:受益對象|受益人|用途|所得財物)/.test(b)&&!/不改(?:受益人|用途)|不(?:變更|調整)用途/.test(b);
+ const bAct=b.replace(/沒有要增加(?:募款|勸募)的?(?:地區|區域)(?:或方式)?|沒有要改(?:活動)?(?:地區|區域|方式)|不改(?:地區|區域|方式)|不(?:是|會)跨縣市/g,'');
+ const area=/跨縣市|外縣市|高雄人|外縣|新增縣市|擴及|擴大.{0,6}(?:地區|範圍)|(?:改|變更|新增|增加).{0,6}(?:地區|縣市|募集範圍)/.test(bAct);
+ const mode=/掃碼|線上.{0,8}(?:募|收)|放匯款連結|改.{0,10}(?:方式|收物資|現金|捐物|轉帳)|想收物資|加物資|原許可.{0,10}面交/.test(bAct);
+ if(explicitPassive&&namedUse&&switchCost&&/款|匯款|電費|房租|會務電腦/.test(b)&&!/所得稅|轉售|實物轉贈/.test(b))return {
+  direct:true,category:'社會團體｜指定捐贈與收據',title:'指定捐款不能先挪用，收據仍照實開',
+  summary:'不要先用這筆指定捐款墊電費、房租或會務採購，再等下月補回。依捐贈約定使用；確需變更時，先查原約定、書面向捐贈人確認是否同意，以及團體應有的內部決議。',
+  steps:[['收據、入帳及用途連在一起','按實收金額開正式收據、留存根，註明指定用途，存入團體帳戶並和會費、補助及已許可的勸募收入分列。不要借用其他計畫的許可文號。若屬法定勸募團體被動收受，還要依公益勸募條例第6條辦理徵信及報備；不是有捐款就等於主動發起勸募。']],
+  refs:[law('社會團體財務處理辦法','D0050097',16),law('社會團體財務處理辦法','D0050097',17),f(6)],questionState:{focus:'cross-charitable-permit-scope'},scopePriority:true,retainPermitQuestion:true};
+ if(!area&&!mode&&/(?:延長|展延|延後|展期)(?:公開)?(?:收款|募款|勸募|活動|期限|期間)|已期滿|已屆期|使用期限延期|成果報告延期/.test(b))return null;
+ if(!known||!/報|申請|可|方式|地區|反對|要怎|通知|異議|准/.test(b)||!(area||mode||planChange||pick)||/年終.{0,8}(?:報稅|所得稅)|計畫執行完竣|解散清算/.test(b))return null;
+ const stages=[];
+ if(area)stages.push(['改活動地區要重新申請，不是沿用原許可','公益勸募許可辦法第3條：許可書上的活動地區變更要重行申請。活動確實跨越直轄市或縣（市），依公益勸募條例第7條向中央主管機關衛福部申請；留在一縣但也改了許可地區，向相應主管機關重新申請。先獲許可再按新範圍募集。']);
+ if(mode)stages.push(['改勸募方式，與改地區分開','若只變更原許可的勸募方式，例如新增掃碼、線上匯款或收物資且確實改了核准方式，先經理（董）事會同意，敘明理由於變更發生7日前報主管機關許可。公立學校或未設理（董）事會的行政法人，分別依其行政會議或監督機關同意程序辦理。若也改地區，不能用方式的7日變更代替重新申請；把新方式一併列入新案。別先試收。']);
+ if(planChange||pick)stages.push(['先比較許可書上的目的與申請書的使用計畫',pick==='purpose'?'如果變更許可文件上載明的所得財物使用目的，依許可辦法第3條應重行申請；不能只改內部預算。已募財物按原許可計畫管理，先請原主管機關確認變更與通知退還義務，不自行挪用。':pick==='plan'?'許可目的沒變、只改所得財物的使用計畫時，依第6條由理（董）事會同意後7日內報原主管機關許可，同時通知捐贈人或公告，給至少1個月提出異議。期限內提出異議應返還其捐贈財物。':'許可書載明的使用目的要變更，依第3條重行申請；若只是原目的下調整財物使用計畫，依第6條理（董）事會同意後7日內報原許可主管機關許可，同時通知捐贈人或公告，給至少1個月異議期；期限內提出異議者應返還。未核准前沿用原用途，不自行改支。']);
+ const choices=(planChange||pick)&&!pick&&!area&&!mode?[['要改許可書上的使用目的','purpose'],['目的不變，只改財物使用計畫','plan']].map(([label,key])=>({label,question:raw+'；櫃檯確認勸募變更:'+key})):null;
+ return {direct:true,category:'公益勸募｜地區、方式與用途變更',title:area?'公益勸募改地區須重行申請，不能先收':mode?'改勸募方式，先報准再開始':pick==='purpose'?'改許可書目的須重新申請':pick==='plan'?'同一目的下改使用計畫：7日內報准並通知':'勸募已收款，先分清改用途還是改執行計畫',summary:area?'不能先試收。原許可不能直接拿來對新增縣市募款；變更活動地區要先重行申請。':mode?'不要先照新方式收款。只改核准方式，依法先同意並在變更前報主管機關許可。':pick==='purpose'?'請先與原許可機關核對後重新申請，既有捐款不可先改用。':pick==='plan'?'理（董）事會同意後7日內報主管機關許可，並通知捐贈人或公告；至少給1個月異議期。':'已收的捐款先不要改用：看你要改的是許可書上的使用目的，還是原目的下的財物使用計畫，程序不同。',steps:stages,refs:[f(7),f(3,true),f(6,true),f(19)],questionState:{focus:'cross-charitable-permit-scope'},scopePriority:true,retainPermitQuestion:!pick,...(choices?{choiceHeading:'你要改的是哪一項？',choices}:{})};
+}
 function route(q){
  const raw=String(q??'').trim(), t=norm(raw);
  if(!t||t.length>650||/政治獻金|選舉募款|宗教香油|合作社|商業投資|新法草案/.test(t))return null;
  const corrected=t.split('更新資料:');
  const current=corrected.at(-1),prior=corrected.slice(0,-1).join('');
+ const specific=explicitPermit(q,current,prior,raw);if(specific)return specific;
  const near=singlePurposeLatePeriod(current,prior);if(near)return near;
  const liquidation=dissolution(current,raw,prior);if(liquidation)return liquidation;
  const exact=/公益勸募|公開募款|公開募|募款期間|勸募期間|勸募活動|(?:核准|許可).{0,16}(?:募款|勸募)|募款.{0,8}(?:期間|期限)|收款截止/.test(t);

@@ -41,3 +41,19 @@ assert.equal(route('公開募款買設備，不是選舉募款；單純想問收
 assert.equal(route('勸募期間可以延長嗎').choices.length,2);
 assert.match(route('公益勸募原許可已經期滿了，又收企業兩筆現金，還能展延公益勸募期限嗎？').summary,/原許可已期滿/);
 console.log('charitable permit changes cases passed');
+
+const permitCases=["公益募款已經獲准，我們原本只在屏東用現金和郵局劃撥，現在要對高雄人宣傳並改讓大家掃碼，不改用途。這個還能拿原許可開始收嗎？","補充，我剛講错，沒有要增加募款的地區或方式。是原本募到的捐款本來發食物，現在想改供到宅接送。理事會先同意後要怎麼報，捐贈人有人反對怎麼辦？","另問：我在一般社會團體，廠商沒有看我們貼文，是自己匯款指定給長輩送餐。我可以用這筆付辦公室電費，隔月再補回去嗎？正式收據要不要開？","不是要辦勸募，我們收到一箱自己送來的口罩和乾糧，目前要免費發給有需要的人，已經送出一部分。年度所得稅申報跟留存發放記錄怎麼辦？","我們是一般協會，沒貼文向外募款。店家自己送一筆款，寫明供獨居長輩餐費，理事長想改買會務電腦，要先問誰、收據照開嗎？","補充，不是個人主動捐，是已核准的公開公益勸募。原本是發餐費，已收款後突然想改成交通券，需要先開會、報誰、通知哪些人？","換個問題，這是有許可的社團法人，原許可只在屏東面交捐款，現在想在公開貼文放匯款連結、對外縣市找捐款還加物資，不改受益人。可以先試收一週、還是原許可可以連用？","更正，不是企業主動捐贈，是協會已拿到在屏東辦勸募的許可。辦了半個月後我們想線上向外縣市一起募、加一個不同的受益對象，而且原本只收現金現在想收物資；可以先改貼文、再補申請嗎？","協會公益勸募期間可以延長嗎，沒有改區域或方式？"];
+assert.match(route(permitCases[0]).title,/改地區/);
+assert.match(text(route(permitCases[0])),/變更發生7日前/);
+const corrected=route(permitCases[0]+'；更新資料：'+permitCases[1]);
+assert.match(corrected.summary,/先不要改用/);
+assert.doesNotMatch(text(corrected),/改活動地區/);
+assert.equal(corrected.choices.length,2);
+assert.match(route(corrected.choices[0].question).title,/改許可書目的/);
+assert.match(route(corrected.choices[1].question).summary,/同意後7日內/);
+for(const i of [2,4])assert.match(route(permitCases[i]).summary,/不要先用這筆指定捐款/);
+assert.equal(route(permitCases[3]),null);
+assert.match(route(permitCases[5]).title,/先分清改用途/);
+assert.match(route(permitCases[6]).summary,/不能先試收/);
+assert.match(route(permitCases[7]).summary,/不能先試收/);
+assert.doesNotMatch(route(permitCases[8]).title,/改地區/);
