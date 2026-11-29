@@ -10,3 +10,14 @@ assert.equal(x.choices.length,3);
 assert.equal(new Set(x.choices.map(y=>route(y.question).title)).size,3);
 for(const q of ['協會會員大會不能出席要怎麼委託投票','協會會員問何時報到','另問：佳冬鄉文化團體有幾個','信用合作社社員要查閱會計書類'])assert.equal(route(q),null,q);
 console.log('團體會議紀錄、政資與帳目閱覽分流通過');
+
+const readGrant=route('倒過來問，我不是那個協會的會員，只想向縣府看用公帑補助的金額、核定項目和有沒有結案。可不可以直接要整份報銷單據？如果有個資能不能只提供去識別後的部分？');
+assert.match(readGrant.title,/查公帑補助/);
+assert.match(JSON.stringify(readGrant),/第7條.*第9點.*整卷均可提供.*應提供不受限制的部分/);
+const explicit='補充，不是要公開貼網，是要向縣府申請他們已收到的簽到簿、私人電話、章程和理監事會議紀錄，對方說全都不能給。哪些要分開看、多久應回覆、說不給要不要寫理由？';
+const files=route(explicit,readGrant.govRecordsContext);
+assert.match(files.title,/縣府已持有的資料/);
+assert.match(s(explicit),/縣府已持有的資料.*15日內決定准駁.*最多再延15日.*第16條.*以書面記明理由.*第20條/);
+assert.match(JSON.stringify(route('那如果只口頭說不給、沒有給書面理由，多久之內他們要正式回覆？',files.govRecordsContext)),/正式申請有准駁期間/);
+assert.equal(route('我們協會要向屏東縣政府申請補助，要準備哪些附件？',files.govRecordsContext),null);
+assert.match(s('換個題目，我是一般合作社社員，不是協會，要查合作社自己放在社址的章程、社員大會紀錄和上一年財務報表，可否直接請縣府全交我、現場抄會員資料、監事也拒絕要先問誰？'),/向合作社查法定書類.*遭拒先留紀錄/);
