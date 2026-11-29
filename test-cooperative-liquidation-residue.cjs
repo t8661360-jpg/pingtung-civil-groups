@@ -30,3 +30,15 @@ a.match(credit.summary,/不應把公益金與未退股金一起/);
 a.match(flat(credit),/第28條.*金融監督管理委員會核准.*第35條/);
 a.doesNotMatch(flat(credit),/美元|地方自治團體|第65條/);
 a.match(flat(route('一般合作社當年提供非社員使用業務所提公積金，已解散能用來補社員應退股金嗎？')),/受限制的公積，不能自行挪去退股/);
+
+const expanded='換個題目，現在是一般合作社，不是協會，社員大會已決議解散，法院那邊還沒開始。我們有合作社債權未收、合作社舊債、各社員股金、公積金、公益金、幾件設備、主管機關補助、待清償的租約、兩間分社及員工合約。可以先按社員出資比例分掉嗎？實際是誰清算、向誰報、各款項及合約先怎麼處理？';
+const e=route(expanded);
+a.match(flat(e),/一個月內聲請登記.*原則由理事充任.*就任後15日.*至少一個月提出異議.*不得少於15日.*分社.*終結後20日/);
+const d=e.choices.map(x=>route(x.question));
+a.match(flat(d[0]),/已有適用章程/);
+a.match(flat(d[1]),/已有合法有效大會決議/);
+a.match(flat(d[2]),/你已說沒有章程規定，也沒有有效大會決議/);
+for(const c of d)a.equal(c.choices,undefined);
+const next=route('那筆公益金不是協會收的，是合作社以前年度提的。它和各社員股金一樣嗎，章程沒寫剩餘分配時可以直接還給個人嗎？',e.cooperativeLiquidationContext);
+a.match(next.summary,/不能拿來還給個人/);
+a.equal(route('換個題目，一般合作社今年結餘，還沒有要解散，公益金可以分嗎？',e.cooperativeLiquidationContext),null);

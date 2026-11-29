@@ -1587,6 +1587,7 @@ let noticeReviewContext=null;
 let officeResignationContext=null;
 let coopChairTransitionContext=null;
 let liquidationPathContext=null;
+let cooperativeLiquidationContext=null;
 let staffExpenseContext=null;
 let receiveAuthorityContext=null;
 let grantAccrualContext=null;
@@ -1721,6 +1722,7 @@ async function ask(q){
   const heldOfficeResignation=officeResignationContext;officeResignationContext=null;
   const heldCoopChairTransition=coopChairTransitionContext;coopChairTransitionContext=null;
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
+  const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldStaffExpense=staffExpenseContext;staffExpenseContext=null;
   const heldReceiveAuthority=receiveAuthorityContext;receiveAuthorityContext=null;
   const heldGrantAccrual=grantAccrualContext;grantAccrualContext=null;
@@ -1858,6 +1860,8 @@ async function ask(q){
   if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
+  const liquidationPath=window.verifiedAssociationLiquidationPath?.(q,heldLiquidationPath);
+  if(liquidationPath?.questionState?.focus==='cross-association-liquidation'){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
   const feeReconciliation=window.verifiedAssociationFeeReconciliation?.(q,heldFeeReconciliation);
   if(feeReconciliation){financeMeetingPlanner=null;feeReconciliationContext=feeReconciliation.trackFeeReconciliation;renderAnswer(q.replace(/[;；]櫃檯確認款項:(?:dues|activity|expense)$/i,""),feeReconciliation);return;}
   const taxSplit=window.verifiedAssociationTaxRegistrationSplit?.(q,heldTaxSplit);
@@ -1929,8 +1933,8 @@ async function ask(q){
   if(recordAccess){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認資料來源:[a-z]+$/i,""),recordAccess);return;}
   const postRemoval=window.verifiedAssociationPostRemovalElection?.(q);
   if(postRemoval){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認卸任情況:[a-z]+$/i,""),postRemoval);return;}
-  const liquidationPath=window.verifiedAssociationLiquidationPath?.(q,heldLiquidationPath);
-  if(liquidationPath?.questionState?.focus==='cross-association-liquidation'){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
+  const coopLiquidationResidue=typeof window.verifiedCooperativeLiquidationResidue==="function"?window.verifiedCooperativeLiquidationResidue(q,heldCooperativeLiquidation):null;
+  if(coopLiquidationResidue){financeMeetingPlanner=null;cooperativeLiquidationContext=coopLiquidationResidue.cooperativeLiquidationContext||null;renderAnswer(q.replace(/[;；]櫃檯確認合作社餘產:(?:charter|resolution|none)$/i,""),coopLiquidationResidue);return;}
   const permitStatus=window.verifiedAssociationPermitStatus?.(q);
   if(permitStatus){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
   const paymentOrder=window.verifiedAssociationPaymentOrder?.(q,heldPaymentOrder);
@@ -2129,8 +2133,6 @@ async function ask(q){
   if(electionOrganization){financeMeetingPlanner=null;renderAnswer(q,electionOrganization);return;}
   const assemblyRecount=typeof window.verifiedAssociationAssemblyRecount==="function"?window.verifiedAssociationAssemblyRecount(q):null;
   if(assemblyRecount){financeMeetingPlanner=null;assemblyRecountQuestion=assemblyRecount.followQuorumCounts?q:null;renderAnswer(q,assemblyRecount);return;}
-  const coopLiquidationResidue=typeof window.verifiedCooperativeLiquidationResidue==="function"?window.verifiedCooperativeLiquidationResidue(q):null;
-  if(coopLiquidationResidue){financeMeetingPlanner=null;renderAnswer(q,coopLiquidationResidue);return;}
   const canceledGrantInKind=typeof window.verifiedAssociationCanceledGrantInKind==="function"?window.verifiedAssociationCanceledGrantInKind(q):null;
   if(canceledGrantInKind){financeMeetingPlanner=null;renderAnswer(q,canceledGrantInKind);return;}
   const sameDayFinance=window.verifiedAssociationSameDayFinance?.(q);
@@ -2802,7 +2804,7 @@ touch();
 <script src="cooperative-address-proof.js?v=1"></script>
 <script src="liquidation-creditor-notice.js?v=2"></script>
 <script src="cooperative-stock-exit.js?v=2"></script>
-<script src="cooperative-liquidation-residue.js?v=2"></script>
+<script src="cooperative-liquidation-residue.js?v=20261129-full-procedure"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261128-357-u2"></script>
 <script src="office-resignation-scope.js?v=1"></script>
@@ -2825,7 +2827,7 @@ touch();
 <script src="cooperative-conflicts-and-contracts.js?v=1"></script>
 <script src="volunteer-team-training-and-grants.js?v=1"></script>
 <script src="association-dissolution-estate.js?v=2"></script>
-<script src="association-liquidation-path.js?v=20261129-short-closure"></script>
+<script src="association-liquidation-path.js?v=20261129-account-close"></script>
 <script src="staff-volunteer-cost.js?v=1"></script>
 <script src="association-required-worktime.js?v=20261129a"></script>
 <script src="association-work-injury-followup.js?v=20261129a"></script>

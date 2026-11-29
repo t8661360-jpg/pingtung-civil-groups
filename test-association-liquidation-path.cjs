@@ -53,3 +53,15 @@ a.match(all(reversed),/由理事長或章程所定代理人.*不直接套用法�
 const recorrected=route(shortClosureCases[2],reversed.liquidationPathContext);
 a.match(recorrected.title,/已辦社團法人登記/);
 for(const x of shortClosureCases.slice(3)) a.equal(route(x,recorrected.liquidationPathContext),null,x);
+
+{
+ const {route:calc}=require('./association-liquidation-path');
+ const asText=x=>[x.title,x.summary,...x.steps.flat()].join(' ');
+ const account=calc('我們協會有法院法人登記，會員大會決議解散了，會籍散了但還積欠場租、有人還欠協會費用。理事長現在能不能用原帳戶收錢和清償、先把帳戶關掉嗎？');
+ a.equal(account.questionState.focus,'cross-association-liquidation');
+ a.match(asText(account),/15日內報告法院.*民法第40條只在清算所需範圍內視為存續/);
+ const residual=calc('我剛講錯，我們其實是有法院登記的公益社團法人，不是一般營利公司。原本的章程寫剩下的錢可以按會費比例分給會員，縣府又說會址在屏東，還有指定用途的捐款、銀行借款沒結清，跟解散後財產有什麼差別？');
+ a.match(asText(residual),/指定用途.*個人會員，也不能照分/);
+ a.match(asText(calc('一般社團法人協會大會已決議解散。我們仍有欠租，現在能銷戶嗎？')),/有權清算人/);
+ a.match(calc('我們有法院法人登記，這次取消一場活動不是解散，會員報名費要怎麼處理？').title,/只取消活動/);
+}

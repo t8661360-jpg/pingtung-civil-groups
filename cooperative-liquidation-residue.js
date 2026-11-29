@@ -31,21 +31,28 @@ function creditCase(t){
  ],refs:[credit],questionState:{focus:'compound'}};
 }
 const noLiquidation=typeof module!=='undefined'&&module.exports?require('./cooperative-stock-exit.js').underDiscussion:root.cooperativeNoLiquidation;
-function route(q){
- const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
+function route(q,prior){
+ const asked=String(q??'').trim();
+ const pick=/[;；]櫃檯確認合作社餘產:(charter|resolution|none)$/.exec(asked.normalize('NFKC'));
+ const raw=pick?asked.slice(0,pick.index):asked,t=raw.normalize('NFKC').replace(/\s/g,'');
+ const fundFollow=prior?.cooperative&&/^(?:那筆|那這筆|那|剛才|我說的|補充)/.test(t)&&/公益金/.test(t)&&/股金|還給|分給|分配|章程/.test(t)&&!/信用合作社|信合社|聯合社|保險合作社|農會|漁會|基金會/.test(t);
+ if(fundFollow)return {direct:true,category:'一般合作社｜解散清算',title:'歷年提列的公益金，不是股金也不能私分',
+  summary:'已提列為合作社公益金，就算章程沒寫，也不能拿來還給個人或按股金分。合作社法第23條的法定用途在解散後仍適用。',
+  steps:[restricted,owed,ordinary(/也(?:沒有|沒)有效決議|沒有(?:有效)?社員大會決議/.test(t)?'none':null)],refs:[coop,civil,justice,nonMember,deposit],cooperativeLiquidationContext:{cooperative:true},questionState:{focus:'cross-cooperative-liquidation-residue'}};
  if(noLiquidation?.(t))return null;
  const c=creditCase(t);if(c&&t.length<=330)return c;
  if(!t||t.length>330||!/合作社/.test(t)||!/解散|清算|清償債務|債都清了/.test(t)||/信用合作社|信合社|保險合作社|聯合社|股東|股份有限公司|破產|農會|漁會|公會|工會|財團法人/.test(t))return null;
- const registration=/解散登記|解散.{0,6}(?:向誰|多久|幾天).{0,6}登記|先決議解散|決議解散.{0,9}申請/.test(t);
+ const full=/社員大會.{0,7}(?:已|已經)?決議解散/.test(t)&&/誰.{0,8}清算|誰報|向誰報|怎麼清算/.test(t)&&/股金|賸餘|剩餘|債權|租約|員工/.test(t);
+ const registration=full||/解散登記|解散.{0,6}(?:向誰|多久|幾天).{0,6}登記|先決議解散|決議解散.{0,9}申請/.test(t);
  const appointment=/清算人.{0,8}(?:報到|陳報|就任備查|報備)|報就任|報到.{0,7}(?:期限|縣府)|就任.{0,6}(?:備查|報到|應報)/.test(t);
- const announce=/債權人|債主|公告|催告|個別通知/.test(t);
- const report=/(?:清算|終結|結束|報告).{0,15}(?:終結|結束|完畢|報告|報誰|送誰|要送|報給)|報告書|結清.{0,5}(?:報|送)/.test(t);
+ const announce=full||/債權人|債主|公告|催告|個別通知/.test(t);
+ const report=full||/(?:清算|終結|結束|報告).{0,15}(?:終結|結束|完畢|報告|報誰|送誰|要送|報給)|報告書|結清.{0,5}(?:報|送)/.test(t);
  const claim=/(?:欠|應|該|還沒|有權|待|未|須).{0,10}(?:還|收|領|退|付).{0,4}股金|股金.{0,10}(?:應退|未退|領不到|找不到|不能給付)|(?:應退股金|欠社員股金)/.test(t);
  const fund=/公積金|公益金|公共基金|非社員(?:使用|業務|收益)/.test(t);
  const subsidy=/補助.{0,12}(?:資產|設備|財產)|設備.{0,8}補助/.test(t);
  const assets=/餘產|(?:剩餘|賸餘|剩下的?|剩的)(?:普通)?(?:財產|資產|錢|款)|(?:財產|資產).{0,5}(?:歸誰|分配|怎麼分)|普通餘款|一般餘款|餘款|其他餘額|按(?:各自的)?(?:股金|出資|人頭)分|平分|一人一份/.test(t);
  const residue=assets||fund||subsidy;
- const asksWho=/誰.{0,5}(?:管|負責|辦|當).{0,4}清算|清算人.{0,7}(?:誰|怎麼選)|理事.{0,7}(?:管|辦)清算/.test(t);
+ const asksWho=full||/誰.{0,5}(?:管|負責|辦|當).{0,4}清算|清算人.{0,7}(?:誰|怎麼選)|理事.{0,7}(?:管|辦)清算/.test(t);
  const labor=/欠薪|工資|薪水|資遣|勞工.{0,8}(?:薪|債|受償)|員工.{0,5}(?:等|薪|債)/.test(t);
  if(!registration&&!appointment&&!announce&&!report&&!claim&&!residue&&!asksWho&&!labor)return null;
  const forced=/被命令解散|命令解散|主管機關命令/.test(t);
@@ -54,19 +61,19 @@ function route(q){
  const local=/章程.{0,18}(?:已訂|明訂|規定).{0,17}(?:自治團體|縣市政府)|章程.{0,15}(?:寫|載明).{0,12}自治團體/.test(t)&&!noC;
  const yesC=local||(!noC&&/章程.{0,9}(?:已有|已規定|已載明|已訂|已明訂|明文有|明定|寫了)/.test(t));
  const yesR=!noR&&/已有有效決議|已有合法.{0,4}決議|依有效決議|另有有效決議|有有效大會決議/.test(t);
- const state=local?'local':yesC?'charter':noC&&yesR?'resolution':noC&&noR?'none':null;
+ const state=pick?.[1]||(local?'local':yesC?'charter':noC&&yesR?'resolution':noC&&noR?'none':null);
  const qAsksDestination=residue&&/歸|分|去哪|去處/.test(t);
  const needChoice=qAsksDestination&&!state&&raw.length<=244&&!forced;
  const options=[
-  ...(!noC?[{label:'章程已有規定',question:raw+'；確認章程已有規定。'}]:[]),
-  {label:'章程沒規定，但有有效決議',question:raw+'；確認章程沒有規定，另外已有有效決議。'},
-  {label:'章程與有效決議都沒有',question:raw+'；章程沒有規定，社員大會也沒有有效決議。'}
+  ...(!noC?[{label:'章程已有規定',question:raw+'；櫃檯確認合作社餘產:charter'}]:[]),
+  {label:'章程沒規定，但有有效決議',question:raw+'；櫃檯確認合作社餘產:resolution'},
+  {label:'章程與有效決議都沒有',question:raw+'；櫃檯確認合作社餘產:none'}
  ];
  const summary=state==='none'?'在沒有其他專法規定的情況下，清債後的一般餘產歸合作社住所所在地的地方自治團體；限制款和債權另處理。':residue?'不能把餘產直接視為按股金或人頭分配。先清債、分清受限制財產，一般餘產再依有效章程、合法決議或民法第44條處理。':claim?'已確定應退的股金是一筆債，不列為可分派的財產；找不到人先核對是否符合依法提存。':'解散決議、清算人就任、債權公告和清算終結是不同的起算點。';
  return {direct:true,category:'一般合作社｜解散清算',title:residue?'清償、限制款與普通餘產：不能一概平分':'合作社解散到清算終結：期限分開算',summary,steps:[
   ...(registration&&!forced?[reg]:[]),...(asksWho?[who,appointed]:[]),...(announce?[dissolCred]:[]),...(appointment&&!asksWho?[appointed]:[]),...(announce?[publicNotice]:[]),
-  ...(labor?[payWages]:[]),...(claim?[owed]:[]),...(fund||residue?[restricted]:[]),...((claim&&/非社員(?:使用|業務|收益)/.test(t))?[['受限制的公積，不能自行挪去退股','先釐清是依法清償確定的欠款，或是把受限制的公積直接分給社員。第8條不是特定公積可自行用來補退股金的依據；清算人應按來源和會計紀錄向主管機關確認，不先從這筆受限款支付。']]:[]),...(subsidy?[granted]:[]),...(residue?[ordinary(state)]:[]),...(report?[finish]:[])
- ],refs:[coop,...(labor?[wage]:[]),...(residue?[civil,justice,opinions,nonMember]:[]),...(claim?[deposit]:[])],questionState:{focus:'compound'},...(needChoice?{choiceHeading:'目前知道章程或大會有沒有規定餘產去處嗎？',choices:options}:{})};
+  ...(full?[['清算人先分帳處理合約與分社','把各分社的賬、設備、租約、未收款與工資或資遣等分開列入清冊。依法按各契約和實際雇用狀態處理，不因解散決議就認為租約、員工合約或分社登記自動終止。先核對哪些是確定債權債務，再確認應退股金，不先讓社員按出資取款。']]:[]),...((labor||full&&/員工|勞工/.test(t))?[payWages]:[]),...(claim?[owed]:[]),...(fund||residue?[restricted]:[]),...((claim&&/非社員(?:使用|業務|收益)/.test(t))?[['受限制的公積，不能自行挪去退股','先釐清是依法清償確定的欠款，或是把受限制的公積直接分給社員。第8條不是特定公積可自行用來補退股金的依據；清算人應按來源和會計紀錄向主管機關確認，不先從這筆受限款支付。']]:[]),...(subsidy?[granted]:[]),...(residue?[ordinary(state)]:[]),...(report?[finish]:[])
+ ],refs:[coop,...((labor||full&&/員工|勞工/.test(t))?[wage]:[]),...(residue?[civil,justice,opinions,nonMember]:[]),...(claim?[deposit]:[])],cooperativeLiquidationContext:{cooperative:true},questionState:{focus:'cross-cooperative-liquidation-residue'},...(needChoice?{choiceHeading:'目前知道章程或大會有沒有規定餘產去處嗎？',choices:options}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedCooperativeLiquidationResidue=route;
