@@ -1606,6 +1606,7 @@ let legalPropertyContext=null;
 let propertyGiftContext=null;
 let associationRequiredWorktimeContext=null;
 let fundCloseoutContext=null;
+let usedEquipmentContext=null;
 let communityMultiContext=null;
 let associationMeetingSequenceContext=null;
 let charitablePermitContext=null;
@@ -1658,6 +1659,7 @@ async function ask(q){
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldHeadInjury=headInjuryContext;headInjuryContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
+  const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
   const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
   const heldStalledBoard=stalledBoardContext;stalledBoardContext=null;
   const heldPublicConflict=publicConflictContext;publicConflictContext=null;
@@ -1757,6 +1759,8 @@ async function ask(q){
   if(scaldSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯熱燙確認:(?:small|urgent|plan)$/, ""),scaldSafety);return;}
   const crowdSafety=window.verifiedActivityCrowdSafety?.(q);
   if(crowdSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯人流確認:(?:crush|blocked|plan)$/, ""),crowdSafety);return;}
+  const usedEquipment=window.verifiedUsedAssistiveEquipment?.(q,heldUsedEquipment);
+  if(usedEquipment){financeMeetingPlanner=null;usedEquipmentContext=true;renderAnswer(q.replace(/[；;]櫃檯輔具確認:(?:private|restricted|defect)$/,""),usedEquipment);return;}
   const transportCrash=window.verifiedVolunteerTransportCrash?.(q);
   if(transportCrash){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯接送事故確認:(?:injury|damage|plan)$/, ""),transportCrash);return;}
   const headInjury=window.verifiedActivityHeadInjury?.(q,heldHeadInjury?.kind==='general-fall'?null:heldHeadInjury);
@@ -2699,7 +2703,7 @@ touch();
 <script src="activity-earthquake-elevator.js?v=20261129a"></script>
 <script src="activity-flood-safety.js?v=20261129a"></script>
 <script src="activity-head-injury.js?v=20261129-fall-phrasing"></script>
-<script src="activity-older-adult-fall.js?v=20261129a"></script>
+<script src="activity-older-adult-fall.js?v=20261129b"></script>
 <script src="activity-allergy-emergency.js?v=20261129a"></script>
 <script src="activity-choking-safety.js?v=20261129b"></script>
 <script src="activity-scald-safety.js?v=20261129a"></script>
@@ -2802,7 +2806,7 @@ touch();
 <script src="association-payment-order.js?v=20261129c"></script>
 <script src="association-activity-lease.js?v=20261129a"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
-<script src="volunteer-transport-crash.js?v=20261129a"></script>
+<script src="volunteer-transport-crash.js?v=20261129b"></script>
 <script src="association-court-representation.js?v=20261128-r37"></script>
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=1"></script>
@@ -2923,6 +2927,7 @@ touch();
 <script src="in-kind-donation-distinction.js?v=1"></script>
 <script src="meeting-convening-distinction.js?v=20261128-357"></script>
 <script src="stalled-board-meeting.js?v=20261129a"></script>
+<script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261128-357-lease"></script>
 <script src="question-understanding.js?v=20261128-357"></script>
 <script src="counter-upgrade.js?v=20261128-privacy1640"></script>

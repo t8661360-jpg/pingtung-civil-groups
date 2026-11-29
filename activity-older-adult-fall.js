@@ -18,12 +18,17 @@ function run(q,prev){
  const old=/長輩|老人家|高齡者|長者|阿公|阿嬤|阿媽|銀髮|獨居老人/.test(s);
  const event=/活動|社區|共餐|據點|課程|教室|樂齡|會場|走廊|樓梯/.test(s);
  const t=s.replace(/(?:不是|沒有|沒|並非)(?:真的|正在|有人|發生)?(?:有人)?(?:跌倒|摔倒|滑倒|跌了一跤|摔一跤)/g,'');
+ const wheelchairFall=/輪椅.{0,8}(?:翻倒|側翻|傾倒)|從輪椅.{0,5}(?:跌|摔|掉)下/.test(t)&&!/(?:不是|沒有|並未).{0,5}(?:翻倒|側翻|跌下|摔下)/.test(t);
  const fell=/跌倒|摔倒|滑倒|絆倒|跌(?:了)?一跤|摔(?:了)?一跤|跌了一下|摔了一下/.test(t);
  const urgent=/叫不(?:太)?醒|很難叫醒|昏迷|沒有反應|沒反應|沒(?:有)?正常呼吸|呼吸不(?:正常|順)|呼吸異常|血一直流|血流不止|大量出血|劇痛|痛到|痛得|骨折|變形|站不起來|起不來|爬不起來|痛.{0,6}(?:走不了|動不了)|不敢動|不能動|(?:突然|先)(?:昏倒|失去意識)/.test(t.replace(/(?:沒有|沒|未)(?:昏迷|劇痛|骨折|出血|意識不清)/g,''));
  const handled=/(?:已(?:經)?|剛)(?:由救護車)?(?:送醫|送到醫院|在急診|由醫護接手)|醫護(?:人員)?已(?:經)?接手/.test(t);
  const newDanger=/(?:現在|回家後|出院後).{0,14}(?:突然|再次|又|仍).{0,6}(?:叫不醒|昏倒|沒反應|呼吸不順|站不起來|劇痛)/.test(t);
  const planning=/(?:防跌|防止跌倒).{0,9}(?:訓練|演練|演習|準備)|(?:演練|演習|訓練).{0,9}(?:跌倒|防跌)|(?:假設|萬一|如果|預防|尚未發生).{0,20}(?:跌倒|滑倒|摔倒)/.test(t)&&!/不是(?:在)?(?:演練|演習|訓練)/.test(s);
  const actual=/^(?:剛剛|現在)|正在|今天.{0,10}(?:跌倒|滑倒|摔倒)/.test(t)&&!/如果|萬一|演練|演習/.test(t);
+ if(!pick&&wheelchairFall&&urgent&&!planning&&(!handled||newDanger)){
+  const forPerson=x=>x.map(v=>v.replaceAll('長輩','傷者'));
+  return {...config,category:'活動安全｜輪椅翻倒',title:'輪椅翻倒後叫不醒或有重傷警訊：先打119',summary:'立刻打119。先不要自行把傷者拉起來或搬回輪椅；照接線員指示確認反應和呼吸並急救。',steps:[assess,injury,report,records].map(forPerson)};
+ }
  const follow=prev?.kind==='general-fall'&&/^(?:那|更正|補充|其實|已經|已送醫)/.test(s)&&(urgent||handled||/清醒|站得起來|擦傷|撞頭|保險/.test(s));
  const coverageOnly=/保險|投保|保單|保費/.test(t)&&!/了|已|剛|有人|怎麼辦|如何處理|急救|受傷/.test(t);
  if(!pick&&!actual&&coverageOnly)return null;
