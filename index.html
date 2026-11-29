@@ -1568,6 +1568,7 @@ function smartFallback(q,kb){
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let electionObjectionContext=null, charityQuestionContext=null;
 let rosterSharingContext=null;
+let videoVoteContext=false;
 let associationDisclosureContext=false;
 let stalledBoardContext=null;
 let donationTaxContext=null;
@@ -1739,6 +1740,7 @@ async function ask(q){
   const heldCoopReconvened=coopReconvenedElectionContext;coopReconvenedElectionContext=null;
   const heldMixedSales=inKindMixedSalesContext;inKindMixedSalesContext=null;
   const heldDonationTax=donationTaxContext;donationTaxContext=null;
+  const heldVideoVote=videoVoteContext;videoVoteContext=false;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
   const heldAssociationDisclosure=associationDisclosureContext;associationDisclosureContext=false;
   const heldCharityQuestion=charityQuestionContext;charityQuestionContext=null;
@@ -1817,6 +1819,8 @@ async function ask(q){
   if(childSafety){financeMeetingPlanner=null;childSafetyContext=childSafety.childSafetyContext;renderAnswer(q.replace(/^櫃檯兒少安全確認:[a-z]+$/i,'確認兒少目前安全與支援需求'),childSafety);return;}
   const elderSafety=window.verifiedElderSafeguarding?.(q,heldElderSafety);
   if(elderSafety){financeMeetingPlanner=null;elderSafetyContext=elderSafety.elderSafetyContext;renderAnswer(q.replace(/^櫃檯長者保護確認:[a-z]+$/i,'確認目前的安全或支援需求'),elderSafety);return;}
+  const videoVote=window.verifiedAssociationVideoVote?.(q,heldVideoVote);
+  if(videoVote){financeMeetingPlanner=null;videoVoteContext=videoVote.trackVideoVote;renderAnswer(q.replace(/[;；]櫃檯確認投票方式:(?:motion|inperson|mail)$/i,""),videoVote);return;}
   const tieDispatch=window.verifiedAssociationTieDispatch?.(q);
   if(tieDispatch){financeMeetingPlanner=null;renderAnswer(q.replace(/^確認協會同票類型:(?:board|motion|assembly|chair)$/, '確認同票的會議和表決種類'),tieDispatch);return;}
   const verifiedProxyEligibility=window.verifiedMeetingProxyEligibility?.(q,heldMeetingProxyScope);
@@ -2733,6 +2737,7 @@ touch();
 <script src="mail-election-results.js?v=1"></script>
 <script src="post-election-first-meeting.js?v=3"></script>
 <script src="member-roster-access.js?v=20261127-election-copy"></script>
+<script src="association-meeting-video-vote.js?v=20261129-1330"></script>
 <script src="association-dues-voting-status.js?v=20261129-1310"></script>
 <script src="association-record-disclosure.js?v=20261129-1300"></script>
 <script src="election-roster-sharing.js?v=20261128-357-u2"></script>

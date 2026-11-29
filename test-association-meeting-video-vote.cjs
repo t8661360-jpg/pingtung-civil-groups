@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {route}=require('./association-meeting-video-vote');
+const x=a=>[a.summary,...a.steps.flat()].join(' ');
+const check=(q,r,p)=>{const a=route(q,p);assert.ok(a,q);assert.match(x(a),r);return a;};
+check('協會想讓大家在家開會員大會，沒進來，只在 LINE 回覆贊成，算投票嗎？',/只收看.*不因此算出席/);
+check('章程有寫可開視訊會員大會，要審年度決算、改章程、選理監事，讓大家填 Google 表單可以嗎？',/年度決算.*改章程.*不能取代這項選務/);
+check('協會要在實體會場用電子投票器選理監事，不是遠端或通訊投票。',/不用按通訊選舉寄紙本.*紙本或電子選票中擇一/);
+const amended=check('更正，沒有選舉，只想在視訊會議用功能表決決算，會後能補投嗎？',/未參與者不可會後補投/,true);
+assert.doesNotMatch(x(amended),/同一地點實體集會/);
+const pick=check('我們協會想用線上投票，可以嗎？',/三種不同的程序/);
+for(const [i,a] of pick.choices.entries())assert.match(x(route(a.question)),[/會中表決議案/,/不用按通訊選舉寄紙本/,/四十五日.*三十日前寄紙本/][i]);
+check('一般合作社不是協會，社員大會流會兩次，能通信表決買設備嗎？',/全體社員.*至少給十日/);
+for(const q of ['協會會員大會現場查報名或線上查資料？','信用合作社社員大會流會兩次能通信表決嗎？','協會理事長要不要補選？','我們協會可以通訊選舉理監事嗎？'])assert.equal(route(q),null,q);
