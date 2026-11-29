@@ -14,16 +14,17 @@ const norm=s=>String(s??'').normalize('NFKC').replace(/\s/g,'');
 const excluded=/合作社|信合社|公會|工會|農會|漁會|財團法人|管委會|股份有限公司|基金會|政治團體|政黨/;
 const assoc=/協會|社會團體|人民團體|社團法人/;
 const negReg=/(?:尚未|沒有|沒(?:有)?|未曾|不曾|從未|從來沒|還沒|未|並未)(?:經法院|去法院|向法院|到法院|辦理|辦|做|完成|過|法院){0,4}(?:登記為)?(?:社團)?(?:法人)?登記|(?:只有|僅有|只有辦|只辦|只有縣府|僅縣府|有縣府)立案|(?:沒|未)辦法人/;
-const posReg=/已(?:取得|領有).{0,10}(?:社團法人)?證書|(?:已經|已|已經向)(?:去|向|在|到|法院|辦理|辦|完成|做|的){0,7}(?:社團)?法人登記|有(?:拿到|取得|領到|法院的|法院核發的){0,3}(?:社團)?法人(?:登記)?證書|法院登記的社團法人|有法院登記|有辦過社團法人/;
+const posReg=/已(?:取得|領有).{0,10}(?:社團法人)?證書|(?:已經|已|已經向)(?:去|向|在|到|法院|辦理|辦|完成|做|的){0,7}(?:社團)?法人登記|有(?:拿到|取得|領到|法院的|法院核發的){0,3}(?:社團)?法人(?:登記)?證書|法院登記的社團法人|有法院登記|有辦過社團法人|(?:確定|確認|查到)有(?:法院)?(?:社團)?法人登記|(?:有|曾(?:經)?)(?:去|向|到)法院(?:辦理|辦)?(?:過)?(?:社團(?:法人)?|法人)?登記/;
 function identify(t){
  const plain=t.split(/如果|假如|那如果|若是|若沒/)[0];
+ if(/(?:不確定|不知道|還不清楚|不曉得).{0,14}(?:登記|法人)|找不到.{0,10}法院/.test(plain))return null;
  return negReg.test(plain)?'unregistered':posReg.test(plain)||/^社團法人(?:的)?解散/.test(plain)?'registered':null;
 }
 function parseCounts(t){
  const get=(re)=>+(t.match(re)?.slice(1).find(Boolean)||0);
  const total=get(/(?:總(?:共|數)|一共|全部|全體(?:會員(?:有|共)?)?|共有)(\d{1,5})(?:位|名|個|人)?|^(\d{1,5})(?:位|名)|[，,、；;。](\d{1,5})(?:位|名)(?=會員|[，,、；;。])|(\d{1,5})(?:位|名)會員/);
- const present=get(/(?:到場|出席(?:有|共|了)?|來了|到(?:了|場有)?|來了共|實際到場)(\d{1,5})(?:位|名|人)|(?:到場|出席|來了|到)(\d{1,5})(?=[，,、；;。])|(\d{1,5})(?:位|名|人)(?:到場|出席)/);
- const yes=get(/(\d{1,5})(?:位|名|票|人)(?:投票解散|投贊成|贊成|同意)|(?:同意|贊成)(?:有|共)?(\d{1,5})(?:位|名|票|人)/);
+ const present=get(/(?:到場|出席(?:有|共|了)?|來了|到(?:了|場有)?|來了共|實際到場)(\d{1,5})(?:位|名|個|人)|(?:到場|出席|來了|到)(\d{1,5})(?=[，,、；;。])|(\d{1,5})(?:位|名|個|人)(?:到場|出席)/);
+ const yes=get(/(\d{1,5})(?:位|名|票|個|人)(?:投票解散|投贊成|贊成|同意)|(?:同意|贊成)(?:有|共)?(\d{1,5})(?:位|名|票|個|人)/);
  return total&&present&&yes&&yes<=present&&present<=total?{total,present,yes}:null;
 }
 const options={registered:'已辦法院法人登記',unregistered:'只有立案，未辦法院法人登記'};
@@ -32,35 +33,38 @@ function parse(q,prior){
  const reduced=t.replace(/(?:不是|非|並非)(?:一家|一般)?(?:財團法人|合作社|信合社|公司|破產)/g,'');
  if(excluded.test(reduced))return null;
  if(!/^(?:更正|補充|確認|選擇|改成|其實)/.test(reduced)&&!prior&&/誰(?:要|來|會)?(?:負責|還|賠|扛|承擔)/.test(reduced)&&!/表決|票|多少人|幾個人|幾人|門檻|半數|一半|關(?:帳|賬|戶)|銷戶|存款|捐|移轉|贈與/.test(reduced))return null;
- const prefix=/^(?:更正(?:一下)?|補充(?:一下)?|確認|選擇|改成|其實)/.test(reduced);
+ const prefix=/^(?:更正(?:一下)?|補充(?:一下)?|確認|選擇|改成|其實|我找到了|我查到了)/.test(reduced);
  const specified=identify(reduced);
  const follow=prior&&prefix&&(specified||/清算人|結清|剛開完|沒有破產|法院法人已登記/.test(reduced));
  const c=follow?prior:{};
- const org=assoc.test(reduced)||!!c.org;
- if(!follow&&!/解散|清算|結束(?:營業|會務|運作)?|不做了/.test(reduced))return null;
+ const courtFollow=!!specified&&/解散.{0,12}哪兩邊.{0,10}理事/.test(reduced);
+ const org=assoc.test(reduced)||!!c.org||courtFollow;
+ const verbal=/停掉不做|收掉|不再運作/.test(reduced)&&/會員大會|清算|剩下|賸餘|財產|關戶/.test(reduced)&&!/只(?:想|要)停辦/.test(reduced);
+ if(!follow&&!verbal&&!/解散|清算|結束(?:營業|會務|運作)?|不做了/.test(reduced))return null;
  if(!follow&&!org&&!( /^(?:我們)?團體/.test(reduced)&&/解散/.test(reduced)&&/票|錢|財產/.test(reduced)))return null;
  if(!follow&&/被主管機關(?:命令|勒令)解散|命令解散|認定違法|欠錢還不起|(?:已|遭)宣告破產|停止業務/.test(reduced))return null;
- const votes=/表決|票|多少人|幾個人|幾人|多少會員|門檻|贊成|同意|半數|一半/.test(reduced);
+ const votes=/表決|票|多少人|幾個人|幾人|多少會員|門檻|贊成|同意|半數|一半|理事會.{0,9}(?:拍板|通過|決定)|還是要開會員大會/.test(reduced);
  if(!follow&&!prior&&/(剩餘|剩下|賸餘|餘款)/.test(reduced)&&/(別的|其他|其它|另一|別家)(協會|團體|單位|社團)/.test(reduced)&&!/新(?:成立|設立|組成|的)|欠|債|票|表決/.test(reduced))return null;
  const debts=/欠|應(?:收|付)|債|廠商|押金|租金|員工|資遣|工資|薪水/.test(reduced);
  const assets=/設備|器材|桌椅|冷氣|投影機|電腦|物資|財產|捐[物贈款給]|會費|結餘|賸餘|餘款|錢|補助/.test(reduced);
- const filing=/哪個機關|找縣府|向法院|法院報|法院還是|送件|什麼資料|怎麼報|報縣府|清算人/.test(reduced);
+ const filing=/哪個機關|找縣府|向法院|法院報|法院還是|送件|什麼資料|怎麼報|報縣府|清算人|哪兩邊.{0,10}理事/.test(reduced);
  /* 第255輪：只問「欠錢／欠款／負債可不可以解散」（沒有表決數字、沒有設備財產細節）是單純問能不能解散，交給單一答案，不要反問法人登記 */
  if(!follow&&!prior&&debts&&!votes&&!filing&&!/設備|器材|桌椅|冷氣|投影機|電腦|物資|財產|捐|會費|結餘|賸餘|餘款|補助|押金|租金|員工|資遣|工資|薪水|廠商|表決|票/.test(reduced)&&/(解散|結束|收掉|關掉)/.test(reduced))return null;
  const account=/關(?:帳|賬|戶)|辦銷戶|結清|銀行|存款|定存|轉進|轉到/.test(reduced.replace(/(?:欠|借|貸|向)(?:了)?(?:[^，。,；]{0,3})銀行/g,''));
- if(!follow&&filing&&!votes&&!debts&&!assets&&!account&&!/縣府還是|法院還是|哪個機關|向法院.{0,9}幾天|法院報.{0,6}幾天/.test(reduced))return null;
+ if(!follow&&!courtFollow&&filing&&!votes&&!debts&&!assets&&!account&&!/縣府還是|法院還是|哪個機關|向法院.{0,9}幾天|法院報.{0,6}幾天/.test(reduced))return null;
  const written=/書面同意|書面(?:表決|決議)|通訊.{0,5}(?:投票|表決)|郵寄.{0,5}(?:同意|表決)/.test(reduced);
+ const proxy=/委託書|代理出席|委託投票/.test(reduced);
  const otherExample=/(?:如果|假如|若是|若)(?:還)?(?:沒有|沒辦|未辦|還沒).{0,8}(?:法人)?登記/.test(reduced);
  const realized=/已(?:經)?(?:決議|完成|確定)解散|正在清算|清算中/.test(reduced);
  if(!follow&&!(votes||filing||account||assets&&debts||assets&&/新(?:成立|設立|組成)?(?:的)?(?:社區)?(?:協會|團體)|捐給|贈與|移轉/.test(reduced)||written))return null;
  if(!follow&&/退會|退費|退還會費|停權|除名|公益勸募.{0,8}(?:剩餘財物|延長)專案/.test(reduced)&&!filing&&!written&&!votes)return null;
  const any=(x,key)=>!!(x||c[key]);
- return {org,reg:specified||c.reg||null,realized:any(realized,'realized'),counts:parseCounts(reduced)||c.counts||null,votes:any(votes,'votes'),debts:any(debts,'debts'),assets:any(assets,'assets'),filing:any(filing,'filing'),account:any(account,'account'),written:any(written,'written'),otherExample:any(otherExample,'otherExample'),grant:any(/補助/.test(reduced),'grant'),borrowed:any(/(?:借[來的給]|借用|借我們|借的)|公所.{0,10}借/.test(reduced),'borrowed'),restricted:any(/指定|限制用途|指定用途/.test(reduced)&&/捐|贊助|物資/.test(reduced),'restricted'),staff:any(/薪水|欠薪|工資|資遣|員工/.test(reduced),'staff'),deposit:any(/押金|保證金/.test(reduced),'deposit'),concreteLocal:any(/縣府|屏東|公所/.test(reduced),'concreteLocal'),bankrupt:/已宣告破產|確定破產/.test(reduced)&&!/沒有破產|未破產/.test(reduced)};
+ return {org,plainDissolution:verbal||courtFollow||!!follow||!!(specified&&parseCounts(reduced)),reg:specified||c.reg||null,realized:any(realized,'realized'),counts:parseCounts(reduced)||c.counts||null,votes:any(votes,'votes'),debts:any(debts,'debts'),assets:any(assets,'assets'),filing:any(filing,'filing'),account:any(account,'account'),written:any(written,'written'),proxy:any(proxy,'proxy'),otherExample:any(otherExample,'otherExample'),grant:!/先(?:別|不)談補助/.test(reduced)&&any(/補助/.test(reduced),'grant'),borrowed:any(/(?:借[來的給]|借用|借我們|借的)|公所.{0,10}借/.test(reduced),'borrowed'),restricted:any(/指定|限制用途|指定用途/.test(reduced)&&/捐|贊助|物資/.test(reduced),'restricted'),staff:any(/薪水|欠薪|工資|資遣|員工/.test(reduced),'staff'),deposit:any(/押金|保證金/.test(reduced),'deposit'),concreteLocal:any(/縣府|屏東|公所/.test(reduced),'concreteLocal'),bankrupt:/已宣告破產|確定破產/.test(reduced)&&!/沒有破產|未破產/.test(reduced)};
 }
 function route(q,prior){
  const s=parse(q,prior);if(!s)return null;
- const make=(title,summary,steps,refs)=>({direct:true,category:'協會會務｜解散、清算與財產',title,summary,steps,refs,liquidationPathContext:s,questionState:{focus:'compound',domain:'association-dissolution-estate'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
- const pending=make('先確認團體與法人登記情況','請先不要把存款交給新團體或把財產分掉。解散表決和清算做法，要看是哪一種團體、有沒有向法院辦理法人登記。',[],[people,guide,moi]);
+ const make=(title,summary,steps,refs)=>({direct:true,category:'協會會務｜解散、清算與財產',title,summary,steps,refs,liquidationPathContext:s,questionState:{focus:s.plainDissolution?'cross-association-liquidation':'compound',domain:'association-dissolution-estate'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
+ const pending=make('先確認團體與法人登記情況','如果是協會自行決議解散，要由會員（代表）大會決議，不能只靠理事會；也不要先分會費、移轉財產或關戶。法院法人登記會影響表決和清算程序。',[],[people,guide,moi]);
  if(!s.org&&!s.reg)return {...pending,choiceHeading:'你問的是哪一類團體？',choices:[
   {label:'一般協會，已辦法院法人登記',question:'確認一般協會已辦法院法人登記'},
   {label:'一般協會，只有縣府立案',question:'確認一般協會只有縣府立案，未辦法人登記'},
@@ -77,8 +81,9 @@ function route(q,prior){
  const order=['先收款、清理各類債務，再談普通賸餘','由有權的清算人收回應收、處理未了契約和應付廠商、員工、租金等，保存帳冊、憑證及債權證明。不要自行約定所有欠款同順位，也不要把尚未核對的應收或求償算成已可贈與的現金。'];
  const balance=['沒有自動移轉給新協會','先按規定處理借用、補助、指定用途及欠款等；只有確定屬於原團體自有、無用途限制且清債後的賸餘才討論歸屬。'+(reg?'依民法第44條，先看特別法，再依法依章程或總會決議；沒有規定時，歸住所所在地地方自治團體。公益法人不得歸自然人或營利團體。':'未登記團體先查章程、大會決議及適用規定，向原主管機關確認接收對象；不直接套用法人歸屬規則。')+' 新團體不會因名稱相近而承接。'];
  const steps=[];
- if(s.votes||!s.realized)steps.push(['先確認解散決議，以及以哪個人數為分母',numeric+(reg?regVote+(s.otherExample?' '+unregVote:''):unregVote)]);
+ if(s.votes||!s.realized)steps.push(['先確認解散決議，以及以哪個人數為分母',numeric+(reg?regVote+(s.otherExample?' '+unregVote:count?' 若按人民團體法第27條的算法，這組數字'+(count.present>count.total/2&&count.yes>=Math.ceil(count.present*2/3)?'達到':'未達')+'人數門檻。':''):unregVote)]);
  if(s.written)steps.push(['書面同意不能先當作取代大會','法務部法律字第11003504230號說明，民法第57條是否能僅以書面通訊議決，實務見解並不一致；涉及人民團體程序時，另須確認適用的會員大會規則。不要把修章或選舉的書面作法直接套來解散。']);
+ if(s.proxy)steps.push(['先核對委託與有效票數','不要把收來的委託書一律算進出席和贊成票。開會前，拿章程、會員名冊及委託資料向主管機關確認；有法院法人登記時，另確認法院所需的決議證明。']);
  steps.push(person,county);
  if(s.debts||s.assets||s.account){
   steps.push(order);
