@@ -33,7 +33,7 @@ for(const q of stageQs.slice(0,2)){
  assert.match(r.steps[1][1],/閉會後30日內.*不能填成通過.*異動後30日內/);
  assert.equal(r.choices,undefined);
 }
-assert.match(duesEffect(stageQs[2]).summary,/還沒報主管機關核備.*不能先/);
+assert.match(duesEffect(stageQs[2]).summary,/主管機關尚未核備.*不能先/);
 const stageChoices=duesEffect(stageQs[3]).choices;
 assert.equal(stageChoices.length,3);
 const stageBranches=stageChoices.map(x=>duesEffect(x.question));
@@ -43,3 +43,22 @@ assert.match(stageBranches[1].title,/未核備/);
 assert.match(stageBranches[2].title,/先查大會/);
 assert.equal(duesEffect(stageQs[4]),null);
 assert.match(documentedDues(stageQs[5]).summary,/應訂入章程/);
+
+for(const q of [
+ '換新的，普通協會會員大會決議的新會費尚未核備，下月能先用原本的匯款方式收新金額嗎？',
+ '原本的轉帳方式不改。協會新會費已送件，但縣府還沒核備，會員大會決議的，下月可按新金額收嗎？',
+ '社會團體大會通過新會費，繳納方式不變，縣府尚未核備就能先收嗎？'
+]){
+ const x=duesEffect(q);
+ assert.match(x.summary,/尚未核備.*不能先.*不會讓新金額提前生效.*現行有效金額及繳法/,q);
+ assert.doesNotMatch(x.steps[1][1],/未表決/);
+}
+for(const q of [
+ '協會會員大會決議的新會費已經核備，可以沿用原來的匯款方式嗎？',
+ '我想用LINE Pay繳普通協會既有會費，付款畫面可以代替正式收據嗎？',
+ '普通合作社社員大會決議的新股金尚未核備，還是用舊匯款方式可以收新金額嗎？',
+ '協會不確定大會有沒有表決，新會費尚未核備。'
+]){
+ const x=duesEffect(q);
+ assert.ok(!x||x.choices,q);
+}
