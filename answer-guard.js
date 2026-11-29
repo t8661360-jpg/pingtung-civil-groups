@@ -654,9 +654,16 @@
     renderAnswer = function (q, a) {
       const corrected = typeof window !== 'undefined' && typeof window.verifiedLegacyPoliticalDonation === 'function' ? window.verifiedLegacyPoliticalDonation(q, a) : null;
       if (corrected) a = corrected; // replace the one obsolete citation before applying normal guard checks
-      const g = guard(q, a);
-      const out = prev(q, g || a);
-      try { feedbackBar(q, g || a); } catch (e) {}
+      const checkAlignment = typeof window !== 'undefined' ? window.verifyExplicitAnswerAlignment : null;
+      const candidate = checkAlignment?.mayCheck(q) && typeof selectCounterDisplayCandidate === 'function' ? selectCounterDisplayCandidate(q, a) : a;
+      const aligned = typeof checkAlignment === 'function' ? checkAlignment(q, candidate) : null;
+      const g = aligned || guard(q, a);
+      const chosen = g || a;
+      // Keep the pre-render candidate consistent even when the older guard changed its route.
+      const finalCandidate = !aligned && g && checkAlignment?.mayCheck(q) && typeof selectCounterDisplayCandidate === 'function' ? selectCounterDisplayCandidate(q, chosen) : chosen;
+      const visible = !aligned && typeof checkAlignment === 'function' ? (checkAlignment(q, finalCandidate) || chosen) : chosen;
+      const out = prev(q, visible);
+      try { feedbackBar(q, visible); } catch (e) {}
       return out;
     };
   }
