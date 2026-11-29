@@ -41,8 +41,55 @@ function parse(q,prev){
  return {org,assembly,board,two,split,taken,election,own:own||corr&&/本人.{0,7}(?:會出席|會到|能到|到現場)|還沒投票/.test(t),debate,
    community:/社區發展協會|社區協會/.test(t),signed:/簽到|報到|出席計算|名冊|紀錄/.test(t),finance:/決算|財務|財報/.test(t)};
 }
+const affiliateChoice={
+ valid:'公告當時已是合資格社員',
+ late:'公告後才加入合作社',
+ unknown:'不確定是否已在合資格名冊'
+};
+function crossOrOutsider(q,prev){
+ const raw=norm(q);
+ if(!raw||raw.length>550||/^(?:換一題|新題|另外一題|改問別的)/.test(raw))return null;
+ const active=raw.replace(/(?:不是|並非|不談|不問)(?:在)?(?:要)?(?:選(?:里長|村長|公職)|政治獻金|轉社股|社股轉讓)/g,'');
+ if(/信用合作社|信合社|工會|公會|農會|漁會|家長會|區權會|股東會|延期|改期|選(?:村長|里長|公職)|投票所|政治獻金|募款|捐錢/.test(active))return null;
+ const correction=prev?.proxyCross===true&&/^(?:更正|補充|其實|剛才|那|所以)/.test(raw)
+   &&/社員資格|(?:也是|已是|才入社|才加入|不是).{0,8}社員|公告(?:日)?(?:前|後)|名冊|合作社這張/.test(active);
+ const pick=Object.keys(affiliateChoice).find(k=>raw==='核對合作社員資格:'+affiliateChoice[k]);
+ if(pick&&prev?.proxyCross!==true)return null;
+ const hasTwo=/協會|社會團體/.test(active)&&/合作社/.test(active)&&/社員/.test(active)&&/大會|兩場/.test(active)
+   &&intent.test(active)&&/兩個|兩場|兩份|各(?:自|要|能)|分開|同一天|一邊.{1,30}一邊/.test(active);
+ const election=/改選|選理監事|選理事|選監事|選舉|代投|補投|領票|選票/.test(active);
+ const nonMember=/(?:不是|並非|沒有|不具)(?:本會|同會|本協會|協會|正式|任何)?(?:的)?會員|非(?:本會|同會|協會)?會員/.test(active);
+ const hasOutsider=/協會|社會團體/.test(active)&&!/合作社|理事會|監事會|理監事聯席/.test(active)
+   &&election&&intent.test(active)&&nonMember;
+ const make=(title,summary,steps,refs,ctx,choices)=>({direct:true,category:'會務選舉｜委託與報到',title,summary,steps,refs,
+   meetingProxyScopeContext:ctx,questionState:{domain:'meeting-proxy-eligibility',focus:choices?'cross-proxy-eligibility-check':'cross-proxy-eligibility'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(choices?{choiceHeading:'朋友在當屆選舉資格名冊公告時，是合資格社員嗎？',choices:Object.values(affiliateChoice).map(label=>({label,question:'核對合作社員資格:'+label}))}:{})});
+ if(correction||pick){
+   const late=pick==='late'||/公告(?:日)?後.{0,10}(?:入社|加入|才)|(?:才|剛).{0,5}(?:入社|加入).{0,8}公告(?:日)?後/.test(active);
+   const valid=pick==='valid'||/公告(?:當時|日)?(?:前|時).{0,10}(?:已|早|就在)|公告(?:當時|日)?(?:前|時).{0,10}(?:名冊|合資格)/.test(active);
+   const no=/仍不是社員|不是(?:合作社)?社員|沒有合作社社籍/.test(active);
+   const status=no?'no':late?'late':valid?'valid':'unknown';
+   return make(status==='no'?'不是社員，不能代理該合作社的票':status==='late'?'公告後才入社，不能代投當屆改選':status==='valid'?'合資格社員可辦書面代理，但只能代理一人':'成為社員後，還要確認當屆選舉資格',
+     status==='no'?'還不是同一合作社的社員，不能拿合作社的委託書代投。':status==='late'?'合作社選舉資格名冊公告日後才入社，即使已辦變更登記，也不能行使當屆選舉權；這屆改選不要由他代投。':
+     status==='valid'?'若他在當屆合資格名冊上、尚未代理別人，可持合作社委託書在報到截止前報到；一個受託人限代一名社員。':'你是補充原來那位朋友也有合作社的社籍。若他是當屆合資格社員且未代別人，就可以按時辦書面代理；若在選舉資格名冊公告日後才加入，這屆改選不能由他代投。',
+     [['仍須按該場選務規則','若是當屆改選，分開核對社員資格名冊、書面委託與現場報到；會議及投票結束後不可再補投。原先協會那張仍須按協會規則另辦。']], [c,cElect],{proxyCross:true},status==='unknown'&&!pick);
+ }
+ if(hasTwo){
+   const coopNo=/只有協會(?:會籍|會員|身分)|不是社員|沒有.{0,7}(?:社員|社籍)|非社員/.test(active);
+   return make('協會與合作社是兩場會議，委託資格要分開',
+     coopNo?'朋友若只有協會會籍、不是這家合作社的社員，協會那場可按規定委託他；合作社那場不可以。':'即使同一天，也不能用一張委託書跑兩場。兩邊都須分別確認受託人是各自團體的合資格成員，而且該場只代理一人。',
+     [['協會那張給同一協會的合資格會員','本人無法出席會員（代表）大會時可書面委託其他合資格會員（代表），一人最多代理一人。若涉及選罷，有類別限制時依選罷辦法核對同類。'],
+      ['合作社那張必須由同社合資格社員持有','社員不能出席社員大會，依合作社法第50條用書面委託同社其他社員，一人最多代理一人。選理監事另查當屆選舉資格名冊和報到期限；不得等開完會再補投。'],
+      ['各用主辦方的書面格式','分別寫團體、場次／日期、委託人及受託人、代理範圍並簽名或依各自表格辦理，照各場時間繳驗；不要在公開櫃檯上傳身分資料。']],[a,elect,c,cElect],{proxyCross:true},false);
+ }
+ if(hasOutsider) return make('協會內部改選：非會員不能代投',
+   '秘書或朋友若不是同一協會的合資格會員（會員代表），不能用委託書替你參加這次改選、代投或以你的代理人名義計入出席。不是公職選舉。',
+   [['怎麼委託才有效','改找同一協會有資格的其他會員（會員代表），用書面委託，每人只能代理一人；選舉有類別限制時按規定用同類會員。出席按簽到或報到及合法代理計算，代送表格不等於出席。']], [a,elect,minutes],null,false);
+ return null;
+}
+
 function route(q,prev){
- const x=parse(q,prev);if(!x)return null;
+ const focused=crossOrOutsider(q,prev);if(focused)return focused;
+ const x=parse(q,prev?.proxyCross?null:prev);if(!x)return null;
  const output=(title,summary,steps,refs,ids)=>({direct:true,category:'會議出席｜委託及本人投票',title,summary,steps,refs,meetingProxyScopeContext:x,questionState:{focus:ids?'clarify':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(ids?{choiceHeading:'請選您原本要出席的會議',choices:ids.map(k=>({label:opt[k][0],question:opt[k][1]}))}:{})});
  if(!x.org||!x.assembly&&!x.board){
    const ids=x.org==='a'?['aa','ab']:x.org==='c'?['ca','cb']:['aa','ab','ca','cb'];
@@ -75,5 +122,5 @@ function route(q,prev){
  const summary=x.two?'大會可依法書面委託合格的人，但大會委託書不能直接帶到理事會。本人或代理人變動應先更新名冊，不能把同一權利算兩次。':x.board?(coop?'第50條不是理事會或監事會的代理依據。':'理事或監事不能找別人代出席、代投票。'):x.own?'本人能到場時，先讓報到處處理原委託，別同時讓代理人投，也別重複算出席。':x.split?'同一次大會先選舉再處理其他議案，仍是同一場，不要分兩張委託造成代理、簽到或投票重複。':'先確認受託人是同團體有資格的人，而且沒有代理另一人。委託採書面，不要只請別人代拿選票。';
  return output(title,summary,steps,[...new Map(refs.map(r=>[r.title,r])).values()]);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};else root.verifiedMeetingProxyScope=route;
+if(typeof module==='object'&&module.exports)module.exports={route};else {root.verifiedMeetingProxyScope=route;root.verifiedMeetingProxyEligibility=crossOrOutsider;}
 })(typeof window==='object'?window:globalThis);

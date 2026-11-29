@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('node:assert/strict'),{route}=require('./meeting-proxy-scope');
+const cases=["我們是一般協會，這次會員大會人到不了，能寫委託給隔壁會員嗎；他已經幫另一個人，還能再幫我嗎？","不是選里長。我們普通協會要改選理監事，章程有寫可以書面委託；我想請秘書代投，他不是會員，委託書可否交給他，代理有幾個上限，這人算不算出席？","商業同業公會的公司早就派我當會員代表，但我那天不能去。可叫公司一位不是會員代表的同事用我的委託書嗎？如果交給別家公司代表，他已收一張，代理票能不能超過到場的一半，還要書面嗎？","我一邊是協會會員、一邊是一般合作社社員。兩個大會同一天，我不是要轉社股；協會章程和合作社都允許書面委託，想請同一位朋友去兩場，但他只有協會會籍。各要寫什麼、朋友各能代幾人、非社員能不能代、合作社理事改選能不能在大會後補投？","更正，朋友也是合作社社員了，那合作社這張可以嗎？","換一題，協會會址改動是理事會還是會員大會決定？"];
+const out=route(cases[1]);
+assert.match(out.summary,/非|不是同一協會/);
+assert.match(out.steps[0][1],/每人只能代理一人/);
+const cross=route(cases[3]);
+assert.match(cross.summary,/合作社那場不可以/);
+assert.match(JSON.stringify(cross.steps),/不得等開完會再補投/);
+const follow=route(cases[4],cross.meetingProxyScopeContext);
+assert.equal(follow.choices.length,3);
+assert.match(follow.summary,/公告日後才加入/);
+const picked=follow.choices.map(o=>route(o.question,follow.meetingProxyScopeContext));
+assert.match(picked[0].summary,/可持合作社委託書/);
+assert.match(picked[1].summary,/即使已辦變更登記/);
+assert.equal(picked[2].choices,undefined);
+assert.equal(route(cases[4]),null);
+assert.equal(route(cases[5],cross.meetingProxyScopeContext),null);
+assert.equal(route('協會理事長真的要選里長，有候選人邀我收政治獻金，能請會員代理投票嗎？'),null);
+assert.equal(route('我們是信用合作社也是協會，我想同一天找社員代理兩場大會'),null);
+assert.equal(route('商業同業公會和合作社同一天開大會，一人可以代投嗎？'),null);
+
