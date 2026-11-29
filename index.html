@@ -1823,6 +1823,8 @@ async function ask(q){
   if(verifiedProxyEligibility){financeMeetingPlanner=null;meetingProxyScopeContext=verifiedProxyEligibility.meetingProxyScopeContext||null;renderAnswer(q.replace(/^核對合作社員資格[:：]/,""),verifiedProxyEligibility);return;}
   const reserveFund=window.verifiedOrganizationReserveFund?.(q,heldReserveFund);
   if(reserveFund){financeMeetingPlanner=null;reserveFundContext=reserveFund.reserveFundContext||null;renderAnswer(q.replace(/^確認準備基金類型[:：]/,""),reserveFund);return;}
+  const duesVotingStatus=window.verifiedDuesVotingStatus?.(q);
+  if(duesVotingStatus){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認欠費團體:(?:assoc|biz)$/i,""),duesVotingStatus);return;}
   const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
   const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
   if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
@@ -2731,6 +2733,7 @@ touch();
 <script src="mail-election-results.js?v=1"></script>
 <script src="post-election-first-meeting.js?v=3"></script>
 <script src="member-roster-access.js?v=20261127-election-copy"></script>
+<script src="association-dues-voting-status.js?v=20261129-1310"></script>
 <script src="association-record-disclosure.js?v=20261129-1300"></script>
 <script src="election-roster-sharing.js?v=20261128-357-u2"></script>
 <script src="association-venue-use-and-grants.js?v=20261128-357-u2"></script>
