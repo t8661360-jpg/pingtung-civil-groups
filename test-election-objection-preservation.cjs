@@ -21,3 +21,14 @@ const co='換題：合作社社員代表選舉有人疑似請客拉票；人民�
 assert.ok(route(co).choices.length===2);
 for(const [i,x] of route(co).choices.entries()){const b=route(x.question);assert.ok(!b.choices);assert.match(txt(b),[/你有出席/,/你沒出席/][i]);}
 for(const q of ['里長選舉有人買票向哪舉發？','信用合作社社員代表選舉異議怎麼辦？','協會改選要幾天前通知？','人民團體選舉罷免辦法第25條','一般協會理事過世、舊委託書和選票怎麼辦？']) assert.equal(route(q),null,q);
+
+const targetedCoopPaper = ["合作社社員大會改選監事，有出席的社員現在才要用書面提選舉結果異議，和缺席社員的做法一樣嗎？","我們合作社的有效票跟廢票混一袋，任期沒完能銷毀嗎？主席宣布選舉結果後我沒在現場，我要找誰？","我們一般合作社有250個社員，不是社會團體，有人提議只選25名社員代表代替社員大會。順便想問，選舉那天是紙票、有人拿錯一張但還沒投、有人票被判無效、監票說選票不用封、到場的人沒向主席異議、沒到的人第四天才寄書面，還有人以為都能比照協會的15天。這幾件要怎麼分開看？"];
+for(const q of targetedCoopPaper){const r=route(q);assert.ok(r.coopElectionPriority,q);assert.match(txt(r),/三日內/);assert.match(txt(r),/分別包封/);}
+assert.match(txt(route(targetedCoopPaper[2])),/不符第4條.*51名/);
+const paperUnknown="我們是一般合作社，社員大會選監事結果有異議，紙本選票該怎麼處理？";
+const paperOptions=route(paperUnknown).choices;
+assert.equal(paperOptions.length,2);
+for(const [i,x] of paperOptions.entries()){const r=route(x.question);assert.ok(r.coopElectionPriority);assert.match(r.summary,[/當場向主席/,/書面直接向主管機關/][i]);}
+assert.ok(!route("我說的不是選舉，是合作社社員大會投票表決社費調整，我有當場提出違反章程，回去後多久才能請求撤銷？")?.coopElectionPriority);
+assert.ok(!route("換個問題，我是一般協會的會員，也是理事，我在會員大會當場對選舉流程反映了，還能在結果宣布後十天寫異議嗎？")?.coopElectionPriority);
+assert.equal(route('信用合作社社員大會選監事結果有異議，紙本選票該怎麼處理？'),null);

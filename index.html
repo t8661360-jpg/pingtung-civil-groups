@@ -1854,6 +1854,8 @@ async function ask(q){
   if(liquidationPath?.questionState?.focus==='cross-association-liquidation'&&!officialPermitDecision?.permitStatusPriority){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
   const permitStatus=officialPermitDecision;
   if(permitStatus?.permitStatusPriority){financeMeetingPlanner=null;permitStatusContext=permitStatus.permitStatusContext;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
+  const cooperativeElectionObjection=window.verifiedElectionObjectionPreservation?.(electionQuestion);
+  if(cooperativeElectionObjection?.coopElectionPriority){financeMeetingPlanner=null;electionObjectionContext=cooperativeElectionObjection.needsElectionFacts?electionQuestion:null;renderAnswer(q.replace(/[；;]出席確認[：:]我(?:有|沒)出席。?$/,""),cooperativeElectionObjection);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief?.questionState?.reliefPriority){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/[;；]櫃檯決議救濟:(?:hearing|final|internal)$/i,""),administrativeRelief);return;}
   const resolutionConflict=window.verifiedAssociationResolutionConflict?.(q,heldResolutionConflict);
@@ -2982,7 +2984,7 @@ touch();
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
 <script src="member-death-election-continuity.js?v=1"></script>
-<script src="election-objection-preservation.js?v=1"></script>
+<script src="election-objection-preservation.js?v=20261129-coop-paper-objection"></script>
 <script src="professional-guild-meeting-rules.js?v=1"></script>
 <script src="guild-meeting-records.js?v=1"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
