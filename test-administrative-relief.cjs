@@ -36,3 +36,31 @@ assert.match(r(orders[6]).title,/先領件/);
 for(const i of [5,7,8,9])assert.equal(r(orders[i],ord.administrativeReliefContext),null,orders[i]);
 assert.equal(r('縣府是否會追繳補助？'),null);
 console.log('Administrative grant recovery and fine, distinct correction, early preservation and three file paths pass');
+
+{
+ const a=require('node:assert/strict');
+ const {route:read}=require('./administrative-relief.js');
+ const text=x=>JSON.stringify(x);
+ const notice=read('我們是屏東協會，縣府寄來「請在十天內陳述意見」的函，還沒說要撤銷什麼，可以先提訴願嗎？');
+ a.match(notice.title,/不先套訴願/);
+ a.match(text(notice),/陳述意見不是提起訴願/);
+ const final=read('我更正，不是陳述意見，是縣府已發正式公文撤銷我們上次的大會決議，昨天收到。訴願哪天起算、會停止執行嗎？',notice.administrativeReliefContext);
+ a.match(final.title,/縣府已撤銷決議/);
+ a.match(text(final),/合法送達次日起30日內.*提起訴願.*不會自動暫停/);
+ const dual=read('剛才講的是我們一般協會，本身有法院登記。同一份決議有會員說大會沒通知，有人要告協會、有人要告縣府，法院的三個月、縣府的三十日及停止執行會都一起適用嗎？',final.administrativeReliefContext);
+ a.match(dual.title,/法院救濟與行政訴願不是同一件事/);
+ a.match(text(dual),/民法第56條.*決議後三個月內.*第14條.*利害關係人/);
+ const mixed=read('換個題目，我是一般合作社社員，不是協會，質疑社員大會召集程序。縣府正在勸我們改善，有人出席沒當場異議，也有人沒去，一個月如何算，收到正式處分要不要訴願？',dual.administrativeReliefContext);
+ a.match(text(mixed),/第49條之1.*一個月內.*本人未出席不受/);
+ a.equal(mixed.choices.length,3);
+ for(const x of mixed.choices){
+  const y=read(x.question,mixed.administrativeReliefContext);
+  a.match(text(y),/第49條之1/);
+  a.equal(y.choices,undefined);
+ }
+ a.doesNotMatch(read(mixed.choices[1].question).title,/縣府已撤銷決議/);
+ const follow=read('那只有社方大會的決議，縣府還沒作任何處分，我沒去開會，聽說有人當場抗議。可以等第三個月再提出嗎？',mixed.administrativeReliefContext);
+ a.match(follow.summary,/不用等到第三個月/);
+ a.equal(read('換個題目，林邊鄉文化類團體有幾個？',mixed.administrativeReliefContext),null);
+ a.equal(read('協會收到法院支付命令，私人主張債權，要等二十天嗎？',mixed.administrativeReliefContext),null);
+}

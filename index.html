@@ -1813,6 +1813,8 @@ async function ask(q){
   if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
   const vacancySeats=window.verifiedBoardVacancySeats?.(q,heldBoardSeat);
   if(vacancySeats){financeMeetingPlanner=null;boardSeatContext=vacancySeats.boardSeatContext||null;renderAnswer(q.replace(/[;；]櫃檯缺額職位:[a-z]+$/i,""),vacancySeats);return;}
+  const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
+  if(administrativeRelief?.questionState?.reliefPriority){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/[;；]櫃檯決議救濟:(?:hearing|final|internal)$/i,""),administrativeRelief);return;}
   const resolutionConflict=window.verifiedAssociationResolutionConflict?.(q,heldResolutionConflict);
   if(resolutionConflict){financeMeetingPlanner=null;resolutionConflictContext=resolutionConflict.resolutionConflictContext;renderAnswer(q.replace(/[;；]櫃檯決議法人:[a-z]+$/i,""),resolutionConflict);return;}
   const associationActivityLease=window.verifiedAssociationActivityLease?.(q);
@@ -1860,7 +1862,6 @@ async function ask(q){
   if(exit){financeMeetingPlanner=null;employmentExitContext=exit.employmentExitContext;renderAnswer(q.replace(/^確認協會員工離職:[a-z]+$/,'確認員工離職原因'),exit);return;}
   const chairStatus=window.verifiedAssociationChairStatus?.(q,heldChairStatus);
   if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
-  const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
   const liquidationPath=window.verifiedAssociationLiquidationPath?.(q,heldLiquidationPath);
   if(liquidationPath?.questionState?.focus==='cross-association-liquidation'){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
@@ -2849,7 +2850,7 @@ touch();
 <script src="outdoor-heat-triage.js?v=2"></script>
 <script src="meal-safety-triage.js?v=1"></script>
 <script src="entertainment-tax.js?v=1"></script>
-<script src="administrative-relief.js?v=20261129a"></script>
+<script src="administrative-relief.js?v=20261129-assembly-remedies"></script>
 <script src="association-formation-stage.js?v=1"></script>
 <script src="officer-eligibility-and-elections.js?v=20261128-357"></script>
 <script src="cooperative-meeting-relocation.js?v=1"></script>
@@ -3029,7 +3030,7 @@ touch();
 <script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261128-357-lease"></script>
 <script src="question-understanding.js?v=20261128-357"></script>
-<script src="counter-upgrade.js?v=20261129-answer-alignment-privacy1640"></script>
+<script src="counter-upgrade.js?v=20261129-assembly-remedies"></script>
 <script src="keyword-menu.js?v=20261128-357"></script>
 <script src="ai-assist.js?v=20261128-357"></script>
 <script src="ai-understand.js?v=1"></script>

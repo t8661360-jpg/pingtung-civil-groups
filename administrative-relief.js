@@ -12,7 +12,7 @@ const addDocs=['一封一案保全期限與收件記錄','照通知把已交及�
 const verify=['先看公文實際效果，不只看抬頭','若已撤銷補助、命限期繳回或裁罰，可能已對外作成行政處分；立即核對是否有救濟教示、發文名義及特別程序。只有通知補資料則依通知補，不把電話詢問、一般陳情或補文件當成訴願。看不清時可請原機關的法制或承辦確認，先保住可能的較早期限。'];
 const deliver=['舊會址、卸任理事長、櫃檯代收或寄存，先調送達證明','向發文機關核對送達對象、文書地址、正當收受人及簽收日期。於正確送達處所由符合規定的接收郵件人員代收，可能已完成，不一定等理事長拆信。依行政程序法第74條合法寄存完成時即生效，不等實際領件；舊址或舊代表是否有效仍須查正式變更資料、機關原登記及實際送達經過，不能只憑通知就下結論，宜立即領件及查證。'];
 const file=['訴願通常是合法送達次日起30日內','訴願法第14條自處分達到或公告期滿的次日起算，先看有無特別法。通常以原處分機關或受理機關收受日為準，經原處分機關向管轄機關提出。誤向其他機關正式提起時，以該機關收受日視為提起日，依法移送，不要故意寄錯。期限內向原處分機關或管轄機關明確表示不服，依第57條仍應於30日內補送訴願書。不能以普通陳情或補件當然取代。'];
-const stay=['提出訴願，不會自動暫停繳款或執行','依訴願法第93條，除另有規定，原處分不因訴願停止。原處分合法性顯有疑義，或執行可能造成難以回復損害、有急迫情形且非維護重大公共利益所必要時，可另向原處分機關或受理訴願機關申請停止執行；未准前不得自行當作不用繳。期限迫近或已有執行通知，儘早請法制窗口或法律專業協助。'];
+const stay=['提起訴願，不會自動暫停繳款或執行','依訴願法第93條，除另有規定，原處分不因訴願停止。原處分合法性顯有疑義，或執行可能造成難以回復損害、有急迫情形且非維護重大公共利益所必要時，可另向原處分機關或受理訴願機關申請停止執行；未准前不得自行當作不用繳。期限迫近或已有執行通知，儘早請法制窗口或法律專業協助。'];
 const records=['留原件，確認誰能代表團體','保留兩封文書各自文號、信封、寄存通知及送達證書、改選或代表／會址變更與送交證明、原核定函、憑證及之後收文紀錄。由現有合法代表人或有授權代理人提出，必要時附代表證明；不把含個資的公文或證件放到公開網站。'];
 function orderRoute(t,prior){
  const pick=t.match(/^櫃檯行政函確認:(missing|order|notice)$/)?.[1];
@@ -33,8 +33,47 @@ function orderRoute(t,prior){
  const steps=kind==='missing'?[addDocs,verify,records]:kind==='both'?[addDocs,verify,deliver,file,stay,records]:kind==='notice'?[deliver,verify,file,stay,records]:kind==='order'?[verify,deliver,file,stay,records]:[verify,deliver,addDocs];
  return {direct:true,category:'團體會務｜補件、處分與救濟',title:v[0],summary:v[1],steps,refs:serviceRefs,questionState:{focus:'cross-administrative-relief'},administrativeReliefContext:{kind,track:'order',dated:postal||!!prior?.dated},...(kind==='unknown'?{choiceHeading:'手上主要是哪種文件？',choices:Object.entries(newLabels).map(([k,label])=>({label,question:'櫃檯行政函確認:'+k}))}:{})};
 }
+const coopDecision=ref('合作社法第49條之1：社員大會的程序或表決爭議','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=49-1');
+const civilDecision=ref('民法第56條：社團法人總會的決議爭議','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=56');
+const power=ref('人民團體法第58條：主管機關得依法撤銷決議','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=58');
+const hearing=ref('行政程序法第102至106、174條：陳述意見及程序處置','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=A0030055');
+const timely=['先按陳述意見函的期限答覆','公文若只是請限期陳述、補說明或勸改善，尚未對外直接作成處分，先照函載期限提出。附案號、簡述事實、主張及通知、議程、章程、出席票數、會議紀錄等佐證，留送件證明。陳述意見不是提起訴願；日後另收正式處分，另依送達日期核救濟時限。'];
+const legalEffect=['看來函效果，不只看叫通知還是公文','行政程序法第92條看是否對外直接發生法律效果；還在聽意見通常不是最後處分。第174條規定程序處置原則隨實體決定一併聲明不服，依法得強制執行或法律另定另查。若是正式處分但未告知或錯告救濟期間，只有符合第98條要件（包含因此遲誤）才可能適用補救，別自行當成一律有一年。'];
+const coopStep=['合作社大會程序：一個月內書面向主管機關','合作社法第49條之1：社員大會召集程序或決議方法違反法令或章程，社員得於決議後一個月內，以書面請求該管主管機關撤銷。本人出席且未當場表示異議者，不得依此請求；本人未出席不受這條的在場異議限制，但仍須說明違法或違章程事實。不是等縣府來函起算，也不能套社團法人的民事三個月。'];
+const civilStep=['社團法人會員向法院：決議後三個月','民法第56條第1項限於召集程序或決議方法違法令或章程，社員自決議後三個月內請求法院撤銷，出席而未當場表示異議者不得依這一項請求。第2項是決議內容違反法令或章程而無效，不直接套第1項的三個月門檻。已有縣府正式處分、已簽約或涉及第三人時，各自核對效力與可聲請的保全，不說兩種救濟一定都適用。'];
+const halted=['被撤銷的決議，不當成還能照常執行','如果縣府的處分確實撤銷決議且已生效，不因詢問或提起訴願而恢復被撤銷的決議。未受處分影響的合法會務另看處分範圍。若是合作社內部決議尚未有機關處分，不能把提出撤銷請求當成機關已准或已停止。'];
+const preserve=['留兩份時間和文件，各自算期限','留團體會議通知與送達、議程、簽到、票數、當場異議、紀錄、章程及已簽契約；另留縣府函文、發文日、合法送達日和信封、往返收件證明。不在對話上傳含個資的整份公文。'];
+function assemblyRelief(t,prior){
+ const tag=/;櫃檯決議救濟:(hearing|final|internal)$/.exec(t);
+ const raw=tag?t.slice(0,tag.index):t;
+ if(!raw||raw.length>570||/信用合作社|信合社|農會|漁會|管理委員會|法院支付命令|刑事起訴/.test(raw))return null;
+ const follow=prior?.track==='assembly'&&!/^(?:新題|另問|換(?:個|一個)?(?:新)?(?:題目|問題)|換一題)/.test(raw)&&/^(?:那|所以|我更正|更正|剛才|補充|其實)/.test(raw)&&/處分|陳述|訴願|異議|抗議|撤銷|(?:[三一]個月|30日|三十日)|沒去開會/.test(raw);
+ const coop=/合作社|社員大會/.test(raw)&&!/(?:不是|並非)(?:一般)?合作社/.test(raw)||!!(follow&&prior.coop&&!/我們是協會|不是(?:一般)?合作社/.test(raw));
+ const org=/協會|社團法人|社會團體|人民團體/.test(raw)&&!/^(?:無關協會|非人民團體)/.test(raw);
+ const office=/縣府|縣政府|主管機關|行政機關|公所|原機關/.test(raw)||follow;
+ const judicial=/法院.{0,8}(?:三個月|撤銷)|告(?:協會|縣府)|已.{0,6}(?:法院|法人)登記|有法院登記|已法院登記|有法院法人登記/.test(raw);
+ const docs=/陳述意見|正式(?:公文|函|行政處分)|撤銷.{0,8}(?:大會|決議)|收到.{0,10}處分|勸.{0,6}改善|訴願|停止執行/.test(raw);
+ const hearingOnly=/陳述意見|(?:只是|只看到|只有|正在).{0,10}(?:勸|限期改善|通知)|還沒.{0,6}(?:處分|撤銷)/.test(raw)&&!/不是陳述意見|並非只.{0,7}陳述/.test(raw);
+ const denyAdmin=/尚未.{0,7}(?:處分|撤銷)|(?:還)?沒(?:有|作|做|發|收到)?(?:任何|正式|作成|書面){0,2}(?:行政)?處分|縣府.{0,7}(?:沒作|沒做)任何處分/.test(raw);
+ const explicitFinal=office&&!denyAdmin&&/(?:已|正式).{0,13}撤銷.{0,10}(?:大會|決議)|(?:縣府|機關)(?:已|正式)(?:發函|發文|公告)?撤銷.{0,9}決議/.test(raw);
+ const board=/大會|社方決議|社員.{0,5}決議|大會.{0,4}決議/.test(raw);
+ const procedural=/召集|沒(?:有)?通知|程序|決議方法|當場|異議|抗議|一個月|第三個月|撤銷/.test(raw);
+ const coopIssue=coop&&board&&procedural&&/撤銷|反對|質疑|抗議|異議|一個月|第三個月|救濟/.test(raw);
+ const civilOnly=!coop&&org&&board&&procedural&&/(?:民法第?56條|決議後三個月)/.test(raw)&&/(?:縣府|政府).{0,12}(?:沒有|沒|未)(?:作成|發函)?撤銷|不問縣府|只想問民法/.test(raw)&&/(?:有法院(?:法人)?登記|已(?:辦|經|完成)?(?:法院)?(?:法人)?登記|已登記的社團法人)/.test(raw);
+ const dual=!coop&&board&&judicial&&(/告.{0,6}縣府|縣府.{0,8}(?:三十日|30日)|訴願|停止執行/.test(raw))&&(office||follow);
+ if(tag&&!coopIssue)return null;
+ if(!tag&&!coopIssue&&!dual&&!civilOnly&&!(office&&(org||follow)&&(hearingOnly&&docs||explicitFinal&&board)))return null;
+ const select=tag?.[1];
+ const kind=select==='hearing'?'notice':select==='final'?'final':select==='internal'?'internal':civilOnly?'internal':coopIssue&&(!office||denyAdmin)?'internal':coopIssue?'coop-mixed':dual?'dual':explicitFinal?'final':'notice';
+ const steps=kind==='notice'?[...(coopIssue?[coopStep]:[]),timely,legalEffect,preserve]:kind==='final'?[...(coopIssue?[coopStep]:[]),file,stay,halted,legalEffect,preserve]:kind==='dual'?[civilStep,file,['確認誰能對處分提起訴願','協會收到處分與個別會員可能是利害關係人，資格與起算不一定相同；訴願法第14條另列利害關係人知悉時計算等條件，不從會員身分直接判定。'],stay,halted,preserve]:kind==='internal'?[...(coop?[coopStep]:[civilStep]),halted,preserve]:[coopStep,timely,legalEffect,file,stay,halted,preserve];
+ const heading={notice:'只是通知陳述意見：先依通知答覆，不先套訴願',final:explicitFinal?'縣府已撤銷決議：訴願期限與停止執行要分開':'已收正式處分：訴願期限與停止執行要分開',dual:'同一場大會：法院救濟與行政訴願不是同一件事',internal:coop?'合作社社員大會的程序爭議：不是協會的三個月':'團體大會本身的決議，不是機關處分','coop-mixed':'合作社大會和縣府來函，要用兩套程序核對'}[kind];
+ const summary=kind==='notice'?'若函文只是請陳述或勸改善、還沒作成處分，先照函載期限回應，不是收到函就有30日訴願。':kind==='final'?'如屬已完成合法送達的正式處分，通常送達次日起30日內提訴願；只問承辦不會延長，若處分撤銷了某一決議，也不能繼續照做那項決議。':kind==='dual'?'先確認是在爭協會自己作的大會決議，還是縣府另作的正式行政處分。起算、對象、是否停止及已簽約效力都要分開。':kind==='internal'?(coop?'不用等到第三個月。合作社大會的召集或表決程序爭議，要先保住作成決議後一個月。':'若只爭已登記社團法人的大會程序，適用民法第56條；出席卻未當場表示異議，不因還在三個月內就能依第1項撤銷。'):'已知道有合作社大會程序爭議，可先按一個月準備。縣府函是否正式處分要另核，不拿同一時限套過去。';
+ const choices=kind==='coop-mixed'&&!select?[['只有陳述或改善通知','hearing'],['已收到正式行政處分','final'],['目前只有合作社大會決議','internal']].map(([label,k])=>({label,question:raw+'；櫃檯決議救濟:'+k})):undefined;
+ return {direct:true,category:'團體會務｜會議決議與救濟',title:heading,summary,steps,
+ refs:[process,hearing,appeal,...(coop?[coopDecision]:[power,...((kind==='dual'||civilOnly)?[civilDecision]:[])])],questionState:{focus:'cross-assembly-relief',domain:'assembly-procedure-remedy',reliefPriority:true},administrativeReliefContext:{track:'assembly',coop,kind},...(choices?{choiceHeading:'縣府另外有沒有已送達的正式處分？',choices}:null)};
+}
 function route(q,prior){
- const raw=norm(q);if(raw.length<=850){const order=orderRoute(raw,prior);if(order)return order;}const newQ=/^(?:換題|新題|另問)(?=$|[,:。，;!?])/;
+ const raw=norm(q);const assembly=assemblyRelief(raw,prior);if(assembly)return assembly;if(raw.length<=850){const order=orderRoute(raw,prior);if(order)return order;}const newQ=/^(?:換題|新題|另問)(?=$|[,:。，;!?])/;
  if(newQ.test(raw))prior=null;
  const t=raw.replace(/^(?:換題|新題|另問)(?=$|[,:。，;!?])[,.:。，;!?]*/,'');
  if(!t||t.length>430)return null;
