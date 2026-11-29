@@ -1737,8 +1737,6 @@ async function ask(q){
   if(floodSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯淹水確認:(?:plan|closure|trapped)$/, ""),floodSafety);return;}
   const electricalSafety=window.verifiedActivityElectricalSafety?.(q);
   if(electricalSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯電氣確認:(?:wire|wet|plan)$/, ""),electricalSafety);return;}
-  const associationActivityLease=window.verifiedAssociationActivityLease?.(q);
-  if(associationActivityLease){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯場地承租人:[a-z]+$/i,""),associationActivityLease);return;}
   const fuelSafety=window.verifiedActivityFuelSafety?.(q,heldFuelSafety);
   if(fuelSafety){financeMeetingPlanner=null;fuelSafetyContext=true;renderAnswer(q.replace(/[；;]櫃檯燃氣確認:(?:ill|gas|plan)$/, ""),fuelSafety);return;}
   const quakeElevator=window.verifiedActivityEarthquakeElevator?.(q);
@@ -1755,6 +1753,10 @@ async function ask(q){
   if(headInjury){financeMeetingPlanner=null;headInjuryContext=headInjury.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯頭頸傷確認:(?:live|after|plan)$/,""),headInjury);return;}
   const olderAdultFall=window.verifiedOlderAdultActivityFall?.(q,heldHeadInjury);
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
+  const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
+  if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
+  const associationActivityLease=window.verifiedAssociationActivityLease?.(q);
+  if(associationActivityLease){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯場地承租人:[a-z]+$/i,""),associationActivityLease);return;}
   const donationFraud=window.verifiedDonationFraudSafety?.(q);
   if(donationFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯捐款安全確認:(?:verify|paid|leak)$/, ""),donationFraud);return;}
   const publicRaise=window.verifiedPublicFundraisingPermitTriage?.(q,heldPublicRaise);
@@ -2776,6 +2778,7 @@ touch();
 <script src="association-harassment-triage.js?v=1"></script>
 <script src="association-payment-order.js?v=20261129c"></script>
 <script src="association-activity-lease.js?v=20261129a"></script>
+<script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
 <script src="association-court-representation.js?v=20261128-r37"></script>
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=1"></script>
