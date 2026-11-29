@@ -1,0 +1,38 @@
+const assert=require('node:assert/strict');
+const {route:r}=require('./association-resolution-conflict');
+const q='我們協會已經到法院登記成社團法人了，會員大會要決定是否跟某個會員本人租場地。他會拿租金，自己可以投票嗎？他還拿了別人的委託書。';
+const flat=x=>[x.title,x.summary,...x.steps.flat()].join(' ');
+const a=r(q);
+assert.equal(a.resolutionConflictContext.status,'corp');
+assert.match(flat(a),/有損害社團利益之虞[\s\S]*也不能替別人投/);
+const b=r('如果不是投租場地，是改選理事，他也可以參選，那張委託書、他自己的票和候選資格會一起被取消嗎？',a.resolutionConflictContext);
+assert.match(flat(b),/不會因此一併取消/);
+assert.match(flat(b),/這張委託書一定有效或一定無效/);
+const c=r('其實我更正，不是已登記成社團法人，是只有縣府立案的協會；議程裡還有跟理事長自己的公司簽三年租約、討論租金、有兩個報價、決定由誰簽、會議紀錄和監事查核。可不可以只在會議上口頭說一下，然後還是讓他投票、代投和簽名？',b.resolutionConflictContext);
+assert.equal(c.resolutionConflictContext.status,'local');
+assert.match(flat(c),/監事查核/);
+assert.match(flat(c),/第106條/);
+assert.match(flat(c),/不定期限/);
+const d=r('換個題目，現在是已登記的社團法人協會。我是會員，到大會才知道主席用議程外臨時提案通過租自己場地、自己投票還幫別人代投、叫他簽約。我要當場提出異議和記錄；會後怎麼區分決議方法違法與內容違法、法院期限、我在場沒反對的後果、是不是請縣府就會幫我撤銷，以及什麼時候該先保全資料？',c.resolutionConflictContext);
+assert.equal(d.resolutionConflictContext.status,'corp');
+assert.match(flat(d),/決議後三個月內/);
+assert.match(flat(d),/第56條第2項規定無效/);
+assert.match(flat(d),/第58條/);
+assert.match(flat(d),/第368條/);
+assert.doesNotMatch(flat(d),/十五日|選票|解散/);
+const late='那我剛剛確實在場，沒在會議中表示異議，只在散會後傳訊息，三個月期限還能直接說一定可以告嗎？';
+assert.match(r(late,d.resolutionConflictContext).summary,/散會後才傳訊息，不等同當場異議/);
+const missing='協會會員大會通過決議，沒照章程召集。我想請法院撤銷，現在要留什麼？';
+const e=r(missing);
+assert.equal(e.choices.length,3);
+for(const [i,key] of ['corp','local','unknown'].entries()){
+ const ans=r(e.choices[i].question);
+ assert.equal(ans.resolutionConflictContext.status,key);
+ assert.equal(ans.choices,undefined);
+}
+assert.match(r('換個題目，協會會員大會召集程序違法，可以撤銷嗎？',d.resolutionConflictContext).summary,/先查法院法人登記/);
+assert.equal(r('換個題目，合作社社員大會的決議方法違法，能撤銷嗎？',d.resolutionConflictContext),null);
+assert.equal(r('協會改選監事後，會員可以提出選舉異議及保全選票嗎？',d.resolutionConflictContext),null);
+assert.equal(r('協會租場地三年需要書面嗎？',d.resolutionConflictContext),null);
+assert.equal(r('換個題目，林邊鄉文化類的團體有幾個？',d.resolutionConflictContext),null);
+console.log('Association resolution conflict regression passed');

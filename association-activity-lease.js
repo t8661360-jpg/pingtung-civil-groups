@@ -9,8 +9,9 @@ function answer(q){
  const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
  if(!s||s.length>740||/信用合作社|社員大會|工業同業公會|商業同業公會/.test(s))return null;
  const pick=s.match(/;櫃檯場地承租人:(association|personal|unknown)$/)?.[1];
- const setting=/(?:活動室|活動場地|上課地點|上課處|活動空間|借場地|分時使用|租約|房租|場地契約)/.test(s);
- const rental=/承租|房東|租[約金]|房租|轉租|出租|租.{0,10}活動室/.test(s);
+ const setting=/(?:租場地|活動室|活動場地|上課地點|上課處|活動空間|借場地|分時使用|租約|房租|場地契約)/.test(s);
+ const plainVenueTerm=/(?:租|承租)(?:活動)?場地.{0,7}(?:[一二兩三四五六七八九十0-9]+年|租期).{0,8}(?:書面|口頭|契約)/.test(s);
+ const rental=plainVenueTerm||/承租|房東|租[約金]|房租|轉租|出租|租.{0,10}活動室/.test(s);
  const named=s.replace(/(?:不是|並非|不適用|不是在問)(?:一般)?(?:合作社|工會|公會)/g,'');
  const association=/協會|社會團體|社團法人/.test(named);
  if(/(?:我是|我們(?:是)?|本社|我們這家|這是)(?:一般|信用|消費|勞動)?合作社|(?:我是|我們是|這是|本會是).{0,10}(?:工會|公會)/.test(named)||!association&&/合作社|公會|工會/.test(named))return null;

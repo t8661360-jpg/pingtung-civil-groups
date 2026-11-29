@@ -1648,6 +1648,7 @@ let charterConsentContext=null;
 let harassmentTriageContext=null;
 let publicRaiseContext=false;
 let fundraisingFactsContext=null;
+let resolutionConflictContext=null;
 let foodDonationContext=false;
 let socialWorkPracticeContext=false;
 let communityCareServiceContext=false;
@@ -1664,6 +1665,7 @@ async function ask(q){
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
   const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
+  const heldResolutionConflict=resolutionConflictContext;resolutionConflictContext=null;
   const heldBallotStaffStage=ballotStaffStage;ballotStaffStage=null;
   const heldBallotAuth=ballotAuthContext;ballotAuthContext=null;
   const heldGrantFinance=grantFinanceContext;grantFinanceContext=null;
@@ -1803,6 +1805,8 @@ async function ask(q){
   if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
   const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
   if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
+  const resolutionConflict=window.verifiedAssociationResolutionConflict?.(q,heldResolutionConflict);
+  if(resolutionConflict){financeMeetingPlanner=null;resolutionConflictContext=resolutionConflict.resolutionConflictContext;renderAnswer(q.replace(/[;；]櫃檯決議法人:[a-z]+$/i,""),resolutionConflict);return;}
   const associationActivityLease=window.verifiedAssociationActivityLease?.(q);
   if(associationActivityLease){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯場地承租人:[a-z]+$/i,""),associationActivityLease);return;}
   const donationFraud=window.verifiedDonationFraudSafety?.(q);
@@ -2882,7 +2886,7 @@ touch();
 <script src="association-food-donation-safety.js?v=3"></script>
 <script src="association-harassment-triage.js?v=1"></script>
 <script src="association-payment-order.js?v=20261129-1350"></script>
-<script src="association-activity-lease.js?v=20261129a"></script>
+<script src="association-activity-lease.js?v=20261129-venue-term"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
 <script src="volunteer-transport-crash.js?v=20261129b"></script>
 <script src="association-court-representation.js?v=20261128-r37"></script>
@@ -2942,6 +2946,7 @@ touch();
 <script src="association-chair-status.js?v=1"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
+<script src="association-resolution-conflict.js?v=20261129a"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
 <script src="association-event-private-contact.js?v=1"></script>

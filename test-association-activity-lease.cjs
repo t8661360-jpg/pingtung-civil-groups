@@ -18,3 +18,7 @@ console.log('lease: contract term, repair, signature, venue vs registered addres
 assert.equal(answer('我們合作社想請理事長續簽活動場地的租約，房東會留押金，要怎麼處理？'),null);
 assert.equal(answer('我們是醫師公會，理事長想續簽活動場地租約，押金誰出？'),null);
 assert.match(answer('我們是協會，不是合作社，房東要誰簽活動室租約？').title,/協會租活動場地/);
+
+assert.match(JSON.stringify(answer('協會租場地三年需要書面嗎？')),/第422條/);
+assert.equal(answer('合作社租場地三年需要書面嗎？'),null);
+assert.equal(answer('協會租場地辦一年一度園遊會要向誰申請？'),null);
