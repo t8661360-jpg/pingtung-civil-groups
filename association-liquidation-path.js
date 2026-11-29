@@ -67,7 +67,43 @@ function parse(q,prior){
  const any=(x,key)=>!!(x||c[key]);
  return {org,plainDissolution:shortClosure||verbal||courtFollow||!!follow||restrictionQuery||!!(account&&(specified||realized||debts)&&/解散|清算/.test(reduced))||!!(specified&&parseCounts(reduced)),reg:specified||c.reg||null,realized:any(realized,'realized'),counts:parseCounts(reduced)||c.counts||null,votes:any(votes,'votes'),debts:any(debts,'debts'),assets:any(assets,'assets'),filing:any(filing,'filing'),account:any(account,'account'),written:any(written,'written'),proxy:any(proxy,'proxy'),otherExample:any(otherExample,'otherExample'),grant:!/先(?:別|不)談補助/.test(reduced)&&any(/補助/.test(reduced),'grant'),borrowed:any(/(?:借[來的給]|借用|借我們|借的)|公所.{0,10}借/.test(reduced),'borrowed'),restricted:any(/指定|限制用途|指定用途/.test(reduced)&&/捐|贊助|物資/.test(reduced),'restricted'),staff:any(/薪水|欠薪|工資|資遣|員工/.test(reduced),'staff'),deposit:any(/押金|保證金/.test(reduced),'deposit'),concreteLocal:any(/縣府|屏東|公所/.test(reduced),'concreteLocal'),bankrupt:/已宣告破產|確定破產/.test(reduced)&&!/沒有破產|未破產/.test(reduced)};
 }
+const serviceLoan=by('勞動基準法第10條之1、第22、23條：調動及工資給付','N0030001');
+const societyFinance=by('社會團體財務處理辦法第14條：會員費標準及退費','D0050097');
+function fundedSiteClose(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>300)return null;
+ const reduced=t.replace(/(?:不是|並非)(?:一般)?(?:合作社|工會|公會)/g,'');
+ if(/合作社|信用合作社|(?<!員)工會|公會|財團法人|農會|漁會|破產|撤銷立案|廢止立案/.test(reduced))return null;
+ const noNeg=reduced.replace(/(?:不是|並非|不會|不必|沒有要|沒要|不用|不)(?:整個(?:團體|協會))?(?:要|辦|真的){0,2}(?:解散|收掉|清算)/g,'');
+ if(/解散|清算/.test(noNeg)&&!/(?:解散|清算)(?:的|這種)?程序要(不要|不用)/.test(noNeg))return null;
+ const site=/(?:服務|活動|照顧|關懷|社區|補助)(?:的)?(?:據點|站點|點)|據點|服務站/;
+ const close=/(?:關掉|關了|停辦|停掉|不做|不續辦|不再辦|撤掉|停止|終止|結案|停了|停點|月底停|結束|收掉|不辦)/;
+ const carry=prior?.mode==='funded-site'&&/^(?:承上|更正|補充|那|對|所以|如果|這筆|當時|確認)/.test(reduced)&&!/換一題|另問|換個問題|新題/.test(reduced);
+ const known=assoc.test(reduced)||carry;
+ const scope=site.test(reduced)&&close.test(reduced)&&/補助|縣府|核銷|撥款/.test(reduced)&&known;
+ if(!scope&&!(carry&&(site.test(reduced)||/押金|員工|同一個點|同一筆|器材|設備|核銷|會費/.test(reduced))))return null;
+ if(/只是改(?:到|成)|不是結束|不是停點|(?:不會|不打算|沒有要|不)(?:停止|停辦|關閉|關掉)|還會繼續在原處|(?:沒有|沒有領|不涉及|從未領)(?:政府|縣府)?補助.{0,8}(?:自己出|自籌)/.test(reduced))return null;
+ const ending=/(?:員工|勞工|受僱|雇用|聘僱|人員|薪[資水]|工資|勞動契約|調到|調職|調動)/;
+ const payment=/(?:會員費|會費|會員繳|自籌|自付)/;
+ const deposit=/押金|保證金|租約|租金/;
+ const box=/(?:設備|財[物產]|器材|桌椅|電腦|冷氣|冰箱)/.test(reduced)||carry&&prior.asset;
+ const unsure=box&&/(?:不確定|不清楚|不知道|要怎麼分|是借的還是|是用補助買的還是)/.test(reduced);
+ const unclear=unsure&&!/確認(?:這批|這些)?(?:器材|設備)[^。]+(?:購買|借用)/.test(reduced);
+ const borrowedExact=/器材(?:是|的確是)向.{0,12}借|向原管理單位借用|設備(?:是|的確是)向.{0,12}借|是借來的/.test(reduced);
+ const boughtExact=/器材(?:是|的確是)用補助購買|設備(?:是|的確是)用補助購買|確定是補助買/.test(reduced);
+ const refs=[grants];
+ const steps=[['先找原核定補助的承辦對帳','把核定函、撥款、已實支待核銷的憑證與尚未動用的補助分開列。適用屏東縣通案要點第8、8點之一時，按原補助機關核對應繳回的餘款與方式；不是將所有存款都退掉，也不把未核銷一律當作沒花。若原核定有個別條件，依該案處理。']];
+ if(payment.test(reduced)||carry&&prior.payment){refs.push(societyFinance);steps.push(['會費及自籌款另列，不跟補助清算混在一起','團體繼續運作時，會員年費、章程規定及自籌帳不因停掉服務點便自動結清或退還。若另有退費需求，先看章程及依法通過的團體退費原則；有限定用途的款仍按原用途核對。']);}
+ if(deposit.test(reduced)){steps.push(['租約押金另立帳，退還時再對帳','按租約、實際付款和押金來自補助或自籌核對；可回收押金先不要當作已花掉或能直接報銷的租金。還沒收到退款，就把應收／待退、證明和預計退回時間標明，將押金是否涉及補助核定用途向原承辦確認。']);}
+ if(ending.test(reduced)){refs.push(serviceLoan);steps.push(['停點不等於終止雇用，已做的工資照契約及法律處理','團體續聘或調到其他點時，先核對勞動契約及勞基法第10條之1的調動原則，不藉停補助無故減薪或視為自動離職。已到期的工資依約依法支付；如真的要終止契約，另外確認法定事由、預告及適用的資遣義務。']);}
+ if(box)steps.push(['器材要分來源，不先搬走或處分',borrowedExact?'依借用單找原出借單位點交並留歸還證明。':boughtExact?'查核定用途、使用年限和移轉限制，對照財產清冊及原機關書面規定，不自作主張移交。':'用補助買的查核定函和財產清冊；向機關借的按借用單點交給原出借者。尚未確認就先留存，不把兩者當成自有物。']);
+ const out={direct:true,category:'補助據點｜結案及團體續辦',title:'只停補助據點，不是協會解散',summary:'先由團體現有的有權人核對原補助案。計畫的結案、協會帳務，以及仍在職員工，是三件不同的事。',steps,refs,liquidationPathContext:{mode:'funded-site',asset:box,payment:payment.test(reduced)||!!(carry&&prior.payment)},questionState:{focus:'cross-association-liquidation',domain:'funded-site-closeout'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(unclear)return {...out,choiceHeading:'這批器材是否已有來源資料？',choices:[{label:'用補助購買',question:'確認器材是用補助購買'}, {label:'向機關借用',question:'確認器材是向原管理單位借用'}]};
+ return out;
+}
 function route(q,prior){
+ const funded=fundedSiteClose(q,prior);if(funded)return funded;
+ if(prior?.mode==='funded-site')prior=null;
  const raw=norm(q);
  if(/(?:不是|並非|沒有)解散/.test(raw)&&/(?:取消|停辦).{0,12}(?:活動|課程)|(?:活動|課程).{0,10}(?:已取消|停辦)/.test(raw)&&/報名費|課程費/.test(raw)&&!/合作社|信合社|公會|財團法人/.test(raw))
   return {direct:true,category:'活動取消｜報名費',title:'只取消活動：先跟主辦方核對報名費退款',summary:'取消單場活動，不是團體解散，不辦法人清算。先看是主辦方取消、延期還是參加者退出，並核對退款通知、報名條件及實際付款。',steps:[['保留原報名資料及付款憑證','請主辦方說明退款金額、時間與方式；不能把原報名費自行轉成捐款或把它當整個團體的餘產。不在公開對話貼完整帳號或收據。']],refs:[],questionState:{focus:'cross-association-liquidation'}};

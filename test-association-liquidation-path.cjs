@@ -65,3 +65,17 @@ for(const x of shortClosureCases.slice(3)) a.equal(route(x,recorrected.liquidati
  a.match(asText(calc('一般社團法人協會大會已決議解散。我們仍有欠租，現在能銷戶嗎？')),/有權清算人/);
  a.match(calc('我們有法院法人登記，這次取消一場活動不是解散，會員報名費要怎麼處理？').title,/只取消活動/);
 }
+
+const scoped=require('./association-liquidation-path.js').route;
+const x0='我們協會不解散，只是這月底不做那個縣府補助的服務點。剩下的補助要退給誰，會員繳的會費也要一起結掉嗎？';
+const x1='承上，不是整個團體收掉，是把服務點關了。縣府還沒核銷，場地租金押金下月才退，原本的員工會調到別的點。這三件要怎麼分開處理？';
+const x2='協會據點的補助月底停，員工這個月已經做完還沒拿到薪水，場地押金是自籌。不是要解散，該由誰做結算？';
+const x3='我們縣府補助服務點停了，協會繼續辦，手上是借的器材還是用補助買的不確定，剩下的錢有沒有分開看？';
+const assertScoped=require('node:assert/strict');
+const scopedFocus=(r)=>r?.questionState?.domain==='funded-site-closeout';
+const firstScoped=scoped(x0);assertScoped(scopedFocus(firstScoped));assertScoped(!firstScoped.choices);
+assertScoped.match(JSON.stringify(firstScoped.steps),/尚未動用的補助.*會費及自籌款另列/);
+for(const [q,ctx] of [[x1,firstScoped.liquidationPathContext],[x2,null]]){const ans=scoped(q,ctx);assertScoped(scopedFocus(ans),q);assertScoped.match(JSON.stringify(ans.steps),/押金另立帳.*已到期的工資/);assertScoped(!ans.choices);}
+const branchScoped=scoped(x3);assertScoped.equal(branchScoped.choices?.length,2);
+for(const [i,pat] of [[0,/不自作主張移交/],[1,/留歸還證明/]]){const ans=scoped(branchScoped.choices[i].question,branchScoped.liquidationPathContext);assertScoped(scopedFocus(ans));assertScoped.match(JSON.stringify(ans.steps),pat);assertScoped(!ans.choices);}
+for(const q of ['另問，本次協會真的解散，有法院法人登記，補助和工資怎麼清算？','換一題，協會的補助計畫不是結束，是搬到別的點、房租改報器材','一般合作社的縣府補助據點停辦，租金押金和借用器材怎麼辦？','現在改問去年年度預算報告','協會不會停止據點，原補助的器材如何核銷'])assertScoped(!scopedFocus(scoped(q,firstScoped.liquidationPathContext)),q);
