@@ -1623,6 +1623,7 @@ let grantFinanceContext=null;
 let communityContinuityContext=null;
 let rescheduledNoticeContext=null;
 let officeMoveContext=null;
+let branchFormationContext=null;
 let foundPropertyContext=null;
 let elderSafetyContext=null;
 let headInjuryContext=null;
@@ -1666,6 +1667,7 @@ async function ask(q){
   const heldCommunityContinuity=communityContinuityContext;communityContinuityContext=null;
   const heldRescheduledNotice=rescheduledNoticeContext;rescheduledNoticeContext=null;
   const heldOfficeMove=officeMoveContext;officeMoveContext=null;
+  const heldBranchFormation=branchFormationContext;branchFormationContext=null;
   const heldFoundProperty=foundPropertyContext;foundPropertyContext=null;
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldHeadInjury=headInjuryContext;headInjuryContext=null;
@@ -1852,6 +1854,8 @@ async function ask(q){
   if(entertainmentTax){financeMeetingPlanner=null;entertainmentTaxContext=entertainmentTax.entertainmentTaxContext;renderAnswer(q.replace(/^櫃檯娛樂稅確認:[a-z]+$/i,'確認活動類型或日期'),entertainmentTax);return;}
   const foundProperty=window.verifiedEventFoundProperty?.(q,heldFoundProperty);
   if(foundProperty){financeMeetingPlanner=null;foundPropertyContext=foundProperty.foundPropertyContext;renderAnswer(q.replace(/^櫃檯失物確認:[a-z]+$/i,'確認活動失物的狀況'),foundProperty);return;}
+  const branchFormation=window.verifiedAssociationBranchFormation?.(q,heldBranchFormation);
+  if(branchFormation){financeMeetingPlanner=null;branchFormationContext=branchFormation.branchFormationContext||null;renderAnswer(q.replace(/[;；]櫃檯分會型態確認:[a-z]+$/i,""),branchFormation);return;}
   const officeMove=window.verifiedAssociationOfficeMoveDetails?.(q,heldOfficeMove);
   if(officeMove){financeMeetingPlanner=null;officeMoveContext=officeMove.officeMoveContext;renderAnswer(q.replace(/^櫃檯會址確認:[a-z]+$/i,'確認會址、分支或法院登記'),officeMove);return;}
   const electionTransition=window.verifiedElectionTransitionStages?.(q);
@@ -2829,6 +2833,7 @@ touch();
 <script src="cooperative-meeting-relocation.js?v=1"></script>
 <script src="financial-handover.js?v=1"></script>
 <script src="staff-records-handover.js?v=1"></script>
+<script src="association-branch-formation.js?v=20261129a"></script>
 <script src="branch-correspondence.js?v=1"></script>
 <script src="meeting-proxy-scope.js?v=2"></script>
 <script src="event-fees-and-fundraising.js?v=1"></script>
