@@ -1818,7 +1818,7 @@ async function ask(q){
   const workInjury=window.verifiedAssociationWorkInjury?.(q,heldWorkInjury);
   if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
   const clubMembership=window.verifiedInternationalClubMembership?.(q,heldClubMembership);
-  if(clubMembership){financeMeetingPlanner=null;clubMembershipContext=clubMembership.clubMembershipContext;renderAnswer(q.replace(/[;；]會籍種類確認:(?:ki|lions|other)$/i,""),clubMembership);return;}
+  if(clubMembership){financeMeetingPlanner=null;clubMembershipContext=clubMembership.clubMembershipContext;renderAnswer(q.replace(/[;；](?:會籍種類確認:(?:ki|lions|other)|獅會關係確認:(?:branch|dual|transfer))$/i,""),clubMembership);return;}
   const deceasedShares=window.verifiedCooperativeHeirShares?.(q,heldHeirShares);
   if(deceasedShares?.heirSharesPriority){financeMeetingPlanner=null;heirSharesContext=deceasedShares.heirSharesContext;renderAnswer(q,deceasedShares);return;}
   const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
@@ -2994,7 +2994,7 @@ touch();
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
-<script src="international-club-membership.js?v=20261129-club-membership"></script>
+<script src="international-club-membership.js?v=20261129-club-membership-branches"></script>
 <script src="cooperative-heir-shares.js?v=20261129-heir-scope-20261127-inherited-shares"></script>
 <script src="credit-cooperative-exit-vote.js?v=1"></script>
 <script src="cooperative-exit-chair-share-timing.js?v=20261128-exit-vote"></script>
