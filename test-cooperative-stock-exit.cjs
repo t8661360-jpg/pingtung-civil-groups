@@ -32,3 +32,19 @@ for(const x of amb.choices){
 }
 for(const s of ['新題：佳冬鄉文化類團體有幾個？','合作社股金增資，吸收新社員怎麼算？','合作社社務會開會怎麼表決才能辦理除名？','合作社理事有沒有資格召開股金變更案？','信用合作社清算分配公益金，是否先主管機關核准？','社區協會常年會費繳不出來能不能退會？','我辭了勞動合作社理事會主席，又另外申請退社，股金是當場領還是年底做完才能領？','勞動合作社退社申請送了但還沒到年底，這週開社員大會還要算我嗎？','合作社社員退社後，還能把他欠繳的股金公布在網路嗎？','信合社今年年底才退社，送出退社申請三個月就能拿到股金嗎？','保險合作社員工退休能退股嗎？'])a.equal(route(s,route(credit).coopStockContext),null,s);
 console.log('Cooperative stock/exit: active surplus, estate, refunds and debt, credit law, actual liquidation, corrections, index branches and reset passed');
+
+const reserves=["我們一般合作社的公積金有120萬元，全體股金200萬元。理事會想用30萬添購設備，社員大會同意就夠嗎？如果改成分給社員可以嗎？","補充，不是要分給社員，而是把超過股金一半的公積金用在本社設備。我們還有以前的虧損，這和今年決算提撥是兩件事嗎？","換個問題，我們是一般合作社，不是信用合作社。有人說公益金可以用來彌補營業虧損；如果公積金超過股金一半，能拿超過的部分發獎金嗎？","我是信用合作社社員。公積金超過股金一半，可不可以依合作社規則拿去買設備、用公益金補虧？","合作社的公積金超過社股一半，有人說可以分給社員，有人說只能買設備，但我沒說是哪一種合作社。","另問，一般合作社不是做公益勸募，理事會要把法定公積金拿一部分按社股分掉，另一部分拿去添購合作社設備；公積金已超過股金一半、還有上年度虧損，應先怎麼處理？大會同意就可以嗎？沒有超過的一半又怎麼看？","另問，我們一般合作社不是做勸募，決算有一筆股金與一筆社服費，理事長想把法定公益金改用來補營運虧損，再把公積金超過股金一半的部份分給社員。兩種錢的目的、誰能決定、超過一半能做什麼、要報表嗎？","一般合作社一位社員自己想退社，當年虧損，社股可不可以立刻請求全額退還？","一般合作社的公積金剛好等於股金總額的50%，理事會想用三萬修設備，現在有一半，社員大會通過就可以嗎？","更正，我說的不是買設備，是公益金付欠廠商的營業款，團體是做長照服務的合作社，算社會福利用途嗎？","換個問題，是一般社會團體準備基金，不是合作社的公積金，理事會表決後要不要先經會員大會才能從專戶提款？","普通合作社，今年報表的公益金要放在資產還是負債，其中一部分要按人頭退還給社員，可以嗎？"];
+const r0=route(reserves[0]);
+a.match(flat(r0),/超過部分是20萬元.*30萬元超過上限/);
+a.match(route(reserves[1],r0.coopStockContext).summary,/僅?只有超過/);
+a.match(route(reserves[2]).summary,/公益金不能拿來補營業虧損/);
+a.match(route(reserves[3]).title,/信用合作社/);
+a.equal(route(reserves[4]).choices.length,2);
+for(const [i,o] of route(reserves[4]).choices.entries())a.match(route(o.question).title,[/一般合作社/,/信用合作社/][i]);
+a.ok(route(reserves[5]).reservePriority);
+a.ok(route(reserves[6]).reservePriority);
+a.ok(!route(reserves[7])?.reservePriority);
+a.match(route(reserves[8]).summary,/剛好五成不算超過/);
+a.match(route(reserves[9],r0.coopStockContext).summary,/公益金不能拿來補營業虧損/);
+a.ok(!route(reserves[10])?.reservePriority);
+a.match(flat(route(reserves[11])),/資產負債表負債/);

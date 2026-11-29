@@ -50,7 +50,40 @@ function parse(raw,prior){
  const mode=death?'death':explicitExit?(/社員.{0,8}離開/.test(t)&&!/退社|退股|退出/.test(t)?null:'exit'):'operate';
  return {type,mode,debt,unpaid:/還(?:有|沒).{0,8}(?:股款|沒繳)|欠繳|未繳|股款.{0,7}(?:沒繳|欠)|認股.{0,8}未繳|股金.{0,8}還沒繳/.test(t),profit:profitRE.test(t),liability:/無限責任|保證責任/.test(t),agent:/代領|代辦|授權|委託/.test(t)};
 }
+const creditReserve={title:'信用合作社法第23、24條：公積與盈餘分配特別規定',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380058'};
+function reserveRoute(q,prior){
+ const raw=String(q??'').trim(),t=norm(raw);
+ const pick=t.match(/;櫃檯確認公積金類型:(general|credit)$/)?.[1];
+ const b=t.replace(/;櫃檯確認公積金類型:[a-z]+$/,'');
+ if(!b||b.length>450||genuine.test(clean(b))||/退社|退股|股金退還|繼承|信用貸款|農會|漁會|工會|公會|基金會|股份有限公司|開戶/.test(b))return null;
+ const continuing=prior?.reserveScope&&/^(?:補充|更正|那|只是|所以|原來)/.test(b)&&!/換個問題|換一題|另問/.test(b);
+ if(!/(?:合作社|信合社)/.test(b)&&!continuing)return null;
+ if(!/公積金|公益金/.test(b)||!/(?:超過|一半|五成|50%|用途|動用|用在|用來|改用|能拿|退還給社員|公益金.{0,6}付|分給|發獎金|添購|買設備|拿去|補虧|彌補.{0,5}(?:虧損|短絀))/.test(b))return null;
+ const kind=pick||readType(b)||(/普通合作社/.test(b)?'general':null)||(continuing?prior.type:null);
+ const card=(title,summary,steps,refs,type,extra={})=>({direct:true,category:'合作社財務｜公積金與公益金',title,summary,steps,refs,coopStockContext:{reserveScope:true,type},questionState:{focus:'cross-coop-reserve-usage'},reservePriority:true,...extra});
+ if(!kind)return card('先確認是一般合作社還是信用合作社','一般合作社的公積金不能拿來分給社員；超過股金總額五成的部分，在合法決議後可用於本社業務。信用合作社有特別規定，不能直接套用。',[],[coop,creditReserve],null,{choiceHeading:'是哪一種合作社？',choices:[['一般合作社的公積金','general'],['信用合作社的公積金','credit']].map(([label,key])=>({label,question:raw+'；櫃檯確認公積金類型:'+key}))});
+ if(kind==='credit')return card('信用合作社有自己的公積、公益金規則','不是依一般合作社「股金五成」的規則直接決定。請先向該信用合作社核對準備金科目、可動用用途、有效章程與社員代表大會規定，不自行挪用公益金或對社員發放。',[
+  ['先核對適用的信用合作社規定','信用合作社法第23、24條另定稅後盈餘、法定盈餘公積及公益金的提列和分配程序。一般合作社法第25條的五成，不是直接動用信用合作社公積金的依據。查明個別合法條件後再提案。']
+ ],[creditReserve],'credit');
+ const numeral=String.raw`(\d{1,10}(?:\.\d{1,4})?)(萬(?:元)?|元)`;
+ const reserve=b.match(new RegExp('公積金(?:帳上|目前|已有|合計|有|為|是|共)?'+numeral));
+ const stock=b.match(new RegExp('(?:全體股金|股金總額|社股總額)(?:共有|合計|共|為|是|有)?'+numeral));
+ const demand=b.match(new RegExp('(?:想用|要用|用|拿)'+numeral+'.{0,10}(?:買|添購|設備)'));
+ const dollars=x=>Number(x[1])*(/萬/.test(x[2])?10000:1);
+ const acceptable=reserve&&stock&&dollars(stock)>0&&Number.isFinite(dollars(reserve))&&dollars(reserve)<1000000000000&&dollars(stock)<1000000000000;
+ const diff=acceptable?Math.max(0,dollars(reserve)-dollars(stock)*.5):null;
+ const fmt=x=>Number.isInteger(x/10000)&&x>=10000?(x/10000)+'萬元':x.toLocaleString('zh-TW',{maximumFractionDigits:2})+'元';
+ const computed=diff!==null?[['用已提供的金額先試算','照你提供的兩個同一基準金額，公積金扣掉股金總額的一半，超過部分是'+fmt(diff)+'。'+(demand&&dollars(demand)>diff?'你要用的'+fmt(dollars(demand))+'超過上限，即使大會同意，不能以這條直接動支全額。':'這是依法可檢核的超過金額，不是已獲准動支。')+' 辦理前仍要以正式同一基準帳冊核對。']]:[];
+ const equality=/(?:剛好|正好|恰好)(?:等於|到|是|達)?(?:股金總額的?)?(?:50%|五成|一半)/.test(b);
+ return card('一般合作社：公積金超過五成的部分不等於可以分紅',(equality?'剛好五成不算超過，這條不能動支。':'')+'公積金不能分給社員。只有超過股金總額五成的部分，經社員大會議決後，才可用於合作社業務；公益金不能拿來補營業虧損。',[
+  ...computed,
+  ['這一半要分開算','依合作社法第25條，公積金的存儲由社員大會決定，存放信用合作社或其他殷實銀行。超過股金總額一半的部分，經社員大會議決才可用於本社業務。理事會或主席不能自己決定；設備也要確屬本社必要業務並依規核支。'],
+  ['公益金和年度結餘分列','第23條的公益金用於社會福利、公益事業及合作事業教育訓練及宣導，列為資產負債表負債，不移作補虧或社員分配。年度結餘先彌補累積短絀及付息，依法至少提10%公積金、5%公益金，法定酬勞金不超過10%；依法可分的餘額按社員交易額分配，不按社股比例。社員不能請求分配已提列的公積金。公積金超過股金總額二倍，可自定當年的提撥數，與第25條五成的使用門檻不同。'],
+  ['財務決議與備查','保留公積金、股金、既有虧損、用途及大會決議，依第36條處理監事會審核與社員大會承認的年度書類，承認後一個月內書面報主管機關備查。不能由會計入帳反推以前就可以動用。']
+ ],[coop],'general');
+}
 function route(q,prior){
+ const funds=reserveRoute(q,prior);if(funds)return funds;
  const s=parse(q,prior);if(!s)return null;
  if(s.mode==='close')return null;
  const common=['退社先看年度、章程和書面送達','自願退社一般在營業年度結束時生效，要提前三個月提出書面請求。章程可把提前期延為六個月；法人社員可延至一年。先跟社方確認營業年度末日和有效章程，留好送達紀錄。社員死亡不是自願退社，不適用這個預告期。'];

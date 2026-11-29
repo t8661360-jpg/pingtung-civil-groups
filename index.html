@@ -1854,6 +1854,8 @@ async function ask(q){
   if(liquidationPath?.questionState?.focus==='cross-association-liquidation'&&!officialPermitDecision?.permitStatusPriority){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
   const permitStatus=officialPermitDecision;
   if(permitStatus?.permitStatusPriority){financeMeetingPlanner=null;permitStatusContext=permitStatus.permitStatusContext;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
+  const cooperativeReserve=window.verifiedCooperativeStockExit?.(q,heldCoopStock);
+  if(cooperativeReserve?.reservePriority){financeMeetingPlanner=null;coopStockContext=cooperativeReserve.coopStockContext||null;renderAnswer(q.replace(/[；;]櫃檯確認公積金類型:(?:general|credit)$/i,""),cooperativeReserve);return;}
   const cooperativeElectionObjection=window.verifiedElectionObjectionPreservation?.(electionQuestion);
   if(cooperativeElectionObjection?.coopElectionPriority){financeMeetingPlanner=null;electionObjectionContext=cooperativeElectionObjection.needsElectionFacts?electionQuestion:null;renderAnswer(q.replace(/[；;]出席確認[：:]我(?:有|沒)出席。?$/,""),cooperativeElectionObjection);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
@@ -2851,7 +2853,7 @@ touch();
 <script src="association-fee-timing.js?v=1"></script>
 <script src="cooperative-address-proof.js?v=1"></script>
 <script src="liquidation-creditor-notice.js?v=2"></script>
-<script src="cooperative-stock-exit.js?v=2"></script>
+<script src="cooperative-stock-exit.js?v=20261130-reserve-use"></script>
 <script src="cooperative-liquidation-residue.js?v=20261129-ordinary-quorum"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261128-357-u2"></script>
