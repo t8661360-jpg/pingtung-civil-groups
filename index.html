@@ -1600,6 +1600,7 @@ let vehicleRegistryContext=null;
 let guildBudgetContext=null;
 let annualFinanceContext=null;
 let reserveFundContext=null;
+let chairStatusContext=null;
 let branchCorrespondenceContext=null;
 let meetingProxyScopeContext=null;
 let eventFinanceContext=null;
@@ -1715,6 +1716,7 @@ async function ask(q){
   const heldVenueRepair=venueRepairContext;venueRepairContext=null;
   const heldStaffRelative=staffRelativeContext;staffRelativeContext=null;
   const heldVehicleRegistry=vehicleRegistryContext;vehicleRegistryContext=null;
+  const heldChairStatus=chairStatusContext;chairStatusContext=null;
   const heldReserveFund=reserveFundContext;reserveFundContext=null;
   const heldAnnualFinance=annualFinanceContext;annualFinanceContext=null;
   const heldGuildBudget=guildBudgetContext;guildBudgetContext=null;
@@ -1816,6 +1818,8 @@ async function ask(q){
   const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
   const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
   if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
+  const chairStatus=window.verifiedAssociationChairStatus?.(q,heldChairStatus);
+  if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
   const formationStage=window.verifiedAssociationFormationStage?.(q,heldFormationStage);
@@ -2886,6 +2890,7 @@ touch();
 <script src="charitable-permit-changes.js?v=20261128-asset-scope"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
 <script src="annual-finance-filing.js?v=1"></script>
+<script src="association-chair-status.js?v=1"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
@@ -2962,7 +2967,7 @@ touch();
 <script src="keyword-menu.js?v=20261128-357"></script>
 <script src="ai-assist.js?v=20261128-357"></script>
 <script src="ai-understand.js?v=1"></script>
-<script src="explicit-answer-gate.js?v=1"></script>
+<script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261129-explicit-alignment1-fallback1"></script>
 <script src="festive.js?v=20261128-357" defer></script>
 </body>

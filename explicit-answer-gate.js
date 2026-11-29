@@ -26,7 +26,8 @@ const contest=(q,a)=>{
    ['不猜統一比例','屬消費交易可向1950諮詢；如涉及補助，另由團體向原核定機關查核銷更正。不在小屏貼帳號或收據個資。']
   ],[sources.civil,sources.consumer]);
  }
- if(/理事長/.test(t)&&/(?:不是|並非|沒有|沒)辭職|未辭任|沒有出缺/.test(t)&&/出國|暫時|請假|住院|休假/.test(t)&&/補選|出缺/.test(title)&&!/暫時|請假|不必補選/.test(title)){
+ const chairStatusUnknown=/(?:是不是|是否|有沒有)(?:已|正式)?(?:辭職|辭任|出缺|准辭)|(?:不確定|不知道|還沒查清).{0,22}(?:辭職|辭任|出缺|准辭)|(?:有人說|聽說).{0,10}(?:出國|請假|辭職|辭呈)/.test(t);
+ if(/理事長/.test(t)&&!chairStatusUnknown&&/(?:不是|並非|沒有|沒)辭職|未辭任|沒有出缺|還在任|仍在任|未(?:提出|提|提交|送交)?辭呈/.test(t)&&/出國|暫時|請假|住院|休假/.test(t)&&/補選|出缺/.test(title)&&!/暫時|請假|不必補選/.test(title)){
   return card('暫時不能到場，不等於理事長出缺','如果只是出國或請假、仍在任，不能直接套用出缺補選。先查章程的代理規定。',[
    ['分開確認誰能做什麼','召集理事會、主持會議、代表團體簽公文與銀行授權未必是同一件事。先照章程、決議或授權文件辦，留代理期間與權限；銀行事項向原銀行核對。'],
    ['真正出缺才走補選或依法代理','若實際有辭任、死亡或其他出缺事由，另查剩餘任期及人民團體選舉罷免規定；不要從出國天數推定。']
@@ -67,6 +68,6 @@ const contest=(q,a)=>{
  }
  return null;
 };
-contest.mayCheck=q=>/不是|並非|沒有出缺|未辭任|沒有辭職|沒辭職|不查名冊|補報|補繳|好讚/.test(norm(q));
+contest.mayCheck=q=>/不是|並非|沒有出缺|未辭任|沒有辭職|沒辭職|不查名冊|補報|補繳|好讚|還在任|仍在任|未(?:提出|提|提交|送交)?辭呈/.test(norm(q));
 if(typeof module==='object'&&module.exports)module.exports=contest;else root.verifyExplicitAnswerAlignment=contest;
 })(typeof window==='object'?window:globalThis);
