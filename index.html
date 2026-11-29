@@ -1589,6 +1589,7 @@ let coopChairTransitionContext=null;
 let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
 let govRecordsContext=null;
+let personalRightsContext=null;
 let propertySecurityContext=null;
 let staffExpenseContext=null;
 let receiveAuthorityContext=null;
@@ -1726,6 +1727,7 @@ async function ask(q){
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
+  const heldPersonalRights=personalRightsContext;personalRightsContext=null;
   const heldPropertySecurity=propertySecurityContext;propertySecurityContext=null;
   const heldStaffExpense=staffExpenseContext;staffExpenseContext=null;
   const heldReceiveAuthority=receiveAuthorityContext;receiveAuthorityContext=null;
@@ -1809,6 +1811,8 @@ async function ask(q){
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
   const workInjury=window.verifiedAssociationWorkInjury?.(q,heldWorkInjury);
   if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
+  const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
+  if(personalRights){financeMeetingPlanner=null;personalRightsContext=personalRights.personalRightsContext;govRecordsContext=personalRights.govRecordsContext;renderAnswer(q.replace(/[;；]個資持有確認:(?:internal|government)$/i,""),personalRights);return;}
   const privacyInfoSharing=window.verifiedPrivacyInfoSharing?.(q);
   if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
   const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
@@ -2896,6 +2900,7 @@ touch();
 <script src="venue-use-safety.js?v=2"></script>
 <script src="event-sponsorship-consideration.js?v=1"></script>
 <script src="civil-mediation-triage.js?v=1"></script>
+<script src="member-personal-rights.js?v=20261129-personal-rights"></script>
 <script src="privacy-incident-guidance.js?v=2"></script>
 <script src="association-property-gift-tax.js?v=20261129a"></script>
 <script src="community-care-service-triage.js?v=1"></script>
