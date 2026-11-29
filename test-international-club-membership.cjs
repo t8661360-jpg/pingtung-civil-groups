@@ -47,3 +47,6 @@ assert.match(j(route('那如果我只想問會費和能不能在兩會都當終�
 assert.equal(route('那合作社可以一人兩票嗎？',lifeAnswer.clubMembershipContext),null);
 assert.equal(route('換一題，屏東縣竹田鄉文化類團體有幾個？',lifeAnswer.clubMembershipContext),null);
 assert.equal(route('想成立獅子會的分會，要如何立案登記？',lifeAnswer.clubMembershipContext),null);
+const unrelated=["我們是一般協會，平常用 LINE Pay 收常年會費，還是要另外開正式收據嗎？", "補充，不是理事會，是一般協會的會員大會要視訊，章程只說可以開視訊。能不能線上改章程、同時電子投票改選理事？怎麼驗身分，誰算出席，投票也能看會員選誰嗎？", "換題，協助兩個團體分開問。商業同業公會打算在會員代表大會同一天改選、通過明年預算，理事會已過預算但監事還沒審；一般協會則想投票賣土地，理事長說改線上比較好湊到人，但沒確定章程。兩邊會議類型、線上可不可、通知怎麼交代、選舉和一般議案可否同視訊、怎麼計算出席與表決、誰先審預算、後續報備，有哪些地方要各自確認？", "我們是同一個一般協會，要換銀行還要留原帳戶讓會員繳費嗎？另外換簽銀行印鑑要誰到場？"];
+for(const q of unrelated){assert.equal(route(q),null,q);assert.equal(route(q,ki.clubMembershipContext),null,q);}
+assert.match(route("我在兩個不同的一般協會都有會籍，可以兩邊都投票和擔任理事嗎？").title,/兩個一般協會/);
