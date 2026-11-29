@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),a=require('./stalled-board-meeting');
+const q=["我們協會一位理事連兩次沒到理事會，第一次住院有先請假，第二次才沒通知。理事長可直接當他辭職、請候補來投票嗎？要留什麼紀錄？","更正，不是一般理事沒到，是理事長超過兩個會次沒有召開理事會。誰能解除、是否可以其他理事立刻自行補選、要先查通知與紀錄嗎？","我們是商業同業公會，監事連續請病假兩次，另有一次公假，後來又沒來。怎麼計算、能不能委託別人簽到、候補哪天開始算？","不知道是一次缺席、兩次無故缺席，還是理事長根本沒開會，可以幫我先選嗎？","換個問題，我們協會準備12月28日開會員大會，要幾天前通知？","理事長三次都有發通知，可是人數不夠。現在五位理事要開臨時會，怎麼送、等幾天、縣府能不能指定人？能不能先換理事長？","更正，他不是叫了沒人來，是過半數理事的雙掛號送到後滿十五天都還沒開完會。","換成臨時會員大會，五分之一會員聯署，從收件起要多久？","一般協會的理事長書面辭職後，多久要辦補選？","我們是合作社，理事會流會三次，可以指定嗎？","一般協會會員大會通常幾天前通知？",{"q":"不知道是一次缺席、兩次無故缺席，還是理事長根本沒開會，可以幫我先選嗎？","choose":["已開會，但理監事缺席或請假"]},{"q":"不知道是一次缺席、兩次無故缺席，還是理事長根本沒開會，可以幫我先選嗎？","choose":["理事長沒有召集理事會"]},{"q":"不知道是一次缺席、兩次無故缺席，還是理事長根本沒開會，可以幫我先選嗎？","choose":["有發通知，但出席不足流會"]},{"q":"不知道是一次缺席、兩次無故缺席，還是理事長根本沒開會，可以幫我先選嗎？","choose":["會員想連署開臨時大會"]}],txt=x=>JSON.stringify(x);
+assert.match(txt(a(q[0])),/正當理由.*兩次無故缺席.*候補先投票/);
+assert.match(txt(a(q[1])),/無正當理由不召開理事會超過二個會次.*主管機關解除/);
+assert.match(txt(a(q[2])),/除公假外.*連續請假兩次按一次缺席/);
+assert.match(txt(a(q[5])),/最多9人.*雙掛號.*同一15日期限.*三次以上依法召集.*不自行把原理事席次當缺額/);
+assert.match(a(q[6],a(q[5]).stalledBoardContext).summary,/逾期仍未開完/);
+assert.match(txt(a(q[7],a(q[6],a(q[5]).stalledBoardContext).stalledBoardContext)),/五分之一.*30日內.*不要把理事會的15日/);
+const faq=a('理事長一直不開會怎麼辦？');assert.match(txt(faq),/不是等滿15天/);
+const options=a(q[3]).choices;assert.equal(options.length,4);
+for(const [i,k] of ['absence','noCall','noQuorum','assembly'].entries())assert.equal(a(options[i].question).stalledBoardContext.kind,k);
+for(const i of [4,8,9,10])assert.equal(a(q[i],faq.stalledBoardContext),null,q[i]);
+console.log('stalled board, statutory requests, board/assembly distinction and genuine absence verified');
