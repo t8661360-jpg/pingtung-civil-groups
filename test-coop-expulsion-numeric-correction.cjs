@@ -1,0 +1,21 @@
+'use strict';
+const {answer,counts,totalReply,numericPriority,correctedCount}=require('./cooperative-expulsion-sequence');
+const assert=require('node:assert/strict');
+const qs=["一般合作社，昨天有人口頭說我被理事會除名，還沒給書面。到底誰能決定、要幾票、我可先問哪份紀錄？","我不是自己退社，是被一般合作社說欠股金而除名；要查章程嗎、應怎麼通知、要不要報社員大會、現在能不能要求把股金全數退給我、誰能覆核？","不是合作社，是一般協會。有人欠會費，理事會想直接決議除名、順便撤掉會員表決權，他說催繳信沒收到。要查哪份章程、誰表決、票數、怎麼通知、要不要報縣府、欠費等不等於放棄會籍？","一般合作社有 6 理事 3 監事，來了 5 名理監事，4 人說要除名。社章說要通知改正，但沒把書面寄到，我沒有自請出社；大會尚未收到報告。我想知道今天到底決不決得成、是社務會還是理事會、幾人才能開、幾票才行、誰該通知、可不可以先拒我投票、我要去找誰、股金怎麼算、欠股金可不可以抵、之後大會通過能補原程序嗎？","補充，現在確認有 6 位理監事到，有 4 位贊成，其他條件沒變。","換一題，一般協會會員大會最低多久開一次？","我們一般合作社，社務會全體理監事共9人，實際6人到場、有5票同意除名。只口頭告訴他，這樣就生效嗎？","更正，只有5位理監事到場，其他不變。","更正，同意的是4票，其他不變。","一般協會會員大會有8位出席、5位贊成要把我除名，和合作社社務會一樣算四分之三嗎？","信用合作社自請退社，股金是什麼時候還？","我們一般合作社社務會8位理監事到場、有6票同意除名，但是只用群組語音，這樣生效嗎？","全體理監事13位"];
+const initial=numericPriority(qs[3]);
+assert.deepEqual(initial.coopExpulsionNumbers,{attendance:5,ayes:4,total:9});
+assert.match(initial.summary,/至少須6位出席；只有5位/);
+assert.match(JSON.stringify(initial.steps),/報告社員大會|股金和債務不能任意相抵/);
+const adjusted=correctedCount({original:qs[3],data:initial.coopExpulsionNumbers},qs[4]);
+assert.deepEqual(adjusted.coopExpulsionNumbers,{attendance:6,ayes:4,total:9});
+assert.match(adjusted.summary,/至少要5票；4票不足/);
+assert.equal(correctedCount({original:qs[3],data:adjusted.coopExpulsionNumbers},qs[5]),null);
+assert.match(numericPriority(qs[6]).summary,/5票達同意票門檻/);
+let keep=correctedCount(qs[6],qs[7]);
+assert.deepEqual(keep.coopExpulsionNumbers,{attendance:5,ayes:5,total:9});
+keep=correctedCount({original:qs[6],data:keep.coopExpulsionNumbers},qs[8]);
+assert.deepEqual(keep.coopExpulsionNumbers,{attendance:5,ayes:4,total:9});
+assert.match(keep.summary,/未達成會/);
+for(const i of [0,1,2,9,10,11])assert.equal(numericPriority(qs[i]),null);
+assert.equal(totalReply(qs[12]),true);
+

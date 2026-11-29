@@ -1739,9 +1739,9 @@ async function ask(q){
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
   const heldCoopRemoval=cooperativeExpulsionQuestion;cooperativeExpulsionQuestion=null;
-  if(heldCoopRemoval&&window.isCooperativeExpulsionTotalReply?.(q)){
+  if(typeof heldCoopRemoval==="string"&&heldCoopRemoval&&window.isCooperativeExpulsionTotalReply?.(q)){
     const matched=window.verifiedCooperativeExpulsionSequence?.(heldCoopRemoval+"；補充："+q);
-    if(matched){financeMeetingPlanner=null;sameDayReportQuestion=null;postponedProxyDateQuestion=null;assemblyRecountQuestion=null;renderAnswer(q,matched);return;}
+    if(matched){financeMeetingPlanner=null;sameDayReportQuestion=null;postponedProxyDateQuestion=null;assemblyRecountQuestion=null;if(matched.canCorrectCoopCounts)cooperativeExpulsionQuestion={original:heldCoopRemoval+"；補充："+q,data:matched.coopExpulsionNumbers};renderAnswer(q,matched);return;}
   }
   const heldReportQuestion=sameDayReportQuestion;sameDayReportQuestion=null;
   const replyKind=heldReportQuestion&&window.sameDayFinanceReply?.(q);
@@ -1813,6 +1813,9 @@ async function ask(q){
   if(verifiedProxyEligibility){financeMeetingPlanner=null;meetingProxyScopeContext=verifiedProxyEligibility.meetingProxyScopeContext||null;renderAnswer(q.replace(/^核對合作社員資格[:：]/,""),verifiedProxyEligibility);return;}
   const reserveFund=window.verifiedOrganizationReserveFund?.(q,heldReserveFund);
   if(reserveFund){financeMeetingPlanner=null;reserveFundContext=reserveFund.reserveFundContext||null;renderAnswer(q.replace(/^確認準備基金類型[:：]/,""),reserveFund);return;}
+  const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
+  const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
+  if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
   const formationStage=window.verifiedAssociationFormationStage?.(q,heldFormationStage);
@@ -2748,7 +2751,7 @@ touch();
 <script src="mail-election-organization.js?v=20261128-357-u2"></script>
 <script src="association-handover-refusal.js?v=2"></script>
 <script src="association-sameday-finance.js?v=1"></script>
-<script src="cooperative-expulsion-sequence.js?v=1"></script>
+<script src="cooperative-expulsion-sequence.js?v=2"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=3"></script>
 <script src="association-venue-only-proxy.js?v=1"></script>
 <script src="association-corporate-member-officers.js?v=1"></script>

@@ -31,16 +31,21 @@ function counts(t){
  const attendance=find(t,[
   '(?:實際|實到|實出席|實際出席|出席|到場)(?:人數)?(?:是|有|共|為|:)?#(?:位|人|名|席)(?:理事|監事|理監事|社員|會員)?',
   '#(?:位|人|名|席)(?:理事(?:與|和|及|、)?監事|理監事|理事|監事|社員|會員)?(?:有)?(?:實際)?(?:出席|到場|到會|在場)',
-  '社務會(?:共|有)?#(?:位|人|名)(?:理監事|理事和監事|理事監事)']);
+  '社務會(?:共|有)?#(?:位|人|名)(?:理監事|理事和監事|理事監事)',
+  '(?:來了|到場了|報到了|實到有)#(?:位|人|名)(?:理監事|理事、?監事)?',
+  '#(?:位|人|名)(?:理監事|理事、?監事)到(?!任)']);
  const ayes=find(t,[
-  '(?:有|只有|僅|只|贊成|同意|票數|表決)(?:票數)?(?:是|為|共|:)?#票(?:同意|贊成|通過)?',
+  '(?:有|只有|僅|只|贊成|同意|票數|表決)(?:票數)?(?:的是|是|為|共|:)?#票(?:同意|贊成|通過)?',
   '#票(?:同意|贊成|決定|表決|通過|要|想|支持|除名)',
-  '#(?:位|人|名)(?:理監事|理事監事)?(?:同意|贊成|投贊成票)']);
+  '#(?:位|人|名)(?:理監事|理事監事)?(?:同意|贊成|投贊成票|說要除名|支持除名)']);
  const total=find(t,[
   '(?:全體|全部|總共|總計|總數)(?:理事(?:與|和|及|、)?監事|理監事)(?:合計|總數|人數|有|共|是|為|:){0,3}#(?:位|人|名|席)?',
   '(?:理事(?:與|和|及|、)?監事|理監事)(?:合計|總計|總共|總數)(?:有|是|為|:)?#(?:位|人|名|席)?',
   '全體(?:有|共)?#(?:位|人|名|席)(?:理監事|理事|成員)?']);
- return {attendance,ayes,total};
+ const split=t.match(new RegExp('(?:共有|總共|全體有|全體|組成共|(?:一般|普通)?合作社有)('+num+')(?:名|位|席|人)?理事[、,和及與]?('+num+')(?:名|位|席|人)?監事'))||
+ t.match(new RegExp('(?:共有|總共|全體有|全體|組成共|(?:一般|普通)?合作社有)('+num+')(?:名|位|席|人)?監事[、,和及與]?('+num+')(?:名|位|席|人)?理事'));
+ const nth=split&&read(split[1]), n2=split&&read(split[2]);
+ return {attendance,ayes,total:total??(nth>0&&n2>0?nth+n2:null)};
 }
 const common=['除名事由、表決、書面通知各是一步',
  '一般合作社除名事由須依章程。依合作社法第28條，先由社務會的實際出席理事、監事四分之三以上議決，再以書面通知被除名的社員，並向社員大會報告。只在群組用語音口頭說明或電話轉述，不能代替書面通知。投票達標不等於除名已生效；應核對正式書面通知和實際通知日期。'];
@@ -50,7 +55,7 @@ const shares=['退股金另外算：通常不是除名那天，也不保證全�
  '已依法出社的社員，可依合作社法第30條和章程請求退還部分或全部股金。原則按合作社營業年度終了時的財產計算，章程另有規定則按章程；不是一律按實繳金額全退、按除名日結算或當日付款。先確認合法出社日期、章程及年度財務資料，再向合作社核對金額與付款安排。'];
 const creditContrast=['信用合作社自請退社另有特別規則',
  '信用合作社社員自請退社適用信用合作社法第12-1條：按年度終了經社員代表大會決議通過的決算淨值除以股數，每股不超過面額；依法應在社員代表大會決議通過後三個月內退還。這是信用合作社的自請退社規則，不是一般合作社被除名時的統一付款期限。'];
-function answer(q){
+function answer(q,override){
  const t=clean(q);if(!t||t.length>385||!/除名|開除社員|把.{0,6}踢出|被踢出/.test(t)||/工會|公會|農會|漁會|基金會|管委會|保險合作社/.test(t))return null;
  const general=/(?:一般|普通|消費|勞動|生產|運銷|供給|利用|運輸|公用)合作社/.test(t);
  const creditMention=/信用合作社|信合社/.test(t);
@@ -58,7 +63,7 @@ function answer(q){
  const assoc=/協會|社會團體|人民團體/.test(t);
  const crossCredit=creditMention&&general&&/自請退社|自己申請退社|自行退社|三個月|3個月/.test(t);
  const crossAssoc=assoc&&coopWord&&/會員(?:代表)?大會|社務會/.test(t)&&/一樣|相同|怎麼比|差別|四分之三/.test(t);
- const parts=counts(t);
+ const parts={...counts(t),...override};
  if(crossAssoc&&!creditMention&&/協會.{0,10}會員(?:代表)?大會/.test(t)&&!general){
    const n=parts.attendance,yes=parts.ayes,min=n&&Math.ceil(n*2/3);
    const numeric=n&&min?'若這次協會大會已依法成會且以'+n+'位出席者為分母，需至少'+min+'票。'+(yes!==null&&yes<=n?'您說'+yes+'票'+(yes<min?'不足。':'達同意票門檻，但仍須符合其他程序。'):''):'';
@@ -84,6 +89,9 @@ function answer(q){
  const min=attendance?Math.ceil(attendance*3/4):null;
  const suff=valid&&ayes>=min;
  const steps=[];
+ const numbers=attendance!==null && ayes!==null && total!==null;
+ const detailed=/(?:紀錄|覆核|找誰|怎麼確認|被拒|拒我投票|還能投票|大會.{0,8}(?:補|追認))/.test(t);
+ const offset=askedShares&&/抵銷|抵償|抵扣|可以抵|能不能抵/.test(t);
  if(voteOrNotice)steps.push(common);
  if(voteOrNotice){
   const floor=total>0?Math.ceil(total*2/3):null;
@@ -103,22 +111,41 @@ function answer(q){
  if(backdate||voice)steps.push(['除名不得倒填生效日','依內政部函釋，在合法決議後以正式書面通知之日期判斷生效；只有口頭或群組語音，不能據此認定已生效。先前只說「將來可能除名」的警告不是正式除名通知，事後補寄也不能追溯為先前就已生效。請保存通知內容與可查證的送達紀錄。']);
  if(askElectronic)steps.push(['可否電子通知要核對內容、採用方式及收受','電子文件不是一律無效。書面內容須能完整呈現並可日後取出查驗；已同意電子形式，或事先有合理期間與方式可反對且告知不反對的效果，才按電子簽章法第5條檢查，並核對是否依法送達。不要把任一群組附件自動當正式通知。']);
  if(pending)steps.push(['只有提議或尚未表決時，不能先當作已除名','不能只因正在考慮除名，就說該社員當然喪失社員資格或大會權利。若另有依法適用的權利限制，須按章程、議事程序及實際情況核對，不以傳話代替決議。']);
+ if(detailed)steps.push(['請查章程、社務會紀錄及正式通知','可向合作社請求說明章程適用、是否依章程先催告或通知改正、實到及表決人數、正式書面通知及送達、報告社員大會的紀錄。社員大會接到報告，不能取代依法應有的社務會決議。僅有擬除名或程序仍不明，不要只憑傳話刪名或拒絕投票；是否另有合法限制需個案核對。對程序有疑問可向原主管機關反映，權利爭議另請法律專業確認，不能保證自動恢復社員資格。']);
+ if(offset)steps.push(['股金和債務不能任意相抵','合作社法第18條規範認繳未繳社股不得拿對合作社或其他社員的債權抵銷，也不可拿已繳社股金額抵對合作社或其他社員的債務。第19條就已可請領的社股利息及結餘有抵付未繳股金規定，應另核對，不把所有退股款直接扣掉。']);
  if(askedRe)steps.push(returnTo);
  if(askedShares||crossCredit)steps.push(shares);
  if(crossCredit)steps.push(creditContrast);
- const summary=valid?'以'+attendance+'位實際出席理監事計，至少要'+min+'票；'+ayes+'票'+(suff?(noMeeting?'達同意票門檻，但社務會出席未達成會門檻，不能據此除名。':needTotal?'達同意票門檻；還要確認全體理監事合計人數、社務會成會及正式書面通知。':'達同意票門檻，但仍須確認合法成會及正式書面通知等程序。'):'不足，不能當作已依法除名。'):
+ const summary=numbers&&noMeeting?'全體'+total+'位理監事至少須'+Math.ceil(total*2/3)+'位出席；只有'+attendance+'位，社務會未達成會門檻，不能據此除名。':valid?'以'+attendance+'位實際出席理監事計，至少要'+min+'票；'+ayes+'票'+(suff?(noMeeting?'達同意票門檻，但社務會出席未達成會門檻，不能據此除名。':needTotal?'達同意票門檻；還要確認全體理監事合計人數、社務會成會及正式書面通知。':'達同意票門檻，但仍須確認合法成會及正式書面通知等程序。'):'不足，不能當作已依法除名。'):
    pending?'還沒依法議決，不能因目前只在考慮除名，就先把社員當成已出社。':
    crossCredit?'一般合作社被除名的退股金，不能直接套信用合作社自請退社的三個月規則。':
    !voteOrNotice?'若已依法出社，重新入社與退股金是兩件事，不能把除名當成永久不能再申請或必然全額退款。':
    '一般合作社除名須依章程事由，由社務會依法表決，並書面通知本人、向社員大會報告。';
  return {direct:true,category:'一般合作社｜除名、再入社與股金',title:crossCredit?'一般合作社與信用合作社的退股金，要先分情形':pending?'只有提議除名，不能先當作社員已出社':'一般合作社：除名、重新申請入社與退股金分開看',
-  summary,steps,needsCoopTotal:needTotal,refs:[coop(26),coop(28),...(voteOrNotice?[coop(52),combined]:[]),...(backdate||voice?[noticeDate]:[]),...(askElectronic?[electronic]:[]),...(askedRe?[coop(29),coop(14)]:[]),...(askedShares||crossCredit?[coop(30)]:[]),...(crossCredit?[credit]:[])],questionState:{focus:'compound'}};
+  summary,steps,needsCoopTotal:needTotal,canCorrectCoopCounts:numbers,coopExpulsionNumbers:numbers?parts:null,refs:[coop(26),coop(28),...(voteOrNotice?[coop(52),combined]:[]),...(backdate||voice?[noticeDate]:[]),...(askElectronic?[electronic]:[]),...(askedRe?[coop(29),coop(14)]:[]),...(askedShares||crossCredit?[coop(30)]:[]),...(crossCredit?[credit]:[]),...(offset?[coop(18),coop(19)]:[])],questionState:{focus:numbers?'cross-coop-expulsion-count':'compound',...(numbers?{domain:'cooperative-expulsion-count'}:{})}};
 }
 function totalReply(q){
  const t=clean(q).replace(/[。!?？！]$/,'');
  return new RegExp('^(?:補充[:：]?)?(?:全體(?:有|共)?|全體理監事(?:共|有|合計|總數|是|為|:)?|理監事(?:總計|合計|總數)(?:共|有|是|為|:)?)'+num+'(?:位|人|名|席)?(?:理監事)?$').test(t)&&counts(t).total!==null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={answer,counts,totalReply};return;}
+function numericPriority(q){
+ const t=clean(q);
+ if(!/(?:一般|普通)合作社/.test(t)||/信用合作社|信合社|協會|公會/.test(t))return null;
+ const a=answer(q);
+ return a?.canCorrectCoopCounts?a:null;
+}
+function correctedCount(previous,q){
+ if(!previous)return null;
+ const t=clean(q);
+ if(!/^(?:補充|更正|其實|現在確認|改成)/.test(t)||t.length>125||/換一題|新題|協會|公會|信用合作社|信合社|理監事(?:任期|選舉|改選)/.test(t))return null;
+ const original=typeof previous==='object'&&previous?previous.original:previous;
+ const prior=answer(original,previous?.data);if(!prior?.canCorrectCoopCounts)return null;
+ const n=counts(t);if(n.attendance===null&&n.ayes===null&&n.total===null)return null;
+ return answer(original,{...prior.coopExpulsionNumbers,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!==null))});
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={answer,counts,totalReply,numericPriority,correctedCount};return;}
 root.verifiedCooperativeExpulsionSequence=answer;
+root.verifiedNumericCooperativeExpulsion=numericPriority;
+root.correctCoopExpulsionCount=correctedCount;
 root.isCooperativeExpulsionTotalReply=totalReply;
 })(typeof window!=='undefined'?window:globalThis);
