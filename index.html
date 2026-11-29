@@ -596,8 +596,8 @@ const KB=[
   laws:["pg11","zc27"],notes:["法院要求的文件可能略有調整，遞件前建議先打電話給法院登記處確認。","辦了法人登記之後，修改章程的門檻會提高：要全體社員過半數出席，出席社員四分之三以上同意，或全體社員三分之二以上書面同意（民法第53條）；受設立許可的社團，變更章程還要經主管機關許可。","法人登記不是強制的；如涉及不動產登記，先向管轄地政事務所確認應以何種名義登記及所需證明。"],
   act:[["看籌組流程","biz","social"],["聯絡承辦","contact",""]]},
  {k:["統編","統一編號","扣繳","稅籍","扣繳單位"],cat:"業務辦理",title:"協會怎麼申請統一編號",
-  summary:"協會的統一編號（扣繳單位統一編號）是向國稅局申請的。有了統編，才能去銀行開協會帳戶、開立收據、辦理扣繳申報。辦法是到協會所在地的國稅局分局或稽徵所臨櫃申請。屏東縣由財政部南區國稅局管轄；如果不確定您的地區該去哪個分局或稽徵所，可以打國稅局免付費電話 0800-000-321，告訴他們協會地址，他們會告訴您最近的據點。",
-  steps:["準備好下方的文件。","到協會所在地的國稅局分局或稽徵所，填寫「扣繳單位設立（變更）登記申請書」。","國稅局核發統一編號。","拿到統編後，就可以去銀行開戶、刻統編章、對外開收據。"],
+  summary:"協會的統一編號（扣繳單位統一編號）是向國稅局申請的。扣繳統編用來辦理給付所得的扣繳與申報，也可作為銀行開戶資料；不代表已辦銷售稅籍或可以開統一發票。辦法是到協會所在地的國稅局分局或稽徵所臨櫃申請。屏東縣由財政部南區國稅局管轄；如果不確定您的地區該去哪個分局或稽徵所，可以打國稅局免付費電話 0800-000-321，告訴他們協會地址，他們會告訴您最近的據點。",
+  steps:["準備好下方的文件。","到協會所在地的國稅局分局或稽徵所，填寫「扣繳單位設立（變更）登記申請書」。","國稅局核發統一編號。","持扣繳統編確認銀行開戶所需資料。如果要固定辦收費課或銷售貨物，開始前向國稅局確認另一套銷售稅籍與憑證規則，不以一般或捐款收據替代應開的交易憑證。"],
   docs:["縣府核發的立案證書影本","理事長（負責人）身分證正本及影本","協會圖記及理事長印章","章程","理事長當選證明書影本","會址證明（會址使用同意書或租約）"],
   where:["財政部南區國稅局（屏東縣轄內分局或稽徵所），免付費電話 0800-000-321。"],
   notes:["各分局、稽徵所要求的文件可能略有不同，出發前建議先打電話確認。","理事長改選或會址變更後，記得也要到國稅局辦理變更。"],
@@ -1635,6 +1635,7 @@ let fuelSafetyContext=null;
 let entertainmentTaxContext=null;
 let administrativeReliefContext=null;
 let associationFormationStageContext=null;
+let associationTaxSplitContext=null;
 let noticeCalendarContext=null;
 let paymentOrderContext=false;
 let harassmentTriageContext=null;
@@ -1678,6 +1679,7 @@ async function ask(q){
   const heldEntertainmentTax=entertainmentTaxContext;entertainmentTaxContext=null;
   const heldAdministrativeRelief=administrativeReliefContext;administrativeReliefContext=null;
   const heldFormationStage=associationFormationStageContext;associationFormationStageContext=null;
+  const heldTaxSplit=associationTaxSplitContext;associationTaxSplitContext=null;
   const heldNoticeCalendar=noticeCalendarContext;noticeCalendarContext=null;
   const heldPaymentOrder=paymentOrderContext;paymentOrderContext=false;
   const heldHarassmentTriage=harassmentTriageContext;harassmentTriageContext=null;
@@ -1824,6 +1826,8 @@ async function ask(q){
   if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
+  const taxSplit=window.verifiedAssociationTaxRegistrationSplit?.(q,heldTaxSplit);
+  if(taxSplit){financeMeetingPlanner=null;associationTaxSplitContext=taxSplit.taxSplitContext;renderAnswer(q.replace(/^確認協會稅務:[a-z]+$/,'確認協會的稅務事項'),taxSplit);return;}
   const formationStage=window.verifiedAssociationFormationStage?.(q,heldFormationStage);
   if(formationStage){financeMeetingPlanner=null;associationFormationStageContext=formationStage.formationStageContext;renderAnswer(q.replace(/^櫃檯立案階段:[a-z]+$/i,'確認團體的立案階段'),formationStage);return;}
   const entertainmentTax=window.verifiedEntertainmentTax?.(q,heldEntertainmentTax);
@@ -2722,6 +2726,7 @@ touch();
 <script src="election-roster-sharing.js?v=20261128-357-u2"></script>
 <script src="association-venue-use-and-grants.js?v=20261128-357-u2"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
+<script src="association-tax-registration-split.js?v=1"></script>
 <script src="association-donation-tax.js?v=2"></script>
 <script src="election-dual-capacity.js?v=1"></script>
 <script src="election-transition-stages.js?v=20261129a"></script>

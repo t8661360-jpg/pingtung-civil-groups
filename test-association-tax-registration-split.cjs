@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const {route}=require('./association-tax-registration-split');
+const qs=["協會已立案，只有國稅局給的扣繳統編。下個月打算固定開收費課程，課程有人繳費，可以直接開一般收據嗎、要另外辦稅籍嗎？","另有企業主動捐指定款，不是報名費，有些人其實是付款才能上課。我們要把兩種收入怎麼分、各開哪種收據、年度有小額賸餘就一定免稅嗎？","我們還沒辦法院法人登記，縣府已立案；本來只收常年會費，現在付講師錢，講師有境外身分。扣繳統編找誰、要扣哪類、可不可以等年底同時辦、是否一定先登記法院？","我們是一般協會不是補習班，預備每月固定辦收費課、請外部講師。以前有國稅局扣繳統編，也有縣府補助、被動受捐及會費，用這個編號可以直接開發票嗎、何時查稅籍、學費跟捐款怎麼入帳、支付外聘講師要不要扣繳、年度免所得稅和營業稅有什麼不同？","我更正，活動是免費的，企業只是主動捐，還是會付講師費。那扣繳編號和收據要怎麼分？","換個問題，林邊鄉有哪些學術文化團體？","我們不固定做生意，協會會址在佳冬鄉，只賣一次物品，這筆稅籍要怎麼處理？","協會每月收費上課，會址在林邊鄉，只有扣繳統編，可以直接開發票嗎？","協會怎麼申請統一編號","協會怎麼申請統一編號","協會怎麼申請統一編號","一般合作社固定賣東西，統編要在哪裡申請？"];
+const all=a=>[a.summary,...a.steps.flat(),...a.where].join(' ');
+const opening=route(qs[0]);assert.match(all(opening),/不能用原來的扣繳統編直接開發票.*固定招生前.*第28、29條/);assert.doesNotMatch(all(opening),/407/);
+assert.match(all(route(qs[1],opening.taxSplitContext)),/不開捐款收據.*小額結餘|不開捐款收據.*少量結餘/);
+const lecturer=route(qs[2]);assert.match(all(lecturer),/不必等到年底.*未辦法院法人登記.*實際授課鐘點費.*國籍/);
+const mixed=route(qs[3]);assert.match(all(mixed),/發票.*固定招生前.*課程對價.*於給付時.*所得稅不等於營業稅/);
+const corrected=route(qs[4],mixed.taxSplitContext);assert.match(all(corrected),/完全免費.*真正無對價.*仍要另看.*講師.*於給付時/);
+assert.doesNotMatch(all(corrected),/固定招生前/);
+assert.equal(route(qs[5],corrected.taxSplitContext),null);
+assert.match(all(route(qs[6])),/407.*不能把.*固定.*東港稽徵所/);
+assert.match(all(route(qs[7])),/固定招生前.*林邊鄉.*東港稽徵所/);
+const menu=route('社區發展協會要去哪裡申請統一編號？');assert.equal(menu.choices.length,3);for(const s of menu.choices)assert.ok(route(s.question));
+assert.equal(route(qs.at(-1)),null);
+assert.equal(route('協會法人登記要準備哪些文件？'),null);
+assert.equal(route('林邊鄉有哪些學術文化團體？'),null);
+console.log('tax registration split passed');
