@@ -1568,6 +1568,7 @@ function smartFallback(q,kb){
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let electionObjectionContext=null, charityQuestionContext=null;
 let rosterSharingContext=null;
+let coopBallotContext=null;
 let videoVoteContext=false;
 let feeReconciliationContext=false;
 let associationDisclosureContext=false;
@@ -1771,6 +1772,7 @@ async function ask(q){
   const heldDonationTax=donationTaxContext;donationTaxContext=null;
   const heldFeeReconciliation=feeReconciliationContext;feeReconciliationContext=false;
   const heldVideoVote=videoVoteContext;videoVoteContext=false;
+  const heldCoopBallot=coopBallotContext;coopBallotContext=null;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
   const heldAssociationDisclosure=associationDisclosureContext;associationDisclosureContext=false;
   const heldCharityQuestion=charityQuestionContext;charityQuestionContext=null;
@@ -1872,6 +1874,8 @@ async function ask(q){
   if(childSafety){financeMeetingPlanner=null;childSafetyContext=childSafety.childSafetyContext;renderAnswer(q.replace(/^櫃檯兒少安全確認:[a-z]+$/i,'確認兒少目前安全與支援需求'),childSafety);return;}
   const elderSafety=window.verifiedElderSafeguarding?.(q,heldElderSafety);
   if(elderSafety){financeMeetingPlanner=null;elderSafetyContext=elderSafety.elderSafetyContext;renderAnswer(q.replace(/^櫃檯長者保護確認:[a-z]+$/i,'確認目前的安全或支援需求'),elderSafety);return;}
+  const coopBallots=window.verifiedCooperativeMeetingBallots?.(q,heldCoopBallot);
+  if(coopBallots){financeMeetingPlanner=null;coopBallotContext=coopBallots.coopBallotContext||null;renderAnswer(q.replace(/[;；]櫃檯確認合作社議程:(?:rep|board|business)$/i,""),coopBallots);return;}
   const videoVote=window.verifiedAssociationVideoVote?.(q,heldVideoVote);
   if(videoVote){financeMeetingPlanner=null;videoVoteContext=videoVote.trackVideoVote;renderAnswer(q.replace(/[;；]櫃檯確認投票方式:(?:motion|inperson|mail)$/i,""),videoVote);return;}
   const tieDispatch=window.verifiedAssociationTieDispatch?.(q);
@@ -1974,8 +1978,6 @@ async function ask(q){
   if(coopChair){financeMeetingPlanner=null;coopChairTransitionContext=coopChair.coopChairTransitionContext;renderAnswer(q.replace(/^櫃檯合作社主席確認:[a-z]+$/i,'確認合作社主席及社員的現況'),coopChair);return;}
   const ballotAuth=window.verifiedAssociationBallotAuthentication?.(q,heldBallotAuth);
   if(ballotAuth){financeMeetingPlanner=null;ballotAuthContext=ballotAuth.ballotAuthContext||null;renderAnswer(q.replace(/[;；]櫃檯協會選票確認:(?:make|dispute)$/,""),ballotAuth);return;}
-  const coopBallots=window.verifiedCooperativeMeetingBallots?.(q);
-  if(coopBallots){financeMeetingPlanner=null;renderAnswer(q,coopBallots);return;}
   const cooperativeCharter=window.verifiedCooperativeCharterMembership?.(q);
   if(cooperativeCharter){financeMeetingPlanner=null;renderAnswer(q,cooperativeCharter);return;}
   const communityContinuity=window.verifiedCommunityAssociationContinuity?.(q,heldCommunityContinuity);
@@ -2929,7 +2931,7 @@ touch();
 <script src="association-court-representation.js?v=20261128-r37"></script>
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=1"></script>
-<script src="cooperative-meeting-ballots.js?v=1"></script>
+<script src="cooperative-meeting-ballots.js?v=20261129-remote"></script>
 <script src="association-fine-liability.js?v=20261129-execution"></script>
 <script src="association-permit-status.js?v=20261129-permit-stage-1"></script>
 <script src="association-post-removal-election.js?v=20261129-1320"></script>

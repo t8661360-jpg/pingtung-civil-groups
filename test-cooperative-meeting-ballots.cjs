@@ -19,3 +19,18 @@ for(const {question,label} of ambiguous.choices){
 }
 for(const q of ['合作社監事可以兼做會計嗎？','合作社普通修章需要原社員重新入社嗎？','協會幾天前寄開會通知？','新題：恆春鎮全部存續團體幾個？'])assert.equal(route(q),null,q);
 console.log('合作社會議及選務途徑分流通過');
+const j=JSON.stringify;
+const first=route('我們是一般消費合作社，不是信用合作社。社員大會想全程用視訊開，還要改選理監事，投票可以直接在線上做嗎？');
+assert.match(j(first),/改選要另開法定選舉會議.*領選舉票.*當場投票.*不能沿用已結束的防疫視訊措施/);
+assert.equal(first.choices,undefined);
+const hybrid=route('更正，不是全部視訊，只想讓幾個不能到場的社員在線上算出席和投票，人已經在現場的社員可以把自己的帳號借給他們投嗎？',first.coopBallotContext);
+assert.match(j(hybrid),/不能借帳號代投.*第50條書面委託.*第23條交委託書/);
+const second=route('那如果已經流會兩次，只要表決章程其他事項，不改選理監事，用紙本寄回可以嗎，至少要留幾天？',hybrid.coopBallotContext);
+assert.match(j(second),/社員大會流會兩次以上.*全體社員.*至少10日/);
+assert.doesNotMatch(j(second),/15日內重開/);
+const creditNegative=route('我們信用合作社社員代表大會可否改成視訊，並同時線上選理事？',first.coopBallotContext);
+assert.match(j(creditNegative),/專門選舉規定/);
+assert.doesNotMatch(j(creditNegative),/第51條|200名/);
+for(const q of ['另問，屏東協會12月20日開大會，怎麼寄通知？','換一題，屏東縣林邊鄉文化類團體有幾個？','一般合作社向合作社查年度財務報表可以嗎？','不是合作社，是一般協會要視訊選理監事。']){
+ assert.equal(route(q,first.coopBallotContext),null,q);
+}
