@@ -6,6 +6,10 @@ const filingGuide={title:'司法院：如何聲請支付命令',source:'https://
 const model={title:'司法院：民事異議狀（對支付命令異議）',source:'https://www.judicial.gov.tw/tw/cp-1365-4072-a184f-1.html'};
 const courtHelp={title:'司法院：發文法院與聯合服務中心',source:'https://www.judicial.gov.tw/tw/cp-161-25-bfde0-1.html'};
 const coopLaw={title:'合作社法第34條：理事所推的對外代表',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=34'};
+const coopSuit={title:'合作社法第39條：與理事涉訟由監事代表',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=39'};
+const execCivil={title:'強制執行法第18條：停止強制執行',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0010004&flno=18'};
+const execAdmin={title:'行政執行法第9條：對執行措施聲明異議',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030023&flno=9'};
+const appeal={title:'訴願法第14條：原處分的一般訴願期間',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=A0030020&flno=14'};
 const labels={payment:'法院支付命令',hearing:'法院開庭通知',unknown:'尚未確認公文標題'};
 const scope=/協會|社團法人|人民團體|社會團體|理事長|總幹事|合作社|公會|工會/;
 function route(q,active=false){
@@ -26,15 +30,39 @@ function route(q,active=false){
  const creditorAct=/(?:要|想|怎麼|如何|打算).{0,14}(?:聲請|申請|核發).{0,8}支付命令|(?:聲請|申請)支付命令.{0,10}(?:追欠|用誰|要附|對方欠)/.test(t);
  const creditor=scope.test(t)&&creditorAct&&!/被.{0,10}(?:聲請|申請)支付命令/.test(t)&&(explicitNo||!/收到.{0,12}支付命令|支付命令.{0,9}已寄來/.test(t));
  const paymentQuestion=order&&debtorCue||continued;
- if(!pick&&!pickup&&!witness&&!creditor&&!scope.test(t)&&!paymentQuestion&&!(explicitNo&&/扣押命令|執行命令|收取命令/.test(t))&&!(hearing&&court)&&!(active&&related))return null;
+ const currentAdmin=/行政執行分署|行政執行機關|行政執行署/.test(t)&&/扣款|扣押|執行通知|執行命令/.test(t)&&(/裁罰|罰鍰|公法|民事.{0,8}二十|民事.{0,8}20/.test(t)||explicitNo);
+ const privateDemand=/存證信函|催款信|催繳函/.test(t)&&/廠商|供應商|債權人|房東|私人/.test(t)&&/(?:不是|並非)(?:法院|司法)|廠商寄的|供應商寄的|債權人自己寄/.test(t);
+ const executionMention=/扣.{0,4}(?:銀行|戶頭|款|帳)|扣押|強制執行|執行法院|查封/.test(t);
+ const overdue=/已過|過了|超過|逾期|來不及|沒趕上/.test(t)&&/二十|20|期限/.test(t)&&!/不到|還沒到|還有|還剩/.test(t);
+ const coopConflict=/合作社/.test(t)&&/理事/.test(t)&&/(?:他|理事|對方).{0,5}(?:自己|本人).{0,6}(?:聲請|申請)支付命令|(?:自己的?理事|理事本人).{0,5}(?:向法院)?(?:聲請|申請)支付命令/.test(t)&&/誰|異議|代表/.test(t);
+
+ if(!pick&&!pickup&&!witness&&!creditor&&!currentAdmin&&!privateDemand&&!scope.test(t)&&!paymentQuestion&&!(explicitNo&&/扣押命令|執行命令|收取命令/.test(t))&&!(hearing&&court)&&!(active&&related))return null;
  const build=(title,summary,steps,refs,extra={})=>({direct:true,category:'團體會務｜法院文書與期限',title,summary,steps,refs,questionState:{focus:"cross-court-document"},...extra});
+ if(!pick&&currentAdmin){
+  return build('行政執行分署的扣款通知，不用民事支付命令的 20 日','先照扣款文書確認誰是義務人，分清楚是要爭原裁罰，還是要爭扣款等行政執行措施。',[
+   ['先看主文、送達及執行案號','協會和前理事長姓名同列，不代表兩人都被罰。核對原處分及執行文書所列義務人；只是代表人不等於個人受罰。不要在這裡貼完整文書或案號。'],
+   ['執行措施向分署反映，不等於訴願原裁罰','依行政執行法第9條，對執行命令、方法或程序有異議，於執行程序終結前向執行機關聲明異議；不會因此自動停止，必要時另問如何申請停止。對原裁罰不服，另看原處分的救濟教示與期限；一般訴願的三十日並不由扣款通知重新起算。']
+  ],[execAdmin,appeal],{paymentContext:false});
+ }
+ if(!pick&&privateDemand){
+  return build('廠商的催款存證信函不是法院支付命令','不必因廠商寫了二十天，就按法院支付命令去提異議。但來函不宜不理，先核對原契約、請款及付款紀錄。',[
+   ['查誰寄、哪筆款、何時回覆','留好信函與送達紀錄。私人催款不會因二十天不回就成為法院的執行名義；契約或其他法律的催告效果要另看。若另有正式法院文書，按照正式文書處理，不用這封函算司法期限。']
+  ],[cpc(516,'法院命令送達後的異議'),guide],{paymentContext:false});
+ }
+ if(!pick&&order&&!explicitNo&&!creditor&&executionMention&&(overdue||/已被扣|收到.{0,8}(?:扣押|執行)|已開始扣|開始扣|已經執行/.test(t))){
+  return build('支付命令已進到扣款？先分送達、逾期、法院執行','先核實不是正在等開庭。請同時核對支付命令的合法送達及執行文書；如果確定已逾期，一般支付命令異議不能當成仍可用。',[
+   ['兩個窗口，查的東西不同','向發命令的法院查支付命令的送達、異議期限及有無確定證明；銀行確實有扣款或扣押，就向執行文書上的法院民事執行處確認案號、債務人、目前措施和是否已撥款。先保留文書及付款資料。'],
+   ['有爭議，法院可能准停止，但不是自動','未依法及時異議的支付命令可作執行名義，不等於所有債權爭議都已判決確定。對債權存在有爭議，按個案評估確認訴訟或其他適用程序；依民事訴訟法第521條，提起債權不存在的確認之訴後，法院得依聲請准提供相當擔保停止執行。先找律師或法律扶助，不保證聲請一定准，也不因提出就停止。'],
+   ['縣府通報不能取代法院程序','是否另依補助、契約或特殊規定向縣府通報，另案確認；先處理法院的接收與執行期限，不等縣府回覆。']
+  ],[cpc(516,'法院異議期限'),cpc(518,'逾期異議'),cpc(521,'執行名義及聲請停止'),execCivil,courtHelp],{paymentContext:false});
+ }
  if(pick==='enforce'||(!pick&&explicitNo&&/扣押命令|執行命令|收取命令/.test(t)))return build('扣押或執行文書：不套支付命令期限','請依文書上的說明和送達資料，立即向發文法院的民事執行處確認程序與期限。不要用支付命令的20日推算。',[],[courtHelp],{paymentContext:false});
  if(!pick&&witness){
    return build('徵詢證人到庭時間：先回覆可到庭日期','如果來信只是問您哪天方便，還沒有指定庭期，請依信上要求和期限回覆可以到庭的日期，並留存回覆。這不等於已定庭期，也不是支付命令。',[
     ['不確定怎麼回','請用法院官網查到的電話向承辦書記官確認回覆方式、期限及是否已有正式庭期。收到正式傳票後，再按所載時間與要求辦理；如不能到庭，及早向法院說明，不要自行不到。']
    ],[courtHelp],{paymentContext:false});
  }
- if(!pick&&creditor){
+ if(!pick&&creditor&&!coopConflict){
    return build('協會要向法院聲請支付命令：先核對債權人和證據','這是債權人向法院聲請，不是收到支付命令後提異議。若契約與款項顯示債權屬於協會，原則上由協會列為聲請人、現任有權代表的人具名代表，不是把理事長個人列為債權人。',[
     ['確認誰是出借人','先看契約、匯款由誰支付、對方承諾向誰還款。如由個人出借或代表權尚有爭議，請先帶契約、立案或法人登記、章程及選任資料向法院服務中心核對，不要自行改列。'],
     ['準備聲請狀和佐證','寫清雙方、代表人、債務人送達地址、請求金額及原因；準備借據、匯款紀錄、到期或催款資料等釋明，依債務人人數附繕本。支付命令可請求一定數量的金錢、其他代替物或有價證券，並有不能用公示送達等限制。'],
@@ -71,9 +99,10 @@ function route(q,active=false){
  ];
  if(representation)steps.push(['代送與代簽不是一回事','由實際有權代表的人以團體名義處理，總幹事代送簽妥的書狀不等於取得簽署或訴訟代理權。可備章程、改選紀錄和立案或法人登記資料，向法院核對代表權和應附文件。代表尚有疑義或文件未齊，立即向發令法院確認遞狀與補正，不要自行等到變更完成。']);
  if(representation)steps.push(['團體及個人先按命令列名分開','若只有團體被列為債務人，不要用個人名義代替。個人也被列名時，各核對各自的送達及異議範圍；新任開始知悉不一定重算團體的期限。']);
- if(coop)steps.push(['合作社先核對誰有代表權，不等例行社員大會','依合作社法、章程與實際代表資料判斷誰得代表。民事異議期限不以社員大會先召開為前提。供應商爭議中如有社員個人訂單，不只憑訂單印象認定責任，先核對命令列名、契約與請求範圍。']);
+ if(coop&&coopConflict)steps.push(['對方是本社理事：由監事代表合作社','依合作社法第39條第1項第4款，合作社和自己的理事為訴訟上行為時，由監事代表合作社。不要請聲請支付命令的理事兩邊代表，也不因另一位理事平常可對外代表就直接替代監事。向發命令的法院核對監事身分、應備文件與期限，不先等縣府或一般社員大會。']);
+ if(coop&&!coopConflict)steps.push(['合作社先核對誰有代表權，不等例行社員大會','依合作社法、章程與實際代表資料判斷誰得代表。民事異議期限不以社員大會先召開為前提。供應商爭議中如有社員個人訂單，不只憑訂單印象認定責任，先核對命令列名、契約與請求範圍。']);
  if(/縣府|補助|申報|備查|通報/.test(t))steps.push(['向縣府反映不等於向法院異議','縣府不是支付命令異議的收件機關。若另牽涉縣府補助、契約或團體內部通報，再依各自的規定核對，不能用該程序替代法院異議，也不宜假定只要收件就一律要向縣府申報。']);
- return build('法院支付命令：不等開庭，先核對異議期限','支付命令本身不是開庭通知。有爭議，先在合法送達後20日內向發命令的法院提出異議；不用先開庭或等縣府。',steps,[guide,cpc(516,'20 日期限及全部或一部異議'),cpc(519,'異議後程序'),cpc(521,'未異議的執行效力'),model,...(coop?[coopLaw]:[]),...(representation?[cpc(52,'團體代表權')]:[])]);
+ return build('法院支付命令：不等開庭，先核對異議期限','支付命令本身不是開庭通知。有爭議，先在合法送達後20日內向發命令的法院提出異議；不用先開庭或等縣府。',steps,[guide,cpc(516,'20 日期限及全部或一部異議'),cpc(519,'異議後程序'),cpc(521,'未異議的執行效力'),model,...(coop?[coopConflict?coopSuit:coopLaw]:[]),...(representation?[cpc(52,'團體代表權')]:[])]);
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedAssociationPaymentOrder=route;

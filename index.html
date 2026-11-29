@@ -1909,6 +1909,8 @@ async function ask(q){
   if(liquidationPath?.questionState?.focus==='cross-association-liquidation'){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
   const permitStatus=window.verifiedAssociationPermitStatus?.(q);
   if(permitStatus){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
+  const paymentOrder=window.verifiedAssociationPaymentOrder?.(q,heldPaymentOrder);
+  if(paymentOrder){financeMeetingPlanner=null;paymentOrderContext=paymentOrder.paymentContext!==false;renderAnswer(q.replace(/[;；]櫃檯確認法院文書:[a-z]+$/i,""),paymentOrder);return;}
   const fineLiability=window.verifiedAssociationFineLiability?.(q);
   if(fineLiability){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認罰單對象:(?:group|person|unknown)$/i,''),fineLiability);return;}
   const coopChair=window.verifiedCooperativeChairTransition?.(q,heldCoopChairTransition);
@@ -1917,8 +1919,6 @@ async function ask(q){
   if(ballotAuth){financeMeetingPlanner=null;ballotAuthContext=ballotAuth.ballotAuthContext||null;renderAnswer(q.replace(/[;；]櫃檯協會選票確認:(?:make|dispute)$/,""),ballotAuth);return;}
   const coopBallots=window.verifiedCooperativeMeetingBallots?.(q);
   if(coopBallots){financeMeetingPlanner=null;renderAnswer(q,coopBallots);return;}
-  const paymentOrder=window.verifiedAssociationPaymentOrder?.(q,heldPaymentOrder);
-  if(paymentOrder){financeMeetingPlanner=null;paymentOrderContext=paymentOrder.paymentContext!==false;renderAnswer(q.replace(/[;；]櫃檯確認法院文書:[a-z]+$/i,""),paymentOrder);return;}
   const cooperativeCharter=window.verifiedCooperativeCharterMembership?.(q);
   if(cooperativeCharter){financeMeetingPlanner=null;renderAnswer(q,cooperativeCharter);return;}
   const communityContinuity=window.verifiedCommunityAssociationContinuity?.(q,heldCommunityContinuity);
@@ -2863,7 +2863,7 @@ touch();
 <script src="social-worker-practice-triage.js?v=1"></script>
 <script src="association-food-donation-safety.js?v=3"></script>
 <script src="association-harassment-triage.js?v=1"></script>
-<script src="association-payment-order.js?v=20261129c"></script>
+<script src="association-payment-order.js?v=20261129-1350"></script>
 <script src="association-activity-lease.js?v=20261129a"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
 <script src="volunteer-transport-crash.js?v=20261129b"></script>
