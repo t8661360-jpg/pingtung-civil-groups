@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const norm=v=>String(v??'').normalize('NFKC').replace(/臺/g,'台').replace(/\s+/g,'');
-const reset=/(?:^|[，,。；;!?？！])(?:我說|現在|我想|想先|再|先|那)?(?:換(?:個|一個)?問題|換(?:一|個)?題|改問|另外問|另問|新(?:的)?問題|新題|另一(?:個)?問題)(?=[:：,，;；。!?？！]|$)[:：,，;；。!?？！]*/g;
+const reset=/(?:^|[，,。；;!?？！])(?:我說|現在|我想|想先|再|先|那)?(?:換(?:個|一個)?(?:題目|問題)|換(?:一|個)?題|改問|另外問|另問|新(?:的)?(?:問題|題目)|新題|另一(?:個)?(?:問題|題目))(?=[:：,，;；。!?？！]|(?:我)?(?:想查|要查|想問|要問|請問)|$)[:：,，;；。!?？！]*/g;
 const quant=/有多少|有幾(?:個|家|間|筆)?|幾(?:個|家|間|筆)|多少(?:個|家|間|筆)?|總數|總計|各有|團體數|社團數|有幾筆|數量|小計/;
 const dword=/名冊|團體|協會|學會|宗教|慈善|體育|文化|社團|公會|合作社|老人會|社區發展|總數/;
 const noName=/不用(?:查|找|列)?(?:團體)?(?:全名|特定名稱|具名資料)|(?:不是|不想|不要|不必)(?:要)?(?:找|查)(?:哪個|特定|團體)?(?:團體名稱|協會名稱|個別團體|特定(?:團體|協會)?|名稱)|只(?:想|要|需)(?:知道|看|查|給|列)?(?:存續|總數|數量|小計)|不用列(?:聯絡|人名|地址)|不要列(?:聯絡|人名|地址)/;
@@ -86,8 +86,8 @@ function query(input,towns,cats,prior){
  const carry=!resetFound&&!force&&prior?.kind==='count'&&((correction&&regions.length===1&&/其他(?:條件)?一樣|其餘(?:條件)?不變|只想知道|總數|一共有/.test(s))||((replaceRegion||rejectedRegion)&&regions.length===1&&/一樣|相同|照舊|不變/.test(s))||exactSubtitle||justStatus||shiftCount&&regions.length===1);
  if(carry&&!regions.length&&!explicitAll)regions=[...prior.regions];
  const probe=locs.length?relevant.slice(locs.at(-1)[1]):relevant;
- const unsupported=(!filters.length&&!carry&&(regions.length||explicitAll)&&/存續|未解散|還在運作|總數|總計|團體數|小計|已解散/.test(relevant))?
-   /(?:鄉|鎮|市|全縣|整個屏東縣)(?:的|目前|登記的|已立案的)*([\p{Script=Han}]{1,12}?類(?:型)?)(?=(?:民間)?(?:團體|協會|社團|學會)|存續|未解散|已解散|目前|[，,]|有|幾|多少)/u.exec(probe)?.[1]:'';
+ const unsupported=(!filters.length&&!carry&&(regions.length||explicitAll)&&(resetFound||/存續|未解散|還在運作|總數|總計|團體數|小計|已解散/.test(relevant)))?
+   /(?:鄉|鎮|市|全縣|整個屏東縣)(?:的|目前|登記的|已立案的)*(?:有(?:幾|多少)(?:個|家|間|筆)?|(?:多少|幾)(?:個|家|間|筆))?([\p{Script=Han}]{1,12}?類(?:型)?)(?=(?:民間)?(?:團體|協會|社團|學會)|存續|未解散|已解散|目前|[，,]|有|幾|多少)/u.exec(probe)?.[1]:'';
  const knownGeneric=/^(?:全|全部|所有|各|各種|各類|全部名冊|所有名冊|名冊|兩|三|四|五|這幾|這兩|這三)類(?:型)?$/;
  const unknownType=unsupported&&!knownGeneric.test(unsupported);
  const listTarget=filters.length||dword.test(relevant)||carry||unknownType||narrowSport;
