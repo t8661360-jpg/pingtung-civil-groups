@@ -1572,6 +1572,7 @@ let videoVoteContext=false;
 let feeReconciliationContext=false;
 let associationDisclosureContext=false;
 let stalledBoardContext=null;
+let coopPetitionContext=null;
 let donationTaxContext=null;
 let inKindMixedSalesContext=null;
 let venueUseContext=null;
@@ -1677,6 +1678,7 @@ async function ask(q){
   const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
   const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
   const heldStalledBoard=stalledBoardContext;stalledBoardContext=null;
+  const heldCoopPetition=coopPetitionContext;coopPetitionContext=null;
   const heldPublicConflict=publicConflictContext;publicConflictContext=null;
   const heldAccessActivity=accessActivityContext;accessActivityContext=null;
   const heldMissingPerson=missingPersonContext;missingPersonContext=null;
@@ -1864,6 +1866,8 @@ async function ask(q){
   if(charterConsent){financeMeetingPlanner=null;charterConsentContext=charterConsent.charterConsentContext;renderAnswer(q.replace(/[;；]櫃檯修章身分確認:[a-z]+$/i,""),charterConsent);return;}
   const countedMeetingVotes=window.verifiedCountedMeetingVotes?.(q);
   if(countedMeetingVotes){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯議案票數確認:[a-z]+$/i,""),countedMeetingVotes);return;}
+  const coopPetition=window.verifiedCooperativePetitionAssembly?.(q,heldCoopPetition);
+  if(coopPetition){financeMeetingPlanner=null;coopPetitionContext=coopPetition.coopPetitionContext;renderAnswer(q.replace(/[;；]櫃檯社員大會呈報確認:[a-z]+$/i,""),coopPetition);return;}
   const stalledBoard=window.verifiedStalledBoardMeeting?.(q,heldStalledBoard);
   if(stalledBoard){financeMeetingPlanner=null;stalledBoardContext=stalledBoard.stalledBoardContext;renderAnswer(q.replace(/[；;]櫃檯卡會:(?:absence|noCall|noQuorum|assembly)$/,""),stalledBoard);return;}
   const noticeCalendar=window.verifiedMeetingNoticeCalendar?.(q,new Date(),heldNoticeCalendar);
@@ -2833,6 +2837,7 @@ touch();
 <script src="cooperative-meeting-relocation.js?v=1"></script>
 <script src="financial-handover.js?v=1"></script>
 <script src="staff-records-handover.js?v=1"></script>
+<script src="cooperative-petition-assembly.js?v=20261129a"></script>
 <script src="association-branch-formation.js?v=20261129a"></script>
 <script src="branch-correspondence.js?v=1"></script>
 <script src="meeting-proxy-scope.js?v=2"></script>
