@@ -1,0 +1,42 @@
+(function(root){
+'use strict';
+const ref=(title,source)=>({title,source});
+const water=ref('水利署：泡水或受潮電器不可直接插電','https://www.iasme.nat.gov.tw/zh-tw/open/ArticleNewsPage?a=16949&c=1&edate=&p=6&q=&sdate=');
+const budget=ref('屏東縣民間團體補助要點第8、8之一、10點','https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454');
+const civil=ref('民法：第429、437條租賃及第464、467、468條借用','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001');
+const group=ref('人民團體法第27條：財產處分','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091');
+const finance=ref('社會團體財務處理辦法第4、5、12條：財產與會計紀錄','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097');
+const privacy=ref('個人資料保護法第5、19、20條','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021');
+const labels={self:'團體自行買的',public:'公所或其他單位借的／租來的',grant:'用補助購買的',unknown:'還不清楚設備所有人'};
+const electrical=['停用，不要自己插電試機','泡水或疑似受潮的設備，不要插電、開機、摸插頭或拆機，也不要叫志工涉水搬運。請場地管理人先確認環境及電路安全，再由專業人員檢查設備。若仍有積水、漏電或人員受困，先離開危險處並求助；不要為了拍照再進入。'];
+const record=['在安全情況保留每台設備的紀錄','分台保留財產標籤、原取得或借用單、受損照片、時間地點、專業檢查、原核定函、保單與往來紀錄。在檢查結果前標成停用或待檢，不因外觀乾燥或啟動就刪掉財產紀錄。公開版照片遮掉人臉、名冊或其他可識別資訊，原件僅按必要及合法用途提供。'];
+const borrowed=['借用或租來的，先問原所有人或管理機關','公所借來的設備先通知出借公所及場地管理人，按借用單和財產清冊處理，不能自行交廠商拆賣、轉送或簽同意報廢。租的先通知出租人；按租約、設備是否屬租賃物與受損原因核對修繕責任。租賃物修繕原則看民法第429條，但契約另訂或另有習慣者除外。不把兩台都列為協會財產。'];
+const grant=['補助購置：新購、維修或報廢不自動沿用原核定','查原核定函、補助機關、用途、財產列管及期限。先向原補助機關核對需不需要報損、同意報廢、移轉或變更支出；若已送核銷，不自行改原憑證，留原件、檢查及後續付款資料，問原承辦怎樣更正。兩筆補助分列各實際支出、項目與金額，同一筆不重複核銷；不把尚未購買的設備列成已支出，也不保證可以另買一台。'];
+const decision=['處分或低價出售：先核對權限與利益關係','確實是團體所有，也須先確認適用團體法令、章程、財產處分程序及補助限制；協會若屬人民團體法第27條財產處分事項，依該條門檻辦理，合作社另看其適用規定。不要把水災、已過保、廠商願收或社員出價直接當成有權處分。需要處置時先查有無關係人、保留估價與決議。'];
+const recovery=['理賠、殘值、維修與重購分開入帳','按保單期限先聯繫承保方，核對是否需查勘、專業估價、能不能先移動或拆除；切勿為保險要求冒險。保存實際獲賠、出售殘值及付款紀錄，按各團體會計及個案核定要求入帳；不要用預計理賠金額覆蓋設備損失，也不把原補助與理賠直接互抵。'];
+const live=/(?:有人|我們).{0,5}(?:觸電|受困|被困|落水|被沖走)|水(?:一直|持續|還在|仍在).{0,6}(?:漲|升)|水位.{0,5}(?:上漲|急升)|冒煙|有火花|起火|(?:正在|現在).{0,5}(?:淹水|淹進|積水|漏電)|出不來|無法撤離|找不到(?:出口|安全路線)|還困在|(?:仍|還|尚).{0,5}(?:有積水|在漲|有漏電)/;
+function route(query,prior){
+ const raw=String(query??'').trim(), t=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>950||/^(?:新題|另問|換題|換一題|換個問題)/.test(t))return null;
+ const safe=t.replace(/(?:不是|並非|沒有)(?:正在|現在)(?:淹水|淹進|積水|漏電)/g,'').replace(/(?:沒有人|沒人|沒有人員)(?:觸電|受困|被困|落水|被沖走)/g,'');
+ if(live.test(safe))return null;
+ const pick=t.match(/;櫃檯受潮設備確認:(self|public|grant|unknown)$/)?.[1];
+ const equip=/設備|電器|冰箱|冷凍櫃|電腦|冷氣|財產冊|外殼|試插電|開機|兩台|一台|那台|這台/.test(t);
+ const wet=/泡水|進水|淹水後|淹壞|泡壞|受潮|落水|淹濕|沾到水|外殼.{0,7}有水|積水退|泡到水|退水/.test(t.replace(/(?:沒有|未曾|未|不是|並未)(?:泡水|進水|受潮|泡到水|沾到水)/g,""));
+ const org=/協會|合作社|團體|活動中心|據點|公所|縣府|場地|補助|財產冊|核銷/.test(t);
+ const follow=!!prior&&/^(?:不是|更正|補充|其實|剛才|那|倒過來)/.test(t);
+ const index=/先選|給選項|可以選|不確定/.test(t)&&/(?:公所.{0,6}借|所有人|自己買|補助買)/.test(t);
+ if(!pick&&!(equip&&wet&&(org||follow)||follow&&equip&&/理賠|損失|這台|這一台|報廢/.test(t)||index&&(wet||follow)&&org))return null;
+ const two=/一台.{0,25}一台|兩台|共用/.test(t);
+ const source=/租來|租的|出借|借用|借的|向.{0,7}借|公所借|縣府借/.test(t);
+ const bought=/補助.{0,12}(?:買|購)|(?:買|購).{0,12}補助|核定.{0,12}(?:冰箱|電腦|設備)/.test(t);
+ const own=/自購|自己買|自有/.test(t);
+ const choice=!pick&&index;
+ const k=pick||(choice?'index':source&&bought||two&&source?'mixed':source?'public':bought?'grant':own?'self':'unknown');
+ const summary=k==='index'?'受潮設備先停用，不能自己試插電，再依來源選一項。':k==='public'?'先停用，不要試插電。借來的或租來的先告知原所有人和場地管理人，不要先簽報廢或叫廠商拆。':'先停用，不要試插電。安全後逐台記錄受損，再依所有權、原核定和保單決定是否維修、報廢或重購。';
+ const steps=[electrical,record,...(['public','mixed','unknown'].includes(k)?[borrowed]:[]),...(['grant','mixed','unknown'].includes(k)?[grant]:[]),...(!['index','public'].includes(k)?[decision,recovery]:[])];
+ const refs=[water,finance,privacy,...(['public','mixed','unknown'].includes(k)?[civil]:[]),...(['grant','mixed','unknown'].includes(k)?[budget]:[]),...(!['index','public'].includes(k)?[group]:[])];
+ return {direct:true,title:k==='index'?'退水後設備：先停用，再分辨來源':k==='public'?'租借設備泡水：不插電，找出借方或出租人':k==='grant'?'補助設備泡水：不插電，先查原核定':'退水後設備受損：不試插電，先留紀錄',summary,category:'災後設備｜停用、權屬和核銷',steps,refs,wetEquipmentContext:true,questionState:{focus:'cross-flood-equipment'},...(choice?{choiceHeading:'這台設備是哪一種來源？',choices:Object.entries(labels).map(([id,label])=>({label,question:raw+'；櫃檯受潮設備確認:'+id}))}:{})};
+}
+if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedFloodEquipmentAftercare=route;
+})(typeof window==='object'?window:globalThis);

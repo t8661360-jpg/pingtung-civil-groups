@@ -1620,6 +1620,7 @@ let officeMoveContext=null;
 let foundPropertyContext=null;
 let elderSafetyContext=null;
 let headInjuryContext=null;
+let wetEquipmentContext=false;
 let workInjuryContext=null;
 let childSafetyContext=null;
 let publicConflictContext=null;
@@ -1659,6 +1660,7 @@ async function ask(q){
   const heldFoundProperty=foundPropertyContext;foundPropertyContext=null;
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldHeadInjury=headInjuryContext;headInjuryContext=null;
+  const heldWetEquipment=wetEquipmentContext;wetEquipmentContext=false;
   const heldWorkInjury=workInjuryContext;workInjuryContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
   const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
@@ -1745,6 +1747,8 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const wetEquipment=window.verifiedFloodEquipmentAftercare?.(q,heldWetEquipment);
+  if(wetEquipment){financeMeetingPlanner=null;wetEquipmentContext=true;renderAnswer(q.replace(/[;；]櫃檯受潮設備確認:[a-z]+$/i,""),wetEquipment);return;}
   const floodSafety=window.verifiedActivityFloodSafety?.(q);
   if(floodSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯淹水確認:(?:plan|closure|trapped)$/, ""),floodSafety);return;}
   const electricalSafety=window.verifiedActivityElectricalSafety?.(q);
@@ -2706,6 +2710,7 @@ touch();
 <script src="activity-electrical-safety.js?v=20261129c"></script>
 <script src="activity-earthquake-elevator.js?v=20261129a"></script>
 <script src="activity-flood-safety.js?v=20261129a"></script>
+<script src="flood-equipment-aftercare.js?v=20261129a"></script>
 <script src="activity-head-injury.js?v=20261129-fall-phrasing"></script>
 <script src="activity-older-adult-fall.js?v=20261129b"></script>
 <script src="activity-allergy-emergency.js?v=20261129a"></script>
