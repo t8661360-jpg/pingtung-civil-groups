@@ -21,18 +21,24 @@ function route(q){
  const compare=coop&&assoc&&/(?:跟|與|和|比照).{0,8}協會|協會.{0,8}(?:一樣|相同|不同)|一不一樣/.test(t);
  if(coop&&assoc&&!compare)return null;
  const name=guild?(/商業/.test(z)?'商業同業公會':/工業/.test(z)?'工業同業公會':'工商同業公會'):coop?'一般合作社':/社區發展協會/.test(z)?'社區發展協會':'協會';
- const file=/(?:原始|原本|舊|紙本|電子|支用|支出)?(?:發票|憑證|憑據|單據|收據)|收支傳票|傳票|總帳|日記簿|會計帳冊|舊帳冊|每月報表|月報|資產負債表|簿冊|決算報表|(?:紙本|電子)正本|掃描檔/.test(z);
- if(!file)return null;
+ const namedFile=/(?:原始|原本|舊|紙本|電子|支用|支出)?(?:發票|憑證|憑據|單據|收據)|收支傳票|傳票|總帳|日記簿|會計帳冊|舊帳冊|每月報表|月報|資產負債表|簿冊|決算報表|(?:紙本|電子)正本|掃描檔/.test(z);
  const facts=z.replace(/(?:沒有|沒|並無)(?:要|想)?(?:報|申請|領)?補助(?:案|款)?|(?:不是|並非)(?:問|要|在問)?(?:補助案|補助|保存年限|銷毀)|(?:沒|沒有|不會|不要|不打算)(?:要|想)?銷毀/g,'');
  const auditor=/監事會.{0,10}(?:查|看|調閱)|(?:請|由|讓)監事會.{0,10}(?:查|看|調閱)|監事(?:想|要|來)(?:查|看)/.test(facts);
  const noDestroy=/沒(?:有)?要銷毀|不會銷毀|不是問保存年限|不是問.{0,5}銷毀/.test(z);
  const life=/保存|保留|保管|留多久|留幾年|留.{0,5}(?:年|多久)|留存|(?:三|五|十|3|5|10)年|從哪(?:天|日|時)|何時起算|開始算/.test(facts);
  const destroy=/銷毀|銷燬|掃描|刪(?:掉|除|檔)|丟掉|粉碎|清掉|掃了|不能銷/.test(facts)&&!noDestroy;
  const pending=/未結|還沒結|沒結案|等答覆|查核中|正在查核|還在查核|還在審查|補助在審查|核銷.{0,5}(?:沒結束|未結束)|還沒核銷完|已核銷一半|打官司|訴訟|借款在法院/.test(facts);
+ // A follow-up may refer to the accounting file only by its unsettled status.
+ const impliedAccountingFile=assoc&&!coop&&!guild&&destroy&&pending
+  &&/(?:十|10)年|會計事項|帳(?:目)?(?:都|仍)?(?:還沒|未)結/.test(facts)
+  &&/監事會.{0,8}點驗|年度決算|會計事項|帳(?:目)?(?:都|仍)?(?:還沒|未)結/.test(facts);
+ const file=namedFile||impliedAccountingFile;
+ if(!file)return null;
  const subsidy=/補助|核銷|專案.*公所/.test(facts);
  const hand=/離任|前任|上任|上一任|換會計|換財務|前一任|前財務|會計交接|移交|交給誰|要接|該接/.test(facts);
  const caseUnit=/改選|新任理事長|換理事長|剛換理事長/.test(facts);
- const publicAsk=/公開|會員(?:可|要|能)|群組|給會員/.test(z);
+ const disclosure=z.replace(/(?:不是|並非|不用|不要|不打算|無須|沒有要)(?:要|問|向會員|對外){0,2}公開/g,'');
+ const publicAsk=/公開|會員(?:可|要|能)|群組|給會員/.test(disclosure);
  if(!(life||destroy||auditor||hand&&subsidy&&pending))return null;
  if(/要先審|誰先審|要附什麼|稅籍登記|稅號|稅務查核|多少會費|選舉名冊|理監事會議出席費|捐贈物資漏報/.test(facts)&&!(life||destroy&&file))return null;
  const doc=t.match(/財務檔案確認:(收支憑證|年度書冊|未結或查核|不知道)/)?.[1];
@@ -71,6 +77,7 @@ function route(q){
   coop?'一般合作社的檔案規則不同，不直接套協會或工商公會的年限；仍在查核或未結案，請先保留。':
   guild?'工商公會文件分為永久、十年、五年和三年；掃描後不能一律銷毀。':
   '協會的會計憑證從年度決算程序辦理終了後起算，至少保存十年。'+(pending?'未結案相關文件先不要刪掉。':'發票日期不是起算日。');
+ if(!namedFile&&impliedAccountingFile)summary='不可以。即使已滿十年且監事會已點驗，和未結會計事項有關的資料仍要保留；應永久保存的資料也不能銷毀。';
  if(guild&&doc==='年度書冊')summary='您選的是年度預決算或資產負債表：依第31條永久保管，不能當月報、到三年就清掉。';
  if(guild&&doc==='收支憑證')summary='您選的是日常收支憑證：正式支出傳票、憑證與日記簿原則保管十年；臨時憑證另有五年分類，先核對文件種類。';
  if(doc==='未結或查核')summary='仍在查核、核銷或爭議中的相關文件先保留；不要因一般年限屆滿就刪除唯一原始憑證。';

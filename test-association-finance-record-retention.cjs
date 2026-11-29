@@ -17,3 +17,13 @@ assert(!e(pick.choices[3].question,/工商公會文件分為/).choices);
 for(const q of Q.slice(14))assert.equal(a(q),null,q);
 assert.equal(a('協會工作報告和決算誰先審，不是問原始發票或銷毀'),null);
 console.log('PASS preservation and record retention by entity, audit/privacy, pending files and documentation');
+
+for(const q of [
+ '剛才說的不是對外公開，我只問協會內部，十年期滿後但帳還沒結，監事會點驗了也可以銷毀嗎？',
+ '監事會點驗過了，協會的帳還沒結，滿10年能先銷毀嗎？',
+ '社會團體有未結會計事項，經監事會點驗後可以銷毀嗎？'
+]){
+ const x=e(q,/不可以。即使已滿十年且監事會已點驗/,/未結會計事項有關的資料仍要保留/);
+ assert(!x.choices);
+}
+for(const q of ['協會內部帳還沒結，監事會點驗了也要公開嗎？','合作社十年期滿但帳還沒結，監事會點驗了也可以銷毀嗎？','協會去年選舉還沒結案，選票滿十年可銷毀嗎？'])assert.equal(a(q),null,q);
