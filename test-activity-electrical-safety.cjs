@@ -17,3 +17,5 @@ const choices=answer(qs[4][0]).choices;assert.equal(choices.length,3);
 for(const [i,c] of choices.entries())assert.match(answer(c.question).title,[/台電1911/,/設備受潮/,/雨天戶外接電/][i]);
 for(const q of ['協會志工感電的職災保險如何投保？','社區活動中心使用瓦斯熱水器，兩個人同時頭暈想吐','活動中心門口AED鎖起來，現場有人倒地','協會報帳要將延長線列設備還是耗材','大雨後溪邊有人落水'])assert.equal(answer(q),null,q);
 console.log('PASS electrical hazards before AED, 119 vs 1911, branches, recovery and unaffected triage');
+for(const q of ['只是簽約前要問誰付漏水檢修，不是目前有觸電事故；租三年房東不肯書面有什麼問題？','協會想租三年上課，房東只願口頭約、電線漏電誰修、能否直接抵房租？'])assert.equal(answer(q),null,q);
+for(const q of ['房東要我先簽租約，但現在活動室有小孩碰插座被電到倒下，先做什麼？','不是在演練，也不是沒人觸電，剛剛志工被電到，現在還抓著電線！'])assert.match(answer(q).summary,/立刻打119/);

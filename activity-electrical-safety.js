@@ -22,10 +22,17 @@ function answer(question){
  const wet=/(?:延長線|插頭|插座|電線|電纜|電器|電源|用電|接電|配電).{0,20}(?:泡水|積水|潮濕|進水|淋雨|受潮|漏電)|(?:積水|泡水|進水).{0,18}(?:延長線|電器|插座|電源)/.test(s);
  const energised=/(?:電線|插座|電源|延長線).{0,8}(?:還通電|還有電|帶電)|(?:尚|還)未斷電|沒斷電/.test(s);
  if(!(pick||shock||wire||wet||energised))return null;
+ // A lease negotiation or a denial does not by itself report a live electrical incident.
+ const negated=/(?:不(?:是|曾)|並非|沒有|從未|尚未)(?:現在|目前|已經|剛剛|真的|有|人|發生|發生過){0,5}(?:觸電|感電|被電到)(?:的?事故|事件)?/g;
+ const activeText=s.replace(negated,'');
+ const liveEvidence=/倒地|倒下|叫不醒|沒反應|沒有呼吸|正在冒煙|冒火|起火|手還抓|落地電線|還有電|尚未斷電|沒斷電|(?:現在|剛剛|剛才|現場).{0,14}(?:觸電|被電到|漏電|在漏電|電線.{0,5}斷落)|(?:有人|志工|小孩|長輩|工作人員).{0,7}(?:觸電|被電到)/.test(activeText);
+ const rentalTalk=/租[約金]|房東|承租|租(?:了|期)?[一二兩三四五六七八九十0-9]+年/.test(s)&&/簽約|口頭|書面|押金|抵租|抵房租|誰修|誰負責|誰付|催修|檢修/.test(s);
+ if(!pick&&rentalTalk&&!liveEvidence&&!wire&&!energised)return null;
+
  if(!pick&&shock&&!wire&&!wet&&!energised&&/職災保險|保險(?:費|保單|申請)|法規條號|收據|報名|投保|醫療費理賠/.test(s)&&!/現在|剛發生|倒地|叫不醒|手還抓/.test(s))return null;
  const unclear=/先讓我選|先給我選|不知道.{0,5}(?:哪種|哪一種)|三種說法/.test(s);
  const hypothetical=/演練|演習|教材|萬一|如果|明天|下週|預防|事先|事前|規劃/.test(s.replace(/不是(?:在)?(?:演練|演習)/g,''));
- const denied=/不是(?:已經)?有人觸電|沒有(?:人)?(?:觸電|被電|受傷)|沒(?:有)?人碰到|尚未有人觸電/.test(s);
+ const denied=(activeText!==s||/沒有(?:人)?(?:被電|受傷)|沒(?:有)?人碰到/.test(s))&&!liveEvidence;
  const down=/倒地|倒下|倒在|叫不醒|沒反應|不(?:知道|確定).{0,9}呼吸|沒有呼吸/.test(s);
  const actual=/剛發生|剛剛|現在.{0,8}(?:要|該|有人|現場)|突然.{0,12}(?:被|倒)|人.{0,8}還抓住|手還抓住|碰到.{0,6}倒地/.test(s);
  const ended=/(?:已(?:經)?送醫|救護人員已接手|昨天|上個月|去年).{0,35}(?:復電|重開|保險|理賠|核銷|補助)|(?:復電|重開|保險|理賠|核銷|補助).{0,20}(?:已(?:經)?送醫|救護人員已接手)/.test(s);
