@@ -1,0 +1,23 @@
+'use strict';
+const assert=require('node:assert/strict'), {route}=require('./organization-reserve-fund');
+const [a,b,c,d,f,reset]=["我們是一般協會，這年活動收入有結餘；做準備基金最多能提多少，理事長可以直接從基金拿錢付下個月辦的活動嗎？","我們不是在講補助款，是協會自己每年留一點當備用，已經放在銀行；該不該另開帳戶、利息要放哪、誰同意後才可動支？","公會不是協會。我們商業同業公會今年短絀，還一定要提會務發展準備基金嗎，提列基準、基金利息放哪、要動用先經誰同意？","本會是屏東一般協會，縣府補助活動的錢剩下一點，另外協會以前提列預備基金，現在理事會想把兩筆併成一筆、利息拿去付活動費，還問年終怎麼列、附哪些決議紀錄、要不要報縣府核准，能一起辦嗎？","補充，只說基金那筆，不是縣府補助；今天只有理事長同意，可以先轉嗎？","換一題，會員大會要提前幾天通知？"];
+const unknown="我們團體有提列準備基金，理事長可以先轉動支嗎？";
+const social=route(a);
+assert.match(social.title,/20%/);
+assert.match(JSON.stringify(social.steps),/收入總額的20%/);
+assert.match(route(b,social.reserveFundContext).summary,/利息跟基金一起專戶/);
+const business=route(c);
+assert.match(business.summary,/4%至10%/);
+assert.match(business.summary,/短絀時可不提/);
+assert.match(business.summary,/報主管機關核准/);
+const mixed=route(d);
+assert.match(mixed.summary,/補助餘款併入/);
+const correction=route(f,mixed.reserveFundContext);
+assert.match(correction.summary,/只有理事長同意不能/);
+assert(!correction.refs.some(r=>r.title.includes('屏東縣補助')));
+assert.equal(route(reset,mixed.reserveFundContext),null);
+const options=route(unknown);
+assert.equal(options.choices.length,3);
+assert.deepEqual(options.choices.map(x=>route(x.question,options.reserveFundContext).reserveFundContext.org),['social','business','other']);
+for(const t of ["本會工商同業勞工員工退休要怎麼提撥退撫準備基金？","協會短絀，理事監事是否要自掏腰包？","是信用合作社，準備基金要提多少？","只問年度決算，已通過會員大會可以報縣府了嗎？"])assert.equal(route(t,mixed.reserveFundContext),null,t);
+
