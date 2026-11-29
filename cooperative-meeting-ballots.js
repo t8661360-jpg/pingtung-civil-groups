@@ -11,10 +11,10 @@ function route(q,prior){
  const selection=t.match(/;櫃檯確認合作社議程:(rep|board|business)$/)?.[1];
  const head=t.replace(/;櫃檯確認合作社議程:[a-z]+$/,'');
  const b=head.replace(/(?:不是(?:在|要)?問|不是|並非|不談)(?:一家|一般|普通)?(?:信用合作社|合作社|協會|社員代表大會|社員大會)/g,'');
- const bFacts=b.replace(/(?:這次|本次|我們)?(?:沒有(?:要)?|不(?:會|準備|打算|辦理)?|不是(?:在|要)?)(?:改選|補選|選舉|罷免|選)(?:理事及監事|理監事|理事、監事|理事|監事)/g,'');
+ const bFacts=b.replace(/(?:這次|本次|我們)?(?:還沒|沒有(?:要)?|不(?:會|準備|打算|辦理)?|不是(?:在|要)?)(?:改選|補選|選舉|罷免|選)(?:理事及監事|理監事|理事、監事|理事|監事)/g,'');
  const association=/一般協會|社會團體|社區發展協會|協會會員大會/.test(bFacts);
  const existing=/合作社|信合社|社員(?:代表)?大會|選社員代表|社員代表(?=.{0,26}代表大會)/.test(bFacts);
- const eligibleFollow=!!prior&&!association&&!/換(?:一|新|個)題|另問|社區發展|職業公會/.test(bFacts)&&/^(?:那|更正|補充|我更正|這樣|如果)/.test(bFacts)&&/視訊|遠距|線上|混合|投票|表決|流會|寄回|出席|改選|借帳號/.test(bFacts);
+ const eligibleFollow=!!prior&&!association&&!/換(?:一|新|個)題|另問|社區發展|職業公會/.test(bFacts)&&/^(?:那|更正|補充|我更正|這樣|如果)/.test(bFacts)&&/視訊|遠距|線上|混合|投票|表決|流會|寄回|選票|郵寄|分組|出席|改選|借帳號/.test(bFacts);
  const isCoop=existing||eligibleFollow;
  const isCredit=/信用合作社|信合社/.test(bFacts)||eligibleFollow&&!existing&&prior?.kind==='credit';
  const meetingTopic=/社員(?:代表)?大會/.test(bFacts)||eligibleFollow;
@@ -22,28 +22,34 @@ function route(q,prior){
  const mixed=/混合|一部[分份]|幾(?:個|位|名)|部分|現場.{0,20}線上|遠距.{0,20}到場/.test(bFacts);
  const askedBusiness=/只(?:問|要|想)?(?:討論|表決|審議)|議案|議題|其他事項|一般事項|非選務/.test(bFacts);
  const bq=bFacts;
+ const countPair=bq.match(/(\d{2,6})(?:個|位|名)?社員(?!代表).{0,42}?(\d{1,4})(?:個|位|名)(?:社員)?代表(?!大會)/);
+ const repNumberFocus=!!countPair&&/(?:分組|名額|選(?:出)?|代表大會|郵寄選)/.test(bq);
+ const countAll=countPair?Number(countPair[1]):null,countRep=countPair?Number(countPair[2]):null;
+ const countConclusion=repNumberFocus&&countAll<=200?'只有'+countAll+'名社員，未超過200人，不可依第4條分組選社員代表。':repNumberFocus&&countRep<51?'選'+countRep+'位社員代表不夠：第4條最少51位。':repNumberFocus&&countRep>199?'選'+countRep+'位社員代表超過第4條上限199位。':'';
+
  const remote=/視訊|線上(?:開|算出席|出席|參加|表決)|遠距|混合會議|zoom|teams/i.test(bq);
  const postal=/郵寄|回郵|寄票|寄選票|寄.{0,4}選票|通信投票|通訊投票|電子投票|通信表決|通訊表決|書面表決|書面投票|線上投票|網路投票|群組投票|[Ll][Ii][Nn][Ee]|線上選/.test(bq);
  const fail=/流會|人數不足|沒過半|沒湊到|沒湊齊/.test(bq);
  const finance=/財報|財務報表|決算|收支餘絀|預決算|(?:年度|年終)帳/.test(bq);
  const charter=/修章|改章|表決章程|(?:修|訂|改|修改|變更)(?:合作社)?章程|章程變更/.test(bq);
- const rep=/分組選|(?:選(?:出)?|改選|選舉|罷免|選罷)(?:.{0,4})社員代表(?!大會)|社員代表.{0,4}(?:的選舉|選舉|罷免)|社員代表(?!大會).{0,9}(?:郵寄|投票)/.test(bq);
- const board=/選(?:出)?新?(?:理監事|理事|監事)|改選.{0,5}(?:理監事|理事|監事)|(?:理監事|理事|監事).{0,4}(?:選舉|改選|補選|罷免)|(?:選舉|補選|罷免).{0,4}(?:理監事|理事|監事)|(?:理監事|理事|監事).{0,18}(?:LINE|群組|郵寄|線上).{0,10}(?:投票|選)/i.test(bq);
+ const rep=repNumberFocus||/分組選|(?:選(?:出)?|改選|選舉|罷免|選罷)(?:.{0,4})社員代表(?!大會)|社員代表.{0,4}(?:的選舉|選舉|罷免)|社員代表(?!大會).{0,9}(?:郵寄|投票)/.test(bq);
+ const board=(!/(?:沒有|不|沒)(?:要|想)?選(?:理監事|理事|監事)/.test(bq)&&/(?:LINE|電子|線上|郵寄).{0,12}(?:理事|監事)(?:選票|票)|代表.{0,8}(?:與|和|跟|以及)(?:理事|監事|理監事).{0,10}(?:電子|投票|通訊)|(?:拿|用).{0,10}(?:去)?選(?:理事|監事)/i.test(bq))||/選(?:出)?新?(?:理監事|理事|監事)|改選.{0,5}(?:理監事|理事|監事)|(?:理監事|理事|監事).{0,4}(?:選舉|改選|補選|罷免)|(?:選舉|補選|罷免).{0,4}(?:理監事|理事|監事)|(?:理監事|理事|監事).{0,18}(?:LINE|群組|郵寄|線上).{0,10}(?:投票|選)/i.test(bq);
  const proxy=/委託|代理|代投/.test(b), associate=/準社員/.test(bq);
- const repMeeting=/代表大會/.test(b), mailRepHistory=/只.{0,8}(?:選社員代表|社員代表選舉)/.test(bq);
+ const repMeeting=/代表大會/.test(b), mailRepHistory=/只(?:備查過|備查了|辦過|完成過).{0,8}(?:選社員代表|社員代表選舉)/.test(bq);
  if(association&&!isCoop&&remote&&finance&&!board&&!rep&&/大會/.test(b)&&/章程(?:有|已|明訂|載明).{0,12}視訊/.test(b)&&!/章程(?:沒有|沒寫|未)|(?:不知道|不確定).{0,12}章程/.test(b))return {direct:true,category:'一般人民團體｜視訊會員大會',title:'一般協會章程已明訂視訊，年度決算可排入視訊會員大會',summary:'這次若只辦年度決算，未涉及選舉、補選或罷免，可依人民團體法第25條及有效章程召開視訊會員大會。理事會、監事會視訊另看第29條及各自的章程條款。',steps:[['先分清是報告或提請審議','年度決算若依規定需提交會員大會審議，不能把口頭報告當成通過。依法通知，確認本人身分、出席數與表決方式，並將結果記入紀錄。'] ],refs:[assoc,ministry]};
  if(!isCoop||association||/公會|工會|農會|漁會|基金會|管委會|公司股東/.test(b))return null;
- if(!selection&&!((remote||postal||manualProxy)&&(rep||board||finance||charter||meetingTopic||isCredit)||fail&&(finance||board||charter||rep||askedBusiness||eligibleFollow)))return null;
+ if(!selection&&!repNumberFocus&&!((remote||postal||manualProxy)&&(rep||board||finance||charter||meetingTopic||isCredit)||fail&&(finance||board||charter||rep||askedBusiness||eligibleFollow)))return null;
  const out=(title,summary,steps,refs=[coop,elect])=>({direct:true,category:'一般合作社｜會議及選務',title,summary,steps,refs,questionState:{focus:'cross-cooperative-meeting-ballots',domain:'cooperative-meeting-ballots'},coopBallotContext:{kind:'ordinary',meeting:repMeeting?'representative':'members'}});
  if(isCredit)return {direct:true,category:'信用合作社｜會議及選務',title:'這是信用合作社：先分開社員代表選舉、理監事選舉和一般議案',summary:'信用合作社另有專門選舉規定，不能把一般合作社的郵寄或電子選舉辦法直接移用。先查信用合作社的核定章程、專門選舉辦法及這次議程。',steps:[],refs:[credit],questionState:{focus:'cross-cooperative-meeting-ballots',domain:'cooperative-meeting-ballots'},coopBallotContext:{kind:'credit'}};
  if(!selection&&!rep&&!board&&!finance&&!charter&&!askedBusiness&&!manualProxy&&!mixed&&!fail)return {...out('先確認您要表決的是什麼','郵寄、通訊或視訊不是同一種做法。選社員代表、改選理監事和表決一般議案，各有不同程序。',[]),choiceHeading:'您這次處理哪一項？',choices:[['選社員代表','rep'],['改選理監事','board'],['表決財報或修章','business']].map(([label,key])=>({label,question:String(q??'')+'；櫃檯確認合作社議程:'+key}))};
- const doRep=selection==='rep'||rep&&!mailRepHistory;
+ const doRep=selection==='rep'||rep&&!mailRepHistory||repNumberFocus;
  const doBoard=selection==='board'||board;
  const business=finance||charter||askedBusiness||selection==='business'||fail&&!doBoard&&!doRep;
  const two=/(?:流會|未達成會).{0,6}(?:兩|二|2|貳|三|3)(?:場|次)|(?:兩|二|2|貳|三|3)(?:場|次).{0,5}(?:都|均)?流會|(?:第2|第二)次.{0,5}流會/.test(bq);
  const explicitOnce=/(?:第一(?:場|次)|首次)流會|(?:只|才)(?:流會)?(?:一|1)次|流會(?:一|1)次(?!以)/.test(bq);
  const steps=[];
  if(doRep){
+  if(repNumberFocus)steps.push(['先確認這次想選的社員代表人數',(countConclusion?countConclusion+' ':'')+'超過200名社員，才可按章程分組；章程沒規定，要先經主管機關核准。代表名額以社員總人數10%為原則，最低51人、最高199人。人數不合不能靠備查選務辦法或改採郵寄補足。']);
   steps.push(['先確認有沒有設社員代表的依據','一般合作社須超過200名社員，才能依章程分組選代表；章程沒寫分組的，也須先取得主管機關核准。分組核准不等於可以用郵寄或電子投票。']);
   steps.push(['理事會通過但還未備查，不要寄選票','非會議方式須有理事會決議並報主管機關備查。若要郵寄或用電子投票，章程還要明訂，選務辦法須經社員大會或社員代表大會通過，再報主管機關備查後才能辦。請依登記層級找該管合作社主管機關；屏東縣主管的社，向縣府承辦確認。']);
  }
@@ -66,7 +72,7 @@ function route(q,prior){
  if(!steps.length)return null;
  const title=doBoard&&(business||doRep)?'合作社的理監事改選，不能和一般議案或選代表共用同一張票':doBoard?'合作社理監事改選要另開法定選舉會議':doRep?'合作社要郵寄選社員代表，先完成章程、辦法與備查':'合作社視訊及書面表決：先查會議性質與流會次數';
  const summary=business&&fail&&repMeeting&&!doBoard&&!doRep?'這是社員代表大會。不能把第51條寫給全體社員的通信表決，直接改成只寄給社員代表。先向主管機關確認所適用的決議程序。':manualProxy&&!doBoard?'不能借帳號代投，也不能直接把線上觀看算出席。先區分一般議案、法定委託及選舉。':doBoard?'不能沿用選社員代表的通訊投票辦法來改選理監事。'+(business&&fail?(explicitOnce?'一般議案只流會一次，不能立即改用書面通信表決；重開選舉會議另依15日規定。':'年度決算、財報和修章另看社員大會流會兩次以上的書面程序，答覆期限至少10日。'):'一般議案應另查適用開會與決議程序。'):doRep?'如果還沒完成備查，不要先寄投票資料。選社員代表和改選理監事的程序不同。':fail?(two?'社員大會流會兩次以上才有法定通信表決程序。':'先確認有無兩次社員大會流會。')+'答覆期最少10日，普通召集通知的7日不是答覆期。':'先確認是一般議案、選代表，還是改選理監事；不可直接沿用防疫期間視訊措施。';
- return out(title,summary,steps,[coop,elect,...(remote?[ministry]:[])]);
+ return out(title,(countConclusion?countConclusion+' ':'')+summary,steps,[coop,elect,...(remote?[ministry]:[])]);
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedCooperativeMeetingBallots=route;

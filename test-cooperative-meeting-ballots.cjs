@@ -34,3 +34,14 @@ assert.doesNotMatch(j(creditNegative),/第51條|200名/);
 for(const q of ['另問，屏東協會12月20日開大會，怎麼寄通知？','換一題，屏東縣林邊鄉文化類團體有幾個？','一般合作社向合作社查年度財務報表可以嗎？','不是合作社，是一般協會要視訊選理監事。']){
  assert.equal(route(q,first.coopBallotContext),null,q);
 }
+
+const repCounts=["更正，不是協會，是一般合作社。共有240名社員，章程有分組；理事會想選24名代表，再用LINE群收理事選票。代表名額夠嗎，可以用同一個通訊辦法嗎？","我們一般合作社240個社員，章程有分組，想選24名社員代表，選代表與理事都想用電子投票，可以照同一份辦法嗎？","補充，還沒選理事，只問240名社員要用章程分組選24名代表，準備讓社員郵寄選票。備查完就能寄嗎？","更正，只有200名社員，是一般合作社。有人說選51個社員代表就可以改開代表大會，再順便用LINE投理事票，對嗎？","換個問題，信用合作社有240位社員，可以只選24名代表、用同樣的郵寄規則選理事嗎？","我們是普通協會，會員350人；是否能照合作社只選51個社員代表，然後再用電子方式選理監事？","一般合作社有220位社員，理事會只打算選22個代表，還想把社員代表選舉的通訊辦法拿去選監事。這樣可不可以？","補充，只有選社員代表，不選理監事，章程沒寫郵寄投票，但已有分組規則；理事會通過寄票就可以嗎？","我們一般合作社這次社員大會要改郵寄投票，可以嗎？"];
+const detail=x=>[x.summary,...x.steps.flat()].join(' ');
+for(const i of [0,1,2,6]) assert.match(detail(route(repCounts[i],i===2?route(repCounts[1]).coopBallotContext:null)),/第4條最少51位/);
+for(const i of [0,1,3,6]) assert.match(detail(route(repCounts[i])),/不能.*改選理監事|不能把選社員代表/);
+assert.match(detail(route(repCounts[3])),/未超過200人/);
+assert.match(detail(route(repCounts[4])),/信用合作社/);
+assert.equal(route(repCounts[5]),null);
+assert.match(detail(route(repCounts[7],route(repCounts[1]).coopBallotContext)),/章程還要明訂/);
+const localPicks=route(repCounts[8]).choices;assert.equal(localPicks.length,3);
+for(const [i,x] of localPicks.entries())assert.match(detail(route(x.question)),[/分組核准不等於可以用郵寄/,/改選理監事/,/第51條/][i]);
