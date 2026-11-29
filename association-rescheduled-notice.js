@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
 const assoc={title:'人民團體法第25、26、27、29、31、42條：會議、通知、修章及委託',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'};
-const guide={title:'人民團體會務輔導辦法第10、11條：通知、議程及審定名冊',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'};
+const guide={title:'人民團體會務輔導辦法第10至12、16條：名冊、通知、紀錄及出席',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'};
 const moi={title:'內政部台內社字第8735076號：大會延期及名冊',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=220065'};
 const video={title:'內政部：視訊會議須依章程及選務法規',source:'https://www.moi.gov.tw/News_Content.aspx?n=9&s=279373'};
 const dateRule={title:'內政部：會議通知發送方式、可取閱及舉證',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256749&sms=12360'};
@@ -16,12 +16,16 @@ function dateInfo(t){
  const q=t.replace(/[；;]會議確認:[^；;]+/,'');const hits=[...q.matchAll(dateRe)];
  const m=hits.at(-1);if(!m)return null;
  const timeWord=m[3]||(!m[2]&&hits.length===1?t.match(/明年|今年/)?.[0]:'')||'';
- const y=m[2]?(+m[2]<1911?+m[2]+1911:+m[2]):null,M=+m[4],D=+m[5];
+ const explicitYear=v=>v[2]?(+v[2]<1911?+v[2]+1911:+v[2]):null;
+ const first=hits.at(-2), M=+m[4],D=+m[5];
+ const linking=first?q.slice(first.index+first[0].length,m.index):'';
+ const adoptYear=!m[2]&&!m[3]&&first&&+first[4]===M&&/(?:改到|改成|延到|延至|提前到|改為|順延到)/.test(linking)?explicitYear(first):null;
+ const y=explicitYear(m)||adoptYear;
  if(M<1||M>12||D<1||D>31)return null;
  const year=y||(M===2&&D===29?2028:2026);
  const d=new Date(Date.UTC(year,M-1,D));if(d.getUTCMonth()!==M-1||d.getUTCDate()!==D)return null;
  if(!y&&M===2&&D===29)return {label:timeWord+M+'月'+D+'日',uncertain:true};
- return {label:(m[2]?(m[1]||'')+m[2]+'年':timeWord)+M+'月'+D+'日',date:d,uncertain:false};
+ return {label:(m[2]?(m[1]||'')+m[2]+'年':adoptYear?(first[1]||'')+first[2]+'年':timeWord)+M+'月'+D+'日',date:d,uncertain:false,knownYear:!!y,roc:!!y&&+(m[2]||first?.[2])<1911};
 }
 function kind(t){
  if(/(?:不確定|不知道|沒確認|分不清).{0,10}(?:理事會|監事會|大會|會議類型)|到底是.{0,15}(?:還是|或)/.test(t))return null;
@@ -29,7 +33,7 @@ function kind(t){
  if(/(?:改成|改為|改開|變成|確認是)(?:臨時)?理監事/.test(t))return 'joint';
  if(/(?:改成|改為|改開|變成|確認是)(?:臨時)?監事會/.test(t))return 'supervisor';
  if(/(?:改成|改為|改開|變成|確認是)(?:臨時)?理事會/.test(t))return 'board';
- const clean=t.replace(/(?:不是|並非|沒有要開|非)(?:一般協會)?(?:臨時)?(?:會員代表大會|會員大會|理監事聯席會議|理監事會議|理事會|監事會)/g,'');
+ const clean=t.replace(/(?:不是|並非|沒有要開|沒有開|不用開|不開|不召開|非)(?:一般協會)?(?:要?開|要?召開)?(?:臨時)?(?:會員(?:（代表）|\(代表\)|代表)?大會|理監事聯席會議|理監事會議|理事會|監事會)/g,'');
  const xs=Object.keys(types).filter(k=>({assembly:/會員(?:代表)?大會|會員\(代表\)大會|臨時大會/,board:/理事會/,supervisor:/監事會/,joint:/理監事聯席|理事監事聯席/})[k].test(clean));
  return xs.length===1?xs[0]:null;
 }
@@ -56,11 +60,12 @@ function route(q,prior){
  const choice={會員大會:'assembly',理事會:'board',監事會:'supervisor',理監事聯席會議:'joint'}[selection];
  const dateOnly=/^(?:(?:民國|西元)?\d{2,4}年|明年|今年)?\d{1,2}(?:月|[\/-])\d{1,2}(?:日|號)?$/.test(numericDays(t));
  const type=choice||kind(t)||(dateOnly?priorKind:null);
- const delayed=/改期|延期|延到|延後|延一週|延一周|順延|改到|改時間|改日期|取消.{0,10}(?:原訂|原定|會議|大會)|會場關閉|場地臨時|未召開|改成|改為|改同天/.test(t);
+ const delayed=/改期|延期|提前到|延到|延後|延一週|延一周|順延|改到|改時間|改日期|取消.{0,10}(?:原訂|原定|會議|大會)|會場關閉|場地臨時|未召開|改成|改為|改同天/.test(t);
  const notice=/通知|送達|寄送|重發|哪天|何時|怎麼分|幾天|名冊|委託/.test(t);
  const dated=!!dateInfo(t);
  const trueAdjourn=/簽到不足|人數不足|已宣布流會|主席宣告流會/.test(t)&&!/(?:不是|沒有|沒宣布)流會/.test(t);
  if(trueAdjourn||!choice&&!(priorKind&&dateOnly)&&!((delayed||dated)&&notice&&/會議|大會|理事會|監事會|理監事/.test(t)))return null;
+ const explicitSingleCorrection=!!type&&/改期|改到|改為|提前到|延到|順延/.test(t)&&/(?:不是(?:要)?開|不開|不用開|不召開|沒有開)(?:會員(?:代表)?大會|理事會|監事會)/.test(t);
  const range=type==='assembly'?15:7;
  const d=dateInfo(t);
  const emergency=/因緊急事故|確有緊急|災害緊急/.test(t)&&!/非緊急|不是緊急|沒有緊急/.test(t);
@@ -69,7 +74,7 @@ function route(q,prior){
  const hasRoster=/名冊|新會員|會員申請|新申請/.test(t);
  const visual=/視訊/.test(t);
  const day=d?.date?new Date(d.date.valueOf()-(emergency?1:range)*86400000):null;
- const estimated=day?((d.date.getUTCFullYear()!==day.getUTCFullYear()?'開會年份的前一年':'')+(day.getUTCMonth()+1)+'月'+day.getUTCDate()+'日'):null;
+ const estimated=day?((d.date.getUTCFullYear()!==day.getUTCFullYear()?(d.knownYear?(day.getUTCFullYear()-(d.roc?1911:0))+'年':'開會年份的前一年'):'')+(day.getUTCMonth()+1)+'月'+day.getUTCDate()+'日'):null;
  if(!type){
   const ch=Object.entries(types).map(([k,label])=>({label,question:raw+'；會議確認：'+(k==='assembly'?'會員大會':label)+'。'}));
   return {direct:true,category:'人民團體會務｜改期通知',title:'先確認這場是會員大會、理事會還是監事會',
@@ -85,9 +90,12 @@ function route(q,prior){
  if(type==='assembly'&&hasProxy)steps.push(['舊的委託書先查日期、議程與範圍','有日期、會次、議程或章程限制時，不直接沿用。請各委託人就新一場書面確認；內政部函釋：若確為同一會議延期，原委託沒有限制、未終止，才可能沿用。是否可委託依章程及人民團體法第42條，受託人每人最多代理一人。']);
  if(type!=='assembly'&&/代理|委託|代出席|代為出席|代替出席/.test(t))steps.push(['理事、監事親自出席','依人民團體法第31條，理監事須親自出席，不得請同事或他人代理，也不能把代理人算進出席。延期後通知各該應出席理監事，不按會員大會通知全體會員。']);
  if(type==='assembly'&&/修章|改章程/.test(t))steps.push(['新修章議案列入通知','依人民團體法第27條，通常須會員（代表）過半出席、出席者三分之二以上同意；不能用原通知的不同議程或理事會代替。']);
+ if(/紀錄|送縣府|報縣府/.test(t))steps.push(['會議紀錄何時報送',type==='assembly'?'依會務輔導辦法第12條，會員（代表）大會紀錄於閉會後30日內報主管機關備查；財務、修章或改選等事項若另有法定文件、核備或期限，分別處理。':'依會務輔導辦法第12條，理事會、監事會及聯席會議的紀錄原則由團體留存、提供會員（代表）查閱；只有依法令須報核辦的決議，才附資料依該程序送，不一律會後30日報送。']);
+ if(type!=='assembly'&&/出席不足|出席不夠|人數不夠/.test(t))steps.push(['人數不足如實記錄，不作決議','理監事要有各該會議法定人數；未過半數出席，記實到、缺席及沒有成會，不作成決議。聯席會議的出席及決議門檻由理事、監事分開計算。']);
+ if(/通訊軟體|群組|LINE|Line|line|電子郵件/.test(t))steps.push(['通訊通知要確實讓應出席者收得到','依章程或團體依法採行的議事規則核對能否使用電子通知；若以通訊軟體發送，要給到每位應出席者，資料能完整取閱並留存發送或收受證明。不可只貼群組就假定所有人都收到；查不到屏東個案要求請向原承辦核對。']);
  if(visual)steps.push(['同一天改晚上視訊也要看章程與議程','章程須允許視訊或有適用中央公告；有選舉、補選或罷免時，另依現行選務法規，不自行把實體選務改視訊。']);
  if(!d&&justChange)steps.push(['只需補新的月日','請提供改定的開會月日；遇2月29日再補年份。不用貼具名通知。']);
- return {direct:true,category:'人民團體會務｜改期通知',title,summary,steps,refs:[assoc,guide,dateRule,...(type==='assembly'&&delayed?[moi]:[]),...(visual?[video]:[])],noticeContext:!d?{type}:null,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ return {direct:true,category:'人民團體會務｜改期通知',title,summary,steps,refs:[assoc,guide,dateRule,...(type==='assembly'&&delayed?[moi]:[]),...(visual?[video]:[])],noticeContext:!d?{type}:null,questionState:{focus:explicitSingleCorrection?'cross-association-notice-correction':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedAssociationRescheduledNotice=route;

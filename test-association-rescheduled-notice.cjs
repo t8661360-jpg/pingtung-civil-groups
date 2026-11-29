@@ -28,3 +28,14 @@ const followco=get('那如果已經有人到場但沒有達成開會人數，接
 assert.match(all(followco),/記錄為流會.*重新召集/);assert.match(all(followco),/不能第一次就用第51條/);
 assert.equal(route('換題，信用合作社社員選舉能不能代投？',co.noticeContext),null);
 console.log('Joint meeting, Chinese cross-year dates and cooperative minutes regressions passed');
+const corrCases=["我更正，早上不改選，也不開會員大會。只想把116年1月8日監事會改到1月10日，通知到幾號、能否沿用舊日期的通知？","會議日期一樣是116年1月8日，但這次只開監事會，不是會員大會。通知最晚幾號、可以用通訊軟體送嗎、出席不足怎麼記、紀錄是否一律30天送縣府？","只想把民國116年1月8日理事會提前到1月6日，不開監事會，通知最晚何時？","不是開理事會，只開會員大會，原訂民國116年1月8日改到1月10日，要重發通知及通知縣府嗎？","一般協會116年1月10日改期，還不知道要開哪一種會，會議通知要提前幾天？","我們是商業同業公會，不是一般協會：打算民國116年1月8日同日先開理事會、再開會員代表大會，可能緊急改成1月6日。兩個會通知最晚何時、誰會召集、要不要發新日期、縣府要派人嗎、兩份紀錄怎麼處理？","換一題，佳冬鄉有幾個文化類團體？"];
+const fixedSupervisor=get(corrCases[0]);
+assert.equal(fixedSupervisor.choices,undefined);
+assert.match(all(fixedSupervisor),/監事會：改期.*116年1月10日.*1月3日.*先通知原收件人/);
+assert.match(all(get(corrCases[1])),/116年1月8日.*1月1日.*不一律會後30日報送.*人數不足如實記錄.*通訊通知/);
+assert.match(all(get(corrCases[2])),/理事會：改期.*民國116年1月6日.*115年12月30日/);
+assert.match(all(get(corrCases[3])),/會員（代表）大會：改期.*民國116年1月10日.*115年12月26日.*報請主管機關派員/);
+const kindMissing=get(corrCases[4]);assert.equal(kindMissing.choices.length,4);
+assert.match(all(get(kindMissing.choices[0].question)),/115年12月26日/);
+assert.match(all(get(kindMissing.choices[2].question)),/1月3日/);
+assert.equal(route(corrCases[5]),null);assert.equal(route(corrCases[6]),null);
