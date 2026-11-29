@@ -20,27 +20,102 @@ function amounts(txt){
  return {gross,fee,net:net??(verified?Math.round((gross-fee)*100)/100:null),ready:verified&&(netCurrency===null||grossCurrency-feeCurrency===netCurrency),conflict:verified&&netCurrency!==null&&grossCurrency-feeCurrency!==netCurrency};
 }
 const cash=x=>new Intl.NumberFormat('zh-TW',{maximumFractionDigits:2}).format(x)+' 元';
+
+const nToken='(?:[0-9]+(?:,[0-9]{3})*(?:\\.[0-9]{1,2})?|[零〇一二兩三四五六七八九十百千]+)';
+function localNumber(s){
+ if(!s)return null;
+ if(/^[0-9]/.test(s)){const v=Number(s.replaceAll(',',''));return Number.isFinite(v)&&v<=100000000?v:null;}
+ const w={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};
+ if(!/[十百千]/.test(s))return Number([...s].map(c=>w[c]).join(''))||0;
+ let total=0,carry=null,last=10000;
+ for(const c of s){if(c in u){if(u[c]>=last)return null;total+=(carry??1)*u[c];last=u[c];carry=null;}else if(c in w)carry=w[c];else return null;}
+ return total+(carry??0);
+}
+function amountAround(s,pre,post=''){
+ const m=new RegExp('(?:'+pre+')('+nToken+')(?![0-9.零〇一二兩三四五六七八九十百千萬億點])(?:元|塊)?'+post,'i').exec(s);
+ return localNumber(m?.[1]);
+}
+const agree=(a,b)=>Math.abs(a-b)<.005;
+function receiptScope(t,k){
+ const val=(p,s)=>amountAround(t,p,s);
+ const unit=val('(?:各自|各|每人)(?:都)?(?:實際)?(?:繳(?:了|納)?|付款?|付了)');
+ const head=val('(?:協會|共有|來了|由|有|一共|總共|^)', '(?:位|名|個)(?:的)?會員')??val('(?:^|[,;。]|會費)', '(?:位|名|個)(?:的)?會員')??val('(?:合計|彙總|總計|共有)', '人(?=各|每|分別)');
+ const grossDues=val('(?:常年)?會費(?:為|是|共|金額為)?')??val('(?:繳(?:了|納)?|付款?|實付)(?!款者)','(?:常年)?會費');
+ const eventAmount=val('(?:活動報名(?:費|款)?|活動費|報名費|課程費)(?:為|是|共)?');
+ const bankNet=val('(?:銀行(?:帳戶)?|協會帳戶|團體帳戶).{0,6}?(?:進來|剩下?|實收|入帳|撥入|收到|進帳)(?:只|了)?')??val('(?:實際入帳|合計入帳|入帳|淨額|實收)(?:只|了|為)?');
+ const cost=val('平台.{0,4}另(?:外|行)?(?:向.{0,7})?收(?:取)?')??val('(?:扣了?|扣除|收取|另收)(?:平台)?(?:手續費|服務費)?')??val('(?:手續費|服務費)(?:為|是|共)?');
+ const feeAlone=/(?:平台|業者).{0,12}(?:另(?:外|行)?(?:向.{0,6})?收|單獨收)|(?:手續費|服務費).{0,6}(?:會員另|付款人另)|會員.{0,8}另付/.test(t);
+ const noFee=/免手續費|零手續費|沒有扣費|沒扣費|手續費(?:為|是)?0(?:元|[，,。；;]|$)/.test(t);
+ const fee=cost??(noFee?0:null);
+ const parties=/(?:各自|各|每人)(?:都)?(?:繳|付)|(?:多位|多名|不同|兩位|兩名|兩個|多人|哪幾位|幾位).{0,5}(?:會員|付款人)|[0-9一二兩三四五六七八九]+(?:位|名|個)會員/.test(t);
+ const batch=/同(?:一)?批|合(?:開|成|計|併)|一張|彙整|一筆|逐筆|分開|歸戶/.test(t);
+ const identify='保留逐筆付款人、款項種類、原額、交易序號及撥款批次的對照，再核對銀行；不要從銀行的一筆入帳反推只有一個人付款。';
+ if(k.coop&&k.context&&/股金|股款|認股/.test(t)&&/買貨|買東西|購物|商品|銷貨|貨款/.test(t)&&batch){
+   const equity=val('(?:股金|股款|認股款)(?:為|是)?'), goods=val('(?:買貨|貨款|商品款)(?:為|是)?');
+   const detail=equity!==null&&goods!==null ? '已提供的股金 '+cash(equity)+' 和貨款 '+cash(goods)+' 要記到各自的社員／交易。' : '先核對每筆股款入股紀錄與實際購貨交易。';
+   const deposit=bankNet??val('(?:同時|合計|一起)入(?:帳)?');
+   const reconcile=deposit!==null&&equity!==null&&goods!==null&&fee!==null ?
+     (agree(equity+goods-fee,deposit) ? '兩筆合計 '+cash(equity+goods)+(fee===0?'，平台未扣費':'，平台費 '+cash(fee)+'須依實際負擔核對')+'，與銀行進來的 '+cash(deposit)+'對得上。' : '金額對不起來，先核對退款、費用與入帳紀錄，不猜是誰少付。'):'用平台逐筆款項與銀行撥款相互核對，未知的費用另查。';
+   return {...common,category:'合作社｜股金與商品交易',title:'先分社員和款項，不把股金及貨款合開為會費',summary:detail,steps:[
+     ['區分股金與買貨','股金是合作社的權益，與認股、社員名簿及繳款憑證核對；買貨另按商品交易、稅籍及適用的發票或收據規則辦理。不同付款人的股金和貨款不能合開一張協會會費收據。'],
+     ['同批撥款只是對帳',reconcile+identify]
+   ],refs:[coLaw,cf,tax],trackFeeReconciliation:false};
+ }
+ if(!k.assoc||!k.fee||!k.context)return null;
+ const category='協會會務｜收款、對帳及憑證';
+ const base={...common,category,trackFeeReconciliation:{kind:k.event?null:'dues',receiptScope:true}};
+ const refs=[fin(5),fin(7),fin(14),fin(16),fin(17),people];
+ const policy=['對帳不是核准支付工具','若涉及平台扣費、暫存或淨額撥款，請用實際商家契約和撥款流程向屏東縣承辦確認。不能用已入帳或會開收據推定可使用某個平台或可先扣費。'];
+ const bank=bankNet??val('(?:銀行|團體帳戶).{0,7}?(?:餘|淨收|進|收)(?:了)?');
+ if(parties&&batch&&!k.event){
+   const total=head!==null&&unit!==null&&head>=2&&head<=9999?Math.round(head*unit*100)/100:null;
+   const first=total!==null ? head+' 位會員各實繳 '+cash(unit)+'，合計 '+cash(total)+'。合計只供對帳，會費收據按各付款人與實際會費核對。' : '請先按每位會員逐筆核對實繳，不要把不同人的付款用一張收據開成同一筆。';
+   const known=total!==null&&bank!==null&&fee!==null;
+   const after=known ? (feeAlone ? (agree(total,bank)?'會費合計和實入均為 '+cash(bank)+'。平台向會員另外收的費用，不列入協會的會費或自身支出。':'銀行數字仍有差額，不能拿另外收的費用替協會解釋；先查撥款明細。') : agree(total-fee,bank)?(fee===0?'未扣平台費時，應核對與銀行 '+cash(bank)+'一致。':'若 '+cash(fee)+'由協會負擔，另列有憑證的平台費，銀行實入 '+cash(bank)+'只用來對帳。'):'金額加減對不起來，先核對扣費、退款和其他調整，不直接認定合計可開收據。') : '先核對逐筆付款及實扣費用由誰負擔，收據不按銀行淨額，也不以批次撥款代替逐筆資料。';
+   return {...base,title:'多人會費逐人核對，不共開一張批次收據',summary:first,steps:[['分開收據和批次撥款',after+identify],...(k.wallet?[policy]:[])],refs};
+ }
+ if(k.event&&(grossDues!==null||eventAmount!==null)&&/(?:同(?:一|個)|一次|一筆|全寫|分開|各列|兩項|兩筆|憑證|收據)/.test(t)){
+   const known=grossDues!==null&&eventAmount!==null;
+   const total=known?grossDues+eventAmount:null;
+   const rendered=!known?'先看逐筆收費明細，分開會費和活動費，不把兩項都開成會費。':'會費 '+cash(grossDues)+' 與活動報名 '+cash(eventAmount)+'，合計 '+cash(total)+'。即使同刷一筆，不能把合計全寫成會費。';
+   const pricing=known&&bank!==null&&fee!==null ? (feeAlone ? (agree(total,bank)?'平台另外收取且未付給協會的費用不列作團體收入或支出；從入帳 '+cash(bank)+'核對實際收到兩項。':'另收費不應直接拿來解釋銀行差額；先查平台交易與撥款逐筆明細。') : agree(total-fee,bank)?(fee===0?'本批未扣費，銀行 '+cash(bank)+'對照兩項合計。':'若協會負擔 '+cash(fee)+'手續費，和兩項收入分開記，實入 '+cash(bank)+'作為對帳數字。'):'金額對不起來，先查退款、平台費與撥款明細。'):'沒有足夠數字時，用收費明細分列兩項，再確認費用負擔與入帳。';
+   return {...base,title:'會費和活動費分列，不把合計當會費',summary:rendered,steps:[['分開款項和憑證','會費按實收開正式收據並留存根。活動費先辨別是否為銷售和是否依規定應開發票，不能保證同一張收據或用會費收據取代。'],['再核對平台費與實入',pricing],...(/退款|退費|退回/.test(t)?[['有退款再另對原交易','核對退款原因、對象及金額，留原付款、原收據與平台退款紀錄，依法更正，不用淨額補猜。']]:[]),...(k.wallet?[policy]:[])],refs:[...refs,tax]};
+ }
+ if(feeAlone&&grossDues!==null){
+   const exact=bank!==null&&agree(grossDues,bank);
+   return {...base,title:'平台另向會員收的費用，不算協會會費',summary:'若平台另向會員收費、未把該費用交給協會，且協會沒有負擔這筆費用，會費收據按實收會費 '+cash(grossDues)+'開立，不含平台另收款。',steps:[
+      ['分開會員總付與協會收款',(fee!==null?'另收 '+cash(fee)+'不是協會自己的平台費支出（在上述前提下）。':'先查平台向會員另收的費用不在協會款項內。')+(exact?'協會銀行入帳 '+cash(bank)+'可和該筆會費對上。':'若銀行還有差額，核對退款、其他費用與交易明細，不能只靠會員總付倒推。')],policy
+   ],refs};
+ }
+ if(noFee&&grossDues!==null&&bank!==null&&!k.event){
+   return {...base,title:'沒有扣費時，按已核實的會費對帳',summary:agree(grossDues,bank)?'若確為同一位會員繳的會費，沒有平台費，會費收據按 '+cash(grossDues)+'開立，與團體帳戶入帳相核對。':'會費和銀行數字不同；無平台費時，先查是否有退款、合批或其他調整，不直接認定收據金額。',steps:[['保留逐筆付款資訊',identify],...(k.wallet?[policy]:[])],refs};
+ }
+ return null;
+}
+
 function route(question,prior=false){
  const raw=String(question??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>550)return null;
  const pick=/;櫃檯確認款項:(dues|activity|expense)$/.exec(t)?.[1];
  const clean=t.replace(/;櫃檯確認款項:[a-z]+$/,'').replace(/(?:不是|並非)(?:一般)?(?:協會|合作社|公會)(?=[,;。]|$)/g,'');
- if(/信用合作社|信合社|商業同業公會|工會|基金會|勸募|對外捐款|純捐款|捐款收據|不特定.{0,8}(?:募款|捐款)|(?:網路|線上|公開).{0,6}募款|政治獻金|選舉|停權|除名/.test(clean))return null;
- const wallet=/linepay(?:money)?|街口|行動支付|電子支付|私人錢包|個人錢包|手機付款|平台.{0,8}(?:收款|收了|撥款|手續費|扣款|簽約)|平台代收/i.test(clean);
- const bank=/轉帳|匯款|網銀|入帳|公帳|帳戶|戶頭|對帳/.test(clean);
+ if(/信用合作社|信合社|商業同業公會|工業同業公會|商業公會|商業會|職業公會|工會|基金會|勸募|對外捐款|純捐款|捐款收據|不特定.{0,8}(?:募款|捐款)|(?:網路|線上|公開).{0,6}募款|政治獻金|選舉|停權|除名/.test(clean))return null;
+ const wallet=/用平台|刷卡|平台代收|平台.{0,12}(?:扣|另收|另外|未扣|沒扣)|linepay(?:money)?|街口|行動支付|電子支付|私人錢包|個人錢包|手機付款|平台.{0,8}(?:收款|收了|撥款|手續費|扣款|簽約)|平台代收/i.test(clean);
+ const bank=/銀行|實入|轉帳|匯款|網銀|入帳|公帳|帳戶|戶頭|對帳/.test(clean);
  const fee=/會費|入會費/.test(clean);
- const event=/報名(?:費|款)|活動(?:費|款)|課程(?:費|款)|收費(?:上課|講座)|課程分開/.test(clean);
+ const event=/報名(?:費|款)|活動報名|活動(?:費|款)|課程(?:費|款)|收費(?:上課|講座)|課程分開/.test(clean);
  const expense=(/代墊|墊付|墊款|報支|報帳還/.test(clean)&&/還|報支|核銷|報帳|憑證|收據|抵/.test(clean));
  const refund=/退款|退費|退回/.test(clean);
  const diff=/手續費|服務費|撥款|少了|扣了|扣[0-9]|原額|實收(?:額|金額)|淨額|整批/.test(clean);
- const written=/收據|憑證|發票|留根|按帳|記帳/.test(clean);
+ const written=/收據|憑證|發票|留根|按帳|記帳|開(?:同一|一)張/.test(clean);
  const knownAssoc=/協會|社會團體|人民團體|社團法人/.test(clean);
- const correction=prior&&/^(?:更正|補充|不是|其實|那|我剛才)/.test(clean)&&!/換一題|換個題|另問|新題|不同團體/.test(clean);
+ const correction=prior&&/^(?:更正|補充|不是|其實|那|我剛才|同一個人|同一名會員|同一位會員)/.test(clean)&&!/換一題|換個題|另問|新題|不同團體/.test(clean);
  const hinted=correction&&typeof prior==='object'?prior.kind:null;
  const typed=pick||(expense&&/不是會費|不是活動/.test(clean)?'expense':fee&&!event?'dues':event&&!fee?'activity':!fee&&!event&&!expense?hinted:null);
  const arithmetic=amounts(clean);
  const deductionRule=['帳務紀錄不等於允許先扣手續費','社會團體財務處理辦法第16條要求隨收隨存、不得收支坐抵。逐筆分列和對帳，是把已發生的交易如實記下；不代表該平台允許暫存、先扣費或淨額撥款的流程已獲主管機關同意。請持商家契約、撥款週期、費用負擔及憑證向屏東縣承辦確認；不確定時先使用合規的團體帳戶。'];
  const coop=/合作社|社員股金/.test(clean);
+ const cross=receiptScope(clean,{assoc:knownAssoc||!!correction,coop,fee:fee||typed==='dues',event,wallet,context:(wallet||bank)&&written});
+ if(cross)return cross;
  if(coop){
   if(!(bank||wallet)||!/股金|股款|認股/.test(clean)||!diff&&!written)return null;
   if(!/商品|買東西|購物|銷售/.test(clean)){
@@ -55,7 +130,8 @@ function route(question,prior=false){
   ],refs:[cf,tax],trackFeeReconciliation:false};
  }
  if(!knownAssoc&&!correction&&!pick)return null;
- if(!(wallet||(bank&&(fee||event||expense||typed)))&&!pick)return null;
+ const unknownBatch=knownAssoc&&bank&&written&&/同(?:一)?批|合計|彙總|同一筆/.test(clean)&&/不同人|兩人|多人|各付|各繳|手續費/.test(clean);
+ if(!(wallet||(bank&&(fee||event||expense||typed||unknownBatch)))&&!pick)return null;
  if(!fee&&!event&&!expense&&!pick&&!diff&&!written)return null;
  const onlyExpense=typed==='expense'||expense&&(/不是會費|不是活動|(?:協會|公帳).{0,8}還/.test(clean)||!fee&&!event);
  const choice=!typed&&!fee&&!event&&!expense;
@@ -78,7 +154,7 @@ function route(question,prior=false){
  if((fee&&event)||typed==='activity'||event){
   steps.push(['同一筆入帳，會費與活動費仍各自辨識','按真實款項、實際金額及入帳明細分列。開立憑證應能辨別每一項；活動費如涉及銷售，另查適用稅籍及發票規則，不把兩筆都當會費或捐款，也不假定必須或一定可開同一張。']);sources.push(tax);
  }
- if(diff&&(arithmetic.ready||arithmetic.conflict)&&(fee||typed==='dues'||typed==='activity'||event)){
+ if(!event&&diff&&(arithmetic.ready||arithmetic.conflict)&&(fee||typed==='dues'||typed==='activity'||event)){
   const item=(fee||typed==='dues')&&!event?'會費':'實際費用';
   steps.push(['對照付款總額、費用和入帳',arithmetic.conflict?'你提供的金額對不起來，先核交易明細（含撥款、手續費、退款或其他扣款），不要猜差額來源。':'若經查這筆'+item+'確實付了'+cash(arithmetic.gross)+'，且平台手續費'+cash(arithmetic.fee)+'由協會負擔，按實際'+item+'開正式收據 '+cash(arithmetic.gross)+'，另列手續費 '+cash(arithmetic.fee)+'，銀行撥入的 '+cash(arithmetic.net)+'用來核對淨額。若手續費是付款人另外給平台，不能列入協會的收據金額。']);
  }else if(diff&&arithmetic.net!==null)steps.push(['只知道銀行入帳，不夠確定收據金額','請核對付款人實際付了多少、手續費由誰負擔，以及退款或其他扣款。不要看到銀行入帳'+cash(arithmetic.net)+'就拿這個數字開收據。']);

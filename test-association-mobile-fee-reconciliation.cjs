@@ -23,3 +23,21 @@ assert.equal(route('換一題，屏東縣里港鄉文化類團體有幾個？',c
 
 const partial=route('我們協會使用行動支付，手續費10元，實收490元；怎麼核對收據？；櫃檯確認款項:dues');
 assert.doesNotMatch(text(partial),/你提供的金額對不起來|正式收據 490 元/);
+const fixedScope= ["我們協會三位會員用平台各繳一千，銀行同一批只進來2910、平台扣了90元，可以把三位合成一張3000元會費收據嗎？手續費算哪裡？","同一個人一次刷會費1000、活動報名500，平台扣30，銀行剩1470；收據能不能全寫會費？兩項要怎麼分、30元要怎麼記？","換個問法，屏東協會的會員付一千會費，平台另外向他收30，我們其實入帳1000。會員付1030，我們發收據寫幾元、30要算我們費用嗎、銀行怎麼對、還要問縣府能不能開平台嗎？","不是協會，我們是普通合作社，社員A交新股金1000，社員B買貨500，平台沒扣費同時入1500；兩個人金額怎麼對、能合開一張會費收據嗎、股金和貨款怎麼分、誰付的要怎麼留、銀行一筆能代表只有一個人付款嗎？"];
+const scopeBatch=ck(fixedScope[0], /3 位會員各實繳 1,000 元，合計 3,000 元.*各付款人.*90 元.*2,910 元.*不能用已入帳.*推定/);
+assert.doesNotMatch(text(scopeBatch),/正式收據 3,000 元|申請統一編號/);
+const mixed=ck(fixedScope[1],/會費 1,000 元.*活動報名 500 元.*合計 1,500 元.*不能把合計全寫成會費.*是否.*發票.*30 元.*1,470 元/,scopeBatch.trackFeeReconciliation);
+assert.doesNotMatch(text(mixed),/正式收據 1,500 元/);
+const extra=ck(fixedScope[2],/會費收據按實收會費 1,000 元.*另收 30 元不是協會自己的平台費支出.*銀行入帳 1,000 元.*向屏東縣承辦確認/);
+assert.doesNotMatch(text(extra),/收據[^。]*1,030 元|金額對不起來/);
+const mixedCo=ck(fixedScope[3],/股金 1,000 元 和貨款 500 元.*股金是合作社的權益.*不能合開.*平台未扣費.*1,500 元.*不要從銀行的一筆入帳反推只有一個人付款/,extra.trackFeeReconciliation);
+assert.doesNotMatch(JSON.stringify(mixedCo.refs),/D0050097/);
+ck('有兩位會員各付500，我們是協會。銀行同一批入帳1000，平台沒有扣費，可以合開一張會費收據嗎？',/2 位會員各實繳 500 元，合計 1,000 元.*未扣平台費.*1,000 元/);
+ck('一般協會，銀行收到980，平台有手續費，但不知道哪幾位會員各付多少，會費收據可合開一張嗎？',/不同人的付款|不夠確定收據金額/);
+const stillOld=ck('我們是協會，會員用LINE Pay繳1000元會費，平台扣30元，銀行實收970元，收據要開多少？',/正式收據 1,000 元.*手續費 30 元.*970 元/);
+assert.equal(route('換一題，商業同業公會會員用平台繳會費怎麼開？',stillOld.trackFeeReconciliation),null);
+assert.equal(route('我們是信用合作社，股金1000和貨款500，同批入帳要不要合開一張？'),null);
+assert.equal(route('協會帳戶在哪裡開？有銀行收款。'),null);
+const ambiguous=ck('協會彙總兩人各繳500元、手續費20元，銀行同一批實收950元；能用950開同一張嗎？',/會費、活動報名費與代墊報支不同/);
+assert.equal(ambiguous.choices.length,3);
+ck(ambiguous.choices[0].question,/2 位會員各實繳 500 元.*金額加減對不起來/);
