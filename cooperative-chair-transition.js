@@ -5,11 +5,43 @@ const refs=[src('合作社選舉罷免辦法第6至8條','D0050022'),src('合作
 const creditRefs=[src('信用合作社法','G0380058'),src('信用合作社社員代表理事監事經理人應具備資格條件及選聘辦法','G0380069')];
 const labels={absent:'主席只是請假或缺席',resign:'已書面辭主席或理事',exit:'另有提出退社或要求退股'};
 const normalize=s=>String(s||'').normalize('NFKC').replace(/\s/g,'');
+function monitorChair(t,p){
+ const prior=p?.chairSide==='monitor';
+ const named=/(?:信用)?合作社|信合社/.test(t);
+ const follow=prior&&/^(?:更正|補充|其實|那|所以|確認)/.test(t);
+ const marker=t.match(/^櫃檯合作社監事主席確認:(absent|resign)$/)?.[1];
+ const subject=/監事會主席|監事主席/.test(t)&&!/(?:不是|並非)(?:監事會主席|監事主席)/.test(t);
+ const active=/請假|缺席|代理|代投|辭|請辭|出缺|補選|接任|主持|投票/.test(t);
+ if(!((named&&subject&&active)||(follow&&active&&!/不是監事會主席|不是合作社|現在問理事會主席/.test(t)&&(!/理事會主席/.test(t)||subject))||(prior&&marker)))return null;
+ if(/合作社聯合社|撤銷立案|監事長期失職|撤換全部理監事|理事會主席也辭/.test(t))return null;
+ const credit=/(?:信用合作社|信合社)/.test(t)&&!/(?:不是|並非)(?:信用合作社|信合社)/.test(t)||!named&&!!p?.credit;
+ const unresolved=/不確定|不清楚|分不清|先選/.test(t)&&/請假|缺席/.test(t)&&/辭|出缺/.test(t);
+ const resume=follow&&!marker&&!/已送達|未送達|沒送達|剛寄|已收到|書面|辭|出缺|請假|缺席/.test(t);
+ const pending=/只口頭|只有口頭|未送達|沒送達|未寄|尚未收到|還在郵寄/.test(t)||resume&&p.chairStatus==='pending';
+ const absent=marker==='absent'||resume&&p.chairStatus==='absent'||(/請假|缺席/.test(t)&&!/提出書面|出缺已成立|辭職已生效|已送達|還在郵寄/.test(t)&&!/不是請假|不是缺席/.test(t));
+ const inactive=absent||pending;
+ const short=/未滿(?:六|6)個月|剩(?:餘|下)?(?:任期)?[一二兩三四五1-5]個月/.test(t);
+ const result=(title,summary,steps,rr=refs)=>({direct:true,category:'合作社會務｜監事會主席與監事席',title,summary,steps,refs:rr,questionState:{focus:'cross-coop-chair-transition'},coopChairTransitionContext:{credit,chairSide:'monitor',chairStatus:unresolved&&!marker?'unknown':pending?'pending':absent?'absent':'resign'}});
+ if(unresolved&&!marker)return {...result('先分清是請假，還是監事會主席出缺','請假只涉及當場主持，出缺才會辦補選；只辭主席也不等同辭監事。',[],credit?creditRefs:refs),choiceHeading:'目前是哪一種？',choices:[{label:'本次只是請假或缺席',question:'櫃檯合作社監事主席確認:absent'},{label:'要處理監事會主席辭職',question:'櫃檯合作社監事主席確認:resign'}]};
+ if(credit)return result('信用合作社的監事主席：按金融專法分開辦','不套一般合作社「未滿六個月可代理」例外。',[
+  ['是否真的出缺',inactive?'先核對是否只是缺席或辭職尚未生效，依信合社章程及監理規範核對當次主持，不能先當人事已換。':'依信合社選聘辦法第44條，監事主席出缺時，由監事二分之一以上連署，向所在地直轄市政府財政局或縣（市）政府報備召開監事會選舉。不是由理事會或理事長任命。'],
+  ['監事席位要另查','只處理主席不表示監事席位也同時出缺；涉及監事遞補或交接，按信合社監理規範查實際資格。']
+ ],creditRefs);
+ const explicitSeatExit=!/(?:不|沒|沒有|未)(?:也|一併|一起|再)?辭監事(?!會主席)/.test(t)&&/(?:也|一併|一起|另|連)辭(?:掉)?監事(?!會主席)|監事席(?:位)?也(?:要|已)?辭/.test(t);
+ const steps=[
+  ['先看書面寫哪一職、是否送達社址','依合作社選舉罷免辦法第8條，辭職要書面，送達合作社社址才生效；保留送達日期與書面。只辭監事會主席，原監事席沒有因此空出。已生效的辭職，當事人同一任期不得再當選原來辭掉的職務。'],
+  ['缺席和正式出缺要分開','只是缺席，依施行細則第13條，由監事互推一人主持當次監事會，不因此換主席。真正出缺後，依選罷辦法第6、7條，自出缺日起一個月內開監事會補選，由監事互選；不是理事長指定，也不用等下次社員大會。'+(short?' 您說的剩不到六個月，如實際剩任確實未滿六個月，可由監事互推一人代理。':' 若出缺時所遺任期未滿六個月，監事得互推一人代理，剛好六個月不適用。')],
+  ['候補監事不能先代投','只辭主席時原監事仍可依身分參與監事會；候補沒有正式遞補不得代投。'+(explicitSeatExit?'若書面同時辭監事且生效，才由候補監事依序遞補。':'如果另外依法辭監事、監事席真的出缺，才啟動候補順位。')+' 遞補後監事仍未達章程定額半數，由社員（代表）大會補選。主席與監事席各自交接並於會議報告；有法定登記事項才依合作社法第9條查期限。']
+ ];
+ return result(pending?'監事會主席辭職未送達：暫不視為出缺':absent?'監事會主席請假：監事互推主持當次會議':'普通合作社監事會主席：由監事會補選，不由理事長指定',inactive?(pending?'書面尚未送達時，不當成主席已出缺。代理主持也不等於補選。':'這次只是缺席，由監事互推主持當次監事會，不會由候補監事先代投。'):'只辭監事會主席不會自動辭監事；若已生效，先排監事會補選，可依法查剩餘任期。',steps);
+}
 function route(q,p){
  const raw=normalize(q), reset=/^(?:換題|新題|另問)(?=$|[,:。，;!?、])/;
  if(reset.test(raw))p=null;
  const t=raw.replace(/^(?:換題|新題|另問)(?=$|[,:。，;!?、])[,.:。，;!?、]*/,'');
  if(!t||t.length>460||/合作社聯合社|會計師簽證|罷免申請|銀行印鑑|調閱存款/.test(t))return null;
+ const watch=monitorChair(t,p);if(watch)return watch;
+ if(p?.chairSide==='monitor')p=null;
  const pick=t.match(/^櫃檯合作社主席確認:([a-z]+)$/)?.[1];
  if(pick&&(!p||!labels[pick]))return null;
  const named=/合作社|信合社/.test(t);
