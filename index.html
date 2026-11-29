@@ -1568,6 +1568,7 @@ function smartFallback(q,kb){
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let electionObjectionContext=null, charityQuestionContext=null;
 let rosterSharingContext=null;
+let associationDisclosureContext=false;
 let stalledBoardContext=null;
 let donationTaxContext=null;
 let inKindMixedSalesContext=null;
@@ -1739,6 +1740,7 @@ async function ask(q){
   const heldMixedSales=inKindMixedSalesContext;inKindMixedSalesContext=null;
   const heldDonationTax=donationTaxContext;donationTaxContext=null;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
+  const heldAssociationDisclosure=associationDisclosureContext;associationDisclosureContext=false;
   const heldCharityQuestion=charityQuestionContext;charityQuestionContext=null;
   const priorElectionObjection=electionObjectionContext;electionObjectionContext=null;
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
@@ -1887,6 +1889,8 @@ async function ask(q){
   }
   const grantFinancialReadiness=window.verifiedAssociationGrantFinancialReadiness?.(q,heldGrantFinance);
   if(grantFinancialReadiness){financeMeetingPlanner=null;grantFinanceContext=grantFinancialReadiness.grantFinanceContext||null;renderAnswer(q,grantFinancialReadiness);return;}
+  const associationDisclosure=window.verifiedAssociationRecordDisclosure?.(q,heldAssociationDisclosure);
+  if(associationDisclosure){financeMeetingPlanner=null;associationDisclosureContext=associationDisclosure.trackAssociationDisclosure;renderAnswer(q.replace(/[;；]櫃檯確認會務送件:(?:minutes|election|formation)$/i,""),associationDisclosure);return;}
   const recordAccess=window.verifiedRecordAccessTriage?.(q);
   if(recordAccess){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認資料來源:[a-z]+$/i,""),recordAccess);return;}
   const postRemoval=window.verifiedAssociationPostRemovalElection?.(q);
@@ -2727,6 +2731,7 @@ touch();
 <script src="mail-election-results.js?v=1"></script>
 <script src="post-election-first-meeting.js?v=3"></script>
 <script src="member-roster-access.js?v=20261127-election-copy"></script>
+<script src="association-record-disclosure.js?v=20261129-1300"></script>
 <script src="election-roster-sharing.js?v=20261128-357-u2"></script>
 <script src="association-venue-use-and-grants.js?v=20261128-357-u2"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
