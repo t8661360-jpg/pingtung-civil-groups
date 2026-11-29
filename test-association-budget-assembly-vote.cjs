@@ -14,4 +14,18 @@ assert(!e(u.choices[3].question,/已表決沒通過，和未能召開分兩條�
 e('預算沒有通過大會可以花錢嗎',/兩種情況都不能直接把去年預算/);
 for(const q of qs.slice(12))assert.equal(a(q),null,q);
 for(const q of ['協會預算沒過關要幹嘛','協會理事會預算提案被否決，可以照去年嗎','合作社社員大會預算沒有通過怎麼辦'])assert.equal(a(q),null,q);
+const change='如果不是會員大會表決沒過，而是洪水交通中斷到現在根本不能如期開會，那原本的房租、薪資和新電腦能先付哪一些？什麼時候要補提誰同意？';
+const before=a(qs[0]).budgetAssemblyContext;
+assert.equal(a(change),null);
+const after=a(change,before);
+assert.match(after.summary,/未能如期召開大會/);
+assert.match(after.summary,/大會追認/);
+assert.match(JSON.stringify(after.steps),/新設備、新活動/);
+e('一般協會的會員大會受洪水影響，已經不能如期開會，預算要走哪個程序？',/理事會及監事會通過/,/大會追認/);
+assert.equal(a('換一題，會員大會還沒定開會日期，通知跟理事會同一種嗎？',before),null);
+assert.equal(a('換一題，我們合作社的社員大會預算因洪水無法如期召開，薪資先付嗎？',before),null);
+assert.equal(a('更正，協會理事會因洪水無法如期開會，能先發通知嗎？',before),null);
+e('一般協會的會員大會已因水災無法照原期召開，兩會都批准今年預算，下一步是什麼？',/理事會及監事會通過/,/大會追認/);
+e('我們協會會員大會本月已開成，理事會因颱風還沒開，預算在會員大會投票沒過，仍能先承諾文化活動租金嗎？',/大會有開成、預算被否決/);
+assert.equal(a('更正，不是會員大會，理事會沒有如期開。新設備要買，這跟通知有關嗎？',before),null);
 console.log('PASS held/rejected versus no quorum, budget versus existing obligations, rollovers, minutes and state choices');

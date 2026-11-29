@@ -1670,8 +1670,10 @@ let venueSafetyContext=null;
 let youthParticipationContext=null;
 let deceasedHandoverContext=null;
 let candidateMembershipContext=null;
+let budgetAssemblyContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
+  const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
   const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
@@ -1821,6 +1823,8 @@ async function ask(q){
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
   const workInjury=window.verifiedAssociationWorkInjury?.(q,heldWorkInjury);
   if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
+  const budgetAssemblyVote=window.verifiedAssociationBudgetAssemblyVote?.(q,heldBudgetAssembly);
+  if(budgetAssemblyVote?.budgetAssemblyPriority){financeMeetingPlanner=null;budgetAssemblyContext=budgetAssemblyVote.budgetAssemblyContext||null;renderAnswer(q,budgetAssemblyVote);return;}
   const clubMembership=window.verifiedInternationalClubMembership?.(q,heldClubMembership);
   if(clubMembership){financeMeetingPlanner=null;clubMembershipContext=clubMembership.clubMembershipContext;renderAnswer(q.replace(/[;；](?:會籍種類確認:(?:ki|lions|other)|獅會關係確認:(?:branch|dual|transfer))$/i,""),clubMembership);return;}
   const deceasedShares=window.verifiedCooperativeHeirShares?.(q,heldHeirShares);
@@ -2029,8 +2033,7 @@ async function ask(q){
   if(ballotStaff){financeMeetingPlanner=null;ballotStaffStage=ballotStaff.pendingBallotStage||null;renderAnswer(q,ballotStaff);return;}
   const financeRecords=window.verifiedFinanceRecordRetention?.(q);
   if(financeRecords){financeMeetingPlanner=null;renderAnswer(q,financeRecords);return;}
-  const budgetAssemblyVote=window.verifiedAssociationBudgetAssemblyVote?.(q);
-  if(budgetAssemblyVote){financeMeetingPlanner=null;renderAnswer(q,budgetAssemblyVote);return;}
+  if(budgetAssemblyVote){financeMeetingPlanner=null;budgetAssemblyContext=budgetAssemblyVote.budgetAssemblyContext||null;renderAnswer(q,budgetAssemblyVote);return;}
   const signingAuthority=window.verifiedContractSigningAuthority?.(q,heldContractSigning);
   if(signingAuthority){financeMeetingPlanner=null;contractSigningContext=signingAuthority.contractSigningContext||null;renderAnswer(q,signingAuthority);return;}
   const coopMeetingRelocation=window.verifiedCooperativeMeetingRelocation?.(q,heldCoopMeetingRelocation);
@@ -2975,7 +2978,7 @@ touch();
 <script src="guild-grant-and-budget.js?v=1"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
 <script src="association-court-account-attachment.js?v=1"></script>
-<script src="association-budget-assembly-vote.js?v=1"></script>
+<script src="association-budget-assembly-vote.js?v=20261129-budget-followup"></script>
 <script src="association-postal-box-and-seat.js?v=1"></script>
 <script src="directory-count-intent.js?v=20261129-topic-reset"></script>
 <script src="association-finance-record-retention.js?v=2"></script>
