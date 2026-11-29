@@ -17,3 +17,8 @@ for(const [i,x] of a.choices.entries()){assert.ok(x.question.startsWith(u));cons
 const next='補充：是一般協會內部改選，理事長只願現場看，不准拍照，也不想把整份檔給候選人或放LINE群。哪一個一定要？';
 assert.ok(follow(next)); assert.match(txt(route(u+'；'+next)),/合理可及的閱覽/);
 for(const q of ['公益勸募捐款人名冊、電話應否公開？','縣長選舉選舉人名冊可以拍嗎？','協會理事過世名冊要怎麼更正？','信用合作社社員選舉是否公告名冊？','人民團體選舉罷免辦法第5條'])assert.equal(route(q),null,q);
+
+const incident=["協會要換屆了，幹事只有紙本名冊，這週末出席審定還沒做；會員要看自己的投票資格、另一個要手機地址去拉票、退會的人要求整份刪除、委託人看錯號碼；有人把未遮蔽照片放公開粉專，另一個說要補交縣府開會名冊，候選人手上有去年檔。先做什麼、哪些人看得到、誰可以收副本、怎麼更正？","我們協會有人把會員名冊照片放在公開網頁了，還露出手機。我要先下架、還是留證據、要通知誰？","我們協會還沒有把整份選舉名冊貼到網頁，有人準備貼到公開粉專，這樣合適嗎？","協會把選舉日期與地點貼到公開網頁了，沒有公開名冊，只想知道會員現場怎麼核對名冊？","第3案：會員名冊尚未外流，其他會員可現場查閱嗎？"];
+for(const q of incident.slice(0,2)){const a=route(q);assert.ok(a,q);assert.match(a.summary,/^先停止外流/);assert.match(a.steps[0][1],/先撤下公開檔案.*必要的事故證據.*適當通知當事人/);}
+assert.match(txt(route(incident[0])),/按正式來文的文件及最少欄位/);
+for(const q of incident.slice(2)){const a=route(q);assert.doesNotMatch(a?txt(a):'',/先停止外流|已貼出或流出/,q);}
