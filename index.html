@@ -1811,6 +1811,8 @@ async function ask(q){
   if(childSafety){financeMeetingPlanner=null;childSafetyContext=childSafety.childSafetyContext;renderAnswer(q.replace(/^櫃檯兒少安全確認:[a-z]+$/i,'確認兒少目前安全與支援需求'),childSafety);return;}
   const elderSafety=window.verifiedElderSafeguarding?.(q,heldElderSafety);
   if(elderSafety){financeMeetingPlanner=null;elderSafetyContext=elderSafety.elderSafetyContext;renderAnswer(q.replace(/^櫃檯長者保護確認:[a-z]+$/i,'確認目前的安全或支援需求'),elderSafety);return;}
+  const tieDispatch=window.verifiedAssociationTieDispatch?.(q);
+  if(tieDispatch){financeMeetingPlanner=null;renderAnswer(q.replace(/^確認協會同票類型:(?:board|motion|assembly|chair)$/, '確認同票的會議和表決種類'),tieDispatch);return;}
   const verifiedProxyEligibility=window.verifiedMeetingProxyEligibility?.(q,heldMeetingProxyScope);
   if(verifiedProxyEligibility){financeMeetingPlanner=null;meetingProxyScopeContext=verifiedProxyEligibility.meetingProxyScopeContext||null;renderAnswer(q.replace(/^核對合作社員資格[:：]/,""),verifiedProxyEligibility);return;}
   const reserveFund=window.verifiedOrganizationReserveFund?.(q,heldReserveFund);
@@ -2929,7 +2931,7 @@ touch();
 <script src="association-minutes-filing-kind.js?v=1"></script>
 <script src="association-decision-audit.js?v=1"></script>
 <script src="meeting-counted-votes.js?v=20261129a"></script>
-<script src="association-chair-vote.js?v=20261128-357"></script>
+<script src="association-chair-vote.js?v=20261129-tie-dispatch"></script>
 <script src="association-office-status.js?v=20261127-deprivation"></script>
 <script src="land-agent-guild-practice.js?v=20261127-refusal-license"></script>
 <script src="guild-practice-registration.js?v=3"></script>

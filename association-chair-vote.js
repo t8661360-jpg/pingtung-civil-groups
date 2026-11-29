@@ -46,6 +46,46 @@ function chairVote(q){
   ...(election?[elec]:[])
  ],refs:[law('人民團體法','D0050091',29),meetings,adoption,hierarchy,...(election?[electionSource]:[])]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={chairVote};return;}
+function tieDispatch(q){
+ const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
+ if(t.length>260||/合作社|社員|信合社|農會|漁會|工會|公會|公司|股東|管委會|區分所有權|罷免|公職選舉/.test(t))return null;
+ if(!/同票|平手|同數|票(?:數)?(?:相等|一樣|相同)|(?:一半|半數)贊成.{0,5}(?:一半|半數)反對/.test(t))return null;
+ const qNo=t.replace(/(?:還)?不是(?:在|要|投)?(?:選舉|選理事長|選會長|選理監事|選理事|選監事|議案(?:表決)?|提案(?:表決)?)/g,'').replace(/(?:不|沒有)是(?:互選|改選)理事長/g,'');
+ const grouped=/協會|社會團體|人民團體/.test(t);
+ const marker=t.match(/^確認協會同票類型[:：](board|motion|assembly|chair)$/)?.[1];
+ const ordinary=marker==='board'||/理事會|監事會/.test(qNo)&&/不是(?:在)?選舉|(?:例行|一般|普通).{0,5}(?:理事會|監事會|議案|提案)|(?:案子|議案|提案|決議).{0,7}(?:通過|算過)|(?:一半|半數)贊成/.test(t)&&!/互選理事長|選舉理事長|大會.{0,9}選理/.test(qNo);
+ const assemblyMotion=marker==='motion'||/會員(?:代表)?大會/.test(qNo)&&/不是(?:在)?選舉|一般議案|普通議案|(?:案子|議案|提案).{0,7}(?:通過|算過)|(?:一半|半數)贊成/.test(t)&&!/選理事|選監事|選理監事/.test(qNo);
+ const votedAssembly=marker==='assembly'||/(?:先選|只選|在選)(?:理監事|理事(?!長)|監事)|(?:會員(?:代表)?大會|會員大會).{0,15}(?:理監事|選理事(?!長)|選監事|最後一席)|(?:候補(?:理事|監事)|理事(?:候選人|剩一席)).{0,14}(?:同票|票數)/.test(qNo);
+ const electedChair=marker==='chair'||/(?:互選|選舉|改選)理事長/.test(qNo)&&/離場|離席|不想當|放棄|不參選|唱票/.test(t);
+ const data=(title,summary,steps,refs,extra={})=>({direct:true,title,summary,steps,refs,category:'協會會務｜同票分流',questionState:{focus:'cross-association-tie',domain:'association-tie-dispatch'},...extra});
+ const el=law('人民團體選舉罷免辦法','D0050093',15),rec=law('人民團體會務輔導辦法','D0020094',12),quorum=law('人民團體選舉罷免辦法','D0050093',20);
+ if(assemblyMotion&&!votedAssembly&&!electedChair)return data('會員大會一般議案平票：不算通過','一般議案贊成、反對各半，不是選人，不能靠抽籤決定，也沒有較多數。',[
+ ['先核大會出席，再看通過門檻','依人民團體法第27條，一般協會會員（代表）大會原則要過半數出席，決議採出席者過半或較多數；如修章、除名、罷免、處分財產、解散等法定重大事項，另依特別門檻。把實際出席與表決結果如實記錄。']
+ ],[law('人民團體法','D0050091',27),rec]);
+ if(ordinary&&!electedChair&&!votedAssembly)return data('理監事會一般議案平票：不能算通過，也不抽籤','贊成、反對各半，沒有超過半數，也沒有比較多，不算通過。這是對議案表決，不是選人。',[
+ ['先看出席，再看票數','依人民團體法第29條，理事會或監事會要有過半數出席，再依議案採出席人數過半數或較多數；另有特別門檻從其規定。把出席及票數記入會議紀錄。'],
+ ['主席不能投第二票','若主席是有表決權的出席人而且還未投票，先查團體有效採用的議事規則，再按實際票數重算。主席已投就不能再投；不因採會議規範而降低法律門檻。']
+ ],[law('人民團體法','D0050091',29),rec,{title:'內政部函：人民團體法第29條優先',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256686&sms=12360'}]);
+ if(votedAssembly&&!electedChair)return data('會員大會選理監事同票：先核票，確認同票才抽籤','這是在選理監事，不是互選理事長。確認最後一席確實同票後抽籤，不能交理事會另選，也不因同票就重投。',[
+ ['唱票或登錄有疑義，先核原票','由會議主席及選務人員核對開票結果並記錄更正和異議。確認有效票仍同票才抽；當事人不在場，或在場唱名三次仍不抽，由會議主席或主持人代抽。'],
+ ['把當選和候補順序記清楚','依應選名額及有效得票排序。紀錄載明職稱、票數、同票名次、代抽及抽籤結果；依選務保存規則留存選票。']
+ ],[el,rec]);
+ if(electedChair&&!votedAssembly)return data('互選理事長同票：釐清出席和放棄當選，再抽籤','先確認會議和票數有效。真正同票才抽籤；有人選前說不想當，或有人中途離開，都不等於另一人直接當選。',[
+ ['離席與出席人數','保留簽到和紀錄。依法有人提出清查、現場多數通過並清點後，若已低於法定成會人數，主席應即宣布散會，不能以抽籤取代法定出席門檻。'],
+ ['誰主持、誰負責監票','先核對這次理事會由誰依法或依章程召集、主持，以及依法選定的選務人員，不要因候選人離席就臨時指定他人取代整套程序。不要把召集、主持、監票與代抽當成同一個身分。'],
+ ['同票及就任前放棄','符合選舉程序且確實同票時，依第15條抽籤；不在場或唱名三次仍不抽時，由會議主席或主持人代抽。當選人可以當場放棄，也可在就任前書面提出。不要把選前口頭意向當成當選後的正式放棄。']
+ ],[law('人民團體法','D0050091',17),law('人民團體選舉罷免辦法','D0050093',12),el,quorum]);
+ if(grouped&&(/票數一樣|同票|平手/.test(t))&&!/選(?:舉|理事長|理監事|理事|監事)|理事會|監事會|議案|提案|候補|罷免/.test(qNo)){
+  return data('協會遇到同票：先分選舉或議案','選人與決定一件事，平票的處理不一樣。',[],[el,law('人民團體法','D0050091',29)],{choiceHeading:'這次同票發生在哪個場合？',choices:[
+  {label:'理監事會的普通議案',question:'確認協會同票類型:board'},
+  {label:'會員大會的一般議案',question:'確認協會同票類型:motion'},
+  {label:'會員大會選理監事',question:'確認協會同票類型:assembly'},
+  {label:'理事會互選理事長',question:'確認協會同票類型:chair'}
+  ]});
+ }
+ return null;
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={chairVote,tieDispatch};return;}
 root.verifiedAssociationChairVote=chairVote;
+root.verifiedAssociationTieDispatch=tieDispatch;
 })(typeof window!=='undefined'?window:globalThis);
