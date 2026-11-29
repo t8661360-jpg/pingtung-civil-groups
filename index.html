@@ -1831,6 +1831,8 @@ async function ask(q){
   if(documentedDues){financeMeetingPlanner=null;renderAnswer(q,documentedDues);return;}
   const memberElectionProxy=window.verifiedAssociationMemberElectionProxy?.(q);
   if(memberElectionProxy){financeMeetingPlanner=null;renderAnswer(q,memberElectionProxy);return;}
+  const coopDirectorLease=window.verifiedCoopConflictsAndContracts?.(q);
+  if(coopDirectorLease?.coopDirectorLeasePriority){financeMeetingPlanner=null;renderAnswer(q,coopDirectorLease);return;}
   const clubMembership=window.verifiedInternationalClubMembership?.(q,heldClubMembership);
   if(clubMembership){financeMeetingPlanner=null;clubMembershipContext=clubMembership.clubMembershipContext;renderAnswer(q.replace(/[;；](?:會籍種類確認:(?:ki|lions|other)|獅會關係確認:(?:branch|dual|transfer))$/i,""),clubMembership);return;}
   const deceasedShares=window.verifiedCooperativeHeirShares?.(q,heldHeirShares);
@@ -2151,7 +2153,7 @@ async function ask(q){
   if(dissolutionEstate){financeMeetingPlanner=null;renderAnswer(q,dissolutionEstate);return;}
   const volunteerTeamTraining=window.verifiedVolunteerTeamTrainingAndGrants?.(q);
   if(volunteerTeamTraining){financeMeetingPlanner=null;renderAnswer(q,volunteerTeamTraining);return;}
-  const coopConflicts=window.verifiedCoopConflictsAndContracts?.(q);
+  const coopConflicts=coopDirectorLease;
   if(coopConflicts){financeMeetingPlanner=null;renderAnswer(q,coopConflicts);return;}
   const villageOffice=window.verifiedVillageOfficeAndAssociation?.(q);
   if(villageOffice){financeMeetingPlanner=null;renderAnswer(q,villageOffice);return;}
@@ -2863,7 +2865,7 @@ touch();
 <script src="association-borrowed-equipment.js?v=20261128-357-u2"></script>
 <script src="association-local-venue.js?v=1"></script>
 <script src="grant-evidence-and-privacy.js?v=1"></script>
-<script src="cooperative-conflicts-and-contracts.js?v=1"></script>
+<script src="cooperative-conflicts-and-contracts.js?v=2"></script>
 <script src="volunteer-team-training-and-grants.js?v=1"></script>
 <script src="association-dissolution-estate.js?v=2"></script>
 <script src="association-liquidation-path.js?v=20261129-account-close"></script>

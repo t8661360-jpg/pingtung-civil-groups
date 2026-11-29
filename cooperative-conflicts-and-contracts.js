@@ -29,6 +29,23 @@ function answers(q){
  const concurrency=/(?:同時|想|能|要|可不可以|能不能|可以|得|續)?(?:兼任|兼當|兼做|兼|同時當)|兩個身分|兩邊(?:可|能)兼/.test(t)&&!/(?:不是|不問|不談|並非)兼任/.test(t);
  const bank=credit&&finance.test(t.replace(/非金融(?:協會|團體)/g,''));
  const decisionOnly=assoc&&concurrency&&report.test(t)&&business.test(t);
+ // Handle a sole cooperative renting directly from one of its incumbent directors.
+ const simpleDirectorLease=!credit&&!assoc&&(contractQuestion||/租給.+(?:代簽|簽|代表|審議)/.test(t))&&!notParty.test(t)
+  &&!/(?:前任|前理事|卸任|已離職|曾任|前主席|親屬|家屬|配偶|公司|家人|離任|已辭職)/.test(t)
+  &&/(?:向|跟|和)(?:(?:我們|本社)的?)?(?:一(?:個|位|名)|現任|自家|本社)?理事(?:會主席|長|主席)?(?:本人|個人)?(?:承租|租)|理事(?:本人|個人)(?:所有|名下)?(?:的|要)?[^，,。;；？?]{0,12}租給(?:我們|本社|合作社)/.test(t);
+ if(simpleDirectorLease)return {direct:true,coopDirectorLeasePriority:true,category:'合作社｜與現任理事本人訂租約',title:'合作社向理事本人承租，由監事代表社方',
+  summary:'依合作社法第39條第1項第4款，監事代表合作社簽約。出租理事只能以出租方身分簽，不能同時代表合作社，也不是改派另一名理事就可以。',
+  steps:[
+   ['先確認出租人與代表權','核對租約上出租人確為合作社現任理事本人，並確認社方具代表權的監事及依章程應如何行使職權。若出租人是親屬、公司或已卸任者，須依實際當事人和授權另查，不宜直接套用本條。'],
+   ['誰代表簽約，不等於誰可核准支出','先查章程、租賃用途、金額與預算，依團體程序確認由哪個機關審議、是否需另經社員大會決議；不要把任一會議通過當作理事可代簽的依據。揭露利害關係，保留租金比較、審議和簽署紀錄；監事可依職權監查，有必要時得依法召集臨時社員大會。']
+  ],refs:[c(34),c(39)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound',domain:'coop-conflict'}};
+ const notIncumbentLease=!credit&&!assoc&&/(?:租|出租|承租)/.test(t)
+  &&/(?:理事|理事會主席).{0,13}(?:配偶|家屬|親屬|家人|公司|卸任|已離職|已辭職|離任)|前任理事|前理事/.test(t)
+  &&/(?:簽|代表)/.test(t);
+ if(notIncumbentLease)return {direct:true,coopDirectorLeasePriority:true,category:'合作社｜租賃當事人與代表權',title:'先看出租人是否為合作社現任理事本人',
+  summary:'不能只因出租人和理事有關係，就直接指定監事代簽。若真正出租人是配偶、公司或已卸任者，不可直接當成合作社與現任理事本人訂約。',
+  steps:[['核對租約、任職時點及社方授權','合作社法第39條的監事代表規定以合作社與其理事訂約為前提。依第34條及章程查合作社的合法代表及所需決議，先確認出租人、身分和實際利害關係；有利益衝突時先揭露並請承辦確認。不要只憑頭銜自行代簽。']],
+  refs:[c(34),c(39)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound',domain:'coop-conflict'}};
  const mode=t.match(/租約關係確認:(理事本人|兩團體互為對方|兩團體共同承租|仍不清楚)/)?.[1];
  if(!(credit&&(assoc||bank)&&/(兼|同時|想當|兩個身分|兩邊).{0,15}/.test(t))&&!(assoc&&contractQuestion)&&!decisionOnly&&!mode)return null;
  if(credit){
