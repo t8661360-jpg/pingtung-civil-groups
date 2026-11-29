@@ -1910,6 +1910,8 @@ async function ask(q){
   const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
   const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
   if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
+  const proceduralCoopExpulsion=window.verifiedProceduralCoopExpulsion?.(q,heldCoopRemoval);
+  if(proceduralCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={procedure:true};renderAnswer(q.replace(/[;；]櫃檯除名程序確認:(?:oral|written|vote)$/,""),proceduralCoopExpulsion);return;}
   const exit=window.verifiedAssociationEmploymentExit?.(q,heldEmploymentExit);
   if(exit){financeMeetingPlanner=null;employmentExitContext=exit.employmentExitContext;renderAnswer(q.replace(/^確認協會員工離職:[a-z]+$/,'確認員工離職原因'),exit);return;}
   const chairStatus=window.verifiedAssociationChairStatus?.(q,heldChairStatus);
@@ -2863,7 +2865,7 @@ touch();
 <script src="mail-election-organization.js?v=20261128-357-u2"></script>
 <script src="association-handover-refusal.js?v=2"></script>
 <script src="association-sameday-finance.js?v=1"></script>
-<script src="cooperative-expulsion-sequence.js?v=2"></script>
+<script src="cooperative-expulsion-sequence.js?v=20261130-written-notice"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=3"></script>
 <script src="association-venue-only-proxy.js?v=1"></script>
 <script src="association-corporate-member-officers.js?v=1"></script>

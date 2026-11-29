@@ -75,14 +75,14 @@ function answer(q,override){
  if(!coopWord||creditMention&&!crossCredit||assoc&&!crossAssoc||/不是(?:一般|普通|消費|勞動)?合作社|非屬(?:一般)?合作社/.test(t))return null;
  const askedRe=/再(?:請|進|加|入|申請|加入)|重新(?:加入|申請|入社|審)|回(?:到|去|原)|恢復|再當社員/.test(t);
  const askedShares=/股金|股款|社股|出資|全(?:數|部|額)退/.test(t);
- const voteOrNotice=/社務會|票|四分之三|通知|語音|書面|報告|還要報|向誰|社(?:員|務)大會|先除名|考慮|還沒開|未開|除名的流程/.test(t);
+ const voteOrNotice=/社務會|票|四分之三|通知|語音|口頭|電話|書面|報告|還要報|向誰|社(?:員|務)大會|先除名|考慮|還沒開|未開|除名的流程/.test(t);
  if(!askedRe&&!askedShares&&!voteOrNotice)return null;
  const pending=/考慮|還沒(?:開|做|表決)|尚未(?:開|表決)|還沒有(?:開|表決)|只是.{0,6}(?:提議|想)|擬除名/.test(t);
  const {attendance,ayes,total}=parts;
  const noMeeting=attendance>0&&total>0&&attendance<=total&&attendance<Math.ceil(total*2/3);
  const badTotal=total!==null&&(!total||attendance>total);
  const needTotal=attendance>0&&ayes!==null&&ayes<=attendance&&ayes>=Math.ceil(attendance*3/4)&&total===null;
- const voice=/語音|口頭|電話通知/.test(t);
+ const voice=/語音|口頭|電話/.test(t);
  const askElectronic=/電子書面|電子文件|PDF|附件|電子郵件|電子簽|傳文字|群組.{0,5}文字|通訊軟體|訊息送達/i.test(t);
  const backdate=/溯及|追溯|補發|回溯|補寄|補送|警告|生效|有效日期|回填/.test(t);
  const valid=attendance>0&&ayes!==null&&ayes<=attendance;
@@ -124,6 +124,37 @@ function answer(q,override){
  return {direct:true,category:'一般合作社｜除名、再入社與股金',title:crossCredit?'一般合作社與信用合作社的退股金，要先分情形':pending?'只有提議除名，不能先當作社員已出社':'一般合作社：除名、重新申請入社與退股金分開看',
   summary,steps,needsCoopTotal:needTotal,canCorrectCoopCounts:numbers,coopExpulsionNumbers:numbers?parts:null,refs:[coop(26),coop(28),...(voteOrNotice?[coop(52),combined]:[]),...(backdate||voice?[noticeDate]:[]),...(askElectronic?[electronic]:[]),...(askedRe?[coop(29),coop(14)]:[]),...(askedShares||crossCredit?[coop(30)]:[]),...(crossCredit?[credit]:[]),...(offset?[coop(18),coop(19)]:[])],questionState:{focus:numbers?'cross-coop-expulsion-count':'compound',...(numbers?{domain:'cooperative-expulsion-count'}:{})}};
 }
+// Resolve procedural questions before generic routes that see 書面 or 社員大會.
+function proceduralPriority(q,previous){
+ const raw=clean(q);
+ const pick=/[;；]櫃檯除名程序確認:(oral|written|vote)$/.exec(raw);
+ const latest=pick?raw.slice(0,pick.index):raw;
+ const t=latest;
+ const follow=typeof previous==='object'&&previous?.procedure&&/^(?:補充|更正|剛才|那如果|那我)/.test(t)&&!/協會|公會|信合社|信用合作社|新題/.test(t);
+ const explicit=/(?:一般|普通|消費|勞動|生產|運銷|供給|利用|運輸|公用|有限責任)?合作社/.test(t);
+ if(!(explicit||follow)||!/除名|被開除|被踢出/.test(t)||/信用合作社|信合社|聯合社|協會|人民團體|公會|工會|(?:不是|非屬)(?:一般|普通)?合作社/.test(t)||
+  !/電話|口頭|語音|沒.{0,6}(?:社務會|表決|書面)|未.{0,5}(?:社務會|表決|書面)/.test(t)||
+  !/社員|股金|社務會/.test(t))return null;
+ if(t.length>385)return null;
+ const refund=/退(?:還)?股金|股金.{0,6}(?:全退|怎麼退|退款|退還)|抵銷|抵扣|再入社|重新加入/.test(t);
+ const seed=explicit?t:'一般合作社'+t;
+ const foundational=answer(seed);
+ if(!foundational)return null;
+ const oral=/口頭|語音|電話/.test(t);
+ const vote=/(?:表決|投票|選舉|刪名)/.test(t)||pick?.[1]==='vote';
+ const branches={
+  oral:['只有電話或口頭通知','先請合作社提供章程依據、社務會決議及正式書面通知；別把電話當成除名已生效。沒有這些仍應個別核對，不要把社員個資貼到櫃檯。'],
+  written:['已收到書面通知','請核對這是否為正式除名通知、送達日期、章程事由與社務會開會及表決紀錄。收到一張書面通知不等於此前程序自動合法。'],
+  vote:['確認表決資格','不能只憑理事長的電話就取消社員表決資格。可請合作社說明名冊是否改列、依據及日期；另有依法適用的資格限制時要分開核對。']
+ };
+ let extras=foundational.steps.filter(([label])=>refund||!/退股金另外算/.test(label));
+ const headline=oral?'不能只憑理事長的電話或口頭通知，就把社員當成已依法除名。':'不能只憑欠繳股金或傳話，就把社員當成已依法除名。';
+ if(vote&&pick?.[1]!=='vote') extras=[branches.vote,...extras];
+ if(pick)extras=[branches[pick[1]],...extras];
+ return {...foundational,category:'一般合作社｜社員除名程序',title:'社員除名：先查決議和正式通知',summary:(pick?branches[pick[1]][1]+' ':'')+headline,
+ steps:extras,refs:[...foundational.refs,...(vote?[coop(49)]:[])],procedure:true,
+ ...(!pick?{choiceHeading:'目前想先查哪一項？',choices:Object.entries(branches).map(([key,[label]])=>({label,question:seed+'；櫃檯除名程序確認:'+key}))}:{})};
+}
 function totalReply(q){
  const t=clean(q).replace(/[。!?？！]$/,'');
  return new RegExp('^(?:補充[:：]?)?(?:全體(?:有|共)?|全體理監事(?:共|有|合計|總數|是|為|:)?|理監事(?:總計|合計|總數)(?:共|有|是|為|:)?)'+num+'(?:位|人|名|席)?(?:理監事)?$').test(t)&&counts(t).total!==null;
@@ -143,8 +174,9 @@ function correctedCount(previous,q){
  const n=counts(t);if(n.attendance===null&&n.ayes===null&&n.total===null)return null;
  return answer(original,{...prior.coopExpulsionNumbers,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!==null))});
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={answer,counts,totalReply,numericPriority,correctedCount};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={answer,counts,totalReply,numericPriority,correctedCount,proceduralPriority};return;}
 root.verifiedCooperativeExpulsionSequence=answer;
+root.verifiedProceduralCoopExpulsion=proceduralPriority;
 root.verifiedNumericCooperativeExpulsion=numericPriority;
 root.correctCoopExpulsionCount=correctedCount;
 root.isCooperativeExpulsionTotalReply=totalReply;

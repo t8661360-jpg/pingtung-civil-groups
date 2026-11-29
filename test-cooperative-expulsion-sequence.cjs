@@ -22,3 +22,19 @@ e('一般合作社全體理監事12位，8位到場、6票同意除名。先前�
 e('一般合作社除名後，可以寄PDF附件當正式書面通知嗎？',/不.*一律無效/,/可日後取出查驗/,/合理期間與方式給予|合理期間與方式可反對/);
 assert.equal(totalReply('全體理監事13位'),true);
 assert.equal(totalReply('協會會員大會如何通知'),false);
+const {proceduralPriority}=require('./cooperative-expulsion-sequence');
+const question='我們是一般合作社，社員欠股金，被理事長電話說除名，沒有書面決議，也沒提社員大會，現在就能扣掉他的表決資格嗎？';
+const procedure=proceduralPriority(question);
+assert.match(procedure.summary,/不能只憑理事長的電話/);
+assert.match(JSON.stringify(procedure),/正式書面通知|書面通知被除名/);
+assert.match(JSON.stringify(procedure),/取消社員表決資格/);
+assert.match(JSON.stringify(procedure),/全體理事及監事合計的三分之二/);
+assert.equal(procedure.steps.some(([name])=>name.includes('退股金')),false);
+assert.deepEqual(procedure.choices.map(x=>x.label),['只有電話或口頭通知','已收到書面通知','確認表決資格']);
+for(const [i,p] of [/別把電話/,/核對這是否為正式除名通知/,/取消社員表決資格/].entries()){
+ const a=proceduralPriority(procedure.choices[i].question);assert.match(a.steps[0][1],p);assert.equal(a.choices,undefined);
+}
+assert(proceduralPriority('勞動合作社理事長在群組用語音說要除名社員，真的生效了嗎？'));
+assert(proceduralPriority('補充一下，不是要開社員大會，是社員被理事長電話除名，能調閱書面決議嗎？',procedure));
+assert.equal(proceduralPriority('換個問題，一般合作社的股金和公積金是同一筆錢嗎？',procedure),null);
+for(const q of ['普通合作社有25人書面連署要開臨時社員大會，滿10天無通知？','信用合作社理事長電話說要除名社員','我們協會理事長電話說要除名會員','一般合作社社員想自請退社、怎麼退股？'])assert.equal(proceduralPriority(q),null,q);
