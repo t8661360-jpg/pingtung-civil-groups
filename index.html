@@ -1813,6 +1813,8 @@ async function ask(q){
   if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
   const vacancySeats=window.verifiedBoardVacancySeats?.(q,heldBoardSeat);
   if(vacancySeats){financeMeetingPlanner=null;boardSeatContext=vacancySeats.boardSeatContext||null;renderAnswer(q.replace(/[;；]櫃檯缺額職位:[a-z]+$/i,""),vacancySeats);return;}
+  const recordAccess=window.verifiedRecordAccessTriage?.(q,heldGovRecords);
+  if(recordAccess?.questionState?.explicitGovRecords||recordAccess?.questionState?.explicitCoopRecords||recordAccess?.questionState?.explicitOfficerFiling){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q,recordAccess);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief?.questionState?.reliefPriority){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/[;；]櫃檯決議救濟:(?:hearing|final|internal)$/i,""),administrativeRelief);return;}
   const resolutionConflict=window.verifiedAssociationResolutionConflict?.(q,heldResolutionConflict);
@@ -1865,7 +1867,6 @@ async function ask(q){
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
   const liquidationPath=window.verifiedAssociationLiquidationPath?.(q,heldLiquidationPath);
   if(liquidationPath?.questionState?.focus==='cross-association-liquidation'){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
-  const recordAccess=window.verifiedRecordAccessTriage?.(q,heldGovRecords);
   if(recordAccess?.questionState?.govOnly){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[;；]櫃檯確認資料來源:[a-z]+$/i,""),recordAccess);return;}
   const feeReconciliation=window.verifiedAssociationFeeReconciliation?.(q,heldFeeReconciliation);
   if(feeReconciliation){financeMeetingPlanner=null;feeReconciliationContext=feeReconciliation.trackFeeReconciliation;renderAnswer(q.replace(/[;；]櫃檯確認款項:(?:dues|activity|expense)$/i,""),feeReconciliation);return;}

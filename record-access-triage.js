@@ -3,24 +3,23 @@
 const assoc={title:'人民團體會務輔導辦法第12條：會議紀錄留存與查閱',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'};
 const fin={title:'社會團體財務處理辦法第20至22條：收支、保存、財務查核',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097'};
 const pd={title:'個人資料保護法第5、19、20條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021'};
-const gov={title:'政府資訊公開法第3、7、9至13、16、18、20條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020026'};
+const gov={title:'政府資訊公開法第3、7、9至18、20條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0020026'};
 const subsidyRule={title:'屏東縣政府對民間團體補助經費作業要點第9點',source:'https://portal.ptc.edu.tw/bulletin/view.php?sn=B114003910'};
 const moi={title:'內政部函釋：會議紀錄調閱及主管機關持有文件',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256756'};
 const coop={title:'合作社法第35至37、39條：社員及債權人查閱',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'};
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>500||/^(?:另問|另外問|新題)|信用合作社|信合社|農會|漁會|工業會|商業公會|工會|管委會|公司股東/.test(t))return null;
+ if(!t||t.length>500||/信用合作社|信合社|農會|漁會|工業會|商業公會|工會|管委會|公司股東/.test(t))return null;
  const pick=t.match(/;櫃檯確認資料來源:(minutes|finance|gov)$/)?.[1];
  const b=t.replace(/;櫃檯確認資料來源:[a-z]+$/,'').replace(/(?:不是|並非)(?:在問|要問)?(?:一般)?(?:協會|合作社)(?=[,、;。是而])/g,'');
- const govFollow=prior?.publicRecords&&/^(?:那|所以|更正|補充|我想知道)/.test(b)&&!/協會自己|合作社|公所場地|我要申請補助|先換|另問|換個題/.test(b)&&/不給|拒絕|駁回|答覆|回覆|遮蔽|去識別|補件|期限|書面|十五/.test(b);
- const access=/查閱|查查看|調閱|閱覽|想看|想查|要查|能查|可以查|能看|要看|怎麼看|怎麼給|影印|複製|副本|整(?:份|卷)|索取|拍照|貼到|貼網路|看(?:紀錄|記錄|帳冊|書類|社務|財務)|調資料|申請公開/.test(b);
+ const govFollow=prior?.publicRecords&&/^(?:那|所以|更正|補充|我想知道)/.test(b)&&!/協會自己|合作社|公所場地|我要申請補助|先換|另問|換個題/.test(b)&&/持有|作成|取得|轉給|轉件|不給|拒絕|駁回|答覆|回覆|遮蔽|去識別|補件|補正|期限|書面|十五/.test(b);
+ const access=/查閱|查查看|調閱|閱覽|想看|想查|要查|要.{0,5}查合作社|能查|可以查|向合作社查|能看|要看|怎麼看|怎麼給|影印|複製|副本|整(?:份|卷)|索取|拍照|貼到|貼網路|看(?:紀錄|記錄|帳冊|書類|社務|財務)|調資料|申請公開/.test(b);
  const social=/協會|社團法人|團體|社會團體|我是.{0,5}會員/.test(b);
  const ordinaryCoop=/合作社|社員|社務/.test(b);
  const government=/縣府|公所|政府|主管機關/.test(b);
  const govRecipient=/向(?:屏東縣)?(?:縣府|政府|公所|主管機關).{0,12}(?:看|申請|索取|調閱|要|查)|(?:縣府|政府|主管機關)(?:已經|已|所)?(?:收到|收過|持有|留存)|政府資訊公開|政資公開/.test(b);
  const subsidy=/補助金額|公帑|核定項目|(?:核銷|報銷)單據|(?:補助|補貼).{0,13}(?:金額|結案|項目|核銷)|(?:支付|接受).{0,7}補助/.test(b);
  const files=/資料|文件|書類|章程|紀錄|記錄|簽到|名冊|單據|憑證|報表|收據|私人電話|個資/.test(b);
- if(!access&&!pick&&!govFollow&&!(govRecipient&&(files||subsidy)))return null;
  const askingFunding=/(?:申請|申辦)(?:縣府|政府|屏東縣|民間團體|年度|活動|設備)?補助/.test(b)&&!/政府資訊公開|政資公開|(?:查|看|申請).{0,10}(?:已.{0,5}核定|收到|持有|結案|補助金額)/.test(b);
  const both=/(?:找|問|跟|向)(?:原)?協會.{0,14}(?:還是|或是)|協會(?:也能|也可).{0,10}(?:縣府|政府)/.test(b);
  const nonMember=/不是會員|非會員|並非會員|只是(?:社區)?民眾|一般民眾/.test(b);
@@ -31,20 +30,51 @@ function route(q,prior){
  const answer=(title,summary,steps,refs,opts={})=>({direct:true,category:'團體資料｜查閱與個資',title,summary,steps,refs,questionState:{focus:'cross-record-access'},...opts});
  const care=['查閱不是無限制寄送或轉貼','按法定用途與必要範圍保留可查內容；電話、住址、簽名、銀行帳號、受益者或第三人資料，應核對是否必要及資料提供的依據。未確認前，不把原件電郵給無權人，也不把含個資的原件貼到社群；如需副本，優先詢問可否提供適當遮蔽的版本。請不要在這裡貼原件。'];
  const governmentStep=['縣府持有的資料：向持有機關申請','可依政府資訊公開法或檔案法向持有該文件的縣府機關申請，寫明年度、案名和想看的範圍；是否提供、是否有費用及個資遮蔽由機關依法審查。第18條有不予提供或限制的事由；可以分開的，應提供不受限制的部分。縣府有補助不等於掌管協會所有帳戶或原始憑證。'];
- if(ordinaryCoop){
-  if(social&&/協會/.test(b))return null;
-  if(!/社務|書類|帳|紀錄|憑證|財務|債權/.test(b))return null;
-  return answer('合作社社員或債權人，向合作社查法定書類','依合作社法第37條，社員及合作社的債權人可向合作社請求查閱第35、36條書類，不要誤走社員大會投票的委託程序。',[
-   ['指出要查的書類和年度','例如章程、社員名簿、社員大會紀錄及依法應備簿冊，或該年度法定業務報告、資產負債表、收支餘絀表、財產目錄及分配／分擔案。身分及範圍由合作社核對，不把查閱權等同任意複製或公開。'],care,...(/拒絕|不讓|不給|不讓人看|縣府/.test(b)?[['遭拒先留紀錄，再找主管機關','向合作社書面列明年度及資料、保存答覆；合作社拒絕依法應提供查閱時，可向合作社主管機關反映。縣府如持有申報資料，也要另走機關申請及審查，縣府不會直接替合作社交出名簿。']]:[])],[coop,pd]);
+ const mixedMinutes=minutes&&!nonMember&&/(?:向|跟|找|請)(?:我們|自己|原|該)?協會.{0,23}(?:查|看|閱覽|調閱)/.test(b)&&!/不是(?:要|想)?(?:向|跟|找)協會.{0,15}(?:查|看)/.test(b);
+ const explicitNotRead=/不是(?:要|想|在問)?(?:向|跟|對)(?:屏東縣政府|縣府|公所|主管機關|政府).{0,6}(?:查|索取|調閱|要資料)|不是(?:要|想)?(?:索取|調閱|申請公開)/.test(b);
+ const affirmativeRead=/(?:還|也|另外|才是|主要是|而是)(?:想|要|想要)?(?:向|跟)(?:屏東縣政府|縣府|公所|主管機關|政府).{0,12}(?:查|申請|索取|調閱|要)/.test(b);
+ const correctionCause=/有誤|錯誤|寫錯|填錯|列錯|漏列|缺漏|不完整|更正公開資料|更正政府資訊/.test(b);
+ const correction=/(?:更正|修正|補充)(?:它|他們|我方|已公布|公開|政府|機關|該|其|統計|歷年|那份)*.{0,5}(?:資料|資訊|名單|名冊|名稱|團名)|(?:申請|承辦).{0,10}(?:更正|補充)|(?:替|幫|代)(?:他|對方|別人).{0,4}更正/.test(b)&&correctionCause&&/(?:縣|市)政府|縣府|政府|政資|公所|主管機關|公開.{0,8}(?:補助|名單|資料)|主管機關/.test(b)&&!/不是(?:要|在問|申請)?(?:向機關)?(?:更正|補充)|不是更正/.test(b);
+ const transfer=/(?:公所|機關|縣府|市府|政府).{0,18}(?:作成|持有|取得)|(?:作成|持有|取得).{0,18}(?:公所|機關|縣府)|第17條/.test(b)&&/作成|他們沒有|自己沒有|確知|確定|函轉|轉給|移轉|不是它|不在它/.test(b)&&government;
+ const correctionFollow=govFollow&&prior?.correction&&!/(?:不是更正|只是要看|只想索取|只要取資料|是要索取)/.test(b);
+ const isCorrection=correction||correctionFollow;
+ const isPublic=pick==='gov'||govFollow||government&&(govRecipient||transfer)&&!askingFunding&&(files||subsidy||transfer)&&(!both||nonMember||mixedMinutes)&&(!explicitNotRead||affirmativeRead);
+ if(isCorrection){
+  const alsoRead=!/不是要索取|不是要調閱/.test(b)&&/另外.{0,9}(?:索取|取資料|查閱|要資料|提供)|也.{0,5}(?:索取|取資料|要一份|查閱)|以及.{0,7}(?:索取|調閱)|一併.{0,5}(?:索取|提供)/.test(b);
+  const other=/替他|幫他|代(?:他|對方|另一個|別人)|他的團名|不是我們.{0,5}(?:協會|團體)/.test(b);
+  return answer('政府公開資料有誤：更正和索取是兩種申請', '如果政府資料把自己或自己團體的資料寫錯或漏列，可向有權責的政府機關申請更正或補充；從機關受理起30日內准駁，必要時最多再延30日。',[
+   ['請資料當事人申請',other?'別人或別的協會的資料，不要用自己團體名義直接代替對方提出；請當事人提出。如確有代理權，先向受理機關核對授權和身分證明。':'請資料涉及的本人、法人或團體提出；團體由有權代表人依機關要求辦理。申請資格依政府資訊公開法第9條。涉及第三人權益時，第15條準用第12條第2至4項，原則先書面通知其10日內表示意見；已同意者除外。'],
+   ['把哪一筆錯、為什麼錯寫清楚','用正式申請書，列申請人資料、代表或法定代理人資料（如有）、日期、資料件名、件數、錯誤或不完整的內容，以及更正理由。附證明，例如正式立案文件；公開頁面名稱和公告日期可幫機關定位。不要在聊天裡貼證件。'],
+   ['補件、准駁通知和不同意的下一步','第15條準用第11條：可補正的要件，機關通知後7日內補正。不要把補件的7日直接加到處理期限。第16條：核准更正或補充原則上通知結果，全部或部分駁回要以書面說明理由；不服依第20條依法救濟。'],
+   ...(alsoRead?[['另外要一份資料時，期限不同','向持有機關另申請提供：依第12條，自受理起15日內准駁，必要時最多再延15日；不是更正的30日加30日，並依第18條審查限制及可分離部分。']]:[]),
+   ...(transfer?[['找錯機關不必自己逐一重送','依第17條，受理機關若未在職權內作成或取得該資訊，須說明；若確知其他機關在其職權內作成或取得，應函轉並通知申請人。']]:[])
+  ],[gov],{govRecordsContext:{publicRecords:true,correction:true},questionState:{focus:'cross-record-access',govOnly:true,explicitGovRecords:true}});
  }
- const isPublic=pick==='gov'||govFollow||government&&govRecipient&&!askingFunding&&(files||subsidy)&&(!both||/不是.{0,10}會員/.test(b));
+ if(explicitNotRead&&!affirmativeRead&&!mixedMinutes){
+  if(social&&!ordinaryCoop&&/(?:理事|監事|選任職員|負責人).{0,10}(?:名單|名冊|簡歷|異動|變更|換人)|(?:異動|變更).{0,9}(?:理事|監事|選任職員|負責人)/.test(b)&&/核備/.test(b)&&/網站|公開名單|公開名冊/.test(b)){
+   return answer('協會理監事名單有異動：先辦核備，不是申請閱覽','依人民團體法第54條，立案後選任職員簡歷冊或負責人名冊有異動，應在30日內報原主管機關核備。',[
+    ['先依實際異動送會務文件','核對本次是改選、補選或遞補，按本來適用的程序作成紀錄；依縣府的現行申辦清單備妥異動名冊和相應紀錄。不要為了等網站顯示更新而錯過核備期限。'],
+    ['網站資料和核備分開','公開名冊不是核備的替代文件。若正式報核備後網頁仍未反映，先向該網站的管理機關核對資料來源與更新方式；本站不能確認網頁何時更新。']
+   ],[{title:'人民團體法第54條：立案後的章程、職員及負責人異動',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'}],{questionState:{focus:'association-officer-filing-not-record-request',explicitOfficerFiling:true}});
+  }
+  return null;
+ }
+ if(!access&&!pick&&!govFollow&&!((govRecipient||transfer)&&(files||subsidy||transfer)))return null;
  if(isPublic){
   const grants=subsidy||govFollow&&!files&&!govRecipient&&prior.subsidy;
   const officialOnly=['不是這條途徑的前提：不用先加入協會','這是向實際持有資料的政府機關申請，不是請協會讓非會員查帳。寫明補助案名、年度、會議或文件日期、要看哪些欄位，不用在這裡上傳身分或帳務原件。'];
   const grantStep=['先找核定與支付資訊，原始單據另申請','政府資訊公開法第7條原則上主動公開支付或接受的補助；屏東通案要點第9點規定補助對象、事項和金額按季公開，有不公開或限制事由者除外。結案狀態、報銷單據或附件如非已公布，向實際持有該資料的機關申請，不能保證原始資料都由縣府持有或整卷均可提供。'];
   const redaction=['章程、簽到簿、電話和決議，按各部分審查','申請政府資料不等於把文件公開貼網。依第18條，有隱私、營業秘密等法定限制的部分依法處理；可以分離的，應提供不受限制的部分。可指明希望遮蔽私人電話、地址、簽名、身分證號再提供其餘；不是因此一定全給，也不能光有個資就一律整份拒絕。'];
-  const time=['正式申請有准駁期間，拒絕要有書面理由','依第12條，自機關受理提供資料申請之日起15日內決定准駁，必要時最多再延15日；如涉及特定第三人權益，依法先通知其10日內表示意見，已同意者除外。全部或部分駁回，第16條要求以書面記明理由；對決定不服，依第20條可依法提行政救濟。'];
-  return answer(grants?'查公帑補助：公開金額和原始報銷資料分開':'縣府已持有的資料：分件審查、依法准駁',grants?'不用先加入協會；先查補助公告，再向持有機關申請結案或指定附件。':'請向持有該資料的機關正式提出申請；可分離的內容不能只因同卷有個資就一起拒絕。',[officialOnly,...(grants?[grantStep]:[]),redaction,time],[gov,pd,...(grants?[subsidyRule]:[])],{govRecordsContext:{publicRecords:true,subsidy:!!grants},questionState:{focus:'cross-record-access',govOnly:true}});
+  const time=['正式申請有准駁期間，拒絕要有書面理由','依第12條，自機關受理提供資料申請之日起15日內決定准駁，必要時最多再延15日；如涉及特定第三人權益，依法先通知其10日內表示意見，已同意者除外。全部或部分駁回，第16條要求以書面記明理由；對決定不服，依第20條可依法提行政救濟。若申請要件能補正，第11條規定機關通知後7日內補正；不是處理期間自動再延7日。'];
+  const transferStep=['縣府若沒在職權內作成或取得，要說明；確知其他機關就須函轉','依第17條，受理機關若未在職權內作成或取得這份資訊，應說明情形；如果確知某公所在其職權內作成或取得，應函轉該公所並通知申請人。如果縣府自己也在職權內取得該版本，不因原本由公所製作就一概推給公所。只知道別處可能有而未能確認時，不保證一定會函轉。'];
+  const inside=['大會紀錄的會員查閱：向協會提出','依人民團體會務輔導辦法第12條，會員（會員代表）可向協會查閱會議紀錄。先列會議日期和議案，不等於可向協會取得所有原始會計憑證或可轉貼未遮蔽的資料。'];
+  return answer(mixedMinutes?'協會大會紀錄與縣府持有的資料，分開申請':grants?'查公帑補助：公開金額和原始報銷資料分開':transfer?'政府資料由誰作成或取得：先確認，再決定是否函轉':'縣府已持有的資料：分件審查、依法准駁',grants?'不用先加入協會；先查補助公告，再向持有機關申請結案或指定附件。':'請向持有該資料的機關正式提出申請；可分離的內容不能只因同卷有個資就一起拒絕。',[...(mixedMinutes?[inside]:[]),officialOnly,...(grants?[grantStep]:[]),...(transfer?[transferStep]:[]),redaction,time],[gov,pd,...(mixedMinutes?[assoc]:[]),...(grants?[subsidyRule]:[])],{govRecordsContext:{publicRecords:true,subsidy:!!grants},questionState:{focus:'cross-record-access',govOnly:true,explicitGovRecords:!!(ordinaryCoop||mixedMinutes||transfer)}});
+ }
+ if(ordinaryCoop){
+  if(social&&/協會/.test(b))return null;
+  if(!/社務|書類|簿冊|名簿|帳|紀錄|記錄|憑證|財務|債權/.test(b))return null;
+  return answer('合作社社員或債權人，向合作社查法定書類','依合作社法第37條，社員及合作社的債權人可向合作社請求查閱第35、36條書類，不要誤走社員大會投票的委託程序。',[
+   ['指出要查的書類和年度','例如章程、社員名簿、社員大會紀錄及依法應備簿冊，或該年度法定業務報告、資產負債表、收支餘絀表、財產目錄及分配／分擔案。身分及範圍由合作社核對，不把查閱權等同任意複製或公開。'],care,...(/拒絕|不讓|不給|不讓人看|縣府/.test(b)?[['遭拒先留紀錄，再找主管機關','向合作社書面列明年度及資料、保存答覆；合作社拒絕依法應提供查閱時，可向合作社主管機關反映。縣府如持有申報資料，也要另走機關申請及審查，縣府不會直接替合作社交出名簿。']]:[])],[coop,pd],{questionState:{focus:'cross-record-access',explicitCoopRecords:/債權人/.test(b)&&!/不是債權人|非債權人/.test(b)&&/簿冊|帳冊|紀錄|記錄|書類/.test(b)}});
  }
  if(!social&&!fileGov&&!pick)return null;
  if(pick==='gov'||nonMember&&fileGov||fileGov&&!minutes&&!finance)return answer('非會員也可向縣府申請它持有的資料，但不等於可查協會的全部帳本','如果您想查的是縣府持有的補助結案報告或已報備資料，向實際持有該資料的機關申請。成為協會會員不是這條途徑的前提。',[governmentStep,care],[gov,moi,pd]);

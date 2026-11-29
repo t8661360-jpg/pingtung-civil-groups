@@ -21,3 +21,16 @@ assert.match(s(explicit),/縣府已持有的資料.*15日內決定准駁.*最多
 assert.match(JSON.stringify(route('那如果只口頭說不給、沒有給書面理由，多久之內他們要正式回覆？',files.govRecordsContext)),/正式申請有准駁期間/);
 assert.equal(route('我們協會要向屏東縣政府申請補助，要準備哪些附件？',files.govRecordsContext),null);
 assert.match(s('換個題目，我是一般合作社社員，不是協會，要查合作社自己放在社址的章程、社員大會紀錄和上一年財務報表，可否直接請縣府全交我、現場抄會員資料、監事也拒絕要先問誰？'),/向合作社查法定書類.*遭拒先留紀錄/);
+const correction='我要向縣府申請更正已公布資料，補助名單把我們協會的名字寫錯，多久要回覆？';
+const corrections=route(correction);
+assert.match(JSON.stringify(corrections),/受理起30日內准駁.*最多再延30日.*7日內補正.*書面說明理由/);
+assert.doesNotMatch(JSON.stringify(corrections.steps),/15日內准駁/);
+assert.match(JSON.stringify(route('那如果只是承辦通知要補件呢？',corrections.govRecordsContext)),/30日內准駁.*7日內補正/);
+assert.match(s('換個題目，我是協會不是市府，別人說公開補助資料把他的團名寫錯；我想用我們協會名義替他更正，另外想要取資料，機關叫我補件，聽說延長三十天，拒絕是不是還得書面？'),/不要用自己團體名義.*15日內准駁/);
+assert.match(s('我想向縣府申請它在核備時已經取得的合作社上一年度財務報表。'),/縣府已持有的資料.*15日內決定准駁/);
+assert.match(s('我是協會會員，要向協會查大會會議紀錄，也想向縣府申請它已持有的補助核銷單據。'),/協會大會紀錄與縣府持有的資料.*第12條.*15日內決定准駁/);
+assert.match(JSON.stringify(route('那縣府說資料是公所作成的，知道是哪個公所，應該要轉給誰嗎？',files.govRecordsContext)),/第17條.*應函轉該公所並通知申請人.*不因原本由公所製作就一概推給公所/);
+assert.match(s('換一題，我是合作社的債權人，沒有社員資格，可以向合作社查上一年社員大會的簿冊嗎？'),/向合作社查法定書類.*第37條/);
+assert.match(s('我是屏東的協會，要跟縣府辦現任理事名單變更核備，不是向縣府查資料，政府網站上有名單也要先改嗎？'),/先辦核備.*30日內報原主管機關/);
+assert.equal(route('只是要改給縣府的這份補助申請表，不是更正已公開資料。補助附件怎麼準備？',corrections.govRecordsContext),null);
+assert.equal(route('換一題，屏東縣佳冬鄉有哪些文化類團體？',corrections.govRecordsContext),null);
