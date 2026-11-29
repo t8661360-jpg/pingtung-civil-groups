@@ -50,3 +50,18 @@ assert.match(answer('協會支付命令已過二十天，據說債權人開始�
 assert.match(answer('更正，不是法院支付命令，是行政執行分署的扣款通知，原因是裁罰沒繳，協會名字和前理事長都寫了，能按民事二十天處理嗎？',true),/不用民事支付命令.*終結前向執行機關聲明異議.*不會因此自動停止/);
 assert.match(answer('換個題目，是一般合作社，兩個理事被推派對外代表，一個人跟合作社有利害；這回是他自己申請支付命令。合作社該由誰簽異議、能先報主管機關嗎？'),/由監事代表合作社.*不因另一位理事平常可對外代表就直接替代監事/);
 assert.doesNotMatch(answer('協會的法院支付命令送到舊址，剛拿到，還有兩天，我們打電話還是寄異議狀？'),/已進到扣款/);
+const debtDocs = ["我們是屏東協會，收到律師寄的存證信函，標題寫支付命令，但不是法院寄的，信裡限七天付清；是不是也有20天可以異議，理事長一定要出庭嗎？","先更正：這份真的是地方法院送的支付命令，前天下午交給會計，會計昨天才拿給理事長；是不是從理事長看到才算20天？要出庭嗎？","再問新的：普通合作社收到法院扣押存款的通知，也收到債權人的還款信，合作社不承認欠款，可以沿用支付命令的20天異議嗎、報哪裡？","協會剛收到行政執行分署移送的扣押命令，不是法院支付命令。罰鍰不是我們理事長個人欠的，申請分期能不能讓銀行今天解凍？"];
+const pvt=route(debtDocs[0]);assert.match(pvt.title,/私人催款函不是法院支付命令/);
+assert.match(pvt.summary,/不適用法院支付命令的20日異議.*不會因信上寫七天/);
+assert.doesNotMatch(answer(debtDocs[0]),/向發命令的法院提出異議/);
+assert.match(answer(debtDocs[1],pvt.paymentContext),/不能一律從理事長閱覽日開始算.*送達證書.*異議截止日/);
+assert.match(answer(debtDocs[2]),/向發文法院民事執行處.*強制執行法第12條.*不會自動停扣.*債務人異議之訴/);
+assert.doesNotMatch(answer(debtDocs[2]),/被列為債務人.*可在合法送達後 20 日內/);
+assert.match(answer('我們協會有收到廠商的存證信函，另外收到地方法院寄的正式支付命令，理事長要先去開庭嗎？'),/法院支付命令：不等開庭/);
+assert.match(answer('收到的是律師事務所寄的存證信函，封面像支付命令，但不是地方法院發的。要二十天內回嗎？'),/私人催款函不是法院支付命令/);
+assert.equal(route('換一題，合作社的理事名冊有幾份？',true),null);
+assert.match(answer('協會收到的第一封存證信函不是法院發的，是律師信，另外收到法院核發的正式支付命令，有不同期限嗎？'),/法院支付命令：不等開庭/);
+const sourceQuestion=route('協會收到寫支付命令的信，不確定是不是法院寄的，要先付還是提異議？');
+assert.deepEqual(sourceQuestion.choices.map(x=>x.label),['確認是法院核發','確認只是私人催款']);
+assert.match(answer(sourceQuestion.choices[0].question),/合法送達後20日內/);
+assert.match(answer(sourceQuestion.choices[1].question),/這不是法院核發的支付命令/);
