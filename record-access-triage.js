@@ -8,9 +8,35 @@ const subsidyRule={title:'屏東縣政府對民間團體補助經費作業要點
 const moi={title:'內政部函釋：會議紀錄調閱及主管機關持有文件',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256756'};
 const monitor={title:'合作社監事監查規則第2、6至11條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050122'};
 const coop={title:'合作社法第35至37、39條：社員及債權人查閱',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'};
+const creditLaw={title:'信用合作社法第36、37條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380058'};
+const banking={title:'銀行法第48、49條：客戶資料保密及法定財報公告',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380001'};
+const supervisorLaw={title:'公司法第218條：執行監查職務',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=J0080001'};
+function creditRecords(q,t){
+ const pick=t.match(/;櫃檯確認信合社資料:(public|audit)$/)?.[1];
+ const b=t.replace(/;櫃檯確認信合社資料:[a-z]+$/,'');
+ const facts=b.replace(/(?:不是|並非|不談|不是在問)(?:要問)?(?:信用合作社|信合社)/g,'');
+ if(!/信用合作社|信合社/.test(facts)||/^(?:請刪|請幫我寄|幫我轉傳|直接送給)/.test(b))return null;
+ const publicReport=/年報|公開.{0,8}(?:財報|報表|報告|資料)|財務報表|資產負債表|公開財報/.test(b);
+ const sensitive=/憑證|存放款|存款明細|放款明細|放款往來|匯款明細|內部查核|內部帳冊|客戶資料/.test(b.replace(/(?:不是|不要|不用)(?:要|看|查)?(?:其他人|客戶|別人)的?(?:存款明細|放款明細|匯款明細|資料|個資)/g,''));
+ const ownLoan=/自己的(?:存款|放款|匯款)|本人(?:貸款|存款|放款)|本人帳戶/.test(b)&&!publicReport&&!/監事|內部查核/.test(b);
+ const inquiry=/看|查|調閱|找|影印|複製|提供|公開|公告|可以|能不能|分別|保密|給社員/.test(b);
+ if(!inquiry||!publicReport&&!sensitive||!publicReport&&!ownLoan&&!/監事|社員|客戶|存放款|內部/.test(b))return null;
+ const financePath=['已公告的財報，可以查閱','先到該信用合作社官網找公開的財務資訊；找不到可問營業處所查看依法備置的公開財報。信用合作社法第37條準用銀行法第49條，應公告的是財務報表及指定項目，不等同完整年報與所有附件都會放在網路上。'];
+ const auditPath=['監事為職務查核，不等於可交給其他人','信用合作社法第36條準用公司法第218條。監事執行職務得查核、抄錄或複製相關簿冊文件，但不能因此把內部原始憑證轉交給其他社員或社員代表。若需作內部報告，先由該社法遵或稽核核對權限、必要範圍及是否遮蔽。'];
+ const secretPath=['客戶存放款和匯款資料，不是年報','依信用合作社法第37條準用銀行法第48條，客戶的存款、放款或匯款資料原則上應保密；有法定例外才依該程序處理。社員或社員代表的身分本身不構成例外。請勿貼出姓名、帳號或完整單據。'];
+ const options=sensitive&&publicReport&&!pick&&/不確定|不知道|兩種|分別/.test(b)?[['找已公告財報','public'],['辦內部監事查核','audit']].map(([label,key])=>({label,question:String(q??'')+'；櫃檯確認信合社資料:'+key})):null;
+ if(ownLoan)return {direct:true,category:'信用合作社｜本人往來資料',title:'查本人的往來資料，請向信用合作社核對',summary:'請向原往來信用合作社詢問本人資料的查詢程序及身分驗證。不要把帳號、證件或單據貼在這裡。查自己的資料不是要求監事把內部查核文件交出來。',steps:[secretPath],refs:[creditLaw,banking],questionState:{focus:'cross-record-access',explicitCoopRecords:true}};
+ return {direct:true,category:'信用合作社｜公開財報與內部查核',title:pick==='audit'?'監事依職務查核，不能把憑證當成公開報表':pick==='public'||!sensitive?'查信用合作社的已公告財報':'信用合作社的公開財報和客戶憑證，不能當成同一種資料',
+ summary:pick==='public'||!sensitive?'先找信用合作社的公開財務資訊，或向該社營業處所查閱依法公告的財報。':pick==='audit'?'監事可依法查核必要資料，但交給其他社員是另一件事；沒有法定依據，不把客戶憑證影印給他。':publicReport?'可以分享已依法公開的財報；不能只因對方是社員或社員代表，就把內部存放款憑證交給他。':'不能只因對方是社員或社員代表，就交付內部財務憑證；先分清職務查核與對外提供。',
+ steps:pick==='public'?[financePath,...(sensitive?[secretPath]:[])]:pick==='audit'?[auditPath,secretPath]:sensitive?[...(publicReport?[financePath]:[]),auditPath,secretPath]:[financePath],refs:[creditLaw,banking,...(sensitive&&pick!=='public'?[supervisorLaw]:[])],questionState:{focus:'cross-record-access',explicitCoopRecords:true},...(options?{choiceHeading:'您接著想核對哪一種資料？',choices:options}:{})};
+}
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>500||/信用合作社|信合社|農會|漁會|工業會|商業公會|工會|管委會|公司股東/.test(t))return null;
+ if(!t||t.length>500)return null;
+ const credit=creditRecords(q,t);
+ if(credit)return credit;
+ const cleanKinds=t.replace(/(?:不是|並非|不談|不是在問)(?:要問)?(?:信用合作社|信合社)/g,'');
+ if(/信用合作社|信合社|農會|漁會|工業會|商業公會|工會|管委會|公司股東/.test(cleanKinds))return null;
  const pick=t.match(/;櫃檯確認資料來源:(minutes|finance|gov|coopaudit|coopmember)$/)?.[1];
  const b=t.replace(/;櫃檯確認資料來源:[a-z]+$/,'').replace(/(?:不是|並非)(?:在問|要問)?(?:一般)?(?:協會|合作社)(?=[,、;。是而])/g,'');
  const govFollow=prior?.publicRecords&&/^(?:那|所以|更正|補充|我想知道)/.test(b)&&!/協會自己|合作社|公所場地|我要申請補助|先換|另問|換個題/.test(b)&&/持有|作成|取得|轉給|轉件|不給|拒絕|駁回|答覆|回覆|遮蔽|去識別|補件|補正|期限|書面|十五/.test(b);
@@ -98,7 +124,7 @@ function route(q,prior){
   if(social&&/協會/.test(b))return null;
   if(!/社務|書類|簿冊|名簿|帳|紀錄|記錄|憑證|財務|債權/.test(b))return null;
   return answer('合作社社員或債權人，向合作社查法定書類','依合作社法第37條，社員及合作社的債權人可向合作社請求查閱第35、36條書類，不要誤走社員大會投票的委託程序。',[
-   ['指出要查的書類和年度','例如章程、社員名簿、社員大會紀錄及依法應備簿冊，或該年度法定業務報告、資產負債表、收支餘絀表、財產目錄及分配／分擔案。身分及範圍由合作社核對，不把查閱權等同任意複製或公開。'],care,...(/拒絕|不讓|不給|不讓人看|縣府/.test(b)?[['遭拒先留紀錄，再找主管機關','向合作社書面列明年度及資料、保存答覆；合作社拒絕依法應提供查閱時，可向合作社主管機關反映。縣府如持有申報資料，也要另走機關申請及審查，縣府不會直接替合作社交出名簿。']]:[])],[coop,pd],{questionState:{focus:'cross-record-access',explicitCoopRecords:(explicitNotRead&&!affirmativeRead||/債權人/.test(b)&&!/不是債權人|非債權人/.test(b))&&/簿冊|帳冊|紀錄|記錄|書類/.test(b)}});
+   ['指出要查的書類和年度','例如章程、社員名簿、社員大會紀錄及依法應備簿冊，或該年度法定業務報告、資產負債表、收支餘絀表、財產目錄及分配／分擔案。身分及範圍由合作社核對，不把查閱權等同任意複製或公開。'],care,...(/拒絕|不讓|不給|不讓人看|縣府/.test(b)?[['遭拒先留紀錄，再找主管機關','向合作社書面列明年度及資料、保存答覆；合作社拒絕依法應提供查閱時，可向合作社主管機關反映。縣府如持有申報資料，也要另走機關申請及審查，縣府不會直接替合作社交出名簿。']]:[])],[coop,pd],{questionState:{focus:'cross-record-access',explicitCoopRecords:(explicitNotRead&&!affirmativeRead||/債權人/.test(b)&&!/不是債權人|非債權人/.test(b))&&/簿冊|帳冊|紀錄|記錄|書類/.test(b)||/我是(?:一般|普通)?社員|只想查.{0,16}(?:年度財務報表|資產負債表)/.test(b)&&/年度財務報表|資產負債表|社員大會紀錄/.test(b)}});
  }
  if(!social&&!fileGov&&!pick)return null;
  if(pick==='gov'||nonMember&&fileGov||fileGov&&!minutes&&!finance)return answer('非會員也可向縣府申請它持有的資料，但不等於可查協會的全部帳本','如果您想查的是縣府持有的補助結案報告或已報備資料，向實際持有該資料的機關申請。成為協會會員不是這條途徑的前提。',[governmentStep,care],[gov,moi,pd]);

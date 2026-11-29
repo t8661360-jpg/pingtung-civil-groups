@@ -1848,7 +1848,7 @@ async function ask(q){
   const propertySecurity=window.verifiedPropertySecurityTriage?.(q,heldPropertySecurity);
   if(propertySecurity){financeMeetingPlanner=null;propertySecurityContext=propertySecurity.propertySecurityContext;renderAnswer(q.replace(/[;；]授信人確認:(?:inside|outside)$/i,""),propertySecurity);return;}
   const recordAccess=window.verifiedRecordAccessTriage?.(q,heldGovRecords);
-  if(recordAccess?.questionState?.explicitGovRecords||recordAccess?.questionState?.explicitCoopRecords||recordAccess?.questionState?.explicitOfficerFiling){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[；;]櫃檯確認資料來源:(?:coopaudit|coopmember)$/i,""),recordAccess);return;}
+  if(recordAccess?.questionState?.explicitGovRecords||recordAccess?.questionState?.explicitCoopRecords||recordAccess?.questionState?.explicitOfficerFiling){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[；;](?:櫃檯確認資料來源:(?:coopaudit|coopmember)|櫃檯確認信合社資料:(?:public|audit))$/i,""),recordAccess);return;}
   const officialPermitDecision=window.verifiedAssociationPermitStatus?.(q,heldPermitStatus);
   const liquidationPath=window.verifiedAssociationLiquidationPath?.(q,heldLiquidationPath);
   if(liquidationPath?.questionState?.focus==='cross-association-liquidation'&&!officialPermitDecision?.permitStatusPriority){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
@@ -2950,7 +2950,7 @@ touch();
 <script src="association-fine-liability.js?v=20261129-execution"></script>
 <script src="association-permit-status.js?v=20261129-permit-stage-1"></script>
 <script src="association-post-removal-election.js?v=20261129-1320"></script>
-<script src="record-access-triage.js?v=20261129-audit-role"></script>
+<script src="record-access-triage.js?v=20261130-credit-confidentiality"></script>
 <script src="association-grant-financial-readiness.js?v=1"></script>
 <script src="association-guest-greeting.js?v=1"></script>
 <script src="association-grant-equipment-disposition.js?v=1"></script>
