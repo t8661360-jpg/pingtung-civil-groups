@@ -1598,6 +1598,7 @@ let venueRepairContext=null;
 let staffRelativeContext=null;
 let vehicleRegistryContext=null;
 let guildBudgetContext=null;
+let annualFinanceContext=null;
 let branchCorrespondenceContext=null;
 let meetingProxyScopeContext=null;
 let eventFinanceContext=null;
@@ -1713,6 +1714,7 @@ async function ask(q){
   const heldVenueRepair=venueRepairContext;venueRepairContext=null;
   const heldStaffRelative=staffRelativeContext;staffRelativeContext=null;
   const heldVehicleRegistry=vehicleRegistryContext;vehicleRegistryContext=null;
+  const heldAnnualFinance=annualFinanceContext;annualFinanceContext=null;
   const heldGuildBudget=guildBudgetContext;guildBudgetContext=null;
   const heldBranchCorrespondence=branchCorrespondenceContext;branchCorrespondenceContext=null;
   const heldMeetingProxyScope=meetingProxyScopeContext;meetingProxyScopeContext=null;
@@ -1966,6 +1968,8 @@ async function ask(q){
   if(eventFinance){financeMeetingPlanner=null;eventFinanceContext=eventFinance.eventFinanceContext||null;renderAnswer(q,eventFinance);return;}
   const combinedMeetingGrant=window.verifiedCombinedMeetingRecordAndGrant?.(q);
   if(combinedMeetingGrant){financeMeetingPlanner=null;renderAnswer(q,combinedMeetingGrant);return;}
+  const annualFinance=window.verifiedAnnualFinanceFiling?.(q,heldAnnualFinance);
+  if(annualFinance){financeMeetingPlanner=null;annualFinanceContext=annualFinance.annualFinanceContext||null;renderAnswer(q.replace(/^預決算備查類型[:：]/,""),annualFinance);return;}
   const guildBudget=window.verifiedGuildGrantAndBudget?.(q,heldGuildBudget);
   if(guildBudget){financeMeetingPlanner=null;guildBudgetContext=guildBudget.guildBudgetContext||null;renderAnswer(q,guildBudget);return;}
   const grantAccrual=window.verifiedGrantAccrualAssets?.(q,heldGrantAccrual);
@@ -2872,6 +2876,7 @@ touch();
 <script src="association-finance-record-retention.js?v=2"></script>
 <script src="charitable-permit-changes.js?v=20261128-asset-scope"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
+<script src="annual-finance-filing.js?v=1"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
 <script src="association-event-private-contact.js?v=1"></script>
