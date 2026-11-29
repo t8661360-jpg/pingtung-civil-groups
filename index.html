@@ -1829,6 +1829,8 @@ async function ask(q){
   if(duesEffect){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]會費程序確認[:：](?:announce|pending|unknown)$/i,""),duesEffect);return;}
   const documentedDues=window.verifiedAssociationDocumentedDues?.(q);
   if(documentedDues){financeMeetingPlanner=null;renderAnswer(q,documentedDues);return;}
+  const memberElectionProxy=window.verifiedAssociationMemberElectionProxy?.(q);
+  if(memberElectionProxy){financeMeetingPlanner=null;renderAnswer(q,memberElectionProxy);return;}
   const clubMembership=window.verifiedInternationalClubMembership?.(q,heldClubMembership);
   if(clubMembership){financeMeetingPlanner=null;clubMembershipContext=clubMembership.clubMembershipContext;renderAnswer(q.replace(/[;；](?:會籍種類確認:(?:ki|lions|other)|獅會關係確認:(?:branch|dual|transfer))$/i,""),clubMembership);return;}
   const deceasedShares=window.verifiedCooperativeHeirShares?.(q,heldHeirShares);
@@ -2892,7 +2894,7 @@ touch();
 <script src="cooperative-petition-assembly.js?v=20261129a"></script>
 <script src="association-branch-formation.js?v=20261129a"></script>
 <script src="branch-correspondence.js?v=1"></script>
-<script src="meeting-proxy-scope.js?v=2"></script>
+<script src="meeting-proxy-scope.js?v=20261129-association-member-proxy"></script>
 <script src="event-fees-and-fundraising.js?v=1"></script>
 <script src="volunteer-team-governance.js?v=20261128-r37"></script>
 <script src="grant-multiple-sources.js?v=2"></script>

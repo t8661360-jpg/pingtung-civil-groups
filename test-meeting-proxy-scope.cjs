@@ -18,3 +18,24 @@ assert.equal(unknown.choices.length,4);
 const titles=unknown.choices.map(o=>route(o.question,unknown.meetingProxyScopeContext)?.title);
 assert.equal(new Set(titles).size,4);
 for(const q of ['會員大會改期到下週，原委託書可以留著嗎？','信用合作社理監事會可以委託嗎？','新題：來義鄉有哪些社區發展協會？'])assert.equal(route(q,co.meetingProxyScopeContext),null,q);
+
+{
+ const memberProxy=require('./meeting-proxy-scope').memberElectionProxy;
+ const positives=[
+ '我是屏東一般協會的會員，改選理監事那天我要上班。有一個會員已拿別人的委託，我還能再託他嗎？如果改託另一位會員，可以替我領票投票，算進出席人數嗎？',
+ '社會團體要選理事，會員已經收另一位的委託書，我可以再委託他嗎？那找沒有代理別人的同會會員代投，出席怎麼算？',
+ '我們是社會團體，理監事改選我要上班，受託會員手上有別人的書面代理，能再代我出席領票嗎？'
+ ];
+ for(const q of positives){
+  const x=memberProxy(q); if(!x)throw Error('miss: '+q);
+  require('node:assert/strict').match(JSON.stringify(x),/不能再代第二名會員.*書面委託.*核驗.*代你投票.*合法代理納入出席數.*第7、8、20條/);
+ }
+ for(const q of [
+  '一般協會理事會要選理事長，我是理事，已有人收了別人的委託，我是否再委託投票？',
+  '我是普通合作社社員，我想讓已拿別人委託的社員代投現任理事選舉。',
+  '我們是職業團體協會，改選理監事，會員已拿別人的委託，能不能代我投票？',
+  '我是屏東一般協會的會員，改選理事已經開完，有人已收別人的委託又投了票，怎麼提異議？',
+  '我是一般協會的會員，改選理事那天我原本已經拿了別人的委託，現在想撤回。',
+  '協會的秘書是非會員，改選理事時能用別人的委託嗎？'
+ ])require('node:assert/strict').equal(memberProxy(q),null,q);
+}

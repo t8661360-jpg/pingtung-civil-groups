@@ -87,7 +87,24 @@ function crossOrOutsider(q,prev){
  return null;
 }
 
+function memberElectionProxy(q){
+ const t=norm(q);
+ if(!t||t.length>430||excluded.test(t)||/合作社|獅子會|同濟會|國際分會|職業團體|理事會|監事會|理監事聯席|罷免|延期|改期|已經開完|已開完|選舉結果|開票後|異議|撤回|終止|作廢|已投票|補投/.test(t))return null;
+ if(!/協會|社會團體/.test(t)||!/(?:會員|會員代表)/.test(t)
+   ||!/(?:改選|選舉|重選|補選|選出|選(?=理監事|理事|監事)).{0,5}(?:理監事|理事|監事)|(?:理監事|理事|監事)(?:的)?(?:改選|選舉)/.test(t)
+   ||!intent.test(t))return null;
+ const taken=/(?:已(?:經)?(?:先)?(?:拿|收|接|有|受|領|帶).{0,11}(?:委託|代理)|手上.{0,5}(?:另一人|別人).{0,6}(?:委託|代理)|已(?:經)?(?:替|代|幫).{0,7}(?:另一人|別人|一位會員))/.test(t);
+ if(!taken||/(?:不是|並非)本會會員|非會員/.test(t))return null;
+ const ref=law('人民團體選舉罷免辦法第7、8、20條','D0050093');
+ return {direct:true,category:'社會團體｜會員大會改選委託',title:'已代理一名會員的人，不能再代第二名會員',
+  summary:'不能再託給已代理一名會員的人。請換一位同一協會、有資格且未替別人代理的會員，用書面委託他出席改選；有會員類別限制時找同類會員。',
+  steps:[['可依法代理領票投票','先依本場改選的通知準備書面委託，由受託人到場讓選務人員核驗、簽到或報到，再依發票程序代你投票。不是委託候選人出席理事會。'],
+    ['合法代理納入出席數','委託出席與親自出席按簽到簿紀錄計算。受託人替你合法完成報到，你這一份可算代理出席；不能把同一份會籍重複算兩次。']],
+  refs:[a,ref],questionState:{focus:'association-member-election-proxy'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+
 function route(q,prev){
+ const memberProxy=memberElectionProxy(q);if(memberProxy)return memberProxy;
  const focused=crossOrOutsider(q,prev);if(focused)return focused;
  const x=parse(q,prev?.proxyCross?null:prev);if(!x)return null;
  const output=(title,summary,steps,refs,ids)=>({direct:true,category:'會議出席｜委託及本人投票',title,summary,steps,refs,meetingProxyScopeContext:x,questionState:{focus:ids?'clarify':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(ids?{choiceHeading:'請選您原本要出席的會議',choices:ids.map(k=>({label:opt[k][0],question:opt[k][1]}))}:{})});
@@ -122,5 +139,5 @@ function route(q,prev){
  const summary=x.two?'大會可依法書面委託合格的人，但大會委託書不能直接帶到理事會。本人或代理人變動應先更新名冊，不能把同一權利算兩次。':x.board?(coop?'第50條不是理事會或監事會的代理依據。':'理事或監事不能找別人代出席、代投票。'):x.own?'本人能到場時，先讓報到處處理原委託，別同時讓代理人投，也別重複算出席。':x.split?'同一次大會先選舉再處理其他議案，仍是同一場，不要分兩張委託造成代理、簽到或投票重複。':'先確認受託人是同團體有資格的人，而且沒有代理另一人。委託採書面，不要只請別人代拿選票。';
  return output(title,summary,steps,[...new Map(refs.map(r=>[r.title,r])).values()]);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};else {root.verifiedMeetingProxyScope=route;root.verifiedMeetingProxyEligibility=crossOrOutsider;}
+if(typeof module==='object'&&module.exports)module.exports={route,memberElectionProxy};else {root.verifiedAssociationMemberElectionProxy=memberElectionProxy;root.verifiedMeetingProxyScope=route;root.verifiedMeetingProxyEligibility=crossOrOutsider;}
 })(typeof window==='object'?window:globalThis);
