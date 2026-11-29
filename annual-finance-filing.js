@@ -18,23 +18,35 @@ function route(q,prior){
  const select=Object.keys(orgs).find(k=>raw==='預決算備查類型:'+orgs[k].normalize('NFKC'));
  if(select&&!prior)return null;
  if(regulated.test(t)||publicPolicy.test(t))return null;
- const isSocial=/協會|社會團體/.test(t);
+ const guildIdentity=/(?:我們是|我是|本會是|我們屬於|我問的是|是屏東|確定是)(?:屏東(?:縣)?|普通|一般|某個){0,2}(?:(?:商業|工業)(?:同業)?公會|工商(?:業)?公會|工商團體|工業會)/.test(t);
+ const comparisonOnly=guildIdentity&&/只(?:填|做|準備)(?:一般)?(?:協會|社會團體)|(?:照|套|用)(?:一般)?(?:協會|社會團體)(?:的|那)/.test(t)&&!/兩個團體|同時要問|兩邊|各有|還有一個(?:協會|社會團體)/.test(t);
+ const isSocial=!comparisonOnly&&/協會|社會團體/.test(t);
  const isBusiness=/(?:商業|工業)(?:同業)?公會|工商(?:業)?公會|工商團體|工業會/.test(t);
  const unclearGuild=!isBusiness&&!isSocial&&/公會|職業團體/.test(t);
  const follow=!!prior&&(select||/^(?:那|所以|這樣|如果這樣|更正|補充|不是|對了|其實)/.test(raw)&&(
    /(?:大會|聯席).{0,28}(?:補送|備查|先報|先送|再報|再送)|補送|(?:結算|結清)去年.{0,4}(?:帳|收支)|不是預算.{0,20}(?:決算|去年.{0,6}帳)|^更正.{0,12}(?:商業|工業|一般|普通)/.test(raw)));
- if(!follow&&!(financial.test(t)&&filing.test(t)&&(delayed.test(t)||/(?:五月底|5月底|去年|上年度)/.test(t)&&(/誰.{0,6}(?:做|審|編)|最慢|送|報|備查/.test(t)))&&(isSocial||isBusiness||unclearGuild||/我們團體|我們這個團體|本會/.test(t))))return null;
+ const hasReportKind=/年度(?:的)?(?:決算|預算)|工作報告|收支決算|去年的?(?:帳|報告)|現金(?:表|出納表|流量表)|(?:下|次|新).{0,5}年度.{0,5}預算/.test(t);
+ const businessDetail=isBusiness&&!isSocial&&financial.test(t)&&hasReportKind&&(filing.test(t)||/現金表|現金出納表|現金流量表|幾張|四張|幾份|五份|(?:哪些|哪幾).{0,4}(?:表|書類)|書表/.test(t));
+ if(!businessDetail&&!follow&&!(financial.test(t)&&filing.test(t)&&(delayed.test(t)||/(?:五月底|5月底|去年|上年度)/.test(t)&&(/誰.{0,6}(?:做|審|編)|最慢|送|報|備查/.test(t)))&&(isSocial||isBusiness||unclearGuild||/我們團體|我們這個團體|本會/.test(t))))return null;
  const org=select||(isSocial&&!isBusiness?'social':isBusiness&&!isSocial?'business':isSocial&&isBusiness?'other':follow?prior.org:'other');
  const late=delayed.test(t)||!!(follow&&prior.late);
- const result=(title,summary,steps,refs,choices)=>({direct:true,category:'年度財務｜大會、決算與備查',title,summary,steps,refs,questionState:{focus:choices?'clarify':'compound',domain:'annual-finance-filing'},annualFinanceContext:{org,late},actions:[{label:office,view:'contact',sub:''}],...(choices?{choiceHeading:'立案文件上是哪一類團體？',choices:Object.values(orgs).map(label=>({label,question:'預決算備查類型:'+label}))}:{})});
+ const positive=t.replace(/(?:不是|不問|不談|並非)(?:要問|在問)?(?:上(?:一)?年度|今年|往年|去年|年度)?(?:的)?(?:決算|預算)/g,'');
+ const budgetIntent=/預算/.test(positive),closingIntent=/決算|工作報告|去年(?:的)?(?:帳|報告)|(?:結算|結清)去年|現金(?:表|出納表|流量表)/.test(positive);
+ const stage=budgetIntent&&!closingIntent?'budget':closingIntent&&!budgetIntent?'closing':budgetIntent&&closingIntent?'both':follow?prior.stage:'closing';
+ const result=(title,summary,steps,refs,choices)=>({direct:true,category:'年度財務｜大會、決算與備查',title,summary,steps,refs,questionState:{focus:choices?'clarify':'compound',domain:'annual-finance-filing'},annualFinanceContext:{org,late,stage},actions:[{label:office,view:'contact',sub:''}],...(choices?{choiceHeading:'立案文件上是哪一類團體？',choices:Object.values(orgs).map(label=>({label,question:'預決算備查類型:'+label}))}:{})});
  if(org==='social') return result('一般協會：大會沒如期開，先通過、再追認、最後備查',
   '一般協會不是一律五月底送決算。因故未能如期開大會，可以先由理事會及監事會分別通過，或由理監事聯席會議通過；之後由會員（代表）大會追認，追認後才報主管機關備查。不是聯席開完就先報，也不是追認後不用報。',
   [['先編表，再交監事會審核','理事會在會計年度開始前編當年工作計畫及收支預算，年度結束後三個月內編上年度工作報告及會計報告。決算由監事會審核，監事看過或會議開過不代表已正式通過。三個月是編製期限，不是一般協會一律須在三個月內送件。'],
    ['追認前別把款項一概當成可以支用','具體款項能否先支用，須核對章程、決議及該款項自己的規則；若主管機關另有來文要求先交資料，依來文確認，不把階段文件當正式備查。']], [social,people]);
- if(org==='business') return result('工商團體：決算通常五月底前報，來不及開大會應先報',
-  '由理事會在年度結束後三個月內編工作報告和決算，給監事會或監事審核並作成意見，再送回理事會、提會員（代表）大會。通常大會通過後在五月底前報主管機關；因故不能及時開大會，應先報主管機關，事後提大會追認。',
-  [['預算不要套決算的五月底','年度開始前二個月，理事會編年度工作計畫與預算，送監事審核後提大會，原則應在年度開始前報主管機關。大會未能及時開，也應先報主管機關，事後提大會追認。'],
-   ['不要和會議紀錄混算','這是工商團體年度財務書表的規則，不是會議紀錄的送件期限。縣級商業同業公會向縣政府；其他層級核對立案主管機關。']], [business]);
+ if(org==='business'){
+  const budget=['工商團體的新年度預算，開年前先報','依第11條，年度開始前二個月由理事會編年度工作計畫和收支預算，送監事會（或監事）審核並作成審核意見書，再提會員（代表）大會通過，於年度開始前報主管機關備查。大會若來不及，先報主管機關，事後提大會追認。'];
+  const closing=['決算要附現金出納表或現金流量表','依第12條，除當年度工作報告，決算須有收支決算表、現金出納表或現金流量表（擇一）、資產負債表、財產清冊及基金收支表。不能只沿用一般社會團體的四種表而省掉現金表；決算金額達新臺幣1,500萬元得委請會計師簽證，並非條文要求一律簽證。'];
+  const noMix=['按原主管機關辦理','縣級商業或工業團體向原立案主管機關報送；這是年度財務書表程序，不是大會會議紀錄的報送期限。'];
+  if(stage==='budget')return result('工商團體：年度預算在年度開始前報，不套決算期限',
+   '新年度開始前二個月先由理事會編造，送監事會（或監事）審核，再提會員（代表）大會；年度開始前報主管機關。大會若來不及，應先報主管機關，事後由大會追認。',[budget,noMix],[business]);
+  return result('工商團體：決算要附現金表，通常五月底前報',
+   '決算由理事會在年度終了後三個月內編造，送監事會或監事審核並作成意見，送回理事會後提會員（代表）大會通過，於五月底前備查；未能及時開大會，應先報主管機關，事後提大會追認。',[closing,...(stage==='both'?[budget]:[]),noMix],[business]);
+ }
  return result('先分團體種類，再判斷決算什麼時候送',
   '一般協會與商業／工業同業公會的期限和大會延期處理不同。只知道大會延期，不能先套五月底或直接判定先報。',
   [['可以先準備報表','先確認立案類型，備妥工作報告、會計報告及監事審核資料。如果是其他團體，不套用這兩套規則，請洽原承辦確認。']], [social,business], select==='other'?null:true);

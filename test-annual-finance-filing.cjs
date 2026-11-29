@@ -23,3 +23,18 @@ for(const [i,k] of ['social','business','other'].entries()){
 for(const unrelated of ["監事會審核協會的決算沒通過，會員大會能照開嗎？","我們是商業同業公會，不是一般協會，會議紀錄最慢多久寄給會員？","一般協會大會否決今年預算，可以照舊支嗎？","一般協會還沒開大會，年度決算能先拿去申請縣府補助嗎？","信用合作社大會延後，去年決算何時送？","我們協會的年度決算大會沒有通過，最慢何時送？","工業公會會議通知要提前幾天？","一般協會要查會計年度幾月到幾月？"]) assert.equal(route(unrelated),null,unrelated);
 const both=route('一般協會和商業同業公會大會延期，決算要不要先報？');
 assert.equal(both.annualFinanceContext.org,'other');
+
+const currentClose=route('我們是屏東商業同業公會，年度決算只填社會團體的四張、沒有現金表就夠嗎？由誰先審、何時報備？');
+assert.equal(currentClose.annualFinanceContext.stage,'closing');
+assert.match(currentClose.summary,/年度終了後三個月內.*監事會.*五月底前.*應先報/);
+assert.match(JSON.stringify(currentClose.steps),/現金出納表或現金流量表（擇一）.*資產負債表.*財產清冊.*基金收支表/);
+for(const q of ['工業同業公會的年度決算現金流量表可取代現金出納表嗎？','商業同業公會年度決算幾張表，現金表和基金收支表都要嗎？']){
+ const cur=route(q);
+ assert.match(JSON.stringify(cur),/工商團體.*現金出納表或現金流量表（擇一）/);
+}
+const withBudget=route('更正，我問的是工業同業公會下一個年度的預算，不是去年決算。理事會何時編、監事是否要審、哪場會通過、哪時送，如果大會來不及先報還是事後再報？',currentClose.annualFinanceContext);
+assert.equal(withBudget.annualFinanceContext.stage,'budget');
+assert.match(withBudget.summary,/年度開始前二個月.*監事會.*年度開始前報.*應先報.*追認/);
+assert.doesNotMatch(JSON.stringify(withBudget),/五月底前|年度終了後三個月/);
+assert.match(JSON.stringify(route('我是商業同業公會，年度預算和決算各要何時報備？')),/五月底前.*年度開始前二個月/);
+for(const q of ['一般協會的年度決算現金流量表是必備嗎？','普通合作社社員大會的年度決算現金表怎麼做？','工業同業公會的房屋出售、預算和補助何時送？'])assert.equal(route(q),null,q);
