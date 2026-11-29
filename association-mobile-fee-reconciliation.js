@@ -3,6 +3,7 @@
 const fin=(n)=>({title:'社會團體財務處理辦法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno='+n});
 const people={title:'人民團體法第33條：經費來源與繳納方式',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=33'};
 const faq={title:'LINE Pay 商家註冊與驗證說明',source:'https://pay.line.me/portal/tw/customer/faq?categoryId=regacct&page=0'};
+const lineRefund={title:'LINE Pay：原交易、退款交易與後續撥款',source:'https://pay.line.me/portal/tw/customer/faq?categoryId=20211203'};
 const settlement={title:'LINE Pay 商家款項與對帳說明',source:'https://pay.line.me/portal/tw/customer/faq?categoryId=account&page=1&size=10'};
 const post={title:'中華郵政：非營利團體開戶及戶名',source:'https://www.post.gov.tw/post/internet/B_saving/index.jsp?ID=3010102'};
 const tax={title:'加值型及非加值型營業稅法第32條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0340080&flno=32'};
@@ -50,6 +51,43 @@ function receiptScope(t,k){
  const parties=/(?:各自|各|每人)(?:都)?(?:繳|付)|(?:多位|多名|不同|兩位|兩名|兩個|多人|哪幾位|幾位).{0,5}(?:會員|付款人)|[0-9一二兩三四五六七八九]+(?:位|名|個)會員/.test(t);
  const batch=/同(?:一)?批|合(?:開|成|計|併)|一張|彙整|一筆|逐筆|分開|歸戶/.test(t);
  const identify='保留逐筆付款人、款項種類、原額、交易序號及撥款批次的對照，再核對銀行；不要從銀行的一筆入帳反推只有一個人付款。';
+
+ if(k.context&&/(?:退款|退費|全退|退回|取消交易)/.test(t)&&(k.coop||k.assoc&&k.fee&&!k.event)){
+   const pending=/退款.{0,16}(?:申請中|仍審核|審核中|還在審核|還沒完成|尚未完成|沒有完成|沒完成|未完成|未成功|沒成功|並未成功|不成功|失敗|不確定|不知道)|還在審核|(?:尚未|還沒|並未|未|沒有)退款成功|尚未退款|未確認退款|預計.{0,5}退款|尚待.{0,5}退款|退款.{0,9}(?:未沖銷|未扣進)|不確定.{0,14}(?:扣|批次)|不知道.{0,14}(?:扣|批次)/.test(t);
+   const posted=/已(?:經)?(?:成功|完成).{0,5}(?:退款|退費|全退|取消)|(?:退款|退費)(?:已|已經)(?:完成|成功)/.test(t);
+   const applied=/(?:同(?:一)?批|本批|這期|本期|本次撥款).{0,17}(?:扣抵|扣除|扣掉|抵掉|沖銷)|(?:退款|退費).{0,13}(?:已沖銷|已扣入|已扣抵|已列).{0,8}(?:同(?:一)?批|本批|這期|本期)/.test(t);
+   const multi=/昨天|前(?:一|筆)|舊(?:款|退款|交易)|跨日|前天|上期|另外|另繳|新款|前次/.test(t)&&(/今天|這次|本批|同(?:一)?批|撥款|新收|新款|入帳/.test(t));
+   if(k.coop&&multi&&/貨款|買貨|商品|股金|股款/.test(t))return {...common,
+     category:'合作社｜收款退款及對帳',title:'合作社分開核對原交易和退款，不用協會會費收據',
+     summary:'同批撥款減少，不等於本批貨款未收。逐筆分開收款人、款項性質、退款原交易及銀行撥款，不套協會會費收據。',
+     steps:[['貨款、股款各走自己的憑證','貨款按商品交易、稅籍，以及適用的發票或收據和退貨折讓程序辦理；若是股款則按合作社權益和社員認股資料記錄，不把兩種款項相抵。'],
+       ['先核對退款是否已實際沖銷','以平台逐筆交易與撥款批次為憑；只有已完成而且確實列入該批的退款，才計入該批對帳。未核實的差額不要拿來改收據或當成社員少付款。']],
+     refs:[coLaw,cf,tax,...(/linepay/i.test(t)?[lineRefund]:[])],trackFeeReconciliation:false};
+   if(!k.coop&&(multi||pending&&(k.heldRefund||/這期|本期|本批|銀行.{0,9}批|撥款/.test(t)))){
+     const newOne=val('(?:今天|這次|本次|今日)?另(?:外)?(?:繳(?:了|納)?|付(?:了)?|支付)(?:會費)?')??val('(?:本批|這期|本次)(?:新收|實收|新增)(?:會費)?');
+     const refundAmt=val('已(?:經)?(?:成功|完成)(?:全額)?(?:退款|退費|全退|退回|退了)')??val('(?:退款|退費)(?:金額|額)?(?:為|是|共|了)?')??val('(?:已(?:經)?(?:成功|完成)?)(?:全退|退回|退了)');
+     const deposit=bankNet??val('(?:銀行|團體帳戶|協會帳戶).{0,7}?(?:撥款|撥了|實入|淨收|收到)(?:為|是|只)?')??val('(?:撥款|實入|淨撥款)(?:為|是|只)?');
+     const confirmed=!pending&&posted&&applied;
+     const gross=head!==null&&head>=2&&head<=9999&&unit!==null?Math.round(head*unit*100)/100:newOne;
+     const amountsKnown=confirmed&&gross!==null&&gross>0&&refundAmt>0&&fee!==null&&deposit!==null;
+     const convertedFee=feeAlone?0:fee;
+     const expect=amountsKnown?Math.round((gross-refundAmt-convertedFee)*100)/100:null;
+     const detail=amountsKnown&&expect>=0&&agree(expect,deposit)?
+       '若明細確認費用和舊退款都按所述處理：本批新繳 '+cash(gross)+'，扣已完成並列入同批的舊退款 '+cash(refundAmt)+(feeAlone?'，平台向付款人另外收的費用不算協會的收支':'，再扣協會實際負擔的手續費 '+cash(fee))+'，銀行入帳 '+cash(deposit)+'對得上。淨額只是批次對帳，不用來決定哪位會員的收據。':
+       amountsKnown?'已核的數字仍不能和銀行批次對上；先比對退款、費用、其他交易及撥款，不能拿差額當會費。':
+       confirmed?'逐筆找本批新款、該批實際沖銷的舊退款、協會負擔的費用與銀行撥款後再核對。不把別批退款算進來。':
+       '退款還在申請、審核、未成功或扣在哪一批不明時，先查退款狀態、交易編號及撥款明細，不先從本批扣除，也不按銀行數字開收據。';
+     const payer=gross!==null&&gross>0?(head!==null&&head>=2&&unit!==null?'若 '+head+' 位會員各實繳 '+cash(unit)+'，按每一位實際繳交的會費各自開正式收據並留存根，不把整批合成一張，也不因另一筆退款減少任何一人的會費。':'新付款人實繳 '+cash(gross)+'會費，仍按這一筆開正式收據並留存根；即使本批撥款為 0，也不是沒有收款。'):
+       '新付款人確實繳會費，就按已核實的該筆款開正式收據並留存根，即使其他退款使本批入帳減少；不由差額倒推付款人或金額。';
+     return {...common,category:'協會會務｜退款、撥款及收據',title:'新會員會費與舊款退款分開，不按撥款淨額開收據',
+       summary:pending?'先核對退款是否真的完成及落在哪批。新會員會費與舊交易的退款分開，不按銀行差額開收據。':'本批新繳會費和退給前一筆付款人的款項，是兩段交易。帳務可核對同一批的金流，但不能改成同一人的收據。',
+       steps:[['先按付款人開收據',payer],['把退款掛回原付款人和原憑證','保留原付款、原收據／存根、退款理由、核准、退款日期及交易號碼，對回原交易號碼與該批撥款。確認全退或部分退後才按適用規定作廢或更正原憑證；不要刪原記錄，也不要作廢新付款人的收據。'],['這期銀行數字怎麼對',detail],
+         ...(/linepay/i.test(t)?[['LINE Pay 說明的跨日退款','退款有自己的交易號碼，須連回原交易。若平台明細確認跨日沖銷後才撥款，可按該批實況對帳；不是所有平台一律一樣。']]:[]),
+         ['對帳不等於允許先抵銷或暫存','財務處理仍應按隨收隨存、不得收支坐抵辦理。這裡是如實核對已發生的款項，不等於縣府核准某支付平台、暫存或扣費方式。可用商家約定、憑證和撥款明細向屏東縣承辦確認。']],
+       refs:[fin(5),fin(7),fin(16),fin(17),...(/linepay/i.test(t)?[lineRefund]:[])],trackFeeReconciliation:{kind:'dues',refundScope:true}};
+   }
+ }
+
  if(k.coop&&k.context&&/股金|股款|認股/.test(t)&&/買貨|買東西|購物|商品|銷貨|貨款/.test(t)&&batch){
    const equity=val('(?:股金|股款|認股款)(?:為|是)?'), goods=val('(?:買貨|貨款|商品款)(?:為|是)?');
    const detail=equity!==null&&goods!==null ? '已提供的股金 '+cash(equity)+' 和貨款 '+cash(goods)+' 要記到各自的社員／交易。' : '先核對每筆股款入股紀錄與實際購貨交易。';
@@ -106,7 +144,7 @@ function route(question,prior=false){
  const expense=(/代墊|墊付|墊款|報支|報帳還/.test(clean)&&/還|報支|核銷|報帳|憑證|收據|抵/.test(clean));
  const refund=/退款|退費|退回/.test(clean);
  const diff=/手續費|服務費|撥款|少了|扣了|扣[0-9]|原額|實收(?:額|金額)|淨額|整批/.test(clean);
- const written=/收據|憑證|發票|留根|按帳|記帳|開(?:同一|一)張/.test(clean);
+ const written=/收據|憑證|發票|留根|按帳|記帳|開(?:同一|一)張|淨額開|銀行數字開|撥款金額開/.test(clean);
  const knownAssoc=/協會|社會團體|人民團體|社團法人/.test(clean);
  const correction=prior&&/^(?:更正|補充|不是|其實|那|我剛才|同一個人|同一名會員|同一位會員)/.test(clean)&&!/換一題|換個題|另問|新題|不同團體/.test(clean);
  const hinted=correction&&typeof prior==='object'?prior.kind:null;
@@ -114,7 +152,7 @@ function route(question,prior=false){
  const arithmetic=amounts(clean);
  const deductionRule=['帳務紀錄不等於允許先扣手續費','社會團體財務處理辦法第16條要求隨收隨存、不得收支坐抵。逐筆分列和對帳，是把已發生的交易如實記下；不代表該平台允許暫存、先扣費或淨額撥款的流程已獲主管機關同意。請持商家契約、撥款週期、費用負擔及憑證向屏東縣承辦確認；不確定時先使用合規的團體帳戶。'];
  const coop=/合作社|社員股金/.test(clean);
- const cross=receiptScope(clean,{assoc:knownAssoc||!!correction,coop,fee:fee||typed==='dues',event,wallet,context:(wallet||bank)&&written});
+ const cross=receiptScope(clean,{assoc:knownAssoc||!!correction,coop,fee:fee||typed==='dues',event,wallet,heldRefund:!!(correction&&prior?.refundScope),context:(wallet||bank)&&written});
  if(cross)return cross;
  if(coop){
   if(!(bank||wallet)||!/股金|股款|認股/.test(clean)||!diff&&!written)return null;
