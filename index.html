@@ -1755,6 +1755,8 @@ async function ask(q){
   if(headInjury){financeMeetingPlanner=null;headInjuryContext=headInjury.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯頭頸傷確認:(?:live|after|plan)$/,""),headInjury);return;}
   const olderAdultFall=window.verifiedOlderAdultActivityFall?.(q,heldHeadInjury);
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
+  const privacyInfoSharing=window.verifiedPrivacyInfoSharing?.(q);
+  if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
   const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
   if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
   const associationActivityLease=window.verifiedAssociationActivityLease?.(q);
@@ -2773,7 +2775,7 @@ touch();
 <script src="venue-use-safety.js?v=2"></script>
 <script src="event-sponsorship-consideration.js?v=1"></script>
 <script src="civil-mediation-triage.js?v=1"></script>
-<script src="privacy-incident-guidance.js?v=1"></script>
+<script src="privacy-incident-guidance.js?v=2"></script>
 <script src="community-care-service-triage.js?v=1"></script>
 <script src="social-worker-practice-triage.js?v=1"></script>
 <script src="association-food-donation-safety.js?v=2"></script>

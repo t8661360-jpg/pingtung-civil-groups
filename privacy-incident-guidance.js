@@ -14,6 +14,46 @@ const contain='先關掉公開分享或撤回錯寄，請對方停止轉傳；�
 const plan='人民團體及合作社保有會（社）員個資達5,000筆，要訂安維計畫及會（社）務終止後的處理方法。未達門檻不代表免除一般安全義務。原本未達而後來達門檻，從達門檻日起六個月內報主管機關備查。';
 const report='屬內政部人民團體／合作社辦法的事故，受影響達1,000筆（含正好1,000筆），自發現後72小時內，依附件格式書面通報主管機關。這是受影響筆數，不是平時保有筆數。筆數還不清楚時先控制事故、查清範圍並儘速請主管機關確認，不要等到時限過後。';
 function result(title,summary,steps,refs,extra){return {category:'個人資料保護',title,summary,steps,refs,notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-privacy-incident',domain:'privacy-incident'},...extra}}
+function routeSharing(q){
+ const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>820||/^(?:換一題|另問|新題)[：:]?/.test(t))return null;
+ const pick=t.match(/;櫃檯資料分享確認:(staff|group|public)$/)?.[1];
+ const neutral=t.replace(/[「『].{0,100}?[」』]/g,'');
+ const hasInfo=/報名表|報到表|名冊|名單|姓名|手機|電話|照片|相片|過敏資訊|個資|證件|補助文件/.test(neutral);
+ const access=/誰有連結|任何人.{0,12}(?:能|可|就能|都能|都可).{0,4}(?:看|讀|下載)|公開群|公開成果|公開網|持連結|公開分享|開成公開/.test(neutral);
+ const event=neutral.replace(/(?:如果|萬一|假如|若)(?:已|真的|已經)?(?:錯傳|誤貼|誤公開|誤傳|外流|外洩).{0,12}(?:怎麼辦|怎麼做|如何處理)?/g,'');
+ const mishap=/不小心|誤(?:貼|傳|寄|發|公開)|貼錯|傳錯|寄錯|錯傳|忘了.{0,6}(?:關|停用)|撤回|外洩|外流/.test(event);
+ const posted=/貼到|放到|上傳|讓.{0,5}可看|已經給|已經發|網上|開啟|開成/.test(neutral);
+ const sharingSurface=access||/報名表|報到表|(?:會員|家族|公開|聊天)群|相片|小孩照片|共用連結|分享權限|上傳|轉貼/.test(event);
+ const accident=hasInfo&&(sharingSurface&&mishap||access&&posted||access&&/先關|拿掉|有沒有人下載|沒有限時停用/.test(neutral));
+ const undecided=/(?:不清楚|不確定|還沒確認).{0,32}(?:封閉|公開|誤貼|可看)|(?:先|可以).{0,7}選了再答/.test(neutral)&&/承辦|會員群|分享/.test(neutral)&&/權限|連結|可看/.test(neutral);
+ const closed=/不是公開事件|沒有公開|未公開|沒有外洩/.test(neutral)&&/授權.{0,6}承辦|承辦.{0,6}授權|具名承辦/.test(neutral)&&!/誤貼|誤傳|不小心|任何人.{0,8}(?:可看|能讀|都能)|貼到公開群/.test(neutral);
+ const sensitive=/過敏資訊|過敏資料|飲食禁忌|用藥資訊/.test(neutral)&&hasInfo&&/整份|全部|里辦|志工.{0,5}轉貼|家族群|傳給/.test(neutral)&&/資料|要留|表|哪個目的|共用|錯傳/.test(neutral);
+ if(!pick&&!accident&&!undecided&&!closed&&!sensitive)return null;
+ const gov=ref('個資法第5、6、8、12、19、20、27條及生效狀態',act);
+ const regs=ref('現行個資法施行細則第22條：通知方式及內容','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050022');
+ const condition=ref('指定合作及人民團體安維辦法第2、8條：事故通報',sector);
+ const shared={...result('','',[],[]),direct:true,questionState:{focus:'cross-privacy-sharing'}};
+ const build=(title,summary,steps,refs,more={})=>({...shared,title,summary,steps,refs,...more});
+ const pause=['先限制權限、再保留必要的調查紀錄','關閉「任何人有連結都可看」，改成具名授權，或撤下公開成果及群組附件；不必為保全證據繼續公開。記下最初發布、發現、調整與通知時間、原本與之後的權限、資料欄位、可能收件範圍和可取得的存取紀錄，由少數授權者保存。'];
+ const affected=['查範圍並個別通知，不廣播整份名單',notice+' 把實際侵害情形及應變措施告知受影響者；未成年請核對可通知的家長或法定代理人。沒看到下載紀錄不能直接說沒人取得。可請平台、群組管理者或受託者協助下架及查紀錄；請收件人停止使用、轉傳，必要時請刪除，但不能只靠請人刪就當沒外流。'];
+ const under=['承辦通報與通知當事人分開','先通知團體負責人。'+report+' 縣級團體查原立案縣府；若補助或委託計畫另有通報條件，也分開核對。不要把完整名單、身分證、電話、附件或連結貼到公開群或這個櫃檯。'];
+ const future=['之後只分享業務必要的版本','原先只告知作活動聯絡，不等於同意公開兒少相片或家長電話；另有合法依據才考慮其他用途。承辦需要原件時，用指定安全管道交必要欄位；公開版與受限原件分開。換成具名、最少權限、有期限的連結並定期盤點。'];
+ if(pick==='staff'||!pick&&closed)return build('只有具名承辦可讀，不要把名單貼群組','如果確實只開給獲授權且需要處理的承辦、沒有越權或轉傳，不用廣播整份名單，也不能僅因合法交件就認定為外洩。保留誰能查看的設定與交件紀錄；發現誤傳才轉入事故處理。',[future],[gov]);
+ if(!pick&&undecided){
+  const base=raw.replace(/[;；]櫃檯資料分享確認:[a-z]+$/i,'');
+  return build('先確認誰能看到，不必貼出原始資料','如果不確定外部能不能看，先把分享縮到具名授權人，不要等選完才關閉。只有授權人看到、誤貼會員群、任何人持連結可讀，下一步不同。',[pause],[gov],{choiceHeading:'目前誰可存取？',choices:[['staff','只有授權承辦可讀'],['group','誤貼會員群'],['public','任何人持連結可讀']].map(([k,label])=>({label,question:base+'；櫃檯資料分享確認:'+k}))});
+ }
+ if(pick==='group'||pick==='public'||accident){
+  const isGroup=pick==='group'||/誤(?:貼|發|傳).{0,9}(?:會員|家人|家族)?群/.test(neutral)&&!access;
+  const title=isGroup?'名單誤貼群組：先撤回、停止轉傳並查影響':'報名資料誤公開：先撤下公開權限，再查影響';
+  return build(title,isGroup?'先撤回訊息或附件，請群組管理者限制轉傳。撤回不代表所有副本都消失；查明誰可能讀到哪些資料，依法個別通知。':'先關掉可公開讀取的連結，改成只有指定人能看；若已發布成果，先撤下含個資的版本。保留必要紀錄，讓團體查明後依法通知，不用貼出整份名單。',[pause,affected,under,future],[gov,regs,condition]);
+ }
+ return build('共餐資料只給需要處理的人，不轉貼整份','先問里辦或受託人要資料做什麼、依據是什麼；只給必要的欄位，不能把整份過敏名單轉貼到家族群。若資料已經誤傳，先撤回、停用連結並查影響。',[
+   ['先區分必要聯繫和新用途','安排飲食，只讓需要的人知道必要的餐點限制；核對法定任務、告知、同意與委託關係，不能用共餐聯繫的目的推定可對外共用。若資訊屬病歷、醫療等個資法第6條類別，還需確認有無法定例外。'],
+   ['按目的及保存義務保管','授權要限人、限欄位，保留誰有權查閱的紀錄。用途消失後，核對法定或計畫保存義務，再停止不必要使用、刪除或去識別。'],['如果真的誤傳',contain+' '+notice]
+ ],[gov,regs]);
+}
 function route(q,previous){
  const raw=String(q||'').normalize('NFKC').trim();
  const match=raw.match(/^個資事故類型確認[:：](group|coop|care|other)$/);
@@ -52,6 +92,7 @@ function route(q,previous){
  }
  return result('先控制外洩，再按組織類型確認通報規定','現在可以先停用分享、保留事證並通知內部負責人；不要等待網站判斷才處理。通知誰及要不要通報，應分別核對，通報門檻不能跨用。',basic,main,{privacyIncidentContext:ctx,...(match?{}:{choiceHeading:'哪一類組織持有這些資料？',choices:rows.map(([id,label])=>({label,question:'個資事故類型確認:'+id}))})});
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing};return}
 root.verifiedPrivacyIncidentGuidance=route;
+root.verifiedPrivacyInfoSharing=routeSharing;
 })(typeof window!=='undefined'?window:globalThis);
