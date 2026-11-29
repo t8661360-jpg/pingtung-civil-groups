@@ -1,7 +1,7 @@
 (function(root){
 'use strict';
-const p={title:'人民團體法第17、22、23、54、58條：職務、解任與異動',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'};
-const e={title:'人民團體選舉罷免辦法第17、20、27、34、37、38條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093'};
+const p={title:'人民團體法第17、22、23、32、54、58條：職務、解任與異動',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'};
+const e={title:'人民團體選舉罷免辦法第17、20、27、29至34、37、38條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093'};
 const o={title:'人民團體會務輔導辦法第9、18條：出缺及交接',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'};
 const c={title:'合作社選舉罷免辦法第7、8、46條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050022'};
 function route(q){
@@ -9,9 +9,9 @@ function route(q){
  if(!t||t.length>520||/^(?:另問|另外問|新題)|信用合作社|信合社|公會|工會|農會|漁會|基金會|公司|管委會/.test(t))return null;
  const pick=t.match(/;櫃檯確認卸任情況:(chair|director|order|unclear)$/)?.[1];
  const b=t.replace(/;櫃檯確認卸任情況:[a-z]+$/,'').replace(/(?:不是(?:要)?問|不是|並非)(?:一般)?(?:合作社|協會)(?=[而,、;。是])/g,'');
- const coop=/合作社/.test(b), recall=/罷免/.test(b), official=/撤免/.test(b);
+ const coop=/合作社/.test(b), negRecall=/(?:不是|並非|沒有|沒)(?:遭|被|要)?罷免/.test(b), recall=/罷免/.test(b.replace(/(?:不是|並非|沒有|沒)(?:遭|被|要)?罷免/g,'')), official=/撤免/.test(b);
  const resigned=/辭職|請辭|辭(?:掉|去|了)|辭理事長|口頭說不/.test(b);
- const reelection=/補選|再選|回選|參加選舉|可以選|改選|遞補|候補|同一任期|同任|代理|哪項職務|身分|資格/.test(b);
+ const reelection=/補選|再選|回選|參加選舉|可以選|改選|遞補|候補|同一任期|同任|代理|哪項職務|身分|資格|參選|當選原職|誰召集/.test(b);
  const out=(title,summary,steps,refs)=>({direct:true,category:coop?'合作社｜離任後選舉':'協會｜理事長出缺及補選',title,summary,steps,refs,questionState:{focus:'cross-post-removal-election'}});
  if(coop&&reelection&&/(?:理事|監事|社員代表)/.test(b)&&(recall||resigned&&/送達|同一任期|同任|回選/.test(b))){
   if(resigned&&recall)return null;
@@ -20,6 +20,26 @@ function route(q){
   ],[c]):out('一般合作社的書面辭職送達社址即生效','依合作社選舉罷免辦法第8條，書面辭職書送達合作社社址所在地即生效，不用套一般協會的監事會或理事會准辭決議。辭職生效後，同一任期內不得再當選原職。',[
    ['確認送達並辦交接、遞補','保留辭職書及送達紀錄，依法由候補依次遞補，查第7條的缺額規則；原任需完成交接並依規定報告。']
   ],[c]);
+ }
+ if(!coop&&resigned&&!recall&&!official&&/理事長/.test(b)&&reelection&&
+    (negRecall||/同一任期|同任|原職|不到半年|不滿半年|不足六個月/.test(b))&&
+    !/還沒.{0,6}辭|沒有要辭|不會辭/.test(b)){
+  const short=/不到半年|不滿半年|[未不]滿六個月|不足六個月|少於六個月|剩(?:不到|不足)?[一二三四五1-5]個月/.test(b);
+  const stays=/沒(?:有)?辭理事(?!長)|仍是理事|理事席.{0,4}(?:保留|還在)/.test(b);
+  return out('辭理事長與被罷免不同：准辭後，本屆不能再當選原職',short?'若理事會已依法准辭，本屆不能再當選理事長；剩不到六個月可依法決定由誰代理，不是由辭任者自己接回。':'先確認理事會是否已准辭。辭職依法生效後，原任期內不得再當選同一職務。',[
+   ['先查書面與准辭決議','理事長須書面辭職，經理事會決議准辭，並在會員大會報告。只口頭說要辭、尚未依法准辭，不能先當成已出缺。'+(stays?' 你已說沒有辭理事，所以別把理事席一起當成出缺。':' 理事席是否也出缺，依辭職文件與准辭範圍分開確認。')],
+   ['生效後才起算；剩不到六個月可以代理','選罷辦法第17條：出缺日起一個月內原則應補選；理事長剩餘任期不足六個月，可於一個月內依章程或由常務理事互推一人代理，未設常務理事則由理事互推。不是自動指定，也不是把本屆提前改掉。'],
+   ['不能用罷免的說法，當成辭職可以回任','第27條是已生效辭職後不能在原任期再當選同一職務。是否可擔任代理另看第17條、章程及合法互推，不把代理當成重選原職。']
+  ],[p,e,o]);
+ }
+ const planned=/(?:想|打算|準備|提案|擬).{0,22}(?:一起拔掉|罷免|解除)|罷免.{0,9}(?:兩個職務|兩種職務)/.test(b);
+ const dual=/理事長.{0,12}(?:跟|和|及|與|、|還有|兼).{0,5}理事(?!長)|罷免.{0,8}(?:兩個職務|兩種職務)/.test(b);
+ if(!coop&&recall&&planned&&dual&&!/(?:已|剛)(?:完成|通過|罷免)/.test(b)){
+  return out('要罷免理事長又罷免理事：先分開原來選出他們的會議','通常是大會選理事、由理事會選理事長，不能只在會員大會投一張票同時罷免兩個職務，也不能直接把候補理事升為理事長。',[
+   ['各職務回到原當選會議','先核對原選任機關、章程及實際提案。依選罷辦法第29至34條，符合發動資格與程序後，由原當選會議分別處理；須應出席人數過半數出席、出席三分之二以上同意。'],
+   ['理事長本人被提罷免，申請指定召集','依第34條，負責召集者自己是被罷免人，或未依法召集時，應申請主管機關指定其他理事或監事召集。被罷免人可出席，但依第38條不能擔任該會議主席。'],
+   ['生效後才辦理席次與理事長出缺','理事席出缺先由候補理事依序遞補；遞補後仍不足章程名額三分之二才補選足額。理事長則另依第17條及法定程序補選或按剩餘任期決定代理；有常務理事，理事從常務理事中選，無常務理事才從理事中互選。候補理事未依法遞補前不能直接以理事身分參選。']
+  ],[p,e,o]);
  }
  if(coop||!reelection||!(recall||official||pick)||!/協會|社團|理事長|理事身分.{0,20}職務/.test(b))return null;
  if(/打算罷免|如何罷免|要怎麼罷免|想罷免|罷免不通過|罷免(?:被)?否決|提案罷免/.test(b)&&!/(?:已|經|被|才|剛)(?:合法)?罷免(?!不)/.test(b))return null;
@@ -38,9 +58,10 @@ function route(q){
   if(pick)return a;
   return {...a,choiceHeading:'確認文件上寫的是哪一種？',choices:[['只罷免理事長，仍是理事','chair'],['理事職務也出缺','director'],['主管機關撤免','order'],['我不確定職務範圍','unclear']].map(([label,k])=>({label,question:String(q??'')+'；櫃檯確認卸任情況:'+k}))};
  }
+ const convener=['補選會議不能直接沿用罷免的召集安排','先依章程與目前有效出缺紀錄，查有權代理或召集理事會的人；原理事長不因曾任職就仍可用理事長名義召集。若理事會不依法令或章程召開，人民團體法第32條容許主管機關指定理事一人召集。第34條的指定召集則是罷免會議的另一步驟，不當成補選一律要指定。'];
  if(pick==='director'||!pick&&bothLost)return out('若理事身分已失去：先遞補席次，不能用原理事資格代理或競選','如果已不是理事，而有效章程要求理事互選理事長，不能沿用原理事資格代理或參選；不能只用一張舊選票換成直選。',[scope,seats,schedule,files],[p,e,o]);
  if(pick==='order'||!pick&&official)return out('主管機關撤免不等於協會內部罷免：依處分主文及資格判斷','先看撤免的是哪個職務、何時生效及是否另有限制，再決定遞補、補選或代理。不要用一般罷免或請辭條文代替個別處分。',[scope,seats,schedule,files],[p,e,o]);
- return out('罷免理事長後能否補選，要看是否仍有理事資格','一般協會的選罷辦法沒有明文禁止被罷免者一律在同任期再當選原職，但不代表他一定有補選資格。',[scope,plain,schedule,...(/銀行|帳戶|圖記|核備|會議|選票|章程/.test(b)?[files]:[])],[p,e,o]);
+ return out('罷免理事長後能否補選，要看是否仍有理事資格','一般協會的選罷辦法沒有明文禁止被罷免者一律在同任期再當選原職，但不代表他一定有補選資格。',[scope,plain,schedule,...(/誰召集|誰.{0,6}開.{0,4}會|召集理事會/.test(b)?[convener]:[]),...(/銀行|帳戶|圖記|核備|會議|選票|章程/.test(b)?[files]:[])],[p,e,o]);
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedAssociationPostRemovalElection=route;
