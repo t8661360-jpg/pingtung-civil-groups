@@ -1604,6 +1604,7 @@ let volunteerGovernanceContext=null;
 let legalPropertyContext=null;
 let propertyGiftContext=null;
 let associationRequiredWorktimeContext=null;
+let fundCloseoutContext=null;
 let communityMultiContext=null;
 let associationMeetingSequenceContext=null;
 let charitablePermitContext=null;
@@ -1656,6 +1657,7 @@ async function ask(q){
   const heldElderSafety=elderSafetyContext;elderSafetyContext=null;
   const heldHeadInjury=headInjuryContext;headInjuryContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
+  const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
   const heldPublicConflict=publicConflictContext;publicConflictContext=null;
   const heldAccessActivity=accessActivityContext;accessActivityContext=null;
   const heldMissingPerson=missingPersonContext;missingPersonContext=null;
@@ -1767,6 +1769,8 @@ async function ask(q){
   if(associationActivityLease){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯場地承租人:[a-z]+$/i,""),associationActivityLease);return;}
   const donationFraud=window.verifiedDonationFraudSafety?.(q);
   if(donationFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯捐款安全確認:(?:verify|paid|leak)$/, ""),donationFraud);return;}
+  const fundCloseout=window.verifiedCharitableFundraisingCloseout?.(q,heldFundCloseout);
+  if(fundCloseout){financeMeetingPlanner=null;fundCloseoutContext=true;renderAnswer(q.replace(/[；;]櫃檯勸募期滿:(?:settlement|newFunds|announcement)$/,""),fundCloseout);return;}
   const publicRaise=window.verifiedPublicFundraisingPermitTriage?.(q,heldPublicRaise);
   if(publicRaise){financeMeetingPlanner=null;publicRaiseContext=publicRaise.publicRaiseContext||false;renderAnswer(q.replace(/[;；]櫃檯公開勸募確認:(?:passive|posted|approved)$/,""),publicRaise);return;}
   const activityWaterRescue=window.verifiedActivityWaterRescue?.(q);
@@ -2732,6 +2736,7 @@ touch();
 <script src="association-liquidation-path.js?v=1"></script>
 <script src="staff-volunteer-cost.js?v=1"></script>
 <script src="association-required-worktime.js?v=20261129a"></script>
+<script src="charitable-fundraising-closeout.js?v=20261129a"></script>
 <script src="staff-relative-conflicts.js?v=20261128-357"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
 <script src="grant-accrual-assets.js?v=1"></script>

@@ -1,0 +1,33 @@
+(function(root){
+'use strict';
+const f=(n,p='D0050138',name='公益勸募條例')=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
+const refs=[...([16,18,19,20,22].map(n=>f(n))),f(3,'D0050147','公益勸募許可辦法'),f(6,'D0050147','公益勸募許可辦法'),f(14,'D0050146','公益勸募條例施行細則'),{title:'衛福部：勸募團體辦理公開徵信作業說明',source:'https://www.society.taichung.gov.tw/media/489541/%E8%A1%9B%E7%94%9F%E7%A6%8F%E5%88%A9%E9%83%A8%E5%8B%B8%E5%8B%9F%E5%9C%98%E9%AB%94%E8%BE%A6%E7%90%86%E5%85%AC%E9%96%8B%E5%BE%B5%E4%BF%A1%E4%BD%9C%E6%A5%AD%E8%AA%AA%E6%98%8E.pdf'},{title:'內政部：逾許可期間及勸募期滿公開徵信',source:'https://www.moi.gov.tw/News_Content.aspx?n=9&s=342876'}];
+const labels={settlement:'期限內已捐，後來才入帳',newFunds:'到期之後才刷卡或匯款',announcement:'只登徵信，不再收款'};
+const stop=['把收款入口與徵信頁分開','先保存有日期的原頁面、連結及金流紀錄，再停用可刷卡、匯款或對外邀捐的入口；保留不再邀捐、不再收款的公開徵信頁。不能只換字樣就把仍開放的募款當成被動捐贈；也不能用舊許可自動延長。'];
+const trail=['對照付款發生與入帳，不要只看銀行日期','用交易或授權時間、平台結算、匯款憑證、原許可起迄、頁面紀錄和捐款人意思分筆核對。原期內確實完成捐贈、僅晚撥入專戶，並不僅因晚入帳就適用逾期勸募；分類未明先保留款項，再請原許可機關確認。確有逾期勸募所得依條例第22條返還捐贈人，難以返還先報主管機關認定，再按規定繳交，不自行移用。已開收據要保留原始紀錄及更正、退款證明，照實與原許可機關核對，不倒填。'];
+const report=['期滿與計畫完竣，分兩次辦理','勸募活動期滿翌日起30日內，公告捐贈資料、勸募所得與收支報告、辦理公開徵信並報原許可機關備查；不用等錢用完。使用計畫執行完竣後30日內，另經理事會或董事會通過，公告徵信並附成果、支出明細及證明文件送備查；有正當理由才可就後者申請延長，至多30日。'];
+const privacy=['公開版不要貼原始名冊','依規定公告名稱或姓名（依衛福部作業說明可用簡稱）、捐贈年月、捐贈財物明細及相關收支；不要公開電話、地址、身分證號或完整交易資料等非公告所需的欄位。原始資料依法留存、按備查要求走機關的正式管道，不把報備資料全貼上網。'];
+const plan=['想改受益對象或地區，先核原許可而不是先改用','計畫尚在執行，帳面有餘額不等於完竣賸餘。若只調整同一目的的財物使用計畫，一般勸募法人先經理（董）事會同意，於同意後7日內報原許可機關許可，同時通知捐贈人或公告，給至少1個月異議期；期限內有異議，依法返還其財物。若實際更動的是許可載明的「活動地區」或「財物使用目的」，依許可辦法第3條重行申請，不能只憑團體內部決議。記錄原計畫、提案及決議、通知、款項分類與原始憑證。'];
+const remaining=['真正完竣有賸餘，才能走同類目的再執行','依條例第19條，計畫完竣後3個月內擬具同類目的使用計畫，經主管機關同意後方可動支，再執行不逾3年；不能直接轉到另一案或拿來補一般開支。未依規定辦理的賸餘，另依第22條處理。'];
+function route(q,prev){
+ const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>800||/^(?:換題|換一題|換個問題|另問|新題)|政治獻金|宗教香油|(?:準備|打算|要)解散|清算中/.test(s))return null;
+ const pick=s.match(/;櫃檯勸募期滿:(settlement|newFunds|announcement)$/)?.[1];
+ const fund=/公益勸募|慈善勸募|募款許可|勸募許可|已核准的勸募|勸募活動|公開勸募|公開募款/.test(s);
+ const startNeg=/沒(?:有)?(?:取得|拿到|申請)?(?:公益)?勸募許可|未(?:經|獲|有|取得)(?:公益)?勸募許可|未經許可/.test(s);
+ const expired=/已到期|已期滿|已經?到期|已屆期|期滿|期限到了|許可.{0,10}(?:結束|截止)|活動.{0,3}結束|公開日期到了|到期後/.test(s)&&!/還沒到期|尚未到期|仍在原核准期間/.test(s);
+ const issue=/連結|刷卡|入帳|到帳|扣款|匯款|匯入|匯進|徵信|明細|報備|備查|公開.{0,4}(?:資料|日期)|收款入口|改給別案/.test(s);
+ const shift=/做到一半|使用計畫期間|尚在執行|還在執行|不是完竣|受益地區/.test(s)&&/改幫|變更|另一區|改地區|可否反對/.test(s);
+ const cont=!!prev&&/^(?:先更正|更正|補充|不是|那|其實)/.test(s)&&/捐款|募款|專戶|許可|徵信/.test(s)&&!(/私人帳|沒發起|沒有邀募/.test(s));
+ if(!pick&&(!fund&&!cont||startNeg||!shift&&!(expired&&issue)))return null;
+ const index=!pick&&/先(?:給)?選|不確定哪|不知道.{0,10}哪種/.test(s)&&expired;
+ const more=/剩餘|賸餘|結餘|另一案|改給別案|錢還沒用完/.test(s);
+ const out={direct:true,category:'公益勸募｜期滿、徵信與用途',questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:true,refs,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(shift&&!expired&&!pick)return {...out,title:'計畫做到一半有餘額，不是可以轉用的賸餘',summary:'先按原核准計畫辦，還不能先把款項改給另一區。是否只變更同一目的的使用計畫，或動到許可上載明的目的及活動地區，請向原許可機關確認。',steps:[plan,...(more?[remaining]:[])]};
+ const titles={settlement:'期限內完成捐贈、後來入帳：先核原始金流',newFunds:'到期後才刷卡或匯款：先停收，不要先動支',announcement:'募款截止後可以保留徵信頁，不留收款入口'};
+ const sum={settlement:'銀行入帳日不一定就是捐贈日。原期內已完成而只晚結算，和到期後才受公開邀捐不同；留存來源證明，請原許可機關核對。',newFunds:'先保存紀錄並關閉新收款與邀捐。確屬逾期勸募的所得依法返還；若來源時間不明，不先認成合法舊款。',announcement:'公告收支及捐贈資料，是期滿後的義務，不是繼續募款的許可。保留徵信內容，停用可捐款的連結、刷卡或邀捐入口。'};
+ return {...out,title:pick?titles[pick]:index?'勸募期滿：先選晚入帳、新捐款或只徵信':'勸募許可期滿：停新收款，徵信照辦',summary:pick?sum[pick]:'先保存原頁及金流，關閉還能收新捐款的入口。只公告徵信可以繼續；晚入帳不等於逾期募得，先按實際交易分筆核對。',steps:pick==='settlement'?[trail,stop,report,privacy]:pick==='announcement'?[report,privacy,stop,trail]:[stop,trail,report,privacy,...(more?[remaining]:[]),...(shift?[plan]:[])],...(index?{choiceHeading:'目前比較像哪一種情形？',choices:Object.entries(labels).map(([k,label])=>({label,question:raw+'；櫃檯勸募期滿:'+k}))}:{})};
+}
+if(typeof module==='object'&&module.exports)module.exports=route;
+else root.verifiedCharitableFundraisingCloseout=route;
+})(typeof window==='object'?window:globalThis);
