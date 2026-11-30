@@ -244,3 +244,24 @@ if(bad){console.log('cross-20261130 失敗',bad);process.exit(1)}console.log('cr
  not('協會收會費要開收據嗎',/難倒小屏/);
  console.log('第 12 輪 OK');
 })();
+/* 交叉巡檢 2026-11-30 第13輪 */
+(()=>{
+ const R=require('./round-fixes.js');const A=q=>R.verifiedRoundAnswer(R.normalizeQuestion(q),{});const assert=require('assert');
+ const ok=(qs,re,body)=>qs.forEach(q=>{const a=A(q);assert(a&&re.test(a.title||''),'r13 '+q+' => '+(a&&a.title));assert(a.direct===true,'direct '+q);if(body)body.forEach(b=>assert(a.summary.includes(b),'body '+q+' '+b))});
+ ok(['合作社理事會可以開除社員嗎，社員可以申訴嗎','合作社理事會能把社員除名嗎','合作社可以把不繳錢的社員踢掉嗎，被踢的人怎麼申訴','合作社理事會決議開除社員有效嗎','合作社要除名社員要幾個理事同意'],/社務會/,['合作社法第28條','四分之三','合作社法第52條']);
+ ok(['新成立的協會發起人要幾個，未滿18歲可以當發起人嗎','發起人要幾位，高中生可以嗎','成立協會發起人人數多少，17歲能當嗎','發起人要幾個人，學生可以當發起人嗎','發起人要多少人，年齡有限制嗎'],/發起人要30人以上/,['人民團體法第8條','三十人以上','成年']);
+ ok(['協會可以發年終獎金給專職人員嗎，錢從哪裡出','協會可以給總幹事年終獎金嗎','專職工作人員三節獎金可以發嗎','協會員工的年終要誰決定','會務人員可以發績效獎金嗎'],/工作人員的獎金/,['社會團體工作人員管理辦法第7條','理事會','大會通過']);
+ const not=(q,re)=>{const a=A(q);assert(!(a&&re.test(a.title||'')),'r13 not '+q+' => '+(a&&a.title))};
+ not('理事會可以發年終獎金給理事嗎',/工作人員的獎金/);
+ not('合作社理事可以罷免嗎',/社務會/);
+ not('協會可以開除會員嗎',/社務會/);
+ not('協會發起人要幾個',/未滿18歲不能當發起人/);
+ not('補助款可以發工作人員獎金嗎',/工作人員的獎金/);
+ const C=require('./charity-sale-fundraising.js').saleFundraising;
+ ['社區發展協會辦募款園遊會需要申請勸募許可嗎','協會辦園遊會募款要申請勸募嗎','辦愛心園遊會募款要不要申請許可','協會園遊會募款要先申請嗎','跳蚤市場募款需要勸募許可嗎'].forEach(q=>{const a=C(q);assert(a&&/募款要不要申請勸募許可/.test(a.title)&&a.choices&&a.choices.length===3,'r13 fair '+q+' => '+(a&&a.title))});
+ assert(!C('勸募可以辦園遊會嗎'),'r13 fair 方式題不攔');
+ const E=require('./event-fees-and-fundraising.js').route;
+ assert(!E('我們是已登記的公益性社團法人，要公開辦義賣、扣必要費用後全捐弱勢，還沒開始要先申請嗎？'),'r13 義賣選項不被活動收費攔走');
+ const F=C('我們是已登記的公益性社團法人，要公開辦義賣、扣必要費用後全捐弱勢，還沒開始要先申請嗎？');assert(F&&/先申請勸募許可/.test(F.title),'r13 義賣選項1');
+ console.log('第 13 輪 OK');
+})();

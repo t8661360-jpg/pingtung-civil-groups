@@ -21,7 +21,9 @@ function commercialCompare(q){
 function saleFundraising(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(t.length>190||/政治獻金|競選|校內教育儲蓄戶|回饋募資|食安|道路使用|場地申請/.test(t))return null;
- const sale=/義賣|義買|義演|賣商品|銷售商品|正常(?:價格|售價|對價)|照常販售/.test(t);
+ const fair=/園遊會|跳蚤市場|市集/.test(t)&&/勸募|募款|募捐/.test(t)&&/要不要|需要|需不需要|要(?:先)?申請|先申請|申請嗎|許可嗎/.test(t)&&!/義賣|義買|義演/.test(t);
+ const fw=(t.match(/園遊會|跳蚤市場|市集/)||['園遊會'])[0];
+ const sale=fair||/義賣|義買|義演|賣商品|銷售商品|正常(?:價格|售價|對價)|照常販售/.test(t);
  const ask=/勸募|募款|募捐|許可|捐款箱|募款箱|要(?:不要|先)申請|需要.{0,3}申請|沒申請|先申請|申請嗎/.test(t);
  if(!sale||!ask)return null;
  if(/國稅局|營業稅|稅籍|開發票嗎|報稅|所得稅/.test(t)&&!/勸募|募款|捐款箱|募款箱/.test(t))return null;
@@ -46,7 +48,7 @@ function saleFundraising(q){
  if(compared)return compared;
  if(fullPublic&&!box)return {direct:true,category:'公益勸募',questionState:{focus:'compound'},title:'慈善團體法人公開義賣，全捐弱勢：先申請勸募許可',summary:'依您描述的公開義賣、扣除必要費用後全數捐助弱勢的做法，先向勸募主管機關申請許可，不是只辦稅籍。若活動只在屏東，向屏東縣政府申請。',steps:[explain,roles,place,...(received&&noPermit?[stop]:[])],refs:[p(3),p(5),p(7),permit(2),permit(3),guidance,current,...(received&&noPermit?[p(22)]:[])]};
  if(box||coop)return {direct:true,category:'公益勸募',questionState:{focus:'compound'},title:box?'義賣另收公益捐款：不是只看商品有無銷售':'合作社義賣與公開勸募：先確認主體、做法及有無已收款',summary:box?'公開另收的捐款須另按勸募規則；開始前先核資格與許可，若已無許可收款則不能只補送申請。':'先確認是正常銷售後由合作社自己捐，還是向民眾公開收捐款。不要只憑合作社有法人身分就發起勸募。',steps:[...(box?[boxStep]:[explain]),roles,place,...(noPermit||received?[stop]:[])],refs:[p(3),p(5),p(7),p(22),permit(2),permit(3),guidance,current]};
- return {direct:true,category:'公益勸募與義賣',questionState:{focus:'compound'},title:'義賣要不要申請勸募許可？先分清做法',summary:'不能單靠「義賣」這個名稱判斷。請先說明主辦團體資格、是否將所得全捐、商品是否按正常對價銷售，以及有沒有另外向民眾收捐款。',steps:[explain,roles],choiceHeading:'較接近您的做法是？',choices:[{label:'公益性社團法人公開義賣，全捐弱勢',question:'我們是已登記的公益性社團法人，要公開辦義賣、扣必要費用後全捐弱勢，還沒開始要先申請嗎？'},{label:'商家正常銷售，再自行捐款',question:'商家照正常價格賣商品開發票，再自己捐營收的5%，客人另外不捐款，也要先申請嗎？'},{label:'活動另外放公開捐款箱',question:'義賣現場另放公開捐款箱，還沒開始要申請勸募許可嗎？'}],refs:[p(3),p(5),p(7),guidance]};
+ return {direct:true,category:'公益勸募與義賣',questionState:{focus:'compound'},title:fair?fw+'募款要不要申請勸募許可？先分清做法':'義賣要不要申請勸募許可？先分清做法',summary:fair?'不能單靠「'+fw+'」這個名稱判斷。請先說明主辦團體資格、攤位是不是按正常對價銷售、所得是否全捐，以及有沒有另外向民眾收捐款。':'不能單靠「義賣」這個名稱判斷。請先說明主辦團體資格、是否將所得全捐、商品是否按正常對價銷售，以及有沒有另外向民眾收捐款。',steps:[explain,roles],choiceHeading:'較接近您的做法是？',choices:[{label:'公益性社團法人公開義賣，全捐弱勢',question:'我們是已登記的公益性社團法人，要公開辦義賣、扣必要費用後全捐弱勢，還沒開始要先申請嗎？'},{label:'商家正常銷售，再自行捐款',question:'商家照正常價格賣商品開發票，再自己捐營收的5%，客人另外不捐款，也要先申請嗎？'},{label:'活動另外放公開捐款箱',question:'義賣現場另放公開捐款箱，還沒開始要申請勸募許可嗎？'}],refs:[p(3),p(5),p(7),guidance]};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={saleFundraising};return;}
 root.verifiedCharitySaleFundraising=saleFundraising;

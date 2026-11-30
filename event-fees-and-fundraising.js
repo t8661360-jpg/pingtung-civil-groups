@@ -37,6 +37,8 @@ function parse(q,prev){
  const other=/代收|代領|給.{0,8}公益團體|給外面的|聯辦|共同主辦|合辦|合作.*公益團體/.test(t);
  const hasCorp=!/沒有(?:辦)?(?:法院)?法人登記|沒辦法人登記/.test(t)&&/社團法人|完成法院法人登記/.test(t);
  const receipts=/捐款收據|捐贈證明|捐款證明|混開|開收據|發票|收據/.test(t);
+ /* 交叉巡檢 1130 第13輪：只問「要不要先申請勸募許可」、沒問收據或收費的，交給義賣／勸募許可模組 */
+ if(!correction&&/(?:要|需要|先|須)(?:先)?申請|申請(?:勸募)?許可|許可嗎|申請嗎/.test(t)&&!receipts&&!fee&&!ad&&!gift)return null;
  const org=c?'c':a?'a':correction?prev.org:null;
  if(!correction&&!((fee||publicFund||gift||ad||sale)&&any||/收錢|收費|收活動.{0,4}錢/.test(t)&&receipts))return null;
  if(!correction&&!org&&!/費用|固定|一定要|學員|親子課|收錢|收活動|報名|合作社/.test(t))return null;
