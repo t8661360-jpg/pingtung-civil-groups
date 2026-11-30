@@ -632,6 +632,18 @@
       return menu2(q, ['選票要保管多久', ...similar(q, 5)], '');
     if (/(協會|社團|團體|理事長|會長).{0,8}名義.{0,8}(參選|競選|選舉|助選|拉票|推薦|背書)|(助選|拉票|站台|輔選)/.test(raw) && !/(助選|拉票|站台|輔選|競選|政治活動|候選人|政黨)/.test(at))
       return menu2(q, similar(q, 7), '');
+    /* N：合作社與協會（含社區發展協會）兼職，卻被判成「同一合作社雙重當選」→ 改回已核對的協會與合作社兼職答案 */
+    if (/合作社/.test(raw) && /協會/.test(raw) && /同時|兼/.test(raw) && /同一合作社/.test(a.title || '') && !/同一|本合作社|一個合作社|同一家/.test(raw)) {
+      const alt = typeof verifiedRoundAnswer === 'function' ? verifiedRoundAnswer(normalizeQuestion('協會理監事可以兼合作社理監事嗎'), {}) : null;
+      if (alt && alt.title && !/同一合作社/.test(alt.title)) return { ...alt, direct: true, guarded: true };
+      return menu2(q, ['協會理監事可以兼合作社理監事嗎', ...similar(q, 5)], '');
+    }
+    /* L：與團體無關的生活事務（寵物、民宿、健保、勞保…）卻配到協會答案 → 固定用語 */
+    if (/寵物|民宿|健保|勞保|護照|駕照|彩券|罰單|河川|汽車|房子|房屋/.test(raw) && !/協會|社團|團體|公會|合作社|社區|理事|會員|立案|人民團體|社會團體|職業團體|法人/.test(raw) && /協會|社團|人民團體|公會|合作社|立案|法人/.test((a.title || '') + (a.category || '')))
+      return { category: '其他', title: '抱歉，這個問題難倒小屏了', summary: '抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～縣府總機 08-7320415 轉社會處承辦人', notes: [], actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }], unanswered: true, guarded: true };
+    /* M：沒繳會費卻問能不能投票、停權，答案卻在講一般繳費規定 → 選單 */
+    if (/會費/.test(raw) && /不交|不繳|不付|欠|免繳|不用繳|不用交|沒繳|沒有繳|沒交|沒有交|不想繳/.test(raw) && /投票|選舉|停權|除名|權利|發言/.test(raw) && !/停權|除名|投票|欠|權利/.test(a.title || ''))
+      return menu2(q, ['沒繳會費的人選舉那天可以投票嗎', '會員欠會費能不能停權或除名', ...similar(q, 5)], '');
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard12 = understandingGuard12;
