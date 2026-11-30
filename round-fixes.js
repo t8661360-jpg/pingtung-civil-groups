@@ -15175,6 +15175,40 @@ function cross1130r1(t){
  }
  return null;
 }
+/* 交叉巡檢 2026-11-30 第3輪：幫別人寫選票、大會用電話問意見、章程沒寫副理事長、帳戶名義＋沒統編 */
+function cross1130r3(t){
+ if(cross1130r3._busy)return null;
+ const S=(n,pc,a)=>({title:n+'第'+a+'條',source:LAW+pc});
+ const PT=a=>S('人民團體法','D0050091',a),EL=a=>S('人民團體選舉罷免辦法','D0050093',a);
+ const act=[{label:'聯絡承辦',view:'contact',sub:''}];
+ const tail='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const fl={focus:'cross-1130r3',domain:'social'};
+ const redir=(q,re,ext)=>{let a=null;cross1130r3._busy=true;try{a=verifiedRoundAnswer(normalizeQuestion(q),{})}catch(e){a=null}finally{cross1130r3._busy=false}
+  if(!a||!a.summary||!re.test(a.title||''))return null;return Object.assign({},a,{direct:true,questionState:fl},ext?ext(a):{});};
+ const mk=(category,title,summary,statutes)=>({direct:true,category,title,summary:summary+tail,statutes,steps:[],docs:[],laws:[],notes:[],actions:act,related:[],questionState:fl});
+ const OTHER=/(合作社|社員|工會|公會|政黨|基金會|寺廟|宮廟)/;
+ /* 1. 理事長（或任何人）幫別人寫選票 */
+ if(!OTHER.test(t)&&/(選票|選舉票|圈票|投票|選舉)/.test(t)&&/((幫|替|代替|代).{0,5}(寫|圈|填|蓋)|代寫|代圈|代填|集體圈)/.test(t)&&!/(不識字|不會寫字|看不懂字|身心障礙|視障|行動不便|手不方便|眼睛不好|委託|代理出席)/.test(t)){
+  return mk('選舉與改選','不可以幫別人寫選票：選票要由選舉人自己圈寫，只有不識字或身心障礙時才由選務人員代寫',
+   '不可以，理事長也一樣。\n\n選舉票要由選舉人自己圈寫。只有選舉人因為不識字或身心障礙，沒辦法親自圈寫時，才可以請求經推定或指定的選務人員，依選舉人的意思代為圈寫（人民團體選舉罷免辦法第8條第2項）；代寫的是選務人員，不是理事長或其他會員自己決定。\n\n在旁監視、勸誘或干涉其他選舉人圈投選舉票，或集體圈寫選舉票的，由監票員警告；不服警告時報告會議主席，主席可以視情節提經出席人三分之二以上同意，當場取消他的選舉權、被選舉權或出席該次會議的權利，並寫進會議紀錄（同辦法第9條）。',
+   [EL(8),EL(9)]);
+ }
+ /* 2. 大會人數不夠，改用電話個別問意見算通過 */
+ if(/大會/.test(t)&&!OTHER.test(t)&&/(電話|打電話|個別|一個一個|逐一|挨家挨戶|私下)/.test(t)&&/(問|徵詢|意見|同意)/.test(t)&&/(通過|算數|有效|決議|算|可以嗎|可不可以|行不行|改成|代替)/.test(t)&&!/(視訊|通訊選舉|書面投票)/.test(t)){
+  return mk('會議召集','不可以：打電話個別問意見不是開會，不能算會員大會通過',
+   '不可以。\n\n會員（會員代表）大會的決議，要有會員（會員代表）過半數出席，出席人數過半數（重要事項三分之二以上）同意（人民團體法第27條）。打電話一個一個問意見，沒有召開會議，也沒有人出席，所以不能算大會的決議。\n\n開會方式可以變通的只有：章程有訂明的，可以用視訊會議或其他經中央主管機關公告的方式召開大會（人民團體法第25條第3項）。\n\n出席人數不夠時，要另外依規定重新召集：大會要在15日前通知會員，並報請縣府派員列席（人民團體法第26條）。',
+   [PT(25),PT(26),PT(27)]);
+ }
+ /* 3. 章程沒寫副理事長，可不可以先設 */
+ if(/副理事長|副會長/.test(t)&&!OTHER.test(t)&&/(章程.{0,6}(沒寫|沒有|未|沒規定|沒訂|沒列)|臨時設|先設|直接設|增設|多設|加設)/.test(t)){
+  const a=redir('協會可以設副理事長嗎',/副理事長/,x=>({title:'章程沒寫副理事長：要先修改章程寫進去，不能臨時先設'}));if(a)return a;
+ }
+ /* 5. 帳戶要用誰的名義開＋沒有統一編號 */
+ if(/(帳戶|開戶|戶頭|存摺)/.test(t)&&/(統編|統一編號)/.test(t)&&/(理事長|會長|個人|名字|名義|戶名)/.test(t)&&!/(存在|存進|存到|先存|存入|存放)/.test(t)&&!OTHER.test(t)){
+  const a=redir('協會的帳戶可以用理事長的身分證開嗎，沒有統編怎麼辦',/不能用理事長的身分證開/);if(a)return a;
+ }
+ return null;
+}
 function cross1130r2(t){
  const S=(n,pc,a)=>({title:n+'第'+a+'條',source:LAW+pc});
  const PT=a=>S('人民團體法','D0050091',a),CM=a=>S('商業團體法','D0050100',a),MD=a=>S('醫師法','L0020001',a);
@@ -15234,6 +15268,7 @@ function queue1130(t){
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  try{x=queue1130(norm(q))}catch(e){x=null}
+ if(!x)try{x=cross1130r3(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r2(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r1(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1128r37(norm(q))}catch(e){x=null}
