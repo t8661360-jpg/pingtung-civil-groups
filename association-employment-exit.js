@@ -15,6 +15,7 @@ function route(q,prior){
  if(!t||t.length>450||/^(?:換個|換問|換題|另問|新題)/.test(t))return null;
  const clean=t.replace(/(?:不是|非)(?:選任的)?(?:理事|監事|志工)/g,'');
  if(/合作社|信合社|公司|工會|公會|農會|漁會|職災|重大傷病/.test(clean))return null;
+ if(/帳本|帳簿|帳冊|存摺|憑證|圖記|印章|移交|交接|不交|不還|帶走|拿走|扣著|扣留/.test(clean))return null; /* 2026-11-30 佇列 #149：離職不交帳冊是移交問題，不是勞動契約終止 */
  const chosen=t.match(/^確認協會員工離職:(layoff|quit|fixed)$/)?.[1];
  const assoc=/協會|社會團體|人民團體/.test(clean);
  const talk=/(?:我更正|更正|補充|我補充|我們沒有|那|如果)/.test(clean.slice(0,8))&&/員工|雇主|契約|補助|特休|資遣|退保/.test(clean);

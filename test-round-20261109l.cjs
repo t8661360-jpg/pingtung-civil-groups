@@ -29,6 +29,7 @@ const has=(a,s)=>a&&a.statutes&&a.statutes.some(x=>x.title.includes(s));
 {const a=A('改選那一天才能算新的一屆嗎');assert(a&&a.title.includes('第一次理事會'),a?a.title:'null');assert(has(a,'第28條'));}
 
 // 9 政治獻金
-{const a=A('協會可以接受政治獻金嗎');assert(a&&a.title.includes('不得'),a?a.title:'null');assert(has(a,'第33條'));}
+/* 2026-11-30 佇列 #147：舊答案「人民團體法第33條禁止政治獻金」與第33條原文不符，已停用；網站改由 association-political-donation.js 回答 */
+{const a=A('協會可以接受政治獻金嗎');assert(!a||!/第33條禁止|禁止政治獻金/.test(a.summary||''),a?a.title:'null');}
 
 console.log('✓ 第12輪測試全部通過');
