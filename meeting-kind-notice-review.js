@@ -124,6 +124,8 @@ function route(raw,prior){
  if(!f&&!condition.change&&!follow&&!/會議|開會|大會|理事會|監事會|聯席|社務會/.test(clean))return null;
  /* 交叉巡檢第33輪：會費改成按月收等繳納方式變更，沒有提到會議或改期日期時不出會議類型選單 */
  if(!f&&!follow&&/會費/.test(clean)&&!/會議|開會|大會|理事會|監事會|聯席|社務會|改期|延期|延到|日期/.test(clean))return null;
+ /* 交叉巡檢 2026-11-30 第18輪：問修改章程要多少人出席、同意（門檻）又問要不要報的，交給修章門檻答案 */
+ if(!follow&&!condition.change&&qCharter&&/出席|同意|多少人|幾個人|幾人|人數|門檻|三分之二/.test(clean)&&!/通知|邀請|幾天前|誰召集|誰主持|改期|延期/.test(clean))return null;
  if(!f){
   const a=make('先確認是哪一種會議','改期時，誰應收到通知、提前幾天、紀錄要不要報備，都要先看開的是哪一種會。',[],[act,meetings]);
   return {...a,choiceHeading:'您要改的是哪種會議？',choices:Object.entries(form).filter(([k])=>k!=='coopBoard').map(([k,label])=>({label,question:'請選擇一般協會的'+label}))};
