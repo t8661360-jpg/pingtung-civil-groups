@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),f=require('./association-chair-grant-authority');
+const q='理事長被停權了，他還能代表協會去簽補助契約嗎，要報縣府嗎？';
+const r=f(q);
+assert.match(r.summary,/不能只憑.*一律說已卸任/);
+assert.match(r.steps.flat().join(' '),/受停權處分期間超過任期二分之一時應即解任/);
+assert.match(r.steps.flat().join(' '),/如果章程、選任職員簡歷冊或負責人名冊真的有異動.*三十日內/);
+assert.match(r.steps.flat().join(' '),/不承諾可先簽後補/);
+assert.match(f('更正，不是已經被停權，只是還在收到勸告階段，沒有正式決議。',r.associationChairGrantAuthorityContext).summary,/不能先當成已停權或已解任/);
+assert.match(f('更正，不是停權，是銀行印鑑忘記換，上一屆理事長已卸任。',r.associationChairGrantAuthorityContext).summary,/不能只因原核定函、舊名冊或銀行印鑑/);
+assert.match(f('更正，他只是因事請假，仍在任。',r.associationChairGrantAuthorityContext).summary,/代理開會不等於能簽/);
+assert.match(f('新題，協會理事長的會員投票權被停止，仍在任，補助文件明天截止，可以先簽嗎？',r.associationChairGrantAuthorityContext).title,/先釐清哪項權利/);
+for(const n of ['合作社理事長被停權了，能簽補助契約嗎？','協會會員欠費停權，還能出席嗎？','新題，理事會會議紀錄要存幾年？','協會理事長過世，銀行要繼承人同意，協會存款怎麼辦？'])assert.equal(f(n),null,n);
+const h=fs.readFileSync('index.html','utf8');assert.ok(h.indexOf('const associationChairGrantAuthority=')<h.indexOf('const duesEffect='));
+assert.match(h,/association-chair-grant-authority\.js\?v=20261130-chair-grant/);
