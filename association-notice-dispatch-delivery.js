@@ -12,6 +12,46 @@ const paper=['先查章程和大會通過的通知方式，不限所有團體都
 const read=['有寄件紀錄，不等於退信或寄錯也有通知','內政部就一般大會通知的時點採發送日觀點，但也要求團體發生爭議時舉證；通知須使相對人可以取閱。不是要每位會員都回覆或點開才有效；若退信、地址錯誤或根本沒寄給應出席人，儘速依適用方式補送、保留紀錄；無法確保法定程序前，先考慮改期，不逕判任何一場有效或無效。'];
 const urgent=['真正緊急才可用前一日送達例外','臨時會議不等於當然緊急。要有緊急事故，而且在開會前一日確實送達；今天只寄出、不能證明收件人可取閱，不等於明天可以依法召開。如果只是來不及，按一般通知期安排。'];
 const admin=['通知成員不等於通知主管機關','會員（代表）大會依法另有報請主管機關派員列席之規定；向縣府報送與通知會員是不同程序，不用其中之一替代另一個。若問的是縣府收件、紙本掛號或電子報送，依各機關申辦規定確認送達。'];
+const eLaw={title:'電子簽章法第5、8、9條：電子形式及收發紀錄',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=J0080037'};
+const noticeOptions={paper:'章程要求紙本或掛號郵寄',electronic:'章程或會員大會已同意電子通知',unknown:'還沒有查到章程或大會規定'};
+function handbookNotice(question,prior){
+ const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>395)return null;
+ const reset=/^(?:換題|換一題|換新題|換個問題|新題|新問題)[,，:：]*/;
+ if(reset.test(raw))prior=null;
+ const t=raw.replace(reset,'').replace(/(?:不是|並非|不問|不談)(?:一般|普通)?(?:合作社|工會|商業(?:同業)?公會|工業(?:同業)?公會|職業公會)/g,'');
+ const option=t.match(/^櫃檯確認大會通知方式:(paper|electronic|unknown)$/)?.[1];
+ if(option&&!prior)return null;
+ if(/合作社|社員|工會|公會|管委會|區分所有權|學校|股東|法院通知|行政處分|送達證書|追債|暴力/.test(t))return null;
+ const handbook=/手冊|議程附件|附件PDF|大會資料/.test(t);
+ const electronic=/電子郵件|電郵|電子信箱|[Ee][-]?[Mm]ail|[Ll][Ii][Nn][Ee]|群組|退信|電子(?:通知|寄送|版本)/.test(t);
+ const delivery=/寄|通知|送達|收不到|未收到|已讀|收件|紙本|掛號|電子版|沒看|轉傳/.test(t);
+ const follow=!!prior&&!option&&/^(?:補充|更正|那|所以|其實|剛剛)/.test(t)&&(handbook||electronic||/章程|決議|掛號|送達|通知|紙本/.test(t))&&delivery;
+ const meeting=/會員(?:代表)?大會|大會|理事會|監事會|理監事聯席|開會|會議/.test(t);
+ const core=meeting&&delivery&&(handbook&&/紙本|電子|[Ee][-]?[Mm]ail|寄/.test(t)||electronic&&/章程.{0,16}(?:掛號|紙本|書面|郵寄)|群組.{0,22}(?:已讀|看不到|沒加入)|(?:沒加入|看不到).{0,15}群組|不同意.{0,8}電子|退信.{0,12}補送/.test(t));
+ if(!option&&!follow&&!core)return null;
+ const boardMention=/(?:理事會|監事會|理監事聯席)(?:的)?(?:開會|會議)?(?:通知|議程|在|[，,。；;])/.test(t)&&!/理事會(?:想|要|決定|通過)/.test(t);
+ const assemblyMention=/會員(?:代表)?大會|大會(?:手冊|通知)|(?:定期|臨時)大會/.test(t)&&!(boardMention&&/會員(?:代表)?大會.{0,8}(?:通過|決議|同意)/.test(t)&&!handbook);
+ const kind=assemblyMention?'assembly':boardMention?'board':follow||option?prior.kind:handbook?'assembly':'unknown';
+ const paperClause=/章程.{0,12}(?:明定|規定|寫|要求|須|必須).{0,9}(?:掛號|郵寄|紙本)/.test(t)&&!/章程.{0,8}(?:沒寫|沒有|未規定)|(?:不用|不必|無須|不需要)(?:寄|用)?紙本/.test(t);
+ const agreed=/(?:章程|會員(?:代表)?大會|大會決議).{0,10}(?:可用|同意|允許|通過|明定).{0,12}(?:電子郵件|電郵|電子通知|[Ee][-]?[Mm]ail|[Ll][Ii][Nn][Ee])/.test(t)&&!/(?:未|沒有|沒)(?:同意|通過|明定)/.test(t);
+ const ability=option||(paperClause?'paper':agreed?'electronic':follow?prior.ability:'unknown');
+ const urgent=/(?:緊急事故|緊急決定|緊急.{0,7}臨時|臨時.{0,7}緊急)/.test(t)&&!/不是緊急|非緊急/.test(t)||!!((follow||option)&&prior?.urgent)&&!/不是緊急|非緊急/.test(t);
+ const miss=/退信|沒加入|沒進群|看不到|沒有同意|不同意|沒同意|地址寄錯|未收到|收不到/.test(t)||!!(option&&prior?.miss);
+ const steps=[];
+ const heading=urgent&&kind==='assembly'?'緊急臨時大會：開會前一日要送達':ability==='paper'?'章程要求紙本或掛號，不能只改用電郵':ability==='electronic'?'已有電子通知依據，退信或收不到的要另處理':'大會手冊不等於開會通知：紙本或電郵先看規定';
+ const summary=urgent&&kind==='assembly'?'只有確有緊急事故，且開會前一日已有效送達，才可用例外。沒加入群組或拿不到通知的人，不能用群組總已讀數代替；先查實際會議日期與個別通知。':ability==='paper'?'章程已明訂紙本或掛號時，仍要照章程。理事會不能只以決議換成電郵；PDF可另作輔助。':ability==='electronic'?'章程或會員大會已允許電子通知時，可依規則使用；退信、未收得到或不採電子的人要用可證明的方式處理，不是寄出就算。':'沒有一律要求每位會員都收到紙本大會手冊。先看章程、會員大會決議及應附文件；手冊可以另提供，但不能取代正式開會通知。';
+ steps.push(['正式通知和大會手冊分開','正式通知要有會議種類、時間、地點與議程，並通知依名冊應出席的每一人。手冊是否另寄紙本，查章程、決議、必要附件及該議案適用規則；不把手冊的形式誤作法定通知已完成。']);
+ steps.push(['電子通知先確認採用依據與收件人能否取閱','內政部認可可證明有效通知的電郵做法，方式宜依章程或會員（代表）大會決議。章程明寫掛號就按掛號；電子簽章法適用時，留意相對人已同意或事前獲合理反對機會等要求，不把主管機關網路送件通道當成會員通知。']);
+ if(miss||electronic)steps.push(['看退信與個別收受，不看群組總已讀','查指定信箱、正確收件對象、附件可開啟，以及發送、退信或收受紀錄。退信、沒加入群組、取不到通知或明確不採電子者，應依章程與適用規則及早改以可證明方式補送；通常不是每個人都要逐一回覆或點開，單有「已寄」或群組已讀數也不能證明每人可取閱。']);
+ if(kind==='assembly')steps.push(['不要把一般大會與緊急例外混算','一般會員（代表）大會十五日前通知。'+(urgent?'本題問緊急臨時大會：須確有緊急事故，且開會前一日送達各應出席人，不能僅憑當天發群組而照開。未確認何日開會，先確認實際會議日期，再看是否需改期。':'一般通知時點依內政部說明先看發送日，但須可證明有效通知，有退信不能不處理。若補送已無法符合程序，先考慮改期，不逕判有效。')+'依規定另報請主管機關派員列席，不用通知會員替代。']);
+ else if(kind==='board')steps.push(['理事會、監事會原則七日前通知','如屬緊急事故召開臨時理事會或監事會，才適用開會前一日送達例外；不套用會員大會十五日。']);
+ else steps.push(['日數要看哪一種會議','會員（代表）大會通常十五日前，理事會、監事會通常七日前。先確認會議類型與日期，再看是否真的符合緊急例外。']);
+ const offers=ability==='unknown'&&!option&&!urgent;
+ return {direct:true,category:'一般協會｜大會手冊與電子通知',title:heading,summary,steps,refs:[...refs,eLaw],handbookNoticeContext:{ability,kind,urgent,miss},questionState:{focus:'compound'},
+ ...(offers?{choiceHeading:'您們目前採用哪種通知規定？',choices:Object.entries(noticeOptions).map(([k,label])=>({label,question:'櫃檯確認大會通知方式:'+k}))}:{})};
+}
+
 function route(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>230||!/大會|理事會|監事會|理監事|開會|會議/.test(t)||!/通知|寄信|送達/.test(t)||/合作社|社員|工會|公會|區分所有權|管委會|學校|股東|法院通知|公告地址/.test(t))return null;
@@ -24,6 +64,7 @@ function route(q){
  const summary=isUrgent?usual+' 如果只是今天寄信、明天要開，不能僅憑寄出就算符合緊急例外。':usual+(example?' 內政部以12月15日開大會為例，說明應在12月1日前通知會員；保險起見建議在11月30日或更早發出，並保存證明。':' 使用電子郵件前先核對章程或大會決議；已知有人未收到，先確認退信、收件地址與通知紀錄再決定是否補送或改期。');
  return {direct:true,category:'人民團體會務｜開會通知時點',title:'一般會議發送通知，和緊急例外送達要分開',summary,steps:[paper,read,urgent,...(assembly?[admin]:[])],refs:example?[...refs,faq]:refs,questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice};return;}
 root.verifiedAssociationNoticeDispatch=route;
+root.verifiedHandbookNotice=handbookNotice;
 })(typeof window!=='undefined'?window:globalThis);

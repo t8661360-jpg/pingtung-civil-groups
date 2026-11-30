@@ -1693,6 +1693,7 @@ let boardAttendanceContext=null;
 let managerRoleContext=null;
 let memberChairContext=null;
 let outgoingLetterContext=null;
+let handbookNoticeContext=null;
 let industrialVoteContext=null;
 let venueFeeContext=null;
 async function ask(q){
@@ -1767,6 +1768,7 @@ async function ask(q){
   const heldManagerRole=managerRoleContext;managerRoleContext=null;
   const heldMemberChair=memberChairContext;memberChairContext=null;
   const heldOutgoingLetter=outgoingLetterContext;outgoingLetterContext=null;
+  const heldHandbookNotice=handbookNoticeContext;handbookNoticeContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
@@ -1844,6 +1846,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const handbookNotice=window.verifiedHandbookNotice?.(q,heldHandbookNotice);
+  if(handbookNotice){handbookNoticeContext=handbookNotice.handbookNoticeContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認大會通知方式:(paper|electronic|unknown)$/,(m,k)=>({paper:"章程要求紙本或掛號郵寄",electronic:"章程或會員大會已同意電子通知",unknown:"還沒有查到章程或大會規定"})[k]),handbookNotice);return;}
   const outgoingLetter=window.verifiedOutgoingAssociationLetter?.(q,heldOutgoingLetter);
   if(outgoingLetter){outgoingLetterContext=outgoingLetter.outgoingLetterContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會對外發文:(new|old|gap)$/,(m,k)=>({new:"新理事長已經就任",old:"新任未就任，原理事長仍在任",gap:"前任已卸任，但接班或授權不清楚"})[k]),outgoingLetter);return;}
   const industrialVote=window.verifiedIndustrialBoardVotes?.(q,heldIndustrialVote);
@@ -3132,7 +3136,7 @@ touch();
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
 <script src="association-recall-address-agenda.js?v=20261127-recall-address"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
-<script src="association-notice-dispatch-delivery.js?v=1"></script>
+<script src="association-notice-dispatch-delivery.js?v=20261201-handbook-notice"></script>
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
