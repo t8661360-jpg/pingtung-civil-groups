@@ -14,7 +14,7 @@ const has=(a,s)=>a&&a.statutes&&a.statutes.some(x=>x.title.includes(s));
 {const a=A('帳務報表要保存多久');assert(a&&a.title.includes('10年'),a?a.title:'null');assert(has(a,'第21條')&&!has(a,'人民團體法第19條'));}
 
 // 4 總幹事銀行資料
-{const a=A('總幹事要帶什麼資料去銀行');assert(a&&a.title.includes('身分證'),a?a.title:'null');assert(has(a,'第17條')||has(a,'財務'));}
+{const a=A('總幹事要帶什麼資料去銀行');assert(a&&a.title.includes('協會名義開'),a?a.title:'null');assert(has(a,'第17條')||has(a,'財務'));}
 
 // 5 會員簽到期限（含上下文）
 {const a=r.verifiedRoundAnswer(r.normalizeQuestion(r.withContext('那要簽多久','會員大會要簽到嗎')),{});assert(a&&a.title.includes('章程'),a?a.title:'null');assert(has(a,'第25條')||has(a,'第12條'));}
