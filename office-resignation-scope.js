@@ -49,7 +49,7 @@ function parse(raw,prior){
  const status=opposition&&!mixed?'pending':(org==='coop'?received:accepted)&&!mixed?'effective':null;
  if(!follow){
   if(!resignation.test(text)||(!role&&!(replacement&&(votes||agenda))))return null;
-  if(/提款|提領|領款|領錢|存款|銀行.{0,8}(?:用印|印鑑)|私(?:人)?帳戶|移交.{0,10}(?:印信|印鑑)|改選延期|罷免|聯名補選|被迫退會/.test(text))return null;
+  if(/提款|提領|領款|領錢|存款|銀行.{0,8}(?:用印|印鑑)|私(?:人)?帳戶|移交.{0,10}(?:印信|印鑑)|改選延期|罷免|聯名補選|被迫退會|參選|候選人|出來選|去選|競選/.test(text))return null;
   if(org==='coop'&&role!=='coopChair')return null;
   if(role==="coopChair"&&(!negExit&&/(?:已|另|想|決定|請|申請).{0,5}(?:退社|退出合作社)/.test(text)||!(negExit||chairOnly||holding)))return null;
   if(org!=='coop'&&!mixed&&!chairOnly&&!(votes||agenda&&replacement||holding&&replacement||onlySupervisor&&opposition))return null;
