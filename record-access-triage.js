@@ -33,6 +33,7 @@ function creditRecords(q,t){
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500)return null;
+ if(/退會|退出協會|已經不是會員|不是會員了|前會員|以前的會員/.test(t)&&!/合作社|社員/.test(t))return null; /* 2026-11-30 交叉巡檢第10輪：已退會者查帳法規無明文 */
  const credit=creditRecords(q,t);
  if(credit)return credit;
  const cleanKinds=t.replace(/(?:不是|並非|不談|不是在問)(?:要問)?(?:信用合作社|信合社)/g,'');

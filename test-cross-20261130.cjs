@@ -172,3 +172,33 @@ P(['協會可以開收據嗎'],'協會可以開收據');
 {const m=require('./election-objection-preservation.js');const f=m.route||(m.default&&m.default.route);if(typeof f==='function'){if(f('改選的時候候選人可以發宣傳單嗎，可以請會員吃飯嗎')){bad++;console.log('✗ 選舉異議模組仍攔走候選人請吃飯')}if(!f('協會改選有人請會員吃飯，選舉無效嗎')){bad++;console.log('✗ 選舉異議模組不再處理請吃飯異議')}}}
 {const s=require('fs').readFileSync(__dirname+'/answer-guard.js','utf8');if(!s.includes(".replace(/連署/g, '簽署')")){bad++;console.log('✗ answer-guard 連署同義未加')}}
 if(bad){console.log('cross-20261130 失敗',bad);process.exit(1)}console.log('cross-20261130 ok');
+
+/* ===== 第 10 輪（12:11 排程） ===== */
+(()=>{
+ const R=require('./round-fixes.js');const A=q=>R.verifiedRoundAnswer(R.normalizeQuestion(q),{});const assert=require('assert');
+ const ok=(qs,re,body)=>qs.forEach(q=>{const a=A(q);assert(a&&re.test(a.title||''),'r10 '+q+' => '+(a&&a.title));assert(a.direct===true,'direct '+q);if(body)body.forEach(b=>assert(a.summary.includes(b),'body '+q+' '+b))});
+ ok(['工業同業公會會費沒繳，可以停止他的選舉權嗎','工業同業公會會員欠會費怎麼辦','工業同業公會的會員一直不繳會費可以停權嗎','工業公會會員欠繳會費半年了要怎麼處理','工業同業公會會員拖欠會費還能當選理事嗎'],/工業同業公會會員欠繳會費/,['第60條','第25條第4款']);
+ ok(['商業同業公會的理事長可以連任幾次，公司換負責人他還能當嗎','商業同業公會理事長的公司換負責人了，他還能當理事長嗎','商業同業公會理事的公司換老闆了還可以當理事嗎','商業公會的監事不再是負責人了還能繼續做嗎','同業公會理事長的公司負責人換人，他還能當理事長嗎'],/商業同業公會：公司換負責人/,['第16條','第25條第1款']);
+ assert(/連任以一次為限/.test(A('商業同業公會的理事長可以連任幾次，公司換負責人他還能當嗎').title));
+ ok(['工業同業公會理事長的工廠換負責人了還能當嗎','工業同業公會的理事的工廠換老闆了還可以當理事嗎','工業公會監事不是負責人了能不能繼續做','工業同業公會理事不再是負責人還能當理事嗎','工業同業公會理事長不是負責人了還可以繼續當嗎'],/工業同業公會：理事要具會員代表資格/,['第16條','第25條第1款']);
+ ok(['合作社理事會可以決議退還股金嗎，不用社員大會嗎','合作社退股金要社員大會同意嗎','合作社社員退社股金誰核准退','合作社退還股金是理事會決定嗎','合作社社股要退還要經過社員代表大會決議嗎'],/合作社退還股金/,['第30條']);
+ ok(['理事長被停權了，他還能代表協會去簽補助契約嗎，要報縣府嗎','理事長被停權還能代表協會簽約嗎','協會理事被停權了還可以行使職權嗎','理事長停權期間可以蓋章嗎','監事被停權還能不能參加監事會'],/難倒小屏/,['第23條第4款']);
+ ok(['退會的會員可以要求看協會的帳嗎','已經退會了可以查協會的帳冊嗎','退出協會的人可以要求看財務報表嗎','前會員可以要求協會給他看收支嗎','我已經不是會員了還能看協會的帳目嗎'],/難倒小屏/);
+ /* 反例 */
+ const not=(q,re)=>{const a=A(q);assert(!(a&&re.test(a.title||'')),'r10 not '+q+' => '+(a&&a.title))};
+ not('商業公會理事離職了還可以當理事嗎',/公司換負責人/);
+ not('工業同業公會的工廠停工半年，會費可以不繳嗎',/工業同業公會會員欠繳/);
+ not('商業同業公會會員欠會費怎麼辦',/工業同業公會會員欠繳/);
+ not('同業公會會員代表退休了怎麼辦',/公司換負責人|理事要具會員代表資格/);
+ not('合作社社員退社股金何時退',/合作社退還股金/);
+ not('會員欠會費會被停權嗎',/難倒小屏/);
+ not('會員可以查閱協會的帳冊嗎',/難倒小屏/);
+ console.log('第 10 輪 OK');
+})();
+(()=>{
+ const assert=require('assert');const G=require('./pingtung-grant-applicant-and-stages.js');const T=require('./record-access-triage.js');
+ ['理事長被停權了，他還能代表協會去簽屏東縣府補助契約嗎','理事長被停權還能用協會名義申請縣府補助嗎'].forEach(q=>{assert(!G(q)&&!G.applicantAndPayee(q),'grant not '+q)});
+ ['已經退會了可以查協會的帳冊嗎','退出協會的人可以要求看財務報表嗎'].forEach(q=>assert(!T.route(q),'triage not '+q));
+ assert(T.route('會員可以查閱協會的帳冊嗎'),'triage still member');
+ console.log('第 10 輪模組 OK');
+})();

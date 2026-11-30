@@ -24,6 +24,7 @@ const claim=['全案合法完成後核銷；已撥剩款不能自行留到明年
  '通案依第8點，在計畫實際執行完竣後20日內辦理核銷，並按核定函及當年度規定。逾當年度未依通案規定核銷，原核定經費會被註銷且不予保留；不保證可跨年度展延。依第8點之一，補助有剩餘應繳回，請向原核定機關確認退回金額與方式，不自行留用或挪給下一場。'];
 function answer(q){
  const t=clean(q);
+ if(/停權/.test(t)&&/理事長|理事|監事|會長/.test(t))return null; /* 2026-11-30 交叉巡檢第10輪：停權者能否代表簽約交給 round-fixes */
  const directGrant=/補助|補助款|補助金/.test(t);
  const stagedFunds=/核銷|核定案|核定計畫/.test(t)&&/第一場|第二場|兩場/.test(t)&&/核定|核銷|餘款|支用/.test(t)&&!/採購|標案|工程|承攬|委外/.test(t);
  const applied=/報活動|活動申請|活動計畫/.test(t)&&/鄉公所|縣府|縣政府/.test(t)&&/簽申請函|他個人申請|負責人.{0,6}簽/.test(t);
@@ -69,6 +70,7 @@ const guildFinance={title:'工商團體財務處理辦法第25、26條：團體�
 function applicantAndPayee(q){
  const raw=String(q??'').trim(),t=clean(raw);
  if(!t||t.length>520)return null;
+ if(/停權/.test(t)&&/理事長|理事|監事|會長/.test(t))return null;
  // A named debtor or judicial account restriction is not a payee change.
  if(/法院|法官|民事執行處|執行命令/.test(t)&&/扣押|凍結|查封|債務人|移轉命令|收取命令|支付轉給|禁止處分|帳戶.{0,5}限制|強制執行/.test(t))return null;
  /* 2026-11-30 佇列 #146：換理事長後未結案補助要不要變更，沒有核對過的口徑，交給 round-fixes 回固定用語 */
