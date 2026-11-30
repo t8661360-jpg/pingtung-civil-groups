@@ -1571,7 +1571,7 @@ function smartFallback(q,kb){
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
-let electionObjectionContext=null, charityQuestionContext=null;
+let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
 let rosterSharingContext=null;
 let coopBallotContext=null;
 let videoVoteContext=false;
@@ -1811,6 +1811,7 @@ async function ask(q){
   const heldAssociationDisclosure=associationDisclosureContext;associationDisclosureContext=false;
   const heldAssociationDisclosureRecord=associationDisclosureRecordContext;associationDisclosureRecordContext=null;
   const heldCharityQuestion=charityQuestionContext;charityQuestionContext=null;
+  const heldAttendanceDispute=attendanceDisputeContext;attendanceDisputeContext=null;
   const priorElectionObjection=electionObjectionContext;electionObjectionContext=null;
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
@@ -1828,6 +1829,8 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
+  if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
   const associationNegation=window.verifiedAssociationNegation?.(q);
   if(associationNegation){financeMeetingPlanner=null;renderAnswer(q,associationNegation);return;}
   const associationRevocation=window.verifiedAssociationRevocationWinddown?.(q,heldAssociationRevocation);
@@ -3081,7 +3084,7 @@ touch();
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
 <script src="member-death-election-continuity.js?v=20261130-r1"></script>
-<script src="election-objection-preservation.js?v=20261130-413"></script>
+<script src="election-objection-preservation.js?v=20261201-attendance-dispute"></script>
 <script src="professional-guild-meeting-rules.js?v=1"></script>
 <script src="guild-meeting-records.js?v=1"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>

@@ -65,10 +65,39 @@ function route(q){
  steps.push(['書面資料先留原件，不公開個人資訊','列出團體、選舉職位、宣布日時、在場情況、當場向誰反映、存在哪些選票或紀錄、具體違反事項及訴求。保留合法取得的原始訊息、時間和來源，不自行公開姓名、私訊或完整選票。可以向原主管機關諮詢一般監督，不能取代向協會的法定書面異議；主管機關備查不等於決定選舉私權效力。'+(past?' 屬總會召集或決議方法的民事爭議會涉及民法第56條及其要件，不自行認定所有選舉適用同一期限。':'')]);
  return {...common,category:'協會｜選舉異議、結果與證據保全',title:'協會選舉爭議：分開處理書面異議、選票保全和選舉效力',summary:past?'先請協會留存選票及相關紀錄。十五日是書面異議期間，不是選票保管期限，不要因為第十六天就自行拆封。':inProgress?'現場先向主席或主持人提出；如果涉及有人干擾投票，可請監票員依規定處理。':'不能只憑傳聞宣布選舉無效。先記清結果宣布時間；已參加選舉的會員或代表，按規定向協會提出異議。',steps,refs:[e(25),e(26),...(inProgress||considerVoting?[e(9),e(10)]:[]),cite('民事訴訟法','B0010001',368),...(past?[cite('民法','B0000001',56)]:[]),court],needsElectionFacts:!announced};
 }
+function attendanceDispute(q,prior){
+ const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s+/g,'');
+ const reset=/^(?:新題|另問|換一題|換題|換個問題|新問題)/.test(t);
+ const classified=t.replace(/(?:不是|並非)(?:一般|普通)?(?:信用合作社|合作社|工業(?:同業)?公會|商業(?:同業)?公會)/g,'');
+ if(!t||t.length>360||/合作社|公會|工會|股東會|農會|漁會|管委會|校務會議/.test(classified))return null;
+ const wrongName=/(?:冒名|冒簽|假簽|偽簽|代簽|簽假名|替人簽|替別人簽|幫別人簽|寫了別人|寫.{0,6}另一.{0,8}名|別人代簽|寫成.{0,12}(?:姓名|名字)|簽到.{0,8}寫錯(?:名字|姓名)|簽到.{0,10}替(?:他|別人)簽|簽到表.{0,20}(?:別人的名|假的|重複簽))/.test(t);
+ const absent=/(?:沒(?:有)?到(?:場)?|沒(?:有)?出席|未出席|人沒來|當天沒來|本人缺席|實際缺席).{0,28}(?:簽到|簽名|名字)|(?:簽到|簽名).{0,30}(?:沒(?:有)?到(?:場)?|沒出席|未出席|未到|沒有親自|實際缺席|不是本人)/.test(t);
+ const board=/(?:理事會|監事會)(?:開完|會議|簽到)/.test(classified)&&!/會員(?:代表)?大會|會員大會/.test(classified);
+ const full=!board&&/(?:會員(?:代表)?大會|社團.{0,10}大會|協會.{0,10}大會|大會(?:過了|後|結束|開完))/.test(t)&&/簽到|出席簿|會議簽名|報到/.test(t)&&(wrongName||absent);
+ const isFollow=!reset&&!full&&prior?.original&&t.length<125&&/^(?:那|補充|更正|有人說|已經|還沒|已經有|如果|後來|主席說)/.test(t)&&/書面聲明|沒到|寫錯|合法委託|有效委託|簽到|報縣府|報主管機關|已送|還沒送/.test(t)&&!/開戶|捐款|會費欠繳|理事會改期/.test(t);
+ if(!full&&!isFollow)return null;
+ const body=full?t:prior.original+'；'+t;
+ const nowNotFiled=/(?:尚未|還沒|未|沒(?:有)?)報(?:給)?(?:縣府|主管機關)|還沒送(?:出|件)?/.test(t);
+ const filedPattern=/(?:縣府|主管機關)(?:已|已經)收|(?:已|已經)(?:報|送)(?:給)?(?:縣府|主管機關)|文件已送/;
+ const wasFiled=!nowNotFiled&&(filedPattern.test(t)||isFollow&&prior.filed===true);
+ const typoOnly=/(?:只(?:是)?|單純)(?:寫錯|筆誤)|合法委託|合規委託|有效委託/.test(t)&&/名字|姓名|寫錯|簽到/.test(t);
+ const steps=[
+   ['先保留原件，查是不是同一件事','留存原始簽到簿、當日資格名冊、書面委託、會議紀錄和各案票數；若涉及選舉，依法保持紙本封存或保存電子原始紀錄，不自行拆封。請當事人提供書面聲明、時間及可核對的資料。不要刪名單、改造原件、公開姓名或把疑點直接當成已證實。'],
+   ['合法代理、筆誤和冒名要分開',typoOnly?'若只是姓名筆誤，且能以原件、本人或有效書面委託證明確實出席／合法代理，核實後另附更正，不必因為寫錯就刪掉有效出席。若真正冒名，或者並無本人或合法代理出席，不能把該筆算進出席或投票。':'本人缺席不等於沒有合法代理。先核實是真人筆誤、合法書面代理，還是無本人／合法代理的冒名；冒名或無有效代理的那筆不能算進出席。即使同一場有人確有合法代理，也不能拿來替另一筆疑點背書。'],
+   ['先重算成會，再逐案核算','一般會員（代表）大會需依法核對應出席資格、有效實到及代理；扣除確認不實的登記後，先確認是否仍超過應出席總人數的一半，再按各案表決門檻檢查。修章一般須有效出席人數三分之二以上同意；普通議案、選舉或罷免不要用同一條門檻。不要憑猜測刪一張無記名票或宣布所有決議有效／無效。'],
+   ['保留原本報備版本，再依法更正',wasFiled?'若已送縣府，不無聲替換送件；整理原件、異議書、核對表及更正說明，向原主管機關確認如何補充或另行依法召開。':'尚未送件時，保留原紀錄並附查核與更正說明；會員大會紀錄原則在閉會後30日內報備查，若爭議尚未釐清，儘快詢原主管機關如何在期限內註記或後補，不自行認定期限暫停。'],
+   ['不要只憑簽到表判決議效力','若影響成會或結果，暫勿逕行依爭議決議辦理，帶紀錄請原主管機關確認人民團體法第58條的監督、補正或另行召集。已是社團法人且涉及總會召集程序或決議方法時，民法第56條另有決議後三個月內請求法院撤銷及出席者當場異議等要件；決議內容違反法令或章程又是另一類，不把備查當成法院判決。']
+ ];
+ return {direct:true,category:'會員大會｜簽到疑義與決議',title:'大會簽到有疑義：保留原件，再核對成會與票數',
+   summary:'不能只看簽到簿上有名字，就把人或票算進去；也不能還沒查清就說整場決議一定無效。先分清是筆誤、有合法委託，還是冒名，再重算受影響的決議。',
+   steps,refs:[cite('人民團體法','D0050091',27),cite('人民團體法','D0050091',42),cite('人民團體法','D0050091',58),cite('人民團體會務輔導辦法','D0020094',12),{title:'人民團體會務輔導辦法第16條：出席條件',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'}, {title:'人民團體選舉罷免辦法：選票保管與異議',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093'},cite('民法','B0000001',56)],
+   attendanceDisputeContext:{original:body.slice(0,435),filed:wasFiled},questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function follow(q){
  return /^\s*(?:補充[：:]|是(?:一般)?(?:協會|合作社)(?:[，,。\s]|$)|我(?:有|沒(?:有)?)出席(?:[，,。\s]|$))/.test(String(q??''))&&!/(?:另問|換[一個]?題|新的問題)/.test(String(q??''))&&String(q??'').length<=135;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,follow};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,follow,attendanceDispute};return;}
 root.verifiedElectionObjectionPreservation=route;
+root.verifiedAttendanceDispute=attendanceDispute;
 root.isElectionObjectionFactReply=follow;
 })(typeof window!=='undefined'?window:globalThis);

@@ -32,3 +32,21 @@ for(const [i,x] of paperOptions.entries()){const r=route(x.question);assert.ok(r
 assert.ok(!route("我說的不是選舉，是合作社社員大會投票表決社費調整，我有當場提出違反章程，回去後多久才能請求撤銷？")?.coopElectionPriority);
 assert.ok(!route("換個問題，我是一般協會的會員，也是理事，我在會員大會當場對選舉流程反映了，還能在結果宣布後十天寫異議嗎？")?.coopElectionPriority);
 assert.equal(route('信用合作社社員大會選監事結果有異議，紙本選票該怎麼處理？'),null);
+{
+const a1=require('node:assert/strict'), {attendanceDispute:f}=require('./election-objection-preservation');
+const original='會員大會開完才發現有人冒名簽到，決議還有效嗎';
+const oral='大會過了才有會員說沒到場但簽到有他的名字，剛才那個章程修正差一票，如何確認正確出席、保存選票、要不要把決議拿掉、縣府已收文件怎麼辦？';
+for(const q of [original,oral,'一般協會大會，來的人簽到時寫了另一個實際缺席者的名字，剛好才過半。能把他的票算進去嗎？','會員大會簽到有人寫成另一個會員的名字，另一位沒有親自到場。票數剛好過門檻，能先查名冊和投票再補報嗎？']){
+ const v=f(q);a1.ok(v,q);a1.match(v.title,/核對成會與票數/);a1.match(v.steps[2][1],/三分之二/);a1.match(v.steps[4][1],/民法第56條/);
+}
+const old=f(oral);
+a1.match(old.steps[3][1],/若已送縣府/);
+a1.match(f('補充，還沒有報縣府，已有當事人書面聲明說沒到。',old.attendanceDisputeContext).steps[3][1],/30日/);
+a1.match(f('有人說上一題的簽到只寫錯姓名，實際持合法委託，有沒有差別？',old.attendanceDisputeContext).steps[1][1],/不必因為寫錯就刪掉有效出席/);
+for(const q of ['工業同業公會會員大會有人冒名簽到，決議還有效嗎','合作社社員大會開完發現冒名簽到怎麼辦','換一題，協會的會費如何收？','會員大會缺席者可以書面委託別人簽到嗎？'])a1.equal(f(q,old.attendanceDisputeContext),null);
+}
+{
+const {attendanceDispute:f}=require('./election-objection-preservation');const a=require('node:assert/strict');
+const v=f('會員大會有人替別人簽到，但還沒報縣府，決議有效嗎？');
+a.ok(v);a.match(f('補充，今天已送給縣府，對方另有書面聲明。',v.attendanceDisputeContext).steps[3][1],/若已送縣府/);
+}
