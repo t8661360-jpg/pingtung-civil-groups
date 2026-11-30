@@ -4,7 +4,7 @@
    2. 每則答案下方加「這個答案沒有幫到我」回報按鈕，送進待處理問題（GitHub Issue → Notion 佇列），不含個資。 */
 (function () {
   const NFK = s => String(s || '').normalize('NFKC').replace(/\s+/g, '').replace(/臺/g, '台');
-  const SPECIFIC = /可以|可不可以|能不能|能否|是否|最晚|最遲|幾月|幾天|幾日|多久|多少|幾個|幾人|幾位|幾次|誰|哪個|哪一個|哪裡|向誰|算不算|有沒有|會不會|要不要|需不需要|一定要|嗎[?？]?$/;
+  const SPECIFIC = /可以|可不可以|能不能|能否|是否|最晚|最遲|幾月|幾天|幾日|多久|多少|幾個|幾人|幾位|幾次|誰|哪個|哪一個|哪裡|向誰|算不算|有沒有|會不會|要不要|需不需要|一定要|顏色|尺寸|多大|字體|幾號字|紙質|材質|厚度|嗎[?？]?$/;
   const HOWTO = /怎麼|如何|怎樣|流程|步驟|程序|手續|要準備|準備什麼|文件|資料|表單|書表/;
   const grams = s => { const t = NFK(s).replace(/[^一-鿿0-9a-z]/gi, ''); const g = new Set(); for (let i = 0; i < t.length - 1; i++) g.add(t.slice(i, i + 2)); return g; };
   function similar(q, limit) {
@@ -137,19 +137,24 @@
       return new RegExp('[0-9一二三四五六七八九十百兩半]+\\s*(?:個)?' + u).test(wt); };
     /* 第4輪：問頻率的那一半（多久開一次、一年幾次），原答案沒有講頻率就不算涵蓋 */
     const freqMiss = (ans, part) => /多久.{0,6}一次|(一年|每年|一屆).{0,6}幾次|幾個月.{0,6}一次/.test(NFK(part)) && !/每[^，。；]{0,10}(一次|[0-9一二三四五六七八九十兩]+次)|至少[^，。；]{0,8}次/.test(textOf(ans));
+    /* 理解把關1130：問「要幾個人才能開」的那一半，原答案沒有講出席門檻（過半數出席）就不算涵蓋 */
+    const quorumMiss = (ans, part) => /(幾個?人|多少人|幾位|幾成).{0,8}(開|成會)|(開會|成會|開成).{0,6}(幾個?人|多少人|人數)/.test(NFK(part)) && !/過半數?[^，。；]{0,4}出席|出席[^，。；]{0,8}過半|分之[一二三四][^，。；]{0,6}出席/.test(textOf(ans));
     const block = (n, x) => '第' + n + '個問題：' + x.title + '\n' + x.summary;
     const merge = (list, base) => { const seen = new Set(); const st = list.flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
       return { ...base, direct: true, guarded: true, statutes: st, refs: list.flatMap(x => x.refs || []), notes: [...new Set(list.flatMap(x => x.notes || []))], questionState: { focus: 'compound' } }; };
     if (A && B && tA !== tB) {
       const isKB = typeof KB !== 'undefined' && KB.some(e => e.title === W);
       if (a.unanswered || isKB || W === tA || W === tB) {
-        if (!(bareType5 && !a.unanswered) && (W === tA && !freqMiss(a, parts[1].ask) && (covers(a, B) || coversQ(a, parts[1].ask)) || W === tB && !freqMiss(a, parts[0].ask) && (covers(a, A) || coversQ(a, parts[0].ask)))) return null; // 原答案已經涵蓋另一半的重點
+        if (!(bareType5 && !a.unanswered) && (W === tA && !freqMiss(a, parts[1].ask) && !quorumMiss(a, parts[1].ask) && (covers(a, B) || coversQ(a, parts[1].ask)) || W === tB && !freqMiss(a, parts[0].ask) && !quorumMiss(a, parts[0].ask) && (covers(a, A) || coversQ(a, parts[0].ask)))) return null; // 原答案已經涵蓋另一半的重點
         return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
           summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', A) + '\n\n' + block('二', B), steps: [], docs: [], laws: [],
           actions: (!a.unanswered && a.actions && a.actions.length ? a.actions : A.actions) || [] });
       }
       /* 整句配到第三則答案：保留原答案，把它沒談到的那一半補在後面 */
       if (!a.summary || (a.steps && a.steps.length)) return null;
+      /* 理解把關1130：問「要幾個人才能開」的那一半，第三則答案沒有講出席門檻 → 把那一半補在後面 */
+      if (quorumMiss(a, parts[0].ask)) return merge([a, A], { ...a, summary: a.summary + '\n\n您還問了「' + parts[0].ask + '」，小屏另外回答：' + A.title + '\n' + A.summary });
+      if (quorumMiss(a, parts[1].ask)) return merge([a, B], { ...a, summary: a.summary + '\n\n您還問了「' + parts[1].ask + '」，小屏另外回答：' + B.title + '\n' + B.summary });
       /* 第3輪：兩半問的是不同種團體，原答案卻只談到其中一種 → 兩半分開回答 */
       if (diffType) { const wt3 = textOf(a); if (![ty1[0], ty2[0]].every(n => TYPES.find(x => x[0] === n)[1].test(n === '協會' ? wt3.replace(/社區發展協會|社區協會/g, '＿') : wt3)))
         return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
@@ -613,6 +618,21 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard11 = understandingGuard11;
+  /* ── 理解把關 2026-11-30 第2輪：J 問「投票箱／票匭」本身（保管、放哪、誰準備），答案卻在談投票時段、改選時程 → 選單；
+        K 用協會名義參選、助選、拉票，答案卻在談公職人員能不能當理事長 → 選單 ── */
+  function understandingGuard12(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 6) return null;
+    const at = answerText(a);
+    if (/(投票箱|票箱|票匭).{0,8}(保管|保存|封存|留|放|多久|幾年|誰|哪|丟|銷毀|借|買|準備)/.test(raw) && !/(選票|選舉票|異議|爭議|票數|開出|多出|不符|發出)/.test(raw) && !/(投票箱|票箱|票匭).{0,12}(保管|保存|封存)|(保管|保存|封存).{0,12}(投票箱|票箱|票匭)/.test(at))
+      return menu2(q, ['選票要保管多久', ...similar(q, 5)], '');
+    if (/(協會|社團|團體|理事長|會長).{0,8}名義.{0,8}(參選|競選|選舉|助選|拉票|推薦|背書)|(助選|拉票|站台|輔選)/.test(raw) && !/(助選|拉票|站台|輔選|競選|政治活動|候選人|政黨)/.test(at))
+      return menu2(q, similar(q, 7), '');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard12 = understandingGuard12;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -627,6 +647,7 @@
     try { const u9 = understandingGuard9(q, a); if (u9) return u9; } catch (e) {}
     try { const u10 = understandingGuard10(q, a); if (u10) return u10; } catch (e) {}
     try { const u11 = understandingGuard11(q, a); if (u11) return u11; } catch (e) {}
+    try { const u12 = understandingGuard12(q, a); if (u12) return u12; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
