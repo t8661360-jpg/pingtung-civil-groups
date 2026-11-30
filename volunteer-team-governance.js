@@ -16,6 +16,7 @@ const noFee=t=>/沒有(?:另外)?收(?:費|錢|志工月費)|小隊不收|服務
 function parse(q,prev){
  const t0=norm(q);
  if(!t0||t0.length>590||/^新題/.test(t0)||outside.test(t0))return null;
+ if(/(?:捐款|捐錢|捐贈|善款).{0,12}(?:抵稅|扣稅|減稅|節稅|扣除)|(?:抵稅|扣稅|減稅|節稅)/.test(t0))return null; /* 交叉1130第8輪：捐款抵稅一律交給「請洽國稅局」 */
  if(/時數.{0,8}(?:抵|折抵|換)/.test(t0))return null;
  /* 第265輪：問「運用單位是什麼」是名詞定義（志願服務法第3條第3款），交給 round-fixes 的直接答案 */
  if(/運用單位(?:是什麼|是誰|是啥|是甚麼|指什麼|是指|的意思)/.test(t0)&&!money.test(t0)&&!/(?:另(?:外)?立案|獨立立案|成立)/.test(t0))return null;
