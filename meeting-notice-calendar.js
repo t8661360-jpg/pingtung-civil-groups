@@ -39,6 +39,7 @@ function electionNotice(t,now){
  if(/成立大會|籌備|合作社|信合社|公會|工會|農會|漁會|青年會議|管委會|通訊選舉|改期|挪到|延期|補選|罷免|章程|核銷|決算|農曆|(?:選後|開完會後|選完).{0,8}通知|選舉結果.{0,5}通知|通知.{0,5}選舉結果/.test(b))return null;
  const clean=b.replace(/(?:不是|不辦|並非)(?:會員(?:代表)?大會|理監事聯席會(?:議)?|理事會)(?=[,。;、，]|而是|是)/g,'');
  const kinds=[...new Set([...clean.matchAll(classRe)].map(m=>type(m[0])))];
+ if(!kinds.length&&!/理監事|理事|監事|理事長|聯席/.test(b)&&/幾[天日]前|提前幾|多久前|多久以前|幾天以前|幾日前|多久/.test(b)&&/改選|選舉/.test(b))kinds.push('assembly');
  const needChoice=!pick&&(!kinds.length||/不知道|不確定|分不清/.test(b)&&/(?:會員(?:代表)?大會).{0,12}(?:還是|或)|(?:還是|或).{0,10}(?:會員(?:代表)?大會)/.test(b));
  const out=(title,summary,steps=[],extra={})=>({direct:true,category:'協會改選｜開會通知',title,summary,steps,refs:[p,r,election],questionState:{focus:'cross-election-notice'},...extra});
  if(needChoice)return out('先分改選理監事的會員大會，或另開的理監事聯席會','改選理監事通常由會員（代表）大會辦理；另開理監事聯席會選理事長是另一場。一般通知分別是15日前及7日前，不能把兩個期限混用。',[],{choiceHeading:'您這次要通知哪一場？',choices:['assembly','joint'].map(k=>({label:k==='assembly'?'會員大會改選理監事':'理監事聯席會選理事長',question:b+'；改選通知確認:'+k}))});
