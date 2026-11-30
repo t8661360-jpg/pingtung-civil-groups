@@ -1799,6 +1799,8 @@ async function ask(q){
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
   const welfarePrivacy=window.verifiedWelfareApplicationPrivacy?.(q);
   if(welfarePrivacy){financeMeetingPlanner=null;renderAnswer("社福申請與個資安全",welfarePrivacy);return;}
+  const guildElectionScope=window.verifiedGuildElectionScope?.(q,typeof lastQuestionContext!=="undefined"?lastQuestionContext:null);
+  if(guildElectionScope){financeMeetingPlanner=null;renderAnswer(q,guildElectionScope);return;}
   /* 佇列 2026-11-30 第3批：查無明文改固定用語、公職選舉分流，優先於下列專題模組（避免硬配相近答案） */
   {let qr=null;try{qr=typeof verifiedRoundAnswer==='function'?verifiedRoundAnswer(q,{}):null}catch(e){qr=null}
    if(qr&&qr.questionState&&qr.questionState.focus==='queue-1130c'){financeMeetingPlanner=null;renderAnswer(q,qr);return;}}
@@ -2948,6 +2950,7 @@ touch();
 <script src="civil-mediation-triage.js?v=1"></script>
 <script src="member-personal-rights.js?v=20261129-personal-rights"></script>
 <script src="privacy-incident-guidance.js?v=20261130-welfare-privacy"></script>
+<script src="guild-election-scope.js?v=20261130-guild-scope"></script>
 <script src="association-property-gift-tax.js?v=20261129a"></script>
 <script src="community-care-service-triage.js?v=1"></script>
 <script src="social-worker-practice-triage.js?v=1"></script>
