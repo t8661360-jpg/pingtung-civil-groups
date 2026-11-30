@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {route}=require('./cooperative-council-quorum');
+const qs=["換題，普通合作社社務會，監事到兩人、理事到四人，總共是九人，剛好可以開嗎？三人同意能通過嗎？後續出現平票怎麼辦？","我們普通合作社社務會九席來六個，要開會至少幾個人，三票贊成算過嗎？","更正，不是協會的聯席會，是消費合作社的社務會；在任合計9位，實到5位，5位都贊成，可以決議嗎？","補充，如果是9位到7位，社員的除名案有5人同意，夠嗎，結果要通知誰？","普通合作社社務會要幾個人開會才算有效？如果贊成不夠可以算過嗎？","換題，工業同業公會的理監事聯席會，應到九人，到六人，監事沒過半，可以把理事及監事加起來嗎？","一般合作社社員大會九個人只到六個，三人贊成可以嗎？","一般合作社今天要和另一個合作社合併，需要多少社員到場、多少人同意？"];
+assert.match(route(qs[0]).summary,/全體9人.*至少要6人.*實到6人.*普通議案至少要4人.*3人同意.*未達門檻/);
+assert.match(route(qs[1]).summary,/全體9人.*實到6人.*4人同意.*3人同意/);
+const below=route(qs[2]);
+assert.match(below.summary,/實到5人，未達成會門檻.*即使到場者全同意也不行/);
+const ex=route(qs[3],below.coopCouncilQuorumContext);
+assert.match(ex.summary,/實到7人.*社員除名案至少要6人.*5人同意.*未達門檻/);
+assert.match(ex.steps.flat().join(' '),/章程.*書面通知被除名社員.*社員大會報告/);
+assert.match(route(qs[4]).steps.flat().join(' '),/全體在任.*實際出席/);
+for(const i of [5,6,7])assert.equal(route(qs[i],below.coopCouncilQuorumContext),null,qs[i]);
+assert.equal(route('換題，六票贊成是否通過？',below.coopCouncilQuorumContext),null);
+assert.equal(route('信用合作社社務會九個出席六個怎麼算？'),null);
+assert.match(fs.readFileSync(__dirname+'/index.html','utf8'),/cooperative-council-quorum\.js\?v=20261201-council-vote/);

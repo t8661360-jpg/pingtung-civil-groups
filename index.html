@@ -1576,6 +1576,7 @@ let electionObjectionContext=null, charityQuestionContext=null,attendanceDispute
 let rosterSharingContext=null;
 let coopBallotContext=null;
 let coopOrdinaryMergerContext=null;
+let coopCouncilQuorumContext=null;
 let videoVoteContext=false;
 let feeReconciliationContext=false;
 let associationDisclosureContext=false;
@@ -1852,6 +1853,9 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const heldCoopCouncilQuorum=coopCouncilQuorumContext;coopCouncilQuorumContext=null;
+  const coopCouncilQuorum=window.verifiedCoopCouncilQuorum?.(q,heldCoopCouncilQuorum);
+  if(coopCouncilQuorum){financeMeetingPlanner=null;coopCouncilQuorumContext=coopCouncilQuorum.coopCouncilQuorumContext;renderAnswer(q,coopCouncilQuorum);return;}
   const heldCoopOrdinaryMerger=coopOrdinaryMergerContext;coopOrdinaryMergerContext=null;
   const coopOrdinaryMerger=window.verifiedCoopOrdinaryMerger?.(q,heldCoopOrdinaryMerger);
   if(coopOrdinaryMerger){financeMeetingPlanner=null;coopOrdinaryMergerContext=coopOrdinaryMerger.coopOrdinaryMergerContext;renderAnswer(q,coopOrdinaryMerger);return;}
@@ -3162,6 +3166,7 @@ touch();
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
 <script src="cooperative-ordinary-merger.js?v=20261201-ordinary-merger"></script>
+<script src="cooperative-council-quorum.js?v=20261201-council-vote"></script>
 <script src="community-visit-privacy.js?v=20261201-visit-privacy"></script>
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>

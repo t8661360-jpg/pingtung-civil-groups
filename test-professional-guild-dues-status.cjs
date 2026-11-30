@@ -20,5 +20,5 @@ assert.match(f('櫃檯確認專業公會會籍:nursing',r.professionalGuildDuesC
 assert.match(f('換一題，護理師護士公會會員收到催繳，補繳後想投票。',doctor.professionalGuildDuesContext).title,/護理人員公會/);
 assert.equal(f('不是護士公會，是護理人員職業工會，會員欠費會停權嗎？'),null);
 const h=fs.readFileSync('index.html','utf8');
-assert.match(h,/professional-guild-dues-status\.js\?v=20261130-(?:profession-dues-nursing|424)/);
+assert.match(h,/professional-guild-dues-status\.js\?v=20261130-(?:profession-dues-nursing|424|425)/);
 assert.ok(h.indexOf('const professionDues=')<h.indexOf('const duesEffect='));
