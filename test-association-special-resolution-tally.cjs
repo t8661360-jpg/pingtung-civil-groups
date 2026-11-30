@@ -11,6 +11,11 @@ assert.match(f('更正，不是40個親自到場，是42人到場含2份有效�
 assert.match(f('一般協會會員大會除名，應到60人、31位到場，至少幾票？').summary,/至少21票.*請只補正式贊成票數/);
 assert.match(f('一般協會會員大會除名，應到60人、31位到場、贊成32票，對嗎？').summary,/票數對不上/);
 for(const q of ['合作社社員大會除名應到75人、40人出席、27票同意，請算','新題，27票贊成可以通過預算嗎？','一般協會會員大會，修改章程與除名同一案，應到80人、42人到場、27票贊成','協會理事會有理事出缺怎麼遞補？'])assert.equal(f(q,r.associationSpecialTallyContext),null,q);
+const spoken=f('我們協會會員大會要除名，應到62人、32個人到，22票同意，這樣票數夠嗎？');
+assert.match(spoken.summary,/有效出席32人.*達到表決門檻/);
+assert.match(f('更正，只有31人有效出席。',spoken.associationSpecialTallyContext).summary,/有效出席31人.*未達門檻/);
+assert.match(f('換成新題，社會團體修章出席由42人更正到41人，要重算多少票才夠？',spoken.associationSpecialTallyContext).summary,/有效出席41人.*至少28票.*請只補應到人數、正式贊成票數/);
+assert.equal(f('新題，只來31人有效出席',spoken.associationSpecialTallyContext),null);
 const htm=fs.readFileSync('index.html','utf8');
-assert.match(htm,/association-special-resolution-tally\.js\?v=20261130-special-tally/);
+assert.match(htm,/association-special-resolution-tally\.js\?v=20261130-special-tally-spoken/);
 assert.ok(htm.indexOf('const associationSpecialTally=')<htm.indexOf('const budgetAssemblyVote='));
