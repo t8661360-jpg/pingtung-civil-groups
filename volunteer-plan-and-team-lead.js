@@ -20,6 +20,8 @@ function route(q){
  if(!leadIntent&&!planIntent)return null;
  if(planIntent&&!leadIntent&&/(送|交|遞|報|寄).{0,3}(去|到|給)?.{0,2}(哪|誰|什麼單位)|哪(裡|個單位|邊|個機關).{0,3}(送|交|備案|報|辦)/.test(main))return null; /* 第258輪：計畫要送哪裡＝備案對象，交給 round-fixes 的備案規則 */
  if(/會費|月費|食材費|材料費|報帳|制服|背心|收據|便當|交通費/.test(main)&&!(leadIntent||content.test(main)||/不備案|沒(?:有)?備案|還沒報計畫/.test(main)))return null;
+ if(planIntent&&!leadIntent&&!/計[畫劃]|備案|備查|函報|名冊/.test(main)&&/(?:招|召)募?.{0,2}志工/.test(main))return null; /* r273：單純問怎麼招募志工，交給 round-fixes 的招募志工答案（含計畫、備案、公告、訓練、保險） */
+ if(planIntent&&!leadIntent&&/(?:要不要|需不需要|需要|要|得|應)報(?:嗎|縣府|給)?|報(?:嗎|縣府|給縣府)/.test(main)&&!/不報|沒報|還沒報|未報|名冊|沒有.{0,3}(?:計[畫劃])/.test(main))return null; /* r273：只問志願服務計畫要不要報，交給 round-fixes 的備案答案 */
  const govt=/公所自己的|公所(?:自己|直接).{0,5}(?:用|運用|志工)|(?:鄉|鎮|市|區)公所.{0,8}(?:主辦|自己|運用)|(?:各級)?政府機關.{0,8}(?:自己|運用|主辦)|公立學校|公立機構/.test(main);
  const hospital=/醫院志工隊|醫院.{0,9}(?:主辦|自己|運用)/.test(main);
  const xiang=kind==='祥和隊'||!kind&&/祥和/.test(main)&&!(hospital||govt);
