@@ -651,7 +651,7 @@
     if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
     if (isMenu || a.unanswered) return null;
     /* F */
-    if (/(新接|剛接|接手|接任|新上任|剛上任|新來的|剛當上?|新任的?)/.test(raw) && /(前任|上一任|上任|之前的|以前的|舊的?)(總幹事|理事長|會計|秘書長?|幹事|出納|幹部)?[^，,。？?]{0,10}(沒留|沒有留|沒交接|沒有交接|沒移交|沒有移交|不交|沒給|什麼都沒|都沒留|都沒有留|找不到人|都帶走)/.test(raw) && !/(交接|移交)/.test(at) && !/(預算|決算|會費|大會|改選|選舉|章程|補助|勸募|理事會|監事會|開會|會議|報稅|結算申報)/.test(raw.split(/[，,。；;]/).filter(Boolean).pop() || '')) // 最後一句另有明確主題（預算什麼時候送）時，前半只是背景，不擋
+    if (/(新接|剛接|接手|接任|新上任|剛上任|新來的|剛當上?|新任的?)/.test(raw) && /(前任|上一任|上任|之前的|以前的|舊的?)(總幹事|理事長|會計|秘書長?|幹事|出納|幹部)?[^，,。？?]{0,10}(沒留|沒有留|沒交接|沒有交接|沒移交|沒有移交|不交|沒給|什麼都沒|都沒留|都沒有留|找不到人|都帶走)/.test(raw) && !/(交接|移交)/.test(at) && !/(預算|決算|會費|大會|改選|選舉|章程|補助|勸募|理事會|監事會|開會|會議|報稅|結算申報|工作計畫|工作報告|年度計畫|計畫書|會員名冊|會址|法人登記)/.test(raw.split(/[，,。；;]/).filter(Boolean).pop() || '')) /* 理解把關1130-21：補工作計畫、工作報告、名冊、會址、法人登記 */ // 最後一句另有明確主題（預算什麼時候送）時，前半只是背景，不擋
       return menu2(q, ['新舊任理事長要辦交接嗎', '交接時有爭議怎麼辦', '交接過程要不要報縣府', ...similar(q, 5)], '');
     /* I */
     if (/補助/.test(raw) && /(法人登記|登記法人|登記成?為?法人|社團法人|法人資格|法人身分)/.test(raw) && /(一定|要先|需要|要不要|需不需要|可以|能|才能|必須|嗎)/.test(raw) && !(/補助/.test(at) && /法人/.test(at)))
@@ -1122,6 +1122,27 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard28 = understandingGuard28;
+  /* 理解把關 2026-11-30 第21輪：
+     A 內建的「會費怎麼收」只講金額由章程或大會決定；問的是會費的其他細節（能不能一起收、分期、現金或轉帳、收據…），這則答案沒有談到 → 選單
+     B 一句問兩件事，其中一件是「入會費和常年會費可不可以一起收／分開收」，配到的答案沒談到 → 開頭明講這一部分沒有把握 */
+  function understandingGuard29(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體|不是這個櫃檯|沒辦法代寫/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 6) return null;
+    const at = answerText(a);
+    const DET = /一起收|一起繳|一次收|合併收|合在一起|分開收|分開繳|分期|分次|現金|匯款|轉帳|刷卡|行動支付|代收|預收|先收|補收|收據|發票/;
+    const md = raw.match(DET);
+    if (a.title === '會費怎麼收' && md && !at.includes(md[0])) return menu2(q, similar(q, 7), '小屏查到的答案沒有談到「' + md[0] + '」，怕直接回答會答錯。');
+    if (/^您一次問了兩件事/.test(a.summary || '')) return null;
+    const parts = splitAsk(q); if (!parts || parts.length !== 2) return null;
+    const TOG = /(一起收|一起繳|一次收|合併收|合在一起收|分開收|分開繳)/;
+    for (let i = 0; i < 2; i++) { const p = parts[i].ask, o = parts[1 - i].ask;
+      if (/會費/.test(raw) && TOG.test(p) && !TOG.test(o) && !/一起|合併|分開|同時繳|同時收/.test(at))
+        return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + o + '」的部分；「' + p + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') }; }
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard29 = understandingGuard29;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1153,6 +1174,7 @@
     try { const u26 = understandingGuard26(q, a); if (u26) return u26; } catch (e) {}
     try { const u27 = understandingGuard27(q, a); if (u27) return u27; } catch (e) {}
     try { const u28 = understandingGuard28(q, a); if (u28) return u28; } catch (e) {}
+    try { const u29 = understandingGuard29(q, a); if (u29) return u29; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
