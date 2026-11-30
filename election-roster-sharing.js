@@ -29,6 +29,8 @@ function route(q){
  if(/出席人數|應出席|成會|法定人數/.test(t)&&!distribute&&!exposed)return null;
  /* 交叉第35輪：候選人能不能當選舉大會主席，不是名冊分享 */
  if(/主席|主持/.test(t)&&!roster&&!distribute&&!exposed)return null;
+ /* 交叉 2026-11-30 第17輪：候選人能不能當監票員，不是名冊分享 */
+ if(/監票|唱票|發票員|記票|計票|選務人員/.test(t)&&!roster&&!distribute&&!exposed)return null;
  if(!scope||!(roster||(filing&&id)||(candidate&&/選舉|換屆/.test(t)))||!(distribute||filing||candidate||expires||exposed||correction)||/過世|死亡|遺產/.test(t))return null;
  if(!/選舉|投票|大會|改選|換屆|會員|社員|名冊/.test(t)&&!filing)return null;
  const inline=/補充[：:]是(?:一般)?(協會|合作社)/.exec(raw);

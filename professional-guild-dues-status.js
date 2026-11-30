@@ -17,6 +17,8 @@
   if(other.test(cleaned))return null;
   const pick=q.match(/^櫃檯確認專業公會會籍:(doctor|nursing|other)$/)?.[1];
   if(pick&&!previous)return null;
+  /* 交叉 2026-11-30 第17輪：理監事開會缺席問能不能停權，不是欠費停權（交給人民團體法第31條規則） */
+  if(!previous&&/(理事|監事)/.test(q)&&/(缺席|沒來|沒到|不來|不出席|請假)/.test(q)&&!/(欠|會費|補繳)/.test(q))return null;
   const direct=profession.test(cleaned)&&issue.test(q)&&rights.test(q);
   const follow=!!previous&&!direct&&/^(?:更正|補充|那|如果|其實|我們是|我問的是|是)/.test(q)&&(issue.test(q)||profession.test(cleaned))&&!/章程修改|遷址|搬家/.test(q);
   if(!direct&&!pick&&!follow)return null;
