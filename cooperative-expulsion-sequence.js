@@ -27,21 +27,38 @@ function find(t,list){
  for(const p of list){const x=t.match(new RegExp(p.replace('#','('+num+')')))?.[1];const n=read(x);if(n!==null)return n;}
  return null;
 }
+function technicalVotes(t){
+ const role='(?:技術員|事務員)';
+ const text=t.replace(/(?:另(?:外)?有|額外|再加)(?:是)?(?:一|二|兩|三|四|五|六|七|八|九|十|[0-9]+)票(?:是|由|為)?(?:一名|一位)?(?:技術員|事務員)(?:投的|所投)?/g,'');
+ const extra=text!==t;
+ const included=find(t,[
+  '之中(?:有)?#票(?:是|由|為)?'+role,
+  '其中(?:有)?#票(?:是|由|為)?'+role,
+  '含(?:有)?#票(?:是|由|為)?'+role,
+  '包含(?:有)?#票(?:是|由|為)?'+role]);
+ return {text,extra,included};
+}
 function counts(t){
- const attendance=find(t,[
-  '(?:實際|實到|實出席|實際出席|出席|到場)(?:人數)?(?:是|有|共|為|:)?#(?:位|人|名|席)(?:理事|監事|理監事|社員|會員)?',
-  '#(?:位|人|名|席)(?:理事(?:與|和|及|、)?監事|理監事|理事|監事|社員|會員)?(?:有)?(?:實際)?(?:出席|到場|到會|在場)',
-  '社務會(?:共|有)?#(?:位|人|名)(?:理監事|理事和監事|理事監事)',
-  '(?:來了|到場了|報到了|實到有)#(?:位|人|名)(?:理監事|理事、?監事)?',
-  '#(?:位|人|名)(?:理監事|理事、?監事)到(?!任)']);
- const ayes=find(t,[
-  '(?:有|只有|僅|只|贊成|同意|票數|表決)(?:票數)?(?:的是|是|為|共|:)?#票(?:同意|贊成|通過)?',
+ const compact=t.match(new RegExp('('+num+')(?:位|人|名)(?:理事(?:與|和|及|、)?監事|理監事)(?:中|裡|內)?(?:只)?到('+num+')(?:位|人|名)'));
+ const compactTotal=compact?read(compact[1]):null;
+ const compactAttendance=compact?read(compact[2]):null;
+ const attendance=compactAttendance??find(t,[
+  '(?:到場|實到|實際出席)(?:人數)?(?:只有|僅有|只有|為|是|有|共)?#(?=[，,、；;。!?？！]|$)',
+  '(?<!應)(?:實際出席|實出席|實際|實到|出席|到場)(?:人數)?(?:是|有|共|為|:)?#(?:位|人|名|席)(?:理事|監事|理監事|社員|會員)?',
+  '#(?:位|人|名|席)(?:理事(?:與|和|及|、)?監事|理監事|理事|監事|社員|會員)?(?:有)?(?:實際)?(?:實到|出席|到場|到會|在場)(?!人數)',
+  '(?:來了|到場了|報到了|實到有|到場只有|只有到)#(?:位|人|名)(?:理監事|理事、?監事)?',
+  '#(?:位|人|名)(?:理監事|理事、?監事)到(?![任0-9〇零一二兩三四五六七八九十百千])']);
+ const other=technicalVotes(t);
+ const gross=find(other.text,[
   '#票(?:同意|贊成|決定|表決|通過|要|想|支持|除名)',
-  '#(?:位|人|名)(?:理監事|理事監事)?(?:同意|贊成|投贊成票|說要除名|支持除名)']);
+  '#(?:位|人|名)(?:理監事|理事監事)?(?:同意|贊成|投贊成票|說要除名|支持除名)',
+  '(?:有|只有|僅|只|贊成|同意|票數|表決)(?:票數)?(?:的是|是|為|共|:)?#票(?:同意|贊成|通過)?']);
+ const ayes=gross===null?null:other.included===null?gross:gross>=other.included?gross-other.included:null;
  const total=find(t,[
   '(?:全體|全部|總共|總計|總數)(?:理事(?:與|和|及|、)?監事|理監事)(?:合計|總數|人數|有|共|是|為|:){0,3}#(?:位|人|名|席)?',
-  '(?:理事(?:與|和|及|、)?監事|理監事)(?:合計|總計|總共|總數)(?:有|是|為|:)?#(?:位|人|名|席)?',
-  '全體(?:有|共)?#(?:位|人|名|席)(?:理監事|理事|成員)?']);
+  '(?:理事(?:與|和|及|、)?監事|理監事)(?:合計|總計|總共|總數|共有)(?:有|是|為|:)?#(?:位|人|名|席)?',
+  '(?:全體(?:有|共)?|總共|總計|共有|應出席(?:有|共)?)(?:理監事)?#(?:位|人|名|席)?(?:理監事|理事|成員)?'])
+  ??compactTotal;
  const split=t.match(new RegExp('(?:共有|總共|全體有|全體|組成共|(?:一般|普通)?合作社有)('+num+')(?:名|位|席|人)?理事[、,和及與]?('+num+')(?:名|位|席|人)?監事'))||
  t.match(new RegExp('(?:共有|總共|全體有|全體|組成共|(?:一般|普通)?合作社有)('+num+')(?:名|位|席|人)?監事[、,和及與]?('+num+')(?:名|位|席|人)?理事'));
  const nth=split&&read(split[1]), n2=split&&read(split[2]);
@@ -93,6 +110,8 @@ function answer(q,override){
  const detailed=/(?:紀錄|覆核|找誰|怎麼確認|被拒|拒我投票|還能投票|大會.{0,8}(?:補|追認))/.test(t);
  const offset=askedShares&&/抵銷|抵償|抵扣|可以抵|能不能抵/.test(t);
  if(voteOrNotice)steps.push(common);
+ const staff=technicalVotes(t);
+ if(staff.extra||staff.included!==null)steps.push(['事務員、技術員列席，不計入表決','依合作社法第52條，事務員及技術員得列席陳述意見，不以該身分計入應出席者或同意票。'+(staff.included!==null?'已從所述同意票扣除'+staff.included+'張。':'另加的列席人員票不算。')]);
  if(voteOrNotice){
   const floor=total>0?Math.ceil(total*2/3):null;
   const quorum='合作社法第52條的成會門檻是全體理事及監事合計的三分之二；第28條另算實際出席者四分之三的除名同意票。';
@@ -116,7 +135,7 @@ function answer(q,override){
  if(askedRe)steps.push(returnTo);
  if(askedShares||crossCredit)steps.push(shares);
  if(crossCredit)steps.push(creditContrast);
- const summary=numbers&&noMeeting?'全體'+total+'位理監事至少須'+Math.ceil(total*2/3)+'位出席；只有'+attendance+'位，社務會未達成會門檻，不能據此除名。':valid?'以'+attendance+'位實際出席理監事計，至少要'+min+'票；'+ayes+'票'+(suff?(noMeeting?'達同意票門檻，但社務會出席未達成會門檻，不能據此除名。':needTotal?'達同意票門檻；還要確認全體理監事合計人數、社務會成會及正式書面通知。':'達同意票門檻，但仍須確認合法成會及正式書面通知等程序。'):'不足，不能當作已依法除名。'):
+ const summary=badTotal?'全體理監事人數與實際出席人數不一致，請先核對，現在不能判斷是否成會或通過。':numbers&&noMeeting?'全體'+total+'位理監事至少須'+Math.ceil(total*2/3)+'位出席；只有'+attendance+'位，社務會未達成會門檻，不能據此除名。':valid?'以'+attendance+'位實際出席理監事計，至少要'+min+'票；'+ayes+'票'+(suff?(noMeeting?'達同意票門檻，但社務會出席未達成會門檻，不能據此除名。':needTotal?'達同意票門檻；還要確認全體理監事合計人數、社務會成會及正式書面通知。':'達同意票門檻，但仍須確認合法成會及正式書面通知等程序。'):'不足，不能當作已依法除名。'):
    pending?'還沒依法議決，不能因目前只在考慮除名，就先把社員當成已出社。':
    crossCredit?'一般合作社被除名的退股金，不能直接套信用合作社自請退社的三個月規則。':
    !voteOrNotice?'若已依法出社，重新入社與退股金是兩件事，不能把除名當成永久不能再申請或必然全額退款。':
