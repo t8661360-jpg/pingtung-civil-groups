@@ -15,6 +15,7 @@ function route(q){
  const raw=String(q??'').trim(),t=norm(raw);
  if(!t||t.length>430||/^(?:新題|另問)|管委會|管委|股東|工會|公會|農會|漁會/.test(t))return null;
  if(/支付命令/.test(t)&&!/(?:總幹事|訴訟代理|委任|代表人)/.test(t))return null; /* 第37輪交叉：支付命令改固定用語 */
+ if(/判刑|判決有罪|有罪判決|服刑|坐牢|入獄|被關/.test(t)&&/解任|停職|下台|下臺|誰代理|代理|還能當|換人/.test(t)&&!/出庭|開庭|訴狀|委任|簽收|和解|調解/.test(t))return null; /* 交叉巡檢11-30第14輪：理事長被法院判刑要不要解任、誰代理，不是代協會出庭 */
  const ctx=t.match(/;所選程序:(civil|mediation|mail|other)$/)?.[1];
  const body=t.replace(/;所選程序:[a-z]+$/,'');
  const coop=/(?:合作社|社員)/.test(body.replace(/(?:不是|並非|非)合作社/g,''));
