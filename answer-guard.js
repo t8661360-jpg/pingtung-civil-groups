@@ -1132,7 +1132,8 @@
       const checkAlignment = typeof window !== 'undefined' ? window.verifyExplicitAnswerAlignment : null;
       const candidate = checkAlignment?.mayCheck(q) && typeof selectCounterDisplayCandidate === 'function' ? selectCounterDisplayCandidate(q, a) : a;
       const aligned = typeof checkAlignment === 'function' ? checkAlignment(q, candidate) : null;
-      const g = aligned || guard(q, a);
+      const guardText = a?.financeSeparationContext && a.financeSeparationGuardQuestion || q;
+      const g = aligned || guard(guardText, a);
       const chosen = g || a;
       // Keep the pre-render candidate consistent even when the older guard changed its route.
       const finalCandidate = !aligned && g && checkAlignment?.mayCheck(q) && typeof selectCounterDisplayCandidate === 'function' ? selectCounterDisplayCandidate(q, chosen) : chosen;
