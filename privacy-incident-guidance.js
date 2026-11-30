@@ -92,7 +92,24 @@ function route(q,previous){
  }
  return result('先控制外洩，再按組織類型確認通報規定','現在可以先停用分享、保留事證並通知內部負責人；不要等待網站判斷才處理。通知誰及要不要通報，應分別核對，通報門檻不能跨用。',basic,main,{privacyIncidentContext:ctx,...(match?{}:{choiceHeading:'哪一類組織持有這些資料？',choices:rows.map(([id,label])=>({label,question:'個資事故類型確認:'+id}))})});
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing};return}
+function routeWelfarePrivacy(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const welfare=/(?:社福|社會福利|申請福利|福利申請|福利補助|社會救助|急難救助|中低收入|低收入戶|身心障礙補助|身障補助|兒少扶助|兒童扶助|家訪紀錄|個案轉介)/;
+ const risk=/(?:診斷|病歷|就醫|家訪|個案資料|個案名冊|孩子資料|未成年|小孩|姓名|手機|個資|身分證|證件|戶籍|存摺|帳戶|銀行|財產|相片|照片|文件|附件)/;
+ const channel=/(?:這裡|這邊|本站|本網站|這個櫃[台臺檯]|數位櫃[台臺檯]|櫃[台臺檯]|小屏|聊天|後[端台臺]|機器人|AI|人工智慧|問題回報)/i;
+ const share=/(?:上傳|輸入|貼(?:上|進|到)?|填(?:進|入)?|附(?:上|件)|傳(?:給|到|給)|提交|提供|丟|轉給|給AI|送出|直接辦)/i;
+ if(!t||t.length>900||!welfare.test(t))return null;
+ if(/(?:沒有要|不用|不想|不要|不打算)(?:上傳|傳資料|輸入個資).{0,12}只(?:問|想問|是問)(?:協會|公會|合作社|會員大會|理事會)/.test(t))return null;
+ if(!(channel.test(t)&&((risk.test(t)&&share.test(t))||/(?:上傳|這裡.{0,5}申辦|直接辦|送給.{0,5}AI|交給.{0,5}後端)/i.test(t))))return null;
+ return {direct:true,category:'社福申請｜個資安全',title:'社福申請資料，請不要上傳到小屏',
+  summary:'不要在小屏、問題回報或聊天 AI 上傳個案資料。這裡是人民團體會務諮詢櫃檯，不受理個人社福申請，也不是社福文件的正式收件管道。',
+  steps:[['哪些資料不要貼在這裡','包括姓名、電話、身分證或戶籍資料、診斷與病歷、家訪紀錄、兒少及家庭資料、可識別身分的照片、財產明細、存摺和帳號。不要在問題回報附原件，也不要轉給後端 AI。若只想詢問流程，只說福利項目，不提供個資或文件。'],
+   ['去哪裡辦','已有轉介或承辦社工的，先向該社福單位確認受理機關和正式、安全的送件方式。不確定要找誰，可以撥衛福部 1957 福利諮詢專線；由專線協助查明對應福利項目及地方受理窗口。請只把必要文件交給正式受理單位。']],
+  refs:[ref('衛福部1957福利諮詢及轉介','https://www.mohw.gov.tw/cp-2704-85382-1.html'),ref('個人資料保護法第6、19、20條',act)],
+  questionState:{focus:'welfare-privacy-safety',domain:'privacy-incident'},notes:[],actions:[]};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing,routeWelfarePrivacy};return}
 root.verifiedPrivacyIncidentGuidance=route;
 root.verifiedPrivacyInfoSharing=routeSharing;
+root.verifiedWelfareApplicationPrivacy=routeWelfarePrivacy;
 })(typeof window!=='undefined'?window:globalThis);
