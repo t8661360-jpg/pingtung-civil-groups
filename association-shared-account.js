@@ -8,10 +8,32 @@
  const correction=/^(?:補充|更正|那|如果|所以|可是|其實)/;
  const reset=/^(?:新題|換題|換一題|換個問題|新問題)[，,。:：；;]*/;
  const narrowCross=/(?:(?:不是|而不是|並非)(?:同一|同個|我們是)(?:個)?(?:協會|社會團體)[^，；。]{0,12})/g;
+ const memberIncome=/(?:會費|入會費|年費)/;
+ const expense=/(?:場租|場地費|場地租金|租場地|房租|租金)/;
+ const netting=/(?:先|直接|想|能).{0,16}(?:扣|抵|付|拿).{0,14}(?:場租|場地費|租金|房租)|(?:差額|剩下|剩餘|剩的|餘額|淨額).{0,12}(?:存|匯|入帳|入戶)|(?:收支|會費|租金|收入|支出).{0,12}(?:坐抵|互抵|沖抵|相抵|相扣)|(?:只|就|再)(?:存|匯|入帳).{0,8}(?:差額|剩下|餘額)|(?:一張|同一張).{0,8}(?:收據|憑證)|(?:收據|憑證).{0,12}(?:同一張|合成一張|合開|合併)/;
+ const alreadyDeposited=/(?:已經|已|先)(?:把(?:會費|款項)?)?(?:全額|全數|全部|整筆).{0,9}(?:存入|存進|入帳|匯入)|(?:會費|款項).{0,6}(?:已經|已)(?:全額|全數|全部|整筆).{0,9}(?:進了|入帳|存進|存入)|(?:全額|全數|全部|整筆).{0,9}(?:存入|入帳)後.{0,12}(?:再|才)(?:付|支|核)/;
+ function singleDuesForRent(q,prior){
+   if(prior&&/^(?:那|如果|所以|補充|更正|可是)/.test(q)&&/全額|全數|場租收據|兩張收據|只存|補入|補存|差額|淨額/.test(q)&&!/新題|公會|合作社|另一家協會/.test(q)&&singleDuesForRent(prior)){
+     const base=singleDuesForRent(q+"；"+prior);
+     return base;
+   }
+   const t=q.replace(/(?:不是|並非)(?:工業會|商業(?:同業)?公會|職業公會|職業工會|合作社|公會)/g,'');
+   if(q.length>245||!org.test(q)||!memberIncome.test(q)||!expense.test(q)||!netting.test(q)||separate.test(q)||/公會|工會|合作社|基金會|工業會|縣府補助|勸募|代收/.test(t))return null;
+   const gross=alreadyDeposited.test(q);
+   return {direct:true,category:"社會團體會費與場租",title:"協會會費先分開入帳，場租另外支付",
+     summary:gross?"如果會費已全額存入團體帳戶，再依程序另付場租，這和先扣場租、只存差額不同。收支仍分開入帳，不能把兩種收據合成一筆。":"不能先從會費扣掉場租、只存剩下的金額。會費是收入，場租是支出，收支要分開記帳、分開留憑證。",
+     steps:[
+       ["會費依規定入帳","社會團體收入以隨收隨存為原則，不得收支坐抵。收到會費開團體正式收據並留存根，按實際收取的金額記帳。"],
+       ["場租另走團體支出程序","按當次實際用途及團體支出權限，另行付款，向提供場地的一方取得實際交易的收據或發票；不能拿會費收據當場租支出憑證。"],
+       ["已經只存差額，就保留原始紀錄","把實收會費、場租憑證和銀行明細分開對帳，請團體財務人員與監事核對後依程序更正，不倒填或重做假憑證。"]
+     ],duesRentOffset:true,refs:[{title:"社會團體財務處理辦法第16、17條：收入存放、不得坐抵、正式收據",source:"https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097"}],actions:[{label:"聯絡承辦",view:"contact",sub:""}]};
+ }
  function verifiedAssociationSharedAccount(question, prior){
    const raw=String(question||"").normalize("NFKC").replace(/\s+/g,"");
    if(reset.test(raw))prior=null;
    const q=raw.replace(reset,"").replace(narrowCross,"");
+   const duesForRent=singleDuesForRent(q,prior);
+   if(duesForRent)return duesForRent;
    const stripped=q.replace(/(?:不是|並非)(?:商業同業公會|工業會|職業公會|職業工會|合作社|社區發展協會)/g,"");
    if(prior&&/^(?:那|如果|但|所以|請問|可是)?(?:我們)?(?:已經|之前已經|上週已經|已經先|已|先前已|昨天已經)(?:匯錯|混收|收進同一個帳戶|用同一個帳戶(?:收款)?|把錢混在一起)(?:了)?[，、]?(?:怎麼辦|要怎麼改|可以補救嗎|怎樣補救)?[？?。]?$/.test(q)){
      return verifiedAssociationSharedAccount(prior+"；本會已經混收");
