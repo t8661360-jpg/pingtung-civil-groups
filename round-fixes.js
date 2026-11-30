@@ -15505,9 +15505,54 @@ function cross1130r5(t){
  }
  return null;
 }
+/* 交叉巡檢 2026-11-30 第6輪：條文均已核對 statutes.json.gz 原文
+   （商業團體法施行細則§45、工業團體法施行細則§52、人民團體選舉罷免辦法§23、人民團體法§31、§54、社會團體財務處理辦法§11、§22） */
+function cross1130r6(t){
+ if(cross1130r6._busy)return null;
+ const redir=(q,re)=>{let a=null;cross1130r6._busy=true;try{a=verifiedRoundAnswer(normalizeQuestion(q),{})}catch(e){a=null}finally{cross1130r6._busy=false}
+  if(!a||!re.test(a.title||''))return null;return a;};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const HARD='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const hard=(extra,cat)=>({direct:true,category:cat||'人民團體會務說明',title:'抱歉，這個問題難倒小屏了',summary:HARD+'\n\n'+extra,statutes:[],notes:[],questionState:{focus:'cross-1130r6-hard'},actions:[tel]});
+ const OTHER=/(合作社|社員|工會|政黨|基金會|寺廟|宮廟)/;
+ /* 1. 商業、工業同業公會理監事選舉可不可以用通訊投票：原本被「公會會刊」答案攔走 */
+ if(/(同業公會|商業會|工業會|公會)/.test(t)&&!/(合作社|工會|自由職業|醫師|律師|會計師|技師|建築師|藥師|護理)/.test(t)&&/(通訊投票|通訊選舉|郵寄投票|寄選票|郵寄選舉|通訊方式)/.test(t)&&/(選舉|改選|選理事|選監事|選理監事|投票|選票)/.test(t)&&!(/(理事會|監事會)/.test(t)&&!/(選舉|改選|選理事|選監事|選理監事)/.test(t))){
+  return{direct:true,category:'職業團體',title:'同業公會理監事選舉可以用通訊選舉，但要先在章程訂定',summary:'可以，但要先在章程訂定。\n\n商業同業公會的選舉罷免，除商業團體法及施行細則以外，依人民團體選舉罷免辦法辦理（商業團體法施行細則第45條）；工業同業公會也一樣（工業團體法施行細則第52條）。\n\n人民團體選舉罷免辦法第23條規定：理事、監事的選舉，得於章程訂定採用通訊選舉。辦理時：\n1. 理事會在開票日四十五日前開會，審定會員（會員代表）資格，造具名冊供閱覽。\n2. 開票日三十日前，依名冊印製並寄送紙本通訊選舉票。\n3. 要訂定通訊選舉辦法，載明選舉通知、選務人員、投票規則及認定、開票、選舉爭議、當選人通知、公告等事項，經理事會通過後實施，並報主管機關備查。\n\n章程還沒有訂的，要先修改章程。'+TAIL,statutes:[{title:'商業團體法施行細則第45條',source:LAW+'D0050101'},{title:'工業團體法施行細則第52條',source:LAW+'D0050104'},{title:'人民團體選舉罷免辦法第23條',source:LAW+'D0050093'}],notes:[],questionState:{focus:'mail-voting',domain:'guild'},actions:[tel]};
+ }
+ /* 2. 理事、監事不出席會員大會會不會被解任：原本被「監事能不能召開大會」攔走 */
+ if(!OTHER.test(t)&&!/公會/.test(t)&&/(監事|理事)/.test(t)&&/大會/.test(t)&&!/(理事會|監事會)/.test(t)&&/(不來|沒來|沒有來|缺席|不出席|沒出席|沒有出席|不到|沒到)/.test(t)&&/(解任|解職|視同辭職|撤換|拿掉|免職|被換|失去資格|喪失資格|除名)/.test(t)){
+  return{direct:true,category:'人民團體會務說明',title:'理事、監事沒出席會員大會：法規沒有規定會被解任；連續兩次無故缺席理事會、監事會才視同辭職',summary:'法規沒有規定理事、監事沒出席會員大會就會被解任。\n\n人民團體法第31條講的是理事會、監事會議：理事、監事應親自出席，不得委託他人代理；連續二次無故缺席者，視同辭職，由候補理事、候補監事依次遞補。這一條說的是理事會、監事會，不包括會員大會。\n\n會員大會缺席有沒有其他效果，請看貴會章程有沒有另外規定。'+TAIL,statutes:[{title:'人民團體法第31條',source:LAW+'D0050091'}],notes:[],questionState:{focus:'cross-1130r6-absence',domain:'social'},actions:[tel]};
+ }
+ /* 3. 決算沒經過理事會能不能直接送大會：原本被「沒開大會先由理監事會通過」攔走 */
+ if(!OTHER.test(t)&&!/公會/.test(t)&&/(決算|會計報告|收支決算|工作報告)/.test(t)&&/(沒開|沒有開|沒經過|沒有經過|未經|不開|跳過|沒過|沒先開).{0,4}理事會/.test(t)&&/(大會|直接)/.test(t)){
+  return{direct:true,category:'人民團體財務',title:'決算不能跳過理事會：要由理事會編造，再提會員大會通過、報縣府備查',summary:'不可以跳過理事會。\n\n社會團體財務處理辦法第11條規定：會計年度終了後三個月內，由理事會編造上年度工作報告、會計報告，連同當年度工作計畫、收支預算表，提經會員（會員代表）大會通過後，報請主管機關備查。\n\n所以決算要先由理事會編造，再提大會，請先補開理事會。社會團體的財務查核由監事會辦理（第22條）。'+TAIL,statutes:[{title:'社會團體財務處理辦法第11條',source:LAW+'D0050097'},{title:'社會團體財務處理辦法第22條',source:LAW+'D0050097'}],notes:['商業、工業同業公會依工商團體財務處理辦法辦理。'],questionState:{focus:'cross-1130r6-final-account',domain:'social'},actions:[tel]};
+ }
+ /* 4. 理事長不是會員可以嗎，社區發展協會呢：「社區發展協會呢」原本沒答到 */
+ if(/(理事長|會長|理事|監事)/.test(t)&&/(不是會員|非會員|沒入會|沒有入會|沒加入)/.test(t)&&/社區(發展)?協會(呢|也|一樣|是不是|嗎|勒|咧)/.test(t)){
+  const a=redir('不是會員可以當理事長嗎，社區發展協會也一樣嗎',/理事、監事一定要是會員/);if(a)return{...a,direct:true,questionState:{...(a.questionState||{}),focus:'cross-1130r6'}};
+ }
+ /* 5. 理事長任期未滿先換銀行印鑑：法規沒有規定，屬銀行作業 → 固定用語（Issue） */
+ if(!OTHER.test(t)&&/(印鑑|留印)/.test(t)&&/(換|變更|更換|改)/.test(t)&&/(任期|卸任|還沒選|還沒改選|改選前|只剩|剩下?[0-9０-９一二兩三四五六七八九十幾])/.test(t)&&!/(改選後|選完|選出|新任|新理事長|新的理事長|過世|往生|死亡)/.test(t)){
+  return hard('理事長換人後，負責人名冊的異動要在三十日內報縣府核備（人民團體法第54條）；但任期還沒結束能不能先換銀行印鑑、要怎麼換，本站收錄的法規沒有規定，屬銀行的作業，請洽協會往來銀行和承辦人員，縣府總機 08-7320415。');
+ }
+ /* 6. 補助款買的器材能不能借給別的團體：本站查不到規定 → 固定用語（Issue） */
+ if(/補助/.test(t)&&/(器材|設備|財產|買的|購買的|購置|添購)/.test(t)&&/(借給|出借|借別|借人|借用|外借|借出|租給|給別的)/.test(t)){
+  return hard('用補助款買的器材能不能借給其他團體、要不要經理事會通過，本站查到的規定沒有寫，請先向核定補助的承辦單位確認，縣府總機 08-7320415。','補助經費');
+ }
+ /* 7. 國際性社團（扶輪社、獅子會等）會員要不要住屏東＋要不要報名冊：原本被當成團體名稱查名冊 */
+ if(/(扶輪社|獅子會|同濟會|青商會|國際性社團|國際社團)/.test(t)&&/(社員|會員)/.test(t)&&/(住在|住屏東|戶籍|設籍|外縣市|外地|一定要住|要住)/.test(t)){
+  const a=redir('獅子會會員一定要住屏東嗎',/外縣市或外國籍的人能不能入會/);
+  if(a&&/名冊/.test(t)){const b=redir('協會要不要向縣府報會員名冊',/會員名冊/);if(b){const st=[...(a.statutes||[])];(b.statutes||[]).forEach(s=>{if(!st.some(x=>x.title===s.title))st.push(s)});
+   return{...a,direct:true,title:'會員不一定要住在屏東，看章程；會員名冊立案時送縣府，平時由團體自己更新',summary:'您一次問了兩件事，分開說明：\n\n一、'+a.title+'\n'+a.summary+'\n\n二、'+b.title+'\n'+b.summary,statutes:st,questionState:{...(a.questionState||{}),focus:'cross-1130r6'}};}}
+  if(a)return{...a,direct:true,questionState:{...(a.questionState||{}),focus:'cross-1130r6'}};
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- try{x=queue1130b(norm(q))}catch(e){x=null}
+ try{x=cross1130r6(norm(q))}catch(e){x=null}
+ if(!x)try{x=queue1130b(norm(q))}catch(e){x=null}
  if(!x)try{x=queue1130(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r5(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r4(norm(q))}catch(e){x=null}
