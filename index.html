@@ -1674,6 +1674,7 @@ let deceasedHandoverContext=null;
 let candidateMembershipContext=null;
 let budgetAssemblyContext=null;
 let sharedAssociationAccountContext=null;
+let chairBankSuccessionContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1758,6 +1759,7 @@ async function ask(q){
   const heldStaffRelative=staffRelativeContext;staffRelativeContext=null;
   const heldVehicleRegistry=vehicleRegistryContext;vehicleRegistryContext=null;
   const heldChairStatus=chairStatusContext;chairStatusContext=null;
+  const heldChairBankSuccession=chairBankSuccessionContext;chairBankSuccessionContext=null;
   const heldReserveFund=reserveFundContext;reserveFundContext=null;
   const heldAnnualFinance=annualFinanceContext;annualFinanceContext=null;
   const heldGuildBudget=guildBudgetContext;guildBudgetContext=null;
@@ -1927,6 +1929,8 @@ async function ask(q){
   if(proceduralCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={procedure:true};renderAnswer(q.replace(/[;；]櫃檯除名程序確認:(?:oral|written|vote)$/,""),proceduralCoopExpulsion);return;}
   const exit=window.verifiedAssociationEmploymentExit?.(q,heldEmploymentExit);
   if(exit){financeMeetingPlanner=null;employmentExitContext=exit.employmentExitContext;renderAnswer(q.replace(/^確認協會員工離職:[a-z]+$/,'確認員工離職原因'),exit);return;}
+  const chairBankSuccession=window.verifiedAssociationChairBankSuccession?.(q,heldChairBankSuccession);
+  if(chairBankSuccession){chairBankSuccessionContext=chairBankSuccession.chairBankSuccessionContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認理事長銀行狀況:[a-z-]+$/,"確認理事長狀態及開戶名義"),chairBankSuccession);return;}
   const chairStatus=window.verifiedAssociationChairStatus?.(q,heldChairStatus);
   if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
@@ -2981,6 +2985,7 @@ touch();
 <script src="association-unpaid-wage-triage.js?v=1"></script>
 <script src="association-bank-switch.js?v=1"></script>
 <script src="association-chair-resignation-deadlock.js?v=1"></script>
+<script src="association-chair-bank-succession.js?v=20261130-bank-succession"></script>
 <script src="association-deceased-handover.js?v=1"></script>
 <script src="coop-board-proxy-quorum.js?v=1"></script>
 <script src="association-charter-membership-term.js?v=1"></script>
