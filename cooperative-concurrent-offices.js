@@ -5,6 +5,54 @@ const coop=act('合作社法','D0050112',40);
 const charter=act('合作社法','D0050112','9-1');
 const creditLaw={title:'信用合作社法第17條（銀行局）',source:'https://law.banking.gov.tw/Chi/FLAW/PrintFLAWDOC01.aspx?lno=17&lsid=FL006436'};
 const association=act('人民團體法','D0050091',17);
+const staffAct=act('社會團體工作人員管理辦法','D0050096',4);
+const coopStaff=act('合作社法','D0050112',44);
+const creditRules={title:'信用合作社經理人資格及選聘辦法（金管會）',source:'https://law.fsc.gov.tw/LawContent.aspx?id=FL006469'};
+const creditScope={title:'信用合作社法第4、5、16、17條（金管會）',source:'https://law.fsc.gov.tw/LawContent.aspx?id=FL006436'};
+const roleChoices={
+ covered:'確認是本社事務員或技術員',
+ unknown:'只知道叫經理，職務類別未確認',
+};
+function managerRole(question,prev){
+ const q=String(question??'').normalize('NFKC').replace(/\s/g,'').replace(/^(?:換一題|換個問題|換新題)[,，:：]*/,'');
+ if(!q||q.length>330)return null;
+ const pick=q.match(/^櫃檯確認合作社經理職務:(covered|unknown)$/)?.[1];
+ if(pick&&!prev?.general)return null;
+ const follow=/^(?:補充|更正|那)/.test(q)&&/(?:代班|經理|薪|管帳|迴避)/.test(q)&&/監事|迴避/.test(q)&&!/(?:協會|社會團體|合作社|信合社)/.test(q);
+ const initial=/監事/.test(q)&&/(?:經理|總幹事|秘書長)/.test(q)&&/(?:兼|聘|代行|代班|接任|當經理|做經理|是否可|可以嗎)/.test(q);
+ if(!pick&&!(prev&&follow)&&!initial)return null;
+ if(/供銷部|農會|漁會|工會|公會|公司監察人|儲蓄互助社|共同投標|簽約代表/.test(q))return null;
+ const s=q.replace(/(?:不是|並非|不問|不談)(?:任何|一般|普通|同一間)?(?:信用合作社|信合社|合作社|協會|社會團體)/g,'');
+ const credit=/信用合作社|信合社/.test(s)||!!(follow&&prev?.credit);
+ const general=(!credit&&/合作社/.test(s))||!!(follow&&prev?.general)||!!pick;
+ const social=/協會|社會團體/.test(s)&&/(?:總幹事|秘書長)/.test(s)||!!((follow||pick)&&prev?.social);
+ const mixed=general&&social;
+ if(!credit&&!general&&!social)return null;
+ if(credit&&(social||/(?:兼任|兼當|擔任)(?:別家|其他)?銀行(?:的)?(?:總經理|經理|副總經理)/.test(s)))return null;
+ if((social||general||credit)&&/另一(?:家|間|個)|其他(?:家|間|個)|不同(?:家|間|個)|跨(?:團體|機構)|分別任職|別家|外社|別的(?:協會|合作社)/.test(s))return null;
+ const negative=/不(?:是|算|屬於)(?:本社)?(?:事務員|技術員)|不是聘任|僅臨時協助/.test(s);
+ const covered=pick==='covered'||(!pick&&!negative&&((follow&&prev?.covered)||/(?:列為|列成|屬於|就是|編制為|以|聘為|擔任|同時當)(?:本社)?(?:事務員|技術員)/.test(s)));
+ const steps=[],refs=[];
+ if(general){
+  steps.push(['一般合作社先查經理實際屬於哪一職務','合作社法第40條第1項禁止本社監事兼任理事、事務員或技術員。法條沒有單列「經理」，要查該社章程、員額編制、聘任或代行文件及實際職務。'+(covered?'題目已確認列為本社事務員或技術員，因此不能同時擔任監事。':'若實際屬事務員或技術員，就不能兼；資料不足時，不能先依職稱答可以，也不把臨時幫忙一律當正式任職。')]);
+  steps.push(['不靠無給或迴避替代','在受法定禁止的職務範圍內，無給、本人不投票、別人代審或理事會同意都不能排除禁止。未釐清前不先讓監事代行經理業務，持編制與職權資料向合作社主管機關確認。']);
+  refs.push(coop,coopStaff,{title:'合作社組織編制及人事管理準則',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050198'});
+ }
+ if(social){
+   steps.push(['同一社會團體的監事不得兼聘僱總幹事','選任監事不能同時擔任該團體依工作人員管理辦法聘僱的總幹事或秘書長。迴避、安排另一人審帳、理事會通過或報主管機關，不能取代第4條。若不是聘僱職務，而是臨時協助，應核對有無實質執行該職及派任依據。'+(!mixed&&/(?:不是|並非|不問|不談)(?:任何|一般|普通)?合作社/.test(q)?'您已說不是合作社，因此這一部分不套合作社法。':'')]);
+   refs.push(staffAct);
+ }
+ if(credit){
+   steps.push(['信用合作社要核對金融專法，不套用外部兼任條文','信用合作社法第17條談的是其他信用合作社及金融機構的兼任，不能單靠該條認定同一家代行總經理可行或不可行。應核對信用合作社法、經理人資格及選聘辦法、章程與實際代理授權。沒加薪、他人代監查或一紙理事會決議，不代表具備任職與簽核權限。']);
+   steps.push(['新簽核先交有權人；已簽案件保留紀錄','授權未釐清前，不由該監事繼續代行尚有疑問的簽核。保留派令、決議及既有簽核資料，由法遵與有權人員釐清個案並按事項洽金管會或縣（市）政府主管窗口；不能概括宣告既有案件有效、無效，或保證補報即可。']);
+   refs.push(creditScope,creditRules);
+ }
+ const title=credit?'信用合作社監事代行經理：先核實金融規則與授權':mixed?'監事兼職：合作社經理和協會總幹事要分開看':general?'合作社監事能否兼經理：先看是否屬事務員或技術員':'一般協會選任監事不能同時受聘為同一協會的總幹事';
+ const summary=credit?'不能先說可以代行或簽核。先檢核資格、聘任及代理授權。':mixed?'同一協會的聘僱總幹事不可由選任監事兼任；合作社先看經理的實際職務，不能只看職稱。':general?(covered?'已確認是本社事務員或技術員，不能同時擔任監事。':'已知事務員或技術員不得兼任；只知道職稱叫「經理」時，還不能直接判定。'):'同一協會的選任監事不得兼任聘僱的總幹事；不因迴避或報備而例外。';
+ return {direct:true,category:'會務｜監事與受聘職務',title,summary,steps,refs,managerRoleContext:{general,social,credit,covered},questionState:{focus:'compound'},
+   ...(!pick&&general&&!covered?{choiceHeading:'本社的經理職務有沒有列為事務員或技術員？',choices:Object.entries(roleChoices).map(([key,label])=>({label,question:'櫃檯確認合作社經理職務:'+key}))}:{})};
+}
+
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(t.length>180||!/合作社|信合社/.test(t)||!/(?:理事會)?主席|理事主席/.test(t)||!/兼|同時|一人.{0,7}當/.test(t)
@@ -38,6 +86,7 @@ function route(q){
    {label:'沒有競爭，想確認其他條件',question:'一般合作社理事主席要兼協會理事長，兩邊沒有競爭關係，能兼嗎？'}
   ]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,managerRole};return;}
 root.verifiedCooperativeConcurrentOffices=route;
+root.verifiedSupervisorManagerRole=managerRole;
 })(typeof window!=='undefined'?window:globalThis);

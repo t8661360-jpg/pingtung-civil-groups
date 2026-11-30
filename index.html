@@ -1690,6 +1690,7 @@ let associationRevocationContext=null;
 let associationInsuranceContext=false;
 let proxyCapContext=null;
 let boardAttendanceContext=null;
+let managerRoleContext=null;
 let venueFeeContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
@@ -1760,6 +1761,7 @@ async function ask(q){
   const heldAssociationInsurance=associationInsuranceContext;associationInsuranceContext=false;
   const heldProxyCap=proxyCapContext;proxyCapContext=null;
   const heldBoardAttendance=boardAttendanceContext;boardAttendanceContext=null;
+  const heldManagerRole=managerRoleContext;managerRoleContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
@@ -1836,6 +1838,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const managerRole=window.verifiedSupervisorManagerRole?.(q,heldManagerRole);
+  if(managerRole){managerRoleContext=managerRole.managerRoleContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認合作社經理職務:(covered|unknown)$/,(m,k)=>k==="covered"?"確認是本社事務員或技術員":"只知道叫經理，職務類別未確認"),managerRole);return;}
   const associationNegation=window.verifiedAssociationNegation?.(q,heldBoardAttendance);
   if(associationNegation){boardAttendanceContext=associationNegation.boardAttendanceContext;financeMeetingPlanner=null;renderAnswer(q,associationNegation);return;}
   const associationRevocation=window.verifiedAssociationRevocationWinddown?.(q,heldAssociationRevocation);
@@ -3013,7 +3017,7 @@ touch();
 <script src="director-absence-clarification.js?v=1"></script>
 <script src="association-records-and-term.js?v=2"></script>
 <script src="association-external-audits.js?v=1"></script>
-<script src="cooperative-concurrent-offices.js?v=1"></script>
+<script src="cooperative-concurrent-offices.js?v=20261201-supervisor-staff"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
 <script src="property-security-triage.js?v=20261130-property-disposition"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
