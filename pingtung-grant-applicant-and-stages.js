@@ -122,7 +122,28 @@ function applicantAndPayee(q){
  ...(opts?{choiceHeading:'您目前問的是哪一種補助？',choices:[['一般民間團體補助','一般通案'],['另外公告的青年或個人專案','另有專案'],['已用團體名義獲核定','已核定給團體'],['還不清楚是哪一種','不清楚']].map(([label,key])=>({label,question:raw+'；補助名義確認：'+key+'。'}))}:{})};
 }
 
-if(typeof module!=='undefined'&&module.exports){module.exports=answer;module.exports.applicantAndPayee=applicantAndPayee;return;}
+function grantBalance(q){
+ const t=clean(q).replace(/^(?:換題|換一題|換個問題|新題|新問題)[，,。:：；;]*/,'');
+ const z=t.replace(/(?:不是|並非|不談|非屬)(?:依法)?(?:對外|公開)?(?:公益)?(?:勸募|募款|捐款)/g,'');
+ if(!t||t.length>390||/(?:不是|非)屏東|(?:臺北|台北|新北|高雄|臺南|台南|臺東|台東|臺中|台中)(?:縣府|市府|市政府)|中央.{0,10}補助|勞工補助|醫療補助|低收入|租屋補助|政府採購|招標/.test(z))return null;
+ const local=/(?:屏東(?:縣)?(?:政府|府)?|(?:本|屏東)縣府|縣府|縣政府)/.test(z);
+ const funded=/(?:核定|核給|核准|已領|撥付|已撥|撥了|撥給|領到|用|收到|結案).{0,12}(?:補助|補助款)|(?:補助|補助款).{0,12}(?:核定|結案|買|領|支付|剩|用不完|沒用完|有餘)/.test(z);
+ const remaining=/(?:補助|補助款|款|經費).{0,14}(?:剩|餘|用不完|沒用完)|剩款|餘款|餘額|結餘|結案.{0,9}(?:跨年|留|不退)|沒用完|用不完/.test(z);
+ const action=/移|挪|留|明年|隔年|繳回|退回|改|變更|另買|支應|核銷|結案/.test(z);
+ if(!local||!funded||!remaining||!action||!/補助/.test(z)||/合作社|信合社|工會|商業(?:同業)?公會|工業(?:同業)?公會/.test(z))return null;
+ const mixed=/勸募|捐款|會費|同(?:一)?(?:個)?帳(?:戶|冊)|分帳/.test(z);
+ const steps=[
+  ['先核對原核定函與支用明細','把活動實際執行狀況、原核定預算科目、已支出憑證和餘額整理好。打開原核定函，找發文機關或列在函上的原補助業務承辦；不是找公益勸募許可窗口。'],
+  ['變更用途或科目前，先確認是否要書面變更','把原項目、擬改項目、金額和原因交原核定機關確認；例如材料費改成講師費或設備，不以理事會同意替代補助機關要求。未依該案程序確認前先別支用。'],
+  ['結案、剩餘款與隔年分開處理','照原核定函、該計畫和當年度適用規定核銷，請原核定機關確認是按實支核付、扣減，或已撥款要繳回多少及如何繳回。先不留到明年，不假定能抵別場活動；沒有核定案內容，不替承辦指定金額或比例。']
+ ];
+ if(mixed)steps.push(['補助、私人捐款和公益勸募是不同來源','即使收在同一團體帳戶，也要按來源、科目、用途分開對帳，保留實際收支憑證。不能以其他捐款名義挪用補助，若另有捐款或勸募規定，逐筆核對，不把其程序當補助結案依據。']);
+ if(/(?:收據|發票|憑證).{0,16}(?:全體|公開|群組)|公開.{0,12}(?:收據|憑證|姓名)/.test(z))steps.push(['核銷原件不等於公開版','按機關規定提供驗核資料；對會員公開時先確認可查閱範圍，遮住不必要的姓名、帳號等可識別資料，不把整份原始憑證傳給全體。']);
+ return {direct:true,category:'屏東縣補助｜變更、結案與餘款',title:'縣府補助有剩：別自行改用途或留到明年',summary:'這筆是政府核給的活動補助，不按公益勸募餘款處理。先保留款項與憑證，直接找原核定補助機關確認變更、核銷及是否繳回；在確認前不要改項目或留下作明年經費。',steps,refs:[sample,rules,accounts,receipts],questionState:{focus:'pingtung-grant-balance'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports=answer;module.exports.applicantAndPayee=applicantAndPayee;module.exports.grantBalance=grantBalance;return;}
 root.verifiedPingtungGrantApplicantAndStages=answer;
+root.verifiedPingtungGrantBalance=grantBalance;
 root.verifiedPingtungGrantApplicantAndPayee=applicantAndPayee;
 })(typeof window!=='undefined'?window:globalThis);

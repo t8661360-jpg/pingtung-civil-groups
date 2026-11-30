@@ -1823,6 +1823,8 @@ async function ask(q){
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
   const associationRevocation=window.verifiedAssociationRevocationWinddown?.(q,heldAssociationRevocation);
   if(associationRevocation){associationRevocationContext=associationRevocation.associationRevocationContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會解散登記:[a-z]+$/,"確認協會的法人登記狀態"),associationRevocation);return;}
+  const grantBalance=window.verifiedPingtungGrantBalance?.(q);
+  if(grantBalance){financeMeetingPlanner=null;renderAnswer(q,grantBalance);return;}
   const employeeInsurance=window.verifiedAssociationEmployeeInsurance?.(q,heldAssociationInsurance);
   if(employeeInsurance){associationInsuranceContext=true;financeMeetingPlanner=null;renderAnswer(q,employeeInsurance);return;}
   const welfarePrivacy=window.verifiedWelfareApplicationPrivacy?.(q);
@@ -2933,7 +2935,7 @@ touch();
 <script src="association-handover-refusal.js?v=2"></script>
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261130-count-bases"></script>
-<script src="pingtung-grant-applicant-and-stages.js?v=20261130-407"></script>
+<script src="pingtung-grant-applicant-and-stages.js?v=20261130-grant-balance"></script>
 <script src="association-venue-only-proxy.js?v=1"></script>
 <script src="association-corporate-member-officers.js?v=1"></script>
 <script src="association-cpa-independence.js?v=1"></script>
