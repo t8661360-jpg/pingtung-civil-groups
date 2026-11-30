@@ -133,6 +133,19 @@ function normalizeQuestionR262(s){
  s=s.replace(/地址(變更|異動)/g,'換地址').replace(/(變更|異動)地址/g,'換地址');
  return s;
 }
+function normalizeQuestionU13(s){
+ s=String(s||'');
+ /* 理解把關1130-10：「理事長把協會的錢拿去自己用」＝挪用協會的錢（要有「自己／私人」才算，拿去買協會設備不算） */
+ if(!/合作社|社員|補助款|勸募/.test(s)&&/(理事長|會長|總幹事|秘書長|會計|出納|財務|幹部|理事|監事|前任)/.test(s))
+  s=s.replace(/把(?:協會|會裡|會內|本會|我們會|公家|社團|會)?(?:裡|裡面)?的?(錢|公款|會費|經費|存款)(?:都|全部|通通|全)?(?:拿去|拿來|領去|領出來|領出去|提去|提出來|挪去)(?:他|她)?(?:自己|私人|私下|個人)(?:的)?(?:用掉|花掉|花用|使用|消費|開銷|用|花|買|還|繳|投資|賭)[^，,。？?！!]{0,8}/,'挪用協會的$1')
+   .replace(/把(?:協會|會裡|會內|本會|我們會|公家|社團|會)?(?:裡|裡面)?的?(錢|公款|會費|經費|存款)(?:都|全部|通通|全)?(?:拿去|拿來|領去|領出來|領出去|提去|提出來|挪去)(?:還|繳|付)(?:他|她)?(?:自己|私人|個人)的?(?:債|卡債|貸款|房貸|車貸|欠款|房租)[^，,。？?！!]{0,4}/,'挪用協會的$1');
+ /* 「合作社可以…，那協會的…也可以…嗎」：前半是背景，問的是協會；後半只剩「也可以嗎」的不動（交給把關出選單） */
+ {const m=s.match(/^[^，,。？?；;]*合作社[^，,。？?；;嗎呢]*[，,。；;]\s*(?:那麼|那|所以|這樣)?(?:我們的?|一般的?)?((?:協會|社團|社會團體)[^，,。；;]*?)(?:是不是也|也|同樣|一樣)([^，,。；;]*(?:嗎|呢)[？?]?)$/);
+  if(m&&!/合作社|社員|股金/.test(m[1]+m[2])&&m[2].replace(/可以|可不可以|能不能|能|要|是|這樣|嗎|呢|[？?]/g,'').length>=3)s=m[1]+m[2];}
+ /* 「我們是職業工會不是協會」：講的是工會 */
+ s=s.replace(/((?:職業|產業|企業)?工會)[，,]?(?:不是|並不是|而不是|並非)(?:一般的?)?(?:協會|社團|人民團體)/,'$1');
+ return s;
+}
 function normalizeQuestionU10(s){
  s=String(s||'');
  if(!/合作社|社員|公會|工會|農會|漁會/.test(s)&&!/(章程|修章|附議|幾個人|選舉|改選|罷免|解散|預算|決算|通知.{0,6}(幾|多久)|幾天前|幾日前)/.test(s)&&s.length<40){
@@ -308,7 +321,7 @@ function normalizeQuestionR254(s){
 }
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -3508,6 +3521,8 @@ function sealMake(t){
  if(!/(圖記|印章|印信|大印|會章(?!程))/.test(t))return null;
  if(!/(怎麼刻|刻|多大|尺寸|規格|大小|幾公分|去哪|誰發|縣府發|樣式|自己做|怎麼辦|怎麼申請|怎麼做|怎麼來)/.test(t))return null;
  if(/合作社|社員|遺失|不見|保管|不交|移交|損壞|壞掉|壞了|破損|弄丟/.test(t))return null;
+ /* 理解把關1130-10：留下來的舊印章、協會沒在運作了印章怎麼處理，不是問怎麼刻 */
+ if(/(留下|留著|遺留|留給|沒在運作|沒有在運作|沒運作|不運作|停擺|沒人管|沒在動|過世|往生|繳回|銷毀|作廢|丟掉|處理掉|收回)/.test(t)&&!/(怎麼刻|重刻|多大|尺寸|規格|幾公分)/.test(t))return null;
  return{direct:true,category:'人民團體會務說明',title:'協會的圖記自己刻：長、寬或直徑3公分以上，印模送縣府備查',
  summary:'圖記（協會的大印）不是縣府發的，由協會自己找刻印店製作。規定只有兩項（人民團體法第10條）：\n• 規格：長、寬、直徑或短徑要在3公分以上。法條沒有規定形狀和字體。\n• 備查：刻好之後，把印模（蓋出來的印文）送縣府備查。\n\n法規沒有規定圖記上要刻什麼字。建議在收到立案證書之後再刻，圖記上的團體名稱才會和證書一致（這是建議，不是法條規定）。\n\n以後圖記損壞要換新的，一樣是自己重刻，再把新的印模送縣府備查。',
  statutes:[P(10)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -3621,7 +3636,7 @@ function outOfScope(t){
  else if(/(基金會|財團法人)/.test(t)&&/(成立|申請|設立|找誰|怎麼|去哪)/.test(t)&&!/協會.{0,4}改/.test(t))k=['基金會（財團法人）','基金會是財團法人，是以「一筆捐助的財產」為基礎成立的，和由「人」組成的協會（社團）不同，不適用人民團體法。要成立基金會，是依財團法人法，向它的業務所屬的主管機關申請許可（例如社會福利類找社政機關、教育類找教育機關、文化類找文化機關），許可後再向法院辦理法人登記。'];
  else if(/祭祀公業/.test(t))k=['祭祀公業','祭祀公業不是人民團體，適用的是祭祀公業條例，申報和管理由所在地的鄉鎮市公所（民政單位）受理。'];
  else if(/(宮廟|寺廟|神壇|廟)/.test(t)&&/(成立|登記|立案|協會|要不要|找誰)/.test(t))k=['宮廟、寺廟','寺廟的登記是民政業務，請洽縣府民政處或所在地的公所。信徒如果想另外成立一個宗教性的協會（社會團體）來辦活動，那才是依人民團體法向社會處申請，兩者是不同的登記。'];
- else if(/(工會|職業工會|產業工會|企業工會)/.test(t)&&/(找誰|成立|籌組|申請|加入|承辦|哪個單位|去哪|歸|管|屬於|社會處|主管)/.test(t)&&!/公會/.test(t))k=['工會','工會依工會法辦理，主管機關是勞工主管機關，不是社會處。在屏東縣請洽屏東縣政府勞動暨青年發展處，電話 08-7558048。'];
+ else if(/(工會|職業工會|產業工會|企業工會)/.test(t)&&/(找誰|成立|籌組|申請|加入|承辦|哪個單位|去哪|歸|管|屬於|社會處|主管|找你們|你們(這邊|這裡)?(辦|負責|受理)|(這裡|這邊|這個櫃檯)(辦|受理|負責|可以問))/.test(t)&&!/公會/.test(t))k=['工會','工會依工會法辦理，主管機關是勞工主管機關，不是社會處。在屏東縣請洽屏東縣政府勞動暨青年發展處，電話 08-7558048。'];
  else if((/(公寓大廈|區分所有權人|區權會)/.test(t)||/(管委會|管理委員會|主委|主任委員)/.test(t)&&/(大樓|大廈|公寓|住戶|社區大樓|管理費)/.test(t))&&!/(協會|社團|公會|合作社|宮廟|寺廟|市場)/.test(t))k=['公寓大廈管理委員會（管委會）','公寓大廈的管理委員會，是依公寓大廈管理條例由區分所有權人選任住戶擔任管理委員所設立的組織（公寓大廈管理條例第3條），主任委員、管理委員怎麼選任、解任，是依區分所有權人會議的決議或規約（同條例第29條），不是依人民團體法立案的協會，不適用本站整理的改選、開會規定。本站沒有管委會的資料，請撥縣府總機 08-7320415，請總機轉接公寓大廈管理的承辦單位。'];
  else if(personalWelfare(t)||/(低收入|中低收|低收戶|急難救助|急難紓困|老人津貼|敬老津貼|育兒津貼|身障補助|(老人|長輩|長者|阿公|阿嬤|銀髮).{0,4}(健保|假牙|乘車|敬老|重陽).{0,4}(補助|津貼|禮金)|老人(補助|年金)|健保費?補助|國民年金|生育(補助|津貼)|喪葬補助|重陽(禮金|敬老金)|身心障礙(補助|津貼|手冊|證明)|租屋補助|租金補貼)/.test(t)&&!/(協會|社團|團體|公會|合作社|社區發展|本會|據點|活動|計畫|方案|志工|會員|物資|捐|募)/.test(t))k=['低收入戶、津貼等個人福利','個人申請的社會福利（例如低收入戶、中低收入戶、各種津貼或救助），不是這個櫃檯的業務，本站沒有這方面的資料，小屏不能亂回答。請撥縣府總機 08-7320415，請總機轉接辦理該項福利的單位。'];
  if(!k)return null;
@@ -13830,7 +13845,7 @@ function cross1127r15(t){
    statutes:[XB(34),XB(37),PT(27)],notes:[],actions:act,questionState:fl};
  }
  /* 理事會表決沒通過，理事長能不能照樣執行 */
- if(/(理事會|監事會)/.test(t)&&/(沒過半數同意|沒有過半數同意|未過半數同意|沒過半|未過半|沒通過|未通過|被否決|否決的|沒有通過)/.test(t)&&/(執行|照做|照樣|還是做|硬要|照辦)/.test(t)&&!/出席/.test(t)){
+ if(/(理事會|監事會)/.test(t)&&/(沒過半數同意|沒有過半數同意|未過半數同意|沒過半|未過半|沒通過|未通過|被否決|否決的|沒有通過)/.test(t)&&/(執行|照做|照樣|還是做|硬要|照辦)/.test(t)&&!/出席|人數(沒|未|不)|人(都)?(沒|不)(到|夠|來)|來的人|到的人/.test(t)){
   return{direct:true,category:'會議召集',title:'理事會表決沒通過：就是沒有決議，理事長不能照樣執行',
    summary:'不可以。理事會的決議，要有理事過半數出席，出席人數過半數或較多數之同意（人民團體法第29條第2項）；沒有達到這個同意數，就是沒有通過，不能當成理事會的決議去執行。\n\n理事長如果硬要執行，監事會發現有不當情事，應提出糾正意見送理事會處理；理事會不處理時，監事會得提報會員（會員代表）大會審議（人民團體會務輔導辦法第17條）。團體有違反法令、章程的情事，主管機關也可以撤銷其決議或為其他處分（人民團體法第58條）。'+tail,
    statutes:[PT(29),GD(17),PT(58)],notes:[],actions:act,questionState:fl};

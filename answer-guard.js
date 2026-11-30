@@ -799,6 +799,29 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard17 = understandingGuard17;
+  /* 理解把關 2026-11-30 第10輪：
+     S 帶律師、會計師、外人一起查帳，答案沒提到這種人 → 選單
+     T 最後問「他捐的東西要不要還」，答案沒談捐贈 → 選單
+     U 問舊印章、留下來的印章怎麼處理，答案沒談印章 → 選單 */
+  function understandingGuard18(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 8) return null;
+    const at = answerText(a);
+    /* S */
+    const who = raw.match(/(?:帶|請|找|委託|陪|偕同|讓)[^，,。？?]{0,6}(律師|會計師|記帳士|外人|外面的人|專家|顧問|朋友|家人|親友)/);
+    if (who && /(查帳|查核|看帳|對帳|查帳冊|查財務)/.test(raw) && /(監事|監察|會員|理事)/.test(raw) && !at.includes(who[1]))
+      return menu2(q, ['監事可以查帳嗎', '會員可以要求看帳嗎', ...similar(q, 6)], '小屏查到的答案沒有談到「' + who[1] + '」能不能一起查帳，怕直接回答會答錯。');
+    /* T */
+    if (/[，,。；;？?]/.test(raw) && /(捐|贈|送)(的|給協會的|給會裡的|出來的)?[^，,。？?]{0,8}(要還|還給|還他|還她|退還|要回|拿回|討回|收回)/.test(raw.split(/[，,。；;？?]/).filter(Boolean).slice(-1)[0] || '') && !/(捐|贈)/.test(at))
+      return menu2(q, [a.title.length <= 30 ? a.title : '', ...similar(q, 6)], '您一次問了不只一件事，小屏怕只答到其中一半。');
+    /* U */
+    if (/(印章|圖記|大印|印信)/.test(raw) && /(留下|留著|遺留|留給|沒在運作|沒有在運作|沒運作|不運作|停擺|沒人管|過世|往生)/.test(raw) && /(怎麼處理|如何處理|怎麼辦|要處理|處理掉|繳回|銷毀|還給誰|交給誰|給誰)/.test(raw) && !/(印章|圖記|印信|印鑑)/.test(at))
+      return menu2(q, ['協會的圖記遺失或損壞怎麼辦', '協會很久沒運作怎麼辦', '解散後圖記要繳回嗎', ...similar(q, 5)], '小屏查到的答案沒有談到印章要怎麼處理，怕直接回答會答錯。');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard18 = understandingGuard18;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -819,6 +842,7 @@
     try { const u15 = understandingGuard15(q, a); if (u15) return u15; } catch (e) {}
     try { const u16 = understandingGuard16(q, a); if (u16) return u16; } catch (e) {}
     try { const u17 = understandingGuard17(q, a); if (u17) return u17; } catch (e) {}
+    try { const u18 = understandingGuard18(q, a); if (u18) return u18; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
