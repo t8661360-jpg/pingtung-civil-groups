@@ -1696,6 +1696,7 @@ let memberChairContext=null;
 let outgoingLetterContext=null;
 let handbookNoticeContext=null;
 let financeSeparationContext=null;
+let grantTaxNumberContext=null;
 let industrialVoteContext=null;
 let venueFeeContext=null;
 async function ask(q){
@@ -1772,6 +1773,7 @@ async function ask(q){
   const heldOutgoingLetter=outgoingLetterContext;outgoingLetterContext=null;
   const heldHandbookNotice=handbookNoticeContext;handbookNoticeContext=null;
   const heldFinanceSeparation=financeSeparationContext;financeSeparationContext=null;
+  const heldGrantTaxNumber=grantTaxNumberContext;grantTaxNumberContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
@@ -1849,6 +1851,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const grantTaxNumber=window.verifiedAssociationGrantTaxNumber?.(q,heldGrantTaxNumber);
+  if(grantTaxNumber){financeMeetingPlanner=null;grantTaxNumberContext=grantTaxNumber.grantTaxNumberContext;renderAnswer(q,grantTaxNumber);return;}
   const financeSeparation=window.verifiedFinanceSeparation?.(q,heldFinanceSeparation);
   if(financeSeparation){financeMeetingPlanner=null;financeSeparationContext=financeSeparation.financeSeparationContext;renderAnswer(q,financeSeparation);return;}
   const handbookNotice=window.verifiedHandbookNotice?.(q,heldHandbookNotice);
@@ -3143,6 +3147,7 @@ touch();
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
 <script src="association-notice-dispatch-delivery.js?v=20261201-handbook-notice"></script>
 <script src="finance-separation.js?v=20261201-finance-separation"></script>
+<script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
