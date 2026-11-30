@@ -15428,9 +15428,26 @@ function queue1130(t){
  }
  return null;
 }
+/* 交叉巡檢 2026-11-30 第5輪：混合問句導回既有已核對答案 */
+function cross1130r5(t){
+ if(cross1130r5._busy)return null;
+ const redir=(q,re)=>{let a=null;cross1130r5._busy=true;try{a=verifiedRoundAnswer(normalizeQuestion(q),{})}catch(e){a=null}finally{cross1130r5._busy=false}
+  if(!a||!re.test(a.title||''))return null;return {...a,direct:true,questionState:{...(a.questionState||{}),focus:'cross-1130r5'}};};
+ const OTHER=/(合作社|社員|工會|公會|政黨|基金會|寺廟|宮廟)/;
+ /* 1. 協會改名＋銀行帳戶、統編要不要換：原本被開戶規則攔走 */
+ if(!OTHER.test(t)&&/(改名|更名|改名稱|名稱變更|變更名稱|換名字|換名稱|改會名|改個名)/.test(t)&&/(帳戶|銀行|存摺|戶頭)/.test(t)&&/(統編|統一編號)/.test(t)){
+  const a=redir('協會要改名稱，要開大會嗎，銀行戶名也要改嗎',/協會改名稱/);if(a){const tl='\n\n其他細節請洽縣府社會處承辦人員';const i=a.summary.indexOf(tl);const add='\n\n統一編號：統一編號是向國稅局申請的，改名後登記資料要怎麼變更，請洽協會所在地的國稅局。';return {...a,summary:i>=0?a.summary.slice(0,i)+add+a.summary.slice(i):a.summary+add};}
+ }
+ /* 2. 理事辭職後只剩幾個人，還能不能開理事會：原本被辭職程序答案攔走 */
+ if(!OTHER.test(t)&&/理事/.test(t)&&!/監事會/.test(t)&&/(辭職|辭了|走了|請辭|不做|退出)/.test(t)&&/(剩下?|只剩|剩餘)\s*([0-9０-９一二兩三四五六七八]\s*(個|位|人|名)|一半)/.test(t)&&/(理事會|開會|開得成|開得了|成會)/.test(t)&&/(還能|還可以|可以|能不能|可不可以|能否|是否|嗎|有效)/.test(t)){
+  const a=redir('理事只剩4個人還能開會嗎',/理事人數不夠時能不能開理事會/);if(a)return a;
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  try{x=queue1130(norm(q))}catch(e){x=null}
+ if(!x)try{x=cross1130r5(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r4(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r3(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r2(norm(q))}catch(e){x=null}

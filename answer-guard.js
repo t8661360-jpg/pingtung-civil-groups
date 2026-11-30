@@ -428,7 +428,7 @@
      一句問兩件事，其中一件答案完全沒談到、也找不到已核對的答案（「…可以兼任村長嗎，還有可以兼巡守隊隊長嗎」「會員大會多久開一次？會場可以放鞭炮嗎？」）
      → 保留原答案，開頭明講另一件小屏沒有把握，不讓民眾以為兩件都答了。
      用 scripts/site-smoke.mjs 全部 CHECKS 驗證過不會動到已答對的題目。 */
-  const gramsOf6 = part => { const segs = NFK(part).replace(/[^一-鿿0-9a-z]/gi, '').split(new RegExp(STOP3.source, 'g')).filter(x => x && x.length >= 2); const g = []; for (const sg of segs) for (let k = 0; k < sg.length - 1; k++) g.push(sg.slice(k, k + 2)); return g; };
+  const gramsOf6 = part => { const segs = NFK(part).replace(/連署/g, '簽署').replace(/[^一-鿿0-9a-z]/gi, '').split(new RegExp(STOP3.source, 'g')).filter(x => x && x.length >= 2); const g = []; for (const sg of segs) for (let k = 0; k < sg.length - 1; k++) g.push(sg.slice(k, k + 2)); return g; };
   function understandingGuard6(q, a) {
     if (!a || !a.title || a.unanswered || a.guarded) return null;
     if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體/.test(a.title)) return null;
