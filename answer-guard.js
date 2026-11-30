@@ -124,7 +124,9 @@
     /* 後半句常省略主詞：依序試「代名詞換成前半的職稱」「補上前半的職稱」「原句」「補上前半的開頭」，第一個答得出來的為準 */
     const ROLE = /理事長|常務理事|常務監事|理事|監事|總幹事|會員代表|會員|社員|理事會|監事會|大會/;
     const role = (p1.match(ROLE) || [''])[0], h = headOf(p1);
-    const tries = [/^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
+    /* 理解把關1130-14：後半只問「可以用 email／LINE／簡訊寄嗎」，前半在講開會通知、大會手冊 → 後半當成「開會通知可以用…寄嗎」 */
+    const chan14 = /^(那|那麼)?(可以|可不可以|能不能|能|可否)?(改|只|直接)?用(e-?mail|電子郵件|電郵|line|賴|簡訊|傳真|訊息|群組)/i.test(p2) && /(通知|手冊|議程|開會|大會)/.test(p1) && !/通知/.test(p2) ? '開會通知' + p2.replace(/^(那|那麼)/, '') : '';
+    const tries = [chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
     let B = null; for (const c2 of tries) { if (!c2) continue; B = resolvePart(c2); if (B) { p2 = c2; break; } }
     const tA = A && A.title, tB = B && B.title, W = a.title;
     const covRate = (ans, other) => { const wt = textOf(ans); const tg = [...grams(String(other.title).split(/[:：]/)[0])]; return tg.length ? tg.filter(g => wt.includes(g)).length / tg.length : 0; };
@@ -176,6 +178,17 @@
       const lost = add[0] === A ? parts[0].ask : parts[1].ask;
       return merge([a, add[0]], { ...a, summary: a.summary + '\n\n您還問了「' + lost + '」，小屏另外回答：' + add[0].title + '\n' + add[0].summary });
     }
+    /* 理解把關1130-14：只有一半單獨答得出來，而整句配到的答案其實就是另一半單獨問的答案（只是單獨問時把握分數不夠），
+       而且它完全沒談到答得出來的那一半 → 兩半分開回答（例：「協會可以開公司嗎，賺的錢可以分紅給理事嗎」原本只答分紅） */
+    if ((A || B) && !(A && B) && !a.unanswered && W !== (tA || tB) && a.summary && !(a.steps && a.steps.length) && !/難倒小屏|您是不是要問|想先確認/.test(W || '')) {
+      const got = A || B, gotAsk = A ? parts[0].ask : parts[1].ask, missTxt = A ? p2 : p1;
+      let alone = null; try { alone = verifiedRoundAnswer(typeof normalizeQuestion === 'function' ? normalizeQuestion(withType(missTxt, A ? p1 : p2)) : missTxt, { catalog: (typeof STORE !== 'undefined' && STORE.forms && STORE.forms.catalog) || undefined }); } catch (e) {}
+      if (alone && alone.title === W && got.summary && !(got.steps && got.steps.length) && !covers(a, got) && !coversQ(a, gotAsk) && covRate({ title: got.title }, a) < 0.3) {
+        const X = A ? got : a, Y = A ? a : got;
+        return merge([X, Y], { category: X.category === Y.category ? X.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
+          summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', X) + '\n\n' + block('二', Y), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : got.actions) || [] });
+      }
+    }
     /* 只答得出一半：原答案就是那一半，而且完全沒談到另一半的主題 → 明講另一半沒有把握 */
     if ((A || B) && !(A && B) && !a.unanswered && W === (tA || tB) && window.AnswerArbiter) {
       const miss = A ? p2 : p1; const WEAK = /^(協會|合作社|理事|監事|會員|社員|理事會|監事會|會員大會|社員大會|理事長|社區發展協會|名額)$/;
@@ -186,6 +199,7 @@
     }
     return null;
   }
+  if (typeof window !== 'undefined') { window.__compound = compound; window.__resolvePart = resolvePart; window.__splitAsk = splitAsk; }
   /* ── 理解把關第2輪（2026-11-27）──
      接在第1輪（比較題把關、一句問兩件事分開回答）後面：第1輪沒有接手的題目，再看一次「問句」和「答案」是不是同一件事。
      補的是：捐款抵稅一律請洽國稅局；大樓管委會改用既有的業務分流、學校家長會用固定用語；一句問兩件事而分不開回答時，
@@ -924,6 +938,49 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard21 = understandingGuard21;
+  /* 理解把關 2026-11-30 第14輪：
+     A 整句被當成「先確認是哪一種」的反問，但其實是一句問兩件事、兩件各自都有已核對的答案，而且後半的主題（例：夫妻、親屬）反問裡完全沒有 → 兩件分開回答
+     B 問公司、行號、商號自己的登記、解散、歇業（不是協會的事），卻配到協會的答案 → 固定用語
+     C 要小屏翻譯文件、或問文件可不可以用英文／外文寫，答案完全沒談語言 → 固定用語
+     D 問「要花多少錢」，答案完全沒談到錢 → 保留原答案，開頭明講費用這一部分沒有把握
+     E 問存摺、帳冊、名冊不見了，答案完全沒談遺失、補發 → 選單 */
+  function understandingGuard22(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|暫時無法回覆|兩件事|兩種團體|分開看|分別/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    const clarify = /想先確認|先確認|要先分清/.test(a.title) || (a.questionState && /clarify/.test(a.questionState.focus || ''));
+    /* B */
+    if (/^(請問|想請問|想問)?(我(的|們的?|開的|家的?|自己的)?|一間|一家|自己的)?(有限|股份有限|獨資|合夥)?(公司|行號|商號|商行|企業社|工廠)/.test(raw) && /(解散|登記|設立|變更|歇業|停業|清算|註銷|結束營業|負責人|撤銷)/.test(raw)
+      && !/(協會|社團|團體|公會|合作社|工會|會員|社員|理事|監事|捐|贊助|補助|入會|加入|社區|基金會|立案|法人登記)/.test(raw)) return fixedPhrase2(q, []);
+    /* C */
+    if (/(翻譯|翻成|翻做|翻為|譯成|譯為)|(英文|日文|外文|越南文|印尼文|泰文|韓文|外語)(版|寫|書寫|撰寫|填|填寫|記|記錄|紀錄)|用(英文|日文|外文|越南文|印尼文|泰文|韓文|外語)/.test(raw) && !/(英文|外文|外語|翻譯|譯本|中文|國語|語言|語文|譯名)/.test(answerText(a))) return fixedPhrase2(q, []);
+    /* A */
+    if (clarify) {
+      const parts = splitAsk(q);
+      if (!parts || parts.length !== 2 || parts[0].bg || parts[1].bg) return null;
+      const p1 = parts[0].ask, p2 = parts[1].ask + (parts[1].tail || '');
+      if (p1.length < 6 || p2.length < 8 || /^(如果|假如|要是|萬一|那|但是|可是|不過)/.test(p2) || /呢$/.test(p2)) return null;
+      const t1 = topicsIn(p1).map(g => g.name), extra = topicsIn(p2).filter(g => !t1.includes(g.name) && !g.re.test(answerText(a)));
+      if (!extra.length) return null;
+      const A = resolvePart(p1), B = resolvePart(p2);
+      if (!A && B) return menu2(q, [p1, p2, ...similar(q, 5)], '您一次問了兩件事，小屏怕只答到其中一半。');
+      if (!A || !B || A.title === B.title || !A.summary || !B.summary || (A.steps && A.steps.length) || (B.steps && B.steps.length)) return null;
+      const seen = new Set(); const st = [A, B].flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
+      return { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答', direct: true, guarded: true, statutes: st, refs: [A, B].flatMap(x => x.refs || []), notes: [...new Set([A, B].flatMap(x => x.notes || []))],
+        summary: '您一次問了兩件事，小屏分開回答。\n\n第一個問題：' + A.title + '\n' + A.summary + '\n\n第二個問題：' + B.title + '\n' + B.summary, steps: [], docs: [], laws: [], actions: A.actions || [], questionState: { focus: 'compound' } };
+    }
+    /* D */
+    if (/(要|會|需要|得|大概|大約)?(花|繳|付|收|準備)?多少(錢|費用)|費用(是|要|大概|大約)?多少|(規費|手續費|登記費)(是|要)?(多少|幾)/.test(raw) && /(登記|申請|辦|聲請|立案|成立|補發|變更)/.test(raw) && a.summary && !(a.steps && a.steps.length)
+      && !/[0-9０-９一二三四五六七八九十百千萬兩]+\s*(元|塊)|費|免費|不用錢|不收|錢|金額/.test(answerText(a)))
+    { if (splitParts(q).length < 2) return menu2(q, similar(q, 7), '小屏查到的答案沒有談到費用，怕直接回答會答錯。');
+      return { ...a, guarded: true, summary: '您問到要花多少錢，這一部分小屏查到的答案沒有談到，怕答錯，請向受理的機關確認。下面先回答其他部分。\n\n' + a.summary }; }
+    /* E 問存摺、帳冊、名冊這類東西不見了、弄丟了，答案完全沒談遺失、補發 → 選單 */
+    if (/(存摺|帳冊|帳簿|帳本|名冊|印章|圖記|證書|收據|憑證|紀錄簿)(都|也|又|全|全部|通通|被)?(不見|弄丟|搞丟|遺失|找不到|丟了|丟掉了|被偷)/.test(raw) && !/(遺失|不見|補發|掛失|毀損|滅失|弄丟|重刻|失竊|找不到|遭竊)/.test(answerText(a)))
+      return menu2(q, similar(q, 7), '');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard22 = understandingGuard22;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -948,6 +1005,7 @@
     try { const u19 = understandingGuard19(q, a); if (u19) return u19; } catch (e) {}
     try { const u20 = understandingGuard20(q, a); if (u20) return u20; } catch (e) {}
     try { const u21 = understandingGuard21(q, a); if (u21) return u21; } catch (e) {}
+    try { const u22 = understandingGuard22(q, a); if (u22) return u22; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

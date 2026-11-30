@@ -349,9 +349,26 @@ function normalizeQuestionU15(s){
  }
  return s;
 }
+/* 理解把關 2026-11-30 第14輪（最後一步才做）：
+   1. 常見錯字：財務抱表＝報表、蓋張＝蓋章、印張＝印章、立按＝立案、捕助＝補助（原本「財務抱表要給誰蓋張」被答成難倒小屏、「理事長印張不見了」被答成理事長失聯）。
+   2. 「我們會沒有在運作很多年了…想重新開始」＝協會很久沒運作想恢復運作（「沒有在運作」「我們會」原本都對不上）。 */
+function normalizeQuestionU16(s){
+ s=String(s||'');
+ if(/抱表|報錶|蓋張|印張|立按|捕助/.test(s))
+  s=s.replace(/抱表|報錶/g,'報表').replace(/蓋張/g,'蓋章').replace(/印張(?!數)/g,'印章').replace(/立按/g,'立案').replace(/捕助/g,'補助');
+ if(/(沒有?再運作|沒有在運作|都沒有?在運作|沒有在動|沒有在運轉|沒在運轉|沒有在活動)/.test(s)&&!/合作社|社員/.test(s)){
+  s=s.replace(/都?沒有?再運作|都?沒有在運作|沒有在動|沒有在運轉|沒在運轉|沒有在活動/g,'沒在運作');
+  s=s.replace(/^(我們|咱們|咱|本)會(?=(已經|都|也|好像|好幾年|很久|很多年|多年)*沒在運作)/,'我們協會');
+  s=s.replace(/(?:想|要|打算|準備)(?:再|重新)?(?:把它|把協會|把會)?(?:重新)?(?:弄|搞|做|辦|動|活)起來|(?:想|要|打算|準備)重新(?:開始|出發|來過|整理|整頓)/g,'想恢復運作');
+ }
+ /* 3.「開大會會員都叫不來／都不來／沒人要來…怎麼辦、開不成」＝大會出席人數不足（原本被答成「會員一定要親自到場嗎」「會員失聯」） */
+ if(/大會/.test(s)&&!/解散|不想辦|合作社|社員|理事會|監事會|可以不|可不可以|能不能|一定要|處罰|罰|除名|退會|停權|委託|代理/.test(s)&&/(開不成|開不起來|開不了|人數不夠|人數不足|湊不到|湊不齊|怎麼辦|怎辦|怎樣|如何是好)/.test(s))
+  s=s.replace(/(?:會員|人|大家)?(?:都|全|通通|一直|總是|老是|常常)*(?:叫不來|叫不動|叫不到|不來|不肯來|不想來|不願意來|找不到人來|沒人來|沒人要來|沒有人來|沒有人要來)(?!開?會?的(?:會員|人))/,'出席人數不足');
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -503,7 +520,7 @@ function patrol180(t){
  const P2=n=>({title:'人民團體法第'+n+'條',source:LAW+'D0050091'});
  const G2=n=>({title:'人民團體會務輔導辦法第'+n+'條',source:LAW+'D0020094'});
  /* 會員一定要親自到場開會嗎 */
- if(/(會員|大會)/.test(t)&&!/(理事|監事|理監事)/.test(t)&&/(不用|不必|不需要|可以不|不想|不願意|不要|不來|一定要親自|必須親自)/.test(t)&&/(到場|親自|出席|來開會|來參加|到會|不想來|不來)/.test(t)&&!/(委託|代理|代投|代為|選舉|改選|投票權|怎樣|怎麼樣|怎麼辦|處罰|罰|後果|棄權|退會|除名|不辦|解散|例會|算)/.test(t))
+ if(/(會員|大會)/.test(t)&&!/(理事|監事|理監事)/.test(t)&&/(不用|不必|不需要|可以不|不想|不願意|不要|不來|一定要親自|必須親自)/.test(t)&&/(到場|親自|出席|來開會|來參加|到會|不想來|不來)/.test(t)&&!/(委託|代理|代投|代為|選舉|改選|投票權|怎樣|怎麼樣|怎麼辦|處罰|罰|後果|棄權|退會|除名|不辦|解散|例會|算|湊不|叫不來|叫不動|找不到人|人數不夠|人數不足|流會)/.test(t))
   return R('會員一定要親自到場開會嗎：個別會員不強制，但大會要有會員過半數出席才能開','個別會員要不要到場：人民團體法沒有規定會員一定要出席會員大會；不能親自出席的社會團體會員，可以用書面委託其他會員（會員代表）代理，每一位以代理一人為限（人民團體法第42條）。章程如果另有規定會員的義務，要依章程。\n\n但「大會能不能開」是另一件事：會員（會員代表）大會要有會員（會員代表）過半數出席，才能作成決議（人民團體法第27條）；出席人數以簽到或報到人數計算，現場被提動議清查人數、人數不足時，主席要宣布散會（人民團體會務輔導辦法第16條）。所以不能「開會完全不用會員到場」。',[P2(42),P2(27),G2(16)]);
  /* 理事會（理監事會）沒按時開 */
  if(/(理事會|理監事|理事會議)/.test(t)&&/((一直|都|很久|長期|超過半年|半年|多次|好久|有)?(沒|不)(有)?(開|召開|召集)|(沒|不)(有)?開過)/.test(t)&&/(怎麼辦|會怎樣|會怎麼樣|怎麼樣|會被|有事|違法|處罰|罰|怎麼處理|要怎麼|有什麼後果|後果)/.test(t)&&!/(大會|改選|辭職|解散|補助|經費|帳|活動)/.test(t))
@@ -2506,6 +2523,8 @@ function chairAbandonsOffice(t){
  if(/(會員大會|代表大會|大會)/.test(t)&&!/(理事會|理監事)/.test(t))return null; // 不開會員大會：輔導§15，另有規則
  if(!/(跑了|跑掉|落跑|失聯|不見|聯絡不上|找不到|丟下|丟了|不理|不管|不開會|不召開|不肯開|拒絕召開|不處理|擺爛)/.test(t))return null;
  if(/合作社|社員/.test(t))return null;
+ /* 理解把關1130-14：不見的是東西（理事長的印章、證書、存摺不見了），不是理事長本人失聯 */
+ if(/(印章|圖記|私章|印信|印鑑|證書|存摺|帳簿|帳冊|名冊|文件|資料|鑰匙|公文|收據)(都|也|又|全部|通通)?(不見|找不到|丟了|弄丟|遺失)/.test(t)&&!/(人|他|她)(也|都|又)?(跑了|跑掉|落跑|失聯|不見|聯絡不上|找不到)|帶走|拿走|捲款/.test(t))return null;
  const quit=/(辭職|辭呈|辭職書|請辭|不做了|不幹了)/.test(t);
  return{category:'人民團體會務說明',title:quit?'理事長不召開會議、丟下辭職書失聯：理事可連署自行召開，主管機關可指定召集或解職':/(失聯|聯絡不上|不見|跑了|跑掉|落跑|找不到)/.test(t)&&!/(不開會|不召開|不肯開|拒絕召開)/.test(t)?'理事長失聯、聯絡不上：會務不必等他，理事可以連署召開理事會，主管機關也可以指定召集或解除職務':'理事長一直不開會：理事可以連署召開，主管機關也可以指定召集或解除職務',summary:(quit?'先釐清一件事：辭職書「丟下」不等於已解任。理事長辭職要經理事會決議通過才解任（人民團體法第23條第2款；選舉罷免辦法第27條）。理事會還沒開會通過前，他在法律上仍是理事長，但這不表示會務只能卡住。\n\n':'')+'會務不必等他，有三條路：\n\n1. 理事過半數書面連署召開臨時理事會（會務輔導辦法第13條）：連署書以雙掛號寄給理事長並取得回執，副本報縣府備查。理事長收到後15日內未召開，依章程所定代理程序由代理人（通常是常務理事互推）召集，期限內開完。\n\n2. 請主管機關指定理事召集（人民團體法第32條）：理事會不能依法召開時，得由縣府指定理事一人召集。附上連署書、掛號回執、聯絡不上的紀錄，向社會處申請。\n\n3. 主管機關解除理事長職務（人民團體法第30條）：理事長無正當理由不召開理事會超過二個會次，應由主管機關解除其職務，另行改選。\n\n會議開成後：決議准辭（或依第30條由縣府解職）→ 候補理事遞補 → 理事長出缺自出缺日起一個月內補選，所遺任期不足六個月得由常務理事互推代理（選舉罷免辦法第17條）→ 函報縣府備查。\n\n若連理事會都湊不齊人、會務全面停擺，主管機關得依人民團體法第58條限期整理，由有意願的理監事組成整理小組（會務輔導辦法第21條）。',statutes:[P(23),E(27),G(13),P(32),P(30),E(17),P(58),G(21)],notes:['立案證書、圖記、帳冊若被帶走，連署召開的理事會可決議函請主管機關協處；整理小組階段得報請註銷重發立案證書（會務輔導辦法第22條）。','建議先打電話給社會處承辦說明狀況，承辦會告訴你連署書該怎麼寫。'],questionState:{focus:'chair-abandons',domain:'social'}};
 }
@@ -3361,7 +3380,7 @@ function groupTypeDifference(t){
 function foundingCost(t){
  if(!/(成立|籌組|立案|設立|創立|籌備)/.test(t))return null;
  if(!/(多少錢|費用|規費|要錢|收費|繳費|繳錢|花多少|要花|資本額|立案費|申請費|成本|免費)/.test(t))return null;
- if(/合作社|社員|會費|入會費|常年會費|法人登記|研習|課程|活動/.test(t))return null;
+ if(/合作社|社員|會費|入會費|常年會費|法人登記|研習|課程|活動|補發|換發|遺失|不見|證書|變更|改選/.test(t))return null;
  return{direct:true,category:'人民團體會務說明',title:'成立協會要多少錢：法律沒有規定資本額，主要是籌備過程的實際開銷',
  summary:'成立協會不用先準備一筆「資本額」。人民團體法規定的是程序：30位以上成年的發起人提出申請（第8條），經許可後開發起人會議、組籌備會、開成立大會（第9條），成立大會後30日內報請立案（第10條），條文裡沒有要求繳交固定金額。\n\n實際會花到的錢，大致是籌備過程的開銷：\n• 刻製圖記（印章）。圖記由協會自己刻製，再把印模送縣府備查（第10條）。\n• 文件的印製和郵寄。\n• 發起人會議、籌備會、成立大會的場地和雜支。\n\n另外兩種「錢」不要混在一起：\n• 入會費、常年會費：是協會成立之後依章程向會員收的收入，不是政府收的成立費用。\n• 法人登記：立案之後如果要向法院登記為社團法人（第11條），法院的費用另計。\n\n至於縣府受理立案申請收不收規費，請直接向承辦人確認。',
  statutes:[P(8),P(9),P(10),P(11)],notes:['縣府總機 08-7320415，可請總機轉人民團體的承辦人。'],actions:[{label:'看成立流程',view:'biz',sub:'social'},{label:'聯絡承辦',view:'contact',sub:''}]};
