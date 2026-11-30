@@ -401,7 +401,7 @@ function normalizeQuestionU17(s){
 }
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR275(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -4786,7 +4786,7 @@ function dissolveCharterPatrol(t){
   summary:'章程依法要載明名稱、宗旨、組織區域、會址、任務、組織、會員入會出會與除名、會員權利義務、理監事名額職權任期、會議、經費及會計、章程修改程序等事項（人民團體法第12條）。會費屬於「經費及會計」和「會員權利義務」的範圍。\n漏寫的話，要提到會員大會修改章程補上，出席三分之二以上同意（第27條），再於30日內報縣府核備（第54條）。',
   statutes:[P(12),P(27),P(54)]});
  if(/章程/.test(t)&&/(衝突|抵觸|牴觸|違法|不合法|跟法律不一樣|和法律不一樣|違反法)/.test(t))
-  return Object.assign({},base,{title:'章程和法律規定不一樣：要提案修改章程',
+  return Object.assign({},base,{direct:true,title:'章程和法律規定不一樣：要提案修改章程',
   summary:'人民團體有違反法令或章程的情事，縣府可以警告、撤銷決議，限期改善，屆期未改善或情節重大的還可能處分（人民團體法第58條）。所以章程裡和法令不符的條文，應盡快提案修改：經會員大會出席三分之二以上同意（第27條），30日內報縣府核備（第54條）。\n至於哪一條有衝突、該怎麼改，請把條文帶去詢問承辦人員。',
   statutes:[P(27),P(54),P(58)]});
  return null;
@@ -5309,7 +5309,7 @@ function patrol22(t){
   summary:'章程有異動，要在三十日內報請主管機關核備（人民團體法第54條）；章程修改要先經會員（會員代表）大會出席人數三分之二以上同意（第27條）。法規沒有列出送件要附哪些文件。\n大會紀錄本來就要在閉會後三十日內報縣府備查（人民團體會務輔導辦法第12條）；本站「書表下載」的「改選」和「常年會」分類有「章程修改條文對照表」範本。實際要附哪些文件，請洽承辦人員確認。'+tail,
   statutes:[P(54),P(27),G(12)]});
  /* 章程修正後要不要發給會員 */
- if(CHT.test(t)&&/(發給|發放|分發|通知|告知|寄給|給會員|公告|公布)/.test(t)&&/(修正|修改|修訂|改了|改完|通過)/.test(t))
+ if(CHT.test(t)&&/(發給|發放|分發|通知|告知|告訴|知會|寄給|給會員|公告|公布)/.test(t)&&/(修正|修改|修訂|改了|改好|改完|通過)/.test(t))
   return Object.assign({},base,{title:'章程修正後要重新發給會員嗎：法規沒有規定要發放，請依章程或會議決議辦理',
   summary:'人民團體法只規定章程修改後，要在三十日內報縣府核備（第54條），沒有規定修改後要重新發給每位會員。章程是會員權利義務的依據（人民團體法第12條第8款），建議在大會通過後，讓會員知道修改的內容；要怎麼通知，可以訂在章程或由理事會決議。'+tail,
   statutes:[P(54),P(12)]});
@@ -9618,10 +9618,10 @@ function patrol109(t){
  const mk=(title,summary,st,notes)=>({direct:true,category:'人民團體會務說明',title,summary:summary+tail,statutes:st,notes:notes||[],questionState:{focus:'charter-109',domain:'social'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
  const chg=/(改|修改|修正|修訂|變更|修章|更改)/.test(t);
  /* 一、改章程要不要先經理事會 */
- if(/章程/.test(t)&&chg&&/(先開理事會|先經理事會|理事會.{0,6}(先|同意|通過|決議|討論|審|擬)|要不要.{0,4}理事會|先.{0,3}理事會|不用理事會|不經理事會|不必理事會|跳過理事會|繞過理事會|沒有理事會|沒經過理事會)/.test(t)&&!/(會址|名稱|改名|就好|就可以|就行|說了算|決定|自己改|自己修)/.test(t))
+ if(/章程/.test(t)&&chg&&/(先開理(監)?事會|先經理(監)?事會|先經過理(監)?事會|經過理(監)?事會|理(監)?事會.{0,6}(先|同意|通過|決議|討論|審|擬)|要不要.{0,4}理(監)?事會|先.{0,3}理(監)?事會|不用理事會|不經理事會|不必理事會|跳過理事會|繞過理事會|沒有理事會|沒經過理事會)/.test(t)&&!/(會址|名稱|改名|就好|就可以|就行|說了算|決定|自己改|自己修)/.test(t))
   return mk('改章程要不要先開理事會：法規沒有規定，但決議一定要由會員（代表）大會作成','人民團體法沒有規定修改章程一定要先經理事會通過；章程的訂定與變更，法律規定要由會員（會員代表）大會決議，要有過半數出席、出席人數三分之二以上同意（人民團體法第27條）。理事會、監事會沒有權力直接修改章程，只能提案送大會討論。\n實務上多由理事會先討論條文、再列入大會議程提案，這是辦理上的習慣，不是法條的要求；貴會章程如果另有規定，請照章程辦理。',[P(27)]);
  /* 二、改章程要不要提前通知會員 */
- if(/章程/.test(t)&&chg&&/(通知|提前|事先|幾天前|先告知|寄開會|公告|提早|早幾天)/.test(t)&&!/(縣府|報|核備|備查|銀行|郵局|金融|國稅|稅籍|統編|統一編號|法院|戶政)/.test(t))
+ if(/章程/.test(t)&&chg&&/(通知|提前|事先|幾天前|先告知|寄開會|公告|提早|早幾天)/.test(t)&&!/(改了|改好|改完|修改後|修正後|修訂後|通過後|改過)/.test(t)&&!/(縣府|報|核備|備查|銀行|郵局|金融|國稅|稅籍|統編|統一編號|法院|戶政)/.test(t))
   return mk('修改章程要提前通知會員：大會要在十五日前通知','要。章程要在會員（會員代表）大會決議才能修改，而大會的召集，應於十五日前通知各會員（會員代表）；因緊急事故召集臨時會議，經於開會前一日送達通知的，不受十五日限制，並要報請縣府派員列席（人民團體法第26條）。\n修章案有沒有一定要事先列在通知或議程上，法規沒有明文，請看貴會章程和議事規則，或洽承辦人員確認。',[P(26),P(27)]);
  /* 四、章程修正要寄幾份、附什麼 */
  if(/章程/.test(t)&&/(幾份|份數|寄幾(?!次)|一式幾份|送幾份|報幾份|影印幾|要送幾(?!次)|要報幾(?!次)|要寄幾(?!次))/.test(t)&&/(改|修|報|送|寄|核備|備查)/.test(t))
@@ -16239,9 +16239,31 @@ function cross1130r15(t){
  }
  return null;
 }
+/* 第275輪：會址與章程。已核對 statutes.json.gz：人民團體法§12（第10款會議、第12款章程修改之程序）、§18、§26、§27、§42、§54、§58 */
+function normalizeQuestionR275(s){
+ s=String(s||'');
+ if(/章程/.test(s)&&/(法律|法令|人民團體法|法規)/.test(s))s=s.replace(/打架|不合拍|對不上|搞不一致/g,'衝突');
+ s=s.replace(/章程((?:要不要|需不需要|要|需要|是不是要)(?:先)?(?:經過|先經|先由|先開))(理監事會|理事會)/,'修改章程$1$2');
+ return s;
+}
+function patrol275(t){
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const mk=(title,summary,st)=>({direct:true,category:'人民團體會務說明',title,summary:summary+TAIL,statutes:st,notes:[],questionState:{focus:'patrol-r275'},actions:[tel]});
+ const PA=n=>({title:'人民團體法第'+n+'條',source:LAW+'D0050091'});
+ if(/(合作社|社員|公會|工會|農會|漁會|基金會|政黨|教育會)/.test(t))return null;
+ /* 1. 章程可不可以規定一人代理多人（社會團體§42：每一會員以代理一人為限） */
+ if(/(章程|規定|訂)/.test(t)&&/(代理|委託)/.test(t)&&/(一人|二人|兩人|三人|兩個|三個|多人|多個|更多|幾人|人數|放寬)/.test(t)&&/(可以|能不能|可不可以|可否|能否|改|增加|放寬|行不行|嗎)/.test(t)&&!/(理事|監事|理監事|開會人數|簽到|成會|法定|過半)/.test(t))
+  return mk('章程可以規定一個人代理多人嗎：不可以，社會團體每一會員以代理一人為限','不可以。社會團體的會員（會員代表）不能親自出席大會時，可以書面委託其他會員（會員代表）代理，但每一會員（會員代表）以代理一人為限（人民團體法第42條）。這是法律的規定，章程不能訂成一個人代理兩人以上。\n\n章程和法律不一樣，縣府可以警告、撤銷決議並限期改善（人民團體法第58條），所以委託出席的規定要照法律訂。\n\n理事、監事開會要親自出席，不能委託別人（人民團體法第31條）。',[PA(42),PA(58),PA(31)]);
+ /* 3. 章程要不要寫開會時間／日期 */
+ if(/章程/.test(t)&&/(要不要|需不需要|一定要|必須|有沒有必要|要寫嗎|可以寫嗎|需要寫嗎|得寫|該不該|該寫|(要|需要|應該|得)(寫|放|訂|規定|載明|列|註明))/.test(t)&&/(寫|放|訂|規定|載明|列|註明)/.test(t)&&/(開會時間|開會日期|開會的時間|開會的日期|幾月開|哪個月開|哪一天開|哪天開|幾號開|每年.{0,3}月.{0,2}開|大會時間|大會日期|會議時間|會議日期|開會月份)/.test(t)&&!/(改成|改為|修改成|可以改|延到|提前)/.test(t))
+  return mk('章程要不要寫開會的日期：法律沒有規定一定要寫，但要載明「會議」的事項','人民團體法只要求章程要載明「會議」這一類事項（第12條第10款），沒有規定一定要寫出開會的月份或日期，寫到多細由協會自己決定。\n\n章程有寫的，就要照章程辦；章程寫了日期，以後要改，就要依修改章程的程序：會員（會員代表）大會出席人數三分之二以上同意（第27條），30日內報縣府核備（第54條）。\n\n另外，會員（會員代表）大會要在15日前通知各會員（第26條）。',[PA(12),PA(27),PA(54),PA(26)]);
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- try{x=queue1130d(norm(q))}catch(e){x=null}
+ try{x=patrol275(norm(q))}catch(e){x=null}
+ if(!x)try{x=queue1130d(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r15(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r14(norm(q))}catch(e){x=null}
  if(!x)try{x=queue1130c(norm(q))}catch(e){x=null}
