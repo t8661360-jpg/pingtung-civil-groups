@@ -1,10 +1,13 @@
 (function(root){
  "use strict";
- const org=/協會|社會團體|社團法人|人民團體/;
+ const org=/協會|社會團體|社團法人|人民團體|^社團(?:已|被|清算)/;
  const other=/合作社|信合社|公會|工會|工業會|農會|漁會|基金會|社區發展協會/;
  const deny=/(?:不是|並非|不談)(?:一般|普通)?(?:合作社|信合社|商業(?:同業)?公會|公會|工會|工業會|農會|漁會|基金會|社區發展協會)/g;
  const end=/廢止(?:立案|許可)|撤銷(?:立案|設立許可)|被解散|已.{0,4}解散|解散.{0,6}清算|已(?:經|正式)?(?:完成|終結)清算|清算(?:已|已經)?(?:完成|終結|完結|結束)/;
  const actions=/理監事|理事|監事|理事長|原負責人|清算|圖記|印章|印鑑|財產|銀行|存款|帳(?:冊|務|簿)|交接|債務|捐款|補助|責任|怎麼辦|稅|繳回/;
+ const completed=/(?:清算|法院清算)(?:已經|已|確定)?(?:完成|終結|完結|結束)|已(?:正式|經法院|經)?(?:完成|終結)清算/;
+ const notFinished=/(?:尚未|仍未|還沒|沒有|並未).{0,8}(?:完成|終結|完結|結束)|清算中/;
+ const deniedEnd=/(?:不是|並非|沒有|尚未)(?:被|已)?(?:廢止|撤銷|解散)|可能(?:會)?被廢止|會不會被廢止|如何避免被廢止/;
  const reset=/^(?:換一題|換個問題|新題|換題|新問題|另外一題)[，。:：,;；]*/;
  const refs=[
   {title:'人民團體法第58條：不同主管機關處分',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=58'},
@@ -19,14 +22,15 @@
   if(!q||q.length>360||other.test(q.replace(deny,'')))return null;
   const pick=q.match(/^櫃檯確認協會解散登記:(legal|registered|unknown)$/)?.[1];
   if(pick&&!previous)return null;
-  const own=org.test(q)&&end.test(q)&&actions.test(q)&&!/(?:不是|並非|沒有|尚未)(?:被|已)?(?:廢止|撤銷|解散)|可能(?:會)?被廢止|會不會被廢止|如何避免被廢止/.test(q);
+  const explicitFinished=completed.test(q)&&!notFinished.test(q);
+  const own=org.test(q)&&actions.test(q)&&(explicitFinished||end.test(q)&&!deniedEnd.test(q));
   const reply=!!previous&&!own&&/^(?:更正|補充|其實|那|如果|只有|我們|已經)/.test(q)&&/立案|法院|清算|圖記|帳冊|已經結案/.test(q)&&!/(?:改章程|成立大會|招募|換理事|預算|借錢)/.test(q);
   if(!own&&!reply&&!pick)return null;
-  const only=/(?:只有|僅有|只是|只向|只辦)(?:向)?(?:縣府|主管機關).{0,7}立案|未(?:曾|向法院)?(?:辦理)?法人登記|沒有向法院(?:辦理)?(?:法人)?登記/.test(q);
+  const uncertain=/(?:不知道|不確定|不清楚|不曉得|待查|無法確認).{0,14}(?:法院|法人登記)|有沒有.{0,8}(?:法人登記|法院)|是否.{0,7}(?:法院登記|法人登記)/.test(q);
+  const only=/(?:只有|僅有|只是|只向|只辦)(?:向)?(?:縣府|主管機關).{0,7}立案|(?:尚未|還沒|沒有|未曾|未).{0,7}(?:法院.{0,3}登記|法人登記)|沒有向法院(?:辦理)?(?:法人)?登記/.test(q);
   const legal=/(?:已|曾|確定|原先|原本|有).{0,8}(?:法院(?:登記|辦理法人登記)|登記為社團法人|完成法人登記)|法人登記證書/.test(q);
-  const kind=pick||(only?'registered':legal?'legal':own?'unknown':previous?.kind||'unknown');
-  const notFinished=/(?:尚未|仍未|還沒|沒有|並未).{0,8}(?:完成|終結|完結|結束)|清算中/;
-  const finished=!notFinished.test(q)&&(/(?:清算|法院清算)(?:已經|已|確定)?(?:完成|終結|完結|結束)|已(?:正式|經法院)?(?:完成|終結)清算/.test(q)||!!(!own&&previous?.finished));
+  const kind=pick||(uncertain?'unknown':only?'registered':legal?'legal':own?'unknown':previous?.kind||'unknown');
+  const finished=explicitFinished||!notFinished.test(q)&&!!(!own&&previous?.finished);
   const summary=finished?'若清算確已終結，原理監事不能再以舊職務或舊圖記自行簽署、轉款。若又發現未處理的債務、稅款或財產，先備妥處分／清算文件，向原主管機關查證；已登記法人並向原受理法院核對後續。':
     '先保留帳冊、圖記和資產，不要以原理監事身分自行用舊印、領款或分配財產。先核對主管機關的處分與是否已向法院辦法人登記；前任是否能辦清算，要看是否依法負責清算或有其他有效授權。';
   const steps=[
