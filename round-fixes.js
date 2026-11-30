@@ -382,9 +382,14 @@ function normalizeQuestionR274(s){
  if(/(會員名冊|會員名單|會員資料)/.test(s))s=s.replace(/(縣政府|社會處|縣府社會處|主管機關)/g,'縣府').replace(/(給|交給|送給|提供給|報給|繳給|交|送|報|提供)(縣府)(嗎|嗎？|吧)?/g,'$1$2');
  return s;
 }
+/* 交叉巡檢 2026-11-30 第15輪：「沒有開成立大會的籌備會可以先收會費嗎」原本被收據答案搶走，改走既有的籌備期間收費答案 */
+function normalizeQuestionX15(s){
+ if(/(籌備會|籌備期間|籌備中|還沒開成立大會|沒有開成立大會|沒開成立大會|成立大會前|成立大會之前)/.test(s)&&/(收|繳|交).{0,3}(會費|入會費|年費)/.test(s)&&!/(抵稅|補助|勸募|募款|退|收據|多少|幾元)/.test(s))return '籌備期間可以收會費嗎';
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -16180,9 +16185,43 @@ function cross1130r14(t){
  }
  return null;
 }
+/* 交叉巡檢 2026-11-30 第15輪：一句兩問、帶人數條件。
+   已核對 statutes.json.gz：人民團體法§22、§28、§31、§32、§33；人民團體選舉罷免辦法§17、§24、§29、§30、§34；
+   人民團體會務輔導辦法§9、§14；社會團體財務處理辦法§17（籌備期間收會費改走既有答案，見 normalizeQuestionX15） */
+function cross1130r15(t){
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const HARD15='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const mk=(cat,title,summary,st)=>({direct:true,category:cat,title,summary:summary+TAIL,statutes:st,notes:[],questionState:{focus:'cross-1130r15'},actions:[tel]});
+ const hard=(extra,st)=>({direct:true,category:'人民團體會務說明',title:'抱歉，這個問題難倒小屏了',summary:HARD15+'\n\n'+extra+TAIL,statutes:st||[],notes:[],questionState:{focus:'cross-1130r15-hard'},actions:[tel]});
+ const OTHER=/(合作社|社員|公會|工會|農會|漁會|基金會|政黨|教育會)/;
+ /* 1. 可以罷免理事嗎＋罷免後要不要補選（原本只答補選任期） */
+ if(!OTHER.test(t)&&/罷免/.test(t)&&/(補選|遞補|補人|缺額|出缺)/.test(t)&&/((可以|能不能|可不可以|能否|想|要)罷免|罷免.{0,8}(可以嗎|行嗎|可不可以|可以不可以|能不能))/.test(t)&&!/(任期怎麼算|任期算|任期從|流會|否決|撤回|理事長|常務|會員代表)/.test(t)){
+  return mk('改選與任期','可以罷免，但要有違法、違反章程或大會決議的事由並照程序；罷免通過後先由候補遞補，不足章程名額三分之二才補選','您問了兩件事，分開說明。\n\n一、可不可以罷免：理事、監事執行職務，有違反法令、章程或會員（會員代表）大會決議的情事，可以經會員（會員代表）大會通過罷免（人民團體法第22條）。就任未滿六個月的，不能提出罷免（人民團體選舉罷免辦法第29條）。罷免案要用書面寫明理由，經選舉人總數三分之一以上簽署，向協會提出並副知縣府（同辦法第30條）；表決時要應出席人數過半數出席、出席人數三分之二以上同意才通過（同辦法第34條）。任期還沒到不影響提出罷免，只要已就任滿六個月。\n\n二、罷免後要不要補選：理事、監事出缺，先由候補理事、候補監事依次遞補；遞補後人數如果還不到章程所定名額的三分之二，才要補選足額（同辦法第17條）。所以不一定要補選，要看還有沒有候補、遞補後人數夠不夠。',[S('人民團體法第22條','D0050091'),S('人民團體選舉罷免辦法第29條','D0050093'),S('人民團體選舉罷免辦法第30條','D0050093'),S('人民團體選舉罷免辦法第34條','D0050093'),S('人民團體選舉罷免辦法第17條','D0050093')]);
+ }
+ /* 2. 理事會連續流會，理事要不要解任（原本只答不能硬開） */
+ if(!OTHER.test(t)&&/(流會|開不成|沒開成|沒有開成|湊不到人|湊不齊)/.test(t)&&/(解任|解職|撤換|換掉|視同辭職|算辭職|下台|拔掉)/.test(t)&&/(理事|監事)/.test(t)&&!/(大會|罷免)/.test(t)){
+  return mk('人民團體會務說明','流會本身不會讓理事被解任；個別理事、監事連續二次無故缺席才視同辭職','不會只因為流會就把理事解任，要分開看：\n\n一、個別理事、監事：理事、監事要親自出席理事會、監事會，不能委託別人代理；連續二次「無故」缺席的，視同辭職，由候補理事、候補監事依次遞補（人民團體法第31條）。視同辭職也要分別經理事會或監事會決議通過後才解任（人民團體會務輔導辦法第9條第3項）。有正當理由缺席的，不算無故。\n\n二、會議一直開不成：理事長或監事會召集人經連續三次以上召集會議都未能成會，主管機關可以指定理事或監事一人召集會議（人民團體會務輔導辦法第14條第1款、人民團體法第32條）。目前只流會兩次，還不到這個條件。',[S('人民團體法第31條','D0050091'),S('人民團體會務輔導辦法第9條','D0020094'),S('人民團體會務輔導辦法第14條','D0020094'),S('人民團體法第32條','D0050091')]);
+ }
+ /* 3. 會員只有幾十人，要開會員大會還是會員代表大會（原本後半說沒有把握） */
+ {const m=t.match(/(會員|我們|本會|協會).{0,6}?(只有|才|有|共|總共|剩|約|大約)?(\d{1,5})\s*(多)?(人|個|位|名)/);
+  if(m&&/(會員代表大會|代表大會|會員代表)/.test(t)&&!OTHER.test(t)&&!/(醫師|律師|會計師|護理|藥師|選幾|幾個代表|幾位代表|名額|分配)/.test(t)){
+   const n=parseInt(m[3],10);
+   const base='人民團體法規定：會員（會員代表）人數超過三百人以上的團體，「得」劃分地區，依人數比例選出代表，再合開代表大會，行使會員大會職權（人民團體法第28條）；選罷辦法也規定，人數超過三百人以上的，才可以劃分地區或會員屬性等類別選出出席會員代表大會的代表（人民團體選舉罷免辦法第24條）。';
+   if(n<300)return mk('人民團體會務說明','會員'+n+'人，不到三百人，開會員大會','開會員大會，由會員本人出席。\n\n'+base+'\n\n貴會會員'+n+'人，沒有超過三百人，不適用會員代表大會的規定。會員大會和會員代表大會的開會規定相同：每年開定期會議一次、要過半數出席才能決議（人民團體法第25、27條）。',[S('人民團體法第28條','D0050091'),S('人民團體選舉罷免辦法第24條','D0050093')]);
+   if(n>300)return mk('人民團體會務說明','會員'+n+'人，超過三百人，可以（不是一定要）改開會員代表大會','可以改開會員代表大會，但不是一定要。\n\n'+base+'\n\n要改用代表制，地區的劃分和應選代表名額的分配要報主管機關核備（人民團體法第28條第2項），選舉要訂定相關辦法，經理事會議通過後實施並報主管機關備查（選罷辦法第24條第2項）；章程有沒有配合修正，請洽承辦人員確認。',[S('人民團體法第28條','D0050091'),S('人民團體選舉罷免辦法第24條','D0050093')]);
+  }}
+ /* 4. 會計可以兼出納嗎＋章程沒寫（原本答成工作人員怎麼聘） */
+ if(/會計/.test(t)&&/出納/.test(t)&&/兼/.test(t)&&/(章程|沒寫|沒有寫|沒規定|沒有規定)/.test(t)&&!/(理事|監事|合作社|公會|工會|總幹事|配偶|太太|先生|老婆|老公|兒子|女兒|親戚|會計師)/.test(t)){
+  return mk('協會財務','財務人員原則專任；編制不足時可以由其他工作人員兼辦，章程沒寫也是照這個規定','法規沒有要求這件事一定要寫在章程裡，章程沒寫就依社會團體財務處理辦法辦理：辦理會計、出納及財物管理的財務人員，應為專任；但團體編制不足時，得由其他工作人員兼辦（社會團體財務處理辦法第17條第2項）。\n\n條文沒有明文禁止同一人同時辦會計和出納；為了互相牽制，提用存款時，要由團體負責人、秘書長或總幹事及財務人員在領款憑證上共同蓋章（同條第1項）。',[S('社會團體財務處理辦法第17條','D0050097')]);
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  try{x=queue1130d(norm(q))}catch(e){x=null}
+ if(!x)try{x=cross1130r15(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r14(norm(q))}catch(e){x=null}
  if(!x)try{x=queue1130c(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r13(norm(q))}catch(e){x=null}
