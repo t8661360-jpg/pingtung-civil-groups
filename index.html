@@ -1678,6 +1678,7 @@ let budgetAssemblyContext=null;
 let sharedAssociationAccountContext=null;
 let chairBankSuccessionContext=null;
 let associationExitSequenceContext=null;
+let associationDisclosureRecordContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1787,6 +1788,7 @@ async function ask(q){
   const heldCoopBallot=coopBallotContext;coopBallotContext=null;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
   const heldAssociationDisclosure=associationDisclosureContext;associationDisclosureContext=false;
+  const heldAssociationDisclosureRecord=associationDisclosureRecordContext;associationDisclosureRecordContext=null;
   const heldCharityQuestion=charityQuestionContext;charityQuestionContext=null;
   const priorElectionObjection=electionObjectionContext;electionObjectionContext=null;
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
@@ -1858,6 +1860,8 @@ async function ask(q){
   if(deceasedShares?.heirSharesPriority){financeMeetingPlanner=null;heirSharesContext=deceasedShares.heirSharesContext;renderAnswer(q,deceasedShares);return;}
   const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
   if(personalRights){financeMeetingPlanner=null;personalRightsContext=personalRights.personalRightsContext;govRecordsContext=personalRights.govRecordsContext;renderAnswer(q.replace(/[;；]個資持有確認:(?:internal|government)$/i,""),personalRights);return;}
+  const associationDisclosureRecord=window.verifiedAssociationRecordDisclosure?.(q,heldAssociationDisclosureRecord);
+  if(associationDisclosureRecord){associationDisclosureRecordContext=associationDisclosureRecord.associationDisclosureRecordContext;financeMeetingPlanner=null;renderAnswer("會務資料查閱與公開範圍",associationDisclosureRecord);return;}
   const privacyInfoSharing=window.verifiedPrivacyInfoSharing?.(q);
   if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
   const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
@@ -2886,6 +2890,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261130-399"></script>
 <script src="office-resignation-scope.js?v=20261130-399"></script>
+<script src="association-record-disclosure.js?v=20261130-limited-disclosure"></script>
 <script src="association-membership-exit-sequence.js?v=20261130-membership-exit"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=1"></script>

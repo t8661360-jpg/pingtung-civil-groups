@@ -1,52 +1,40 @@
 (function(root){
-'use strict';
-const ref=(title,pcode,n)=>({title,source:'https://law.moj.gov.tw/LawClass/'+(n?'LawSingle':'LawAll')+'.aspx?pcode='+pcode+(n?'&flno='+n:'')});
-const pd=n=>ref('個人資料保護法第'+n+'條','I0050021',n), mt=n=>ref('人民團體會務輔導辦法第'+n+'條','D0020094',n);
-const actions=[{label:'聯絡承辦',view:'contact',sub:''}];
-function route(q,prior=false){
- const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>600||/公益勸募|捐款人名冊|受助者|核銷|信合社|信用合作社|公會|工會|農會|漁會|政黨|公職選舉/.test(t)||/合作社|社員/.test(t))return null;
- const pick=/;櫃檯確認會務送件:(minutes|election|formation)$/.exec(t)?.[1];
- const changed=prior&&/^(?:更正|補充|不是)/.test(t)&&/備查|送主管機關|送縣府/.test(t);
- if(!/協會|人民團體|社會團體|社團法人/.test(t)&&!(/會員大會/.test(t)&&/理事長|一般會員/.test(t))&&!changed&&!pick)return null;
- const roster=/名冊|會員清冊|會員名單|會員.{0,6}(?:聯絡資料|手機|電話|地址|住址)|會籍/.test(t);
- const records=/簽到[表單簿冊]|委託書|代理書|選票|選舉票|會議錄影|大會錄影|會議紀錄/.test(t);
- const filing=changed||!!pick||/送.{0,5}(?:主管機關|縣府)|(?:主管機關|縣府).{0,11}(?:備查|要.{0,5}送)|依法.{0,5}備查/.test(t);
- const privateData=/電話|手機|住址|地址|聯絡資料|聯絡方式|個資|身分證|簽名/.test(t);
- const web=/上網|網頁|網站|臉書|facebook|網路|公開|外傳|群組/i.test(t);
- const ad=/(?:推銷|行銷|打電話賣|發廣告|打廣告|商家匯出|商家.{0,8}(?:手機|電話))/.test(t);
- const deniedWeb=/(?:不是要|不是想|不會|不用|不會再|沒要|不打算)(?:放在|放到|拿去|對外)?(?:網站|公開|上網)|單純.{0,10}備查/.test(t);
- const onlyFiling=filing&&(!!pick||changed||deniedWeb)&&!/還想|還要.*上網/.test(t);
- const ballot=/選票|選舉票/.test(t), video=/錄影|拍照.{0,9}同意|同意拍照|同意拍攝/.test(t);
- const helpers=/志工.{0,12}(?:拿回家|聯絡|處理|匯出)/.test(t);
- if(!changed&&!pick&&!(roster||records)&&!((filing||ad)&&privateData))return null;
- if(!changed&&!pick&&!( (ad&&(roster||privateData)) || (web&&records&&(ballot||video||helpers)) || (filing&&privateData&&deniedWeb)))return null;
- if(/外流|外洩|洩漏|已經貼上|已經公開/.test(t)&&!ad&&!onlyFiling)return null;
- const steps=[],refs=[pd(5)];
- const common={direct:true,category:'協會會務｜會員資料使用',questionState:{focus:'cross-association-record-disclosure',domain:'association-record-disclosure'},actions,trackAssociationDisclosure:true};
- const filingType=pick||(/成立立案|成立大會|申請立案/.test(t)?'formation':/改選|換屆|當選/.test(t)?'election':/會議紀錄|大會紀錄/.test(t)?'minutes':'');
- if(filing){
-  refs.push(mt(12));
-  if(filingType==='formation'){steps.push(['成立立案','成立大會後 30 日內，依人民團體法第10條檢具章程、會員名冊及選任職員簡歷冊，向主管機關申請立案；應送欄位依正式表件確認。']);refs.push(ref('人民團體法第10條','D0050091',10));}
-  else if(filingType==='election'){steps.push(['改選備查','先分會議紀錄、選舉結果、當選人資料與全體會員名冊，依實際案由、縣府來函及正式表件核對應附的資料和欄位。大會紀錄閉會後 30 日內送主管機關備查。']);}
-  else{steps.push(['會員大會會議紀錄','大會紀錄應載開會日期、出缺席情形和決議等，閉會後 30 日內報主管機關備查。這條沒有一律要求另附全體會員手機、住址；如有其他依據或承辦正式要求，再確認必要附件。']);}
-  steps.push(['用正式管道交必要資料','依法或依正式來文須填的欄位，不自行刪除；沒有要求的全員手機、住址或原件，不整包多附。對欄位不確定，先以文件名稱向承辦確認。送機關不等於對外公開，不把原檔貼給小屏。']);
+ "use strict";
+ const group=/協會|社會團體|人民團體|社團法人|商業同業公會|工業會/;
+ const specialized=/合作社|信合社|農會|漁會|工會|公會|工業會|社區發展協會|管委會|基金會/;
+ const deny=/(?:不是|並非|不屬於)(?:一般|普通|商業同業|職業|信用)?(?:合作社|信合社|農會|漁會|工會|商業同業公會|公會|工業會|社區發展協會|管委會|基金會)/g;
+ const disclose=/上網|公開|張貼|貼在|貼到|貼出|放網路|全發|整批寄|轉傳|全體傳|全部分享|下載|拍照帶走|發布/;
+ const read=/查閱|閱覽|調閱|現場看|本人.{0,6}(?:看|查看)|現場查|想看/;
+ const minutes=/會議(?:紀)?錄|會議決議|大會決議|理事會決議|理監事聯席|會議紀錄|原決議|章程/;
+ const list=/名冊|簽到簿|簽到表|出席名單|委託書/;
+ const data=/個資|電話|住址|地址|姓名|聯絡資料|候選資料|申訴單|投票內容|個別選票|個別.{0,4}選票|醫療證明|病歷|健康檢查|未成年.{0,8}(?:資料|個資)|會費紀錄|帳簿|查帳照片|錄影/;
+ const med=/醫療證明|病歷|健康檢查/;
+ const sensitive=/未成年|志工.{0,10}(?:個資|資料)|申訴單/;
+ const ballot=/投票內容|個別.{0,9}(?:選票|表決|票件)|無記名|選票/;
+ const reset=/^(?:新題|新問題|換題|換一題|換個問題|另外一題)/;
+ const notPublic=/(?:不是|並非|不會|不打算|不要|不用|不想|不會也不應)(?:要|把|將|去)?(?:放(?:上|到)?網(?:路)?|上網|公開|傳(?:送|出去)?|下載)|只(?:想|是|要).{0,12}(?:現場|查閱|閱覽).{0,14}(?:看|決議|章程|紀錄)/;
+ const law=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
+ function route(question,previous){
+   const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+   if(!q||q.length>480||reset.test(q)||/^(?:我要報警|緊急求救)/.test(q))return null;
+   const grp=group.test(q);
+   const carry=!!previous&&/^(?:更正|補充|不是|如果|那|只|改問理事會)/.test(q)&&((read.test(q)&&minutes.test(q))||(disclose.test(q)&&(list.test(q)||data.test(q))));
+   if(!grp&&!carry)return null;
+   if(!(disclose.test(q)&&(list.test(q)||data.test(q))||carry&&read.test(q)&&minutes.test(q)))return null;
+   const org=grp?!specialized.test(q.replace(deny,'')):previous.ordinary;
+   const viewing=read.test(q)&&minutes.test(q)&&notPublic.test(q);
+   const refs=[law('個人資料保護法第5條：特定目的及必要範圍','I0050021',5),law('個人資料保護法第20條：非公務機關利用個資','I0050021',20)];
+   if(med.test(q))refs.push(law('個人資料保護法第6條：醫療等個資','I0050021',6));
+   if(org)refs.push(law('人民團體會務輔導辦法第10條：應出席名冊提供會員閱覽','D0020094',10),law('人民團體會務輔導辦法第12條：會議紀錄留存與會員查閱','D0020094',12));
+   const viewingText=org?'一般協會應提供會員（代表）查閱依法留存的會議紀錄，會員可向協會確認所需的章程版本和決議。可安排有權人員在場，分開提供適用的文件；不把無關的個資當成查閱必要項目，也不要用遮蔽不當妨礙法定查閱。':'向該團體受理窗口確認成員身分、文件和依據。先核對本團體適用的專法及章程，不能直接套用一般協會規定；如只需要決議或章程，先分開保留，不出示無關資料。';
+   const steps=[
+     ['先分公開與限定查閱',viewingText],
+     ['名冊不等於網路公告',org?'一般協會的應出席名冊依法應提供會員閱覽，但這不等於可以公開網路、整批寄送，或交出完整簽到簿、委託書、收費紀錄。確認閱覽對象、用途與必要範圍；若另需提供複本或公告，先確認依據，再按用途處理。':'成員名冊、會費與出席資料是否有特定公告或查閱規定，按該團體適用規則核對；如須公告決議，優先提供不含無關個資的版本，不附可識別個人的原始附件。']
+   ];
+   if(ballot.test(q))steps.push(['候選資料和個別選票分開','依法需要公告的候選資訊或結果，依適用規定及必要欄位辦理；不把無記名選票和投票人對應，也不因決議可查就公開原始票件。']);
+   if(med.test(q)||sensitive.test(q))steps.push(['醫療、未成年及申訴資料另外管控','醫療證明可能涉及第6條個資，須按適用例外及安全維護要求處理，不能當成一般會務附件上網。未成年或申訴材料須另核對必要性、授權及安全，不公開足以識別個人的原件；對外只需統計或結論時，改用確實無法識別個人的摘要。']);
+   if(/查帳|帳簿|傳票|會費紀錄/.test(q))steps.push(['查帳不等於把財務原件公開','財務查核依該組織的職權與程序。對外只需說明決議或彙整數字時，不把含個資的帳簿、查帳照片或憑證一併公開。']);
+   return {direct:true,questionState:{focus:'cross-association-record-disclosure'},category:'會務與個資｜公開、查閱與留存分開',title:viewing?'會員現場查閱，與上網公開是兩件事':'不要把可識別個人的會務資料整批上網或轉傳',summary:viewing?viewingText:'不應把這些資料整批公開。若會員只想看章程和決議，先按身分與規定安排查閱。依法須閱覽或公告的文件、會內資料和醫療等受限制的個資，分開處理；有法定依據也只提供必要範圍。',steps,refs,actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{ordinary:org}};
  }
- if(!onlyFiling){
-  if(roster||records){
-   steps.push(['會內查核和對外公開不同','會員可按規定查閱應出席名冊及會議紀錄，不代表可下載全員資料或轉貼。想確認有沒有過半，可先向協會核對應出席、實際出席和符合規定的委託人數，以及紀錄中的決議，不必把電話、住址、簽名或委託書公開。']);
-   refs.push(mt(10),mt(12));
-  }
-  if(ballot){steps.push(['選舉結果和原始選票分開','一般協會依法採無記名方式選舉；可以按規定宣布選舉結果，不公布哪位會員投誰。開票後紙本選票應包封保管，不為公開透明而拆封拍照上網。']);refs.push(...[4,25,26].map(n=>ref('人民團體選舉罷免辦法第'+n+'條','D0050093',n)));}
-  if(video)steps.push(['拍攝不等於同意公開','若原先只同意拍照或錄影，不代表同意上網或任由他人下載。未另確認有合法依據且有必要前，不上傳可辨識的錄影；對外說明可改用不辨識個人的摘要。']);
-  if(ad){steps.push(['不直接把開會用的聯絡資料給商家','原本為聯絡會務收的電話、住址，不可僅依原用途交商家推銷。用途外利用須先有個資法上的依據，例如當事人同意，且限必要範圍。合法行銷也要在第一次提供拒絕方式並負擔所需費用；收到拒絕，行銷方就應停止。']);refs.push(pd(19),pd(20));}
-  if(helpers)steps.push(['志工只接觸工作所需資料','依協會授權、在指定且可控的管道處理需要的欄位；不要私自帶回整份名冊、複製到私人設備或轉給別人。']);
-  if(/更正|改地址|自己的.{0,8}(?:電話|住址)|地址.{0,8}有錯/.test(t)){steps.push(['要改自己的電話或住址','向持有資料的協會請求更正，按正式且安全的方式核對本人及需要改的欄位。拒絕商家行銷和更正協會資料可以分別提出，不用把個資貼到小屏。']);refs.push(pd(3),pd(11));}
- }
- const choices=onlyFiling&&!filingType?{choiceHeading:'這次是要送哪一類文件？',choices:[['大會會議紀錄','minutes'],['改選備查文件','election'],['成立立案文件','formation']].map(([label,id])=>({label,question:raw+'；櫃檯確認會務送件:'+id}))}:{};
- return {...common,title:onlyFiling?'協會正式送件，不等於對外公開':'協會會員資料：查閱、送件、對外公開和行銷是不同用途',
- summary:onlyFiling?'不必因為送備查就把全員手機和住址整包交出去。先確認要送哪一類文件，再對照應附欄位。':'先別公開可辨識的紀錄或把會員資料交商家。要核對會務，優先用法定閱覽或不辨識個人的統計；有送件、選票或行銷問題，再依下面分開處理。',steps,refs:[...new Map(refs.map(x=>[x.title,x])).values()],...choices};
-}
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedAssociationRecordDisclosure=route;
-})(typeof window!=='undefined'?window:globalThis);
+ if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedAssociationRecordDisclosure=route;
+})(typeof window==='object'?window:globalThis);
