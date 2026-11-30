@@ -15942,7 +15942,7 @@ function cross1130r8(t){
 function queue1130d(t){
  if(queue1130d._busy)return null;
  if(/(合作社|社員|股金|工會|公會|農會|漁會)/.test(t))return null;
- if(/會費/.test(t)&&/(不收|免收|不用收|不要收|不必收|不需要收|不需收|零元|0元|〇元|收0|收零)/.test(t)&&!/(欠繳|沒繳|拒繳|退費|退會費|補助|抵稅|收據)/.test(t)){
+ if(/會費/.test(t)&&/(不收|免收|不用收|不要收|不必收|不需要收|不需收|零元|0元|〇元|收0|收零|不用繳|不必繳|免繳|不用交)/.test(t)&&!/(欠繳|沒繳|拒繳|退費|退會費|補助|抵稅|收據)/.test(t)&&(/(章程|協會|本會|社團)/.test(t)||!/(不用繳|不必繳|免繳|不用交)/.test(t))){
   let a=null;queue1130d._busy=true;try{a=verifiedRoundAnswer(t,{})}catch(e){a=null}finally{queue1130d._busy=false}
   if(a&&/會費可以減免或打折嗎/.test(a.title||'')){
    const S=(n,pc,k)=>({title:n+'第'+k+'條',source:LAW+pc});
