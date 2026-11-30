@@ -574,9 +574,49 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard10 = understandingGuard10;
+  /* ── 理解把關 2026-11-30：F 剛接手、前任什麼都沒留（答案被職稱帶走，沒談交接）→ 選單；G「解散／改選／交接之後，某樣東西怎麼處理」配到內建流程答案，
+        但答案根本沒提那樣東西 → 選單；H 解散的是協會、合作社只是「錢要給誰」的對象，卻配到合作社答案 → 選單；I 補助＋法人登記同問，答案只談其中一邊 → 選單 ── */
+  const RECIPIENT_COOP = /(給|歸|捐贈?|贈與?|送|轉)[^，,。？?]{0,6}合作社/;
+  function understandingGuard11(q, a, onlyH) {
+    if (!a || !a.title) return null;
+    const raw = NFK(q); if (raw.length < 8) return null;
+    const isMenu = /您是不是要問/.test(a.title);
+    const at = answerText(a) + '｜' + NFK((a.steps || []).map(x => Array.isArray(x) ? x.join('') : x).join(''));
+    /* H：排在其他把關之前，確保選單第一則是協會的剩餘財產題 */
+    if (/(協會|社團)/.test(raw) && /解散/.test(raw) && RECIPIENT_COOP.test(raw) && !/社員|股金|公積|公益金|合作社.{0,6}(解散|清算)/.test(raw)) {
+      if (isMenu || a.unanswered || /合作社/.test((a.category || '') + a.title) || !/(剩餘|賸餘|剩下)/.test(a.title))
+        return menu2(q, ['協會解散剩下的錢可以送給其他團體嗎', '協會解散後剩下的財產怎麼處理', ...similar(q, 5)], '');
+      return null;
+    }
+    if (onlyH || a.guarded) return null;
+    if (/兩件事|兩種團體|難倒小屏|想先確認|暫時無法回覆/.test(a.title)) return null;
+    const fs = a.questionState && a.questionState.focus;
+    if (fs === 'compound' || fs === 'clarify') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    if (isMenu || a.unanswered) return null;
+    /* F */
+    if (/(新接|剛接|接手|接任|新上任|剛上任|新來的|剛當上?|新任的?)/.test(raw) && /(前任|上一任|上任|之前的|以前的|舊的?)(總幹事|理事長|會計|秘書長?|幹事|出納|幹部)?[^，,。？?]{0,10}(沒留|沒有留|沒交接|沒有交接|沒移交|沒有移交|不交|沒給|什麼都沒|都沒留|都沒有留|找不到人|都帶走)/.test(raw) && !/(交接|移交)/.test(at) && !/(預算|決算|會費|大會|改選|選舉|章程|補助|勸募|理事會|監事會|開會|會議|報稅|結算申報)/.test(raw.split(/[，,。；;]/).filter(Boolean).pop() || '')) // 最後一句另有明確主題（預算什麼時候送）時，前半只是背景，不擋
+      return menu2(q, ['新舊任理事長要辦交接嗎', '交接時有爭議怎麼辦', '交接過程要不要報縣府', ...similar(q, 5)], '');
+    /* I */
+    if (/補助/.test(raw) && /(法人登記|登記法人|登記成?為?法人|社團法人|法人資格|法人身分)/.test(raw) && /(一定|要先|需要|要不要|需不需要|可以|能|才能|必須|嗎)/.test(raw) && !(/補助/.test(at) && /法人/.test(at)))
+      return menu2(q, ['申請補助要不要先立案', '協會一定要辦法人登記嗎', ...similar(q, 5)], '您問的是「申請補助」和「法人登記」兩件事的關係，小屏怕只答到其中一邊。');
+    /* G：答案（多半是流程型）完全沒提到民眾問的那樣東西 */
+    {
+      const m = raw.match(/(?:解散|改選|交接|立案|成立|合併)(?:之後|以後|完之後|完以後|完|後)[，,]?(?:協會|社團|公會|我們|本會|原本|原來|原有|以前|的)*(.{2,10}?)(?:要|該|應該|可以)?(?:怎麼辦|怎麼處理|如何處理|怎麼弄|歸誰|給誰|交給誰|誰管|還能用嗎|可以繼續用嗎|可以留著嗎)/);
+      if (m) {
+        const obj = m[1].replace(/^的+|的+$/g, '');
+        const head = obj.slice(-2);
+        if (obj.length >= 2 && !/^(要|該|怎麼|如何|之後|以後)/.test(obj) && !/剩|賸|財產|錢|款|經費|帳|印章|圖記|證書|會員|理事|監事|職員|員工|會費|債|清算/.test(obj) && !at.includes(head) && !at.includes(obj.slice(0, 2)))
+          return menu2(q, [a.title, ...similar(q, 6).filter(x => x !== a.title)], '');
+      }
+    }
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard11 = understandingGuard11;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
+    try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
     try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) return c; } catch (e) {}
     try { const u = understandingGuard(q, a); if (u) return u; } catch (e) {}
@@ -586,6 +626,7 @@
     try { const u8 = understandingGuard8(q, a); if (u8) return u8; } catch (e) {}
     try { const u9 = understandingGuard9(q, a); if (u9) return u9; } catch (e) {}
     try { const u10 = understandingGuard10(q, a); if (u10) return u10; } catch (e) {}
+    try { const u11 = understandingGuard11(q, a); if (u11) return u11; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

@@ -42,6 +42,7 @@ function route(q,prior){
   summary:'已提列為合作社公益金，就算章程沒寫，也不能拿來還給個人或按股金分。合作社法第23條的法定用途在解散後仍適用。',
   steps:[restricted,owed,ordinary(/也(?:沒有|沒)有效決議|沒有(?:有效)?社員大會決議/.test(t)?'none':null)],refs:[coop,civil,justice,nonMember,deposit],cooperativeLiquidationContext:{cooperative:true},questionState:{focus:'cross-cooperative-liquidation-residue'}};
  if(noLiquidation?.(t))return null;
+ if(/(?:協會|社團|公會)/.test(t)&&/(?:給|歸|捐贈?|贈與?|送|轉)[^，,。？?]{0,6}合作社/.test(t)&&!/社員|股金|公積|公益金|合作社.{0,6}(?:解散|清算)/.test(t))return null; // 理解把關 20261130：解散的是協會、合作社只是受贈對象
  const c=creditCase(t);if(c&&t.length<=330)return c;
  if(!t||t.length>330||!/合作社/.test(t)||!/解散|清算|清償債務|債都清了/.test(t)||/信用合作社|信合社|保險合作社|聯合社|股東|股份有限公司|破產|農會|漁會|公會|工會|財團法人/.test(t))return null;
  const dissolutionVote=/社員(?:代表)?大會/.test(t)&&/解散/.test(t)&&/成會|門檻|四分之三|3\/4|多少(?:同意|票)|幾票/.test(t)&&/出席|到場|現場|沒到|同意|決議/.test(t);
