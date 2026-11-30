@@ -68,3 +68,6 @@ const creditChoices=route(creditCases[3]).choices;
 assert.equal(creditChoices.length,2);
 assert.match(route(creditChoices[0].question).title,/已公告財報/);
 assert.match(route(creditChoices[1].question).title,/監事依職務查核/);
+const mixPrivate = route('現在不是會計師，是協會監事要依法先看會費及租金憑證；查完後可以把整本帳傳給上次落選的人嗎？');
+assert.match(mixPrivate.summary,/^監事會可以依法查帳；未確認收件人有權取得及必要範圍前，不要把整本帳冊或原始憑證傳出去/);
+assert.match(route('協會監事想查核協會的租金及押金和收據，能要求看帳嗎？').summary,/監事會可以依法查帳/);
