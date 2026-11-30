@@ -15352,6 +15352,15 @@ function queue1130(t){
  }
  return null;
 }
+/* 2026-11-30 巡檢：#152「理事長可以用協會名義參選鄉長嗎」——參選是個人身分，社會團體不是政黨或政治團體（人民團體法第39、44、45條） */
+function candidateAssocName(t){
+ if(!/(協會|社團|社會團體|團體|本會)/.test(t))return null;
+ if(!/(參選|競選|選鄉長|選里長|選縣長|選市長|選議員|選區長|選立委|選立法委員|選總統|出來選|參加選舉|登記參選)/.test(t))return null;
+ if(!/(名義|用|以|掛|借|代表|推薦|背書)/.test(t))return null;
+ if(/(政黨|政治團體|合作社|基金會|宗教|寺廟|宮廟)/.test(t))return null;
+ const P=n=>({title:"人民團體法第"+n+"條",source:LAW+"D0050091"});
+ return{direct:true,category:"人民團體會務說明",title:"協會不能以協會名義參選：參選是個人的事，協會不是政黨或政治團體",summary:"不可以用協會的名義參選或推薦候選人。\n\n人民團體法把「以推薦候選人參加公職人員選舉為目的」的全國性政治團體，列為政黨（第45條）；政治團體的目的，是協助形成國民政治意志（第44條）。協會屬於社會團體，是以公益為目的的團體（第39條），不在這個範圍內。\n\n參選人是個人。理事長若要參選，是以個人身分，應依公職人員選舉罷免法辦理；本站法規庫目前沒有收錄該法，無法引用條文，請洽所在地選舉委員會確認。\n\n其他細節請洽縣府總機 08-7320415。",statutes:[P(39),P(44),P(45)],notes:[],questionState:{focus:"candidate-assoc-name",domain:"social"},actions:[{label:"聯絡承辦",view:"contact",sub:""}]};
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  try{x=queue1130(norm(q))}catch(e){x=null}
@@ -15412,6 +15421,7 @@ function verifiedRoundAnswer(q,ctx){
  if(!x){try{x=parentAssoc223(norm(q))}catch(e){x=null}}
  if(!x){try{x=cross1127(norm(q),ctx)}catch(e){x=null}}
  if(!x){try{x=patrol220(norm(q))}catch(e){x=null}}
+ if(!x){try{x=candidateAssocName(norm(q))}catch(e){x=null}}
  x=x||verifiedRoundAnswerCore(q,ctx);
  if(!x){try{x=patrolR238b(norm(q))}catch(e){x=null}}
  return x;
