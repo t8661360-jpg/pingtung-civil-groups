@@ -18,4 +18,13 @@ assert.match(ordinary.summary,/不是信用合作社.*200名社員.*未達/);
 assert.match(ordinary.steps.flat().join(' '),/準社員.*沒有選舉權.*章程明訂.*主管機關備查.*不得兼任選務.*不得委託/);
 assert.match(route(qs[5]).summary,/210名社員，已達/);
 for(const q of [...qs.slice(6),'信用合作社社員代表能不能郵寄投票？','護理人員公會分區選會員代表可郵寄嗎？','協會理監事選舉用郵寄，由會員代表還是普通會員投？','換題，紙本寄出幾天後才開票？'])assert.equal(route(q,f.repElectionMethodContext),null,q);
-assert.match(fs.readFileSync(__dirname+'/index.html','utf8'),/representative-election-method\.js\?v=20261201-rep-elect/);
+assert.match(fs.readFileSync(__dirname+'/index.html','utf8'),/representative-election-method\.js\?v=20261201-rep-elect-nl/);
+
+const ambiguous='我們是普通消費合作社，有200位正式社員外加3位準社員，章程沒有分組，主管機關點頭就能直接電子投票嗎？';
+assert.match(route(ambiguous).summary,/先確認.*選社員代表.*200名社員.*未達「超過200名」/);
+const mixedNeg='換題，我們不是合作社，是社會團體的會員大會選會員代表，不是選理監事，可以寄通訊選票嗎？';
+assert.match(route(mixedNeg).summary,/分區選出.*不能採通訊選舉.*會員單位推派/);
+assert.match(route('更正，我們是一般合作社，不是協會：3位準社員之外還有201位合格社員，章程沒寫分組，主管機關同意就能直接電子投票嗎？').summary,/201名社員，已達/);
+assert.equal(route('一般合作社有201位社員，章程沒有分組，年度預算能在社員代表大會用電子投票表決嗎？'),null);
+assert.equal(route('普通合作社社員代表大會要改選理監事，可以用電子投票嗎？'),null);
+assert.equal(route('普通合作社有200位社員，手機投票可以嗎？'),null);
