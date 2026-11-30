@@ -331,9 +331,19 @@ function normalizeQuestionU14(s){
   s=s.replace(/(理事長|會長|召集人|常務監事)(他|她)?((?:就是|硬是|偏偏|都|一直|從來|總是|根本|完全|老是|長期|故意|遲遲)*)(?:不要|無要|沒有要|沒要|不打算)開會(?!議|通知|紀錄)/g,'$1$3不肯開會');
  return s;
 }
+/* 理解把關 2026-11-30 第13輪（最後一步才做，前面已把阮→我們、毋→不、矣→了、欲按怎→要怎麼）：
+   台語「印仔」＝印章、「拍毋見／拍無去／無去」＝不見了（原本「阮會的印仔拍毋見矣，欲按怎」被答成難倒小屏）。 */
+function normalizeQuestionU15(s){
+ s=String(s||'');
+ if(/印仔|(拍|打|扑|phah)(不|無|没|沒)(見|去)|無去/.test(s)){
+  s=s.replace(/印仔/g,'印章').replace(/(拍|打|扑|phah)(不|無|没|沒)(見|去)(了|啊|啦)?/g,'不見了').replace(/(?<![有])無去(了|啊|啦)?/g,'不見了');
+  s=s.replace(/我們會的(?=(印章|圖記|證書|立案證書|存摺|帳簿|帳冊|名冊))/g,'我們協會的');
+ }
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -1855,6 +1865,7 @@ function charterAmendment(t){
  if(!/(章程|修章)/.test(t))return null;
  if(!/(修改|變更|怎麼改|修正|改|修訂)/.test(t))return null;
  if(/合作社/.test(t))return null;
+ if(/(改成|改為|改開|改用|改採|變成|換成)(開|用|採)?(會員)?代表大會|(會員)?代表(要|該)?(怎麼|如何)(選|產生)|(怎麼|如何)(選|產生)(會員)?代表/.test(t))return null; /* 理解把關1130-13：問大會改成會員代表大會、代表怎麼選，交給會員代表制那幾則 */
  if(/公會|職業團體/.test(t))return{category:'人民團體會務說明',title:'商業、工業同業公會章程變更：代表三分之二出席、出席者三分之二同意',summary:'商業同業公會與工業同業公會的章程變更，應以會員代表三分之二以上出席、出席代表三分之二以上同意（商業團體法第29條、工業團體法第29條）。通過後，大會會議紀錄應於閉會後三十日內報主管機關備查（人民團體會務輔導辦法第12條）。\n各類專門職業公會可能另有專業法律，不能一律套用本答案；送件格式與附件請依屏東縣政府現行表單或洽承辦人確認。',statutes:[{title:'商業團體法第29條',source:LAW+'D0050100'},{title:'工業團體法第29條',source:LAW+'D0050103'},G(12)],questionState:{focus:'charter-amendment',domain:'pro'},notes:['本答案只處理商業同業公會與工業同業公會；醫師、律師、技師等專門職業公會須依各該專業法規確認。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  return{category:'人民團體會務說明',title:'協會章程修改：出席三分之二以上同意，報縣府核備',summary:'修改章程要在會員（會員代表）大會提案，出席人數三分之二以上同意才能通過（人民團體法第27條）。如果已辦法人登記，適用民法第53條：全體社員過半數出席，出席社員四分之三以上同意，或全體社員三分之二以上書面同意；受設立許可的社團，變更章程還要得到主管機關許可。\n辦理步驟：\n1. 實務上多由理事會先擬好章程修改條文對照表（新舊條文對照），這是習慣做法，不是法條要求。\n2. 在會員大會議程中列入「修改章程案」，十五日前通知會員（人民團體法第26條）。\n3. 大會決議通過後，三十日內報縣府核備（人民團體法第54條）；報送要附哪些文件、幾份，法規沒有明文，請洽承辦確認。\n4. 有辦法人登記的，已登記的事項有變更，要辦理變更登記，否則不能拿來對抗第三人（民法第31條）；法人登記的主管機關是事務所所在地的法院（民法總則施行法第10條第1項），要附什麼文件請向法院確認。',statutes:[P(27),P(26),P(54),{title:'民法第53條',source:LAW+'B0000001'},{title:'民法第31條',source:LAW+'B0000001'},{title:'民法總則施行法第10條',source:LAW+'B0000002'}],questionState:{focus:'charter-amendment',domain:'social'},notes:['改名也是修改章程；改名後立案證書要不要換發，法規沒有明文，請向承辦確認。','修改章程增加理事監事名額時，先由候補遞補再辦補選（選罷辦法第14條）。'],actions:[{label:'看會員大會辦理',view:'meet',sub:'m-assembly'},{label:'下載常年會書表',view:'forms',sub:'常年會'},{label:'聯絡承辦',view:'contact',sub:''}]};
 }
@@ -3238,6 +3249,7 @@ function meetingNoticeChannel(t){
  const newWay=/(開會|大會|理事會|監事會|理監事|會議)/.test(t)&&/(怎麼寄|如何寄|怎麼通知|如何通知|通知方式|什麼方式|哪種方式|用寄的|用貼的|貼公告|公告通知|用公告|要不要公告|要公告|才算數|才有效|送達)/.test(t)&&!/(幾天|幾日|多久|提前|期限|前通知|重新|改期|改了|變更)/.test(t);
  if(!oldWay&&!newWay)return null;
  if(/合作社|社員|除名|連署/.test(t))return null;
+ if(!/通知/.test(t)&&!/(開會|大會|理事會|監事會|理監事|會議)/.test(t)&&/(任期|當選|選舉結果|開票結果|理監事名單|財務|決算|預算|收支|帳目|帳務|徵信|捐款|會費)/.test(t))return null; /* 理解把關1130-13：問任期、當選名單、財務能不能在臉書公告，不是問開會通知方式 */
  const pub=/公告|貼/.test(t);
  return{direct:true,category:'人民團體會務說明',title:pub?'開會通知的方式：法規規定的是「通知」每位應出席的人，沒有寫可以用公告取代':'開會通知的方式：法規只要求在期限前「通知」到每位應出席的人',
  summary:(pub?'法規規定的是要「通知」各會員（會員代表）、各應出席人員，沒有寫可以用張貼公告來取代通知。所以只貼公告、不個別通知，日後被質疑沒有通知到人的風險很高；建議公告和個別通知並行。\n\n':'')+'現行法規沒有限定一定要用紙本。規定是：\n• 會員大會：開會15日前，把會議種類、時間、地點和議程通知應出席的人（人民團體法第26條；人民團體會務輔導辦法第10條）。\n• 理事會、監事會：開會7日前通知（人民團體會務輔導辦法第11條）。\n\n所以用LINE、簡訊或電子郵件通知，法規沒有禁止，但要注意兩件事：\n1. 章程如果寫了通知的方式（例如「以書面通知」），就要照章程。\n2. 要能證明每一位都通知到了。不用LINE或沒有讀訊息的會員，要另外用書面或電話補通知，並留下紀錄；日後有人主張沒收到通知，決議的效力可能有爭議。',
@@ -3499,6 +3511,7 @@ function annualMeetings(t){
 function chairTermGeneral(t){
  if(!/理事長|會長/.test(t)||!/任期/.test(t))return null;
  if(/不改選|沒有?改選|未改選|還沒改選|不肯改選|不辦改選|(拖著|一直|遲遲|都|故意|就是)不(肯)?(改)?選|任期中|中途|換人|換掉|撤換|罷免|解職|辭|出缺|補選|代理|可以(當|做|擔任)|能(當|做)|合作社|社員|社區|公會|工會|農會|漁會|連任|起算|開始算|從什麼|屆滿|到期|幾次|兩任|二任|幾屆|兩屆|二屆|\d+\s*年|[一二兩三四五六七八九十]年/.test(t))return null;
+ if(/(公告|公布|公開|張貼|貼在|貼到|貼上|登報|刊登|臉書|FB|fb|粉專|粉絲專頁|官網|網站|群組|名片|證書上|寫在|印在|刻在)/.test(t))return null; /* 理解把關1130-13：問任期能不能公告、貼臉書、印名片，不是問任期多長 */
  const intl=/獅子會|扶輪|同濟會|國際性/.test(t);
  if(!intl&&/幾年|多久|多長|多少年/.test(t))return null;
  return{direct:true,category:'人民團體會務說明',title:(intl?'國際性社團':'協會')+'理事長的任期：跟著理事走，一屆最長四年，連任以一次為限',
@@ -4683,7 +4696,7 @@ function dissolveCharterPatrol(t){
   return Object.assign({},base,{title:'沒經過會員大會不能修改章程',
   summary:'不可以。章程的訂定與變更，一定要經會員（會員代表）大會，會員過半數出席、出席人數三分之二以上同意才有效（人民團體法第27條）。理事會或理事長不能自己改。\n通過後30日內報縣府核備（第54條）。',
   statutes:[P(27),P(54)]});
- if(/章程/.test(t)&&/(忘記寫|沒寫|漏寫|漏掉|沒有寫|少寫|忘了寫|缺)/.test(t)&&!/(解散|財產)/.test(t))
+ if(/章程/.test(t)&&/(忘記寫|沒寫|漏寫|漏掉|沒有寫|少寫|忘了寫|缺)/.test(t)&&!/(解散|財產)/.test(t)&&!/(^|[，,；;。？?！!、\s])(那|但是?|可是|不過)?(如果|假如|假設|萬一|要是|若是?|那)?(我們|協會|本會)?(的)?章程(裡面?|上面?|內|中)?(都|又|也|並|剛好)?(沒寫|沒有寫)(到|明)?(呢|的話呢?|怎麼辦|要?怎麼辦呢?|可以嗎|也可以嗎|還可以嗎|就不行嗎|是不是就不行)?[？?。！!]*$/.test(t)/* 理解把關1130-13：接在別的問題後面的「如果章程沒寫呢」是前一個問題的條件，不是問章程漏寫應載事項 */)
   return Object.assign({},base,{title:'章程漏寫了應載明的事項：要提案修改章程補上',
   summary:'章程依法要載明名稱、宗旨、組織區域、會址、任務、組織、會員入會出會與除名、會員權利義務、理監事名額職權任期、會議、經費及會計、章程修改程序等事項（人民團體法第12條）。會費屬於「經費及會計」和「會員權利義務」的範圍。\n漏寫的話，要提到會員大會修改章程補上，出席三分之二以上同意（第27條），再於30日內報縣府核備（第54條）。',
   statutes:[P(12),P(27),P(54)]});
@@ -5587,7 +5600,7 @@ function patrol23(t){
   summary:'財務處理辦法沒有訂預算超支時要怎麼處理。預算是理事會編造、經會員（會員代表）大會通過的（社會團體財務處理辦法第11條），實際收支要如實入帳，不得匿報或虛報（第20條）。\n年度結束後，決算報告要先送監事會審核，再提大會通過（人民團體法第34條）；超支的項目會在決算中呈現，由大會審議。\n超支怎麼補、要不要先經理事會同意，請依章程和理事會決議辦理，不確定的請洽承辦人員。'+tail,
   statutes:[F(11),F(20),P(34)]});
  /* 傳單、掛協會名義 */
- if(/(傳單|海報|布條|名義|掛.{0,4}名字|掛協會)/.test(t)&&/(協會|本會|社團|名義|名字)/.test(t))
+ if(/(傳單|海報|布條|名義|掛.{0,4}名字|掛協會)/.test(t)&&/(協會|本會|社團|名義|名字)/.test(t)&&!/(買|購置|購地|蓋|興建|建造|過戶|所有權|產權|法人登記|不動產|土地|名義登記)/.test(t)/* 理解把關1130-13：用協會名義買地、登記不動產，不是掛名辦活動 */)
   return Object.assign({},base,{title:'用協會名義辦活動、印傳單：法規沒有特別限制，但錢要進協會帳、不是協會辦的不要掛名',
   summary:'人民團體法和輔導辦法沒有針對印傳單、海報使用協會名稱訂規定。\n要分清楚是不是「協會辦的活動」：以協會名義辦理的，收到的錢屬協會收入，要開正式收據、存入協會帳戶、如實入帳（社會團體財務處理辦法第16、17、20條）；會員個人自己辦的活動，不屬協會活動，收支不能走協會帳。\n用協會名稱時要使用經核備的正式名稱。至於誰有權決定以協會名義辦活動，依章程和理事會決議。'+tail,
   statutes:[F(16),F(17),F(20)]});
@@ -5871,7 +5884,7 @@ function patrol15(t){
  const KIND=/(協會|團體|社團|學會)/.test(t);
  const FOUND=/(成立|籌組|籌備|創立|設立|組成|組一個|組個|組(?=協會|團體|學會)|發起)/.test(t);
  /* 法人登記後才能買房子 */
- if(/(沒有|沒|未|不用|不|還沒|尚未)(去)?(辦|登記|申請)?.{0,3}法人/.test(t)&&/(房子|房屋|土地|不動產|買房|買地)/.test(t)&&/(買|購|登記|名下|可以|能)/.test(t))
+ if(/(沒有|沒|未|不用|不|還沒|尚未)(去)?(辦|登記|申請)?.{0,3}法人/.test(t)&&/(房子|房屋|土地|不動產|買房|買地|買.{0,4}塊地|一塊地|建地|農地|買.{0,6}(會館|會所|活動中心|辦公室)|蓋.{0,6}(會館|會所|活動中心|辦公室))/.test(t)&&/(買|購|登記|名下|可以|能)/.test(t))
   return Object.assign({},base,{category:'一般協會法人登記',title:'沒有法人登記可以買房子嗎：本站查不到明文，請洽地政事務所',
   summary:'人民團體法只規定立案後「得」向法院辦理法人登記，並不是一定要登記（人民團體法第11條）。\n\n沒有法人登記的協會，能不能以協會名義登記不動產，本站沒有核對過地政法規，查不到明文依據，不敢直接答可以或不可以。請洽不動產所在地的地政事務所，或電洽縣府總機 08-7320415，請總機轉接社會處承辦人員確認。',
   statutes:[P(11)]});
@@ -9350,7 +9363,7 @@ function patrol101(t){
  if(/(拍照|照相|拍攝|錄影|攝影|相片|照片|合照|錄音|直播)/.test(t)&&!(/(錄音|錄影|直播)/.test(t)&&/(大會|理事會|監事會|理監事)/.test(t))&&/(同意|授權|允許|可以|能不能|要不要|需要|上傳|公開|臉書|粉專|FB|網站|貼|放|發布|不想|拒絕)/.test(t)&&!/(名冊|選票|簽到|紀錄|會議|開會|發票|收據|憑證|帳|證書|證件|身分證|護照|開票|志工|義工|志願)/.test(t)&&!(/(補助|核銷)/.test(t)&&!/(同意|授權|公開|上傳|臉書|粉專|FB|網站|貼|發布|不想|拒絕|隱私|個資)/.test(t)))
   return A('協會活動拍照、錄影要經過同意嗎：拍到看得出是誰的照片，可能屬個人資料','個人資料保護法所稱的個人資料，除了姓名、聯絡方式等，也包括「其他得以直接或間接方式識別該個人之資料」（個資法第2條第1款）；活動照片或影片拍得出是誰，就可能屬於個人資料。\n\n協會屬於非公務機關，蒐集、處理個人資料要有特定目的，並符合法定情形之一，例如「經當事人同意」（個資法第19條第1項第5款）；向當事人蒐集時，要明確告知協會名稱、蒐集目的、資料類別、利用的期間、地區、對象與方式等（第8條第1項）。\n\n實務上建議在活動報名表或現場公告寫明「活動將拍照、錄影，用途為○○」，並讓不想入鏡的人有辦法表示；要把照片貼到網路上公開前，更要留意當事人的意願。個案是否可免同意或免告知，法規有例外規定（第8條第2項），請洽律師或個資主管機關。',[pd(2),pd(19),pd(8)],'event-photo-101');
  /* 借場地、用公園道路、路跑演唱會、貼海報、通知警察 */
- if(/(場地|公園|學校|活動中心|廣場|道路|馬路|路跑|馬拉松|遊行|演唱會|海報|布條|看板|警察|警局|派出所|攤位|擺攤)/.test(t)&&/(借|租|申請|通知|報備|報警|許可|核准|可以|能不能|要不要|需要|怎麼|貼|掛|辦|要什麼|手續)/.test(t)&&(ev.test(t)||/(協會|社團|我們)/.test(t))&&!/(捐給|捐贈|捐款|捐錢|會址|會所|辦公|開會|會議|租金|房租|扣繳|印花|稅|補助|志工|義工|名稱|章程|電話|地址|加入|入會|會員|理事|監事|社區|借給|借出|出借|出租|租給|抵押|拿去|轉讓)/.test(t))
+ if(/(場地|公園|學校|活動中心|廣場|道路|馬路|路跑|馬拉松|遊行|演唱會|海報|布條|看板|警察|警局|派出所|攤位|擺攤)/.test(t)&&/(借|租|申請|通知|報備|報警|許可|核准|可以|能不能|要不要|需要|怎麼|貼|掛|辦|要什麼|手續)/.test(t)&&(ev.test(t)||/(協會|社團|我們)/.test(t))&&!/(捐給|捐贈|捐款|捐錢|會址|會所|辦公|開會|會議|租金|房租|扣繳|印花|稅|補助|志工|義工|名稱|章程|電話|地址|加入|入會|會員|理事|監事|社區|借給|借出|出借|出租|租給|抵押|拿去|轉讓)/.test(t)&&!/(買|購置|購地|蓋|興建|建造|過戶|所有權|產權|法人登記|名義登記|登記在)/.test(t)/* 理解把關1130-13：買地、蓋活動中心、登記在協會名下，不是借場地 */)
   return A('協會辦活動要借場地、用道路或貼海報：不是人民團體法管的事，要問場地或道路的管理單位','借學校、活動中心、公園、廣場這類場地，使用道路辦路跑或遊行，貼掛海報、布條，要不要申請、怎麼申請，人民團體法沒有規定，是由各場地、道路的管理單位和主管機關依自己的法令決定；縣府社會處只管協會的會務，不是這些項目的審核單位。\n\n建議先確認活動日期、地點和人數，再請教該場地的管理單位（學校請洽學校、公園廣場請洽管理單位）；活動要占用道路或可能影響交通的，請向轄區警察分局和道路管理機關詢問。\n\n另外，人民團體辦理的活動，如果涉及收費、公開招生、授課、售票、捐募、義賣等，應報請目的事業主管機關立案或核准的，要依各該主管機關的法令辦理（人民團體會務輔導辦法第20條）。',[co(20)],'event-venue-101');
  return null;
 }
@@ -12823,7 +12836,7 @@ function cross1127(t,ctx){
    if(a&&a.summary&&/欠債/.test(a.title||''))return Object.assign({},a,{direct:true,questionState:fl7});
   }
   /* 工業、商業同業公會會員大會的出席與決議門檻 */
-  if(/(同業公會|工業會|商業會)/.test(t)&&/大會/.test(t)&&/(出席人數|出席.{0,4}(多少|幾)|(多少|幾).{0,3}(人|個人|成)?.{0,2}(出席|同意|才能開|通過)|過半|門檻|三分之二)/.test(t)&&!/(理事會|監事會|選舉|罷免|解散)/.test(t)){
+  if(/(同業公會|工業會|商業會)/.test(t)&&/大會/.test(t)&&/(出席人數|出席.{0,4}(多少|幾)|(多少|幾).{0,3}(人|個人|成)?.{0,2}(出席|同意|才能開|通過)|過半|門檻|三分之二)/.test(t)&&!/(理事會|監事會|選舉|罷免|解散)/.test(t)&&!(/(協會|社團)/.test(t)&&/(一樣|相同|差別|差在|差異|不同|比較)/.test(t))/* 理解把關1130-13：問公會和協會的門檻一不一樣，這一則只講公會，不由它回答 */){
    const ind=/工業/.test(t),com=/商業/.test(t);
    const pI='工業同業公會：會員大會的決議，要會員代表過半數出席，出席代表過半數同意。但章程變更、會員及會員代表的處分、理事監事的解職、清算的決議及清算人的選派，要會員代表三分之二以上出席，出席代表三分之二以上同意（工業團體法第29條）。會員代表不能親自出席時，可以委託其他會員代表代理，每一會員代表以代理一人為限，而且不得超過親自出席人數的半數（工業團體法第19條）。';
    const pC='商業同業公會：會員大會的決議，要會員代表過半數出席，出席代表過半數同意。但章程變更、會員及會員代表的處分、理事監事的解職、財產的處分、清算的決議及清算人的選派，要會員代表三分之二以上出席，出席代表三分之二以上同意（商業團體法第29條）。會員代表不能親自出席時，可以用書面委託其他會員代表代理，每一會員代表以代理一人為限，代理人數不得超過親自出席人數的半數（商業團體法第19條）。計算全體會員代表人數時，要扣除受停權處分會員所派的會員代表（商業團體法施行細則第27條）。';
@@ -13489,7 +13502,7 @@ function patrolR247(t){
 function normalizeQuestionR246(s){
  s=String(s||'');
  /* 「退他／刪掉掛名會員」＝除名；「入會多久才被選為理監事」＝新會員多久可以當理事 */
- if(/會員|會籍/.test(s)&&/(退|刪|踢|剔|清|拿|移)(除)?掉?(他|她|它|他們|這些人|這種人)|把(他|她|他們|這些人)(退|刪|踢|剔|清|移)(除)?掉?|(刪|踢|剔|清|拿|移)(除)?掉|(剔|踢)除/.test(s)&&!/(資料|名冊|檔案|個資|紀錄|文件|帳|垃圾)/.test(s))
+ if(/會員|會籍/.test(s)&&/(退|刪|踢|剔|清|拿|移)(除)?掉?(他|她|它|他們|這些人|這種人)|把(他|她|他們|這些人)(退|刪|踢|剔|清|移)(除)?掉?|(刪|踢|剔|清|拿|移)(除)?掉|(剔|踢)除/.test(s)&&!/(資料|名冊|檔案|個資|紀錄|文件|帳|垃圾)/.test(s)&&!/(錄音|錄影|影片|影像|照片|相片|貼文|留言|訊息|公告|條文|議案|提案|議程|布條|海報|看板|招牌)/.test(s)/* 理解把關1130-13：刪掉的是錄音、照片、貼文、條文，不是把會員除名 */)
   s=s.replace(/(退|刪|踢|剔|清|拿|移)(除)?掉?(他|她|它|他們|這些人|這種人)|把(他|她|他們|這些人)(退|刪|踢|剔|清|移)(除)?掉?|(刪|踢|剔|清|拿|移)(除)?掉|(剔|踢)除/g,'除名');
  if(/入會/.test(s)&&/(被選為|被選上|選為|當選|選上|選任)(理監事|理事|監事)/.test(s))
   s=s.replace(/入會(幾個月|幾年|多久|滿多久|滿幾個月|滿幾年|多長時間|多少時間).{0,6}(被選為|被選上|選為|當選|選上|選任)(理監事|理事|監事)/,'剛入會多久可以當理事');

@@ -102,6 +102,8 @@
     if (parts.length !== 2) return null;
     const p1 = (parts[0].bg || '') + parts[0].ask; let p2 = (parts[1].bg || '') + parts[1].ask + (parts[1].tail || '');
     if (p1.length < 5 || p2.length < 5) return null;
+    /* 理解把關1130-13：後半是「如果章程沒寫呢／萬一章程沒規定怎麼辦」，是前一個問題的條件，不是第二個問題，照原本整句回答 */
+    if (p2.length < 20 && /^(那|但是?|可是|不過)?(如果|假如|假設|萬一|要是|若是?)(我們|協會|本會)?的?章程(裡面?|上面?|內|中)?(都|又|也|並)?(沒寫|沒有寫|沒規定|沒有規定|沒訂|沒有訂|沒明定|未規定|未訂)(到|明)?(呢|的話呢?)?$/.test(p2)) return null;
     /* 第3輪：後半換成另一種團體（「…，協會理事長又是怎樣」「…，合作社社員也有戶籍限制嗎」）是在問第二件事，不是承接前半 */
     const ty1 = typesOf(p1), ty2 = typesOf(p2), diffType = ty1.length === 1 && ty2.length === 1 && ty1[0] !== ty2[0];
     const SUF3 = /(又是怎樣|又是怎麼樣|又是如何|又怎樣|又怎麼樣|又如何|也一樣嗎|也是嗎|也是這樣嗎|也相同嗎|也是一樣嗎|也可以嗎|也能嗎|也行嗎|也適用嗎)$/; // 2026-11-28：「…公會會員代表可以委託出席嗎，協會會員也可以嗎」
@@ -892,6 +894,36 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard20 = understandingGuard20;
+  /* 理解把關 2026-11-30 第13輪：
+     A 問「公會和協會的○○一樣嗎」，答案標題只講公會（或只講協會），重點回答裡完全沒有另一種團體（只在注意事項帶一句「和協會不同」不算）
+     B 問某件事「可以在臉書／網站／群組公告、公布嗎」，答案完全沒談公告、公布、公開、張貼
+     C 同時問「大會改成會員代表大會要不要修章程」和「代表怎麼選」，答案沒談修改章程 */
+  function understandingGuard21(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體|分開看|分別/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 7) return null;
+    /* A */
+    if (/公會/.test(raw) && /協會|社團/.test(raw.replace(/社區發展協會|社區協會/g, '＿')) && /(一樣|相同|差別|差在|差異|不一樣|有什麼不同|有何不同|比較)/.test(raw)) {
+      const body = String(a.title || '') + '\n' + String(a.summary || '') + '\n' + (a.steps || []).map(s => typeof s === 'string' ? s : (s && (s.t || s.text || s.title || '') + (s.d || s.desc || ''))).join('\n');
+      const hasGuild = /公會|商業團體法|工業團體法|職業團體/.test(body), hasAssoc = /協會|社會團體|人民團體法/.test(body);
+      /* 「公會和協會的○○一樣嗎」兩種並列：答案兩種都要談到。「○○公會的…，跟協會一樣嗎」是以前面那種為主：答案有談到前面那種就放行（例：醫師公會的理事可以連任嗎，跟一般協會一樣嗎） */
+      const r2 = raw.replace(/社區發展協會|社區協會/g, '＿');
+      const coord = /公會.{0,3}(和|跟|與|及|還有).{0,4}(協會|社團)|(協會|社團).{0,3}(和|跟|與|及|還有).{0,8}公會/.test(r2);
+      const guildFirst = r2.indexOf('公會') < r2.search(/協會|社團/);
+      if (coord ? !(hasGuild && hasAssoc) : !(guildFirst ? hasGuild : hasAssoc)) return menu2(q, similar(q, 7), '您問的是兩種團體的比較，小屏怕只答到其中一種。');
+    }
+    /* B */
+    if (/(臉書|FB|粉專|粉絲專頁|粉絲團|官網|網站|網路上|IG|LINE群組|賴群|群組)/i.test(raw) && /(公告|公布|公開|張貼|貼出|貼在|貼到|PO出?|發布)/i.test(raw) && !/(通知|開會)/.test(raw)) {
+      const at = answerText(a);
+      if (!/(公告|公布|公開|張貼|揭露|刊登|臉書|網站|網路)/.test(at)) return menu2(q, similar(q, 7), '');
+    }
+    /* C 同時問「大會改成會員代表大會要不要修章程」和「代表怎麼選」，答案沒談修改章程 */
+    if (/(改成|改為|改開|改用|改採|變成|換成)(開|用|採)?(會員)?代表大會/.test(raw) && /(修章|修改章程|改章程|章程要不要改|要改章程)/.test(raw) && /代表.{0,4}(怎麼|如何)(選|產生)|(怎麼|如何)(選|產生).{0,4}代表/.test(raw) && !/(修改章程|修章|章程變更|變更章程|訂入章程|章程(要|須|應|得)?先?(訂|載)明)/.test(answerText(a)))
+      return menu2(q, ['會員人數太多可以改成會員代表大會嗎', '會員代表怎麼選', ...similar(q, 5)], '您的問題有兩個部分，小屏怕只答到其中一半。');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard21 = understandingGuard21;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -915,6 +947,7 @@
     try { const u18 = understandingGuard18(q, a); if (u18) return u18; } catch (e) {}
     try { const u19 = understandingGuard19(q, a); if (u19) return u19; } catch (e) {}
     try { const u20 = understandingGuard20(q, a); if (u20) return u20; } catch (e) {}
+    try { const u21 = understandingGuard21(q, a); if (u21) return u21; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

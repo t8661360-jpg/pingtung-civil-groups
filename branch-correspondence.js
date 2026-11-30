@@ -21,6 +21,7 @@ const choices=Object.values(opts).map(([label,question])=>({label,question}));
 function parse(q,prev){
  const t=norm(q);
  if(!t||t.length>570||/^新題/.test(t)||/銀行分行|商號|分公司|管委會|律師公會|工會|漁會|農會|信用合作社|職業工會|住址搬遷/.test(t))return null;
+ if(/買|購置|購地|蓋|興建|建造|過戶|所有權|產權|不動產/.test(t)&&!/發文|行文|發函|公文|寫信|借用|借場地|租借/.test(t))return null; /* 理解把關1130-13：買地、蓋活動中心、不動產登記在誰名下，不是分會發函或借場地 */
  const k=Object.keys(opts).find(k=>opts[k][1]===t);
  if(k)return {...prev,kind:k,picked:true,letter:prev?.letter??true};
  const correction=!!prev&&/^(?:更正|補充|其實|剛才說錯)/.test(t)&&/立案|法人登記|分會|辦事處|發函|問場地|借用|補助/.test(t);
