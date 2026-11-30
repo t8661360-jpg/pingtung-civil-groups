@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),f=require('./association-former-member-access');
+const q='已經退會的人可以要求看協會的帳嗎？';
+const r=f(q);
+assert.match(r.summary,/請求查詢、閱覽或取得其持有的本人個人資料.*不會因此取得/);
+assert.match(r.steps.flat().join(' '),/財務查核依法由監事會/);
+const self=f('我已退會但只想要自己的會員資料和繳納紀錄，協會可以拒絕嗎？能申請影本嗎？');
+assert.match(self.steps.flat().join(' '),/不保證有義務重開新收據/);
+assert.ok(self.refs.some(x=>x.source.includes('I0050021')&&x.source.endsWith('flno=10')));
+assert.match(f('協會有人說我已經不是會員了，我要拿自己歷年繳過的會費證明、會員資料和那次退會決議，可以怎麼申請？').summary,/先請協會核對你目前是否在籍/);
+const now=f('更正，我不是前會員，我目前仍在籍，只要現場查一般會議決議，不要原始憑證。',r.formerAssociationRecordContext);
+assert.match(now.summary,/會議紀錄依法要提供會員查閱/);
+for(const q0 of ['合作社社員退社後想查帳，法院可否要求？','一般協會已退會還能申請退費嗎？','我們普通協會會員欠兩年會費，可以退會嗎，多久生效？','新題，協會的理事會會議紀錄要保存幾年？','是否可以退會拿回入會費？'])assert.equal(f(q0,r.formerAssociationRecordContext),null,q0);
+const html=fs.readFileSync('index.html','utf8');
+assert.ok(html.indexOf('const formerAssociationRecords=')<html.indexOf('const personalRights='));
+assert.match(html,/renderAnswer\("協會會籍與資料查閱",formerAssociationRecords\);return;/);

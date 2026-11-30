@@ -1682,6 +1682,7 @@ let associationDisclosureRecordContext=null;
 let associationSpecialTallyContext=null;
 let associationMonitorVacancyFinanceContext=null;
 let professionalGuildDuesContext=null;
+let formerAssociationRecordContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1748,6 +1749,7 @@ async function ask(q){
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
   const heldPersonalRights=personalRightsContext;personalRightsContext=null;
+  const heldFormerAssociationRecords=formerAssociationRecordContext;formerAssociationRecordContext=null;
   const heldHeirShares=heirSharesContext;heirSharesContext=null;
   const heldClubMembership=clubMembershipContext;clubMembershipContext=null;
   const heldPermitStatus=permitStatusContext;permitStatusContext=null;
@@ -1868,6 +1870,8 @@ async function ask(q){
   if(clubMembership){financeMeetingPlanner=null;clubMembershipContext=clubMembership.clubMembershipContext;renderAnswer(q.replace(/[;；](?:會籍種類確認:(?:ki|lions|other)|獅會關係確認:(?:branch|dual|transfer))$/i,""),clubMembership);return;}
   const deceasedShares=window.verifiedCooperativeHeirShares?.(q,heldHeirShares);
   if(deceasedShares?.heirSharesPriority){financeMeetingPlanner=null;heirSharesContext=deceasedShares.heirSharesContext;renderAnswer(q,deceasedShares);return;}
+  const formerAssociationRecords=window.verifiedFormerAssociationRecords?.(q,heldFormerAssociationRecords);
+  if(formerAssociationRecords){formerAssociationRecordContext=formerAssociationRecords.formerAssociationRecordContext;financeMeetingPlanner=null;renderAnswer("協會會籍與資料查閱",formerAssociationRecords);return;}
   const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
   if(personalRights){financeMeetingPlanner=null;personalRightsContext=personalRights.personalRightsContext;govRecordsContext=personalRights.govRecordsContext;renderAnswer(q.replace(/[;；]個資持有確認:(?:internal|government)$/i,""),personalRights);return;}
   const associationDisclosureRecord=window.verifiedAssociationRecordDisclosure?.(q,heldAssociationDisclosureRecord);
@@ -2902,6 +2906,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261130-401"></script>
 <script src="office-resignation-scope.js?v=20261130-401"></script>
+<script src="association-former-member-access.js?v=20261130-former-member-records"></script>
 <script src="association-record-disclosure.js?v=20261130-limited-disclosure"></script>
 <script src="professional-guild-dues-status.js?v=20261130-profession-dues-nursing"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
