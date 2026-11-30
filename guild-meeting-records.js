@@ -75,6 +75,90 @@ function route(q,prev){
  const summary=multi?(s.orgs.filter(k=>k!=='p').map(k=>k==='c'?'商業同業公會是會後十五日':'工業同業公會是會後七日').join('；')+(s.orgs.includes('p')?'；自由職業公會要看其行業法及章程':'')+'。不把會前通知、名冊和會後紀錄當成同一件事。'):type==='p'?'先辨明是會員大會或理事會、監事會，並核對專業法。工業同業公會的七日不能套用。':'這裡的期限從每一場會議結束後算。紀錄要分送各會員，也要報團體主管機關與目的事業主管機關；不是只寄出席者，也不是只報縣府。';
  return out(title,summary);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedGuildMeetingRecords=route;
+const industryQuorumSources=[ref('工業團體法第5、19、20、25、29、31、32條','D0050103'),ref('工業團體法施行細則第26、29、30、32條','D0050104')];
+const num='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})';
+function numeral(x){
+ if(!x)return null;
+ if(/^\d+$/.test(x))return Number(x);
+ const digit=s=>'零一二三四五六七八九'.indexOf(s==='兩'?'二':s);
+ if(!x.includes('十'))return x.length===1&&digit(x)>=0?digit(x):null;
+ const [a,b]=x.split('十');const aa=a?digit(a):1,bb=b?digit(b):0;return aa>=0&&bb>=0?aa*10+bb:null;
+}
+function industryBoardVotes(q,prior){
+ const raw=norm(q);if(!raw||raw.length>390)return null;
+ const reset=/^(?:換題|換一題|換新題|換個問題|新題|新問題)[,，:：]*/;
+ const fresh=reset.test(raw); if(fresh)prior=null;
+ const denJoint=/(?:不是|並非|非屬|非|不開|不問)(?:[這那]次)?(?:理[、及與]?監事|理事監事)?聯席(?:會議|會)?/g;
+ const t=raw.replace(reset,'')
+    .replace(/(?:不是|並非|不問|不談)(?:一般|全體|普通|正式)?(?:會員代表大會|會員大會|商業(?:同業)?公會|社會團體|協會|理事會|監事會)/g,'')
+    .replace(denJoint,'');
+ if(/合作社|商業(?:同業)?公會|職業公會|工會|農會|漁會|社區發展協會/.test(t))return null;
+ const intent=/辭職|寄.{0,8}(?:票|表決)|(?:表決|選)票.{0,6}寄|代(?:投|簽|表決)|委託|門檻|(?:成會|表決|出席|同意|贊成|可開|人數|合算|夠不夠)/.test(t);
+ const explicit=industryType.test(t);
+ const follow=!!prior&&!fresh&&/^(?:補充|更正|剛剛|剛才|那|其實)/.test(t)&&intent&&!/公會|協會|會員.{0,3}大會|另一場|下次|改天|重新召開/.test(t);
+ if((!explicit&&!follow)||!intent)return null;
+ if(/會員(?:代表)?大會/.test(t)){
+   if(!explicit||/理事會|監事會|聯席/.test(t)||!/委託|代理/.test(t)||!/出席|票數|成會|票怎麼算/.test(t)||/選舉|罷免|雙重代表|兩家工廠/.test(t))return null;
+   const n=numeral(t.match(new RegExp(num+'(?:位|名|人|個)(?:會員代表|代表)?(?:親自到|本人到|親自出席|在場)'))?.[1]);
+   const p=numeral(t.match(new RegExp(num+'(?:份|張|位|人)(?:書面)?(?:委託|代理)'))?.[1]);
+   if(n===null||p===null||n<=0)return null;
+   const max=Math.floor(n/2);
+   const double=/兩(?:人|位|張|份)|二(?:人|位|張|份)|2(?:人|位|張|份)/.test(t);
+   return {direct:true,category:'工業同業公會｜會員大會委託',
+    title:'工業同業公會會員大會：先核對每位代理及總量',
+    summary:n+' 位會員代表親自到場，依法代理總上限 '+max+' 人；題述 '+p+' 份委託'+(p>max?'已超過總量上限。':'未超過總量上限，但不代表全部有效。'),
+    steps:[['每位代表只能代理一人','同一位代表不能同時代理兩位缺席者；應先依文件及選務程序核對有效委託，不直接把多出的那份計入。'+(double?'題述有同一人受兩份，不可兩份都算。':'')],
+           ['用有效代理和全體應出席代表重算','親自出席加上有效代理，再核對全體應出席代表基準及議案種類，不能只用 '+n+' 位親到和 '+p+' 份紙就判定成會、有效票數或議案通過。一般議案與工業團體法第29條特別議案門檻不同。']],
+    refs:industryQuorumSources,industrialVoteContext:null,questionState:{focus:'compound'}};
+ }
+ const joint=/聯席/.test(t);
+ if(!joint&&/理事會/.test(t)&&/監事會/.test(t))return null;
+ const mon=/監事會/.test(t)&&!/理事會/.test(t);
+ const dir=/理事會/.test(t);
+ const notCombined=raw.replace(denJoint,'')!==raw;
+ const board=joint?'joint':mon?'monitor':dir||notCombined&&/理事/.test(t)?'director':follow?prior.board:null;
+ if(!board)return null;
+ const role=board==='monitor'?'監事':'理事';
+ const unit='(?:人|位|名|席|個)';
+ const pick=(rx)=>numeral(t.match(new RegExp(rx))?.[1]);
+ const total=(r)=>pick('(?:現任|在任|共有|總計|總共|章定|全體)(?:'+r+')?(?:有)?'+num+unit+'(?:'+r+')?')
+   ??pick(num+unit+r+'(?:有|共)'+num+unit+'(?:到場|出席|親到)')
+   ??pick(num+unit+r+'(?:到|到場|有到)'+num+unit);
+ const explicitTotal=(r)=>board==='joint'?pick(num+unit+r+'(?:到|有|中)'+num+unit):total(r);
+ const live=(r)=>numeral(t.match(new RegExp(num+unit+r+'(?:到場|到|有|中)'+num+unit))?.[2])
+   ??(board==='joint'?null:pick(num+unit+'(?:'+r+')?(?:親自到|親到|到場|在場|出席|現場)'))
+   ??(board==='joint'?null:pick('現場(?:有)?'+num+unit+'(?:'+r+')'));
+ const main=board==='joint'?null:explicitTotal(role)??(follow?prior.main:null);
+ const present=board==='joint'?null:live(role)??(follow?prior.present:null);
+ const resign=/辭職/.test(t)&&!/並非辭職|不是辭職|非辭職|不談辭職/.test(t);
+ const resignKnown=resign||follow&&prior.resign&&!/一般(?:提案|議案)|普通議案/.test(t);
+ const yes=pick(num+unit+'(?:人)?(?:同意|贊成)')??(follow?prior.yes:null);
+ const major=/章程變更|修章|解散|清算|罷免|選舉|解職|核備.*選任/.test(t)&&!/不是選舉|不涉及選舉/.test(t);
+ const steps=[['本場會議和會員大會的委託規則不同','理事、監事各自親自出席，不能以他人代理、郵寄表決票或候補列席補足出席或同意。會員代表大會的委託規則只適用該場大會。']];
+ let title,summary;
+ if(board==='joint'){
+   title='工業同業公會理監事聯席：兩邊分開計算門檻';
+   summary='不能把理事和監事合算，也不能用寄票或候補列席補人數。兩邊各自要過半數出席，也各自要過半數同意。';
+   const r=explicitTotal('理事'),m=explicitTotal('監事'),rl=live('理事'),ml=live('監事');
+   if(r>0&&m>0&&rl!==null&&ml!==null&&rl<=r&&ml<=m){
+      const rm=Math.floor(r/2)+1,mm=Math.floor(m/2)+1;
+      const note=m*3>r?'題述監事數也高於題述理事數的三分之一；法定上限按章程的正式理事名額核對，先確認是否把候補、缺額或不同身分混算。':'';
+      steps.push(['分開核對每邊',note+'若在任與有效出席資料如下無誤，'+r+' 位理事需 '+rm+' 位，實到 '+rl+' 位；'+m+' 位監事需 '+mm+' 位，實到 '+ml+' 位。'+(rl<rm||ml<mm?'其中一邊未達門檻，不得以聯席會作成決議，不必先算同意票。':'兩邊分別達到出席門檻；仍要分開看票數，理事至少 '+(Math.floor(rl/2)+1)+' 票，監事至少 '+(Math.floor(ml/2)+1)+' 票。')]);
+   }
+ }else{
+   title='工業同業公會'+(board==='monitor'?'監事會':'理事會')+'：普通議案與辭職門檻不同';
+   summary=resignKnown?'理事或監事辭職由各該會議處理，須過半數出席、出席人數至少三分之二同意。':'本會過半數有效出席才成會，一般議案須出席人數過半數同意；理監事辭職另須至少三分之二同意。';
+   if(main>0&&present!==null&&present<=main){
+     const min=Math.floor(main/2)+1, votes=resignKnown?Math.ceil(present*2/3):Math.floor(present/2)+1;
+     const validVotes=yes!==null&&yes<=present;
+     steps.push(['用當屆在任與有效出席計算','若 '+main+' 位'+role+'均在任，至少 '+min+' 位有效出席；題述 '+present+' 位親到。'+(present<min?'未達出席門檻，不能作成決議。':major?'已達普通會議的出席門檻，但另核查該議案是否應由其他會議或特別規則處理。':(resignKnown?'辭職案':'普通議案')+'至少須 '+votes+' 票同意。'+(validVotes?'題述 '+yes+' 票，'+(yes>=votes?'達到同意票門檻。':'沒有達到同意票門檻。'):''))]);
+   }else steps.push(['沒有在任與有效出席總數，不猜是否成會','請先核對各該會的在任總數和有效出席數，再以當下出席數核對票數。']);
+   if(resignKnown)steps.push(['書面辭職與通過決議不同','不能只因辭職人已送書面或當日缺席，就把辭職認定通過；依法有效決議及出缺後，再處理候補遞補與主管機關文件。']);
+ }
+ if(record.test(t)||/縣府|報送|主管機關/.test(t))steps.push(['紀錄不能補足法定人數','如實記載出缺席、未成會或未通過結果，不把它寫成已通過。施行細則第30條明列會員大會、理事會與監事會的紀錄會後七日內分送會員並報團體及目的事業主管機關。'+(joint?'本題是聯席會，不直接把第30條的列舉當作聯席專屬期限，應向兩類主管窗口確認。':'')+'先核對立案層級，不憑開會在屏東就只報縣府。']);
+ return {direct:true,category:'工業同業公會｜出席與議決',title,summary,steps,refs:industryQuorumSources,industrialVoteContext:{board,main,present,resign:resignKnown,yes},questionState:{focus:'compound'}};
+}
+
+if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes};
+else {root.verifiedGuildMeetingRecords=route;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
 })(typeof window==='object'?window:globalThis);

@@ -1691,6 +1691,7 @@ let associationInsuranceContext=false;
 let proxyCapContext=null;
 let boardAttendanceContext=null;
 let managerRoleContext=null;
+let industrialVoteContext=null;
 let venueFeeContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
@@ -1762,6 +1763,7 @@ async function ask(q){
   const heldProxyCap=proxyCapContext;proxyCapContext=null;
   const heldBoardAttendance=boardAttendanceContext;boardAttendanceContext=null;
   const heldManagerRole=managerRoleContext;managerRoleContext=null;
+  const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
@@ -1838,6 +1840,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const industrialVote=window.verifiedIndustrialBoardVotes?.(q,heldIndustrialVote);
+  if(industrialVote){industrialVoteContext=industrialVote.industrialVoteContext;financeMeetingPlanner=null;renderAnswer(q,industrialVote);return;}
   const managerRole=window.verifiedSupervisorManagerRole?.(q,heldManagerRole);
   if(managerRole){managerRoleContext=managerRole.managerRoleContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認合作社經理職務:(covered|unknown)$/,(m,k)=>k==="covered"?"確認是本社事務員或技術員":"只知道叫經理，職務類別未確認"),managerRole);return;}
   const associationNegation=window.verifiedAssociationNegation?.(q,heldBoardAttendance);
@@ -3095,7 +3099,7 @@ touch();
 <script src="member-death-election-continuity.js?v=20261130-r1"></script>
 <script src="election-objection-preservation.js?v=20261201-attendance-dispute"></script>
 <script src="professional-guild-meeting-rules.js?v=1"></script>
-<script src="guild-meeting-records.js?v=1"></script>
+<script src="guild-meeting-records.js?v=20261201-industrial-board"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
 <script src="association-court-account-attachment.js?v=1"></script>
