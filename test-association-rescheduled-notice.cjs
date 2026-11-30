@@ -49,3 +49,16 @@ assert.match(route('更正，前面講五月十九日是舊日期，這次是定
 assert.match(route('我們協會通知上次是五月十二號，新日期是五月十九號，但現在不知道是會員大會還是理事會；通知要重發嗎，承辦也要一起通知嗎？').summary,/5月19日/);
 assert.equal(route('換一題，協會臨時會員大會由誰召集？',picked.noticeContext),null);
 assert.equal(route('確認是理事會，這次改選要怎麼投票？',picked.noticeContext),null);
+const noDate=get('定期會員大會要改日期；我只知道原訂1月15日，還沒決定新日期。通知期限怎麼算？');
+assert.equal(noDate.noticeContext.dateLabel,null);assert.match(noDate.summary,/新日期確定才能倒算/);assert.doesNotMatch(noDate.summary,/1月15日 開會/);
+const advanced=get('協會定期大會原訂只有1月8日，新日期還沒選，場地要換、代理有一份限舊日期、縣府已收到原通知；現在能不能先算新通知、先拿舊書、先送縣府？');
+assert.equal(advanced.noticeContext.type,'assembly');assert.equal(advanced.noticeContext.dateLabel,null);assert.match(advanced.summary,/新日期確定才能倒算/);
+assert.match(get('補充，這次是1月29日，確定不是臨時會議。',noDate.noticeContext).summary,/1月29日.*1月14日/);
+const reverse=get('協會定期會員大會新日期是2月25日，原訂2月18日；要重發通知嗎？');
+assert.match(reverse.summary,/2月25日.*2月10日/);
+assert.match(get('補充，新日期確定是明年2月25日，不是2月18日，沒有改開臨時大會。',noDate.noticeContext).summary,/明年2月25日.*2月10日/);
+assert.match(get('補充，還沒決定新日期，只有原訂1月15日。',reverse.noticeContext).summary,/新日期確定才能倒算/);
+assert.match(get('協會定期會員大會暫定2月18日改期，原訂1月20日尚未取消；要發更正通知嗎？').summary,/如果最後確定以 2月18日/);
+const tentative=get('定期會員大會暫定明年2月18日，但原訂1月20日尚未取消；要發更正通知、報請承辦列席、原委託書想拿到下一次用，怎麼辦？');
+assert(tentative.noticeFollowUp);assert.match(tentative.summary,/如果最後確定以 明年2月18日/);
+assert.match(get('補充，新日期確定是明年2月25日，不是2月18日，沒有改開臨時大會。',tentative.noticeContext).summary,/明年2月25日.*2月10日/);
