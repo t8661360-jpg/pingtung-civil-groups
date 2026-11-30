@@ -63,7 +63,7 @@ function parse(q,prior){
  const restrictionQuery=/指定用途.{0,8}捐|捐款.{0,7}指定用途|(?:公益社團法人|公益法人).{0,85}(?:按會費|分給會員)/.test(reduced)&&/解散|清算/.test(reduced);
  const realized=/(?:已(?:經)?(?:決議|完成|確定)|大會(?:已經|已)?決議)解散|正在清算|清算中/.test(reduced);
  /* 第260輪：只問「解散後銀行帳戶怎麼處理」，沒有法人登記資訊、人數、債務財產細節時，交給單一直接答案，不要先反問法人登記 */
- if(!follow&&!prior&&!specified&&!parseCounts(reduced)&&!debts&&!assets&&!written&&!proxy&&!filing&&!realized&&!otherExample&&!restrictionQuery&&!shortClosure&&!verbal&&account&&!votes)return null;
+ if(!follow&&!specified&&!parseCounts(reduced)&&!debts&&!assets&&!written&&!proxy&&!filing&&!realized&&!otherExample&&!restrictionQuery&&!shortClosure&&!verbal&&account&&!votes)return null;
  if(!follow&&!(shortClosure||votes||filing||account||assets&&debts||assets&&/新(?:成立|設立|組成)?(?:的)?(?:社區)?(?:協會|團體)|捐給|贈與|移轉/.test(reduced)||written))return null;
  if(!follow&&!shortClosure&&/退會|退費|退還會費|停權|除名|公益勸募.{0,8}(?:剩餘財物|延長)專案/.test(reduced)&&!filing&&!written&&!votes)return null;
  const any=(x,key)=>!!(x||c[key]);
