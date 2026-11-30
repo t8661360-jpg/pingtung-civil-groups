@@ -14,6 +14,7 @@ function route(question){
  const vote=/停權|復權|投票|表決|唱票|選舉|改選|除名|開除|退會|不寄|不用通知|應出席|可出席|不得出席|出席人數|會員資格/.test(q);
  if(!dues||!vote)return null;
  if(/解散|清算|財產處分|補助款|捐款|退還會費|法院|死亡|選票保管|LINEPay/i.test(q))return null;
+ if(/(除名|開除|被踢|被退).{0,16}(再入會|重新入會|再加入|重新加入|再申請入會|重新申請入會|復會)/.test(q))return null; /* 理解把關1130-6：除名後能不能再入會，不是欠費停權 */
  const isBiz=/商業同業公會|商業公會|商業團體|商業會/.test(q);
  const isAssoc=/協會|社會團體|人民團體|社團法人/.test(q);
  const kind=pick||(isBiz&&!isAssoc?'biz':isAssoc&&!isBiz?'assoc':null);

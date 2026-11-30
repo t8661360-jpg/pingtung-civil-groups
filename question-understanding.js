@@ -30,6 +30,7 @@
   if(/起算|開始算|從.*算/.test(q)&&term)return{focus:'term-start',domain};
   if(/辭職|出缺|過世|死亡|補選|代理/.test(q)&&/理事長|理事|監事|主席|理監事/.test(q))return{focus:'vacancy',domain,chair:/理事長|主席|常務/.test(q)};
   if((/不改選|沒改選|未改選|未辦.*改選|不肯改選|不辦改選|(拖著|一直|遲遲|故意|就是)不(肯)?(改)?選|(任期|屆期).{0,8}(到了|過了|滿了|屆滿|期滿).{0,6}都不(改)?選/.test(q)||(/過期|逾期/.test(q)&&/任期|改選|屆滿|理事|監事|理事長|會長/.test(q)))&&/怎樣|怎麼辦|處理|任期|到期|屆滿|超過|過期|逾期/.test(q))return{focus:'overdue',domain};
+  if(/(下雨|大雨|豪雨|暴雨|雨太大|颱風|風災|淹水|天氣(不好|太差|很差)|停班|停課|地震)/.test(q)&&/那天|當天|當日|今天|明天|開會|大會/.test(q)&&!/任期/.test(q)&&/延期|延後|改期|順延|改天/.test(q))return{focus:'other',domain}; /* 理解把關1130-6：開會（改選）當天遇到風雨要不要改期，是會議改期，不是申請延長改選 */
   if(/延長|延期|延任|延後|來不及|趕不及/.test(q)&&(election||term))return{focus:'extension',domain};
   if(/改選完|改選後|選後/.test(q)&&/多久|幾天|期限|最晚/.test(q)&&/送|報|備查|縣府|資料|文件/.test(q))return{focus:'report-deadline',domain};
   if(/幾年.*改選|改選.*幾年/.test(q))return{focus:'term-length',domain};

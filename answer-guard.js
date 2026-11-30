@@ -726,6 +726,30 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard14 = understandingGuard14;
+  /* ── 理解把關 2026-11-30 第6輪：P 一句話並列兩種團體（社區發展協會、合作社、公會＋同鄉會、宗親會等），答案只談其中一種 → 選單；
+        Q 商業同業公會與工業會（工業同業公會）並列，答案只談其中一種 → 選單；
+        R 請議員、里長等來開會致詞、當貴賓，答案卻在談公職人員入會或當理事長 → 選單 ── */
+  const NAMED15 = /同鄉會|宗親會|校友會|聯誼會|婦女會|老人會|長青會|體育會|後援會|促進會|研究會|獅子會|同濟會|青商會|扶輪社/;
+  const OTHER15 = /社區發展協會|社區協會|合作社|公會|工會/;
+  function understandingGuard15(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體|分別|分開/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || (a.groups && a.groups.length) || a.category === '團體查詢') return null;
+    const raw = NFK(q); if (raw.length < 8) return null;
+    const at = answerText(a);
+    const J = '(?:跟|和|與|及|、|還有|或)';
+    const mP = raw.match(new RegExp('(' + OTHER15.source + ')的?' + J + '(' + NAMED15.source + ')|(' + NAMED15.source + ')的?' + J + '(?:我們的?)?(' + OTHER15.source + ')'));
+    if (mP && !/改成|變成|轉型|轉成|改制|合併|加入|合辦|合作(?!社)|一起辦|聯合|共同/.test(raw)) {
+      const named = mP[2] || mP[3];
+      if (!at.includes(named) && !/一般協會|社會團體/.test(a.title || '')) return menu2(q, [...similar(raw.replace(new RegExp('(' + OTHER15.source + ')的?' + J), ''), 3), ...similar(raw.replace(new RegExp(J + '(?:我們的?)?(' + NAMED15.source + ')|(' + NAMED15.source + ')的?' + J), ''), 3), ...similar(q, 3)], '您一次問了兩種團體，小屏怕只答到其中一種。');
+    }
+    if (/商業(同業)?公會|商業會/.test(raw) && /工業(同業)?公會|工業會/.test(raw) && !/改成|變成|轉型|改制|合併|加入/.test(raw) && !(/商業/.test(at) && /工業/.test(at)))
+      return menu2(q, [...similar(raw.replace(/(跟|和|與|及|、|還有|或)?工業(同業)?公會|(跟|和|與|及|、|還有|或)?工業會/, ''), 3), ...similar(raw.replace(/商業(同業)?公會(跟|和|與|及|、|還有|或)?|商業會(跟|和|與|及|、|還有|或)?/, ''), 3), ...similar(q, 3)], '您一次問了兩種團體，小屏怕只答到其中一種。');
+    if (/(議員|民意代表|立委|立法委員|村長|里長|鄉長|鎮長|市長|縣長|鄉民代表|鎮民代表)/.test(raw) && /致詞|致辭|貴賓|來賓|蒞臨|剪綵|剪彩|頒獎/.test(raw) && !/兼|擔任|當(理事|監事|理事長|會員)/.test(raw) && !/致詞|致辭|貴賓|來賓|列席/.test(at))
+      return menu2(q, similar(q, 7), '');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard15 = understandingGuard15;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -743,6 +767,7 @@
     try { const u12 = understandingGuard12(q, a); if (u12) return u12; } catch (e) {}
     try { const u13 = understandingGuard13(q, a); if (u13) return u13; } catch (e) {}
     try { const u14 = understandingGuard14(q, a); if (u14) return u14; } catch (e) {}
+    try { const u15 = understandingGuard15(q, a); if (u15) return u15; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
