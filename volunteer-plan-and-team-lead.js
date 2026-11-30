@@ -32,7 +32,7 @@ function route(q){
  const asksFile=/備案|備查|函報|沒報計[畫劃]|還沒報|年底|年度|不報|補助/.test(main);
  const asksForm=content.test(main);
  const noPlan=/沒有.{0,4}(?:服務)?計[畫劃].{0,14}(?:可以|能|用)|沒有志工服務計畫可以用/.test(main);
- const noFile=/不備案|沒有備案|未備案|沒備案|不備查/.test(main);
+ const noFile=/不備案|沒有備案|未備案|沒備案|不備查|沒(?:有)?報備|未報備|忘了報備|忘記報備|忘了備案|忘記備案|漏備案|沒報(?!名)/.test(main); /* 第276輪補口語 */
  const signer=/志工.{0,12}(?:簽|簽署).{0,10}(?:計畫|服務計畫)|(?:計畫|計畫書).{0,8}(?:誰簽|由志工簽)/.test(main);
  const rosterFiling=/志工名冊.{0,10}(?:備案|備查)/.test(main)&&!leadIntent;
  const leaderSetup=/志工隊.{0,8}要不要(?:有|設)隊長/.test(main)&&!/非會員|理事會|撤換/.test(main);
@@ -73,7 +73,7 @@ function route(q){
  mismatch?'計畫若與章程目的不符，依第7條應在運用前備案。已開始時先如實確認正式補正方式；持續兩年以上，於每個年度結束後兩個月內函報。':
  '適用志願服務法，要依「志願服務計畫」運用志工。是否須事前備案，要看運用單位與章程目的；免事前並不是免計畫。';
  const opts=teamUnclear?[['協會自己的志工隊','協會隊'],['祥和志工方案','祥和隊'],['公所或其他政府機關','機關隊'],['其他或不確定','其他']]:askMatch?[['計畫確實符合章程目的','相符'],['計畫與章程目的不同','不符'],['還不確定是否相符','待確認']]:null;
- return {direct:true,title:leadIntent?'先看誰在運用志工，再判斷隊長資格與任免':planOnly?'志願服務計畫要寫哪些內容？':'有志願服務計畫，才按計畫運用志工',category:leadIntent?'志願服務｜隊長與運用單位':'志願服務｜計畫與備案',summary,steps,refs:[src,...(leadIntent&&assoc?[p]:[])],questionState:{focus:opts?'clarify':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(opts?{choiceHeading:teamUnclear?'是哪一種志工隊？':'志願服務計畫跟章程目的相符嗎？',choices:opts.map(([label,key])=>({label,question:raw+'；志工分流確認：'+key+'。'}))}:{})};
+ return {direct:true,title:leadIntent?'先看誰在運用志工，再判斷隊長資格與任免':planOnly?'志願服務計畫要寫哪些內容？':noFile&&/(?:會怎樣|怎樣|怎麼樣|有罰|被罰|罰|後果|影響|怎麼辦)/.test(main)?'志願服務計畫沒有備案或備查會怎樣、會被罰嗎：法條寫的是不予經費補助，並列為考核參據':'有志願服務計畫，才按計畫運用志工',category:leadIntent?'志願服務｜隊長與運用單位':'志願服務｜計畫與備案',summary,steps,refs:[src,...(leadIntent&&assoc?[p]:[])],questionState:{focus:opts?'clarify':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(opts?{choiceHeading:teamUnclear?'是哪一種志工隊？':'志願服務計畫跟章程目的相符嗎？',choices:opts.map(([label,key])=>({label,question:raw+'；志工分流確認：'+key+'。'}))}:{})};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;
 else root.verifiedVolunteerPlanAndTeamLead=route;
