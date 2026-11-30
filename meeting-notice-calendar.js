@@ -66,6 +66,8 @@ function route(input,now=new Date(),previous=null){
  if(specialized)return specialized;
  if(/^(?:新題|另問|另外問)|信用合作社|信合社|工會|公會|農會|漁會|管委會|基金會|成立大會|籌備|罷免|補選|視訊|章程|委員會|核銷|補助|決算/.test(t))return null;
  if(/理監事改選/.test(t)&&!(/會員(?:代表)?大會/.test(t)&&/理事會|監事會|理監事聯席/.test(t)))return null;
+ /* 理解把關1130-11：問兩場會能不能同一天開、通知能不能寫在同一張（合併寄），不是在問通知日怎麼推算 */
+ if(/同一?天(?:開|辦|舉行|召開)|(?:通知|開會通知|通知單|公文).{0,8}(?:同一?張|同一?封|同一?份|合併|合在一起|寫在一起|一起寄|一起發|併同)|(?:同一?張|同一?封|同一?份)通知|合併通知/.test(t)&&!/\d{1,2}[月\/-]\d{1,2}|[一二三四五六七八九十廿]{1,3}月[一二三四五六七八九十廿]{1,3}[日號]/.test(t))return null;
  const dateReply=previous&&/^(?:(?:日期|改成|定在|在|是)[：:]?)?(?:(?:民國|西元)?\d{2,4}年|明年|今年)?(?:(?:下個月|下月|這個月|本月)[一二三四五六七八九十廿兩\d]{1,3}(?:日|號)|[一二三四五六七八九十廿兩\d]{1,3}(?:月|[/-])[一二三四五六七八九十廿兩\d]{1,3}(?:日|號)?)。?$/.test(t);
  if(dateReply&&labels[previous.kind]&&previous.kind!=='coop')return route(labels[previous.kind]+'開會通知 '+t+'；通知日期確認:'+previous.kind,now);
  const chosen=t.match(/;通知日期確認:(assembly|directors|supervisors|joint|coop)$/)?.[1];

@@ -319,9 +319,21 @@ function normalizeQuestionR254(s){
  s=String(s||'');
  return s.replace(/(會員|會友)(們|自己)?(要|想|可以|能|已經|已|就)?退出(?!(理事會|監事會|理監事|群組|LINE|Line|line|活動|會議|大會|課程|行程|比賽))/g,'$1$2$3退會');
 }
+/* 理解把關 2026-11-30 第11輪（最後一步才做，前面已把社團→協會、欲→要、攏→都）：
+   1.「組一個愛狗的協會／組個登山的社團／組協會」＝成立（原本中間夾了形容詞就對不上，被答成難倒小屏或當成團體名稱去查名冊）。
+   2.「理事長都不要開會／沒有要開會／（攏）無欲開會」＝理事長不肯開會（「不肯開會」「不想開會」「不肯召集大會」已有答案，不改寫）。 */
+function normalizeQuestionU14(s){
+ s=String(s||'');
+ if(!/合作社|社員|公會|工會|農會|漁會|政黨|基金會|樂團|球隊|讀書會|群組|已經?成立/.test(s)){
+  s=s.replace(/(?<![改重籌分編])組(?:一個|個|一)?((?:[^，,。？?！!；;的]{1,8}的)?)(協會|團體|學會|促進會)(?!的?(?:章程|名稱|理事|監事|會員|幹部))/g,(m,adj,k)=>'成立'+k);
+ }
+ if(/(理事長|會長|召集人|常務監事)/.test(s)&&!/合作社|社員/.test(s))
+  s=s.replace(/(理事長|會長|召集人|常務監事)(他|她)?((?:就是|硬是|偏偏|都|一直|從來|總是|根本|完全|老是|長期|故意|遲遲)*)(?:不要|無要|沒有要|沒要|不打算)開會(?!議|通知|紀錄)/g,'$1$3不肯開會');
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -1007,7 +1019,8 @@ function patrol173(t){
    '本站查到的商業團體法，沒有規定從籌備到成立要花多少時間，也沒有訂縣府審查的天數。程序是：發起組織要先報經主管機關許可；籌備及成立時，得報請主管機關派員列席，並把章程、會員名冊、職員簡歷冊報請備查（商業團體法第10條）；成立後十五日內，要把章程、會員及會員代表名冊、職員簡歷冊報請主管機關備查，資料合於法令規定的，主管機關頒發立案證書及圖記（商業團體法施行細則第7條）。\n\n實際要多久，要看發起人的籌備進度和資料齊不齊全。\n'+tel,
    [BT(10),BS(7)]);
  /* 6 公會圖記、印章 */
- if(/(圖記|印章|印信|大印)/.test(t)&&!/(遺失|不見|弄丟|損壞|破損|壞|換新|更換|保管|移交|交接|蓋)/.test(t))
+ /* 理解把關1130-11：理事長過世、出缺、辭職後「印章跟帳戶怎麼處理」不是在問圖記由誰頒發 */
+ if(/(圖記|印章|印信|大印)/.test(t)&&!/(遺失|不見|弄丟|損壞|破損|壞|換新|更換|保管|移交|交接|蓋)/.test(t)&&!/(過世|去世|死亡|往生|身故|出缺|辭職|卸任|帳戶|戶頭|存摺|存款|領錢|提款|銀行|郵局)/.test(t))
   return mk('公會的圖記：成立後資料合規，由主管機關頒發立案證書及圖記',
    (ind?'工業同業公會成立後十五日內，要把章程、會員及會員代表名冊、職員簡歷冊報請主管機關備案；經核准備案的，主管機關應頒發立案證書及圖記（工業團體法施行細則第8條）。':'商業同業公會成立後十五日內，要把章程、會員及會員代表名冊、職員簡歷冊報請主管機關備查；所報資料合於法令規定的，主管機關應頒發立案證書及圖記（商業團體法施行細則第7條）。')+'\n\n公會的圖記，依條文是由主管機關頒發。圖記的尺寸、樣式，本站查不到明文。\n'+tel,
    ind?[IS(8)]:[BS(7)]);
@@ -3548,6 +3561,7 @@ function sealMake(t){
  if(/合作社|社員|遺失|不見|保管|不交|移交|損壞|壞掉|壞了|破損|弄丟/.test(t))return null;
  /* 理解把關1130-10：留下來的舊印章、協會沒在運作了印章怎麼處理，不是問怎麼刻 */
  if(/(留下|留著|遺留|留給|沒在運作|沒有在運作|沒運作|不運作|停擺|沒人管|沒在動|過世|往生|繳回|銷毀|作廢|丟掉|處理掉|收回)/.test(t)&&!/(怎麼刻|重刻|多大|尺寸|規格|幾公分)/.test(t))return null;
+ if(/(過世|去世|死亡|往生|身故|出缺|辭職|卸任)/.test(t)&&/(帳戶|戶頭|存摺|存款|領錢|提款|銀行|郵局)/.test(t))return null; /* 理解把關1130-11：理事長過世後印章和帳戶怎麼處理，不是在問圖記怎麼刻 */
  return{direct:true,category:'人民團體會務說明',title:'協會的圖記自己刻：長、寬或直徑3公分以上，印模送縣府備查',
  summary:'圖記（協會的大印）不是縣府發的，由協會自己找刻印店製作。規定只有兩項（人民團體法第10條）：\n• 規格：長、寬、直徑或短徑要在3公分以上。法條沒有規定形狀和字體。\n• 備查：刻好之後，把印模（蓋出來的印文）送縣府備查。\n\n法規沒有規定圖記上要刻什麼字。建議在收到立案證書之後再刻，圖記上的團體名稱才會和證書一致（這是建議，不是法條規定）。\n\n以後圖記損壞要換新的，一樣是自己重刻，再把新的印模送縣府備查。',
  statutes:[P(10)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -12173,7 +12187,7 @@ function patrol201(t){
    summary:'不可以。人民團體法第14條規定，會員違反法令、章程或不遵守會員大會決議，而致危害團體情節重大的，要「經會員（會員代表）大會決議」才能除名；第27條規定，會員除名要有出席人數三分之二以上同意。\n所以理事會、理事長都不能自己決定開除，頂多是先整理事實、提案交會員大會討論表決。\n被除名的會員就是出會（第15條）。'+tail,
    statutes:[P(14),P(15),P(27)]});
  /* 大會前要不要先開理監事會 */
- if(/(開|召開|辦)(會員)?大會/.test(t)&&/(前|之前|先)/.test(t)&&/(先開|要不要先|要先|需要先|得先)/.test(t)&&/(理監事|理事會|監事會|聯席)/.test(t)&&!/(視訊|通知|幾天)/.test(t))
+ if(/(開|召開|辦)(會員)?大會/.test(t)&&/(前|之前|先)/.test(t)&&/(先開|要不要先|要先|需要先|得先)/.test(t)&&/(理監事|理事會|監事會|聯席)/.test(t)&&!/(視訊|通知|幾天)/.test(t)&&!/(章程|修章|改名|更名|名稱)/.test(t)/* 理解把關1130-11：問改章程、改名要不要先開理事會的，交給修章那一則 */)
   return Object.assign({},base,{title:'開會員大會前要不要先開理事會：要，理事會至少要在大會15日前先審定出席名冊',
    summary:'要。人民團體會務輔導辦法第10條規定，理事會要在召開會員大會15日前，審定應出席會員大會的會員資格、造具名冊，提供會員閱覽；出席大會的人，以理事會審定的名冊為限。另外，決算報告要先送監事會審核，把審核結果一併提報大會（人民團體法第34條）。\n縣府一般的作法是會前先開理監事聯席會議，審議議程、工作報告和預決算，再把議程、大會手冊報縣府；這是辦理步驟，法規沒有專條寫「一定要開聯席會議」。\n實際要送哪些文件，請洽承辦人員。'+tail,
    statutes:[G(10),P(34)]});

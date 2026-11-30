@@ -822,6 +822,32 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard18 = understandingGuard18;
+  /* 理解把關 2026-11-30 第11輪：
+     V 問「成立協會／組社團要去哪裡辦、去哪裡申請」，沒提法人、法院、登記，卻配到「怎麼登記成社團法人」
+     W 問開會通知能不能「寫在同一張、合併寄、一起發」，答案沒談合併
+     X 問理事長過世後「帳戶、存摺（和印章）」怎麼處理，答案沒有同時談到過世（出缺）和帳戶印章
+     Y 問改章程、改名稱「要先開理事會還是直接開大會」，答案完全沒談章程或改名 */
+  function understandingGuard19(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 7) return null;
+    const at = answerText(a);
+    /* V */
+    if (/登記成社團法人|社團法人登記|法人登記/.test(a.title) && !/法人|法院|登記|財團/.test(raw) && /(成立|籌組|組一?個?|設立|創立|發起|社團|協會)/.test(raw) && /(去|到|在|要去|要到|向)(哪裡?|哪邊|哪個單位|哪一個單位|誰)(辦|申請|送|問|找)|哪裡(辦|申請)|找誰(辦|申請)/.test(raw))
+      return menu2(q, ['怎麼成立社會團體', ...similar(q, 6)], '');
+    /* W */
+    if (/(通知|通知單|開會通知|公文)/.test(raw) && /(同一?張|同一?封|同一?份|合併|合在一起|寫在一起|併在一起|一起寄|一起發|一起通知|併同)/.test(raw) && !/(同一張|同一封|同一份|合併|併同|一併|一起寄|一起發|併案)/.test(at))
+      return menu2(q, similar(q, 7), '');
+    /* X */
+    if (/(過世|去世|死亡|死掉|死了|往生|身故)/.test(raw) && /(理事長|會長|負責人)/.test(raw) && /(帳戶|戶頭|存摺|存款|提款|領錢)/.test(raw) && !(/(過世|去世|死亡|身故|出缺)/.test(at) && /(帳戶|戶頭|存摺|存款|印章|印鑑|圖記|銀行)/.test(at)))
+      return menu2(q, ['理事長過世了協會的帳戶怎麼辦', '理事長出缺怎麼辦', ...similar(q, 5)], '您的問題有兩個部分，小屏怕只答到其中一半。');
+    /* Y */
+    if (/(章程|改名|更名|名稱)/.test(raw) && /(改|修|換|變更)/.test(raw) && /(先開理事會|先開理監事|直接開大會|直接開會員大會|理事會還是|還是.{0,4}(理事會|大會)|要不要開大會|要開大會嗎)/.test(raw) && !/(章程|改名|更名)/.test(at))
+      return menu2(q, ['章程怎麼修改', '協會可以改名嗎', ...similar(q, 5)], '');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard19 = understandingGuard19;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -843,6 +869,7 @@
     try { const u16 = understandingGuard16(q, a); if (u16) return u16; } catch (e) {}
     try { const u17 = understandingGuard17(q, a); if (u17) return u17; } catch (e) {}
     try { const u18 = understandingGuard18(q, a); if (u18) return u18; } catch (e) {}
+    try { const u19 = understandingGuard19(q, a); if (u19) return u19; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

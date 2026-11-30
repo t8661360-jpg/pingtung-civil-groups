@@ -30,6 +30,8 @@ const norm = q => String(q || '').normalize('NFKC').replace(/\s/g,'');
 function parse(q, prior) {
   const t = norm(q);
   if (!t || t.length>520 || /^新題/.test(t) || narrowStop.test(t)) return null;
+  /* 理解把關1130-11：名稱和會址一起改（「章程要改名稱和會址」「協會要改名又要搬家」），這則只講搬會址，不由它回答 */
+  if (!prior && /(?:改|換|變更|更改|修改).{0,6}(?:名稱|會名|名字)|(?:名稱|會名)[^，,。]{0,10}(?:要改|都改|都要改|一起改|也要改|變更|更改)|改名|更名/.test(t) && /會址|會所|地址|搬/.test(t)) return null;
   const picked = Object.entries(options).find(([,p])=>p[1]===t)?.[0];
   const correction = !!prior && /^(更正(?:一下)?|補充(?:一下)?|其實|不是|我剛才說錯)/.test(t);
   const localMove = /搬(?:到|去)?隔壁|搬遷.{0,8}同(?:一)?鄉|搬.{0,13}還在原鄉/.test(t);
@@ -141,6 +143,8 @@ function moveDetails(q,prior){
  if(!t||t.length>510||/^(?:換題|新題|另問)/.test(t))return null;
  if(/合作社/.test(t)&&!/信用合作社|信合社/.test(t)&&/(?:設|開|成立|新增|要有).{0,8}分社/.test(t)&&(!/協會/.test(t)||/(?:不是|不屬|而非)(?:一般)?協會/.test(t)))return {direct:true,category:'合作社會務｜分社',title:'一般合作社設分社：設立後一個月內備查',summary:'不是協會的分支機構程序。一般合作社有需要得設分社，依合作社法第10-2條，設立後一個月內報請主管機關備查。',steps:[['分社、變更正式社址及章程不同','依合作社章程確認內部決定程序及所需書件；如另有登記事項或章程變更，依合作社法第9、9-1條分別處理。信用合作社不套用本答覆。']],refs:[law('合作社法第9、9-1、10-2條','D0050112')]};
  if(/合作社|社員大會|公會|工會|財團法人|農會|漁會|管委會/.test(t))return null;
+ /* 理解把關1130-11：名稱和會址一起改，這則只講搬會址，不由它回答 */
+ if(!prior&&!/^櫃檯會址確認:/.test(t)&&(/(?:改|換|變更|更改|修改).{0,6}(?:名稱|會名|名字)|(?:名稱|會名)[^，,。]{0,10}(?:要改|都改|都要改|一起改|也要改|變更|更改)|改名|更名/.test(t))&&/會址|會所|地址|搬/.test(t))return null;
  const command=t.match(/^櫃檯會址確認:([a-z]+)$/)?.[1];
  if(command&&(!prior||!moveOptions[command]))return null;
  const continuing=prior&&/^(?:我剛(?:確認|查到)|剛查到|更正|其實|那|所以)(?:不是|我們|有|沒有|還|搬|要|只|也|已|這|了|是)/.test(t)&&/會址|法院|章程|縣市|內埔|正式|據點|地址|銀行|補助/.test(t);
