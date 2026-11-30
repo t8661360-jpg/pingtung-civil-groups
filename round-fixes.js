@@ -15109,9 +15109,50 @@ function cross1128r37(t){
  }
  return null;
 }
+function cross1130r1(t){
+ if(cross1130r1._busy)return null;
+ const S=(n,pc,a)=>({title:n+'第'+a+'條',source:LAW+pc});
+ const PT=a=>S('人民團體法','D0050091',a),EL=a=>S('人民團體選舉罷免辦法','D0050093',a),IN=a=>S('工業團體法','D0050103',a);
+ const fl={focus:'cross-1130r1',domain:'social'};
+ const act=[{label:'聯絡承辦',view:'contact',sub:''}];
+ const mk=(title,summary,statutes,cat,dom)=>({direct:true,category:cat||'人民團體會務說明',title,summary,statutes,steps:[],docs:[],laws:[],notes:[],actions:act,related:[],questionState:dom?{focus:'cross-1130r1',domain:dom}:fl});
+ const run=q=>{let a=null;cross1130r1._busy=true;try{a=verifiedRoundAnswer(normalizeQuestion(q),{})}catch(e){a=null}finally{cross1130r1._busy=false}return a;};
+ const redir=(q,re,pre,add,title)=>{const a=run(q);
+  if(!a||!a.summary||!re.test(a.title||''))return null;
+  const st=(add||[]).concat((a.statutes||[]).filter(s=>!(add||[]).some(x=>x.title===s.title)));
+  return Object.assign({},a,{direct:true,questionState:fl,statutes:st,summary:pre?pre+'\n\n'+a.summary:a.summary},title?{title}:{});};
+ const coop=/合作社|社員|股金|社股/.test(t);
+ const guild=/公會|工會|工業會/.test(t);
+ /* 1. 理事長被罷免（解任）後還要移交嗎、不交怎麼辦 */
+ if(/(罷免|解任|解職|撤換|被換掉|下台)/.test(t)&&/(理事長|會長)/.test(t)&&/(移交|交接|不交|不給|財產|存摺|印章|帳冊)/.test(t)&&!coop&&!/(監事|銀行|印鑑)/.test(t)){
+  const a=redir('前任理事長不移交怎麼辦',/不移交/,'要。理事長被罷免或解任，跟任期屆滿一樣，原本經管的財產、帳冊、印信等都要移交給新任理事長，不會因為被罷免就不用交。不交的處理方式如下：',[],'理事長被罷免後仍要移交；不移交時新任理事長可報縣府處理');if(a)return a;
+ }
+ /* 2. 理事長任期剩不到六個月出缺（過世、辭職） */
+ if(/(理事長|會長)/.test(t)&&/(過世|死亡|往生|走了|辭職|出缺|不做了)/.test(t)&&/(剩|只剩|還有|不到|不足)\s*(一|二|兩|三|四|五|1|2|3|4|5|半)\s*(個)?月/.test(t)&&!coop&&!guild){
+  const a=redir('理事長出缺要多久補選',/理事長出缺/,'不一定要補選。理事長出缺，原則上要自出缺之日起一個月內補選；但理事長所遺任期不足六個月的，可以在出缺之日起一個月內，依章程規定或由常務理事互推一人代理到任期屆滿，沒有設常務理事的由理事互推一人代理（人民團體選舉罷免辦法第17條）。您說的情形剩下的任期不到六個月，就屬於「不足六個月」，可以選擇代理，不一定要補選。理事長換人或由人代理，負責人名冊異動要在30日內報縣府核備（人民團體法第54條）。',[EL(17),PT(54)],'理事長出缺但任期剩不到六個月：可以依章程或互推一人代理，不一定要補選');if(a)return a;
+ }
+ /* 3. 新理事長選出來了，要不要開大會、要不要報縣府 */
+ if(/(新的?理事長|新任理事長|新會長|理事長)/.test(t)&&/(選出|選好|產生|當選|選出來)/.test(t)&&/(大會)/.test(t)&&/(報縣府|報縣政府|報社會處|報備|核備|報主管機關|要報)/.test(t)&&!coop&&!guild&&!/(不想當|放棄|辭)/.test(t)){
+  return mk('新理事長選出後：不用另外開會員大會；負責人異動要在30日內報縣府核備',
+   '不用另外開會員大會。\n\n理事長不是會員大會選的，而是由理事在理事會中選出：設有常務理事的，從常務理事中選一人；沒有設常務理事的，由理事互選（人民團體法第17條第2項）。理事會選出理事長，選舉程序就完成了，不需要再經會員大會通過。\n\n要報縣府：章程、選任職員簡歷冊或負責人名冊有異動的，要在30日內報請主管機關核備（人民團體法第54條），新理事長選出就是負責人異動。\n\n要附哪些文件，請洽縣府社會處承辦人員，縣府總機 08-7320415。',
+   [PT(17),PT(54)]);
+ }
+ /* 4. 社區發展協會（協會）理事可以由里長、村長指派嗎：導向既有答案並設 direct，避免瀏覽器層被政治獻金模組攔走 */
+ if(/(理事|監事|理事長)/.test(t)&&/(里長|村長|鄉長|鎮長|公所)/.test(t)&&/(指派|指定|派任|直接派|任命|安排)/.test(t)&&!coop&&!guild){
+  const a=redir('里長可以指定協會理事長嗎',/沒有授權里長或公所指定/);if(a)return a;
+ }
+ /* 5. 工業同業公會的會員代表、會員大會 */
+ if(/工業同業公會|工業公會/.test(t)&&/會員代表/.test(t)&&!/章程/.test(t)&&/(怎麼產生|怎麼選|誰派|改開|改成)/.test(t)&&!/(出席|人數不夠|開不成|流會)/.test(t)){
+  return mk('工業同業公會的會員大會由各工廠指派的會員代表出席：每廠1至7人，依會費等級在章程訂定',
+   '工業同業公會的會員是工廠，會員要派代表出席公會，稱為會員代表（工業團體法第13條第2項）；所以工業同業公會的會員大會，本來就是由各工廠派來的會員代表出席。\n\n• 每一會員工廠派的代表，以1人至7人為限，依繳納常年會費的等級決定人數，在公會章程中訂定（第15條）。\n• 會員代表要是工廠的負責人、經理人或現任職員，而且要成年（第16條）。\n• 會員代表有表決權、選舉權、被選舉權和罷免權，每一代表一權（第18條）。\n• 理事、監事在會員大會時由會員代表互選（第20條）。\n\n本站查到的工業團體法，沒有像一般協會那樣「另外選出會員代表、改開會員代表大會」的規定；章程怎麼訂、有沒有其他做法，請洽縣府社會處承辦人員，縣府總機 08-7320415。這是工業同業公會的規定，商業同業公會依商業團體法，一般協會依人民團體法，規定不同。',
+   [IN(13),IN(15),IN(16),IN(18),IN(20)],'職業團體','industry');
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- try{x=cross1128r37(norm(q))}catch(e){x=null}
+ try{x=cross1130r1(norm(q))}catch(e){x=null}
+ if(!x)try{x=cross1128r37(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1128r36(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1128r35(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1128r34(norm(q))}catch(e){x=null}
