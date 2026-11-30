@@ -67,7 +67,7 @@ function memberChair(question,previous){
  const pick=q.match(/^櫃檯確認合作社社員兼職:(member|officer|unknown)$/)?.[1];
  if(pick&&!previous)return null;
  if(!pick&&/信用合作社|信合社|工業公會|商業公會|同業公會|工會|農會|漁會|基金會|解散|罷免|補選|投標|招標|監事.{0,12}(?:兼任|兼當|代行).{0,4}(?:經理|總幹事)/.test(q))return null;
- const related=/合作社|社股/.test(q)&&/協會|社會團體/.test(q)&&/理事長|會長/.test(q);
+ const related=/合作社|社股/.test(q)&&/協會|社會團體/.test(q)&&/理事長|會長/.test(q)&&!/(?:錢|款|經費|公款|資金|會費).{0,10}(?:存|放|借|轉|匯|投資)|(?:存|放|轉|匯)(?:到|在|進|入|去).{0,6}(?:合作社|信合社)|開戶/.test(q); /* 理解把關1130-20：問協會的錢能不能存到合作社，不是問兼職 */
  const cont=!!previous&&!pick&&/^(?:補充|更正|其實|剛剛|那|只知道|不是)/.test(q)&&/社員|理監事|監事|合作社|競爭|同(?:一批|類)服務|競業/.test(q);
  if(!pick&&!related&&!cont)return null;
  const uncertainty=/不確定|不知道|沒把握|只知道.{0,10}名字/.test(q);

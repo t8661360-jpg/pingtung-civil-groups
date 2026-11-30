@@ -20,6 +20,7 @@ function route(q,prior){
  const t=raw.replace(/^(?:換題|新題|另問)(?=$|[,。:;!?、])[,。:;!?、]*/,'');
  if(reset.test(raw))prior=null;
  if(!t||t.length>475||/合作社|公會|工會|社區發展協會|正式駁回|訴願|撤銷立案/.test(t))return null;
+ if(/(?:第一次|首次|第1次)理監?事(?:會|聯席會)/.test(t)&&/多久|幾天|幾日|什麼時候|何時|期限|多快/.test(t)&&!/立案|法人|法院|統編|開戶|籌組/.test(t))return null; /* 理解把關1130-20：問成立大會後第一次理事會的期限，不是問立案階段 */
  const chosen=t.match(/^櫃檯立案階段:([a-z]+)$/)?.[1];
  if(chosen&&(!prior||!labels[chosen]))return null;
  const prep=/准予籌組|許可籌組|籌組許可|許可後|籌組.{0,7}(?:半年|六個月|6個月|展延)|(?:未|還沒|尚未)開成立大會/.test(t);

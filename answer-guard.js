@@ -102,7 +102,7 @@
     /* B. 一句話問兩件事 */
     if (parts.length !== 2) return null;
     const p1 = (parts[0].bg || '') + parts[0].ask; let p2 = (parts[1].bg || '') + parts[1].ask + (parts[1].tail || '');
-    if (p1.length < 5 || p2.length < 5) return null;
+    if (p1.length < 5 || (p2.length < 5 && !/^(任期|名額)(是)?(多久|幾年|多長|多少|幾個?人?|幾位)$/.test(p2))) return null; /* 理解把關1130-20：後半只有「任期多久」也算第二個問題 */
     /* 理解把關1130-13：後半是「如果章程沒寫呢／萬一章程沒規定怎麼辦」，是前一個問題的條件，不是第二個問題，照原本整句回答 */
     if (p2.length < 20 && /^(那|但是?|可是|不過)?(如果|假如|假設|萬一|要是|若是?)(我們|協會|本會)?的?章程(裡面?|上面?|內|中)?(都|又|也|並)?(沒寫|沒有寫|沒規定|沒有規定|沒訂|沒有訂|沒明定|未規定|未訂)(到|明)?(呢|的話呢?)?$/.test(p2)) return null;
     /* 第3輪：後半換成另一種團體（「…，協會理事長又是怎樣」「…，合作社社員也有戶籍限制嗎」）是在問第二件事，不是承接前半 */
@@ -161,6 +161,16 @@
     if (A && B && tA !== tB) {
       const isKB = typeof KB !== 'undefined' && KB.some(e => e.title === W);
       if (a.unanswered || isKB || W === tA || W === tB) {
+        /* 理解把關1130-20：另一半的答案其實兩半都有談到（「理事可以領出席費嗎，理事長可以領薪水嗎」→「無給職：可酌發出席費，不能領薪水」），原答案卻沒談到另一半 → 直接用那一則 */
+        if (!diffType && !a.unanswered) {
+          if (W === tA && !coversQ(a, parts[1].ask) && coversQ(B, parts[0].ask) && covers(B, A)) return { ...B, direct: true, guarded: true };
+          if (W === tB && !coversQ(a, parts[0].ask) && coversQ(A, parts[1].ask) && covers(A, B)) return { ...A, direct: true, guarded: true };
+        }
+        /* 理解把關1130-20：問「怎麼選／怎麼產生」的那一半，原答案的標題不是在談選舉、產生方式就不算涵蓋（「會員代表怎麼選，任期多久」原本只答任期） */
+        const electMiss20 = (ans, part) => /(怎麼|如何|怎樣)(選出?來?|產生|推選|推派)/.test(NFK(part)) && !/(選舉|怎麼選|產生|選出|推選|推派|改選)/.test(String(ans.title || ''));
+        if (!a.unanswered && (W === tB && electMiss20(a, parts[0].ask) || W === tA && electMiss20(a, parts[1].ask)))
+          return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
+            summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', A) + '\n\n' + block('二', B), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : A.actions) || [] });
         /* 理解把關1130-18：兩半問的是不同種團體（合作社的盈餘怎麼分／協會有結餘可以分給會員嗎），原答案完全沒提另一種團體 → 不算涵蓋，兩半分開回答 */
         const typeMiss18 = (ans, ty) => { if (!diffType) return false; const wt = textOf(ans); const re = TYPES.find(x => x[0] === ty)[1]; return !re.test(ty === '協會' ? wt.replace(/社區發展協會|社區協會/g, '＿') : wt); };
         if (!(bareType5 && !a.unanswered) && (W === tA && !typeMiss18(a, ty2[0]) && !freqMiss(a, parts[1].ask) && !quorumMiss(a, parts[1].ask) && !termMiss(a, parts[1].ask) && (covers(a, B) || coversQ(a, parts[1].ask)) || W === tB && !typeMiss18(a, ty1[0]) && !freqMiss(a, parts[0].ask) && !quorumMiss(a, parts[0].ask) && !termMiss(a, parts[0].ask) && (covers(a, A) || coversQ(a, parts[0].ask)))) return null; // 原答案已經涵蓋另一半的重點
@@ -1088,6 +1098,30 @@
     return menu2(q, similar(q, 7), '小屏查到的答案沒有談到「' + m[0] + '」，怕直接回答會答錯。');
   }
   if (typeof window !== 'undefined') window.__understandingGuard27 = understandingGuard27;
+  /* 理解把關 2026-11-30 第20輪：
+     A 問茶水費、便當費、出席費等「費用上限／多少」，卻配到理監事「名額、幾個人」的答案 → 選單
+     B 問自己的車被偷、罰單、行照（沒提協會、登記、過戶），卻配到「房子、土地、車子怎麼登記到協會」→ 固定用語
+     C 「要換理事長怎麼辦」沒說是改選、辭職還是罷免，卻直接答罷免 → 選單讓民眾自己選
+     D 問摸彩、抽獎，答案完全沒談 → 選單
+     E 問長照據點，答案完全沒談長照 → 選單 */
+  function understandingGuard28(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|沒辦法代寫/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    const T = String(a.title || '');
+    if (/(名額|各要幾個人|最少幾人|至少要?幾個?人|幾位理事)/.test(T) && /(茶水|便當|餐費|餐點|誤餐|點心|飲料|出席費|車馬費|交通費|紀念品|禮品|獎品|費用|金額|花費|開銷|津貼)/.test(raw) && !/(名額|幾個人|幾位|幾人|人數|幾席|幾名|多少人|多少位)/.test(raw))
+      return menu2(q, similar(q, 7), '');
+    if (/房子、土地、車子怎麼登記到協會/.test(T) && /(機車|汽車|車子|車|房子|土地)/.test(raw) && !/(協會|團體|社團|本會|我們會|會裡|公會|合作社|社區|登記|過戶|名下|名義|捐|會產|財產|購買|買)/.test(raw))
+      return fixedPhrase2(q, []);
+    if (/^罷免理事長/.test(T) && /(換(個|一個)?(新的?)?(理事長|會長)|(理事長|會長)(要|想|得|該)?換人)/.test(raw) && !/(換掉|撤換|罷免|不適任|下台|拉下|趕|不做事|亂|爛|不滿|霸|獨裁|不開會|不聽|貪|違法|任期中|中途|做一半)/.test(raw))
+      return menu2(q, ['協會改選怎麼辦', '理事長任期中可以換人嗎', '理事長辭職了怎麼辦', '理事長怎麼罷免', '理事長換人了要辦什麼'], '「換理事長」可能是任期到了要改選，也可能是任期中要換人，兩種做法不一樣。');
+    const at = T + ' ' + String(a.summary || '') + ' ' + JSON.stringify(a.steps || []); /* 不看「您可能也想問」的連結文字 */
+    if (/(摸彩|抽獎|彩券|賓果|對獎|刮刮樂)/.test(raw) && !/(摸彩|抽獎|彩券|賓果|對獎|獎品|獎項|禮品|贈品)/.test(at)) return menu2(q, similar(q, 7), '');
+    if ((/長照(?!片)/.test(raw.replace(/理事長照/g, '')) && /(據點|巷弄站|站)/.test(raw) || /c級?(據點|巷弄站)/i.test(raw)) && !/長照(?!片)|長期照顧/.test(at.replace(/理事長照/g, ''))) return menu2(q, similar(q, 7), '');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard28 = understandingGuard28;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1118,6 +1152,7 @@
     try { const u25 = understandingGuard25(q, a); if (u25) return u25; } catch (e) {}
     try { const u26 = understandingGuard26(q, a); if (u26) return u26; } catch (e) {}
     try { const u27 = understandingGuard27(q, a); if (u27) return u27; } catch (e) {}
+    try { const u28 = understandingGuard28(q, a); if (u28) return u28; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
