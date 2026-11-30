@@ -1828,6 +1828,8 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const associationNegation=window.verifiedAssociationNegation?.(q);
+  if(associationNegation){financeMeetingPlanner=null;renderAnswer(q,associationNegation);return;}
   const associationRevocation=window.verifiedAssociationRevocationWinddown?.(q,heldAssociationRevocation);
   if(associationRevocation){associationRevocationContext=associationRevocation.associationRevocationContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會解散登記:[a-z]+$/,"確認協會的法人登記狀態"),associationRevocation);return;}
   const venueFee=window.verifiedCommunityVenueFees?.(q,heldVenueFee);
@@ -2937,7 +2939,7 @@ touch();
 <script src="office-resignation-scope.js?v=20261130-411"></script>
 <script src="association-revocation-winddown.js?v=20261130-revocation-stage"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
-<script src="representative-proxy-cap.js?v=20261130-proxy-special-law-runtime"></script>
+<script src="representative-proxy-cap.js?v=20261201-association-negation"></script>
 <script src="community-venue-fees.js?v=20261130-venue-authorization"></script>
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261130-former-member-records"></script>
