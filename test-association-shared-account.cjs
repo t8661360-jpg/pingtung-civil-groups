@@ -11,12 +11,17 @@ for(const q of [
  const r=f(q);assert.ok(r,q);assert.match(r.summary,/各協會自己的名義/);
  assert.match(r.notes[0],/沒有明文.*沒有規定/);
  assert.match(r.notes[1],/年度決算/);
- assert.ok(r.refs.some(x=>x.url.includes('D0050097')));
+ assert.ok(r.refs.some(x=>x.source.includes('D0050097')));
 }
 assert.match(f('那已經混收了怎麼辦？',original).notes[2],/先停止新增混收/);
 assert.match(f('本會已經把會費匯到另一家協會的戶頭，能否借用這個帳戶一直收？').notes[2],/先停止新增混收/);
 for(const q of ['那已經混收了怎麼辦？','同一個協會的兩個活動可以用同一個帳戶嗎？','兩個合作社可以共用同一個銀行戶頭嗎？','兩個協會的理事長可以是同一個人嗎？','要開會員大會，請問通知提前幾天？','兩個社區發展協會可以共用同一個帳戶嗎？','兩個商業同業公會與協會可以共用帳戶嗎？'])assert.equal(f(q),null,q);
 const html=fs.readFileSync('index.html','utf8');
-assert.match(html,/association-shared-account\.js\?v=20261130-separate-accounts/);
+assert.match(html,/association-shared-account\.js\?v=20261130-misdirected-dues/);
 assert.ok(html.indexOf('const sharedAssociationAccount=') < html.indexOf('const feeReconciliation='));
 assert.match(html,/heldSharedAssociationAccount=sharedAssociationAccountContext;sharedAssociationAccountContext=null/);
+
+const cases=['我們是兩個各自立案的社會團體，同一個理事長。一邊的會費已經誤存另一邊帳戶，能不能月底直接互抵、用其中一個協會的收據、監事只看一份帳，還要通知補助機關嗎？','協會原本的會費存入另一個協會帳戶，兩個會有相同理事長，這筆能直接用另一家收據或月底相沖嗎？','補充兩個協會各自立案，理事長相同，不是分會。收的是會費，已經打到另一個團體，不能就叫對方開收據嗎？'];
+for(const q of cases){const v=f(q);assert.ok(v,q);assert.equal(v.questionState.focus,'cross-association-shared-account');assert.match(v.notes[2],/不要月底抵銷/);assert.ok(v.refs[0].title);assert.ok(v.refs[0].source);}
+assert.equal(f('換個問題，協會收到會費先付租金，可與支出相抵嗎？',original),null);
+assert.equal(f('合作社把會費匯錯協會帳戶，能互抵嗎？',original),null);
