@@ -1680,6 +1680,7 @@ let chairBankSuccessionContext=null;
 let associationExitSequenceContext=null;
 let associationDisclosureRecordContext=null;
 let associationSpecialTallyContext=null;
+let associationMonitorVacancyFinanceContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1688,6 +1689,7 @@ async function ask(q){
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
   const heldResolutionConflict=resolutionConflictContext;resolutionConflictContext=null;
   const heldBoardSeat=boardSeatContext;boardSeatContext=null;
+  const heldAssociationMonitorVacancyFinance=associationMonitorVacancyFinanceContext;associationMonitorVacancyFinanceContext=null;
   const heldBallotStaffStage=ballotStaffStage;ballotStaffStage=null;
   const heldBallotAuth=ballotAuthContext;ballotAuthContext=null;
   const heldGrantFinance=grantFinanceContext;grantFinanceContext=null;
@@ -1870,6 +1872,8 @@ async function ask(q){
   if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
   const vendorTransferFraud=window.verifiedVendorTransferFraudSafety?.(q);
   if(vendorTransferFraud){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯廠商款項確認:(?:unpaid|paid|scheduled)$/, ""),vendorTransferFraud);return;}
+  const associationMonitorVacancyFinance=window.verifiedAssociationMonitorVacancyFinance?.(q,heldAssociationMonitorVacancyFinance);
+  if(associationMonitorVacancyFinance){associationMonitorVacancyFinanceContext=associationMonitorVacancyFinance.associationMonitorVacancyFinanceContext;financeMeetingPlanner=null;renderAnswer(q,associationMonitorVacancyFinance);return;}
   const vacancySeats=window.verifiedBoardVacancySeats?.(q,heldBoardSeat);
   if(vacancySeats){financeMeetingPlanner=null;boardSeatContext=vacancySeats.boardSeatContext||null;renderAnswer(q.replace(/[;；]櫃檯缺額職位:[a-z]+$/i,""),vacancySeats);return;}
   const propertySecurity=window.verifiedPropertySecurityTriage?.(q,heldPropertySecurity);
@@ -2895,6 +2899,7 @@ touch();
 <script src="meeting-kind-notice-review.js?v=20261130-400"></script>
 <script src="office-resignation-scope.js?v=20261130-400"></script>
 <script src="association-record-disclosure.js?v=20261130-limited-disclosure"></script>
+<script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261130-special-tally-spoken"></script>
 <script src="association-membership-exit-sequence.js?v=20261130-membership-exit"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>

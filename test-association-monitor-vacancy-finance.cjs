@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),f=require('./association-monitor-vacancy-finance');
+const original='監事全部辭職了，還沒補選前協會的財務由誰審？';
+const r=f(original);
+assert.match(r.summary,/理事會可先把決算編好，但不能代監事會完成法定財務查核/);
+assert.match(r.steps.flat().join(' '),/未達章程名額三分之二就要補選足額/);
+assert.match(r.steps.flat().join(' '),/不自行認定可延後報送/);
+assert.ok(r.refs.some(x=>x.source.endsWith('flno=22')));
+const hard='協會監事都已經請辭、候補也沒了，去年決算本月要報，能先由理事會審查、報縣府、推新的監事並找會計師代簽嗎？';
+assert.match(f(hard).steps.flat().join(' '),/如果沒有候補/);
+assert.match(f('我們是一般協會。不是監事請假，三名監事都正式辭職了，當期財報誰能核章，還沒補選能否先請理事代署？').summary,/不能代監事會/);
+assert.match(f('更正，監事沒有辭職，只是兩人請假暫離，本次只有一人能到場。',r.associationMonitorVacancyFinanceContext).summary,/只是請假.*不用按監事出缺/);
+assert.match(f('補充，沒有候補監事，會計師可代監事簽決算嗎？',r.associationMonitorVacancyFinanceContext).steps.flat().join(' '),/如果沒有候補/);
+for(const q of ['合作社監事都辭職了，財務誰審？','協會監事辭職一位，決算本月應報嗎？','團體哪裡下載財報？','協會監事可以把帳冊拿回去嗎？','新題，理事會紀錄保存幾年？'])assert.equal(f(q,r.associationMonitorVacancyFinanceContext),null,q);
+const html=fs.readFileSync('index.html','utf8');assert.match(html,/association-monitor-vacancy-finance\.js\?v=20261130-monitor-vacancy/);
+assert.ok(html.indexOf('const associationMonitorVacancyFinance=')<html.indexOf('const vacancySeats='));
