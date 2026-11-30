@@ -833,7 +833,7 @@ async function saveChunked(coll,rows,metaExtra){
 async function loadAll(force){
   if(loadPromise&&!force)return loadPromise;
   loadPromise=(async()=>{
-    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261130-424";
+    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261130-425";
     const jf=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
     const jgz=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const b=new Uint8Array(await r.arrayBuffer());if(b[0]!==31||b[1]!==139)return JSON.parse(new TextDecoder().decode(b));if(typeof DecompressionStream==="undefined")throw new Error("gzip unsupported");const text=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();return JSON.parse(text)};
     const [d,s,k,f]=await Promise.allSettled([jf(base+"directory.json"+DV),jf(base+"staff.json"+DV),jgz(base+"knowledge.json.gz"+DV).catch(()=>jf(base+"knowledge.json"+DV)),jf(base+"forms-catalog.json?v=20261105-5")]);
@@ -2922,7 +2922,7 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261130-424"></script>
+<script src="round-fixes.js?v=20261130-425"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -2948,10 +2948,10 @@ touch();
 <script src="association-shared-account.js?v=20261130-dues-offset"></script>
 <script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
 <script src="association-meeting-video-vote.js?v=20261129-1330"></script>
-<script src="association-dues-voting-status.js?v=20261130-424"></script>
+<script src="association-dues-voting-status.js?v=20261130-425"></script>
 <script src="association-record-disclosure.js?v=20261129-1300"></script>
-<script src="election-roster-sharing.js?v=20261130-424"></script>
-<script src="association-venue-use-and-grants.js?v=20261130-424"></script>
+<script src="election-roster-sharing.js?v=20261130-425"></script>
+<script src="association-venue-use-and-grants.js?v=20261130-425"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
 <script src="association-tax-registration-split.js?v=1"></script>
 <script src="association-employment-exit.js?v=2"></script>
@@ -2964,7 +2964,7 @@ touch();
 <script src="activity-fuel-safety.js?v=20261129a"></script>
 <script src="activity-electrical-safety.js?v=20261129c"></script>
 <script src="activity-earthquake-elevator.js?v=20261129a"></script>
-<script src="activity-flood-safety.js?v=20261130-424"></script>
+<script src="activity-flood-safety.js?v=20261130-425"></script>
 <script src="flood-equipment-aftercare.js?v=20261129a"></script>
 <script src="activity-head-injury.js?v=20261129-fall-phrasing"></script>
 <script src="activity-older-adult-fall.js?v=20261129b"></script>
@@ -2982,10 +2982,10 @@ touch();
 <script src="cooperative-address-proof.js?v=1"></script>
 <script src="liquidation-creditor-notice.js?v=20261130-r260"></script>
 <script src="cooperative-stock-exit.js?v=20261130-cross-r3"></script>
-<script src="cooperative-liquidation-residue.js?v=20261130-424"></script>
+<script src="cooperative-liquidation-residue.js?v=20261130-425"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
-<script src="meeting-kind-notice-review.js?v=20261130-424"></script>
-<script src="office-resignation-scope.js?v=20261130-424"></script>
+<script src="meeting-kind-notice-review.js?v=20261130-425"></script>
+<script src="office-resignation-scope.js?v=20261130-425"></script>
 <script src="association-revocation-winddown.js?v=20261130-revocation-stage"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
 <script src="representative-proxy-cap.js?v=20261201-board-attendance"></script>
@@ -2993,13 +2993,13 @@ touch();
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261130-former-member-records"></script>
 <script src="association-record-disclosure.js?v=20261130-limited-disclosure"></script>
-<script src="professional-guild-dues-status.js?v=20261130-424"></script>
+<script src="professional-guild-dues-status.js?v=20261130-425"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261130-special-tally-spoken"></script>
 <script src="association-membership-exit-sequence.js?v=20261130-membership-exit"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=1"></script>
-<script src="mail-election-organization.js?v=20261130-424"></script>
+<script src="mail-election-organization.js?v=20261130-425"></script>
 <script src="association-handover-refusal.js?v=2"></script>
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261130-count-bases"></script>
@@ -3007,10 +3007,10 @@ touch();
 <script src="association-venue-only-proxy.js?v=1"></script>
 <script src="association-corporate-member-officers.js?v=1"></script>
 <script src="association-cpa-independence.js?v=1"></script>
-<script src="representative-system-transition.js?v=20261130-424"></script>
+<script src="representative-system-transition.js?v=20261130-425"></script>
 <script src="grant-and-missing-meeting-record.js?v=2"></script>
 <script src="village-office-and-association.js?v=20261128-r37"></script>
-<script src="association-borrowed-equipment.js?v=20261130-424"></script>
+<script src="association-borrowed-equipment.js?v=20261130-425"></script>
 <script src="association-local-venue.js?v=1"></script>
 <script src="grant-evidence-and-privacy.js?v=1"></script>
 <script src="cooperative-conflicts-and-contracts.js?v=2"></script>
@@ -3021,11 +3021,11 @@ touch();
 <script src="association-required-worktime.js?v=20261129a"></script>
 <script src="association-work-injury-followup.js?v=20261129a"></script>
 <script src="charitable-fundraising-closeout.js?v=20261129a"></script>
-<script src="staff-relative-conflicts.js?v=20261130-424"></script>
+<script src="staff-relative-conflicts.js?v=20261130-425"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
 <script src="grant-accrual-assets.js?v=1"></script>
 <script src="grant-project-closeout.js?v=1"></script>
-<script src="association-shared-office.js?v=20261130-424"></script>
+<script src="association-shared-office.js?v=20261130-425"></script>
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=20261129b"></script>
 <script src="child-safeguarding.js?v=1"></script>
@@ -3037,16 +3037,16 @@ touch();
 <script src="entertainment-tax.js?v=1"></script>
 <script src="administrative-relief.js?v=20261129-coop-preserve-objection"></script>
 <script src="association-formation-stage.js?v=1"></script>
-<script src="officer-eligibility-and-elections.js?v=20261130-424"></script>
+<script src="officer-eligibility-and-elections.js?v=20261130-425"></script>
 <script src="cooperative-meeting-relocation.js?v=1"></script>
 <script src="financial-handover.js?v=1"></script>
 <script src="staff-records-handover.js?v=1"></script>
 <script src="cooperative-petition-assembly.js?v=20261129a"></script>
-<script src="association-branch-formation.js?v=20261130-424"></script>
+<script src="association-branch-formation.js?v=20261130-425"></script>
 <script src="branch-correspondence.js?v=2"></script>
 <script src="meeting-proxy-scope.js?v=20261129-association-member-proxy"></script>
-<script src="event-fees-and-fundraising.js?v=20261130-424"></script>
-<script src="volunteer-team-governance.js?v=20261130-424"></script>
+<script src="event-fees-and-fundraising.js?v=20261130-425"></script>
+<script src="volunteer-team-governance.js?v=20261130-425"></script>
 <script src="grant-multiple-sources.js?v=2"></script>
 <script src="grant-procurement-threshold.js?v=20261129-amounts"></script>
 <script src="association-legal-property.js?v=2"></script>
@@ -3068,7 +3068,7 @@ touch();
 <script src="candidate-membership-tenure.js?v=1"></script>
 <script src="guild-liquidation-residue.js?v=1"></script>
 <script src="association-term-convocation.js?v=1"></script>
-<script src="volunteer-plan-and-team-lead.js?v=20261130-424"></script>
+<script src="volunteer-plan-and-team-lead.js?v=20261130-425"></script>
 <script src="association-rescheduled-notice.js?v=20261201-actual-new-date"></script>
 <script src="meeting-notice-calendar.js?v=20261130-410"></script>
 <script src="youth-volunteer-work-triage.js?v=2"></script>
@@ -3088,14 +3088,14 @@ touch();
 <script src="association-activity-lease.js?v=20261129-venue-term"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
 <script src="volunteer-transport-crash.js?v=20261129b"></script>
-<script src="association-court-representation.js?v=20261130-424"></script>
+<script src="association-court-representation.js?v=20261130-425"></script>
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=1"></script>
 <script src="cooperative-meeting-ballots.js?v=20261130-representative-minimum"></script>
 <script src="association-fine-liability.js?v=20261129-execution"></script>
-<script src="association-permit-status.js?v=20261130-424"></script>
+<script src="association-permit-status.js?v=20261130-425"></script>
 <script src="association-post-removal-election.js?v=20261129-1320"></script>
-<script src="record-access-triage.js?v=20261130-424"></script>
+<script src="record-access-triage.js?v=20261130-425"></script>
 <script src="association-grant-financial-readiness.js?v=1"></script>
 <script src="association-guest-greeting.js?v=1"></script>
 <script src="association-grant-equipment-disposition.js?v=1"></script>
@@ -3112,14 +3112,14 @@ touch();
 <script src="association-fiscal-cases.js?v=1"></script>
 <script src="association-coop-quorum-volunteer-grant.js?v=20261127-coop-formula"></script>
 <script src="association-postponed-proxy.js?v=20261128-new-date"></script>
-<script src="association-representative-quorum.js?v=20261130-424"></script>
+<script src="association-representative-quorum.js?v=20261130-425"></script>
 <script src="coop-farm-verified-split.js?v=1"></script>
 <script src="association-filing-and-donation-scope.js?v=1"></script>
 <script src="association-leave-and-court-stages.js?v=1"></script>
 <script src="association-dues-grant-and-motion.js?v=1"></script>
 <script src="association-roster-election-exceptions.js?v=1"></script>
-<script src="association-finance-meeting-month.js?v=20261130-424"></script>
-<script src="association-minutes-finance.js?v=20261130-424"></script>
+<script src="association-finance-meeting-month.js?v=20261130-425"></script>
+<script src="association-minutes-finance.js?v=20261130-425"></script>
 <script src="verified-mixed-questions.js?v=20261128-r31-account"></script>
 <script src="association-wages-and-signing.js?v=1"></script>
 <script src="association-admission-equality.js?v=1"></script>
@@ -3146,7 +3146,7 @@ touch();
 <script src="association-chair-status.js?v=20261201-outgoing-letter"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
-<script src="association-resolution-conflict.js?v=20261130-424"></script>
+<script src="association-resolution-conflict.js?v=20261130-425"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
 <script src="association-event-private-contact.js?v=1"></script>
@@ -3184,7 +3184,7 @@ touch();
 <script src="association-expulsion-agenda-guild-collection.js?v=20261129-board-removal"></script>
 <script src="verified-clause-routing.js?v=1"></script>
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
-<script src="association-audit-borrowing.js?v=20261130-424"></script>
+<script src="association-audit-borrowing.js?v=20261130-425"></script>
 <script src="association-finance-report-kind.js?v=20261127-two-periods"></script>
 <script src="association-minutes-filing-kind.js?v=20261130-retention"></script>
 <script src="association-decision-audit.js?v=1"></script>
@@ -3195,7 +3195,7 @@ touch();
 <script src="guild-practice-registration.js?v=3"></script>
 <script src="association-quorum-withdrawal.js?v=1"></script>
 <script src="association-qr-donation.js?v=20261127-qr"></script>
-<script src="charity-sale-fundraising.js?v=20261130-424"></script>
+<script src="charity-sale-fundraising.js?v=20261130-425"></script>
 <script src="donation-receipt-identity.js?v=1"></script>
 <script src="association-withdrawal-election.js?v=20261127-coop-fees"></script>
 <script src="association-charter-address.js?v=1"></script>
@@ -3205,7 +3205,7 @@ touch();
 <script src="association-dissolution-subsidized-assets.js?v=20261127-grant-assets"></script>
 <script src="association-dissolution-financial-notice.js?v=1"></script>
 <script src="association-membership-suspension.js?v=20261127-member-rights"></script>
-<script src="meeting-quorum-kind-clarification.js?v=20261130-424"></script>
+<script src="meeting-quorum-kind-clarification.js?v=20261130-425"></script>
 <script src="association-roster-handover.js?v=20261127-private-roster"></script>
 <script src="cooperative-roster-handover.js?v=1"></script>
 <script src="cooperative-inspection-association-roster.js?v=1"></script>
@@ -3220,18 +3220,18 @@ touch();
 <script src="clan-association-scope.js?v=1"></script>
 <script src="association-director-lecture-fee.js?v=1"></script>
 <script src="in-kind-donation-distinction.js?v=1"></script>
-<script src="meeting-convening-distinction.js?v=20261130-424"></script>
+<script src="meeting-convening-distinction.js?v=20261130-425"></script>
 <script src="stalled-board-meeting.js?v=20261129a"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261128-360-lease"></script>
-<script src="question-understanding.js?v=20261130-424"></script>
-<script src="counter-upgrade.js?v=20261130-424"></script>
-<script src="keyword-menu.js?v=20261130-424"></script>
-<script src="ai-assist.js?v=20261130-424"></script>
+<script src="question-understanding.js?v=20261130-425"></script>
+<script src="counter-upgrade.js?v=20261130-425"></script>
+<script src="keyword-menu.js?v=20261130-425"></script>
+<script src="ai-assist.js?v=20261130-425"></script>
 <script src="ai-understand.js?v=1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261201-finance-separation-423-fallback1"></script>
-<script src="festive.js?v=20261130-424" defer></script>
+<script src="festive.js?v=20261130-425" defer></script>
 </body>
 </html>
 
