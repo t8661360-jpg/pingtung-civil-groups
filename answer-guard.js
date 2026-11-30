@@ -209,7 +209,7 @@
   ].map(g => ({ name: g[0], re: new RegExp(g.map(esc).sort((x, y) => y.length - x.length).join('|')) }));
   const ACTIONS = [['會址', '地址', '遷址', '搬家', '搬遷'], ['改名', '名稱', '會名', '名字', '更名'], ['圖記', '印信'], ['立案證書'], ['統編', '統一編號'], ['開戶', '銀行帳戶', '存摺'], ['法人登記', '社團法人'], ['解散'], ['理事長變更', '換理事長', '理事長換人', '新理事長']]
     .map(g => ({ name: g[0], re: new RegExp(g.map(esc).join('|')) }));
-  const QMARK = /[?？]|嗎|呢$|幾|多少|多久|誰|哪|可以|可不可以|能不能|能否|是否|要不要|需不需要|怎麼|如何|怎樣|還是|有沒有|會不會|算不算|什麼|甚麼/;
+  const QMARK = /[?？]|嗎|呢$|幾|多少|多久|誰|哪|可以|可不可以|能不能|能否|是否|是不是|對不對|要不要|需不需要|怎麼|如何|怎樣|還是|有沒有|會不會|算不算|什麼|甚麼/;
   const answerText = a => NFK([a.title, a.summary, (a.steps || []).join(''), (a.notes || []).join(''), (a.docs || []).join(''), (a.guide || []).join(''), (a.where || []).join('')].join('｜'));
   const topicsIn = s => { let t = NFK(s); const out = []; for (const g of PART_TOPICS) { if (g.re.test(t)) { out.push(g); t = t.replace(new RegExp(g.re.source, 'g'), '＿'); } } return out; };
   function splitParts(raw) {
@@ -508,7 +508,7 @@
     if (/合作社/.test(raw) && /(協會|公會|工會|社團)/.test(raw.replace(/合作社/g, '')) && !/合作社/.test(at) && !/(協會|公會|社團)/.test(NFK(a.title)))
       return menu2(q, similar(q, 7), '您問到兩種團體，小屏怕答錯方向。');
     /* D */
-    if (/發言|講話|發表意見|表達意見|提問|麥克風/.test(raw) && /(不讓|不准|禁止|限制|打斷|不給|拒絕|關掉|不能|不要講|別講|不要說|不要再講|閉嘴|停止)/.test(raw) && !/發言|講話|意見/.test(at))
+    if (/發言|講話|發表意見|表達意見|提問|麥克風/.test(raw) && /(不讓|不准|禁止|限制|打斷|不給|拒絕|關掉|不能|不要講|別講|不要說|不要再講|閉嘴|停止)/.test(raw.replace(/(不能|不可以|不得|沒有|沒)(參加|參與)?(表決|投票|舉手)(權)?/g, '')) && !/發言|講話|意見/.test(at))
       return menu2(q, similar(q, 7), '');
     /* E */
     const fee = raw.match(/(講師費|鐘點費|出席費|車馬費|交通費|誤餐費|便當費|餐費|稿費|主持費|顧問費)(?:可以|要|能|最多|一次|一小時|一節)?.{0,8}(給多少|多少錢|多少|上限|最多|標準|行情)/);
@@ -739,7 +739,7 @@
     const at = answerText(a);
     const J = '(?:跟|和|與|及|、|還有|或)';
     const mP = raw.match(new RegExp('(' + OTHER15.source + ')的?' + J + '(' + NAMED15.source + ')|(' + NAMED15.source + ')的?' + J + '(?:我們的?)?(' + OTHER15.source + ')'));
-    if (mP && !/改成|變成|轉型|轉成|改制|合併|加入|合辦|合作(?!社)|一起辦|聯合|共同/.test(raw)) {
+    if (mP && !/改成|變成|轉型|轉成|改制|合併|加入|合辦|合作(?!社)|一起辦|聯合|共同|共用|合用|同一個?人|同一位|同時(當|擔任|兼)/.test(raw)) { /* 第7輪：共用會址、同一人當兩會理事長是在問兩個團體之間的關係，不是比較兩種團體 */
       const named = mP[2] || mP[3];
       if (!at.includes(named) && !/一般協會|社會團體/.test(a.title || '')) return menu2(q, [...similar(raw.replace(new RegExp('(' + OTHER15.source + ')的?' + J), ''), 3), ...similar(raw.replace(new RegExp(J + '(?:我們的?)?(' + NAMED15.source + ')|(' + NAMED15.source + ')的?' + J), ''), 3), ...similar(q, 3)], '您一次問了兩種團體，小屏怕只答到其中一種。');
     }
@@ -750,6 +750,32 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard15 = understandingGuard15;
+  /* ── 理解把關 2026-11-30 第7輪 ──
+     Q.「改章程也要改選，可以同一次大會一起辦嗎」：兩件會務問能不能一起辦，答案只談其中一件 → 選單。
+     R.「兩個協會共用會址，理事長也是同一個人」：後半句是另一個條件（同一人當兩會理事長），答案沒談 → 選單。
+     用 scripts/site-smoke.mjs 全部 CHECKS 驗證過不會擋掉已答對的題目。 */
+  const EVENTS16 = [['章程', /章程|修章/], ['改選', /改選|選舉|選理監事|選理事|換屆/], ['補選', /補選/], ['罷免', /罷免/], ['解散', /解散/], ['改名', /改名|更名|換名/], ['會址', /會址|地址|搬家|搬遷|遷址/], ['預算', /預算|工作計畫/], ['決算', /決算|工作報告/], ['法人', /法人登記|法人/], ['會費', /會費/], ['除名', /除名/], ['分會', /分會|分支/]]
+    .map(g => ({ name: g[0], re: g[1] }));
+  function understandingGuard16(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 8) return null;
+    const at = answerText(a);
+    /* Q */
+    if (/(一起|同一次|同一場|同一天|同場|一併|順便|合併)(大會|會議|會員大會)?[^，,。？?]{0,6}(辦|開|做|處理|選|改|報|送|討論|表決|通過|提案|進行)/.test(raw) && /(可以|可不可以|能不能|能否|行不行|行嗎|好嗎|嗎|要不要|需不需要|還是)/.test(raw)) {
+      const ev = EVENTS16.filter(g => g.re.test(raw));
+      if (ev.length >= 2 && ev.some(g => !g.re.test(at))) {
+        const rel = []; for (const g of ev) rel.push(...pickByTopic(t => !/合作社/.test(t) || /合作社/.test(raw), [g], 2));
+        return menu2(q, [...rel, ...similar(q, 6)], '您一次問了不只一件事，小屏怕只答到其中一半。');
+      }
+    }
+    /* R */
+    if (/(理事長|會長|負責人|總幹事)(也|都|又|還)?(是|由)?(同一個人|同一人|同個人|同一位)/.test(raw) && /(和|跟|與|及|、|兩個|二個)/.test(raw) && !/(同一個?人|同一位)可以(同時)?(當|擔任|做)/.test(raw) && !/(兼任|兼|同時擔任|同時當|其他團體)/.test(at))
+      return menu2(q, ['一個人可以同時當兩個協會的理事長嗎', a.title.length <= 30 ? a.title : '', ...similar(q, 6)], '您一次問了不只一件事，小屏怕只答到其中一半。');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard16 = understandingGuard16;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -768,6 +794,7 @@
     try { const u13 = understandingGuard13(q, a); if (u13) return u13; } catch (e) {}
     try { const u14 = understandingGuard14(q, a); if (u14) return u14; } catch (e) {}
     try { const u15 = understandingGuard15(q, a); if (u15) return u15; } catch (e) {}
+    try { const u16 = understandingGuard16(q, a); if (u16) return u16; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
