@@ -776,6 +776,29 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard16 = understandingGuard16;
+  /* ── 理解把關 2026-11-30 第9輪 ──
+     S.「改選完沒報縣府，申請補助會不會有影響」：前半是背景，真正問的是補助，答案完全沒談補助 → 選單。
+     T. 協會和合作社的「理事會／監事會」通知期限放一起問，答案沒有同時談到兩邊的理監事會通知 → 選單。
+     U. 大會手冊、開會資料問「一定要印紙本嗎、可以用電子檔嗎」，答案沒談紙本或電子 → 選單。
+     用 scripts/site-smoke.mjs 全部 CHECKS 驗證過不會擋掉已答對的題目。 */
+  function understandingGuard17(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 8) return null;
+    const at = answerText(a);
+    /* S */
+    if (/補助/.test(raw) && /(沒有?報|沒有?送|未報|未送|沒有?備查|沒有?核備|沒有?報備|忘了?記?(報|送)|沒去報|沒有?變更|沒有?更新)/.test(raw) && /(影響|還能申請|還可以申請|可以申請|能申請|能不能申請|可不可以申請|申請得到|申請.{0,8}(被拒|不過|不准|退件|不給|有問題)|拿不到|領不到|被扣)/.test(raw) && !/補助/.test(at))
+      return menu2(q, ['沒報縣府可以申請補助嗎', (a.title.split(/[：:]/)[0].length <= 20 ? a.title.split(/[：:]/)[0] : ''), ...similar(q, 6)], '您的問題有兩個部分，小屏怕只答到其中一半。');
+    /* T */
+    if (/合作社/.test(raw) && /協會|社團|人民團體/.test(raw) && /(理事會|監事會|理監事會|理監事聯席)/.test(raw) && /(通知|幾天前|幾日前)/.test(raw) && !/社員大會|會員大會/.test(raw) && !(/合作社/.test(at) && /(理事會|監事會).{0,30}(七|7)日前/.test(at) && /章程/.test(at)))
+      return menu2(q, ['協會理事會幾天前通知', '合作社理事會幾天前通知', ...similar(q, 5)], '您一次問了兩種團體，小屏怕只答到其中一種。');
+    /* U */
+    if (/(手冊|大會資料|開會資料|會議資料)/.test(raw) && /(紙本|電子檔|電子版|PDF|pdf|線上|印幾|幾本|不印|不用印|不要印|一定要印|要印嗎|無紙)/.test(raw) && !/(紙本|電子|印製|列印|印刷)/.test(at))
+      return menu2(q, similar(q, 7), '');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard17 = understandingGuard17;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -795,6 +818,7 @@
     try { const u14 = understandingGuard14(q, a); if (u14) return u14; } catch (e) {}
     try { const u15 = understandingGuard15(q, a); if (u15) return u15; } catch (e) {}
     try { const u16 = understandingGuard16(q, a); if (u16) return u16; } catch (e) {}
+    try { const u17 = understandingGuard17(q, a); if (u17) return u17; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
