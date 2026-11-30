@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),f=require('./association-revocation-winddown');
+const q='協會被廢止立案了，原來的理監事還要負責什麼？';
+const r=f(q);
+assert.match(r.summary,/不要以原理監事身分自行用舊印/);
+assert.equal(r.choices.length,3);
+assert.match(r.steps.flat().join(' '),/第59條列為應解散事由/);
+const yes=f('櫃檯確認協會解散登記:legal',r.associationRevocationContext);
+assert.match(yes.steps.flat().join(' '),/民法第37條以董事清算為原則/);
+const no=f('櫃檯確認協會解散登記:registered',r.associationRevocationContext);
+assert.match(no.steps.flat().join(' '),/不能直接照搬社團法人向法院的登記程序/);
+assert.match(f('補充，法院清算已終結，但帳冊和舊圖記還在家，能用嗎？',yes.associationRevocationContext).summary,/不能再以舊職務或舊圖記自行簽署、轉款/);
+const fin=f('一般協會已完成清算，原來圖記還能不能用？');
+assert.match(fin.title,/清算已終結/);
+assert.equal(f('更正，清算還沒完成，圖記先保管嗎？',fin.associationRevocationContext).associationRevocationContext.finished,false);
+assert.match(f('本協會被廢止許可，已向法院登記為社團法人，理事可以先拿走剩餘款嗎？').steps.flat().join(' '),/先了結現務、收取債權和清償債務/);
+assert.match(f('社會團體解散已清算，原理事還可使用舊圖記處理未繳稅捐與協會捐款嗎？',r.associationRevocationContext).title,/協會解散後/);
+for(const s of ['合作社被撤銷立案後，原理事能清算嗎？','協會理事會的決議被撤銷，圖記要繳回嗎？','協會會不會被廢止？原負責人應如何避免被廢止立案？','協會立案後怎麼開戶？','櫃檯確認協會解散登記:legal'])assert.equal(f(s),null,s);
+const h=fs.readFileSync('index.html','utf8');assert.match(h,/association-revocation-winddown\.js\?v=20261130-revocation-winddown/);assert.match(h,/associationRevocationContext=associationRevocation.associationRevocationContext/);
