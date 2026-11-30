@@ -1011,6 +1011,29 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard23 = understandingGuard23;
+  /* 理解把關 2026-11-30 第16輪：
+     A 「幫我寫一份致詞／辭職信／感謝狀…」這類代寫請求，配到的答案標題完全沒有那份文件（例：開場致詞配到「會員大會怎麼開」、辭職信配到「理監事會議怎麼開」）→ 改回「小屏沒辦法代寫文件」
+     B 問致詞、講稿、開場白要講什麼、怎麼寫，答案標題不是在談致詞 → 選單
+     C 問感謝狀、獎狀，答案完全沒談感謝狀、表揚 → 選單 */
+  const DOCS24 = [['致詞', /致詞|講稿/], ['致辭', /致[詞辭]|講稿/], ['講稿', /致詞|講稿/], ['演講稿', /致詞|講稿|演講/], ['開場白', /致詞|開場/], ['賀詞', /賀詞|致詞/], ['感謝詞', /感謝/], ['感謝狀', /感謝狀|獎狀/], ['獎狀', /感謝狀|獎狀/], ['新聞稿', /新聞/], ['企劃書', /企劃|計畫|計劃/], ['企畫書', /企劃|企畫|計畫/], ['辭職信', /辭職|請辭|辭呈/], ['辭職書', /辭職|請辭|辭呈/], ['辭呈', /辭職|請辭|辭呈/], ['邀請函', /邀請/], ['邀請卡', /邀請/], ['文案', /文案|宣傳/], ['貼文', /貼文|臉書|公告/], ['簡報', /簡報/], ['存證信函', /存證信函/], ['標語', /標語/], ['口號', /口號/], ['自傳', /自傳/], ['履歷', /履歷/], ['祝福', /祝福/], ['悼詞', /悼/], ['輓聯', /輓/], ['道歉信', /道歉/], ['道歉啟事', /道歉/], ['聲明稿', /聲明/], ['情書', /情書/], ['作文', /作文/], ['詩', /詩/]];
+  function understandingGuard24(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|暫時無法回覆|沒辦法代寫/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    /* A */
+    if (WRITE4.test(raw)) {
+      const d = DOCS24.find(x => raw.includes(x[0]));
+      if (d && !d[1].test(String(a.title || ''))) return ghostwrite4(q, { unanswered: true, title: '難倒小屏' });
+    }
+    /* B */
+    if (/(致[詞辭]|講稿|演講稿|開場白|賀詞|司儀稿|主持稿)/.test(raw) && /(講什麼|說什麼|講些什麼|說些什麼|怎麼講|怎麼說|怎麼寫|如何寫|內容|範本|範例|參考|重點)/.test(raw) && !/(致[詞辭]|講稿|開場白|司儀|主持)/.test(String(a.title || '')))
+      return menu2(q, similar(q, 7), '');
+    /* C 問感謝狀、獎狀（頒發、申請、怎麼做），答案完全沒談感謝狀、表揚 → 選單 */
+    if (/(感謝狀|感謝牌|獎狀|獎牌|獎座)/.test(raw) && !/(感謝狀|感謝牌|獎狀|獎牌|獎座|表揚|獎勵|獎項)/.test(answerText(a))) return menu2(q, similar(q, 7), '');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard24 = understandingGuard24;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1037,6 +1060,7 @@
     try { const u21 = understandingGuard21(q, a); if (u21) return u21; } catch (e) {}
     try { const u22 = understandingGuard22(q, a); if (u22) return u22; } catch (e) {}
     try { const u23 = understandingGuard23(q, a); if (u23) return u23; } catch (e) {}
+    try { const u24 = understandingGuard24(q, a); if (u24) return u24; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

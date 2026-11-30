@@ -400,9 +400,36 @@ function normalizeQuestionU17(s){
   s=s.replace(/(?<![改重籌分編小])組(?:一個|個)會(?=[，,、 ]?(?:至少|最少)?(?:要|需要|得|該|應該)?有?(?:幾個?人|多少人|幾位|怎麼辦|怎麼申請|怎麼弄|要找誰|找誰|去哪|要去哪|要準備|要什麼))/g,'成立協會').replace(/(?:我們|我)(?:想要|要|打算|想)(?=成立協會[，,、]?(?:至少|最少)?(?:要|需要|得|該|應該)?有?(?:幾個?人|多少人|幾位))/,'想'); /* 「我們要成立協會，要幾個人」會被當成問整個流程；改成既有的「想成立協會，要幾個人」 */
  return s;
 }
+/* 理解把關 2026-11-30 第16輪（最後一步才做）：
+   1. 台語式寫法補充：按呢＝這樣、（敢）會使…袂＝可以…嗎、「攏無來」被前面改成「都沒有在來」→ 都沒來
+      （原本「阮協會的監事攏無來開會，按呢會使換人袂」被答成監事的職權、「阮協會的理事攏無來開會」難倒小屏）
+   2.「圖章」問刻製、大小、規格＝圖記（原本「協會的圖章要去哪裡刻，有規定大小嗎」難倒小屏）
+   3.「會員（人數）越來越少／一直減少」＝會員人數太少；後面接「剩不到三十人」＝會員人數剩不到三十人（原本難倒小屏）
+   4.「理事長不開會，會員可以自己召集嗎」問的是會員能做什麼＝會員連署請求召開臨時大會（原本只答理事連署那一則，沒有回答會員這一半）
+   5.「理事有請假，還會被視同辭職／解任嗎」＝請假算不算無故缺席（原本被答成理監事出缺遞補） */
+function normalizeQuestionU18(s){
+ s=String(s||'');
+ if(/按呢|都沒有在來|敢會使|敢會當|會使[^，,。？?！!]{0,12}袂(?=$|[，,。？?！!])|會當[^，,。？?！!選]{0,12}袂(?=$|[，,。？?！!])/.test(s))
+  s=s.replace(/都沒有在來/g,'都沒來').replace(/按呢生?/g,'這樣')
+   .replace(/敢(?:會使|會當)([^，,。？?！!]*?)(?:袂|無)?(?=$|[，,。？?！!])/g,'可以$1嗎')
+   .replace(/會使([^，,。？?！!]{0,12}?)袂(?=$|[，,。？?！!])/g,'可以$1嗎')
+   .replace(/會當([^，,。？?！!選]{0,12}?)袂(?=$|[，,。？?！!])/g,'可以$1嗎');
+ s=s.replace(/(可以|能)([^，,。？?！!嗎]{0,12}?)袂(?=$|[，,。？?！!])/g,'$1$2嗎');
+ if(/圖章/.test(s)&&(/(刻|大小|規格|尺寸|幾公分|多大|樣式)/.test(s)||/(協會|社團|本會|我們會)的?圖章.{0,4}(不見|遺失|弄丟|搞丟|找不到)/.test(s))&&!/(私章|個人|合作社|社員|理事長的?圖章)/.test(s))s=s.replace(/圖章/g,'圖記');
+ if(/會員/.test(s)&&!/合作社|社員|成立|發起|籌組|出席|到場|來開會|簽到/.test(s)){
+  const less='(?:越來越少|愈來愈少|一直減少|一直變少|一直在減少|一直流失|一直掉|越來越沒人|愈來愈沒人)';
+  s=s.replace(new RegExp('會員(?:的)?(?:人數|數)?'+less+'了?[，,]?(?:現在|已經|目前|都)?(?:只)?(?:剩下|剩)?(?=(?:不到|不足|低於|少於)[^，,。]{0,2}(?:三十|30))'),'會員人數剩')
+   .replace(new RegExp('會員(?:的)?(?:人數|數)?'+less+'了?(?=[，,]?(?:這樣)?(?:協會|社團|我們)?(?:會怎樣|會怎麼樣|會如何|怎麼辦|怎辦|會被|會不會|還能|還可以|可以繼續|要解散|需要解散|有關係))'),'會員人數太少');
+ }
+ if(/(理事長|會長)/.test(s)&&/(不開會|不召開|不召集|不肯開|不願開|不想開|都不開|沒開會|沒在開會|不開大會|拖著不開)/.test(s)&&/會員們?(?:可以|能|能不能|可不可以|可否|有辦法)?(?:自己|自行|直接|另外)來?(?:召集|召開|開會|開大會|開|發起)/.test(s)&&!/合作社|社員|公會|工會/.test(s))
+  s='理事長不開大會，會員可以自己召開嗎';
+ if(/(理事|監事|理監事)/.test(s)&&/(有請假|有先請假|有事先請假|都有請假|請了假|已經請假|請假了|有跟.{0,6}請假)/.test(s)&&/(視同辭職|解任|解職|解除職務|缺席|換掉|撤換|被換)/.test(s)&&!/合作社|社員|代理|誰來|工作人員|員工|總幹事/.test(s))
+  s=(/監事/.test(s)&&!/理事/.test(s)?'監事':'理事')+'請假算無故缺席嗎';
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR275(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
