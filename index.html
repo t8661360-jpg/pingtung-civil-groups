@@ -1673,6 +1673,7 @@ let youthParticipationContext=null;
 let deceasedHandoverContext=null;
 let candidateMembershipContext=null;
 let budgetAssemblyContext=null;
+let sharedAssociationAccountContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1775,6 +1776,7 @@ async function ask(q){
   const heldMixedSales=inKindMixedSalesContext;inKindMixedSalesContext=null;
   const heldDonationTax=donationTaxContext;donationTaxContext=null;
   const heldFeeReconciliation=feeReconciliationContext;feeReconciliationContext=false;
+  const heldSharedAssociationAccount=sharedAssociationAccountContext;sharedAssociationAccountContext=null;
   const heldVideoVote=videoVoteContext;videoVoteContext=false;
   const heldCoopBallot=coopBallotContext;coopBallotContext=null;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
@@ -1931,6 +1933,8 @@ async function ask(q){
   if(recordAccess?.questionState?.govOnly){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[;；]櫃檯確認資料來源:[a-z]+$/i,""),recordAccess);return;}
   const clearAdminFine=window.isClearAdministrativeExecution?.(q)&&window.verifiedAssociationFineLiability?.(q,heldFineLiability);
   if(clearAdminFine){financeMeetingPlanner=null;fineLiabilityContext=clearAdminFine.fineContext;renderAnswer(q,clearAdminFine);return;}
+  const sharedAssociationAccount=window.verifiedAssociationSharedAccount?.(q,heldSharedAssociationAccount);
+  if(sharedAssociationAccount){sharedAssociationAccountContext=heldSharedAssociationAccount&&!/(?:協會|社會團體)/.test(q)?heldSharedAssociationAccount:q;financeMeetingPlanner=null;renderAnswer(q,sharedAssociationAccount);return;}
   const feeReconciliation=window.verifiedAssociationFeeReconciliation?.(q,heldFeeReconciliation);
   if(feeReconciliation){financeMeetingPlanner=null;feeReconciliationContext=feeReconciliation.trackFeeReconciliation;renderAnswer(q.replace(/[;；]櫃檯確認款項:(?:dues|activity|expense)$/i,""),feeReconciliation);return;}
   const taxSplit=window.verifiedAssociationTaxRegistrationSplit?.(q,heldTaxSplit);
@@ -2831,6 +2835,7 @@ touch();
 <script src="mail-election-results.js?v=1"></script>
 <script src="post-election-first-meeting.js?v=3"></script>
 <script src="member-roster-access.js?v=20261127-election-copy"></script>
+<script src="association-shared-account.js?v=20261130-separate-accounts"></script>
 <script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
 <script src="association-meeting-video-vote.js?v=20261129-1330"></script>
 <script src="association-dues-voting-status.js?v=20261130-395"></script>
