@@ -1692,6 +1692,7 @@ let proxyCapContext=null;
 let boardAttendanceContext=null;
 let managerRoleContext=null;
 let memberChairContext=null;
+let outgoingLetterContext=null;
 let industrialVoteContext=null;
 let venueFeeContext=null;
 async function ask(q){
@@ -1765,6 +1766,7 @@ async function ask(q){
   const heldBoardAttendance=boardAttendanceContext;boardAttendanceContext=null;
   const heldManagerRole=managerRoleContext;managerRoleContext=null;
   const heldMemberChair=memberChairContext;memberChairContext=null;
+  const heldOutgoingLetter=outgoingLetterContext;outgoingLetterContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
@@ -1842,6 +1844,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const outgoingLetter=window.verifiedOutgoingAssociationLetter?.(q,heldOutgoingLetter);
+  if(outgoingLetter){outgoingLetterContext=outgoingLetter.outgoingLetterContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會對外發文:(new|old|gap)$/,(m,k)=>({new:"新理事長已經就任",old:"新任未就任，原理事長仍在任",gap:"前任已卸任，但接班或授權不清楚"})[k]),outgoingLetter);return;}
   const industrialVote=window.verifiedIndustrialBoardVotes?.(q,heldIndustrialVote);
   if(industrialVote){industrialVoteContext=industrialVote.industrialVoteContext;financeMeetingPlanner=null;renderAnswer(q,industrialVote);return;}
   const memberChair=window.verifiedCoopMemberAssociationChair?.(q,heldMemberChair);
@@ -3114,7 +3118,7 @@ touch();
 <script src="charitable-permit-changes.js?v=20261130-area-and-method"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
 <script src="annual-finance-filing.js?v=20261129-guild-budget-closing"></script>
-<script src="association-chair-status.js?v=1"></script>
+<script src="association-chair-status.js?v=20261201-outgoing-letter"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
 <script src="association-resolution-conflict.js?v=20261129a"></script>

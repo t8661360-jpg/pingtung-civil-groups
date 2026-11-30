@@ -10,6 +10,43 @@ const options={absence:'仍在任，只是請假或出國',vacancy:'已確認理
 const norm=q=>String(q??'').normalize('NFKC').replace(/\s/g,'');
 const action=/補選|出缺|接任|代理|代簽|簽名|誰.{0,8}(?:開|召集|簽|主持)|理事會|監事會|銀行|合約|公文|印鑑|報備|法院|何時|怎麼辦/;
 const absent=/出國|請假|因病|住院|暫時不能視事|暫時不能出席/;
+const handoverAct=ref('人民團體會務輔導辦法第11、12、18條','D0020094');
+const filingAct=ref('人民團體法第17、18、41、54條','D0050091');
+const termAct=ref('人民團體選舉罷免辦法第11、17、28條','D0050093');
+const externalAct=ref('民法第27、31、169、170條：法人代表、登記及代理','B0000001');
+const outgoingTags={new:'新理事長已經就任',old:'新任未就任，原理事長仍在任',gap:'前任已卸任，但接班或授權不清楚'};
+function outgoingLetter(q,previous){
+ const raw=norm(q);if(!raw||raw.length>345)return null;
+ const fresh=/^(?:換題|換一題|換新題|換個問題|新題|新問題)[,，:：]*/;
+ if(fresh.test(raw))previous=null;
+ const t=raw.replace(fresh,'').replace(/(?:不是|並非|不問|不談)(?:一般|普通)?(?:合作社|公司|農會|漁會|商業公會|工業公會)/g,'');
+ const tag=t.match(/^櫃檯確認協會對外發文:(new|old|gap)$/)?.[1];
+ if(tag&&!previous)return null;
+ if(/合作社|公司負責人|工會|公會|農會|漁會|基金會|公職|公開募款|持有銀行|網銀|提款|開戶|薪資|罷免|死亡|過世|內部個資/.test(t))return null;
+ const action=/發文|公文|對外(?:發函|發信|代表|簽[字署約]|聲明)|舊圖記|對方收到|發給廠商|函已發|授權.{0,5}用印/.test(t);
+ const trans=/理事長/.test(t)&&/卸任|前任|新任|接班|接任|就任|改選|交接/.test(t);
+ const follow=!!previous&&!tag&&/^(?:補充|更正|那|所以|其實|剛才|剛剛)/.test(t)&&/(?:前任|任期|就任|登記|核備|備查|發文|公文|廠商|授權)/.test(t);
+ if(!tag&&!(follow||trans&&action&&/協會|社團法人|社會團體/.test(t)))return null;
+ const noNew=/新(?:理事長|任).{0,8}(?:未|沒|尚無|預定|才)(?:正式)?(?:就任|接任|上任)|新.{0,8}(?:尚未|還沒|未)就任/.test(t);
+ const oldStill=/(?:前任|原任|現任|舊任).{0,12}(?:任期.{0,5}(?:沒到|未滿|未屆|尚未|沒屆)|仍在任|還在任|尚未卸任)/.test(t);
+ const newIn=!noNew&&/(?:新任|新理事長).{0,8}(?:已經|已|確定|正式)(?:經|正式)?(?:就任|接任|上任)|(?:新任|新理事長).{0,5}就任後/.test(t);
+ const gone=/(?:前任|原任|舊任|理事長).{0,10}(?:已經|已|正式)卸任|明確.{0,5}(?:期滿|卸任)|任期.{0,5}(?:已屆滿|已滿)/.test(t)&&!/未卸任|尚未卸任/.test(t);
+ const stage=tag||(newIn?'new':noNew&&oldStill?'old':gone?'gap':noNew?'unknown':follow?previous.stage:'unknown');
+ const legal=/(?:法院.{0,7}(?:改|變更)?登記|社團法人)/.test(t)&&!/沒有.{0,7}法人登記|不是社團法人|未辦過法人登記/.test(t)||!!((follow||tag)&&previous?.legal);
+ const sent=/已.{0,10}(?:發|寄|收到)|已經.{0,10}給廠商|收到之後|直接宣布不算|效力|信賴/.test(t)||!!((follow||tag)&&previous?.sent);
+ const steps=[];
+ const result=stage==='new'?['新理事長已就任，前任不再以舊職名義發文','前任不因還持有圖記、沿用網站資料或縣府尚未核備而保留理事長權限。確有合法的另行授權，也只在其範圍內代表團體，不能冒稱現任理事長。']:
+   stage==='old'?['接班人尚未就任、原任仍在任，由原任依法處理','先確認原任任期、章程和實際授權；原任仍在任且事項在職權內，依既有程序發文或依規定召集。新任可備件，不因先當選就以新任名義行使尚未生效的權限。']:
+   stage==='gap'?['前任已卸任，不能從缺口推論原任自動續權','查有效遞補或代理的決議、章程和核定／適用規則。代表未確認前不要自行以協會名義簽署、用印或作承諾；急件先核對受理程序。']:
+   ['卸任不會自動保留對外發文權','若新任已就任，由現任有權人員處理；若只是已選好但尚未就任，仍要核對原任是否確實在任。有明確的額外代理也要能證明範圍，不能只看手上有印章。'];
+ steps.push(result);
+ steps.push(['交接期限、報主管機關及法院登記是不同事情','整屆改選時，依會務輔導辦法第18條，從新任就任起十五日內與監交人接收立案證書、圖記和未了文件；逾期按規定請主管機關處理。人民團體法第54條的負責人名冊等有異動，三十日內報核備；如有法院法人登記且應登記事項變更，另查法院變更登記。這些行政程序不能直接代替判斷就任或授權。']);
+ if(sent||legal)steps.push(['已收到的函不要立刻認為有效或無效','保留原函、發出和收受日期、傳送資料和附件。用立案資料已有的聯絡方式向團體現任有權代表核對發文、授權與內容；若涉及合約、付款或期限，暫不只憑該函行動，及早核對。'+(legal?'法人登記未變更對第三人的作用、章程、實際或表見授權及可能承認，按民法第27、31、169、170條及個案判斷；不能只憑未更登就保證一律有效或無效。':'若是實質法律行為，是否有代表／代理權、授權或第三人效果要依文件和個案查明。')]);
+ const offer=stage==='unknown'&&!tag;
+ return {direct:true,category:'協會改選｜卸任理事長與對外發文',title:result[0],summary:stage==='new'?'新理事長已就任時，前任不能再以理事長身分對外發文；未完成交接或核備不等於延任。':stage==='old'?'原任仍在任且在其權限內，可依原有程序發文或召集；新任還沒就任不可先用新任身分簽發。':'已卸任不能再用原職發文；先核對新任是否已就任及有無有效代理。',steps,refs:[filingAct,handoverAct,termAct,...(sent||legal?[externalAct]:[])],outgoingLetterContext:{stage,legal,sent},questionState:{focus:'compound'},
+ ...(offer?{choiceHeading:'新任是否已就任，原任是否仍在任？',choices:Object.entries(outgoingTags).map(([k,label])=>({label,question:'櫃檯確認協會對外發文:'+k}))}:{})};
+}
+
 function route(q,prev){
  const raw=norm(q);
  if(!raw||raw.length>700||/^(?:換一題|新題|改問別的|另外一題)/.test(raw))return null;
@@ -63,5 +100,5 @@ function route(q,prev){
   questionState:{focus:offer?'cross-chair-status-clarify':'cross-chair-status',domain:'association-chair-status'},chairStatusContext:stage,
   actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(offer?{choiceHeading:'目前能確認哪一種情況？',choices:Object.values(options).map(label=>({label,question:'確認理事長狀態:'+label}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports={route};else root.verifiedAssociationChairStatus=route;
+if(typeof module==='object'&&module.exports)module.exports={route,outgoingLetter};else {root.verifiedAssociationChairStatus=route;root.verifiedOutgoingAssociationLetter=outgoingLetter;}
 })(typeof window==='object'?window:globalThis);
