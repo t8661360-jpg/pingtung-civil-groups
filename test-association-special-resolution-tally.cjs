@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),f=require('./association-special-resolution-tally');
+const original='一般協會出席75名會員應到、40人到，會員除名26票贊成，這樣過了嗎？主席可用他自己那票補正嗎？';
+const r=f(original);
+assert.match(r.summary,/成會至少38人.*同意至少要27票.*沒有通過/);
+assert.match(r.steps.flat().join(' '),/不能多投、事後補票/);
+assert.match(f('更正，當天的正式開票紀錄是27票贊成，40人都已正確簽到。',r.associationSpecialTallyContext).summary,/贊成27票.*達到表決門檻/);
+assert.match(f('更正，不是26票，是27票贊成。',r.associationSpecialTallyContext).summary,/贊成27票.*達到表決門檻/);
+const h=f('我們會員大會要變更章程，應出席81人、40位到場、38票贊成，主席可以把缺席者事後簽名補進來嗎？');
+assert.match(h.summary,/至少要41人.*未達門檻/);
+assert.match(f('更正，不是40個親自到場，是42人到場含2份有效委託，贊成28票。這次是修章，不是普通提案。',h.associationSpecialTallyContext).summary,/81人.*42人.*28票.*達到表決門檻/);
+assert.match(f('一般協會會員大會除名，應到60人、31位到場，至少幾票？').summary,/至少21票.*請只補正式贊成票數/);
+assert.match(f('一般協會會員大會除名，應到60人、31位到場、贊成32票，對嗎？').summary,/票數對不上/);
+for(const q of ['合作社社員大會除名應到75人、40人出席、27票同意，請算','新題，27票贊成可以通過預算嗎？','一般協會會員大會，修改章程與除名同一案，應到80人、42人到場、27票贊成','協會理事會有理事出缺怎麼遞補？'])assert.equal(f(q,r.associationSpecialTallyContext),null,q);
+const htm=fs.readFileSync('index.html','utf8');
+assert.match(htm,/association-special-resolution-tally\.js\?v=20261130-special-tally/);
+assert.ok(htm.indexOf('const associationSpecialTally=')<htm.indexOf('const budgetAssemblyVote='));
