@@ -22,6 +22,8 @@ function route(q,last){
  if(!clean||clean.length>470)return null;
  const choice=/[;；]櫃檯分會型態確認:(branch|new|level|split)$/.exec(clean);
  const t=choice?clean.slice(0,choice.index):clean;
+ /* 理解把關 1130-3：『想設分會也想改名／搬會址／辦法人登記，要先辦哪一個』是問兩件事的先後，這裡只答得了分會那一半，交回一般流程（把關層會出選單） */
+ if(!choice&&/(先辦哪|先做哪|先弄哪|先處理哪|先申請哪|哪(一)?(個|件|樣|項)(要|應該|該)?先|先[^，,。？?]{1,10}還是先|誰先誰後|先後順序)/.test(t)&&/(改名|更名|換名字|改會名|會址|搬家|遷址|法人登記|改選|解散|修改?章程|統編|開戶)/.test(t))return null;
  const target=/工業同業公會|工業會/.test(t)&&!/不是(?:工業同業公會|工業會)[，,。].{0,6}(?:是|一般|文化)/.test(t);
  if(target&&/服務據點|辦事處|分支機構/.test(t)&&/分區|外縣市|會址|分會/.test(t)){
   return {direct:true,category:'工業團體｜辦事處、分區代表與會址',title:'辦事處、分區選代表及搬主會址是三件事',summary:'先核立案所載的工業團體種類，再分別辦理，不能用同一個理事會決議取代。',steps:[

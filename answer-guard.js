@@ -681,6 +681,51 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard13 = understandingGuard13;
+  /* ── 理解把關 2026-11-30 第5輪：
+        M 章程和法規寫的不一樣、問照哪個，答案卻只講法規的一般規定 → 選單；
+        N「想辦甲也想辦乙，要先辦哪一個」答案只談其中一件 → 選單；
+        O 問選舉、會議的現場細節（號次、抽籤、政見、布條…），卻配到內建流程答案而且答案沒提那個細節 → 選單 ── */
+  const ELECTION_DETAIL = /號次|抽籤|抽號|籤筒|政見|文宣|傳單|看板|旗幟|紅布條|布條|桌次|座位表|胸花|背板|司儀/;
+  const SCENE_DETAIL = /號次|抽號|籤筒|紅布條|布條|桌次|座位表|胸花|背板|司儀/;
+  const KBANS = a => typeof KB !== 'undefined' && KB.some(e => e.title === a.title);
+  function understandingGuard14(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 6) return null;
+    const at = answerText(a);
+    /* M */
+    if (/章程/.test(raw) && /(法規|法律|法令|人團法|人民團體法|母法|規定只要|法條)/.test(raw) && /(照哪|聽哪|依哪|看哪|以哪|哪(一)?(個|邊)(為準|優先|才對|算數|有效)|以誰為準|誰優先|哪個大|衝突|牴觸|抵觸)/.test(raw) && !/(為準|優先|牴觸|抵觸|較嚴|更嚴|從嚴|比法(規|律|令)(更|還)?(嚴|高)|不得低於|不能低於|不得牴觸|章程另有(規定|訂定)|章程(可以|得)(另|訂|規定))/.test(at))
+      return menu2(q, similar(q, 7), '您問的是章程和法規寫的不一樣時要照哪一個，小屏怕只答到法規的一般規定。');
+    /* N */
+    if (/(先辦哪|先做哪|先弄哪|先處理哪|先申請哪|先跑哪|哪(一)?(個|件|樣|項)(要|應該|該)?先|先[^，,。？?]{1,10}還是先|誰先誰後|辦理順序|先後順序)/.test(raw)) {
+      const parts = raw.split(/[，,；;。？?！!]|也想|也要|又想|又要|還想|還要|以及|還有|跟|和|與|及|、|還是/).map(p => ({ p, ts: topicsIn(p) })).filter(x => x.ts.length);
+      const names = new Set(parts.flatMap(x => x.ts.map(g => g.name)));
+      if (parts.length >= 2 && names.size >= 2) {
+        const cov = x => x.ts.filter(g => g.re.test(at)).length / x.ts.length;
+        if (parts.some(x => cov(x) < 0.6)) {
+          const rel = []; for (const x of parts) rel.push(...pickByTopic(() => true, x.ts, 2), ...similar(x.p, 1, 0.2));
+          return menu2(q, [...rel, ...similar(q, 4)], '您一次問了不只一件事，小屏怕只答到其中一半。');
+        }
+      }
+    }
+    /* O */
+    {
+      const m = raw.match(ELECTION_DETAIL);
+      if (m && !at.includes(m[0]) && !a.direct && KBANS(a))
+        return menu2(q, [...((a.steps || []).length >= 3 ? [a.title] : []), ...similar(q, 6).filter(x => x !== a.title)], '');
+      const m2 = raw.match(SCENE_DETAIL);
+      if (m2 && !at.includes(m2[0]) && !/(布|條|旗|幟|看板|座位|桌|司儀|主持|抽|籤|號)/.test(at.replace(/條文|第[0-9一二三四五六七八九十百]+條|條例|條件|主持人|字號|文號|編號|帳號|號碼|統一編號/g, '')))
+        return menu2(q, similar(q, 7), '');
+    }
+    /* P：問「被罷免／解任之後還能不能再選、再當」，答案卻只講罷免的程序 */
+    {
+      if (/(被|遭|經)[^，,。？?]{0,4}(罷免|解任|撤免|解職)|(罷免|解任|撤免|解職)(之後|以後|後|完|掉)/.test(raw) && /(再|還能|還可以|還可不可以|又|重新|下次|下一屆|下屆).{0,8}(選|當|參選|擔任|出來|登記)/.test(raw) && !/(再(度|次)?(參選|當選|擔任|選任|被選|選)|不得(再)?(參選|當選|擔任)|下(一)?屆|仍(然)?(是|為|具)|還是理事|理事(的)?(身分|資格)|監事(的)?(身分|資格))/.test(at))
+        return menu2(q, similar(q, 7), '');
+    }
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard14 = understandingGuard14;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -697,6 +742,7 @@
     try { const u11 = understandingGuard11(q, a); if (u11) return u11; } catch (e) {}
     try { const u12 = understandingGuard12(q, a); if (u12) return u12; } catch (e) {}
     try { const u13 = understandingGuard13(q, a); if (u13) return u13; } catch (e) {}
+    try { const u14 = understandingGuard14(q, a); if (u14) return u14; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
