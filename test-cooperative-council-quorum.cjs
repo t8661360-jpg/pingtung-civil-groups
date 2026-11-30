@@ -14,4 +14,14 @@ assert.match(route(qs[4]).steps.flat().join(' '),/全體在任.*實際出席/);
 for(const i of [5,6,7])assert.equal(route(qs[i],below.coopCouncilQuorumContext),null,qs[i]);
 assert.equal(route('換題，六票贊成是否通過？',below.coopCouncilQuorumContext),null);
 assert.equal(route('信用合作社社務會九個出席六個怎麼算？'),null);
-assert.match(fs.readFileSync(__dirname+'/index.html','utf8'),/cooperative-council-quorum\.js\?v=20261201-council-vote/);
+assert.match(fs.readFileSync(__dirname+'/index.html','utf8'),/cooperative-council-quorum\.js\?v=20261201-council-offset/);
+
+const mixed='改問一般合作社，不是協會：社務會理監事加起來九位只到六位，有四人同意，貨款能扣股金嗎？社員除名結果如何送達？';
+const m=route(mixed,{total:15,present:12});
+assert.match(m.summary,/全體9人.*實到6人.*社員除名案至少要5人.*4人同意.*未達門檻/);
+assert.match(m.steps.flat().join(' '),/書面通知被除名社員.*股金不能直接抵貨款/);
+assert.match(route('更正，不問協會：普通合作社社務會共9位到6位，5票同意除名案，能拿已繳股金抵貨款嗎？').summary,/社員除名案至少要5人.*5人同意.*人數達門檻/);
+assert.match(route('補充，那改成五人同意除名案呢？',m.coopCouncilQuorumContext).summary,/實到6人.*5人同意.*人數達門檻/);
+assert.equal(route('另問：一般協會理監事聯席會九位只到六位，社員除名案怎麼通過？',m.coopCouncilQuorumContext),null);
+assert.equal(route('普通合作社員工已離職，有到期的股金返還請求，能抵代墊貨款嗎？'),null);
+assert.match(route('換題，普通合作社社務會的人數不清楚，除名要幾票才可以，結果怎麼通知？').steps.flat().join(' '),/四分之三.*書面通知.*請確認人數/);
