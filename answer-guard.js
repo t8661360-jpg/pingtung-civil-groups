@@ -115,6 +115,9 @@
     else if (/呢$/.test(p2) && p2.length < 12) { const k = p1.search(/怎麼|如何|可以|可不可以|能不能|幾|多久|多少|誰|要不要|需不需要|有沒有|會不會/); const subj = p2.replace(/呢$/, ''); if (k < 2 || subj.length < 2) return null; p2 = subj + p1.slice(k); }
     if (/^.{0,8}(也|一樣|同樣)/.test(p2) && p2.length < 14 && !diffType) return null; // 「監事會也可以嗎」這種承接問法，照原本整句回答
     if (/^(如果|假如|要是|萬一)/.test(p1) && !/嗎|呢/.test(parts[0].ask)) return null; // 條件句照原本整句回答
+    /* 理解把關1130-12：後半是「如果…可以嗎／有效嗎」這種條件（沒有自己的主題）→ 是前半問題的但書，不是第二個問題，照原本整句回答 */
+    const COND12 = /^(但是|可是|不過|但)?(如果|假如|要是|萬一|假設|若是|若)[^，,。？?]{1,14}?(還|也|就|這樣|那)?(可以|可不可以|行|有效|算數|算|合法|能|沒關係|有關係|有影響)(嗎|呢)?$/;
+    if (COND12.test(p2) && !diffType) return null;
     const A = resolvePart(withType(p1));
     /* 後半句常省略主詞：依序試「代名詞換成前半的職稱」「補上前半的職稱」「原句」「補上前半的開頭」，第一個答得出來的為準 */
     const ROLE = /理事長|常務理事|常務監事|理事|監事|總幹事|會員代表|會員|社員|理事會|監事會|大會/;
@@ -848,6 +851,47 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard19 = understandingGuard19;
+  /* 理解把關 2026-11-30 第12輪：
+     W 個人的勞保、國保、勞退給付怎麼算（沒有提到團體或員工）→ 固定用語，不配「協會員工加保」的答案
+     X 問顏色、尺寸、字體、材質這種細節，答案完全沒提到 → 選單
+     Y 一句問兩件事，其中一件是「補助找誰申請」，答案沒講向誰申請 → 開頭明講這一部分沒有把握
+     V 最後一句問「要跟某人講嗎／要通知某人嗎」，答案沒談到通知、告知、同意 → 開頭明講這一部分沒有把握 */
+  function understandingGuard20(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 7) return null;
+    const at = answerText(a);
+    /* W */
+    if (/(勞保|勞工保險|勞退|勞工退休金|國保|國民年金|農保|公保|軍保)[^，,。？?]{0,8}(給付|年金|退休金|一次金|月退|老年|失能|遺屬)/.test(raw) && /(怎麼算|如何算|算法|試算|領多少|可以領|能領|怎麼領|如何領|怎麼請領|幾歲|何時.{0,3}領|多少錢)/.test(raw)
+      && !/(協會|社團|團體|公會|合作社|社區|理事|監事|會員|社員|員工|職員|工作人員|幹事|秘書|聘|僱|雇|志工|本會|會務人員)/.test(raw)) return fixedPhrase2(q, []);
+    /* X */
+    const DETAIL = [[/顏色|什麼色|哪種色|哪個色|彩色|黑白|白色|紅色|黃色|藍色|綠色|粉紅/, /顏色|色紙|彩色|黑白|白色|紅色|黃色|藍色|綠色|用色/], [/字體|字型|幾號字|字要多大|字級/, /字體|字型|號字|字級|楷書|正楷|字的大小/], [/材質|紙質|磅數|幾磅|厚度|多厚/, /材質|紙質|磅|厚度|木質|銅質|橡皮|牛角/]];
+    for (const [ask, ans] of DETAIL) { const m = raw.match(ask); if (m && !ans.test(at) && !/自己決定|自行決定|沒有規定|沒有限制|自訂/.test(a.title) && !/(制服|背心|旗|布條|招牌|logo|標誌|會徽|網站)/i.test(raw))
+      return menu2(q, [a.title.length <= 30 ? a.title : '', ...similar(q, 6)], '小屏查到的答案沒有談到「' + m[0] + '」，怕直接回答會答錯。'); }
+    /* Z 問能不能用書面、通訊、傳閱、群組來審查或表決，答案完全沒談到這種方式 → 選單 */
+    { const mz = raw.match(/(書面|通訊|傳閱|群組|LINE|line|賴)[^，,。？?]{0,3}(審查|審核|表決|決議|投票|開會|同意)/);
+      if (mz && /(理事會|監事會|理監事|大會|會議)/.test(raw) && !/書面|通訊|傳閱|群組|視訊|LINE/i.test(at))
+        return menu2(q, ['理事會可以用書面表決嗎', '可以用LINE群組開會表決嗎', ...similar(q, 6)], '小屏查到的答案沒有談到能不能用「' + mz[1] + '」的方式，怕直接回答會答錯。'); }
+    /* N 改選、理事長換人之後「要不要通知銀行、國稅局、法院」：答案沒有談到那個單位的變更 → 選單 */
+    { const mn = raw.match(/(?:通知|告知|知會|報備)[^，,。？?]{0,3}(銀行|郵局|農會|國稅局|稅捐處|法院)|(銀行|郵局|農會|國稅局|稅捐處|法院)[^，,。？?]{0,5}(?:通知|告知|知會|報備)/);
+      const ent = mn && (mn[1] || mn[2]);
+      if (ent && /(改選|換人|換屆|交接|新任|卸任|異動|換理事長|換了理事長)/.test(raw) && !(at.includes(ent) && /變更|異動|更換|換發|更新/.test(at)))
+        return menu2(q, ['協會改選後銀行印鑑要變更嗎', '理事長換人統一編號的負責人要變更嗎', ...similar(q, 5)], '小屏查到的答案沒有談到要不要通知「' + ent + '」，怕直接回答會答錯。'); }
+    /* Y、V */
+    if (/^您一次問了兩件事/.test(a.summary || '')) return null;
+    const parts = splitAsk(q); if (!parts || parts.length !== 2) return null;
+    const note = (shown, lost) => ({ ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown + '」的部分；「' + lost + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') });
+    const SUBSIDY = /補助[^，,。？?]{0,4}(找誰|跟誰|向誰|去哪裡?|哪裡|哪個單位|哪個機關)[^，,。？?]{0,3}(申請|辦|問)|(找誰|跟誰|向誰|去哪裡?|哪裡|哪個單位|哪個機關)(可以|能)?申請[^，,。？?]{0,6}補助/;
+    for (let i = 0; i < 2; i++) { const p = parts[i].ask, o = parts[1 - i].ask;
+      if (SUBSIDY.test(p) && !/保險|保費|投保/.test(p) && !SUBSIDY.test(o) && !/補助/.test(o)
+        && !/(向|洽|找|請)[^，。；\n]{0,14}(申請|提出|送件)|受理(機關|單位)|申請(窗口|期限|期間|時間|表件|方式|流程)|(公所|社會處|衛福部|縣府)[^，。；\n]{0,10}(申請|受理|公告)/.test(at)) return note(o, p); }
+    const last = parts[1].ask, first = parts[0].ask;
+    const mv = last.length <= 12 && last.match(/^(?:那|還|這樣)?(?:要不要|需不需要|需要|要|得|應該要?|該)(?:先|再|另外)?(?:跟|向|和|通知|告知|告訴|知會)([^，,。？?]{1,8}?)(?:講|說|報告|通知|知道|同意|一聲|報備)?(?:一聲|一下)?(?:嗎|呢)?$/);
+    if (mv && !parts[1].bg && !/(縣府|主管機關|社會處|公所|國稅局|法院|銀行|承辦)/.test(last) && !/通知|告知|知會|同意|報告|說明|公告|徵得|經[^，。]{0,6}(同意|通過)/.test(at)) return note(first, last);
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard20 = understandingGuard20;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -870,6 +914,7 @@
     try { const u17 = understandingGuard17(q, a); if (u17) return u17; } catch (e) {}
     try { const u18 = understandingGuard18(q, a); if (u18) return u18; } catch (e) {}
     try { const u19 = understandingGuard19(q, a); if (u19) return u19; } catch (e) {}
+    try { const u20 = understandingGuard20(q, a); if (u20) return u20; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

@@ -25,7 +25,8 @@
   const domain=coop&&/協會|人民團體|社會團體/.test(q)?'mixed':coop?'coop':'social';
   const election=/改選|選舉|選理事|選監事|換屆/.test(q),term=/任期|任滿|到期|屆滿|屆期|期滿|當幾年|做幾年|一屆|每屆/.test(q);
   const timing=/多久|多早|何時|什麼時候|幾天|幾個月|多少|以前|之前|提前|期限|最晚|前要|前改選|後改選/.test(q);
-  if(/通知|寄發|發通知/.test(q)&&!/列席/.test(q)&&/大會|會員|社員|理事會|監事會|改選|選舉|開會/.test(q))return{focus:'notice',domain,board:/理事會|監事會|理監事會/.test(q)};
+  /* 理解把關1130-12：「要不要通知銀行、國稅局、法院」是通知外部單位，不是寄開會通知 */
+  if(/通知|寄發|發通知/.test(q)&&!/列席/.test(q)&&!/通知.{0,3}(銀行|郵局|農會|信用合作社|國稅局|稅捐|法院|廠商|房東|保險公司|勞保局|健保署|警察|派出所)|(銀行|郵局|國稅局|稅捐處|法院|廠商|房東|保險公司|勞保局|健保署).{0,4}通知/.test(q)&&/大會|會員|社員|理事會|監事會|改選|選舉|開會/.test(q))return{focus:'notice',domain,board:/理事會|監事會|理監事會/.test(q)};
   if(/連任|連選|幾屆|兩屆/.test(q)&&!/縣市合併|改制|升格|行政區域|行政區劃|改為直轄市|併入/.test(q))return{focus:'reelection',domain,chair:/理事長|主席/.test(q)};
   if(/起算|開始算|從.*算/.test(q)&&term)return{focus:'term-start',domain};
   if(/辭職|出缺|過世|死亡|補選|代理/.test(q)&&/理事長|理事|監事|主席|理監事/.test(q))return{focus:'vacancy',domain,chair:/理事長|主席|常務/.test(q)};
