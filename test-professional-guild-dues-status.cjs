@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),f=require('./professional-guild-dues-status');
+const q='不是職業工會，是職業公會，停權的會員要出席、候選、委託、查名冊、退會、恢復及補繳，先查什麼文件？';
+const r=f(q);
+assert.match(r.summary,/不能把商業同業公會/);
+assert.equal(r.choices.length,2);
+assert.match(r.steps.flat().join(' '),/出席、表決、參選、委託別人或受委託、列在名冊/);
+const doctor=f('櫃檯確認專業公會會籍:doctor',r.professionalGuildDuesContext);
+assert.match(doctor.steps.flat().join(' '),/醫師法第41條/);
+assert.match(f('醫師公會會員補繳後可否當選？').title,/醫師公會/);
+const dentist=f('不是商業同業公會，是牙醫師公會，欠費補繳之後當天能投票嗎？');
+assert.ok(dentist);
+assert.ok(!dentist.refs.some(x=>x.source.includes('L0020001')));
+assert.match(f('補充，我們是藥師公會，先補繳可以當天投票嗎？',r.professionalGuildDuesContext).summary,/不一定當場復權/);
+assert.equal(f('櫃檯確認專業公會會籍:doctor'),null);
+for(const n of ['職業工會欠費停權，能當選嗎？','商業同業公會欠費停權，補繳可參選嗎？','工業會會員欠費停權，可以投票嗎？','不是職業公會，我們協會被停權，補繳可投票嗎？','比較醫師公會跟商業公會停權規定','新題，理事會會議紀錄要保存多久？'])assert.equal(f(n,r.professionalGuildDuesContext),null,n);
+const h=fs.readFileSync('index.html','utf8');
+assert.match(h,/professional-guild-dues-status\.js\?v=20261130-profession-dues/);
+assert.ok(h.indexOf('const professionDues=')<h.indexOf('const duesEffect='));

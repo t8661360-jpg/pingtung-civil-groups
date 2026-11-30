@@ -1681,6 +1681,7 @@ let associationExitSequenceContext=null;
 let associationDisclosureRecordContext=null;
 let associationSpecialTallyContext=null;
 let associationMonitorVacancyFinanceContext=null;
+let professionalGuildDuesContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1786,6 +1787,7 @@ async function ask(q){
   const heldDonationTax=donationTaxContext;donationTaxContext=null;
   const heldFeeReconciliation=feeReconciliationContext;feeReconciliationContext=false;
   const heldAssociationExitSequence=associationExitSequenceContext;associationExitSequenceContext=null;
+  const heldProfessionalGuildDues=professionalGuildDuesContext;professionalGuildDuesContext=null;
   const heldAssociationSpecialTally=associationSpecialTallyContext;associationSpecialTallyContext=null;
   const heldSharedAssociationAccount=sharedAssociationAccountContext;sharedAssociationAccountContext=null;
   const heldVideoVote=videoVoteContext;videoVoteContext=false;
@@ -1852,6 +1854,8 @@ async function ask(q){
   if(associationSpecialTally){associationSpecialTallyContext=associationSpecialTally.associationSpecialTallyContext;financeMeetingPlanner=null;renderAnswer(q,associationSpecialTally);return;}
   const budgetAssemblyVote=window.verifiedAssociationBudgetAssemblyVote?.(q,heldBudgetAssembly);
   if(budgetAssemblyVote?.budgetAssemblyPriority){financeMeetingPlanner=null;budgetAssemblyContext=budgetAssemblyVote.budgetAssemblyContext||null;renderAnswer(q,budgetAssemblyVote);return;}
+  const professionDues=window.verifiedProfessionalGuildDuesStatus?.(q,heldProfessionalGuildDues);
+  if(professionDues){professionalGuildDuesContext=professionDues.professionalGuildDuesContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認專業公會會籍:[a-z]+$/,"確認職業公會類型"),professionDues);return;}
   const duesEffect=window.verifiedAssociationDuesEffect?.(q);
   if(duesEffect){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]會費程序確認[:：](?:announce|pending|unknown)$/i,""),duesEffect);return;}
   const documentedDues=window.verifiedAssociationDocumentedDues?.(q);
@@ -2899,6 +2903,7 @@ touch();
 <script src="meeting-kind-notice-review.js?v=20261130-400"></script>
 <script src="office-resignation-scope.js?v=20261130-400"></script>
 <script src="association-record-disclosure.js?v=20261130-limited-disclosure"></script>
+<script src="professional-guild-dues-status.js?v=20261130-profession-dues"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261130-special-tally-spoken"></script>
 <script src="association-membership-exit-sequence.js?v=20261130-membership-exit"></script>
