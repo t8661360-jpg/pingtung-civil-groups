@@ -4,7 +4,7 @@
    2. 每則答案下方加「這個答案沒有幫到我」回報按鈕，送進待處理問題（GitHub Issue → Notion 佇列），不含個資。 */
 (function () {
   const NFK = s => String(s || '').normalize('NFKC').replace(/\s+/g, '').replace(/臺/g, '台');
-  const SPECIFIC = /可以|可不可以|能不能|能否|是否|最晚|最遲|幾月|幾天|幾日|多久|多少|幾個|幾人|幾位|幾次|誰|哪個|哪一個|哪裡|向誰|算不算|有沒有|會不會|要不要|需不需要|一定要|顏色|尺寸|多大|字體|幾號字|紙質|材質|厚度|嗎[?？]?$/;
+  const SPECIFIC = /可以|可不可以|能不能|能否|是否|最晚|最遲|幾月|幾天|幾日|多久|多少|幾個|幾人|幾位|幾次|誰|哪個|哪一個|哪裡|向誰|算不算|有沒有|會不會|要不要|需不需要|一定要|顏色|尺寸|多大|多高|多寬|多長|多重|多厚|幾公分|幾公尺|高度|寬度|字體|幾號字|紙質|材質|厚度|嗎[?？]?$/;
   const HOWTO = /怎麼|如何|怎樣|流程|步驟|程序|手續|要準備|準備什麼|文件|資料|表單|書表/;
   const grams = s => { const t = NFK(s).replace(/[^一-鿿0-9a-z]/gi, ''); const g = new Set(); for (let i = 0; i < t.length - 1; i++) g.add(t.slice(i, i + 2)); return g; };
   function similar(q, limit) {
@@ -28,7 +28,7 @@
   const typesOf = t => { let x = NFK(t); const out = []; for (const [n, re] of TYPES) { if (re.test(x)) { out.push(n); x = x.replace(new RegExp(re.source, 'g'), '＿'); } } return out; };
   // A type explicitly ruled out at the start of its own clause is not a second comparison target.
   const comparisonTypes = s => typesOf(s.replace(/(^|[，,。；;])(?:也)?(?:不是|並非|不屬於)(?:一般|工商)?(?:商業(?:同業)?公會|工業(?:同業)?公會|公會|工會|社區發展協會|社會團體|協會|合作社|基金會)(?=$|[，,。；;])/g, '$1'));
-  const COMPARE = /一樣嗎|一不一樣|一樣不一樣|有沒有一樣|相同嗎|是否相同|有什麼不同|有何不同|有什麼不一樣|哪裡不同|哪裡不一樣|差別|差在哪|差異|有什麼差|怎麼分|(跟|和|與).{2,14}(一樣|相同)|比較|各是|各要|各幾|各多|各有|各自|分別/;
+  const COMPARE = /有不同嗎|有沒有不同|有不一樣嗎|有沒有不一樣|一樣嗎|一不一樣|一樣不一樣|有沒有一樣|相同嗎|是否相同|有什麼不同|有何不同|有什麼不一樣|哪裡不同|哪裡不一樣|差別|差在哪|差異|有什麼差|怎麼分|(跟|和|與).{2,14}(一樣|相同)|比較|各是|各要|各幾|各多|各有|各自|分別/;
   const ASK = /[?？]|嗎|呢$|怎麼|如何|怎樣|可以|可不可以|能不能|能否|是否|幾|多久|多少|誰|哪|什麼|甚麼|啥|要不要|需不需要|有沒有|會不會|算不算|一定要/;
   const fixedUnknown = q => { try { if (typeof reportUnanswered === 'function') reportUnanswered(q); } catch (e) {}
     return { category: '其他', title: '抱歉，這個問題難倒小屏了', summary: '抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～縣府總機 08-7320415 轉社會處承辦人', notes: [], actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }, { label: '回到常見問題', view: 'home', sub: '' }], unanswered: true, guarded: true }; };
@@ -1034,6 +1034,27 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard24 = understandingGuard24;
+  /* 理解把關 2026-11-30 第17輪：
+     A 問「哪一家比較便宜、比較好、推薦哪家」這類要小屏推薦廠商、保險公司、銀行的問題，本站沒有這種資料 → 固定用語
+     B 要小屏代寫或問致詞稿、講稿、新聞稿怎麼寫，答案完全沒談到那份稿子 → 說明不代寫、導到書表下載 */
+  function understandingGuard25(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|沒辦法代寫/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    const at = answerText(a);
+    if (/(哪一?(家|間)|哪個牌子|哪一?個廠商|哪裡買|去哪買).{0,14}(便宜|划算|優惠|省錢|比較好|最好|推薦|有信用|可靠)|(推薦|介紹)(一下)?.{0,3}(哪一?(家|間)|廠商|保險公司|銀行|會計師|記帳士|律師|代書|印刷廠|餐廳|遊覽車)|(便宜|划算|推薦)的(廠商|保險公司|保險|銀行|會計師|記帳士|律師|代書|印刷廠|餐廳|遊覽車)/.test(raw)
+      && !/(推薦|便宜|划算|比價|詢價|估價|採購)/.test(at)) return fixedPhrase2(q, []);
+    if (/(致詞稿?|講稿|演講稿|新聞稿|文案|賀詞|祝賀詞|感謝詞|謝詞|主持稿|司儀稿|開場白|祝壽詞|悼詞|祭文)/.test(raw) && (WRITE4.test(raw) || /(怎麼寫|如何寫|怎樣寫|寫法|範本|範例|要寫什麼|寫什麼|內容)/.test(raw))
+      && !/(致詞|講稿|新聞稿|文案|賀詞|謝詞|主持稿|司儀|開場白|悼詞|祭文)/.test(at)) {
+      const w = ghostwrite4('幫我寫一份文件', { unanswered: true, title: '難倒小屏' }); if (w) return w; }
+    /* B2 「幫我寫開會通知／公文／會議紀錄」：答案沒有談到怎麼寫、範本、書表 → 一樣說明不代寫 */
+    if (/^(請問|請|可以|能不能|可不可以|麻煩)?(幫我|幫忙|請幫我|幫我們|代我|替我)(們)?(寫|擬|草擬|打)(一|個|份|篇|封|張|下)*.{0,8}(通知|公文|函|紀錄|記錄|企劃|計畫書|報告|簡報|手冊|稿|信|申請書|提案|議程|公告)/.test(raw)
+      && !/(書表|範本|範例|格式|下載|應載明|應記載|要寫|寫明|載明)/.test(at)) {
+      const w = ghostwrite4('幫我寫一份文件', { unanswered: true, title: '難倒小屏' }); if (w) return w; }
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard25 = understandingGuard25;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1061,6 +1082,7 @@
     try { const u22 = understandingGuard22(q, a); if (u22) return u22; } catch (e) {}
     try { const u23 = understandingGuard23(q, a); if (u23) return u23; } catch (e) {}
     try { const u24 = understandingGuard24(q, a); if (u24) return u24; } catch (e) {}
+    try { const u25 = understandingGuard25(q, a); if (u25) return u25; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

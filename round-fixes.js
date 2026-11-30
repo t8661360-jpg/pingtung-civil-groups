@@ -427,9 +427,22 @@ function normalizeQuestionU18(s){
   s=(/監事/.test(s)&&!/理事/.test(s)?'監事':'理事')+'請假算無故缺席嗎';
  return s;
 }
+/* 理解把關 2026-11-30 第17輪（最後一步才做）：
+   1. 台語式寫法：攏（理事長／一個人…）＝都、咧管／咧做＝在管／在做、按呢＝這樣。
+   2.「協會的錢都是理事長在管，可以嗎」＝理事長可以自己一個人管錢嗎（原本難倒小屏；已有「理事長不能一個人管錢」）。
+   3.「名冊好幾年沒整理，很多人都找不到」＝會員很多都找不到人（原本被答成名冊誰負責；已有「會員失聯怎麼辦」）。 */
+function normalizeQuestionU19(s){
+ s=String(s||'');
+ if(/攏|咧|按呢/.test(s))s=s.replace(/(?<![不談靠合拉圍收歸聚併])攏(?=(理事長|會長|總幹事|會計|出納|一個人|伊|他|予|給|由|在|咧))/g,'都').replace(/咧(?=(管|保管|做|收|用|處理|開|辦))/g,'在').replace(/按呢/g,'這樣');
+ if(!/合作社|社員|股金|公會|工會|農會|漁會|管委會|基金會|廟|公司/.test(s)){
+  if(/(錢|經費|財務|存摺|帳|會費)(和|跟|與|、)?(存摺|印章|帳)?.{0,2}(都|全|全部|通通|一直|從來)?(是|由|給|歸|交給)?(理事長|會長)(他|她)?(一個人|自己|一人)?(一手)?(在|負責)?(管|保管|掌管|把持|處理|拿著|收著|包辦)/.test(s)&&/(可以|行嗎|對嗎|合法|合理|合規|這樣|好嗎|正常|嗎[?？]?$|怎麼辦)/.test(s)&&!/(借|墊|挪|亂花|亂用|私用|不見|少了|侵占|個人帳戶|私人帳戶|過世|失聯|交接|移交|卸任|前任|不交)/.test(s))return '理事長可以自己一個人管錢嗎';
+  if(/(名冊|會員|會籍)/.test(s)&&/(很多|好多|一堆|大部分|大半|一半以上|好幾個|不少)(的)?(人|會員)?(都|也|已經|早就)*(找不到|聯絡不上|連絡不上|聯絡不到|連絡不到|聯繫不上|不知道去哪|不知去向|搬走)/.test(s)&&!/(除名|開除|解散|清算|理事|監事|改選|大會|出席|過半|通知|會費|欠)/.test(s))return '會員很多都找不到人了怎麼辦';
+ }
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -584,7 +597,7 @@ function patrol180(t){
  if(/(會員|大會)/.test(t)&&!/(理事|監事|理監事)/.test(t)&&/(不用|不必|不需要|可以不|不想|不願意|不要|不來|一定要親自|必須親自)/.test(t)&&/(到場|親自|出席|來開會|來參加|到會|不想來|不來)/.test(t)&&!/(委託|代理|代投|代為|選舉|改選|投票權|怎樣|怎麼樣|怎麼辦|處罰|罰|後果|棄權|退會|除名|不辦|解散|例會|算|湊不|叫不來|叫不動|找不到人|人數不夠|人數不足|流會)/.test(t))
   return R('會員一定要親自到場開會嗎：個別會員不強制，但大會要有會員過半數出席才能開','個別會員要不要到場：人民團體法沒有規定會員一定要出席會員大會；不能親自出席的社會團體會員，可以用書面委託其他會員（會員代表）代理，每一位以代理一人為限（人民團體法第42條）。章程如果另有規定會員的義務，要依章程。\n\n但「大會能不能開」是另一件事：會員（會員代表）大會要有會員（會員代表）過半數出席，才能作成決議（人民團體法第27條）；出席人數以簽到或報到人數計算，現場被提動議清查人數、人數不足時，主席要宣布散會（人民團體會務輔導辦法第16條）。所以不能「開會完全不用會員到場」。',[P2(42),P2(27),G2(16)]);
  /* 理事會（理監事會）沒按時開 */
- if(/(理事會|理監事|理事會議)/.test(t)&&/((一直|都|很久|長期|超過半年|半年|多次|好久|有)?(沒|不)(有)?(開|召開|召集)|(沒|不)(有)?開過)/.test(t)&&/(怎麼辦|會怎樣|會怎麼樣|怎麼樣|會被|有事|違法|處罰|罰|怎麼處理|要怎麼|有什麼後果|後果)/.test(t)&&!/(大會|改選|辭職|解散|補助|經費|帳|活動)/.test(t))
+ if(/(理事會|理監事|理事會議)/.test(t)&&/((一直|都|很久|長期|超過半年|半年|多次|好久|有)?(沒|不)(有)?(在|再)?(開|召開|召集)|(沒|不)(有)?開過)/.test(t)&&/(怎麼辦|會怎樣|會怎麼樣|怎麼樣|會被|有事|違法|處罰|罰|怎麼處理|要怎麼|有什麼後果|後果)/.test(t)&&!/(大會|改選|辭職|解散|補助|經費|帳|活動)/.test(t))
   return R('理事會沒按時開：每六個月至少一次，理事過半數可連署要求開，理事長一直不開縣府可處理','一般協會（社會團體）的理事會、監事會，每六個月至少要開一次（人民團體法第43條）；章程訂得更密的，依章程。\n\n理事會沒開的處理方式：\n1. 理事過半數書面連署，理事長要在收到後15日內開完臨時理事會；連署要用雙掛號寄給理事長並取得回執，再報縣府備查（人民團體會務輔導辦法第13條）。\n2. 理事長連續3次以上召集都開不成會，或逾期沒有開完臨時會，縣府可以依人民團體法第32條指定理事一人召集（輔導辦法第14條）。\n3. 理事長無正當理由不召開理事會超過二個會次，由主管機關解除理事長職務，另行改選（人民團體法第30條）。',[P2(43),G2(13),G2(14),P2(30),P2(32)]);
  return null;
 }
@@ -2013,9 +2026,12 @@ function chairSpendingAuth(t){
  if(!/(花錢|支出|動用|經費|款項|用錢|買東西|購買|開支|開銷|開銀行|提款|採購)/.test(t))return null;
  return{category:'人民團體財務',title:'理事長不能自己決定花錢：須依章程與財務規定辦理',summary:'不行。社會團體提用存款，應由負責人（理事長）、總幹事及財務人員共同蓋章（社會團體財務處理辦法第17條）；重大支出（例如不動產處分）應經會員大會決議（人民團體法第27條）。理事長可以在理事會授權範圍內處理日常業務支出，但超出授權範圍的必須提理事會或大會決議。\n各團體章程通常會訂定理事長的經費核定權限，例如「每筆新臺幣○萬元以下由理事長核定，超過○萬元須經理事會決議」；請核對貴會章程和經費處理規定。',statutes:[F(17),P(27)],questionState:{focus:'chair-spending',domain:'social'},notes:['基金動支另須經理事會通過（社會團體財務處理辦法第15條）。','理監事是無給職，理事長不能用團體經費支付個人報酬（第19條）。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+/* 理解把關 2026-11-30 第17輪：比較題點名了具體項目（理事人數、會員代表怎麼產生、任期、會費…），總覽型的「差別」答案沒有回答到 */
+const SPECIFIC_COMPARE_U19=/(理事|監事|理監事|會員代表|代表|理事長|常務理事|常務監事|候補).{0,4}(人數|名額|幾人|幾個|幾位|上限|下限|最多|最少|產生|怎麼選|選舉方式|選法|任期|連任)|(人數|名額).{0,2}(上限|下限)|(產生方式|選舉方式|出席門檻|表決門檻|決議門檻|開會通知|通知期限|會費標準|任期|連任).{0,8}(一樣|不同|不一樣|相同|差)/;
 function communityVsGeneral(t){
  if(!/(社區發展協會|社區協會)/.test(t))return null;
  if(!/(一般協會|普通協會|社會團體|差|不同|不一樣|差別|差異|區別|比較)/.test(t))return null;
+ if(SPECIFIC_COMPARE_U19.test(t)&&!/任期|連任/.test(t))return null; /* 理解把關第17輪：比的是具體項目，總覽沒有回答（任期、連任總覽裡有講） */
  return{direct:true,category:'人民團體會務說明',title:'社區發展協會和一般協會的差別：組織區域以村里為單位，由公所輔導',summary:'兩者都是依人民團體法立案的社會團體。社區發展協會的設立、組織、會員資格、工作人員和財務，一樣適用人民團體法（社區發展工作要點第17點）；理事長連任以一次為限、任期最長四年等規定也相同（人民團體法第20條）。\n\n主要的差別有三點：\n1. 多一份規定：社區發展協會另外適用衛生福利部的「社區發展工作要點」（114年7月1日起適用；原來的「社區發展工作綱要」已在同一天廢止）。\n2. 組織區域：以村里為單位，原則上不超出鄉（鎮、市、區）的行政區域範圍（要點第4點）；一般協會則可以是全縣性或鄉鎮市級。\n3. 公所的角色：鄉（鎮、市、區）公所也是社區發展的主管機關，負責輔導居民設立社區發展協會（要點第3點、第4點），所以會務和補助計畫通常會經過公所。',statutes:[CDP(17),CDP(4),CDP(3),P(20)],questionState:{focus:'community-vs-general',domain:'social'},notes:['社區發展協會的業務請洽所在地的鄉鎮市公所，或縣府社會處。'],actions:[{label:'看社區發展協會成立',view:'biz',sub:'community'},{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function assocGivesToCoop(t){return /(協會|社團)/.test(t)&&/(給|歸|捐贈?|贈與?|送|轉)[^，,。？?]{0,6}合作社/.test(t)&&!/社員|股金|公積|公益金|合作社.{0,6}(解散|清算)/.test(t);}
@@ -2155,6 +2171,7 @@ function communityReportTownship(t){
 }
 function addressCertificate(t){
  if(!/(會址|地址|搬家|搬遷|搬了|搬到|搬去|辦公室|辦公處|事務所|會所)/.test(t)||!/(證書|立案證書|換證|換發)/.test(t))return null;
+ if(/(當選證書|聘書|感謝狀|獎狀)/.test(t)||/(掛|懸掛|裱框|張貼|貼|擺|放)(在|於|到)?.{0,3}(會址|辦公室|辦公處|會所|牆)/.test(t))return null; /* 理解把關第17輪 */
  return{category:'人民團體會務說明',title:'改會址：先經理監事會決議報縣府，證書是否換發請洽承辦',summary:'會址變更依本縣範本，經理監事聯席會議決議後，檢附會議紀錄、新會址使用同意書，以「專案呈報會址變更」公文報縣府備查。\n立案證書是否需要換發，本站資料未能確認，請在報送時向承辦人確認。有法人登記的，另向法院辦理變更登記；國稅局、銀行的地址也要一併更新。',statutes:[],questionState:{focus:'address-certificate',domain:'social'},notes:['如果章程寫有具體會址地址，就要先修改章程（會員大會三分之二同意）。'],actions:[{label:'下載會址變更範本',view:'forms',sub:'理監事會'},{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function bankChairChange(t){
@@ -3439,6 +3456,7 @@ function groupTypeDifference(t){
  if(kinds<2)return null;
  if(!/(差在哪|差別|不一樣|不同|有什麼分別|怎麼分|區別|比較)/.test(t))return null;
  if(/社區發展/.test(t))return null;
+ if(SPECIFIC_COMPARE_U19.test(t))return null; /* 理解把關第17輪 */
  return{direct:true,category:'人民團體會務說明',title:'協會、公會、合作社的差別：目的不同，依據的法律也不同',
  summary:'簡單說，是「為了什麼而組成」不一樣：\n\n• 協會（社會團體）：為了文化、學術、醫療、衛生、宗教、慈善、體育、聯誼、社會服務等公益目的，由個人或團體組成（人民團體法第39條）。誰都可以依章程加入。\n\n• 公會（職業團體）：由同一個行業的單位，或同一種職業的從業人員組成，目的是協調同業關係、增進共同利益（人民團體法第35條）。醫師、社工師等專業公會，另外還要看各自的專業法律。\n\n• 合作社：社員共同出資、共同經營，目的是改善社員的經濟利益和生活，本身就是法人（合作社法第1條、第2條）。它依的是合作社法，不是人民團體法，社員要認購股金，結餘可以依規定分配。\n\n想辦公益活動、聯誼或服務，通常是成立協會；同業要組織起來，是公會；想一起做生意、共同採購或共同銷售，才是合作社。',
  statutes:[P(39),P(35),C(1),C(2)],notes:['工會（勞工組成）依工會法，由勞工主管機關主管，和公會不同。']};
@@ -4615,7 +4633,7 @@ function moneyMisuse(t){
  statutes:[F(22),F(20),P(34),P(25),P(58)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function supervisorNoMeeting(t){
- if(!/監事會|常務監事/.test(t)||!/(不開|沒開|不召開|都沒開|一直沒開|不召集|擺爛|不做事)/.test(t)||/合作社|社員|召集人/.test(t))return null;
+ if(!/監事會|常務監事/.test(t)||!/(不開|沒開|不召開|都沒開|一直沒開|不召集|擺爛|不做事|沒在開|沒有在開|沒有開|沒再開|很久沒開|沒在召開|沒在召集)/.test(t)||/合作社|社員|召集人/.test(t))return null;
  return{direct:true,category:'會務糾紛與拒不召集',title:'監事會一直不開：常務監事無正當理由超過2個會次不召開，主管機關可以解除他的職務',
  summary:'監事會由監事會召集人（常務監事）召集，一般協會至少每6個月要開一次（人民團體法第43條）。\n\n• 先提醒：請其他監事或理事會用書面請常務監事召開，留下紀錄。\n• 還是不開：監事會召集人沒有正當理由，超過2個會次不召開監事會的，由主管機關解除他的職務，另行改選或改推（第30條）。可以把書面催告的紀錄送縣府，請縣府處理。\n• 監事會沒辦法依法召開的時候，主管機關也可以指定一位監事來召集（第32條）。\n• 內政部的函釋說明：「不召開」是指有召集權的人故意不召集；有召集、只是人數不夠而流會，不算。\n\n監事會不開，決算就沒有人審核，會影響會員大會，請儘早處理。',
  statutes:[P(43),P(30),P(32),MOI('102年9月5日','台內團字第1020287241號',256698)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -6107,7 +6125,7 @@ function patrol13(t){
   summary:'人民團體法和輔導辦法沒有明文規定理事長可不可以代表協會簽約，要看協會經核備的章程有沒有寫理事長對外代表協會，以及簽約要不要先經理事會通過。\n\n有一點法律是明確的：理事會要依會員大會決議和章程執行職務（人民團體法第18條），經費收支要在通過的預算內執行，並在每次理事會提出審議（社會團體財務處理辦法第11條、人民團體會務輔導辦法第17條）。所以金額大、約定長、或預算外的合約，建議先提理事會通過再簽。\n\n不確定時，請看章程或洽承辦人員。',
   statutes:[P(18),O(11),G(17)]});
  /* 理事長做錯事、理監事要負什麼責任（排除挪用公款，交給原有規則） */
- if(/(理事長|理事|監事|理監事|幹部)/.test(t)&&/(做錯事|犯錯|違法|違反|失職|法律責任|負責任|負什麼責|吃官司|被告|賠償|出事|做不好|亂來|會怎樣|會怎麼樣|有什麼後果)/.test(t)&&!/(挪用|侵占|貪污|盜用|私用|亂花|吞|薪|缺席|不出席|不來開會|工作人員|員工|選舉|選票|解散)/.test(t))
+ if(/(理事長|理事|監事|理監事|幹部)/.test(t)&&/(做錯事|犯錯|違法|違反|失職|法律責任|負責任|負什麼責|吃官司|被告|賠償|出事|做不好|亂來|會怎樣|會怎麼樣|有什麼後果)/.test(t)&&!/(理事會|監事會|理監事會|聯席會).{0,5}(沒在開|沒有在開|沒有開|沒開|不開|沒再開)/.test(t)&&!/(挪用|侵占|貪污|盜用|私用|亂花|吞|薪|缺席|不出席|不來開會|工作人員|員工|選舉|選票|解散)/.test(t))
   return Object.assign({},base,{category:'理事長與理監事',title:'理事、監事違反法令、章程或大會決議：可以被罷免，團體也可能被處分',
   summary:'人民團體的理事、監事執行職務時，如果違反法令、章程或會員大會的決議，除了依有關法令和章程處理之外，會員大會可以通過罷免他（人民團體法第22條）；罷免要出席人數三分之二以上同意（人民團體法第27條）。\n\n團體本身如果違反法令、章程或妨害公益，主管機關可以警告、撤銷決議、停止業務，限期改善；沒改善或情節重大的，還可以撤免職員、限期整理、廢止許可甚至解散（人民團體法第58條）。\n\n至於個人要不要負民事或刑事責任，要看個案事實和其他法律，這裡無法一概回答，請洽律師或承辦人員。',
   statutes:[P(22),P(27),P(58)]});
@@ -7443,7 +7461,7 @@ function patrol57(t){
  if(/(退會|出會|入會|除名|收會員|收新會員|招收會員|收了新會員|有人退會|有人入會).{0,8}(要|需要|需|不要|需不需要|要不要).{0,6}(報|通知|送|備查|報備|回報).{0,3}(縣府|縣政府|主管機關|政府|社會處)|(退會|出會|入會|除名|收會員|收新會員|招收會員|收了新會員|有人退會|有人入會).{0,12}(向|跟|對|給)(縣府|縣政府|主管機關|社會處|政府).{0,4}(報|備|通知|說)/.test(t)&&!/(名冊|改選|章程|會址|決算|預算|大會|活動|補助|立案|成立|籌備)/.test(t))
   return A('會員新增或退會要不要報縣府：不用逐筆報；立案後要報核備的是章程、職員簡歷冊或負責人名冊','人民團體法和人民團體會務輔導辦法，沒有規定每一位會員入會或退會都要通知縣府，不用逐筆報。\n立案後要在三十日內報縣府核備的，是章程、選任職員簡歷冊或負責人名冊的異動（人民團體法第54條）。\n協會要建立會籍資料，並隨時辦理異動更新（人民團體會務輔導辦法第10條）。縣府在個別案件要求附會員名冊時，請依承辦人通知辦理。',[P(54),G(10)]);
  // 名冊誰保管
- if(/(會員名冊|名冊|會籍資料|會員資料)/.test(t)&&!/(理事|監事|負責人|團體名冊|協會名冊)/.test(t)&&/(誰|哪個|哪一位).{0,4}(保管|管理|管|負責|整理|建立|掌管|維護)|(保管|管理|負責|整理|建立|維護).{0,4}(人|是誰)/.test(t))
+ if(/(會員名冊|名冊|會籍資料|會員資料)/.test(t)&&!/(理事|監事|負責人|團體名冊|協會名冊)/.test(t)&&/(誰|哪個|哪一位).{0,4}(保管|管理|管|負責|整理|建立|掌管|維護)|(保管|管理|負責|整理|建立|維護).{0,4}(人|是誰)/.test(t)&&!/(很多|好多|一堆|有些|大部分|好幾個)(人|會員)|找不到|失聯|聯絡不上|連絡不上/.test(t))
   return A('會員名冊誰負責：協會要建立會籍資料並隨時更新，由哪個人保管，法規沒有指定','人民團體法規定，人民團體要建立會員會籍資料，隨時辦理異動更新（人民團體會務輔導辦法第10條第1項）；召開會員大會前，由理事會審定應出席的會員資格並造具名冊（同條第2項）。\n法規沒有指定由誰保管，請依章程、理事會分工或工作人員職掌辦理；名冊有個人資料，請妥善保管，不要隨意外流。',[G(10)]);
  // 沒會員資格的人投票、非會員參加大會
  if(/(非會員|不是會員|沒有會員資格|沒會員資格|沒入會|外人|退會的人)/.test(t)&&/(投票|表決|選舉|選票)/.test(t))
@@ -8823,7 +8841,7 @@ function patrol90(t){
  const CO=n=>({title:'合作社法第'+n+'條',source:LAW+'D0050112'});
  const cdp=/(社區發展協會|社區協會|社發協會)/.test(t);
  /* 1. 協會變成／兼辦合作社 */
- if(/(協會|社團|社區)/.test(t)&&/合作社/.test(t)&&/(變成|改成|轉成|轉型|一起辦|合辦|兼辦|同時.{0,3}辦|可以辦|能不能辦|能辦|辦理合作社|加辦|附設|是不是合作社|合併|關係|關聯|算不算|是同一|同一個|一樣嗎)/.test(t)&&!/(差別|不同|有什麼(?!關)|哪裡|哪個好|解散|稅|免稅|名冊|有哪些|幾個|幾家)/.test(t)&&!/合作社.{0,6}(變成|改成|轉成|轉型)/.test(t)&&!/(地址|會址|社址|辦公室|辦公處|場地|電話|信箱|帳戶|戶頭|共用|同一個(人|理事長|總幹事|會計|出納|地方|地點|時間|場所))/.test(t))
+ if(/(協會|社團|社區)/.test(t)&&/合作社/.test(t)&&/(變成|改成|轉成|轉型|一起辦|合辦|兼辦|同時.{0,3}辦|可以辦|能不能辦|能辦|辦理合作社|加辦|附設|是不是合作社|合併|關係|關聯|算不算|是同一|同一個|一樣嗎)/.test(t)&&!/(差別|不同|有什麼(?!關)|哪裡|哪個好|解散|稅|免稅|名冊|有哪些|幾個|幾家)/.test(t)&&!/合作社.{0,6}(變成|改成|轉成|轉型)/.test(t)&&!SPECIFIC_COMPARE_U19.test(t)&&!/(地址|會址|社址|辦公室|辦公處|場地|電話|信箱|帳戶|戶頭|共用|同一個(人|理事長|總幹事|會計|出納|地方|地點|時間|場所))/.test(t))
   return{direct:true,category:'人民團體會務說明',title:'協會和合作社是不同的組織：協會不會自動變成合作社，要辦合作社要另外依合作社法設立',
    summary:'兩者是不同的組織。協會是依人民團體法立案，合作社是依合作社法設立登記，各自有自己的章程和登記；協會不會因為想做合作社的業務就自動變成合作社，也不能用同一個登記兼辦兩種組織。\n\n如果要成立合作社，要另外依合作社法辦理：設立人召集創立會，通過章程、選舉理事和監事，並在一個月內檢具創立會會議紀錄、章程和社員名冊，向所在地主管機關申請成立登記（合作社法第9條）。具有行為能力的人才可以當社員（第11條）。\n\n合作社法第11條只寫「有行為能力」的人可以當社員，沒有提到協會；協會本身能不能加入合作社當社員、兩邊怎麼合作，本站查不到明文，請洽承辦人員確認：縣府總機 08-7320415 轉社會處。',
    statutes:[CO(9),CO(11)],notes:[],actions:btn};
@@ -9199,7 +9217,7 @@ function patrol106(t){
  const tail='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
  const A=(title,summary,st,focus)=>({direct:true,category:'人民團體會務說明',title,summary:summary+tail,statutes:st,notes:[],questionState:{focus:focus||'doc-106',domain:'social'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
  /* 零、名冊誰負責 */
- if(/名冊|會籍資料|會員資料/.test(t)&&/(誰|哪個|哪一位|哪位).{0,4}(保管|管理|管|負責|整理|建立|掌管|維護)|(保管|管理|負責|整理|建立|維護).{0,4}(人|是誰)/.test(t))
+ if(/名冊|會籍資料|會員資料/.test(t)&&/(誰|哪個|哪一位|哪位).{0,4}(保管|管理|管|負責|整理|建立|掌管|維護)|(保管|管理|負責|整理|建立|維護).{0,4}(人|是誰)/.test(t)&&!/(很多|好多|一堆|有些|大部分|好幾個)(人|會員)|找不到|失聯|聯絡不上|連絡不上/.test(t))
   return A('會員名冊誰負責：協會要建立會籍資料並隨時更新，由哪個人保管，法規沒有指定','人民團體法規定，人民團體要建立會員會籍資料，隨時辦理異動更新（人民團體會務輔導辦法第10條第1項）；召開會員大會前，由理事會審定應出席的會員資格並造具名冊（同條第2項）。\n法規沒有指定由誰保管，請依章程、理事會分工或工作人員職掌辦理；名冊有個人資料，請妥善保管，不要隨意外流。',[G(10)]);
  /* 一、遺失、不見、被偷 */
  if(/(弄丟|遺失|不見|丟掉|丟了|被偷|被盜|被竊|燒掉|被燒|毀損|電腦壞|檔案壞|資料不見|外洩|洩漏|流出|外流|流失|被駭|被入侵|被盜用)/.test(t)&&!/入會申請書/.test(t))
@@ -9963,7 +9981,7 @@ function patrol118(t){
  const R=(title,summary,statutes)=>Object.assign({},base,{title,summary:summary+tail,statutes});
  const gap=/(出缺|缺額|缺了|缺人|空缺|辭職|辭掉|過世|往生|不做|不幹|要補|補選|補嗎|遞補|怎麼辦|誰來|誰代理|代理)/;
  /* 常務理事、常務監事、監事會召集人出缺 */
- if(/(常務理事|常務監事|監事會召集人|監事召集人|監委召集人)/.test(t)&&gap.test(t)&&!/(開會|召集會議|召開|不召集|不開|選舉辦法|怎麼選|怎麼產生|幾人|幾位|幾個|薪|津貼|權限|職權|代理|代行|代替|接任理事長|當理事長|兼任|兼理事長)/.test(t))
+ if(/(常務理事|常務監事|監事會召集人|監事召集人|監委召集人)/.test(t)&&gap.test(t)&&!/(開會|召集會議|召開|不召集|不開|沒在開|沒有在開|沒有開|沒開|選舉辦法|怎麼選|怎麼產生|幾人|幾位|幾個|薪|津貼|權限|職權|代理|代行|代替|接任理事長|當理事長|兼任|兼理事長)/.test(t))
   return R('常務理事、常務監事或監事會召集人出缺：要在出缺之日起一個月內補選','人民團體的理事長、常務理事或監事會召集人（常務監事）出缺時，應自出缺之日起一個月內補選（人民團體選舉罷免辦法第17條）。\n\n「理事長所遺任期不足六個月，可以改由代理」的例外，法條只寫在理事長，沒有寫常務理事和監事會召集人。\n\n常務理事、常務監事是由理事、監事互選產生，名額不得超過理事或監事總額的三分之一；常務監事在三人以上時，要互推一人為監事會召集人（人民團體法第17條第2項）。',[ER(17),PT(17)]);
  /* 理事長任期剩不到半年 */
  if(/(理事長|會長)/.test(t)&&/(不到|不足|剩|只剩|未滿|少於|不滿|還有|還剩).{0,6}(半年|[一二兩三四五六1-6]個月|六月)/.test(t)&&!/(改選|任期屆滿)/.test(t.replace(/還要補選/,'')))
@@ -14049,7 +14067,7 @@ function cross1127r15(t){
  }
  if(/(公會|職業團體|工會|農會|漁會)/.test(t))return null;
  /* 理事一直沒來開會，能不能換掉 */
- if(/(理事|監事)/.test(t)&&/(一直沒來|都沒來|常常沒來|不來開會|沒來開會|一直缺席|常缺席|經常缺席|都不出席|一直不出席|連續缺席|缺席)/.test(t)&&/(換掉|撤換|解任|拔掉|除名|開除|換人|取消他|踢掉|拿掉)/.test(t)){
+ if(/(理事|監事)/.test(t)&&/(一直沒來|都沒來|常常沒來|不來開會|沒來開會|一直缺席|常缺席|經常缺席|都不出席|一直不出席|連續缺席|缺席)/.test(t)&&/(換掉|撤換|解任|拔掉|除名|開除|換人|取消他|踢掉|拿掉)/.test(t)&&!/(有|都有|都會|已經?|事先|事前)(先)?(請假|告假)|請了假|請過假/.test(t)){
   return{direct:true,category:'人民團體會務說明',title:'理事一直沒來開會：連續二次無故缺席視同辭職，由候補遞補；不能用其他理由直接撤換',
    summary:'理事長或理事會不能自己決定把理事換掉，但法律有「視同辭職」的規定：理事、監事要親自出席理事會、監事會，不得委託他人代理；連續二次無故缺席的，視同辭職，由候補理事、候補監事依次遞補（人民團體法第31條）。\n\n誰來決定：理事、監事的辭職，分別經理事會或監事會決議通過後解任，缺額由候補依次遞補；依法令視同辭職的，也是一樣（人民團體會務輔導辦法第9條第3項）。所以是由理事會（監事則由監事會）確認並決議解任。\n\n如果不是連續二次無故缺席，而是想用其他理由讓他下台，就要走罷免程序：書面敘明理由，經選舉人總數三分之一以上簽署提出（人民團體選舉罷免辦法第30條），由原當選的會議出席人數三分之二以上同意（第34條）。'+tail,
    statutes:[PT(31),GD(9),XB(30),XB(34)],notes:[],actions:act,questionState:fl};
