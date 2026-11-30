@@ -457,9 +457,17 @@ function normalizeQuestionU20(s){
   s='改選的監票員要找誰來當';
  return s;
 }
+/* 理解把關 2026-11-30 第19輪（最後一步才做）：
+   口語「入會申請被打槍／打回票／刷掉／駁回」＝入會申請被拒絕（原本出選單；已有「協會入會…被拒絕可先請協會說明理由」）。 */
+function normalizeQuestionU21(s){
+ s=String(s||'');
+ if(/(入會|加入|當會員|成為會員|會員申請|入社)/.test(s)&&/(打槍|打回票|被刷掉|刷掉|被駁回|駁回|被退回|被擋下來|被擋掉|沒過|不給過|不讓過|不予通過|被否決)/.test(s)&&!/(章程|預算|決算|提案|議案|補助|計畫|核銷|選舉|當選)/.test(s))
+  s=s.replace(/被?打槍了?|被?打回票了?|被刷掉了?|被?駁回了?|被退回了?|被擋下來了?|被擋掉了?|不給過|不讓過|不予通過|被否決了?|沒過/g,'被拒絕').replace(/被((?:理事會|協會|他們|理事長|會長|總幹事)?)被拒絕/g,'被$1拒絕').replace(/(理事會|協會|他們|理事長|會長|總幹事)被拒絕/g,'被$1拒絕').replace(/被被/g,'被');
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -1412,7 +1420,7 @@ function patrol167(t){
   summary:'社會團體要依據會計憑證，把會計事項登載於會計帳簿（社會團體財務處理辦法第5條）。會計憑證分原始憑證和記帳憑證（第7條）；支出時從外面取得的單據（例如店家開給協會的發票、收據），屬於「外來憑證」，是原始憑證的一種（第8條）。年度預算金額在新臺幣300萬元以下的團體，可以直接用原始憑證當作記帳所根據的憑證（第7條第2項）。\n至於一定要附統一發票還是收據、抬頭怎麼寫，辦法沒有規定，涉及稅務的部分請洽國稅局。支出也要依預算，並提理事會審議（人民團體會務輔導辦法第17條）。'+call,
   statutes:[F(5),F(7),F(8),G(17)]});
  /* 出國等費用可不可以報 */
- if(/(出國|出差|旅費|差旅|機票|住宿費|交通費)/.test(t)&&/(報|請款|核銷|支付|付|補貼|出)/.test(t)&&/(理事長|理事|監事|幹部|總幹事|會員|協會|社團)/.test(t)&&/(可以|能不能|能否|可不可以|嗎|行不行)/.test(t)&&!/(補助|移居|辭|出缺|代理|委託|活動|國際|辦)/.test(t)&&!/(印章|圖記|印信|印鑑|存摺|帳冊|帳本|證書|名冊|帶出國|帶去國外|帶到國外)/.test(t))
+ if(/(出國|出差|旅費|差旅|機票|住宿費|交通費)/.test(t)&&/(報|請款|核銷|支付|付|補貼|出)/.test(t.replace(/出國|出差|出遠門|出席|出缺|出納/g,''))&&/(理事長|理事|監事|幹部|總幹事|會員|協會|社團)/.test(t)&&/(可以|能不能|能否|可不可以|嗎|行不行)/.test(t)&&!/(補助|移居|辭|出缺|代理|委託|活動|國際|辦)/.test(t)&&!/(印章|圖記|印信|印鑑|存摺|帳冊|帳本|證書|名冊|帶出國|帶去國外|帶到國外)/.test(t))
   return Object.assign({},base,{title:'理事長、幹部出國或出差的費用可不可以報：法規只列出席費和交通費，其他要看預算與理事會決議',
   summary:'社會團體的理事、監事都是無給職；因執行職務需要，協會只能參照政府機關所定標準酌發出席費，或按交通工具憑票證酌發交通費（社會團體財務處理辦法第19條）。辦法沒有明文規定出國旅費、住宿費這類費用可不可以報支。\n可以確定的是：支出要依預算，經費收支情形每次理事會都要提出審議，並送監事會監察（人民團體會務輔導辦法第17條）；理事長不能自己決定。出國費用要不要編在預算、報不報得過，請先看章程與理事會決議，並'+call,
   statutes:[F(19),G(17),F(11)]});
@@ -6154,7 +6162,7 @@ function patrol13(t){
   summary:'理事要組成理事會，依會員大會的決議和章程執行協會的會務（人民團體法第18條）。理事長是由理事（有設常務理事的由常務理事）選出來的（第17條第2項），常務理事則是理事互選，名額不得超過理事總額的三分之一。法規沒有另外逐項列出常務理事的職權，要看章程。\n\n幾個基本義務：\n• 理事會每六個月至少開一次會（社會團體適用人民團體法第43條；章程可以訂得更密，職業團體則是每三個月一次，第29條）。\n• 理事要親自出席，不能委託別人代理；連續兩次無故缺席視同辭職，由候補理事依次遞補（人民團體法第31條）。\n• 理事是無給職（人民團體法第21條）。\n\n違反法令、章程或大會決議，可能被會員大會罷免（人民團體法第22條）。',
   statutes:[P(18),P(17),P(43),P(31),P(21),P(22)]});
  /* 理事長生病、出國等暫時不能視事 */
- if(chair&&/(生病|住院|開刀|動手術|出國|出差|出遠門|受傷|養病|臥病|不在國內|不在家|暫時不能|暫時無法)/.test(t)&&!/(過世|往生|死|辭|離職|失蹤|不見|罷免|去世|請假)/.test(t))
+ if(chair&&/(生病|住院|開刀|動手術|出國|出差|出遠門|受傷|養病|臥病|不在國內|不在家|暫時不能|暫時無法|去國外|到國外|人在國外|不在台灣|不在臺灣)/.test(t)&&!/(過世|往生|死|辭|離職|失蹤|不見|罷免|去世|請假)/.test(t))
   return Object.assign({},base,{category:'理事長與理監事',title:'理事長暫時不能視事（生病、出國）：法規沒有明文，先看章程有沒有訂代理人',
   summary:'理事長暫時不能做事（例如生病、出國），法規沒有明文規定由誰代理，要看協會章程有沒有訂代理順序。輔導辦法只提到：理事長無法親自召集會議時，要依章程所定的代理程序，由代理人召集（人民團體會務輔導辦法第13條第3項）。\n\n如果不是暫時，而是以後都無法做理事長，可以走辭職程序；理事長出缺要在一個月內補選，所遺任期不足六個月的，可在一個月內依章程規定，或由常務理事互推一人代理（人民團體選舉罷免辦法第17條）。\n\n章程沒有訂代理人時，建議由理事會議決，並洽承辦人員確認做法。',
   statutes:[G(13),E(17)]});
@@ -8150,7 +8158,7 @@ function patrol74(t){
  // 舊理事長不肯交印信：交給既有的移交規則
  if(/(不肯|不願|拒絕|不交|不給|拖著|賴著|不還|拿著不)/.test(t)&&/(印信|圖記|大印|印章|立案證書)/.test(t)&&/(理事長|會長|前任|舊任|舊的|卸任)/.test(t)){const x=noHandover('前任理事長不肯交接怎麼辦');if(x)return Object.assign({direct:true},x);}
  // 理事長是理事互選還是會員直接選
- if(/理事長/.test(t)&&/(互選|直接選|會員.{0,4}選|大會.{0,4}選|誰.{0,2}選|誰來選|選的人)/.test(t)&&!/(任期|連任|出缺|補選|罷免|幾)/.test(t))
+ if(/理事長/.test(t)&&/(互選|直接選|會員.{0,4}選|大會.{0,4}選|誰.{0,2}選|誰來選|選的人)/.test(t)&&!/(任期|連任|出缺|補選|罷免|幾)/.test(t)&&!/(理事長|會長)的?(弟弟|哥哥|姊姊|姐姐|妹妹|太太|先生|老婆|老公|丈夫|妻子|兒子|女兒|爸爸|媽媽|父親|母親|小孩|孩子|家人|親戚|親屬|配偶|兄弟|姊妹|媳婦|女婿)|夫妻|父子|母子|父女|母女|兄弟|姊妹|姐妹|親屬|親戚|一家人/.test(t))
   return Object.assign({},base,{title:'理事長不是會員直接選，是由理事選出來的；章程要另定直選須經主管機關核准',
   summary:'理事長不是由會員直接選，而是由理事選出來的。\n\n會員（會員代表）大會先選出理事、監事。理事名額在三人以上的，可以互選常務理事，再由理事就常務理事中選舉一人為理事長；不設常務理事的，就在理事中互選理事長（人民團體法第17條第2項）。\n\n理事、監事選出後，要在大會閉會的第7日起至15日內召開理事會、監事會，由原任理事長召集（人民團體選舉罷免辦法第12條）。社會團體的職稱與選任、解任方式，也可以在章程另定，但必須經主管機關核准（人民團體法第41條）；想改成會員直選，不能只修改章程就直接實施，要先洽承辦人員。',
   statutes:[P(17),E(12),P(41)]});
@@ -9515,7 +9523,7 @@ function patrol101(t){
  if(ev.test(t)&&/(錢|經費|費用|款項)/.test(t)&&/(哪裡|哪來|哪邊|從哪|怎麼來|怎麼籌|誰出|來源|怎麼出|怎麼找)/.test(t)&&!/(補助款|核銷|超出|超支|結餘|剩|退費)/.test(t))
   return A('協會辦活動的錢從哪裡來：依人民團體法第33條的七種經費來源','人民團體的經費來源共有七種：入會費、常年會費、事業費、會員捐款、委託收益、基金及其孳息、其他收入（人民團體法第33條）。辦活動的錢就是從這些來源支應。\n\n其中入會費、常年會費、事業費、會員捐款的繳納數額和方式，要經會員大會通過，並報縣府核備後才能實施（第33條第2項）。向參加者收的報名費、廠商贊助、政府補助各有規矩：收到的錢都要開收據、存入協會帳戶、如實入帳（社會團體財務處理辦法第16、17、20條）；政府補助款要依補助核定函的用途使用，請依補助要點和核定函辦理。',[pt(33),fn(16),fn(17),fn(20)],'event-money-101');
  /* 活動拍照、錄影要不要同意 */
- if(/(拍照|照相|拍攝|錄影|攝影|相片|照片|合照|錄音|直播)/.test(t)&&!(/(錄音|錄影|直播)/.test(t)&&/(大會|理事會|監事會|理監事)/.test(t))&&/(同意|授權|允許|可以|能不能|要不要|需要|上傳|公開|臉書|粉專|FB|網站|貼|放|發布|不想|拒絕)/.test(t)&&!/(名冊|選票|簽到|紀錄|會議|開會|發票|收據|憑證|帳|證書|證件|身分證|護照|開票|志工|義工|志願)/.test(t)&&!(/(補助|核銷)/.test(t)&&!/(同意|授權|公開|上傳|臉書|粉專|FB|網站|貼|發布|不想|拒絕|隱私|個資)/.test(t)))
+ if(/(拍照|照相|拍攝|錄影|攝影|相片|照片|合照|錄音|直播)/.test(t)&&!(/(錄音|錄影|直播)/.test(t)&&/(大會|理事會|監事會|理監事)/.test(t))&&/(同意|授權|允許|可以|能不能|要不要|需要|上傳|公開|臉書|粉專|FB|網站|貼|放|發布|不想|拒絕)/.test(t)&&!/(名冊|選票|簽到|紀錄|會議|開會|發票|收據|憑證|帳|證書|證件|身分證|護照|開票|交接|移交|監交|印信|圖記|清冊|志工|義工|志願)/.test(t)&&!(/(補助|核銷)/.test(t)&&!/(同意|授權|公開|上傳|臉書|粉專|FB|網站|貼|發布|不想|拒絕|隱私|個資)/.test(t)))
   return A('協會活動拍照、錄影要經過同意嗎：拍到看得出是誰的照片，可能屬個人資料','個人資料保護法所稱的個人資料，除了姓名、聯絡方式等，也包括「其他得以直接或間接方式識別該個人之資料」（個資法第2條第1款）；活動照片或影片拍得出是誰，就可能屬於個人資料。\n\n協會屬於非公務機關，蒐集、處理個人資料要有特定目的，並符合法定情形之一，例如「經當事人同意」（個資法第19條第1項第5款）；向當事人蒐集時，要明確告知協會名稱、蒐集目的、資料類別、利用的期間、地區、對象與方式等（第8條第1項）。\n\n實務上建議在活動報名表或現場公告寫明「活動將拍照、錄影，用途為○○」，並讓不想入鏡的人有辦法表示；要把照片貼到網路上公開前，更要留意當事人的意願。個案是否可免同意或免告知，法規有例外規定（第8條第2項），請洽律師或個資主管機關。',[pd(2),pd(19),pd(8)],'event-photo-101');
  /* 借場地、用公園道路、路跑演唱會、貼海報、通知警察 */
  if(/(場地|公園|學校|活動中心|廣場|道路|馬路|路跑|馬拉松|遊行|演唱會|海報|布條|看板|警察|警局|派出所|攤位|擺攤)/.test(t)&&/(借|租|申請|通知|報備|報警|許可|核准|可以|能不能|要不要|需要|怎麼|貼|掛|辦|要什麼|手續)/.test(t)&&(ev.test(t)||/(協會|社團|我們)/.test(t))&&!/(捐給|捐贈|捐款|捐錢|會址|會所|辦公|開會|會議|租金|房租|扣繳|印花|稅|補助|志工|義工|名稱|章程|電話|地址|加入|入會|會員|理事|監事|社區|借給|借出|出借|出租|租給|抵押|拿去|轉讓)/.test(t)&&!/(買|購置|購地|蓋|興建|建造|過戶|所有權|產權|法人登記|名義登記|登記在)/.test(t)/* 理解把關1130-13：買地、蓋活動中心、登記在協會名下，不是借場地 */)
@@ -10039,7 +10047,7 @@ function patrol118(t){
  if(/(不補選|沒補選|沒有補選|沒補|不補|沒去補|拖著不補|不遞補|沒遞補|缺額不補|缺額沒補|一直不補)/.test(t)&&/(怎樣|怎麼樣|會怎樣|會不會|後果|違法|罰|處分|怎麼辦|有事嗎|沒關係嗎|可以嗎|有沒有罰|被罰)/.test(t))
   return R('理事、監事缺額不補選：選罷辦法寫的是「應」補選，主管機關可以依人團法第58條處理','人民團體理事、監事出缺，先由候補依次遞補；遞補後人數未達章程所定名額三分之二時，「應」補選足額；理事長、常務理事、監事會召集人出缺，要在一個月內補選（人民團體選舉罷免辦法第17條）。\n\n法規沒有針對「不補選」另外訂罰則。不過人民團體有違反法令、章程的情事，主管機關得予警告、撤銷其決議、停止業務的一部或全部並限期改善；屆期未改善或情節重大的，得撤免職員、限期整理、廢止許可或解散（人民團體法第58條）。是否適用，由主管機關依個案認定。',[ER(17),PT(58)]);
  /* 移居國外、出國：算不算出缺 */
- if(/(理事|監事|理監事)/.test(t)&&/(移民|移居|出國|搬到國外|定居國外|住國外|在國外|搬去國外|長期在國外)/.test(t)&&/(出缺|算|還是|還能|可以|能不能|怎麼辦|要不要|資格)/.test(t)&&!/(印章|圖記|印信|印鑑|存摺|帳冊|帳本|證書|名冊).{0,6}(帶|拿|放)|(帶|拿).{0,8}(印章|圖記|印信|印鑑|存摺|帳冊|帳本|證書|名冊)|機票|旅費|費用/.test(t))
+ if(/(理事|監事|理監事)/.test(t)&&/(移民|移居|出國|搬到國外|定居國外|住國外|在國外|搬去國外|長期在國外)/.test(t)&&/(出缺|算|還是|還能|可以|能不能|怎麼辦|要不要|資格)/.test(t)&&!(/(理事長|會長)/.test(t)&&!/(移民|移居|定居|搬|住國外|長期|出缺|資格|解任|算不算|還算)/.test(t))&&!/(印章|圖記|印信|印鑑|存摺|帳冊|帳本|證書|名冊).{0,6}(帶|拿|放)|(帶|拿).{0,8}(印章|圖記|印信|印鑑|存摺|帳冊|帳本|證書|名冊)|機票|旅費|費用/.test(t))
   return R('理事、監事移居國外：法規沒有把「移居國外」列為出缺原因，要看有沒有辭職或喪失會員資格','人民團體法第23條列的出缺（解任）原因是：喪失會員資格、因故辭職經理事會或監事會決議通過、被罷免或撤免，以及受停權處分期間超過任期二分之一。「人在國外」本身不在其中。\n\n另外，理事、監事要親自出席理事會、監事會，不能委託別人代理；連續二次無故缺席的，視同辭職，由候補依次遞補（人民團體法第31條）。\n\n是否因為移居而喪失會員資格，要看章程怎麼寫。',[PT(23),PT(31)]);
  return null;
 }
@@ -11193,7 +11201,7 @@ function patrol147(t){
  if(/(社區發展協會|社區協會|社區|公所|里辦公處|村辦公處)/.test(t)&&/(會址|辦公室|會所|辦公處所)/.test(t)&&/((設在|放在|位於|設於|必須在|一定在|一定要在|要在|可以在|在).{0,4}(社區|公所|里辦公處|村辦公處|里辦公室|村辦公室|鄉公所|鎮公所|市公所)|社區(內|裡|外|以外|範圍))/.test(t)&&!/(變更|搬|遷|換|改|異動|登記|門牌|住家|住宅|自宅|家裡|理事長家|私人)/.test(t))
   return R('會址要不要設在社區裡：人民團體法沒有這樣要求，會址寫在章程裡，要設在屏東縣內','人民團體的會址設於主管機關所在地區；報經主管機關核准的，才可以設在其他地區（人民團體法第6條）。會址是章程要載明的事項（第12條第4款）。\n本站查到的人民團體法沒有規定會址一定要在社區範圍內，也沒有禁止設在鄉鎮市公所或里辦公處。社區發展協會的會址有沒有另外的要求，本站沒有收錄社區發展工作要點的對應條文，請洽公所；地點確定後要寫進章程，之後要搬就走會址變更。',[P(6),P(12)],'office-location');
  // (c) 理事、監事、幹部怎麼產生、誰選
- if(/(理事|監事|理監事|幹部)/.test(t)&&/(怎麼產生|如何產生|怎麼來|怎麼選|如何選|誰選|誰來選|誰決定|誰指定|選出來|產生方式|怎樣產生|是.{0,10}選的|會員.{0,4}投票|投票選|票選|要不要.{0,6}(開會|大會).{0,4}選|大會.{0,4}選|理事會.{0,4}選|指派|推派|輪流)/.test(t)&&!/(志工|巡守|守望|隊|主席|沒人|無人|沒有人|找不到|理事長|會長|補選|罷免|辭|連任|任期|名額|幾人|幾個|出缺|代理|候補|常務|流程|步驟|不選|沒選|投票權|選票|規定在哪|召集人|第一次|多久|不想|放棄|不當|就任|選出來後|選出來的(?=理事|監事|幹部|人)|之後|以後|後來|互選)/.test(t))
+ if(/(理事|監事|理監事|幹部)/.test(t)&&/(怎麼產生|如何產生|怎麼來|怎麼選|如何選|誰選|誰來選|誰決定|誰指定|選出來|產生方式|怎樣產生|是.{0,10}選的|會員.{0,4}投票|投票選|票選|要不要.{0,6}(開會|大會).{0,4}選|大會.{0,4}選|理事會.{0,4}選|指派|推派|輪流)/.test(t)&&!/(志工|巡守|守望|隊|主席|沒人|無人|沒有人|找不到|理事長|會長|補選|罷免|辭|連任|任期|名額|幾人|幾個|出缺|代理|候補|常務|流程|步驟|不選|沒選|投票權|選票|規定在哪|召集人|第一次|多久|不想|放棄|不當|就任|選出來後|選出來的(?=理事|監事|幹部|人)|之後|以後|後來|互選|有效|無效|算數|效力|人數不夠|人數不足|不足額|沒過半|未過半|流會)/.test(t))
   return R('理事、監事怎麼產生：由會員（會員代表）選舉出來，不是理事長或理事會指定','人民團體都要設理事和監事，是從會員（會員代表）中選舉出來的（人民團體法第17條），不是由理事長或理事會指定。\n選舉要在同一地點以集會方式辦理（人民團體選舉罷免辦法第3條），一般是在會員（會員代表）大會辦理；章程有訂的，也可以採通訊選舉（第23條）。選舉前，理事會要在開會十五日前審定會員資格、造具名冊提供會員閱覽（第5條）。名額一名用無記名單記法，二名以上用無記名連記法（第4條）。\n選出理事、監事之後，常務理事、常務監事再由理事、監事互選；理事長由理事（有常務理事的由常務理事）選舉一人擔任（人民團體法第17條）。',[P(17),Q(3),Q(4),Q(5),Q(23)],'elect-how');
  // (d) 社區發展協會的盈餘、結餘、剩下的錢能不能分給會員：和一般協會相同（人民團體法、財務處理辦法、免稅標準）
  if(/(社區發展協會|社區協會)/.test(t)&&/(盈餘|結餘|餘款|有錢|剩.{0,2}錢|多出來的錢|多餘的錢|賺的錢|賺到的錢).{0,8}(分|發|紅利|處理|怎麼辦|怎麼用|處置)/.test(t)&&!/(合作社|社員|補助|捐款|稅|活動|預算|課稅)/.test(t)){

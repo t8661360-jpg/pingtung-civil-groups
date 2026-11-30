@@ -1071,6 +1071,23 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard26 = understandingGuard26;
+  /* 理解把關 2026-11-30 第19輪：
+     A 問「要不要／可不可以拍照、錄影、錄音、合照、直播」，配到的答案完全沒談到拍照錄影（例：「理事長交接時要拍照嗎」配到交接清冊，開頭還是「要。」）→ 選單
+     B 人數不夠（沒過半、流會）卻已經選了，問選舉「有效嗎、算數嗎」：答案沒談到效力 → 選單 */
+  function understandingGuard27(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|沒辦法代寫/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    if (/(人數|出席|到場|會員).{0,4}(不夠|不足|沒過半|未過半|沒有過半|不到一半)|流會|沒過半|未過半/.test(raw) && /選/.test(raw) && /(有效|無效|算數|效力|算不算|這樣算|算嗎|作數|成立嗎)/.test(raw)
+      && !/(無效|效力|有效|撤銷|不生效|得撤銷)/.test(answerText(a))) return menu2(q, similar(q, 7), '');
+    const m = raw.match(/拍照|照相|拍個照|合照|合影|錄影|攝影|錄音|直播|拍影片|拍攝/);
+    if (!m) return null;
+    if (!/(要不要|需不需要|需要|一定要|要|可以|可不可以|能不能|能|得|應該|必須|用不用).{0,6}(拍照|照相|拍個照|合照|合影|錄影|攝影|錄音|直播|拍影片|拍攝)|(拍照|照相|合照|合影|錄影|攝影|錄音|直播|拍影片|拍攝).{0,8}(嗎|可以|行不行|要不要|有規定|存證|留存|保存多久|算不算)/.test(raw)) return null;
+    if (/(拍照|照相|照片|相片|合照|合影|錄影|攝影|錄音|影音|影像|直播|視訊|拍攝)/.test(answerText(a))) return null;
+    return menu2(q, similar(q, 7), '小屏查到的答案沒有談到「' + m[0] + '」，怕直接回答會答錯。');
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard27 = understandingGuard27;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1100,6 +1117,7 @@
     try { const u24 = understandingGuard24(q, a); if (u24) return u24; } catch (e) {}
     try { const u25 = understandingGuard25(q, a); if (u25) return u25; } catch (e) {}
     try { const u26 = understandingGuard26(q, a); if (u26) return u26; } catch (e) {}
+    try { const u27 = understandingGuard27(q, a); if (u27) return u27; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
