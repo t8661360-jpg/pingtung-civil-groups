@@ -29,3 +29,17 @@ assert.equal(restrictedGift('協會未經核准公益勸募，臨時在門口放
 const closing=restrictedGift(licensed);
 const closes=restrictedGift('那已經辦完兩個月，真的要先結案才能送嗎？',closing.restrictedGiftContext);
 assert.match(closes.steps[0][1],/不能等結案備查才重算/);
+{
+const {unauthorizedCampaign:f}=require('./association-designated-donation-cooperative-deficit');
+const a=f('團體未經決議擅自對外勸募');assert.ok(a);assert.equal(a.choices.length,3);assert.match(a.steps[0][1],/追認不能代替/);
+const b=f('協會的幹部擅自用協會名義在網路公開勸募，沒理事會決議也沒有勸募許可，已收三筆指定捐款；能先停止、退錢、把名冊貼出來嗎？');
+assert.equal(b.unauthorizedCampaignContext.state,'none');assert.match(b.steps[1][1],/第22條須返還.*難以返還.*報請主管機關/);assert.match(b.steps.at(-1)[1],/不把完整名冊/);
+assert.equal(f(a.choices[1].question).unauthorizedCampaignContext.state,'valid');
+assert.match(f('補充，我們沒有勸募許可，已經收到錢，退款聯絡不上怎麼辦？',a.unauthorizedCampaignContext).steps[1][1],/依法確認未經許可/);
+assert.equal(f('協會沒有公開勸募，是民眾主動捐，指定買課桌剩餘可以改房租嗎？'),null);
+assert.equal(f('協會已有核准勸募，計畫完成後餘款三個月如何計算？'),null);
+}
+{
+const {unauthorizedCampaign:f}=require('./association-designated-donation-cooperative-deficit');
+assert.equal(f('協會幹部公開勸募，董事會沒有核准並非主管機關的問題，但到底有無許可還不知道？').unauthorizedCampaignContext.state,'uncertain');
+}

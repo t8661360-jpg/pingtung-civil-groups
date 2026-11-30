@@ -1626,7 +1626,7 @@ let legalPropertyContext=null;
 let propertyGiftContext=null;
 let associationRequiredWorktimeContext=null;
 let fundCloseoutContext=null;
-let restrictedGiftContext=null;
+let restrictedGiftContext=null,unauthorizedCampaignContext=null;
 let usedEquipmentContext=null;
 let communityMultiContext=null;
 let associationMeetingSequenceContext=null;
@@ -1712,6 +1712,7 @@ async function ask(q){
   const heldWetEquipment=wetEquipmentContext;wetEquipmentContext=false;
   const heldWorkInjury=workInjuryContext;workInjuryContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
+  const heldUnauthorizedCampaign=unauthorizedCampaignContext;unauthorizedCampaignContext=null;
   const heldRestrictedGift=restrictedGiftContext;restrictedGiftContext=null;
   const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
   const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
@@ -1829,6 +1830,8 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const unauthorizedCampaign=window.verifiedUnauthorizedCampaign?.(q,heldUnauthorizedCampaign);
+  if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
   const associationNegation=window.verifiedAssociationNegation?.(q);
@@ -3125,7 +3128,7 @@ touch();
 <script src="association-roster-record-correction.js?v=20261127-roster-record"></script>
 <script src="coop-association-representative-eligibility.js?v=20261127-rep-eligibility"></script>
 <script src="association-representative-candidate.js?v=20261130-410"></script>
-<script src="association-designated-donation-cooperative-deficit.js?v=20261201-licensed-surplus"></script>
+<script src="association-designated-donation-cooperative-deficit.js?v=20261201-unauthorized-campaign"></script>
 <script src="association-cooperative-court-certificate.js?v=1"></script>
 <script src="credit-cooperative-funds-custody.js?v=1"></script>
 <script src="association-volunteer-insurance.js?v=20261128-r37"></script>

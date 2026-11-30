@@ -54,7 +54,38 @@ function restrictedGift(q,prior){
   ...(choices.length?{choiceHeading:'這筆款是怎麼收到的？',choices}:{}),
   restrictedGiftContext:{original:base,kind:state},questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={designated,restrictedGift};return;}
+function unauthorizedCampaign(q,prior){
+ const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s+/g,'');
+ const m=t.match(/[；;]櫃檯公開勸募許可:(none|valid|uncertain)$/);
+ const clean=t.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,'');
+ const fresh=/^(?:新題|另問|換題|換一題|換個問題|換一個問題)/.test(clean);
+ const fundraising=/(?:對外|向外|公開|網路|群眾|對社會|對大眾|對不特定(?:的人)?|向民眾|向大眾).{0,14}(?:勸募|募款|募集|募捐|招募捐款)|(?:開放|社群貼文).{0,8}(?:捐錢|收捐款)/.test(clean);
+ const contradictory=/(?:未|沒有|沒|不是|並非|未曾)(?:在)?(?:對外|公開|向外|在網路)(?:公益)?(?:勸募|募款)|只(?:向|跟)(?:本會)?會員(?:募集|募款)/.test(clean);
+ const outsideMissing=/(?:未經|未取得|沒有|沒拿到|沒取得|尚未取得|沒有取得|未申請|沒申請|沒)(?:政府|主管機關|縣府|行政機關|辦理)?(?:的)?(?:勸募(?:活動)?許可|募款許可|許可文號)|(?:未經|未取得|沒有|沒有取得|沒|尚未取得)(?:政府|主管機關|縣府|行政機關)(?:的)?(?:核准|許可)|(?:政府|主管機關|縣府)(?:並未|還沒|沒有|未|沒)(?:核准|許可)|(?:勸募|募款)(?:活動)?(?:未|沒)(?:經|有|取得)?(?:主管機關)?(?:核准|許可)/.test(clean);
+ const innerMissing=/(?:未經|無|沒有|沒|未有|沒開|還沒開|沒有開|尚未)(?:理事會|董事會|理董事會|大會|團體內部|協會)?(?:的)?(?:決議|同意|授權)|(?:理事會|董事會|協會)(?:沒|還沒|未|沒有)(?:決議|同意|授權|核准)|擅自|私自|未授權/.test(clean);
+ const authoritative=/查(?:到|有).{0,10}(?:有效許可|勸募許可文號)|已拿到.{0,8}(?:勸募|募款)許可|有(?:有效的|正式的|主管機關的|縣府的)?(?:勸募|募款)許可(?:文號)?|主管機關已核准/.test(clean);
+ const group=/團體|協會|社團法人|基金會/.test(clean);
+ const full=group&&fundraising&&!contradictory&&(outsideMissing||innerMissing);
+ const stillFollow=!fresh&&!full&&prior?.original&&clean.length<100&&/^(?:補充|更正|那|是|沒有|查到|我們查到|後來)/.test(clean)&&/(?:勸募許可|募款許可|許可文號|政府沒核准|主管機關已核准|退(?:錢|款|還)|退不了|聯絡不上)/.test(clean)&&!/會員退會|買二手|自治會|長照|志工保險/.test(clean);
+ if(!clean||clean.length>310||(!full&&!stillFollow))return null;
+ const state=m?.[1]||(outsideMissing?'none':authoritative?'valid':stillFollow?prior.state:'uncertain')||'uncertain';
+ const original=full?raw.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,''):prior.original;
+ const hasReceipts=/(?:已|已經|有|收到|收了).{0,6}(?:收|收到|錢|捐款|財物|筆)|退錢|退款|退還/.test(clean)||(stillFollow&&prior.hasReceipts);
+ const stop=state==='valid'?'即使查到有效許可，也先核對登記主體、許可範圍、日期、帳戶和擅自對外人的權限；有爭議或超出許可的部分先暫停，不把所有款項一律當作違法或一律可用。':'先停止新的公開招募和收款，保全原貼文、收據與金流；已有款項先分開保管，不支用、不轉作其他活動。';
+ const internal=['團體同意和主管機關許可是兩關','公益勸募條例第5條規定何種團體能發起公益勸募，不是普通立案協會都能募。依許可辦法第2條，法人申請時須附法人登記證書及理（董）事會同意紀錄；內部事後追認不能代替主管機關許可，也不能自行認為先前募款已合法。核對章程、申請文件、許可文號、募款期間與實際做法。'];
+ const inbound=['確認未經許可時如何返還','若屬應經許可的公益勸募活動，且依法確認未經許可，依公益勸募條例第22條須返還捐贈人；非合格主體發起等情形也另有規定。已收款就逐筆核對收款與退還，保留原收據、聯絡、退匯或簽收憑據。聯絡不上或難以返還，報請主管機關認定，由其依程序處理，不自行捐給別人、改作會費或轉支。'];
+ const uncertain=['許可不明時先確認，不提前宣布全部退款','找該次活動的許可文號、日期、場所及募款名義，先核對有沒有許可或是否超出許可；有核准文件也不等於所有行為都在範圍。尚未核對前不花用或另作處分。'];
+ const priv=['找對主管機關，核對時保護捐贈人資料','公益勸募在單一縣市辦理，先洽活動所在地的勸募主管機關；跨縣市由中央主管機關辦理，網路貼文不要自行從團體地址推定活動範圍。只提供查核或退款必要資料，不把完整名冊、姓名及帳戶貼到公開貼文或群組。'];
+ const opts=state==='uncertain'&&!m&&!stillFollow?[['確定沒有主管機關許可','none'],['已查到該活動的有效許可','valid'],['仍不確定是否有許可','uncertain']].map(([label,k])=>({label,question:original+'；櫃檯公開勸募許可:'+k})):[];
+ return {direct:true,category:'公益勸募｜未授權與許可核對',title:'擅自對外勸募：先暫停，核對同意與許可',
+   summary:stop+(state==='none'&&hasReceipts?' 確認屬未經許可的公益勸募後，依法處理返還，不公開完整捐贈名冊。':''),
+   steps:[internal,...(state==='none'?[inbound]:state==='valid'?[uncertain]:[uncertain,inbound]),priv],
+   refs:[law('公益勸募條例第5、7、22條：主體、許可及返還','D0050138'),law('公益勸募許可辦法第2條：申請文件與理事會紀錄','D0050147'),law('個人資料保護法第5、19、20條：特定目的及必要範圍','I0050021')],
+   unauthorizedCampaignContext:{original,state,hasReceipts:!!hasReceipts},questionState:{focus:'compound'},
+   ...(opts.length?{choiceHeading:'查到這次活動的主管機關許可了嗎？',choices:opts}:{}),actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={designated,restrictedGift,unauthorizedCampaign};return;}
+root.verifiedUnauthorizedCampaign=unauthorizedCampaign;
 root.verifiedRestrictedGift=restrictedGift;
 root.verifiedDesignatedDonationCoopDeficit=designated;
 })(typeof window!=='undefined'?window:globalThis);
