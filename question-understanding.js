@@ -18,6 +18,8 @@
    }
   }
   if(/第[\d一二三四五六七八九十百-]+條/.test(q))return{focus:'article',domain:'explicit'};
+  /* 理解把關 2026-11-30 第3輪：里長、議員、縣長等公職選舉不是人民團體的改選 */
+  if(/(村里長|里長|村長|鄰長|鄉長|鎮長|市長|縣長|議員|立委|立法委員|總統|鄉民代表|鎮民代表|市民代表|民意代表|公職人員)/.test(q)&&/(選舉|改選|投票|罷免|參選|登記參選)/.test(q)&&!/(協會|社團|公會|合作社|社員|理事|監事|會員|社區發展|可以(當|擔任|兼)|能(當|兼))/.test(q))return{focus:'other',domain:'out'};
   if(/信用合作社|工會|公會|商業團體|工業團體/.test(q))return{focus:'special-law',domain:'special'};
   const coop=/合作社|理事主席|理事會主席|社員/.test(q);
   const domain=coop&&/協會|人民團體|社會團體/.test(q)?'mixed':coop?'coop':'social';
@@ -27,7 +29,7 @@
   if(/連任|連選|幾屆|兩屆/.test(q)&&!/縣市合併|改制|升格|行政區域|行政區劃|改為直轄市|併入/.test(q))return{focus:'reelection',domain,chair:/理事長|主席/.test(q)};
   if(/起算|開始算|從.*算/.test(q)&&term)return{focus:'term-start',domain};
   if(/辭職|出缺|過世|死亡|補選|代理/.test(q)&&/理事長|理事|監事|主席|理監事/.test(q))return{focus:'vacancy',domain,chair:/理事長|主席|常務/.test(q)};
-  if((/不改選|沒改選|未改選|未辦.*改選/.test(q)||(/過期|逾期/.test(q)&&/任期|改選|屆滿|理事|監事|理事長|會長/.test(q)))&&/怎樣|怎麼辦|處理|任期|到期|屆滿|超過|過期|逾期/.test(q))return{focus:'overdue',domain};
+  if((/不改選|沒改選|未改選|未辦.*改選|不肯改選|不辦改選|(拖著|一直|遲遲|故意|就是)不(肯)?(改)?選|(任期|屆期).{0,8}(到了|過了|滿了|屆滿|期滿).{0,6}都不(改)?選/.test(q)||(/過期|逾期/.test(q)&&/任期|改選|屆滿|理事|監事|理事長|會長/.test(q)))&&/怎樣|怎麼辦|處理|任期|到期|屆滿|超過|過期|逾期/.test(q))return{focus:'overdue',domain};
   if(/延長|延期|延任|延後|來不及|趕不及/.test(q)&&(election||term))return{focus:'extension',domain};
   if(/改選完|改選後|選後/.test(q)&&/多久|幾天|期限|最晚/.test(q)&&/送|報|備查|縣府|資料|文件/.test(q))return{focus:'report-deadline',domain};
   if(/幾年.*改選|改選.*幾年/.test(q))return{focus:'term-length',domain};

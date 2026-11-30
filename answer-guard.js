@@ -259,6 +259,8 @@
     const oos = raw.match(/公寓大廈|管委會|管理委員會|(?:大樓|社區)的?主委|家長會|家長委員/);
     if (oos) {
       const condo = !/家長/.test(oos[0]);
+      const temple = condo && /宮廟|寺廟|神壇|神明會|祭祀公業|廟|教堂|教會/.test(raw) && !/公寓|大樓|大廈|住戶/.test(raw); // 2026-11-30 第2輪：宮廟的管理委員會是民政業務，不是公寓大廈管委會
+      if (temple) { if (/宮廟|寺廟/.test(a.title || '')) return null; try { const r = verifiedRoundAnswer('宮廟要找誰登記', {}); if (r && r.category === '業務分流') return Object.assign({}, r, { direct: true, guarded: true }); } catch (e) {} return fixedPhrase2(q, []); }
       if (!(condo ? /管委會|管理委員會|公寓大廈/.test(at) : /家長會|家長委員/.test(at))) {
         if (condo) { try { const r = verifiedRoundAnswer('公寓大廈管理委員會要怎麼成立', {}); if (r && r.category === '業務分流') return Object.assign({}, r, { direct: true, guarded: true }); } catch (e) {} }
         return fixedPhrase2(q, []);
@@ -633,6 +635,40 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard12 = understandingGuard12;
+  /* ── 理解把關 2026-11-30 第3輪：J「被協會開除」沒說是員工還是會員，不直接配勞資爭議答案 → 選單（第一則是會員除名）；
+        K 里長、議員等公職選舉配到協會改選答案 → 固定用語 ── */
+  const STAFF_CTX = /員工|職員|工作人員|總幹事|秘書長|幹事|秘書|會計|出納|助理|上班|工作|薪|工資|勞工|勞保|勞健保|勞基法|雇主|老闆|資遣|解僱|解雇|解聘|辭退|炒魷魚|革職|不續聘|契約/;
+  const PUBLIC_OFFICE = /村里長|里長|村長|鄰長|鄉長|鎮長|市長|縣長|議員|立委|立法委員|總統|鄉民代表|鎮民代表|市民代表|民意代表|公職人員/;
+  function understandingGuard13(q, a) {
+    if (!a || !a.title || a.guarded) return null;
+    const raw = NFK(q); if (raw.length < 6) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆/.test(a.title) || a.unanswered) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    /* J */
+    if (/^(員工被協會開除|勞資爭議調解)/.test(a.title) && /開除|踢出|趕出|踢掉|趕走/.test(raw) && !STAFF_CTX.test(raw))
+      return menu2(q, ['會員被除名可以申訴嗎', '除名要經過誰決議', '員工被開除不服怎麼辦', ...similar(q, 4)], '您說的「開除」，小屏不確定是指會員被除名，還是員工被解僱，兩種情形的規定不一樣。');
+    /* L：兩種團體用「跟／和／與」並列在一起問（社區發展協會跟職業工會的理事人數上限），答案沒有同時談到兩種團體 → 選單 */
+    {
+      const src = String(q || '').normalize('NFKC').replace(/\s+/g, '');
+      const TY = '(?:社區發展協會|社區協會|(?:商業|工業)?同業公會|職業工會|產業工會|企業工會|工會|公會|合作社|基金會|協會|社團)';
+      if (new RegExp(TY + '的?(?:跟|和|與|及|還有|、)(?:一般的?)?' + TY).test(src)) {
+        const ty = comparisonTypes(src);
+        if (ty.length >= 2) {
+          const at = textOf(a);
+          const ok = ty.every(n => TYPES.find(x => x[0] === n)[1].test(n === '協會' ? at.replace(/社區發展協會|社區協會/g, '＿') : at));
+          if (!ok && !(a.questionState && /^(cross-|compound|clarify)/.test(String(a.questionState.focus || '')))) return menu(q, null);
+        }
+      }
+    }
+    /* M：「解散之後還用協會名義辦活動／聚餐／募款」配到名稱、清算以外的答案，而答案沒有談名義 → 選單 */
+    if (/解散/.test(raw) && /名義/.test(raw) && /(辦|舉辦|開|募|收|簽|對外)/.test(raw) && !/名義/.test(answerText(a)) && !/辦活動/.test(a.title))
+      return menu2(q, ['協會怎麼解散', '清算期間可以辦活動嗎', '協會解散後名稱可以給別人用嗎', ...similar(q, 4)], '');
+    /* K */
+    if (PUBLIC_OFFICE.test(raw) && /選舉|改選|投票|罷免|參選/.test(raw) && !/協會|社團|公會|合作社|社員|理事|監事|會員|社區發展|可以(當|擔任|兼)|能(當|兼)/.test(raw) && !PUBLIC_OFFICE.test(answerText(a)))
+      return fixedPhrase2(q, []);
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard13 = understandingGuard13;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -648,6 +684,7 @@
     try { const u10 = understandingGuard10(q, a); if (u10) return u10; } catch (e) {}
     try { const u11 = understandingGuard11(q, a); if (u11) return u11; } catch (e) {}
     try { const u12 = understandingGuard12(q, a); if (u12) return u12; } catch (e) {}
+    try { const u13 = understandingGuard13(q, a); if (u13) return u13; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
