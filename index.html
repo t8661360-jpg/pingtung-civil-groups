@@ -2020,7 +2020,7 @@ async function ask(q){
   const rescheduledNotice=window.verifiedAssociationRescheduledNotice?.(q,heldRescheduledNotice);
   const displayReschedule=q.replace(/[;；]會議確認[:：](?:會員大會|理事會|監事會|理監事聯席會議)[。.]?$/,'');
   const needsRescheduleSelector=rescheduledNotice&&(rescheduledNotice.choices?.length||displayReschedule!==q);
-  if(needsRescheduleSelector||rescheduledNotice?.noticeContext?.type==='coop-assembly'||rescheduledNotice?.questionState?.focus==='cross-association-notice-correction'){financeMeetingPlanner=null;rescheduledNoticeContext=rescheduledNotice.noticeContext||null;renderAnswer(displayReschedule,rescheduledNotice);return;}
+  if(needsRescheduleSelector||rescheduledNotice?.noticeFollowUp||rescheduledNotice?.noticeContext?.type==='coop-assembly'||rescheduledNotice?.questionState?.focus==='cross-association-notice-correction'){financeMeetingPlanner=null;rescheduledNoticeContext=rescheduledNotice.noticeContext||null;renderAnswer(displayReschedule,rescheduledNotice);return;}
   const youthParticipation=window.verifiedYouthVolunteerWorkTriage?.(q,heldYouthParticipation);
   if(youthParticipation){financeMeetingPlanner=null;youthParticipationContext=youthParticipation.youthParticipationContext;renderAnswer(q.replace(/^櫃檯確認青少年:[a-z]+$/i,'青少年志工、學校時數與工作'),youthParticipation);return;}
   const venueSafety=window.verifiedVenueUseSafety?.(q,heldVenueSafety);
@@ -3014,7 +3014,7 @@ touch();
 <script src="guild-liquidation-residue.js?v=1"></script>
 <script src="association-term-convocation.js?v=1"></script>
 <script src="volunteer-plan-and-team-lead.js?v=1"></script>
-<script src="association-rescheduled-notice.js?v=20261129-confirmed-kind"></script>
+<script src="association-rescheduled-notice.js?v=20261130-regular-date-followup"></script>
 <script src="meeting-notice-calendar.js?v=20261130-410"></script>
 <script src="youth-volunteer-work-triage.js?v=2"></script>
 <script src="pingtung-public-event-safety.js?v=1"></script>
