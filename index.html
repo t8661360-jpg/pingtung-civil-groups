@@ -782,7 +782,7 @@ const CAT_ALIAS=[["社會服務團體",/社會服務|社服|社福/],["學術文
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").replace(/臺/g,"台").replace(/[\s\u3000「」『』（）()〔〕【】、，,。.．:：;；!！?？"'“”‘’\-－—_/／]/g,"").toLowerCase();
-const NAME_ALIAS=[[/社會工作師/g,"社工師"],[/社會工作/g,"社工"],[/臺/g,"台"]];
+const NAME_ALIAS=[[/社會工作師/g,"社工師"],[/社會工作/g,"社工"],[/臺/g,"台"],[/義工/g,"志工"]];
 /* 名冊匯出檔的罕用字會變成「?」：顯示時以□表示，理事長姓名只保留姓氏並註明，避免顯示亂碼 */
 /* 承辦分工（社會處確認 2026-11-11）：老人會一律由周瑜文、慈善團體一律由陳佳恩承辦 */
 const FIXED_OFFICER={"老人會":"周瑜文","慈善團體":"陳佳恩"};
@@ -871,7 +871,7 @@ function searchDir(o,limit){
     hit=base.map(r=>{const n=nameKey(r.n)+norm(r.a||"")+norm(r.x||"");let s=0;bg.forEach(b=>{if(n.includes(b))s++});return[s/bg.length,r]}).filter(x=>x[0]>=0.5).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
     fuzzy=true;
   }else hit.sort((a,b)=>order(a,b)||(nameKey(b.n)===kw)-(nameKey(a.n)===kw)||a.n.length-b.n.length);
-  const exact=hit.filter(r=>nameKey(r.n)===kw);
+  const exact=hit.filter(r=>nameKey(r.n)===kw||(kw.length>=4&&nameKey(r.n).endsWith(kw)));
   return{total:hit.length,rows:hit.slice(0,limit),all:hit,fuzzy,exact};
 }
 function staffForCat(c,t){
@@ -2797,7 +2797,7 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261130-368"></script>
+<script src="round-fixes.js?v=20261130-369"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -3081,8 +3081,8 @@ touch();
 <script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261128-360-lease"></script>
 <script src="question-understanding.js?v=20261130-367"></script>
-<script src="counter-upgrade.js?v=20261130-368"></script>
-<script src="keyword-menu.js?v=20261130-368"></script>
+<script src="counter-upgrade.js?v=20261130-369"></script>
+<script src="keyword-menu.js?v=20261130-369"></script>
 <script src="ai-assist.js?v=20261130-367"></script>
 <script src="ai-understand.js?v=1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
