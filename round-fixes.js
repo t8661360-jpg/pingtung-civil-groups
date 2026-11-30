@@ -15796,6 +15796,26 @@ function cross1130r8(t){
 /* 佇列 2026-11-30 第3批（#166～#171）：查無明文的題目改固定用語，不硬配相近答案；
    已核對：人民團體法§29（理事會得通知候補理事、候補監事列席）、人民團體會務輔導辦法§12（大會紀錄閉會後30日內報備）、
    公職人員選舉罷免法§7（村里長選舉由縣選舉委員會辦理；115.7.1 異動，未廢止） */
+/* 待處理佇列 2026-11-30 第5次：#184 協會可以不收會費嗎、章程沒寫怎麼辦。
+   根本原因：verifiedRoundAnswer 已有已核對答案（會費減免：法規沒有規定也沒有禁止，依章程及大會通過，人民團體法§33第2項、財務處理辦法§14），
+   但 index.html 的章程會費模組排在前面先攔走，答成「章程裡會費怎麼寫」，沒回答能不能不收。這裡標成 queue-1130c 讓既有答案優先顯示。 */
+function queue1130d(t){
+ if(queue1130d._busy)return null;
+ if(/(合作社|社員|股金|工會|公會|農會|漁會)/.test(t))return null;
+ if(/會費/.test(t)&&/(不收|免收|不用收|不要收|不必收|不需要收|不需收|零元|0元|〇元|收0|收零)/.test(t)&&!/(欠繳|沒繳|拒繳|退費|退會費|補助|抵稅|收據)/.test(t)){
+  let a=null;queue1130d._busy=true;try{a=verifiedRoundAnswer(t,{})}catch(e){a=null}finally{queue1130d._busy=false}
+  if(a&&/會費可以減免或打折嗎/.test(a.title||'')){
+   const S=(n,pc,k)=>({title:n+'第'+k+'條',source:LAW+pc});
+   const noCharter=/章程/.test(t)&&/(沒寫|沒有寫|沒訂|沒有訂|沒規定|沒有規定|漏寫|沒有載明|沒載明)/.test(t);
+   const extra=noCharter?'\n\n章程沒有寫會費的，要依修改章程的程序補上：修改章程要經會員（會員代表）大會出席人數三分之二以上同意（人民團體法第27條第1款），修改後三十日內報縣府核備（人民團體法第54條）。':'';
+   const st=[...(a.statutes||[])];if(noCharter){for(const k of [27,54])if(!st.some(x=>x&&x.title==='人民團體法第'+k+'條'))st.push(S('人民團體法','D0050091',k));}
+   const sum=String(a.summary||'');const cut=sum.indexOf('\n\n其他細節請洽');
+   const summary=extra?(cut>=0?sum.slice(0,cut)+extra+sum.slice(cut):sum+extra):sum;
+   return {...a,summary,statutes:st,direct:true,guarded:true,questionState:{...(a.questionState||{}),focus:'queue-1130c'}};
+  }
+ }
+ return null;
+}
 function queue1130c(t){
  if(queue1130c._busy)return null;
  const S=(n,pc,a)=>({title:n+'第'+a+'條',source:LAW+pc});
@@ -15968,7 +15988,8 @@ function cross1130r9(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- try{x=queue1130c(norm(q))}catch(e){x=null}
+ try{x=queue1130d(norm(q))}catch(e){x=null}
+ if(!x)try{x=queue1130c(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r11(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r10(norm(q))}catch(e){x=null}
  if(!x)try{x=cross1130r9(norm(q))}catch(e){x=null}
