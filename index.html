@@ -1698,6 +1698,7 @@ let handbookNoticeContext=null;
 let financeSeparationContext=null;
 let grantTaxNumberContext=null;
 let ballotValidityContext=null;
+let visitPrivacyContext=null;
 let industrialVoteContext=null;
 let venueFeeContext=null;
 async function ask(q){
@@ -1776,6 +1777,7 @@ async function ask(q){
   const heldFinanceSeparation=financeSeparationContext;financeSeparationContext=null;
   const heldGrantTaxNumber=grantTaxNumberContext;grantTaxNumberContext=null;
   const heldBallotValidity=ballotValidityContext;ballotValidityContext=null;
+  const heldVisitPrivacy=visitPrivacyContext;visitPrivacyContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
@@ -1853,6 +1855,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const visitPrivacy=window.verifiedCommunityVisitPrivacy?.(q,heldVisitPrivacy);
+  if(visitPrivacy){financeMeetingPlanner=null;visitPrivacyContext=visitPrivacy.visitPrivacyContext;renderAnswer(q,visitPrivacy);return;}
   const ballotValidity=window.verifiedBallotValidity?.(q,heldBallotValidity);
   if(ballotValidity){financeMeetingPlanner=null;ballotValidityContext=ballotValidity.ballotValidityContext;renderAnswer(q,ballotValidity);return;}
   const grantTaxNumber=window.verifiedAssociationGrantTaxNumber?.(q,heldGrantTaxNumber);
@@ -3153,6 +3157,7 @@ touch();
 <script src="finance-separation.js?v=20261201-finance-separation"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity"></script>
+<script src="community-visit-privacy.js?v=20261201-visit-privacy"></script>
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
