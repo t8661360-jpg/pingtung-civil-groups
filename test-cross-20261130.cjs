@@ -51,4 +51,5 @@ H(['合作社年底盈餘分給社員，要繳所得稅嗎'],['國稅局','合�
 {const cs=require('./cooperative-stock-exit.js');for(const q of ['合作社年底盈餘分給社員，要繳所得稅嗎','合作社結餘分配給社員要報稅嗎','合作社盈餘分配要扣繳嗎']){if(cs.route(q)){bad++;console.log('✗ cooperative-stock-exit 不應攔',q)}}
  const x=cs.route('合作社年底盈餘分給社員');if(!x||!/存續中的年度結餘/.test(x.title||'')){bad++;console.log('✗ cooperative-stock-exit 不含稅仍應回答')}}
 {const {saleFundraising:f}=require('./charity-sale-fundraising');const s=JSON.stringify(f('社區發展協會辦義賣幫獨居老人募款要申請什麼，賣的錢要報稅嗎')||'');if(!s.includes('請洽國稅局')){bad++;console.log('✗ 義賣答案缺請洽國稅局')}}
+{const r=require('./round-fixes.js');const a=r.verifiedRoundAnswer(r.normalizeQuestion('不是會員可以被選為監事嗎，社區發展協會也一樣嗎'),{});if(!a||!/社區發展協會也一樣/.test(a.summary||'')){bad++;console.log('✗ 社區發展協會也一樣 未寫入答案')}}
 if(bad){console.log('cross-20261130 失敗',bad);process.exit(1)}console.log('cross-20261130 ok');
