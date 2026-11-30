@@ -40,6 +40,8 @@ function route(q,p){
  if(reset.test(raw))p=null;
  const t=raw.replace(/^(?:換題|新題|另問)(?=$|[,:。，;!?、])[,.:。，;!?、]*/,'');
  if(!t||t.length>460||/合作社聯合社|會計師簽證|罷免申請|銀行印鑑|調閱存款/.test(t))return null;
+ const rejectedCoop=/(?:不是(?:在問)?|並非|不屬於|不談)(?:一般|普通|信用)?(?:合作社|信合社)/g;
+ if(/(?:不是(?:在問)?|並非|不屬於|不談)(?:一般|普通|信用)?(?:合作社|信合社)/.test(t)&&!/(?:合作社|信合社)/.test(t.replace(rejectedCoop,"")))return null;
  const watch=monitorChair(t,p);if(watch)return watch;
  if(p?.chairSide==='monitor')p=null;
  const pick=t.match(/^櫃檯合作社主席確認:([a-z]+)$/)?.[1];
