@@ -55,11 +55,16 @@
  const unrelatedTo=new RegExp('(?:跟|和|與)(?:'+excludedOrg+')(?:一點)?(?:沒有關係|沒關係|無關|不相干)','g');
  const qty=s=>{if(!s)return null;if(/^\d+$/.test(s))return Number(s);const v=x=>'零一二三四五六七八九'.indexOf(x==='兩'?'二':x);if(s.includes('十')){const [a,b]=s.split('十');return (a?v(a):1)*10+(b?v(b):0);}return v(s);};
  const n='([0-9]{1,3}|[一二兩三四五六七八九十]{1,3})';
- function verifiedAssociationNegation(q){
-   const raw=normal(q);if(!raw||raw.length>330)return null;
-   const t=raw.replace(denial,'').replace(unrelatedTo,'');
-   if(t===raw||!/(?:協會|社團(?:法人)?|社會團體)/.test(t)||new RegExp(excludedOrg+'|工會|農會|漁會|股東會|外國團體|解散|住戶大會').test(t))return null;
-   const askVotes=/委託|代理|代投|代簽|寄.{0,8}(?:票|表決)|(?:表決票|選票).{0,6}寄|算.{0,8}出席|成會|點人數|簽到|出席加總/.test(t);
+ const notJoint=/(?:不是|並非|非屬|不開)(?:理[、及與]?監事(?:會議)?|理事監事)?聯席(?:會議|會)?/g;
+ function verifiedAssociationNegation(q,previous){
+   const input=normal(q);if(!input||input.length>330)return null;
+   const continuation=!!previous&&/^(?:補充|更正|那|剛剛)/.test(input)&&/(?:視訊|連線|通話)/.test(input)&&/(?:算.{0,5}出席|算進|點人數|斷線|中斷)/.test(input)&&!/(?:協會|社會團體|合作社|公會|理事會|監事會|大會)/.test(input);
+   const raw=continuation?previous+'；'+input:input;
+   const orgClean=raw.replace(denial,'').replace(unrelatedTo,'');
+   const t=orgClean.replace(notJoint,'');
+   const explicitJoint=/(?:確實是|這一場是|開的是|本次是)(?:理監事|理事監事)聯席/.test(t)&&/寄.{0,8}(?:票|表決)|代投|代理/.test(t);
+   if((orgClean===raw&&t===orgClean&&!explicitJoint)||!/(?:協會|社團(?:法人)?|社會團體)/.test(t)||new RegExp(excludedOrg+'|工會|農會|漁會|股東會|外國團體|解散|住戶大會').test(t))return null;
+   const askVotes=/委託|代理|代投|代簽|寄.{0,8}(?:票|表決)|(?:表決票|選票).{0,6}寄|算.{0,8}出席|成會|點人數|簽到|出席加總/.test(t)||t!==orgClean&&/(?:夠不夠|可以開嗎|開得成|怎麼算|視訊|連線)/.test(t);
    const assembly=/(?:會員(?:代表)?大會|會員\(代表\)大會)/.test(t);
    const board=/理事會|監事會|理監事聯席|理監事會議/.test(t);
    const refs=[{title:'人民團體法第26、27、29、31、34、42條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'},{title:'人民團體會務輔導辦法第10、11、12條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'}];
@@ -71,24 +76,44 @@
      return {direct:true,category:'一般社會團體｜大會與代理',title:'一般協會會員大會：每人最多代理一人',summary:'這是一般社會團體，不適用工業、商業公會的代理總量上限。不能把兩份委託都算給同一人；先查合法出席，再分開算修章和選舉。',steps,refs:[...refs,{title:'人民團體選舉罷免辦法第5、7、13條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093'}],questionState:{focus:'compound'}};
    }
    if(assembly&&board)return null;
+   if(orgClean===raw&&!(board&&!assembly))return null;
    const isMon=/監事會/.test(t)&&!/理事會/.test(t);
    const joint=/聯席|理監事會議/.test(t);
    const label=joint?'理監事聯席會':isMon?'監事會':board?'理事會':'理事會或監事會';
    const role=isMon?'監事':'理事';
-   const all=qty(t.match(new RegExp('(?:現任|在任|實際任職|全體|總共|共有)'+role+'(?:有)?'+n+'(?:人|位|名)'))?.[1]??t.match(new RegExp(n+'(?:人|位|名)(?:實際任職|在任|現任)'+role))?.[1]);
-   const live=qty(t.match(new RegExp('(?:只有|僅|共)?'+n+'(?:人|位|名)(?:親自到|親自出席|出席|在現場)'))?.[1]);
-   const video=/視訊|線上參與|遠端參加/.test(t), lawfulVisual=/依法(?:加入|採用|以)視訊|章程(?:明訂|允許|有規定).{0,8}視訊|公告允許視訊/.test(t)&&!/章程.{0,6}(?:沒有|未|沒寫|未訂)/.test(t);
-   const v=qty(t.match(new RegExp('另(?:有)?'+n+'(?:人|位|名)(?:依法加入|以|用)?視訊'))?.[1]);
+   const mark='(?:現任|在任|實際任職|全體|總共|共有)';
+   const units='(?:席|人|位|名|個)';
+   const cap=continuation?previous.replace(denial,'').replace(unrelatedTo,'').replace(notJoint,''):t;
+   const all=qty(cap.match(new RegExp(mark+'(?:的)?'+role+'(?:有)?'+n+units))?.[1]
+       ??cap.match(new RegExp(n+units+mark+role))?.[1]
+       ??cap.match(new RegExp(n+units+role+'(?=有|中|共|只有|僅|[，,：:]|'+n+units+')'))?.[1]
+       ??(board&&!joint?cap.match(new RegExp(mark+n+units+'(?=[，,、。；;])'))?.[1]:null));
+   const live=qty(cap.match(new RegExp('(?:只有|僅|共)?'+n+units+'(?:'+role+')?(?:親自到|親自出席|親到|到會|出席|在(?:現場|場)|現場)'))?.[1]);
+   const visual=/視訊|連線|通話|線上參與|遠端參加/.test(t);
+   const status=continuation?input:t;
+   const noCharter=/章程.{0,4}(?:沒有|未|沒寫|沒訂|不允許).{0,8}視訊/.test(status);
+   const lawfulVisual=/依法(?:加入|採用|以)視訊|章程(?:明訂|允許|有規定|有寫|有訂).{0,8}視訊|公告允許視訊/.test(status)&&!noCharter;
+   const v=qty(cap.match(new RegExp('(?:另(?:有)?)?'+n+units+'(?:依法加入|以|用|同步)?視訊'))?.[1]);
    const counts=!joint&&Number.isInteger(all)&&all>0&&Number.isInteger(live)&&live>=0&&live<=all;
-   const step=[['先核對本人出席，再計人數','理事、監事應親自出席各該會議，不得找助理、另一位理監事代理。寄委託書或表決票不列入出席；會議紀錄要如實記載，不把缺席者寫成出席。'+(joint?'理事與監事各自要過半，不能相加。':'理事會、監事會均要各自過半。')]];
+   const step=[['先核對本人出席，再計人數','理事、監事應親自出席各該會議，不能找他人代理。寄委託書或表決票不列入出席；會議紀錄應如實記載。'+(joint?'理事與監事各自要過半，不能相加。':board?'只算本會的在任'+role+'；其他旁聽或列席者不計。':'理事會、監事會均要各自過半。')]];
    if(counts){
      const min=Math.floor(all/2)+1;
-     const verified=lawfulVisual&&Number.isInteger(v)&&live+v<=all?live+v:live;
-     step.push(['用當屆在任名單計算',all+' 位'+role+'須至少 '+min+' 位有效出席。'+(verified!==live?'若這 '+v+' 位依法視訊且身分與實際參與均確認，'+live+' 位到場加視訊可算 '+verified+' 位。':live+' 位已明確親自到場；'+(video?'其餘視訊要先確認合法，':'')+'書面代理不能補足。')+(verified<min&&!video?'所以未達過半，不成會。':'')]);
+     const max=Number.isInteger(v)&&live+v<=all?live+v:null;
+     const enough=max!==null&&lawfulVisual&&max>=min;
+     let state=live+' 位已明確親自到場。';
+     if(enough)state+='若這 '+v+' 位依法視訊且身分與實際參與均確認，'+live+' 位到場加視訊可算 '+max+' 位，達出席門檻。';
+     else if(live<min)state+=noCharter?'若沒有適用的中央主管機關公告，仍只算現場 '+live+' 位，未達過半。':visual?'只算這 '+live+' 位時未達過半；須確認能否計入有效視訊，不能以寄票補足。':'所以未達過半，不成會。';
+     else state+='已達出席門檻，但不代表議案已通過。';
+     if((enough||live>=min)&&/表決|決議/.test(t)){
+       const base=enough?max:live;
+       state+='若當下為 '+base+' 位有效出席，採過半同意的議案至少須 '+(Math.floor(base/2)+1)+' 票；有不同適用規定時另核對。';
+     }
+     step.push(['用當屆在任名單計算',all+' 位'+role+'須至少 '+min+' 位有效出席。'+state]);
+     if(visual&&/斷線|中斷/.test(t))step.push(['斷線時先核對有效出席','若斷線後只剩 '+live+' 位有效出席'+(live<min?'，低於門檻，應先暫停表決，恢復並確認出席後再處理。':'，也要按當時實際出席重新核對決議門檻。')+'在紀錄中保留中斷時點、出缺席與表決情況，不事後補登。']);
    }else step.push(['不要猜總席次','先確認在任人數及實際有效出席人數，才算過半門檻。不把會員大會的書面委託規則套到理事或監事會議。']);
-   if(video)step.push(['視訊不是代投','核對章程是否允許，或是否有當時適用的中央主管機關公告；不能只靠通知上說可以。符合規定、核實身分及參與的視訊出席，與紙本寄票、他人代投不同；有選舉另確認選務規定。']);
+   if(visual)step.push(['視訊不是代投',noCharter?'章程未訂視訊且沒有當時適用的中央主管機關公告時，不把電話或通話自行算出席。先查是否是有身分確認及即時參與的正式會議，與只聽通話或寄票分開。':'核對章程是否允許，或是否有適用的中央主管機關公告。符合規定、核實身分及實際參與的視訊出席，與寄票或代投不同；有選舉另確認選務規定。']);
    if(/決算|查帳|審帳|賬|帳|代簽|會計/.test(t))step.push(['未成會不要用他人代簽補程序','年度決算須經合法的監事會審核，按程序提大會。監事會若未合法成會，不能冒作監事同意或以理事長代簽；要依法重新召集。內部查核與把名冊對外提供是不同事情，不自行擴散。']);
-   return {direct:true,category:'一般協會｜理監事出席',title:'一般協會'+label+'：不得委託出席或代投',summary:board?'理事或監事要親自出席。缺席者的委託書或寄來的票，不能當成出席或拿來補足人數。':'若這是理事會或監事會，不能把委託書算成出席；只有會員大會另有書面代理規定。',steps:step,refs,questionState:{focus:'compound'}};
+   return {direct:true,category:'一般協會｜理監事出席',title:'一般協會'+label+'：不得委託出席或代投',boardAttendanceContext:board&&!joint?(continuation?previous:input):null,summary:board?'理事或監事要親自出席。缺席者的委託書或寄來的票，不能當成出席或拿來補足人數。':'若這是理事會或監事會，不能把委託書算成出席；只有會員大會另有書面代理規定。',steps:step,refs,questionState:{focus:'compound'}};
  }
  function protectLegacy(answer){
    return function(q,ctx){

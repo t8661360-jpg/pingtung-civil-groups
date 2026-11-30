@@ -1689,6 +1689,7 @@ let associationChairGrantAuthorityContext=null;
 let associationRevocationContext=null;
 let associationInsuranceContext=false;
 let proxyCapContext=null;
+let boardAttendanceContext=null;
 let venueFeeContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
@@ -1758,6 +1759,7 @@ async function ask(q){
   const heldAssociationRevocation=associationRevocationContext;associationRevocationContext=null;
   const heldAssociationInsurance=associationInsuranceContext;associationInsuranceContext=false;
   const heldProxyCap=proxyCapContext;proxyCapContext=null;
+  const heldBoardAttendance=boardAttendanceContext;boardAttendanceContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
@@ -1834,8 +1836,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
-  const associationNegation=window.verifiedAssociationNegation?.(q);
-  if(associationNegation){financeMeetingPlanner=null;renderAnswer(q,associationNegation);return;}
+  const associationNegation=window.verifiedAssociationNegation?.(q,heldBoardAttendance);
+  if(associationNegation){boardAttendanceContext=associationNegation.boardAttendanceContext;financeMeetingPlanner=null;renderAnswer(q,associationNegation);return;}
   const associationRevocation=window.verifiedAssociationRevocationWinddown?.(q,heldAssociationRevocation);
   if(associationRevocation){associationRevocationContext=associationRevocation.associationRevocationContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會解散登記:[a-z]+$/,"確認協會的法人登記狀態"),associationRevocation);return;}
   const venueFee=window.verifiedCommunityVenueFees?.(q,heldVenueFee);
@@ -2945,7 +2947,7 @@ touch();
 <script src="office-resignation-scope.js?v=20261130-414"></script>
 <script src="association-revocation-winddown.js?v=20261130-revocation-stage"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
-<script src="representative-proxy-cap.js?v=20261201-association-negation"></script>
+<script src="representative-proxy-cap.js?v=20261201-board-attendance"></script>
 <script src="community-venue-fees.js?v=20261130-venue-authorization"></script>
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261130-former-member-records"></script>
