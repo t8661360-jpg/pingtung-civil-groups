@@ -28,6 +28,19 @@ function filingKind(q){
  const k=types[0];
  return {...status,title:'確認是'+labels[k]+'，再對照補件通知',summary:(date?'先以您提到的「'+date+'」核對這一場，確認它是原開會日期而不是來文日期。':'還需要知道這一場的開會日期。您可以只補充日期，例如「一般協會要補監事會會議紀錄，開會日期是115年6月10日」。')+(k==='assembly'?' 大會紀錄與縣府來文要求一併核對。':' 這類紀錄通常自行留存，但來文已要求時應按個案確認。'),steps:[essentials,k==='assembly'?assembly:boards,askIssuer],refs};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={filingKind};return;}
+function retention(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const meeting=/(?:理事會|監事會|理監事會|理監事聯席|會員(?:代表)?大會|大會)/;
+ if(!t||t.length>440||!meeting.test(t)||!/會議紀錄|會議記錄|會議紀要|會議筆錄|會議錄|理事會紀錄|大會紀錄|簽到(?:簿|表)/.test(t)||!/保存|保留|留存|保存期|多久|幾年|銷毀|丟掉|掃描|紙本|電子檔|關掉舊/.test(t))return null;
+ if(/合作社|社員|公會|工會|特別法|農會|漁會|基金會|公司|信用合作社|社區發展協會/.test(t)||/補件|補正/.test(t))return null;
+ const anchor='人民團體會務輔導辦法第12條要求閉會後自行留存，並提供會員（會員代表）查閱；第12條沒有明定這類會議紀錄要保存幾年。';
+ return {direct:true,category:'社會團體會務｜會議紀錄留存',title:'會議紀錄自行留存，不直接套會計憑證的年限',
+  summary:'如果是一般協會，'+anchor+'不要因已滿五年或十年就銷毀，也不能只拿收據的保存年限來算。',
+  steps:[['會議紀錄與會計文件分開','保留能證明開會日期、出缺席及決議的正式紀錄，依規提供會員查閱；查閱不是把整份具名簽到簿或個資公開。會計帳簿、憑證和會計報告表冊則另依社會團體財務處理辦法第21條；如果一份附件也是會計或補助案依據，須再核對相關保存要求。'],
+   ['要改成電子檔，先不要把原件丟掉','掃描可作備份，但不能只因掃描就認定能銷毀紙本。先檢查章程、主管機關或補助規定，以及是否還有核銷、查核、異議或訴訟；保持文件完整可查。已報備的會員大會紀錄和團體應自行保存的紀錄，也不是二選一。']],
+  refs:[refs[0],{title:'社會團體財務處理辦法第21條：會計檔案保存規則',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=21'}],questionState:{focus:'meeting-record-retention'},actions:[]};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={filingKind,retention};return;}
 root.verifiedAssociationMinutesFilingKind=filingKind;
+root.verifiedAssociationMinutesRetention=retention;
 })(typeof window!=='undefined'?window:globalThis);

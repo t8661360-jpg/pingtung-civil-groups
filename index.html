@@ -1801,6 +1801,8 @@ async function ask(q){
   if(welfarePrivacy){financeMeetingPlanner=null;renderAnswer("社福申請與個資安全",welfarePrivacy);return;}
   const guildElectionScope=window.verifiedGuildElectionScope?.(q,typeof lastQuestionContext!=="undefined"?lastQuestionContext:null);
   if(guildElectionScope){financeMeetingPlanner=null;renderAnswer(q,guildElectionScope);return;}
+  const minutesRetention=window.verifiedAssociationMinutesRetention?.(q);
+  if(minutesRetention){financeMeetingPlanner=null;renderAnswer(q,minutesRetention);return;}
   /* 佇列 2026-11-30 第3批：查無明文改固定用語、公職選舉分流，優先於下列專題模組（避免硬配相近答案） */
   {let qr=null;try{qr=typeof verifiedRoundAnswer==='function'?verifiedRoundAnswer(q,{}):null}catch(e){qr=null}
    if(qr&&qr.questionState&&qr.questionState.focus==='queue-1130c'){financeMeetingPlanner=null;renderAnswer(q,qr);return;}}
@@ -3052,7 +3054,7 @@ touch();
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
 <script src="association-audit-borrowing.js?v=20261130-395"></script>
 <script src="association-finance-report-kind.js?v=20261127-two-periods"></script>
-<script src="association-minutes-filing-kind.js?v=1"></script>
+<script src="association-minutes-filing-kind.js?v=20261130-retention"></script>
 <script src="association-decision-audit.js?v=1"></script>
 <script src="meeting-counted-votes.js?v=20261129a"></script>
 <script src="association-chair-vote.js?v=20261129-tie-dispatch"></script>
