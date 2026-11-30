@@ -1575,6 +1575,7 @@ let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, 
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
 let rosterSharingContext=null;
 let coopBallotContext=null;
+let coopOrdinaryMergerContext=null;
 let videoVoteContext=false;
 let feeReconciliationContext=false;
 let associationDisclosureContext=false;
@@ -1851,6 +1852,9 @@ async function ask(q){
   }
   const heldDateQuestion=postponedProxyDateQuestion;postponedProxyDateQuestion=null;
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
+  const heldCoopOrdinaryMerger=coopOrdinaryMergerContext;coopOrdinaryMergerContext=null;
+  const coopOrdinaryMerger=window.verifiedCoopOrdinaryMerger?.(q,heldCoopOrdinaryMerger);
+  if(coopOrdinaryMerger){financeMeetingPlanner=null;coopOrdinaryMergerContext=coopOrdinaryMerger.coopOrdinaryMergerContext;renderAnswer(q,coopOrdinaryMerger);return;}
   const unauthorizedCampaign=window.verifiedUnauthorizedCampaign?.(q,heldUnauthorizedCampaign);
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
@@ -3157,6 +3161,7 @@ touch();
 <script src="finance-separation.js?v=20261201-finance-separation"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
+<script src="cooperative-ordinary-merger.js?v=20261201-ordinary-merger"></script>
 <script src="community-visit-privacy.js?v=20261201-visit-privacy"></script>
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
