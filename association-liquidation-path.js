@@ -48,7 +48,7 @@ function parse(q,prior){
  if(!follow&&!verbal&&!shortClosure&&!/解散|清算|結束(?:營業|會務|運作)?|不做了/.test(reduced))return null;
  if(!follow&&!org&&!( /^(?:我們)?團體/.test(reduced)&&/解散/.test(reduced)&&/票|錢|財產/.test(reduced)))return null;
  if(!follow&&/被主管機關(?:命令|勒令)解散|命令解散|認定違法|欠錢還不起|(?:已|遭)宣告破產|停止業務/.test(reduced))return null;
- const votes=/表決|票|多少人|幾個人|幾人|多少會員|門檻|贊成|同意|半數|一半|理事會.{0,9}(?:拍板|通過|決定)|還是要開會員大會/.test(reduced);
+ const votes=/表決|(?<![發支郵車門鈔彩收機])票(?!據)|多少人|幾個人|幾人|多少會員|門檻|贊成|同意|半數|一半|理事會.{0,9}(?:拍板|通過|決定)|還是要開會員大會/.test(reduced);
  if(!follow&&!prior&&/(剩餘|剩下|賸餘|餘款)/.test(reduced)&&/(別的|其他|其它|另一|別家)(協會|團體|單位|社團)/.test(reduced)&&!/新(?:成立|設立|組成|的)|欠|債|票|表決/.test(reduced))return null;
  const debts=/欠|應(?:收|付)|債|廠商|押金|租金|員工|資遣|工資|薪水/.test(reduced);
  const assets=/設備|器材|桌椅|冷氣|投影機|電腦|物資|財產|捐[物贈款給]|會費|結餘|賸餘|餘款|錢|補助/.test(reduced);
@@ -62,6 +62,8 @@ function parse(q,prior){
  const otherExample=/(?:如果|假如|若是|若)(?:還)?(?:沒有|沒辦|未辦|還沒).{0,8}(?:法人)?登記/.test(reduced);
  const restrictionQuery=/指定用途.{0,8}捐|捐款.{0,7}指定用途|(?:公益社團法人|公益法人).{0,85}(?:按會費|分給會員)/.test(reduced)&&/解散|清算/.test(reduced);
  const realized=/(?:已(?:經)?(?:決議|完成|確定)|大會(?:已經|已)?決議)解散|正在清算|清算中/.test(reduced);
+ /* 第260輪：只問「解散後銀行帳戶怎麼處理」，沒有法人登記資訊、人數、債務財產細節時，交給單一直接答案，不要先反問法人登記 */
+ if(!follow&&!prior&&!specified&&!parseCounts(reduced)&&!debts&&!assets&&!written&&!proxy&&!filing&&!realized&&!otherExample&&!restrictionQuery&&!shortClosure&&!verbal&&account&&!votes)return null;
  if(!follow&&!(shortClosure||votes||filing||account||assets&&debts||assets&&/新(?:成立|設立|組成)?(?:的)?(?:社區)?(?:協會|團體)|捐給|贈與|移轉/.test(reduced)||written))return null;
  if(!follow&&!shortClosure&&/退會|退費|退還會費|停權|除名|公益勸募.{0,8}(?:剩餘財物|延長)專案/.test(reduced)&&!filing&&!written&&!votes)return null;
  const any=(x,key)=>!!(x||c[key]);
@@ -115,6 +117,7 @@ function route(q,prior){
   {label:'一般協會，只有縣府立案',question:'確認一般協會只有縣府立案，未辦法人登記'},
   {label:'一般合作社',question:'一般合作社解散，社員大會的表決門檻和剩餘財產怎麼處理？'}
  ]};
+ if(!s.reg&&s.votes&&!s.counts&&!s.debts&&!s.assets&&!s.account&&!s.filing)return {...pending,title:'協會解散要多少人同意：只有縣府立案和已辦法人登記的門檻不同',summary:'解散一定要由會員（會員代表）大會決議，不是理事會或理事長可以決定。門檻看協會有沒有辦過法院的社團法人登記：\n只有縣府立案、沒有法人登記的一般協會：會員（會員代表）要過半數出席，出席人數三分之二以上同意（人民團體法第27條第5款）。\n已辦法院社團法人登記的：民法第57條另規定要全體社員三分二以上之可決；實務上先以全體合格社員三分之二以上同意來準備，並請向法院確認。\n請選一個，小屏再把細節說清楚。',choiceHeading:'有沒有向法院登記為社團法人？',choices:Object.entries(options).map(([k,l])=>({label:l,question:k==='registered'?'確認已辦法院法人登記':'確認未辦法院法人登記'}))};
  if(!s.reg)return {...pending,choiceHeading:'有沒有向法院登記為社團法人？',choices:Object.entries(options).map(([k,l])=>({label:l,question:k==='registered'?'確認已辦法院法人登記':'確認未辦法院法人登記'}))};
  const reg=s.reg==='registered';
  const count=s.counts;

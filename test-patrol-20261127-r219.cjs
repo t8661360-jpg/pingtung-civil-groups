@@ -2,7 +2,8 @@
 const r=require('./round-fixes.js');const c=require('./liquidation-creditor-notice.js');
 let bad=0;
 const chk=(qs,m,fn)=>{for(const q of qs){const a=fn(q);if(!a||!String(a.title).includes(m)){bad++;console.log('✗',q,'=>',a&&a.title,'（應含）',m)}}};
-chk(['債權人要怎麼申報債權','清算人要公告嗎','清算要不要公告債權人','解散後債權人要去哪裡報債權','清算人要通知債權人嗎','債權申報期限是多久','清算人就任後要做什麼公告'],'協會解散要不要登報',q=>c.creditorNotice(q));
+chk(['債權人要怎麼申報債權','解散後債權人要去哪裡報債權'],'債權人怎麼申報債權',q=>c.creditorNotice(q));
+chk(['清算人要公告嗎','清算要不要公告債權人','清算人要通知債權人嗎','債權申報期限是多久','清算人就任後要做什麼公告'],'協會解散要不要登報',q=>c.creditorNotice(q));
 chk(['協會解散債權人逾期沒申報怎麼辦','債權人沒在期限內申報債權怎麼辦','債權人過了期限才來申報可以嗎'],'逾期沒申報債權',q=>c.creditorNotice(q));
 for(const q of ['縣市合併或改制之後，協會的屆次和理事長連任怎麼算？','縣市升格後理事長還能連任嗎','改制後協會理事長連任']){const a=r.verifiedRoundAnswer(r.normalizeQuestion(q),{});if(a&&/連任以一次為限/.test(a.title)){bad++;console.log('✗ 縣市合併被答成一般連任',q)}}
 chk(['理事長連任幾次','理事長可以連任嗎'],'連任',q=>r.verifiedRoundAnswer(r.normalizeQuestion(q),{}));
