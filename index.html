@@ -1626,6 +1626,7 @@ let legalPropertyContext=null;
 let propertyGiftContext=null;
 let associationRequiredWorktimeContext=null;
 let fundCloseoutContext=null;
+let restrictedGiftContext=null;
 let usedEquipmentContext=null;
 let communityMultiContext=null;
 let associationMeetingSequenceContext=null;
@@ -1711,6 +1712,7 @@ async function ask(q){
   const heldWetEquipment=wetEquipmentContext;wetEquipmentContext=false;
   const heldWorkInjury=workInjuryContext;workInjuryContext=null;
   const heldChildSafety=childSafetyContext;childSafetyContext=null;
+  const heldRestrictedGift=restrictedGiftContext;restrictedGiftContext=null;
   const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
   const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
   const heldStalledBoard=stalledBoardContext;stalledBoardContext=null;
@@ -1863,6 +1865,8 @@ async function ask(q){
   if(scaldSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯熱燙確認:(?:small|urgent|plan)$/, ""),scaldSafety);return;}
   const crowdSafety=window.verifiedActivityCrowdSafety?.(q);
   if(crowdSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯人流確認:(?:crush|blocked|plan)$/, ""),crowdSafety);return;}
+  const restrictedGift=window.verifiedRestrictedGift?.(q,heldRestrictedGift);
+  if(restrictedGift){financeMeetingPlanner=null;restrictedGiftContext=restrictedGift.restrictedGiftContext;renderAnswer(q.replace(/[；;]櫃檯指定捐款:(?:campaign|private|unknown)$/,""),restrictedGift);return;}
   const usedEquipment=window.verifiedUsedAssistiveEquipment?.(q,heldUsedEquipment);
   if(usedEquipment){financeMeetingPlanner=null;usedEquipmentContext=true;renderAnswer(q.replace(/[；;]櫃檯輔具確認:(?:private|restricted|defect)$/,""),usedEquipment);return;}
   const transportCrash=window.verifiedVolunteerTransportCrash?.(q);
@@ -3116,7 +3120,7 @@ touch();
 <script src="association-roster-record-correction.js?v=20261127-roster-record"></script>
 <script src="coop-association-representative-eligibility.js?v=20261127-rep-eligibility"></script>
 <script src="association-representative-candidate.js?v=20261130-410"></script>
-<script src="association-designated-donation-cooperative-deficit.js?v=1"></script>
+<script src="association-designated-donation-cooperative-deficit.js?v=20261130-restricted-gift"></script>
 <script src="association-cooperative-court-certificate.js?v=1"></script>
 <script src="credit-cooperative-funds-custody.js?v=1"></script>
 <script src="association-volunteer-insurance.js?v=20261128-r37"></script>

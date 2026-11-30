@@ -7,3 +7,16 @@ for(const q of [a+'？另外'+c+'？',c+'？另外'+a+'？',a+'，'+c+'？']){
 }
 for(const q of [a,c,'信用合作社年度短絀要理監事出錢嗎？'+a])assert.equal(designated(q),null,q);
 console.log('協會指定用途、責任與合作社短絀分流通過');
+const {restrictedGift}=require('./association-designated-donation-cooperative-deficit.js');
+const sample='我們的公益社團法人收到民眾指定買輪椅的捐款，不是縣府補助，最近結餘想拿去付志工車馬費，可以嗎？如果先還給捐款人要怎麼留紀錄？';
+const alt='社團法人有人指定現金給身障家庭買輪椅，不是直接送輪椅，也沒拿補助；買了一輛後剩錢，可以付志工車馬費和房租嗎？受贈收據和退款要怎麼留？';
+for(const q of [sample,alt,'房租能用剩下的現金嗎？協會原本收到指定買桌子的現金捐款，是捐款不是補助。']){
+ const v=restrictedGift(q);assert.ok(v,q);assert.match(v.summary,/先分帳.*不要先拿去/);assert.equal(v.choices.length,3);assert.match(v.steps.at(-1)[1],/實際付款或收訖證明/);
+ assert.match(restrictedGift(v.choices[0].question).steps[0][1],/三個月.*主管機關同意/);
+ assert.match(restrictedGift(v.choices[1].question).steps[0][1],/附負擔贈與/);
+ assert.equal(restrictedGift(v.choices[2].question).choices,undefined);
+ const next=restrictedGift('補充，是民眾主動捐的，不是公開勸募。',v.restrictedGiftContext);
+ assert.match(next.steps[0][0],/民眾主動/);
+ assert.equal(restrictedGift('換一題，收到二手輪椅可以轉贈嗎？',v.restrictedGiftContext),null);
+}
+for(const q of ['協會收到一台二手輪椅可以轉贈嗎？','縣府補助買輪椅有剩，可以改付店租或退款嗎？','協會收會費，剩下可以付場地費嗎？','公益團體要開始公開勸募，可以在超商放捐款箱嗎？'])assert.equal(restrictedGift(q),null,q);
