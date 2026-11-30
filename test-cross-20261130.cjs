@@ -44,4 +44,11 @@ P(['不識字可以請人代為圈選票嗎'],'代為圈寫');
 P(['協會可以設副理事長嗎'],'協會可以設副理事長');
 P(['會員大會可以用視訊開嗎'],'視訊');
 P(['理事長可以代理會員投票嗎'],'理事長可不可以代表會員投票');
+/* 交叉巡檢 2026-11-30 第3輪待確認：合作社結餘＋繳稅、義賣報稅 */
+P(['合作社年底盈餘分給社員，要繳所得稅嗎','合作社結餘分配給社員要報稅嗎','社員分到的盈餘要繳稅嗎','合作社盈餘分配要扣繳嗎','合作社發股息社員要報所得稅嗎'],'要不要繳所得稅請洽國稅局');
+H(['合作社年底盈餘分給社員，要繳所得稅嗎'],['國稅局','合作社法第23條']);
+{const a=A('合作社年底盈餘分給社員，要繳所得稅嗎');if(!a||!a.questionState||a.questionState.domain!=='coop'){bad++;console.log('✗ 合作社結餘繳稅 domain 應為 coop')}}
+{const cs=require('./cooperative-stock-exit.js');for(const q of ['合作社年底盈餘分給社員，要繳所得稅嗎','合作社結餘分配給社員要報稅嗎','合作社盈餘分配要扣繳嗎']){if(cs.route(q)){bad++;console.log('✗ cooperative-stock-exit 不應攔',q)}}
+ const x=cs.route('合作社年底盈餘分給社員');if(!x||!/存續中的年度結餘/.test(x.title||'')){bad++;console.log('✗ cooperative-stock-exit 不含稅仍應回答')}}
+{const {saleFundraising:f}=require('./charity-sale-fundraising');const s=JSON.stringify(f('社區發展協會辦義賣幫獨居老人募款要申請什麼，賣的錢要報稅嗎')||'');if(!s.includes('請洽國稅局')){bad++;console.log('✗ 義賣答案缺請洽國稅局')}}
 if(bad){console.log('cross-20261130 失敗',bad);process.exit(1)}console.log('cross-20261130 ok');

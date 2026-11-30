@@ -96,6 +96,8 @@ function route(q,prior){
  const pick=(base,title,choices)=>({...base,choiceHeading:title,choices});
  if(s.mode==='operate'){
   if(s.type==='credit')return null;
+  /* 交叉巡檢 1130 r3 待確認：問到繳稅、報稅的交給 round-fixes 既有答案（先講請洽國稅局，再講結餘怎麼分） */
+  if(typeof q==='string'&&/(所得稅|營業稅|繳稅|報稅|課稅|扣繳|要稅|免稅)/.test(q))return null;
   return make('存續中的年度結餘與公積金','社還在經營，就不是在分解散餘產。應先把當年的結餘與以前留下的公積金分開。',[equity,reserve]);
  }
  if(!s.type){
