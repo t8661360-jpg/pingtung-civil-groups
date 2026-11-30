@@ -1688,6 +1688,7 @@ let associationChairGrantAuthorityContext=null;
 let associationRevocationContext=null;
 let associationInsuranceContext=false;
 let proxyCapContext=null;
+let venueFeeContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1754,6 +1755,7 @@ async function ask(q){
   const heldAssociationRevocation=associationRevocationContext;associationRevocationContext=null;
   const heldAssociationInsurance=associationInsuranceContext;associationInsuranceContext=false;
   const heldProxyCap=proxyCapContext;proxyCapContext=null;
+  const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
   const heldGovRecords=govRecordsContext;govRecordsContext=null;
   const heldPersonalRights=personalRightsContext;personalRightsContext=null;
@@ -1826,6 +1828,8 @@ async function ask(q){
   const heldRecountQuestion=assemblyRecountQuestion;assemblyRecountQuestion=null;
   const associationRevocation=window.verifiedAssociationRevocationWinddown?.(q,heldAssociationRevocation);
   if(associationRevocation){associationRevocationContext=associationRevocation.associationRevocationContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會解散登記:[a-z]+$/,"確認協會的法人登記狀態"),associationRevocation);return;}
+  const venueFee=window.verifiedCommunityVenueFees?.(q,heldVenueFee);
+  if(venueFee){venueFeeContext=venueFee.venueFeeContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認社區活動中心性質:[a-z]+$/,"確認社區活動中心的管理權"),venueFee);return;}
   const grantBalance=window.verifiedPingtungGrantBalance?.(q);
   if(grantBalance){financeMeetingPlanner=null;renderAnswer(q,grantBalance);return;}
   const employeeInsurance=window.verifiedAssociationEmployeeInsurance?.(q,heldAssociationInsurance);
@@ -2928,6 +2932,7 @@ touch();
 <script src="association-revocation-winddown.js?v=20261130-revocation-stage"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
 <script src="representative-proxy-cap.js?v=20261130-proxy-special-law-runtime"></script>
+<script src="community-venue-fees.js?v=20261130-venue-authorization"></script>
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261130-former-member-records"></script>
 <script src="association-record-disclosure.js?v=20261130-limited-disclosure"></script>

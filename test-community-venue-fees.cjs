@@ -1,0 +1,10 @@
+const a=require('node:assert/strict'),f=require('./community-venue-fees'),fs=require('node:fs');
+const q='我們的社區發展協會只有縣府立案，借用村辦公處的活動中心。可以辦喜宴收清潔費嗎，錢要不要入協會帳、誰准？';
+const w=f(q);a.match(w.summary,/不代表/);a.match(w.steps.flat().join(' '),/不先接單、收租金/);a.match(w.steps.flat().join(' '),/若合法取得的是協會自己的收入/);
+const c=f('社區發展協會的活動中心可以出租給別人辦喜宴收租金嗎，租金要入協會帳嗎？');a.equal(c.choices.length,3);
+a.match(f('櫃檯確認社區活動中心性質:owned',c.venueFeeContext).steps[0][1],/原租約/);
+a.ok(f('補充，是枋山鄉公所管理的。',c.venueFeeContext).refs.some(x=>x.title.includes('枋山鄉')));
+const w2=f('社區發展協會可以替村辦公處代收水電費嗎？');
+a.match(w2.summary,/先不要直接/);a.match(w2.steps.flat().join(' '),/期間、費率或實支分攤/);
+for(const q of ['合作社借村辦公處活動中心辦喜宴要不要收清潔費？','協會用縣府補助買活動中心設備，沒用完能改用途嗎？','社區協會要遷會址到活動中心，需要什麼證明？','新題，櫃檯確認社區活動中心性質:owned'])a.equal(f(q,c.venueFeeContext),null,q);
+const h=fs.readFileSync('index.html','utf8');a.match(h,/community-venue-fees\.js\?v=20261130-venue-authorization/);
