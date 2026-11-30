@@ -53,6 +53,57 @@ function managerRole(question,prev){
    ...(!pick&&general&&!covered?{choiceHeading:'本社的經理職務有沒有列為事務員或技術員？',choices:Object.entries(roleChoices).map(([key,label])=>({label,question:'櫃檯確認合作社經理職務:'+key}))}:{})};
 }
 
+const assocCharter=act('人民團體法','D0050091',41);
+const assocOperation=act('人民團體法','D0050091',18);
+const shareFinance={title:'社會團體財務處理辦法第16、17條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097'};
+const sharedData={title:'個人資料保護法第8、19、20條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021'};
+const cooptags={member:'我在合作社只是社員',officer:'我在合作社是現任理事或監事',unknown:'不確定在合作社有無任職'};
+function memberChair(question,previous){
+ const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>375)return null;
+ const fresh=/^(?:換題|換一題|換新題|換個問題|另一個新問題|新題|新問題)[,，:：]*/;
+ if(fresh.test(raw))previous=null;
+ const q=raw.replace(fresh,'');
+ const pick=q.match(/^櫃檯確認合作社社員兼職:(member|officer|unknown)$/)?.[1];
+ if(pick&&!previous)return null;
+ if(!pick&&/信用合作社|信合社|工業公會|商業公會|同業公會|工會|農會|漁會|基金會|解散|罷免|補選|投標|招標|監事.{0,12}(?:兼任|兼當|代行).{0,4}(?:經理|總幹事)/.test(q))return null;
+ const related=/合作社|社股/.test(q)&&/協會|社會團體/.test(q)&&/理事長|會長/.test(q);
+ const cont=!!previous&&!pick&&/^(?:補充|更正|其實|剛剛|那|只知道|不是)/.test(q)&&/社員|理監事|監事|合作社|競爭|同(?:一批|類)服務|競業/.test(q);
+ if(!pick&&!related&&!cont)return null;
+ const uncertainty=/不確定|不知道|沒把握|只知道.{0,10}名字/.test(q);
+ const noOfficer=/(?:不是|沒有兼任|沒有擔任|並非|沒當過|沒有當)(?:合作社)?(?:理事也不是監事|監事也不是理事|理監事|理事、監事|理事或監事)/.test(q);
+ const onlyMember=/(?:只有|只是|僅是|僅為|就是|一般|普通)(?:在.{0,10}合作社)?(?:買股當|當|是|合作社)?(?:一般|普通)?社員|(?:合作社|那邊)只有社員身分/.test(q);
+ const cleaned=q.replace(/(?:不是|並非|沒有擔任|沒有兼任)(?:合作社)?(?:理事主席|理事長|理監事|理事|監事)/g,'');
+ const officer=/(?:我是|我是現任|現任|擔任|兼任|當|真的是|其實)(?:.{0,7}合作社)(?:的)?(?:理事主席|理事長|理監事|理事|監事)|(?:我是|其實|擔任|現任|不是一般社員.{0,5})合作社(?:的)?(?:理事主席|理監事|理事|監事)/.test(cleaned);
+ if(!pick&&!cont&&/(?:理事會)?主席|理事主席/.test(q)&&!noOfficer&&!onlyMember)return null;
+ const role=pick||(noOfficer||onlyMember?'member':officer&&!/(?:不確定|不知道).{0,10}(?:有沒有|是否|是不是).{0,6}(?:理事|監事)/.test(q)?'officer':uncertainty?'unknown':cont?previous.role:null);
+ if(!pick&&!role&&!/社員|社股/.test(q))return null;
+ const knownCompetition=!/不確定|不知道|算不算|是否|可能/.test(q)&&/確實(?:有|存在)競爭|已確認(?:有|存在|構成)競爭|確有(?:業務)?競爭/.test(q);
+ const noCompetition=!/不確定|不知道|沒把握/.test(q)&&/沒(?:有)?(?:業務)?競爭|無(?:業務)?競爭|業務沒重疊|業務不重疊|業務沒有重疊/.test(q);
+ const clues=/同一批.{0,5}(?:客戶|業者|人)|同類(?:服務|商品)|相同(?:市場|業務|服務|商品)|同業競爭/.test(q);
+ const competition=knownCompetition?'yes':noCompetition?'no':clues?'clue':(cont||pick?previous.competition:null);
+ const activity=/共辦|合辦|簽約|開收據|款項分攤|資料共享/.test(q)||!!((cont||pick)&&previous?.activity);
+ const steps=[],refs=[coop,association,assocCharter];
+ let title,summary;
+ if(role==='officer'){
+  title='合作社現任理監事兼協會理事長：是否競爭很重要';
+  summary=competition==='yes'?'若確認兩邊有競爭關係，合作社現任理事或監事不能兼任該協會職務。':competition==='no'?'如果確實沒有競爭關係，這項競業禁止不適用；仍需核對其他適用規定及兩邊資格。':'相同收費服務及客群是可能競爭的線索，不能只看是不是公益。若確認競爭，現任理事或監事就不得兼任。';
+  steps.push(['何時適用合作社法第40條第3項','理事或監事不能兼任業務性質相同的同級合作社的理事或監事，也不得兼任與本社有競爭關係的團體或事業的職務。公益團體、不分紅、本人迴避或兩邊同意都不能取代法定禁令；先比對實際服務、收費對象和市場，需要時向主管機關確認。']);
+ }else{
+  title=role==='member'?'合作社社員想當協會理事長：不用只為社員身分先退社':'合作社社員想當協會理事長：先分社員與現任理監事';
+  summary=role==='member'?'如果在合作社只是普通社員或持有社股，單憑這個身分不適用第40條第3項，通常不必先退社。這不等於已具備協會的選任資格。':'先分合作社普通社員和現任理事、監事。只有普通社員或社股不會自動構成競業限制；有任職要再查實際業務，不能還沒核對就認定一定可兼。';
+  steps.push(['不把合作社社員資格帶到協會','第40條第3項限制的是合作社理事、監事，不是單純持股或入社的人。若兩邊有交易，該筆交易的授權或利益衝突另核對，不能只用有無交易判斷競爭。']);
+ }
+ steps.push(['協會入會和選任仍要按本會規則','合作社社員不會因此成為協會會員或自動當選。先看協會的會員資格及章程，按法令及經核准的選任方式取得相應資格、辦理選舉；一般是由會員中選理事，再依規定選理事長，章程有主管機關核准的不同規則則另行核對。']);
+ if(activity){
+  steps.push(['合辦活動、簽約與各團體決議分開','兩邊先依章程、會議決議及各自權限同意方案，由各自獲授權的人簽約；普通社員身分不讓您自動代表合作社。共辦不等於必然競爭，也不把不同團體的印章或決議混用。']);
+  steps.push(['先約定收款、憑證、費用與資料用途','約定哪一方收費開憑證、各負擔哪些費用及如何核對帳目，協會收入和支出據實分別登帳。若有採購或受補助，另查適用的約定和規則；不要把每一種收費當成勸募。需要共享報名資料時，先查告知、原目的及合法依據，只提供必要欄位及授權人員；未釐清不共用整份資料。']);
+  refs.push(assocOperation,act('合作社法','D0050112',34),shareFinance,sharedData);
+ }
+ const choices=!pick&&(!role||role==='unknown')?{choiceHeading:'您在合作社是哪一種身分？',choices:Object.entries(cooptags).map(([k,label])=>({label,question:'櫃檯確認合作社社員兼職:'+k}))}:{};
+ return {direct:true,category:'合作社與協會｜社員身分及理事長資格',title,summary,steps,refs,memberChairContext:{role,competition,activity},questionState:{focus:'compound'},...choices};
+}
+
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(t.length>180||!/合作社|信合社/.test(t)||!/(?:理事會)?主席|理事主席/.test(t)||!/兼|同時|一人.{0,7}當/.test(t)
@@ -86,7 +137,8 @@ function route(q){
    {label:'沒有競爭，想確認其他條件',question:'一般合作社理事主席要兼協會理事長，兩邊沒有競爭關係，能兼嗎？'}
   ]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,managerRole};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,managerRole,memberChair};return;}
 root.verifiedCooperativeConcurrentOffices=route;
 root.verifiedSupervisorManagerRole=managerRole;
+root.verifiedCoopMemberAssociationChair=memberChair;
 })(typeof window!=='undefined'?window:globalThis);
