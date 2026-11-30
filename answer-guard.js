@@ -127,7 +127,10 @@
     const role = (p1.match(ROLE) || [''])[0], h = headOf(p1);
     /* 理解把關1130-14：後半只問「可以用 email／LINE／簡訊寄嗎」，前半在講開會通知、大會手冊 → 後半當成「開會通知可以用…寄嗎」 */
     const chan14 = /^(那|那麼)?(可以|可不可以|能不能|能|可否)?(改|只|直接)?用(e-?mail|電子郵件|電郵|line|賴|簡訊|傳真|訊息|群組)/i.test(p2) && /(通知|手冊|議程|開會|大會)/.test(p1) && !/通知/.test(p2) ? '開會通知' + p2.replace(/^(那|那麼)/, '') : '';
-    const tries = [chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
+    /* 理解把關1130-18：後半只說「如果是視訊呢／改用線上呢」，前半在講理事會、監事會、大會 → 後半當成「（那個會議）可以用視訊開嗎」 */
+    const mt18 = (p1.match(/理監事會|理事會|監事會|會員代表大會|會員大會|社員大會|大會/) || [''])[0];
+    const vid18 = mt18 && /^(那|那麼|但是?|可是|不過)?(如果|假如|要是|若是?)?(是|改?用|改成?|換成)?(視訊|線上|遠端|LINE|line)(會議|開會|的方式|參加|出席|的話)*(呢|可以嗎|行嗎)?$/.test(String(parts[1].ask || '')) ? withType(mt18 + '可以用視訊開嗎', p1) : '';
+    const tries = [vid18, chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
     let B = null; for (const c2 of tries) { if (!c2) continue; B = resolvePart(c2); if (B) { p2 = c2; break; } }
     /* 理解把關1130-15：後半問的是農會、漁會、公司的職務（「還可以兼農會總幹事嗎」），拿本櫃檯的答案（理監事不能兼本會總幹事）來配就是配錯 → 這一半當成答不出來 */
     let oos15 = false;
@@ -158,7 +161,9 @@
     if (A && B && tA !== tB) {
       const isKB = typeof KB !== 'undefined' && KB.some(e => e.title === W);
       if (a.unanswered || isKB || W === tA || W === tB) {
-        if (!(bareType5 && !a.unanswered) && (W === tA && !freqMiss(a, parts[1].ask) && !quorumMiss(a, parts[1].ask) && !termMiss(a, parts[1].ask) && (covers(a, B) || coversQ(a, parts[1].ask)) || W === tB && !freqMiss(a, parts[0].ask) && !quorumMiss(a, parts[0].ask) && !termMiss(a, parts[0].ask) && (covers(a, A) || coversQ(a, parts[0].ask)))) return null; // 原答案已經涵蓋另一半的重點
+        /* 理解把關1130-18：兩半問的是不同種團體（合作社的盈餘怎麼分／協會有結餘可以分給會員嗎），原答案完全沒提另一種團體 → 不算涵蓋，兩半分開回答 */
+        const typeMiss18 = (ans, ty) => { if (!diffType) return false; const wt = textOf(ans); const re = TYPES.find(x => x[0] === ty)[1]; return !re.test(ty === '協會' ? wt.replace(/社區發展協會|社區協會/g, '＿') : wt); };
+        if (!(bareType5 && !a.unanswered) && (W === tA && !typeMiss18(a, ty2[0]) && !freqMiss(a, parts[1].ask) && !quorumMiss(a, parts[1].ask) && !termMiss(a, parts[1].ask) && (covers(a, B) || coversQ(a, parts[1].ask)) || W === tB && !typeMiss18(a, ty1[0]) && !freqMiss(a, parts[0].ask) && !quorumMiss(a, parts[0].ask) && !termMiss(a, parts[0].ask) && (covers(a, A) || coversQ(a, parts[0].ask)))) return null; // 原答案已經涵蓋另一半的重點
         return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
           summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', A) + '\n\n' + block('二', B), steps: [], docs: [], laws: [],
           actions: (!a.unanswered && a.actions && a.actions.length ? a.actions : A.actions) || [] });
@@ -710,7 +715,7 @@
     if (/解散/.test(raw) && /名義/.test(raw) && /(辦|舉辦|開|募|收|簽|對外)/.test(raw) && !/名義/.test(answerText(a)) && !/辦活動/.test(a.title))
       return menu2(q, ['協會怎麼解散', '清算期間可以辦活動嗎', '協會解散後名稱可以給別人用嗎', ...similar(q, 4)], '');
     /* K */
-    if (PUBLIC_OFFICE.test(raw) && /選舉|改選|投票|罷免|參選/.test(raw) && !/協會|社團|公會|合作社|社員|理事|監事|會員|社區發展|可以(當|擔任|兼)|能(當|兼)/.test(raw) && !PUBLIC_OFFICE.test(answerText(a)))
+    if (PUBLIC_OFFICE.test(raw) && /選舉|改選|投票|罷免|參選/.test(raw) && !/協會|社團|公會|合作社|社員|理事|監事|會員|社區發展|可以(當|擔任|兼)|能(當|兼)/.test(raw) && !/(請|找|邀請?|拜託|讓)[^，,。？?]{0,4}(村里長|里長|村長|鄰長|鄉長|鎮長|議員|民意代表|鄉民代表|鎮民代表)[^，,。？?]{0,8}(監票|唱票|發票|計票|記票|選務)/.test(raw) && !PUBLIC_OFFICE.test(answerText(a)))
       return fixedPhrase2(q, []);
     return null;
   }
@@ -1055,6 +1060,17 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard25 = understandingGuard25;
+  /* 理解把關 2026-11-30 第18輪：
+     A 「幫我算所得稅／幫我試算要繳多少稅」這類代算稅額的請求，小屏不會算，也不該拿「協會可以申請免稅嗎」之類的答案來配 → 固定用語 */
+  function understandingGuard26(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|暫時無法回覆|沒辦法代寫/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    if (/(幫我|幫忙|替我|幫我們|代為|代我)[^，,。？?]{0,4}(算|試算|計算|估算|估)/.test(raw) && /(所得稅|綜所稅|稅金|稅額|多少稅|房屋稅|地價稅|遺產稅|贈與稅|營業稅|扣繳)/.test(raw)) return fixedPhrase2(q, []);
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard26 = understandingGuard26;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1083,6 +1099,7 @@
     try { const u23 = understandingGuard23(q, a); if (u23) return u23; } catch (e) {}
     try { const u24 = understandingGuard24(q, a); if (u24) return u24; } catch (e) {}
     try { const u25 = understandingGuard25(q, a); if (u25) return u25; } catch (e) {}
+    try { const u26 = understandingGuard26(q, a); if (u26) return u26; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
