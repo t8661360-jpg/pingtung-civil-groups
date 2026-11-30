@@ -83,7 +83,8 @@
   }
   function compound(q, a) {
     if (!a || a.guarded || (a.questionState && /clarify|menu|compound/.test(a.questionState.focus || ''))) return null;
-    if (/您是不是要問|想先確認|分開看|分別|兩件事|不是這個櫃檯/.test((a.title || '') + (a.summary || '').slice(0, 30))) return null;
+    /* 理解把關1130-15：內文開頭的「分別」要是「分別回答／分別說明」才算已經分開答；「辭職要…並分別經理事會或監事會決議」只是條文用字，不算 */
+    if (/您是不是要問|想先確認|分開看|分別|兩件事|不是這個櫃檯/.test(a.title || '') || /您是不是要問|想先確認|分開看|分別(回答|說明|來看|是|如下)|兩件事|不是這個櫃檯/.test((a.summary || '').slice(0, 30))) return null;
     if (typeof verifiedRoundAnswer !== 'function') return null;
     const parts = splitAsk(q); if (!parts) return null;
     const whole = NFK(q);
@@ -128,6 +129,9 @@
     const chan14 = /^(那|那麼)?(可以|可不可以|能不能|能|可否)?(改|只|直接)?用(e-?mail|電子郵件|電郵|line|賴|簡訊|傳真|訊息|群組)/i.test(p2) && /(通知|手冊|議程|開會|大會)/.test(p1) && !/通知/.test(p2) ? '開會通知' + p2.replace(/^(那|那麼)/, '') : '';
     const tries = [chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
     let B = null; for (const c2 of tries) { if (!c2) continue; B = resolvePart(c2); if (B) { p2 = c2; break; } }
+    /* 理解把關1130-15：後半問的是農會、漁會、公司的職務（「還可以兼農會總幹事嗎」），拿本櫃檯的答案（理監事不能兼本會總幹事）來配就是配錯 → 這一半當成答不出來 */
+    let oos15 = false;
+    if (B) { try { const pn15 = NFK(parts[1].ask); for (const o of OOS3) if (o.ask.test(pn15) && !(o.skip && o.skip.test(pn15)) && !o.ans.test(textOf(B))) { B = null; oos15 = true; break; } } catch (e) {} }
     const tA = A && A.title, tB = B && B.title, W = a.title;
     const covRate = (ans, other) => { const wt = textOf(ans); const tg = [...grams(String(other.title).split(/[:：]/)[0])]; return tg.length ? tg.filter(g => wt.includes(g)).length / tg.length : 0; };
     const covers = (ans, other) => { const wt = textOf(ans); const cov = covRate(ans, other);
@@ -146,13 +150,15 @@
     const freqMiss = (ans, part) => /多久.{0,6}一次|(一年|每年|一屆).{0,6}幾次|幾個月.{0,6}一次/.test(NFK(part)) && !/每[^，。；]{0,10}(一次|[0-9一二三四五六七八九十兩]+次)|至少[^，。；]{0,8}次/.test(textOf(ans));
     /* 理解把關1130：問「要幾個人才能開」的那一半，原答案沒有講出席門檻（過半數出席）就不算涵蓋 */
     const quorumMiss = (ans, part) => /(幾個?人|多少人|幾位|幾成).{0,8}(開|成會)|(開會|成會|開成).{0,6}(幾個?人|多少人|人數)/.test(NFK(part)) && !/過半數?[^，。；]{0,4}出席|出席[^，。；]{0,8}過半|分之[一二三四][^，。；]{0,6}出席/.test(textOf(ans));
+    /* 理解把關1130-15：問「補選（遞補）的人任期算到什麼時候」的那一半，原答案沒有講補選者的任期怎麼算就不算涵蓋 */
+    const termMiss = (ans, part) => /(補選|遞補|候補|補上).{0,10}任期|任期.{0,6}(算到|到什麼時候|到何時|到哪|怎麼算)/.test(NFK(part)) && !/任期[^，。；]{0,14}(為止|重新計算|怎麼算|補足|補到)|補(足|到)[^，。；]{0,8}任期/.test(textOf(ans));
     const block = (n, x) => '第' + n + '個問題：' + x.title + '\n' + x.summary;
     const merge = (list, base) => { const seen = new Set(); const st = list.flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
       return { ...base, direct: true, guarded: true, statutes: st, refs: list.flatMap(x => x.refs || []), notes: [...new Set(list.flatMap(x => x.notes || []))], questionState: { focus: 'compound' } }; };
     if (A && B && tA !== tB) {
       const isKB = typeof KB !== 'undefined' && KB.some(e => e.title === W);
       if (a.unanswered || isKB || W === tA || W === tB) {
-        if (!(bareType5 && !a.unanswered) && (W === tA && !freqMiss(a, parts[1].ask) && !quorumMiss(a, parts[1].ask) && (covers(a, B) || coversQ(a, parts[1].ask)) || W === tB && !freqMiss(a, parts[0].ask) && !quorumMiss(a, parts[0].ask) && (covers(a, A) || coversQ(a, parts[0].ask)))) return null; // 原答案已經涵蓋另一半的重點
+        if (!(bareType5 && !a.unanswered) && (W === tA && !freqMiss(a, parts[1].ask) && !quorumMiss(a, parts[1].ask) && !termMiss(a, parts[1].ask) && (covers(a, B) || coversQ(a, parts[1].ask)) || W === tB && !freqMiss(a, parts[0].ask) && !quorumMiss(a, parts[0].ask) && !termMiss(a, parts[0].ask) && (covers(a, A) || coversQ(a, parts[0].ask)))) return null; // 原答案已經涵蓋另一半的重點
         return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
           summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', A) + '\n\n' + block('二', B), steps: [], docs: [], laws: [],
           actions: (!a.unanswered && a.actions && a.actions.length ? a.actions : A.actions) || [] });
@@ -180,7 +186,7 @@
     }
     /* 理解把關1130-14：只有一半單獨答得出來，而整句配到的答案其實就是另一半單獨問的答案（只是單獨問時把握分數不夠），
        而且它完全沒談到答得出來的那一半 → 兩半分開回答（例：「協會可以開公司嗎，賺的錢可以分紅給理事嗎」原本只答分紅） */
-    if ((A || B) && !(A && B) && !a.unanswered && W !== (tA || tB) && a.summary && !(a.steps && a.steps.length) && !/難倒小屏|您是不是要問|想先確認/.test(W || '')) {
+    if (!oos15 && (A || B) && !(A && B) && !a.unanswered && W !== (tA || tB) && a.summary && !(a.steps && a.steps.length) && !/難倒小屏|您是不是要問|想先確認/.test(W || '')) {
       const got = A || B, gotAsk = A ? parts[0].ask : parts[1].ask, missTxt = A ? p2 : p1;
       let alone = null; try { alone = verifiedRoundAnswer(typeof normalizeQuestion === 'function' ? normalizeQuestion(withType(missTxt, A ? p1 : p2)) : missTxt, { catalog: (typeof STORE !== 'undefined' && STORE.forms && STORE.forms.catalog) || undefined }); } catch (e) {}
       if (alone && alone.title === W && got.summary && !(got.steps && got.steps.length) && !covers(a, got) && !coversQ(a, gotAsk) && covRate({ title: got.title }, a) < 0.3) {
@@ -330,7 +336,13 @@
     if (a.category === '業務分流' || a.category === '打招呼') return null;
     const raw = NFK(q); if (raw.length < 5) return null;
     const at = answerText(a);
-    for (const o of OOS3) if (o.ask.test(raw) && !(o.skip && o.skip.test(raw)) && !o.ans.test(at)) return fixedPhrase2(q, []);
+    for (const o of OOS3) if (o.ask.test(raw) && !(o.skip && o.skip.test(raw)) && !o.ans.test(at)) {
+      /* 理解把關1130-15：一句問兩件事，前一句是本櫃檯的問題而且原答案就在答它，只有後一句問到農會、公司 → 保留前半答案，開頭明講後半沒有把握（原本整句變成難倒小屏） */
+      const c15 = String(q || '').normalize('NFKC').split(/[，,；;。？?！!]+/).map(x => NFK(x)).filter(x => x.length >= 3);
+      if (c15.length === 2 && a.direct && a.summary && !(a.steps && a.steps.length) && c15[0].length >= 8 && QMARK.test(c15[0]) && QMARK.test(c15[1]) && !o.ask.test(c15[0]) && o.ask.test(c15[1]) && rate3(c15[0], NFK(a.title)) >= 0.6)
+        return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + c15[0] + '」的部分；「' + c15[1] + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+      return fixedPhrase2(q, []);
+    }
     if (LABOR3.ask.test(raw) && !LABOR3.ans.test(at)) return menu2(q, similar(q, 6), '');
     /* 第4輪：問刑責要關多久、判幾年，不是本櫃檯能回答的事；答案沒有講到刑期就用固定用語 */
     if (/(被|會|要)?(關|判)(多久|幾年|幾個月)|刑期(多久|多長|幾年)|(罰金|罰鍰)(多少|幾萬)/.test(raw) && /酒駕|肇事|打人|傷害|偷|竊|詐欺|詐騙|毒|賭|偽造|侵占|侵佔|背信|貪污|性騷|被抓|被捕|被起訴|犯罪|犯法/.test(raw) && !/(處|科)[^，。]{0,12}(以下|以上)(有期徒刑|罰金|拘役)|[0-9一二三四五六七八九十]+年以下有期徒刑/.test(at))
@@ -354,13 +366,16 @@
     let known4 = false; try { known4 = typeof normalizeQuestion === 'function' && !COND3.test(NFK(normalizeQuestion(q))); } catch (e) {} // 第4輪：整句已被正規化成一個標準問法（理解層認得），就不再用字面比對擋它
     if (m && raw.length >= 14 && !known4) {
       const tail = raw.slice(m.index + m[0].length);
-      const SHORT4 = /^(這樣|這樣子|那這樣)?(可以|行|合法|有效|算數|算|可不可以|能不能|對)(嗎|呢)?$/;
+      const SHORT4 = /^(這樣|這樣子|那這樣)?(可以|行|合法|有效|算數|算有效|算合法|算|可不可以|能不能|對)(嗎|呢)?$/; // 1130-15：加「這樣算有效嗎」
       const asks = tail.split(/[，,；;。？?！!]+/).filter(x => x.length >= 4 && QMARK.test(x) && !SHORT4.test(x));
       let last = asks[asks.length - 1];
       const cls4 = tail.split(/[，,；;。？?！!]+/).filter(Boolean);
-      if (!last && cls4.length >= 2 && SHORT4.test(cls4[cls4.length - 1]) && cls4[cls4.length - 2].length >= 5) last = cls4[cls4.length - 2]; // 第4輪：「…但是大會決議延長一年，可以嗎」
+      let viaShort15 = false;
+      if (!last && cls4.length >= 2 && SHORT4.test(cls4[cls4.length - 1]) && cls4[cls4.length - 2].length >= 5) { last = cls4[cls4.length - 2]; viaShort15 = true; } // 第4輪：「…但是大會決議延長一年，可以嗎」
       { const cls7 = tail.split(/[，,；;。？?！!]+/).filter(Boolean), li = last ? cls7.lastIndexOf(last) : -1; // 第7輪：最後一句太短（「可以先送嗎」）抓不到關鍵詞時，連同前一句一起比對（「要報預算，可以先送嗎」）
         if (li > 0 && rate3(last, '') === 1 && cls7[li - 1].length >= 3 && rate3(cls7[li - 1] + last, at) === 0) return menu2(q, [...similar(cls7[li - 1] + last, 3), ...similar(q, 6)], ''); } // 合起來完全沒談到才擋，避免「當天收到很多委託書，可以算嗎」這類已答對的題目被擋
+      /* 理解把關1130-15：最後只問「這樣算有效嗎」，但書那一句的主題（例如委託書）就是答案標題在講的事 → 不擋（「人數不夠，但是有委託書加進來就夠，這樣算有效嗎」配「委託出席算不算出席人數」） */
+      if (last && viaShort15) { const tp15 = topicsIn(last); if (tp15.length && tp15.every(g => g.re.test(NFK(a.title))) && /算不算|算|有效/.test(NFK(a.title))) return null; }
       if (last && rate3(last, at) < 0.5) return menu2(q, [...similar(last, 3), ...similar(q, 6)], '');
     }
     return null;
@@ -981,6 +996,21 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard22 = understandingGuard22;
+  /* 理解把關 2026-11-30 第15輪：
+     A 問個人的勞工退休金、勞保給付、年金怎麼請領、怎麼算（不是問協會幫員工提繳、投保），答案沒談請領 → 固定用語
+     B 問公司、行號、工廠的登記（設立、變更、停業），句子裡沒有協會、團體、合作社，答案卻是承辦人名單或沒談公司 → 固定用語 */
+  function understandingGuard23(q, a) {
+    if (!a || !a.title || a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    const at = answerText(a);
+    if (/(勞工退休金|勞退|退休金|勞保|國民年金|國保|老年給付|老年年金|失業給付|職災給付|生育給付|育嬰津貼)/.test(raw) && /(請領|怎麼領|如何領|怎樣領|領取|去哪裡?領|哪裡領|怎麼申請|如何申請|可以領|領多少|能領多少|怎麼算|試算)/.test(raw)
+      && !/(協會|團體|社團|本會|我們會|員工|工作人員|總幹事|秘書長|幹事|聘|僱|雇主|提繳|投保|加保|扣)/.test(raw) && !/(請領|領取|勞保局|勞工保險局)/.test(at)) return fixedPhrase2(q, []);
+    if (/(公司|行號|商號|工廠|商行|企業社)/.test(raw) && /(登記|設立|停業|歇業)/.test(raw) && !/(協會|團體|社團|合作社|公會|工會|工業會|商業會|同業|會員|社員|理事|監事|捐|贊助|入會|入.{0,4}會|加入|本會|我們會)/.test(raw)) return fixedPhrase2(q, []);
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard23 = understandingGuard23;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1006,6 +1036,7 @@
     try { const u20 = understandingGuard20(q, a); if (u20) return u20; } catch (e) {}
     try { const u21 = understandingGuard21(q, a); if (u21) return u21; } catch (e) {}
     try { const u22 = understandingGuard22(q, a); if (u22) return u22; } catch (e) {}
+    try { const u23 = understandingGuard23(q, a); if (u23) return u23; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
