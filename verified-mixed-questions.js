@@ -1208,16 +1208,21 @@ function coopRepresentativeSeats(q){
 }
 function creditCoopShareRedemption(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
- const isCredit=/信用合作社|信合社/.test(t);
- const regularOnly=!isCredit&&/一般合作社|普通合作社|消費合作社|勞動合作社/.test(t)&&/決議.{0,10}(?:三|3)個月/.test(t)&&/股金|社股|退股|股款/.test(t)&&/退還|退款|退股|返還/.test(t);
+ const kind=t.replace(/(?:不是|不是指|並非|不屬於)(?:普通|一般)?(?:信用合作社|信合社|一般合作社|普通合作社|消費合作社|勞動合作社)(?:的?(?:社員)?代表大會)?(?=$|[,，。；;:：、!?！？]|而是|是)/g,'');
+ const isCredit=/信用合作社|信合社/.test(kind);
+ const isOrdinary=/(?:一般|普通|消費|勞動|一般消費|一般勞動)合作社/.test(kind);
+ const explicitlyNotCredit=/(?:不是|並非|不屬於)(?:信用合作社|信合社)(?:的?(?:社員)?代表大會)?(?=$|[,，。；;:：、!?！？]|而是|是)/.test(t);
+ const plainRefund=/股金|社股|退股|股款/.test(t)&&/退還|退款|退股|返還|多久|何時|什麼時候|啥時|幾時|要等|幾天|幾個月|三個月/.test(t);
+ const regularOnly=isOrdinary&&(!isCredit||explicitlyNotCredit)&&plainRefund&&(/決議.{0,10}(?:三|3)個月/.test(t)||explicitlyNotCredit&&/(?:三|3)個月/.test(t));
  if(t.length>190||(!isCredit&&!regularOnly)||/除名|罷免|死亡|繼承|贈與|轉讓|出質|清算|倒閉|解散|變更.{0,5}商業銀行|農會|漁會|儲蓄互助社|保險合作社|信用部/.test(t))return null;
- const withdrawal=/退社|出社|退出(?:合作社|信合社|社員身分)?|退掉(?:會籍|社員身分)/.test(t);
+ const withdrawal=/退社|出社|退出(?:合作社|信合社|社員身分)?|退掉(?:會籍|社員身分)|已(?:經)?(?:離開(?:合作社|信合社)?|不再當社員|不當社員|不再是社員|不是社員)/.test(t);
+ const colloquial=/(?:股金|社股|股款).{0,14}(?:多久|何時|什麼時候|啥時|幾時|要等|幾天|幾個月).{0,7}(?:退|還|拿|領)|(?:多久|何時|什麼時候|啥時|幾時|要等|幾天|幾個月).{0,8}(?:拿|領|退|還).{0,9}(?:股金|社股|股款)/.test(t);
  const reduction=/減少(?:認繳|認購|所持|我的|自己的)?(?:股金|持股|股數|社股)|減(?:持|資)|少持|減掉.{0,7}(?:股|持股)|只退(?:一部分|部分|幾股)|不退社|不退出/.test(t);
  const refund=/退股|股金|社股|持股|股款|每股|退錢|返還|退款|退還|淨值/.test(t);
- if(!regularOnly&&(!(withdrawal||reduction||/退股|股金.{0,8}(?:退還|返還|退款|領回|領還|拿回)|(?:退還|返還|領回|拿回).{0,8}股金/.test(t))||!refund))return null;
+ if(!regularOnly&&(!(withdrawal||reduction||colloquial||/退股|股金.{0,8}(?:退還|返還|退款|領回|領還|拿回)|(?:退還|返還|領回|拿回).{0,8}股金/.test(t))||!refund))return null;
  if(/股息|股利/.test(t)&&!/退股|退還|領回|返還|退款/.test(t))return null;
  if(/(?:只|僅)辭職|(?:只|僅)辭(?:去|掉)主席/.test(t)&&!reduction&&!withdrawal)return null;
- const compare=/一般合作社|普通合作社|消費合作社|勞動合作社/.test(t);
+ const compare=isOrdinary&&!explicitlyNotCredit;
  const deposit=/定存|定期存款|活期存款|存摺|存單/.test(t);
  const vague=!withdrawal&&!reduction;
  const credit=n=>law('信用合作社法','G0380058',n);
