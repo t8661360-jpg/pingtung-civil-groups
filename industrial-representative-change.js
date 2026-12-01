@@ -7,12 +7,21 @@ function route(q,prior){
  const t=raw.replace(/(?:不是|不是問|不問|並非)(?:要問)?(?:一般)?(?:商業(?:同業)?公會|工業(?:同業)?公會|工業會)(?=$|[,，。；;:：、!?！？]|而是)/g,'');
  const industry=/工業同業公會|工業公會/.test(t);
  const other=/商業(?:同業)?公會|職業(?:公會|團體)|工商(?:團體|業公會)|工業會|全國.{0,8}聯合會|社會團體|社區發展協會|合作社/.test(t);
- const change=/改派|撤換|換掉|換人|新舊.{0,4}(?:代表|兩人)|原代表|舊代表/.test(t)&&/代表|同一(?:家)?工廠/.test(t);
+ const staffingOnly=/(?:不換|沒有換|沒換|沒有改派|不是改派|並未更換|沒有更換)代表.{0,9}(?:改派|更換|換了)(?:監票|唱票|發票|記票|行政|工作)/.test(t);
+ if(industry&&!other&&staffingOnly&&/投票|表決|出席|理事|監事/.test(t))return {direct:true,
+   category:'工業同業公會｜選務人員與代表資格',title:'換監票員，不等於換會員代表',
+   summary:'只是更換監票或其他選務人員，不會因此取消原會員代表資格。會員大會能否投票，要查他是不是該次名冊上的有效會員代表；只有理事職稱，不能單獨證明大會表決權。',
+   steps:[['分開核對代表和選務工作','依工業團體法第18條，表決權屬合資格會員代表，每人一權。若他實際還負責該次選務，是否適合兼任另查此次選務規則，不把工作人員名單當成代表名冊。']],
+   refs:[ref(18),ref(16,true)],questionState:{focus:'cross-industrial-guild-representative',domain:'industrial-guild-representative'}};
+ const formerPerson=/原來那(?:位|個|人)|原本那(?:位|個|人)|舊的那(?:位|個|人)|原先那(?:位|個|人)|(?:他|這人)原本/.test(t);
+ const implicitChange=/工廠(?:已經|正式|已|剛|原先|上週|昨天){0,3}(?:改派|換人|換掉)(?=$|後|了|[,.!?;:，。；：！？])/.test(t)&&formerPerson&&
+   /理事|監事|投票|表決|委託|代理|出席/.test(t)&&!/改派(?:監票|唱票|發票|記票|清點|行政|工作|陪同)|不換代表|沒有改派代表/.test(t);
+ const change=(/改派|撤換|換掉|換人|新舊.{0,4}(?:代表|兩人)|原代表|舊代表/.test(t)&&/代表|同一(?:家)?工廠/.test(t))||implicitChange;
  const equivalent=/^同一家工廠.{0,9}(?:新舊|兩人)/.test(t);
  const related=change&&/理事|監事|投票|表決|委託|代理|出席|人票|資格|名冊|續派/.test(t);
  const follow=!!prior&&(equivalent||/^(?:那|所以|補充|更正|舊的|原來|假如|如果)/.test(t))&&
    /代表|工廠|舊委託|代理|會費|改章程|修章|投票|表決|人票|理事|名冊/.test(t);
- if(other||!(industry&&related||follow))return null;
+ if(other||/不換代表.{0,8}改派(?:監票|唱票|發票|記票|行政|工作)|(?:沒有|並未)更換代表.{0,8}改派(?:監票|唱票|發票|記票|行政|工作)/.test(t)||!(industry&&related||follow))return null;
  const proxy=/代理|委託/.test(t), charter=/改章程|改.{0,4}章程|修章|章程.{0,5}改/.test(t), fee=/會費|增繳/.test(t);
  const unclear=/還沒齊|還不齊|未齊|沒收到|沒有書面|口頭|還沒.{0,5}改派|不確定|沒更新/.test(t);
  const steps=[
