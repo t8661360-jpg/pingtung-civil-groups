@@ -4445,10 +4445,10 @@ function subsidyBasics(t){
  return null;
 }
 function videoElection(t){
- if(!/(視訊|遠距|google ?meet|zoom|線上會議|線上開會)/i.test(t))return null;
- if(!/(選舉|改選|補選|罷免|投票|選理事|選監事|選理事長)/.test(t.replace(/(當選|選上|被選為|獲選)(了|的)?(理事長|理事|監事)?/g,'')))return null; /* U12：「我去年當選理事」是背景，不是問選舉 */
+ if(!/(視訊|遠距|google ?meet|zoom|線上會議|線上開會|線上(的|大會|舉行|召開|開)|(開|辦)線上|網路(開會|會議))/i.test(t))return null; /* 交叉巡檢第45輪：「大會可以只開線上的嗎，選舉也可以嗎」 */
+ if(!/(選舉|改選|補選|罷免|投票|選理事|選監事|選理事長|選理監事)/.test(t.replace(/(當選|選上|被選為|獲選)(了|的)?(理事長|理事|監事)?/g,'')))return null; /* U12：「我去年當選理事」是背景，不是問選舉 */
  if(/合作社|社員/.test(t))return null;
- const voteOnly=!/(選舉|改選|補選|罷免|選理事|選監事|選理事長)/.test(t);
+ const voteOnly=!/(選舉|改選|補選|罷免|選理事|選監事|選理事長|選理監事)/.test(t);
  return{direct:true,category:'人民團體會務說明',title:voteOnly?'大會可以用視訊開（章程要先訂明）；但選舉、補選、罷免要實體集會':'選舉、補選、罷免不能用視訊：開會可以視訊（章程要訂明），但選舉要實體集會',
  summary:(voteOnly?'可以，但章程要先訂明；議案的表決方式也要寫在章程裡。如果那次要投票選舉理事、監事，就不能用視訊。':'不可以。')+'開會和選舉要分開看：\n\n• 開會：章程訂明之後，會員大會、理事會、監事會可以用視訊會議召開（人民團體法第25條、第29條）。\n• 選舉、補選、罷免：仍然要以實體集會的方式辦理，不能用視訊進行（內政部112年5月1日公告）。人民團體的選舉或罷免，原則上應在同一個地點以集會方式辦理（人民團體選舉罷免辦法第3條）。\n\n所以如果那次會員大會有改選，就要開實體會議；只有報告和一般議案的會議，才可以依章程用視訊。\n\n章程想加入視訊開會的規定，要寫清楚視訊出席、簽到和表決的方式，經會員大會通過後報縣府。',
  statutes:[P(25),P(29),ER(3),{title:'內政部112年5月1日公告：人民團體得否以視訊方式召開會議應依團體章程之規定辦理',source:'https://www.moi.gov.tw/News_Content.aspx?n=15255&sms=12357&s=279353'}],notes:['會員不能到場的，可以用書面委託其他會員出席（人民團體選舉罷免辦法第7條）。'],actions:[{label:'看改選流程',view:'meet',sub:'m-elect'}]};
@@ -4566,7 +4566,7 @@ function charmCommunityContact(t){
 function termLengthLimit(t){
  if(!/任期/.test(t))return null;
  if(/合作社|社員|國際|總會|公會|工會|農會|漁會|教育會|連任/.test(t))return null;
- const m=t.match(/(\d+|[一二兩三四五六七八九十])\s*年/);
+ let m=t.match(/(?:改成|改為|改到|訂成|訂為|變成|延長(?:到|成|為)|延到|調成|調為)\s*(\d+|[一二兩三四五六七八九十])\s*年/)||t.match(/(\d+|[一二兩三四五六七八九十])\s*年/); /* 交叉巡檢第45輪：「任期四年，章程可以改成五年嗎」要看改成的年數 */
  if(!m||!/(可以|能不能|可不可以|能否|訂|改成|延長|嗎)/.test(t))return null;
  if(/(延長|延任|展延|多做|再做|續做)(?!(到|成|為))/.test(t)&&!/(訂|改)(成|為|到)/.test(t))return null; // 「任期延長一年」是在問能不能延，不是任期訂一年
  const map={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10};
@@ -18175,6 +18175,41 @@ function cross1201r37(t){
    通訊表決修改章程＋報縣府（原本出選單）、剛入會的會員能不能參選＋報縣府（原本答成名冊閱覽）、清算人理事長不想當（瀏覽器被解散模組蓋掉）、
    社區發展協會勸募要不要先開大會（原本答成會員捐款）；理事長連任一次後隔一屆能否再選、補助款發票抬頭寫錯，法規沒有明文，改用固定用語。
    條文皆對 statutes.json.gz 原文核對：人民團體法§16、§17、§20、§27、§54；人民團體選舉罷免辦法§5；人民團體會務輔導辦法§12；公益勸募條例§5、§7。 */
+/* 交叉巡檢 2026-12-01 第45輪（新答案條文皆核對 statutes.json.gz 原文：人民團體法§12、§16、§17；導回既有答案者沿用其已核對條文） */
+function cross1201r45(t){
+ const FQ={focus:'cross-1201r45'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const reuse=(q,ok)=>{
+  if(cross1201r45._busy)return null;
+  cross1201r45._busy=true;
+  try{const a=verifiedRoundAnswer(normalizeQuestion(q),{});if(a&&a.summary&&ok(a))return a;}
+  catch(e){}finally{cross1201r45._busy=false}
+  return null;
+ };
+ /* 1. 合作社社員退社（出社）後還能不能當理事、監事：沿用既有答案（合作社法§32、§27、§29、§14），設 direct 讓瀏覽器不被合作社種類選單搶走 */
+ if(/(合作社|社員)/.test(t)&&/(退社|出社|退出合作社)/.test(t)&&/(理事|監事)/.test(t)&&/(可以|能不能|可不可以|能否|還能|還可以|繼續|嗎)/.test(t)&&!/(股金|退股|社股|退錢|退還|協會|公會)/.test(t)){
+  const a=reuse('合作社社員退社後還能當理事嗎',a=>/合作社退社後不是社員/.test(a.title||''));
+  if(a)return Object.assign({},a,{direct:true,questionState:FQ});
+ }
+ /* 3. 未成年（未滿十八歲）會員能不能當理事、監事：沿用既有答案（人民團體法§8、§16、§17＋內政部函釋），設 direct 讓瀏覽器不被一般「會員可以被選為理事」搶走 */
+ if(/(未滿十八|未滿18|未成年|不滿十八|不滿18|十七歲|17歲|十六歲|16歲|高中生|國中生)/.test(t)&&/(理事|監事|理事長)/.test(t)&&/(擔任|當|選|可以|能不能|嗎)/.test(t)&&!/(合作社|社員|公會)/.test(t)){
+  const a=reuse('未成年可以當理事嗎',a=>/未成年人/.test(a.title||''));
+  if(a)return Object.assign({},a,{direct:true,questionState:FQ});
+ }
+ /* 4. 協會收受捐贈的土地（不動產）要不要大會同意、怎麼登記：沿用既有函釋答案（人民團體法§27、財務處理辦法§13＋內政部104年函），設 direct 讓瀏覽器不出不相干選單 */
+ if(/(捐贈|捐給|捐了|贈與|受贈|捐)/.test(t)&&/(土地|房子|房屋|不動產|建物)/.test(t)&&/(大會|登記|過戶|同意|收下|才能收|通過)/.test(t)&&!/(合作社|社員|基金會|抵稅|扣抵|節稅|契稅|地價稅|房屋稅|協會.{0,4}(捐|贈|送)給|捐給(政府|縣府|公所|學校))/.test(t)){
+  const a=reuse('有人捐土地給協會，要開會員大會嗎',a=>/有人捐土地或房子給協會/.test(a.title||''));
+  if(a)return Object.assign({},a,{direct:true,questionState:FQ});
+ }
+ /* 2. 不是會員的人（居民）能不能在改選時投票 */
+ if(/(非會員|不是會員|沒入會|沒有入會|未入會|還沒入會|沒加入|未加入)/.test(t)&&/(投票|選舉權|可以選|能選|圈選|投)/.test(t)&&/(改選|選舉|選理事|選監事|理監事|理事長)/.test(t)&&/(協會|社區|社團)/.test(t)&&!/(合作社|社員|公會|工會|農會|漁會|村長選舉|里長選舉|公職|列席|旁聽)/.test(t)){
+  return{direct:true,category:'人民團體會務說明',title:'不是會員不能投票：選舉權屬於會員（會員代表），理監事也要從會員中選出',
+  summary:'不可以。人民團體的會員（會員代表）才有表決權、選舉權、被選舉權與罷免權（人民團體法第16條），理事、監事也是就會員（會員代表）中選舉產生（第17條）。社區發展協會一樣適用，住在社區但沒有入會的居民，不能參加改選投票。\n\n居民想參與，可以先依協會章程申請入會；入會資格、手續寫在章程裡（第12條）。新會員從什麼時候起可以投票，請看章程和選舉公告的會員名冊。'+TAIL,
+  statutes:[P(16),P(17),P(12)],notes:[],questionState:FQ,actions:[tel]};
+ }
+ return null;
+}
 function cross1201r44(t){
  const FQ={focus:'cross-1201r44'};
  const tel={label:'聯絡承辦',view:'contact',sub:''};
@@ -18637,7 +18672,8 @@ function pending1202(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1201r44(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1201r45(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r44(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r43(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol303(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol301(norm(q))}catch(e){x=null}
