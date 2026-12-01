@@ -1708,8 +1708,10 @@ let industrialVoteContext=null;
 let resignationTypeContext=null;
 let venueFeeContext=null;
 let associationJointVoteContext=null;
+let industrialRepresentativeContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
+  const heldIndustrialRepresentative=industrialRepresentativeContext;industrialRepresentativeContext=null;
   const heldJointVote=associationJointVoteContext;associationJointVoteContext=null;
   const heldCoopClosing=coopClosingContext;coopClosingContext=null;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
@@ -1876,6 +1878,8 @@ async function ask(q){
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
   const coopClosing=window.verifiedCoopAnnualClosing?.(q,heldCoopClosing);
   if(coopClosing){financeMeetingPlanner=null;coopClosingContext=coopClosing.coopClosingContext;renderAnswer(q,coopClosing);return;}
+  const industrialRepresentative=window.verifiedIndustrialRepresentative?.(q,heldIndustrialRepresentative);
+  if(industrialRepresentative){financeMeetingPlanner=null;industrialRepresentativeContext=industrialRepresentative.industrialRepresentativeContext;renderAnswer(q,industrialRepresentative);return;}
   const associationJointVote=window.verifiedAssociationJointVote?.(q,heldJointVote);
   if(associationJointVote){financeMeetingPlanner=null;associationJointVoteContext=associationJointVote.jointVoteContext;renderAnswer(q,associationJointVote);return;}
   const visitPrivacy=window.verifiedCommunityVisitPrivacy?.(q,heldVisitPrivacy);
@@ -3167,6 +3171,7 @@ touch();
 <script src="charitable-permit-changes.js?v=20261130-area-and-method"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
 <script src="annual-finance-filing.js?v=20261201-coop-annual-closing"></script>
+<script src="industrial-representative-change.js?v=20261201-0110"></script>
 <script src="association-chair-status.js?v=20261201-outgoing-letter"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
