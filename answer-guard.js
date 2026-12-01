@@ -1530,7 +1530,7 @@
           if (Array.isArray(cached)) sent = cached;
         } catch (e) {}
         if (!ENDPOINT || typeof scrubPII !== 'function') throw new Error('feedback unavailable');
-        const text = ('〔答錯回報〕' + scrubPII(q) + '｜小屏答：' + scrubPII(a.title).slice(0, 60)).slice(0, 300);
+        const text = ('〔答錯回報〕' + scrubPII((typeof window !== 'undefined' && window.__p1Display && window.__p1Display.canon === q) ? window.__p1Display.user : q) + '｜小屏答：' + scrubPII(a.title).slice(0, 60)).slice(0, 300);
         if (sent.includes(text)) {
           done('這則回報已送出，不用重複送。');
           return;
