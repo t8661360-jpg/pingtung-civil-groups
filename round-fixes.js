@@ -1860,7 +1860,7 @@ function normalizeQuestion0(q){
  return simp2trad(String(q||'')).replace(/名側|名測|名策|名策/g,'名冊').replace(/會員名單/g,'會員名冊').replace(/^社員(?=.{0,10}(除名|開除|踢掉|趕出去|趕走|退社|退股|轉讓|讓與|賣股|認股|股金|社股|責任|權利|權益|查帳|入社|資格))/,'合作社社員').replace(/(合作社.{0,8}社員.{0,6}|社員.{0,6})(開除|踢掉|趕出去|趕走)/g,'$1除名').replace(/^(?:我們|我們的|本|屏東的?)?(?:社區發展協會|社區協會|社發協會)的?(活動中心|活動場地|會所|集會所)/,'社區$1').replace(/社發協會/g,'社區發展協會').replace(/(?<!選出來的|當選的|選上的|選上|當選後|被選上)(理事長|理事|監事|會長|總幹事)(?:想|要|已經)?不(?:想)?(?:幹|做|當)了?/g,'$1想辭職').replace(/年假|有薪假/g,'特休').replace(/(?:今年|去年|年度|每年)的?(結餘|盈餘)(?=.{0,4}(分|發))/g,'$1').replace(/團題|團休|團提/g,'團體').replace(/章成/g,'章程').replace(/(會員|社員)(要)?退會$/,'$1退會怎麼辦').replace(/理監是會/g,'理監事會').replace(/理監是/g,'理監事').replace(/理是會/g,'理事會').replace(/監是會/g,'監事會').replace(/文鍵|文見/g,'文件').replace(/改舉/g,'改選').replace(/財報/g,'財務報表').replace(/(?:結束|收起來|收攤|關掉|收掉|散掉|不辦了?)(?:了)?(?:這個|本|我們的|我們)?(社團|協會|團體)(?!的|裡|內|之|旗下|帳|戶|網|群|粉|臉書|line|Line)/g,'解散$1')
   .replace(/招開/g,'召開').replace(/申請(成立)?商業團體(需|要|需要)?(準備|附)(哪些|什麼)?(資料|文件)/g,'怎麼申請商業同業公會要準備哪些資料')
   /* 「某鄉鎮要成立社區發展協會，向哪個單位申請／去哪裡辦」：問窗口，不是問流程 */
-  .replace(/^.*$/s,m=>/社區發展協會|社發協會/.test(m)&&/(成立|申請|籌組|設立|立案)/.test(m)&&/(哪.{0,2}(個|一個)?(單位|機關|窗口)|去哪|哪裡|找誰|向誰|跟誰|找哪)/.test(m)&&!/(會址|搬|地址|理事長|補助|經費)/.test(m)?'成立社區發展協會要找誰':m)
+  .replace(/^.*$/s,m=>/社區發展協會|社發協會/.test(m)&&/(成立|申請|籌組|設立|立案)/.test(m)&&/(哪.{0,2}(個|一個)?(單位|機關|窗口)|去哪|哪裡|找誰|向誰|跟誰|找哪)/.test(m)&&!/(會址|搬|地址|理事長|補助|經費|勸募|募款)/.test(m)?'成立社區發展協會要找誰':m)
   /* 股息、社股只有合作社才有：沒寫主體時補上「合作社」 */
   .replace(/^(?!.*(合作社|協會|公司|股份|股票|基金會))(?=.*(股息|社股|股金))/,'合作社')
   .replace(/股息(要|該)?(怎麼|如何|怎樣)?(分配|發放|發|算|計算|怎麼分)/g,'股息可以發多少')
@@ -17782,6 +17782,23 @@ function patrol292(t){
   [G(27),CV(40)]);
  return null;
 }
+function cross1201r36(t){
+ const FQ={focus:'cross-1201r36'};
+ const redo=(qq,re,ext)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(normalizeQuestion(qq),{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ},ext?ext(a):{}):null};
+ const NOT=/(合作社|社員|公會|工會|農會|漁會)/;
+ /* 1. 能不能辦勸募＋要跟誰申請（原本第二部分答成社區發展協會主管機關分工） */
+ if(/(勸募|募款)/.test(t)&&/(可以|能不能|能否|可不可以|能辦|可否|行不行)/.test(t)&&/((跟|向|找|去|到)(誰|哪|那|哪個|什麼)(裡|單位|機關)?申請|申請(單位|窗口|機關)|找誰|向誰|跟誰|哪裡申請|哪邊申請|去哪申請)/.test(t)&&!NOT.test(t)&&!/(宗教|寺廟|會員募|向會員|薪水|薪資|人事|補助|核銷|抵稅|收據)/.test(t)){
+  const a=redo('協會要辦勸募要向誰申請',/要募款先向活動所在地的縣（市）政府申請許可/,x=>({title:'可以，但要是公益性社團法人才能辦勸募；向活動所在地的縣（市）政府申請許可，跨縣市向衛福部申請',summary:'可以，但有條件：要是公益性社團法人（已辦法人登記、宗旨屬公益）才是勸募團體，社區發展協會也一樣。\n\n'+x.summary}));if(a)return a;
+ }
+ /* 2. 理事長被罷免＋存款能不能先凍結（原本答成帳戶被銀行凍結怎麼辦） */
+ if(/(罷免|解任|解職|撤換)/.test(t)&&/理事長/.test(t)&&/(凍結|圈存|止付|不讓他領|不能領|停止提款|暫停提款|鎖住|管制)/.test(t)&&!NOT.test(t)&&!/(警示|被凍結|遭凍結|法院|扣押|強制執行)/.test(t)){
+  return {direct:true,category:'人民團體財務',notes:[],questionState:FQ,actions:[{label:'聯絡承辦',view:'contact',sub:''}],
+   title:'理事長被罷免後存款能不能先凍結：法規沒有「凍結」的規定；提款本來就要多人共同蓋章，請盡快補選並辦銀行印鑑變更',
+   summary:'人民團體的法規沒有規定協會可以自己「凍結」存款，要不要暫停提領、怎麼辦，要由往來銀行依它的規定處理，請直接洽銀行。\n\n能確定的是：\n• 提用存款時，要由團體負責人、秘書長或總幹事及財務人員在領款憑證上共同蓋章（社會團體財務處理辦法第17條），一個人不能自己把錢領走。\n• 理事長出缺，要在出缺之日起一個月內補選；剩下的任期不到6個月的，可以依章程規定或由常務理事互推一人代理，沒有設常務理事的，由理事互推（人民團體選舉罷免辦法第17條）。\n• 新任理事長產生後，再帶相關文件到往來銀行辦負責人和印鑑變更。\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。',
+   statutes:[{title:'社會團體財務處理辦法第17條',source:LAW+'D0050097'},{title:'人民團體選舉罷免辦法第17條',source:LAW+'D0050093'}]};
+ }
+ return null;
+}
 function cross1201r35(t){
  const FQ={focus:'cross-1201r35'};
  const redo=(qq,re,ext)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(normalizeQuestion(qq),{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ},ext?ext(a):{}):null};
@@ -17908,6 +17925,7 @@ function queue1201b(t){
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=queue1201b(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r36(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r35(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r34(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r33(norm(q))}catch(e){x=null}
