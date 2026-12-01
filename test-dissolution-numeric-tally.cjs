@@ -19,3 +19,10 @@ a.match(route('解散案 26 人贊成、出席 39 人、全體 52 人，我們�
 a.match(route('合作社解散，全體15人、出席16人、同意11人').summary,/核對數字/);
 for(const n of ['信用合作社解散、全體52人、實到28人、16人同意','換個問題，佳冬鄉有多少學術文化團體？','合作社不是要解散，只是一般表決，出席28人、16人同意','合作社已決議解散，清算完剩餘財產怎麼分？'])a.equal(route(n,x.dissolutionTallyContext),null,n);
 console.log('Dissolution vote counts, legal status, choices, corrections and negative controls passed');
+const prev=route('合作社要解散，全體48人、出席36人、24票同意。').dissolutionTallyContext;
+const fix=route('補充，只有 35 人出席、25 票，不是 36 人。',prev);
+a.equal(fix.dissolutionTallyContext.yes,25);
+a.equal(fix.dissolutionTallyContext.present,35);
+a.match(fix.summary,/不能/);
+a.equal(route('更正，35 人出席、發票25票。',prev).dissolutionTallyContext.yes,null);
+a.match(route('合作社 48 人出席 36、24 票贊成，解散會議還沒送縣府，先盤點還是辦解散登記？').steps.flat().join(' '),/一個月內/);

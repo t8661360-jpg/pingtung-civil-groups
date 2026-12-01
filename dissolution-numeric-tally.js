@@ -15,10 +15,16 @@ function number(t,rs){
  return null;
 }
 function counts(t){
- const yes=number(t,[/(?:同意|贊成)(?:票|的)?(?:有|是|只有|共|為|僅)?(\d+)人?/,/(\d+)(?:張同意票|票(?:同意|贊成)|(?:人|名|位|個)(?:說|投票|投了|投)?(?:同意|贊成))/]);
+ let yes=number(t,[/(?:同意|贊成)(?:票|的)?(?:有|是|只有|共|為|僅)?(\d+)人?/,/(\d+)(?:張同意票|票(?:同意|贊成)|(?:人|名|位|個)(?:說|投票|投了|投)?(?:同意|贊成))/]);
  const present=number(t,[/(?:實際出席|有效出席|出席|到場|實到|來了|來)(?:人數)?(?:有|是|共|只有|為|僅)?(\d+)人?/,/(\d+)(?:人|名|位)(?:有來|到場|出席|到會)/]);
  const total=number(t,[/(?:總共|一共|原有|共有|全體|一共有)(?:\s*(?:有效)?(?:會員|社員))?(?:共|有|為)?(\d+)人?/,/(\d+)(?:個|名|位)?(?:有效)?(?:會員|社員)(?!出席|到場|同意|贊成)/,/(\d+)(?:人|名|位)(?:[，,、])?(?:來了|實到|來|出席)(?=\d)/]);
- return {total,present,yes};
+ // In a tally-only correction, a bare count after the attendance can be the affirmative tally.
+ // Do not assume a bare count is affirmative if the sentence names ballots issued, invalid, or opposing.
+ if(yes===null&&present!==null&&/^(?:那|如果|更正|我更正|補充|剛才|剛剛|其實)/.test(t)&&!/發票|領票|無效|反對|棄權|票數不詳|不知道|不是同意|未同意/.test(t)){
+  yes=number(t,[/\d+(?:人|名|位)(?:到場|出席|到會)[,、;]?(?:只有|改成|共|有)?(\d+)票(?=$|[，,。;、?！?!])/]);
+ }
+ const mentionsUnclearVote=yes===null&&/\d+票|票數(?:不詳|未定)|忘了.{0,5}票|贊成.{0,5}不確定/.test(t);
+ return {total,present,yes,mentionsUnclearVote};
 }
 function route(input,prior){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
@@ -29,7 +35,7 @@ function route(input,prior){
  const carry=!!(prior&&!reset.test(t)&&follow.test(t)&&/(?:協會|合作社|這樣|票|出席|來了|同意|贊成|不是|法人登記)/.test(t));
  if(!explicit&&!carry&&!picked)return null;
  const read=counts(t);
- const hasEvidence=Object.values(read).some(x=>x!==null)||/只有過半|只過半|剛過半|不到四分之三|就一半|剛好一半/.test(t);
+ const hasEvidence=[read.total,read.present,read.yes].some(x=>x!==null)||/只有過半|只過半|剛過半|不到四分之三|就一半|剛好一半/.test(t);
  if(!hasEvidence&&!carry&&!picked)return null;
  const coop=/合作社/.test(t),assoc=/協會|社會團體|社團法人/.test(t);
  if(coop&&assoc)return null;
@@ -38,7 +44,7 @@ function route(input,prior){
  const newKind=picked?.[1]||(coop?'coop':filed?'filed':legal?'legal':assoc?'assoc':null);
  const changed=!!(carry&&newKind&&(newKind==='coop')!==(prior.kind==='coop')&&prior.kind);
  const p=carry&&(!changed||/同樣|一樣的.{0,5}人數/.test(t))?prior:{};
- const kind=(newKind==='assoc'&&['filed','legal'].includes(p.kind)?p.kind:newKind)||p.kind||null, total=read.total??p.total??null, present=read.present??p.present??null, yes=read.yes??p.yes??null;
+ const kind=(newKind==='assoc'&&['filed','legal'].includes(p.kind)?p.kind:newKind)||p.kind||null, total=read.total??p.total??null, present=read.present??p.present??null, yes=read.yes??(read.mentionsUnclearVote?null:p.yes??null);
  const state={kind,total,present,yes};
  const missing=kind==='assoc'?['filed','legal']:['coop','filed','legal'];
  if(kind==='assoc'&&Number.isSafeInteger(total)&&Number.isSafeInteger(present)&&Number.isSafeInteger(yes)&&total>0&&present>=0&&present<=total&&yes>=0&&yes<=present&&(present<=total/2||yes<Math.ceil(present*2/3))&&yes<Math.ceil(total*2/3)){
@@ -65,8 +71,9 @@ function route(input,prior){
   ...(needYes!==null?[['核對同意票',(kind==='legal'?'按全體會員 ':'按這次有效出席 ')+by+' 人算，至少 '+needYes+' 票同意'+(yes!==null?'；你提供的是 '+yes+' 票。':'。')]]:[]),
   ...(!complete&&!invalid&&!lowPresent&&!lowYes?[['只需要還缺的數字','請補：'+[[total,'全體有效人數'],[present,'有效出席人數（說明是否已含有效代理）'],[yes,'實際同意票數']].filter(([v])=>v===null).map(x=>x[1]).join('、')+'。']]:[]),
   ...(changed?[['團體類型已更正','不沿用前一類團體的門檻。若是不同一場會議，請用實際這一場的正確人數。']]:[]),
+  ...(kind==='coop'&&complete&&!lowPresent&&!lowYes&&/盤點|登記|送縣府/.test(t)?[['有效通過後，解散登記與盤點是不同工作','依合作社法第57條，決議解散後的一個月內向主管機關聲請解散登記並附會議紀錄；依第60、63條，清算人就任後即造資產負債表與財產目錄。可先備清冊資料，不用等清算終結才送解散登記。']]:[]),
   ['先把票數與後續手續分開','計算時不要加進無效委託，也不因缺席者在群組留言就計票。沒達門檻不要據這次結果送解散或分配財產。']];
- return {direct:true,category,title:invalid?'先核對彼此矛盾的數字':lowPresent||lowYes?'這次解散票數不夠':'先算有效出席與同意票',summary:directly,steps,refs:[laws[kind]],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'},dissolutionTallyContext:state};
+ return {direct:true,category,title:invalid?'先核對彼此矛盾的數字':lowPresent||lowYes?'這次解散票數不夠':'先算有效出席與同意票',summary:directly,steps,refs:[laws[kind],...(kind==='coop'&&complete&&!lowPresent&&!lowYes&&/盤點|登記|送縣府/.test(t)?[law('合作社法','D0050112',57),law('合作社法','D0050112',63)]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'},dissolutionTallyContext:state};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedDissolutionNumericTally=route;
