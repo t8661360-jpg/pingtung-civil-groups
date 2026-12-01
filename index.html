@@ -1724,6 +1724,7 @@ let ballotValidityContext=null;
 let visitPrivacyContext=null;
 let villageFundingContext=null;
 let termCharterContext=null;
+let meetingAuditContext=null;
 let industrialVoteContext=null;
 let resignationTypeContext=null;
 let venueFeeContext=null;
@@ -1818,6 +1819,7 @@ async function ask(q){
   const heldVisitPrivacy=visitPrivacyContext;visitPrivacyContext=null;
   const heldVillageFunding=villageFundingContext;villageFundingContext=null;
   const heldTermCharter=termCharterContext;termCharterContext=null;
+  const heldMeetingAudit=meetingAuditContext;meetingAuditContext=null;
   const heldResignationType=resignationTypeContext;resignationTypeContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
@@ -1885,6 +1887,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const meetingAudit=window.verifiedAssociationMeetingRecordAudit?.(q,heldMeetingAudit);
+  if(meetingAudit){meetingAuditContext=meetingAudit.meetingAuditContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認會議紀錄缺漏:(unheld|unwritten|missing)$/,(m,k)=>({unheld:"確定沒有開會",unwritten:"確定有開，但當時沒寫紀錄",missing:"有做過紀錄，現在找不到"})[k]),meetingAudit);return;}
   const coopDataIncident=window.verifiedCoopDataIncident?.(q,heldPrivacyIncident);
   if(coopDataIncident){financeMeetingPlanner=null;privacyIncidentContext=coopDataIncident.privacyIncidentContext;renderAnswer("合作社個資事故與通報",coopDataIncident);return;}
   const industrialJointRecords=window.verifiedIndustrialJointRecords?.(q,heldGuildRecords);
@@ -3295,6 +3299,7 @@ touch();
 <script src="cooperative-ordinary-merger.js?v=20261201-ordinary-merger-r2"></script>
 <script src="cooperative-council-quorum.js?v=20261201-council-offset"></script>
 <script src="representative-election-method.js?v=20261201-rep-elect-nl"></script>
+<script src="association-meeting-record-audit.js?v=20261201-record-audit"></script>
 <script src="association-charter-term.js?v=20261201-charter-term"></script>
 <script src="community-village-funding.js?v=20261201-village-funding"></script>
 <script src="community-visit-privacy.js?v=20261201-visit-privacy"></script>
