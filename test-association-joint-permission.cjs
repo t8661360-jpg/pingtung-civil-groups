@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {jointPermission:f}=require('./meeting-kind-notice-review');
+const q='一般協會的理事長臨時把場地改掉，監事會召集人並沒有同意這場聯席會，兩邊找了共十位，可以照開嗎、紀錄交哪？';
+const a=f(q);
+assert.match(a.summary,/不能由理事長單方面召集/);
+assert.match(a.steps.flat().join(' '),/各有過半數親自出席.*不能用加總人數.*自行留存/);
+const after=f('更正，監事召集人後來有同意；我們通知只剩三天而且不是緊急，兩邊怎麼算出席？',a.noticeReviewContext);
+assert.match(after.summary,/不能套會前一日送達的例外/);
+assert.doesNotMatch(after.summary,/召集人未同意/);
+assert.match(f('一般協會聯席會只有理事長同意，監事說他沒收到，剩三天，會要表決補助預算和照樣送縣府，可以嗎？').summary,/不能由理事長單方面/);
+assert.equal(f('工業同業公會想開理監事聯席會，監事會召集人沒同意。'),null);
+assert.equal(f('普通合作社想開社務會，監事召集人沒同意。'),null);
+assert.equal(f('一般協會的聯席會，雙方已同意並依法通知八天，可否辦理？'),null);
+assert.equal(f('換一題，年費可以退嗎？',a.noticeReviewContext),null);

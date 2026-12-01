@@ -101,6 +101,32 @@ function separatedBoardProcedure(t){
    ['會議紀錄原則留存','據實記開會日期、出缺席及決議，留在團體供會員或會員代表查閱。決議事項依法須報主管或目的事業主管機關核辦時，才檢附相關文件辦理。']
   ],refs:[reference('人民團體法第29、31條','D0050091'),reference('人民團體會務輔導辦法第11、12條','D0020094')],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function jointPermission(raw,prior){
+ const t=norm(raw);if(!t||t.length>440)return null;
+ const q=t.replace(/(?:不是|並非|非)(?:一般|普通|商業(?:同業)?|工業(?:同業)?)?(?:合作社|公會|工會)(?=[，,。；;、]|而是|是)/g,'');
+ if(other.test(q)||/合作社|信用合作社|社區發展協會|社務會/.test(q)||/不是(?:在問|要開|開)?(?:理監事)?聯席會/.test(q))return null;
+ const named=/理監事聯席(?:會|會議)|理事.{0,5}監事.{0,8}聯席會|聯席會/.test(q);
+ const noConsent=/(?:監事(?:會)?召集人|常務監事|監事會).{0,12}(?:沒(?:有)?(?:表示)?同意|未(?:曾)?同意|不同意|尚未同意|沒(?:有)?答應|未答應)|(?:只(?:有)?|僅有|單憑|單由)(?:理事長|理事會).{0,6}(?:同意|決定|召集|通知)|理事長.{0,5}單方面(?:決定|召集)/.test(q);
+ const nowYes=/(?:監事(?:會)?召集人|常務監事).{0,12}(?:後來|現在|之後|已(?:經)?)(?:有|也)?同意|雙方.{0,8}(?:已(?:經)?|都|也)同意|兩邊.{0,6}(?:已|都)同意/.test(q)&&!noConsent;
+ const negUrgent=/(?:沒有(?:任何)?|沒(?:有)?遇到|並無|無|不是|並非|確定不|不算)緊急(?:事故)?/.test(q);
+ const days=q.match(/(?:只剩|剩(?:下)?|還剩|不足|不到)([一二兩三四五六1-6])(?:天|日)|通知.{0,8}(?:只有|只有提前|才提前|只提前|僅有)?([一二兩三四五六1-6])(?:天|日)(?:前才發|通知前|前[。；;，,]|[。；;，,])/);
+ const short=!!days;
+ const follow=prior?.mode==='joint-consent'&&/^(?:更正|補充|如果|我們|那|目前|後來)/.test(q)&&!/(?:換一題|另問|新問題)|改問|選理事長|選監事|員工薪水/.test(q)&&
+  (noConsent||nowYes||negUrgent||short||/(?:兩邊|各自).{0,8}(?:算|過半|出席)/.test(q));
+ if(!(named&&(assoc.test(q)||/理事長|監事(?:會)?召集人|常務監事/.test(q))&&(noConsent||negUrgent&&short)||follow))return null;
+ const cons=noConsent?'missing':nowYes?'both':follow?prior.consent:null;
+ const nonUrgent=negUrgent||!!(follow&&prior.nonUrgent);
+ const shortKnown=short||!!(follow&&prior.short&& !/已(?:另定|改期|延到)|改成.{0,6}(?:七天|7天|十天)/.test(q));
+ const decision=cons==='missing'?'監事會召集人未同意，不能由理事長單方面召集這場聯席會。':nonUrgent&&shortKnown?'即使兩方同意，只有不到七天又不是緊急事故，就不能套會前一日送達的例外。先另定能依法通知的會期。':'聯席會不能只看兩邊合計到場多少人：先確認兩方同意召集，再分別查理事、監事有沒有各自過半出席。';
+ return {direct:true,category:'協會會務｜聯席會召集和通知',title:cons==='missing'?'聯席會不是理事長一人同意就能開':'聯席會要兩方同意；非緊急仍須七日前通知',
+  summary:decision+(cons==='missing'&&nonUrgent&&shortKnown?' 確定不是緊急且通知不足七日，也不能套會前一日的例外。':''),
+  steps:[
+   ['先確認雙方同意，再發正確通知','由理事長及監事會召集人（常務監事）分別同意後召集，通常在開會七日前把種類、時間、地點、議程通知應出席的理事和監事。'+(nonUrgent?'既已確認不是緊急事故，就按通常期限處理；改場地或會期要通知正確資訊並留存。':'未確認確有緊急事故，不預設可以縮短；法定例外是因緊急事故召集臨時會議，且最晚會前一日送達。')],
+   ['各自過半，不是加在一起','理事、監事兩邊要各有過半數親自出席，不能用加總人數或代理湊數。決議依法按兩邊出席人數分別計算，不把兩邊的票合為一個分母。沒有提供各側在任與實到總數，不判定已達門檻。'],
+   ['沒有合法召集或成會，不寫成已決議','如實記載實到、未成會或未通過情況。一般聯席會紀錄自行留存供會員或會員代表查閱；個別決議法令要求報核辦時，才檢附文件走各自程序。'+(/補助|預算|決算/.test(q)?' 補助案或預決算是否另要報，應查其核定和財務程序；不能以尚未依法完成的聯席會代替正式決議。':'')],
+  ],refs:[reference('人民團體會務輔導辦法第11、12條','D0020094'),reference('人民團體法第29、31、34條','D0050091')],
+  noticeReviewContext:{mode:'joint-consent',consent:cons,nonUrgent,short:shortKnown},questionState:{focus:'association-joint-consent'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(raw,prior){
  const t=norm(raw);if(!t||t.length>500||/^新題/.test(t))return null;
  const boardProcedure=separatedBoardProcedure(t);if(boardProcedure)return boardProcedure;
@@ -172,6 +198,6 @@ function route(raw,prior){
   ...(agendaOnly&&f==='assembly'?[supplement,['大會的法定程序仍要完成','原大會照有效通知召開；仍按人民團體法第26條報請主管機關派員列席。若原報送議程已有變動，可附補充資料向原承辦確認辦理方式，不用把這次補送當成改期。']]:[notice]),...(condition.change?[condition.date?[changed[0],changed[1].replace('需要算最晚哪天時，請提供改定的完整年月日。','')]:changed]:[]),...(scheduleNote(f,condition.date)?[scheduleNote(f,condition.date)]:[]),...(condition.missingChair&&f!=='supervisors'?[chairMissing]:[]),...(condition.annual?[annual]:[]),...(condition.charter?[charter]:[]),...(condition.expense?[book]:[]),...(hasInternal&&(condition.assemblyLater||condition.annual||condition.charter)?[assemblyNotice]:[]),record
  ],[act,meetings,...(agendaOnly&&f==='assembly'?[agendaRule]:[]),...(f==='assembly'&&condition.change?[delayRule]:[]),...(condition.annual||condition.expense?[finance]:[])]);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedMeetingKindNoticeReview=route;
+if(typeof module==='object'&&module.exports)module.exports={route,jointPermission};
+else {root.verifiedMeetingKindNoticeReview=route;root.verifiedAssociationJointPermission=jointPermission;}
 })(typeof window==='object'?window:globalThis);
