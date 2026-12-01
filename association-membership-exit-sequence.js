@@ -27,6 +27,7 @@
   if(!q||q.length>390||/^(?:新題|新問題|換一題|換題|另問)/.test(q)||other.test(q.replace(deny,'')))return null;
   const ordinary=scope.test(q.replace(/(?:不是|並非|不屬於)(?:一般|普通)?(?:協會|社會團體|社團法人)/g,''))||!other.test(q)&&!scope.test(q)&&!!prior;
   if(!ordinary)return null;
+  if(/除名|開除/.test(q)&&/欠.{0,8}會費|會費.{0,6}欠/.test(q)&&/多久|幾年|幾個月|幾期|欠幾|欠多|欠很久|多長/.test(q))return null; /* 第290輪：「欠多久會除名」交給欠費那一則，不要答成理事長不能自行除名 */
   const dues=/(?:入會費|常年會費|年費|會費|入會(?:時)?(?:繳|交|付)的.{0,4}(?:錢|費))/.test(q);
   const exit=own.test(q)&&!/(?:不是|並非|沒有)(?:要|想|打算|已經)?退會/.test(q);
   const wantRefund=/(?:退回|退還|退款|退費|還給|返還|退給|退我|拿回|拿得回|拿回來|拿得回來|要回|能不能退|可不可以退|會費.{0,4}能退)|(?:入會費|常年會費).{0,6}退(?:了|嗎|嘛|掉)/.test(q);
