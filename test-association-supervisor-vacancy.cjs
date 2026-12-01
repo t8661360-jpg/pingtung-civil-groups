@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {supervisorVacancy:f}=require('./office-resignation-scope');
+const a=f('一般協會有監事已書面請辭、只有理事會批准、候補監事已想代簽銀行文書，可以這樣嗎？');
+assert.match(a.summary,/理事會的同意不能代替/);
+assert.match(a.steps.flat().join(' '),/不當然能簽銀行文件/);
+const b=f('協會兩位監事想辭，一位只口頭、一位有書面、兩位都沒經監事會通過、候補要簽年度決算、有錯決議要報縣府，可以嗎？');
+assert.match(b.summary,/候補監事不得先以監事身分代簽/);
+const c=f('更正，只有收到書面那位，監事會昨日已通過、他沒有退出會員、候補通知已發但還沒向大會報告；誰能簽？',b.officeResignationContext);
+assert.match(c.summary,/實際出缺後才由候補監事依序遞補/);
+assert.match(c.steps.flat().join(' '),/決算由依法任職的監事會審核/);
+assert.equal(f('工業同業公會監事書面辭職而理事會同意，候補監事能先簽核嗎？'),null);
+assert.equal(f('一般協會的理事長口頭請辭，候補理事能不能代？'),null);
+assert.equal(f('換一題，協會遷會址要先開理事會嗎？',c.officeResignationContext),null);

@@ -62,6 +62,30 @@ function parse(raw,prior){
  if(/^確認(?:辭職已生效|已書面准辭|仍未生效)/.test(text)&&follow)state.status=/仍未/.test(text)?'pending':'effective';
  return state;
 }
+function supervisorVacancy(q,prior){
+ const t=norm(q);if(!t||t.length>440)return null;
+ const clean=t.replace(/(?:不是|並非)(?:一般|普通)?(?:合作社|公會|工會)(?=[，,。；;、]|而是|是)/g,'');
+ if(excluded.test(clean)||/合作社|社區發展協會|常務監事(?:本人|職務|請辭|書面辭|口頭辭)|監事會召集人(?:本人|職務|請辭|書面辭|口頭辭)|罷免|遭除名|已過世/.test(clean))return null;
+ const role=/(?:候補)?監事.{0,14}(?:辭職|辭任|請辭|辭|說要退(?!會)|想退(?!會)|想卸)|(?:辭|卸)(?:任|職|掉)?監事|只有收到書面那位/.test(clean);
+ const org=/協會|社會團體|人民團體|一般社團/.test(clean);
+ const substitute=/候補|遞補|代簽|先簽|簽核|查帳|簽審查|算成會|算出席|先監督|誰能簽|誰能先簽/.test(clean);
+ const wrong=/只有理事會.{0,5}(?:批准|同意|准辭|通過)|理事會.{0,9}(?:先准|先批准|先同意|想直接補)|監事會.{0,8}(?:尚未|還沒|沒有|沒|未)(?:作成|開會|准|通過|表決|決議)|(?:都|尚|還)?沒(?:有)?經監事會.{0,6}(?:通過|准辭|決議)|只有一位書面|只(?:說|提)?口頭|口頭說要退|尚未正式出缺/.test(clean);
+ const signed=/書面|簽名辭職書/.test(clean)&&!/(?:沒有|沒|未|只有口頭).{0,4}書面/.test(clean);
+ const allowed=/(?:由|經)監事會.{0,10}(?:決議|通過|准辭)|監事會.{0,12}(?:已(?:經)?(?:決議|通過|准辭|准)|昨日已通過|已同意)/.test(clean)&&!wrong;
+ const changed=/^(?:更正|補充|那|確認|如果|已經|只有|目前)/.test(clean);
+ const follow=prior?.mode==='supervisor-vacancy'&&changed&&substitute&&(wrong||allowed||/大會報告|報會員大會|通知|仍是會員/.test(clean))&&!/換一題|另問|理事長辭職|辭理事長/.test(clean);
+ if(!(org&&role&&substitute&&(wrong||allowed&&signed)||follow))return null;
+ const state=wrong?'pending':allowed&&signed?'approved':follow?prior.status:'unknown';
+ const pending=state==='pending',approved=state==='approved',bank=/銀行|存款|提款|支票|印鑑/.test(clean)||!!(follow&&prior.bank),finance=/決算|查帳|會計|審查/.test(clean)||!!(follow&&prior.finance);
+ const summary=pending?'現在還不能。監事辭職須書面提出，由監事會決議准辭；理事會的同意不能代替。若沒有其他出缺事由，候補監事不得先以監事身分代簽或算出席。':approved?'若該名監事的書面辭職已由監事會正式決議准辭且生效，實際出缺後才由候補監事依序遞補；日後向大會報告是另一個步驟。先確認候補已正式依序接任，只有收到通知不等於已生效。':'先確認監事會是否真的決議准辭及生效日。未確認前，候補不以監事身分代簽或算出席。';
+ return {direct:true,category:'協會會務｜監事辭職和候補資格',title:pending?'監事會未准辭，候補不能先以監事身分簽核':approved?'依法出缺才遞補；向大會報告是另一步':'確認監事會准辭及遞補後再簽核',summary,
+  steps:[['依每位監事的書面及決議分開檢查','口頭表示不做不是完成辭職；交了書面不等於已准辭。只有確已依法出缺的席次，由同職候補監事依序遞補，不能拿候補理事替監事。列席不算正式出席或表決；若遞補後仍不到章程名額三分之二，才依規定補選足額。'],
+   ['辭去監事不等於退會；報件不會補正資格','原監事若仍符合會籍，可以保留一般會員權利。監事辭職向會員（代表）大會報告；選任職員資料有異動，另依法在30日內報主管機關核備。不要只報給縣府或補登名冊，就當成候補已能執行職務。'],
+   ...(finance?[['決算由依法任職的監事會審核','由實際有權的監事會依程序審核，再提會員大會。沒有權限的候補先別在審核文件署名；已合法遞補者也是依其職權與實際審核紀錄簽署，不用事後補簽填補未曾審核。']]:[]),
+   ...(bank?[['銀行印鑑或文書，再核對授權','遞補為監事不當然能簽銀行文件、使用印鑑或提領存款；依章程、金融機構留存授權和該文書目的個別查核。社會團體提款憑證應依財務處理辦法第17條辦理共同蓋章。']]:[])],
+  refs:[records,elect,people,...(bank||finance?[byCode('社會團體財務處理辦法第17、22條','D0050097')]:[])],questionState:{focus:'association-supervisor-vacancy'},
+  officeResignationContext:{mode:'supervisor-vacancy',status:state,bank,finance},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
  let s=parse(q,prior);if(!s)return null;
  const make=(title,summary,steps,refs)=>({direct:true,category:s.org==='coop'?'合作社會務｜主席與社員資格':'協會會務｜辭職、出缺與投票',title,summary,steps,refs,officeResignationContext:s,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
@@ -100,6 +124,6 @@ function route(q,prior){
  const r=make(who+'辭職：職務表決與會員投票分開',summary,[statusStep,votes,...(s.fees?[fees]:[]),...(s.replacement?[vacancy]:[]),...(s.agenda&&s.replacement?[assemble]:[]),...(s.register?[minutes]:[])],refs);
  return !s.status?branch(!s.org?{...r,summary:'若是一般協會，'+r.summary}:r,'辭職是否已經依法通過？',[{label:'已書面且 '+body+' 已准辭',question:'確認已書面准辭'},{label:'只口頭或還沒准辭',question:'確認仍未生效，尚無'+body+'決議'}]):r;
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedOfficeResignationScope=route;
+if(typeof module==='object'&&module.exports)module.exports={supervisorVacancy,route};
+else {root.verifiedOfficeResignationScope=route;root.verifiedAssociationSupervisorVacancy=supervisorVacancy;}
 })(typeof window==='object'?window:globalThis);
