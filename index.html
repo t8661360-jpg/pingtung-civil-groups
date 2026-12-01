@@ -1976,6 +1976,8 @@ async function ask(q){
 
   const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
   if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk,ballotIssue);return;}
+  const filingTwoChecks=window.verifiedAssociationFilingTwoChecks?.(originalAsk);
+  if(filingTwoChecks){financeMeetingPlanner=null;renderAnswer(originalAsk,filingTwoChecks);return;}
   const chairPlain=window.verifiedChairPlainLanguage?.(originalAsk);
   if(chairPlain){financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/[;；]理事長流程確認:(?:term|vacancy)$/,""),chairPlain);return;}
   const electionRecordTypo=window.verifiedAssociationRosterRecordCorrection?.(originalAsk,true);
@@ -3552,7 +3554,8 @@ touch();
 <script src="farmer-association-representative.js?v=20261201-518-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots"></script>
 <script src="election-incident-clock.js?v=20261202-on-site-objection"></script>
-<script src="chair-candid-questions.js?v=20261202-chair-plain-language"></script>
+<script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
+<script src="chair-candid-questions.js?v=20261202-chair-meeting-legal-status"></script>
 <script src="own-data-request.js?v=20261202-subject-request-clock"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
 <script src="supervisor-convening.js?v=20261202-monitor-convening"></script>

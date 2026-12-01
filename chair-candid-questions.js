@@ -2,6 +2,9 @@
 'use strict';
 const l=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const p=n=>l('人民團體法','D0050091',n), e=n=>l('人民團體選舉罷免辦法','D0050093',n), g=n=>l('人民團體會務輔導辦法','D0020094',n), c=n=>l('合作社法','D0050112',n);
+const civilMeeting= l('民法','B0000001',51);
+const ministryMeeting={title:'內政部｜法人登記後的會員大會召集門檻',source:'https://www.moi.gov.tw/News_toggle3.aspx?PageSize=200&_CSN=1633&n=8361&page=1&sms=9015'};
+const legalRefused=['已辦法院法人登記的社團：十分之一可以請求','由全體有資格會員（社員）十分之一以上，列明會議目的及理由向董事（理事）提出，保留書面和送達證明。董事收到請求後一個月內仍不為召集時，原請求人可向法院聲請許可；經許可才自行召集，不是向縣府請指定理事。董事不召集時，監事也可依民法第51條行使召集權。'];
 const phone={label:'聯絡承辦',view:'contact',sub:''};
 const dated=['快到任期的正常改選','一般協會通常在本屆理監事任期屆滿前一個月內召開會員（代表）大會，選出新理監事；確實有困難，向主管機關申請核准延期，最多三個月。理事長原則上由理事互選：有常務理事時，從常務理事中選；沒有常務理事時，由理事互選。章程若有主管機關依法核准的不同選任方式，先核章程。'];
 const absent=['任期中出缺，先核對是不是只少了理事長','已確認理事長出缺後，通常在出缺起一個月內補選理事長，不用為此重選整屆。剩餘任期不足六個月，得在一個月內依章程或由常務理事互推一人代理；未設常務理事則由理事互推。辭職要先確認是否依法准辭，理事席次是否也出缺要分開看。'];
@@ -29,16 +32,28 @@ function route(input){
  const vacancy=selector?.[1]==='vacancy'||/(?:任期中|還沒滿|出缺|准辭|辭了|辭職|請辭)/.test(t);
  if(term&&vacancy)return null;
  const introductory=association?'':'如果你問的是一般協會，';
+ const unregistered=/(?:沒(?:有)?|還沒|未完成|未辦|尚未|不曾).{0,7}(?:法院)?法人登記|只有.{0,8}立案|僅(?:辦|有)?立案|不是社團法人/.test(t);
+ const incorporated=!unregistered&&/(?:已(?:經)?(?:辦|完成|有|經)?|完成|辦過|有辦).{0,7}(?:法院)?法人登記|社團法人/.test(t);
+ const memberSteps=incorporated?[legalRefused]:unregistered?[refused]:[refused,legalRefused];
+ const memberRefs=incorporated?[civilMeeting,ministryMeeting]:unregistered?[p(25),p(32),g(15)]:[p(25),p(32),g(15),civilMeeting,ministryMeeting];
+ let next=incorporated?'已有法院法人登記：十分之一以上會員可以先寫清楚要開會的目的與理由，再向理事提出；對方收到後一個月內仍不召集，原請求人可向法院聲請許可。':unregistered?'僅立案、還沒辦法院法人登記：會員可達五分之一書面連署，先寄給理事長並留回執，仍不能依法開會時再找主管機關。':'會員可以先查團體有沒有法院法人登記，再著手準備書面請求。僅立案的協會是五分之一門檻；已辦法院法人登記的社團是十分之一，逾期走的程序也不同。';
+
+ const roll=Number(t.match(/(\d+)(?:個|位|名|人)?(?:有效)?(?:會員|社員)(?!有資格提出)/)?.[1]??0);
+ const supporters=Number(t.match(/(\d+)(?:人|位|名|個)(?:會員)?(?:已|都|想|要|願意|準備|能|可以)?(?:共同)?(?:提出|請求|連署|簽|要求|申請)/)?.[1]??0);
+ if((incorporated||unregistered)&&roll>0&&supporters>0&&supporters<=roll&&!/約|大概|少說|估計/.test(t)){
+  const need=Math.ceil(roll/(incorporated?10:5));
+  next='如果這 '+supporters+' 位都是有效會員、名冊共 '+roll+' 位，這項書面請求至少需要 '+need+' 位；你提供的人數'+(supporters>=need?'已達門檻。':'尚未達門檻。')+next;
+ }
  if(noConvene&&!renew&&!selector){
-  return {direct:true,guarded:true,category:'協會｜理事長未召開會員大會',title:'理事長一直不開會員大會，可以先依法請求召開',summary:introductory+'會員可在達到五分之一門檻後提出書面請求。已請求仍不能依法召開，保留回執並找主管機關，不要直接自行開會。',steps:[refused],refs:[p(25),p(32),g(15)],actions:[phone],questionState:{focus:'compound'}};
+  return {direct:true,guarded:true,category:'協會｜理事長未召開會員大會',title:'理事長一直不開會員大會，可以先依法請求召開',summary:next,steps:memberSteps,refs:memberRefs,actions:[phone],questionState:{focus:'compound'}};
  }
  if(noConvene&&term){
-  return {direct:true,guarded:true,category:'協會｜不開會員大會與屆期改選',title:'先處理大會召集，再依程序改選理監事與理事長',summary:introductory+'理事長一直不開會員大會，可依法提出召集請求；仍開不成，可向主管機關反映。大會選理監事，理事長原則上由理事互選。',steps:[refused,dated],refs:[p(17),p(25),p(32),g(15),e(21)],actions:[phone],questionState:{focus:'compound'}};
+  return {direct:true,guarded:true,category:'協會｜不開會員大會與屆期改選',title:'先處理大會召集，再依程序改選理監事與理事長',summary:next+' 大會選理監事，理事長原則上由理事互選。',steps:[...memberSteps,dated],refs:[p(17),...memberRefs,e(21)],actions:[phone],questionState:{focus:'compound'}};
  }
  if(term||vacancy){
-  return {direct:true,guarded:true,category:'協會｜理事長改選',title:term?'任期屆滿：大會先選理監事，再由理事互選理事長':'只遇理事長出缺，不等於整屆改選',summary:introductory+(term?'先依任期屆滿的改選程序召開會員（代表）大會，再由理事依規定選出理事長。':'要先確認理事長已出缺，再依程序處理剩餘任期，不用為了換理事長直接重選整屆。'),steps:[term?dated:absent,...(noConvene?[refused]:[])],refs:term?[p(17),p(25),e(21)]:[p(17),e(17),e(27)],actions:[phone],questionState:{focus:'compound'}};
+  return {direct:true,guarded:true,category:'協會｜理事長改選',title:term?'任期屆滿：大會先選理監事，再由理事互選理事長':'只遇理事長出缺，不等於整屆改選',summary:introductory+(term?'先依任期屆滿的改選程序召開會員（代表）大會，再由理事依規定選出理事長。':'要先確認理事長已出缺，再依程序處理剩餘任期，不用為了換理事長直接重選整屆。'),steps:[term?dated:absent,...(noConvene?memberSteps:[])],refs:term?[p(17),p(25),e(21)]:[p(17),e(17),e(27)],actions:[phone],questionState:{focus:'compound'}};
  }
- return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?[refused]:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?[p(25),p(32),g(15)]:[])],actions:[phone],questionState:{focus:'compound'}};
+ return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedChairPlainLanguage=route;
