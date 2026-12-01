@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict'),r=require('./association-address-steps.js');
+const d=require('./in-kind-donation-distinction.js').verifiedDonationSequence;
+const short='遷址沒報備會被罰嗎？';
+const x=r(short);
+assert.equal(x.choices.length,3);
+for(const c of x.choices)assert(r(c.question,x.associationAddressContext));
+assert.equal(r(x.choices[1].question),null);
+assert.match(r(x.choices[1].question,x.associationAddressContext).summary,/法院變更是兩件事/);
+assert.match(r(x.choices[2].question,x.associationAddressContext).summary,/變更後一個月/);
+const v=r('普通協會搬了正式會址，兩個月沒報縣府，不是法院的法人登記問題。是先補報還是一定有罰鍰？');
+assert.match(v.summary,/不是一定有固定罰鍰/);
+assert(!JSON.stringify(v.steps).includes('沒有辦法人登記'));
+assert.match(r('我們是普通協會，已做社團法人登記，原址在屏東市現在要搬潮州，沒有換理事長。縣府、法院、國稅局的資料要去哪幾個地方改？').summary,/法院變更是兩件事/);
+assert.match(r('更正：只是借別的教室開一次大會，會址沒搬、法人地址也不變，還要跑那些變更嗎？').summary,/不必因此辦會址/);
+assert.equal(r('信用合作社總社更換會址要走什麼程序？'),null);
+assert.match(d('另問：協會收受民眾自發拿來的衣服都免費送給需要的人，這批所得稅跟公開勸募各怎麼看？').summary,/不用為這筆另申請/);

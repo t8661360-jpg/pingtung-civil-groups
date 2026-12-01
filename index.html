@@ -1623,6 +1623,7 @@ let expenseMealsContext=null;
 let communityFarmRoleContext=null;
 let associationProxyArrivalContext=null;
 let inKindDonationSequenceContext=null;
+let associationAddressChangeContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
 let clubMembershipContext=null;
@@ -1862,6 +1863,7 @@ async function ask(q){
   const heldCommunityFarmRole=communityFarmRoleContext;communityFarmRoleContext=null;
   const heldAssociationProxyArrival=associationProxyArrivalContext;associationProxyArrivalContext=null;
   const heldInKindDonationSequence=inKindDonationSequenceContext;inKindDonationSequenceContext=null;
+  const heldAssociationAddressChange=associationAddressChangeContext;associationAddressChangeContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
   const heldClubMembership=clubMembershipContext;clubMembershipContext=null;
@@ -1919,6 +1921,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const associationAddressChange=window.verifiedAssociationAddressSteps?.(originalAsk,heldAssociationAddressChange);
+  if(associationAddressChange){financeMeetingPlanner=null;associationAddressChangeContext=associationAddressChange.associationAddressContext||null;renderAnswer(originalAsk.replace(/^櫃檯確認會址團體:(assoc|legal|cooperative)$/,(m,k)=>({assoc:"一般立案協會，未辦法院法人登記",legal:"已辦法院法人登記的協會",cooperative:"普通合作社"})[k]),associationAddressChange);return;}
   const inKindDonationSequence=window.verifiedDonationSequence?.(originalAsk,heldInKindDonationSequence);
   if(inKindDonationSequence){financeMeetingPlanner=null;inKindDonationSequenceContext=inKindDonationSequence.inKindDonationSequence;renderAnswer(originalAsk.replace(/^櫃檯確認物資來源:(passive|public|members)$/,(m,k)=>({passive:"民眾主動送來，沒有公開募集",public:"曾對外呼籲捐物",members:"只向本會會員募集"})[k]),inKindDonationSequence);return;}
   const associationProxyArrival=window.verifiedAssociationProxyArrival?.(originalAsk,heldAssociationProxyArrival);
@@ -3430,6 +3434,7 @@ touch();
 <script src="association-public-election.js?v=1"></script>
 <script src="association-ledger-loss.js?v=1"></script>
 <script src="association-political-donation.js?v=20261130-r1"></script>
+<script src="association-address-steps.js?v=20261202-address-steps"></script>
 <script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-498-u35"></script>
@@ -3439,7 +3444,7 @@ touch();
 <script src="cooperative-commercial-guild.js?v=1"></script>
 <script src="clan-association-scope.js?v=1"></script>
 <script src="association-director-lecture-fee.js?v=1"></script>
-<script src="in-kind-donation-distinction.js?v=20261202-donation-steps"></script>
+<script src="in-kind-donation-distinction.js?v=20261202-donation-steps-oral"></script>
 <script src="meeting-convening-distinction.js?v=20261201-498"></script>
 <script src="stalled-board-meeting.js?v=20261129a"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>

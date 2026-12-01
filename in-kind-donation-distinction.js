@@ -44,8 +44,8 @@ function verifiedDonationSequence(q,prior){
  if(/合作社|(?:商業|職業|工業)(?:同業)?公會|工會/.test(other))return null;
  const privacy=/受助(?:者|家庭|戶)|救助(?:對象|家庭|戶)|領(?:取|了)物資|轉贈(?:對象|名單)|領物家庭/.test(other)&&/公布|公開|上網|放上網站|貼上網|網站|分享到群組/.test(other)&&/清冊|名冊|完整名單|個資|身分證|戶籍地址/.test(other)&&!/醫院|病人|醫療/.test(other);
  const group=/公益性?社團法人|社會團體|協會|本會/.test(other);
- const item=/物資|物品|實物|捐物|食品|尿布|罐頭|食物|衣物|用品|米(?:糧|袋)|米、/.test(other);
- const transfer=/轉贈|轉送|免費送|捐給|分送|發給|免費發|直接送|全數.{0,8}免費/.test(other);
+ const item=/物資|物品|實物|捐物|食品|尿布|罐頭|食物|衣服|衣物|用品|米(?:糧|袋)|米、/.test(other);
+ const transfer=/轉贈|轉送|免費送|捐給|分送|發給|免費發|直接送|送給需要|送給弱勢|全數.{0,8}免費/.test(other);
  const donate=/捐|受贈|收到.{0,10}(?:物資|物品)|(?:民眾|鄰居|居民|企業|大家).{0,8}(?:送|寄|拿)|家.{0,4}送/.test(other);
  const income=/所得稅|報稅|國稅局|列收入|算收入|關帳|補報|納入收入|憑證|收據|單據/.test(other);
  const permit=/勸募許可|勸募|申請許可|當作民眾主動捐|可不可以募|需要申請|向誰申請/.test(other);
@@ -57,6 +57,7 @@ function verifiedDonationSequence(q,prior){
  const members=/只(?:向|跟).{0,6}(?:會員|所屬人員).{0,8}(?:募集|募|捐)/.test(other);
  const source=selection||(pub?'public':members?'members':passive?'passive':null);
  const sold=/賣給|少量賣|賣掉|售出|出售|轉售|有收費|義賣|販售/.test(other.replace(/不(?:會|曾|能)?轉售|沒有轉售|沒(?:有)?賣(?:掉)?|未(?:有)?轉售|沒有出售|不是義賣|不販售/g,''));
+ if(privacy&&/會員.{0,8}(?:要|想|要求|能否|查|看)|核銷正本|財產清冊|收支報表|監事.{0,6}(?:查核|審|尚未)|放上網.{0,8}(?:查帳|明細)/.test(other)&&/核銷|查帳|報表/.test(other)&&!transfer)return null;
  if(!privacy&&!(group&&item&&donate&&transfer&&(income||permit)&&(!sold||pub||selection)))return null;
  const steps=[],refs=[];
  if(group&&item&&donate&&transfer){
