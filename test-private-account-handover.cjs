@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),{route}=require('./private-account-handover');
+const q=["我們協會名義沒做法院法人登記，理事長以前拿私人帳戶收會員費，現在要把會費存回團體帳戶、補開收據和向會員說明，該先做哪件？","更正，不是會費，是民眾指定捐給孩子活動，網路曾貼個人帳號，已有幾筆銀行轉帳；要怎麼分辨是主動捐還是公開勸募、可不可以補成對外募款、收據、帳款移交和公開徵信怎麼辦？","換題：普通合作社，社款多年由前理事長用私人帳戶保管，沒交明細，股金、營業收入和公所補助混著；新理事會如何監查、補帳、通知銀行、追討，又該查誰的支付權限？","這不是勸募，也不是合作社。我們協會已登記社團法人，前理事長把去年會費、補助和押金都放在同一個個人帳戶。現在有些找不到收據、下屆理事會已經開、銀行印鑑沒更新、原會計和他是親屬、有人想公布全體會員手機和欠費、要做成財報交監事並報縣府。錢怎麼分、先保全什麼、誰點收、採哪些證明、幾天內交接、可不可以只靠改印鑑、公告哪些資料、監事與主管機關各怎麼處理？",{"q":"錢之前是他自己的帳號收會費，現在要如何清查和補開收據？","choose":"一般協會／社會團體"},{"q":"錢之前是他自己的帳號收會費，現在要如何清查和補開收據？","choose":"普通合作社"},{"q":"錢之前是他自己的帳號收會費，現在要如何清查和補開收據？","choose":"這筆是捐款，要先辨認募集方式"},"換題：一般協會會員名冊傳錯給廠商，達1200筆要通知嗎？","一般協會想成立，17歲和持外僑居留證，能不能列發起人？","不是私人戶頭收錢，我們一般協會的年度決算是把原附件寄錯，重新補送要不要改議案？","普通合作社往年社員大會表決有爭議，誰有權受理異議？"];
+const a=route(q[0]);assert.match(a.summary,/停止.*逐筆.*團體帳戶/);
+assert.match(route(q[1],a.privateHandoverContext).summary,/私人收款.*不特定人/);
+assert.match(route(q[2],a.privateHandoverContext).summary,/普通合作社.*股金.*營業收入.*補助/);
+const many=route(q[3]);assert.match(many.steps[1][1],/就任後 15 日.*不能自行/);assert.match(many.steps[2][1],/不要公布會員手機/);
+const u=route(q[4].q);assert.equal(u.choices.length,3);
+for(const [i,m] of [/團體帳戶/,/普通合作社/,/不特定人/].entries())assert.match(route(u.choices[i].question,u.privateHandoverContext).summary,m);
+for(const i of [7,8,9,10])assert.equal(route(q[i],a.privateHandoverContext),null,q[i]);
+assert.equal(route('更正原本不是私人帳戶，是協會的帳戶收了會費，要補開收據',a.privateHandoverContext),null);
+assert.equal(route('協會曾從個人帳號誤寄會員名冊和會費資料，這是外洩嗎？'),null);
+console.log('private accounts, active gifts, membership type, role limits and context passed');
