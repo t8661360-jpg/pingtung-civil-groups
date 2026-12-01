@@ -1619,6 +1619,7 @@ let commercialRepresentativeContext=null;
 let commercialRepresentativeTallyContext=null;
 let laborUnionMeetingContext=null;
 let annualAccountsContext=null;
+let expenseMealsContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
 let clubMembershipContext=null;
@@ -1854,6 +1855,7 @@ async function ask(q){
   const heldCommercialRepresentativeTally=commercialRepresentativeTallyContext;commercialRepresentativeTallyContext=null;
   const heldLaborUnionMeeting=laborUnionMeetingContext;laborUnionMeetingContext=null;
   const heldAnnualAccounts=annualAccountsContext;annualAccountsContext=null;
+  const heldExpenseMeals=expenseMealsContext;expenseMealsContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
   const heldClubMembership=clubMembershipContext;clubMembershipContext=null;
@@ -1915,6 +1917,8 @@ async function ask(q){
   if(laborUnionMeeting){financeMeetingPlanner=null;laborUnionMeetingContext=laborUnionMeeting.laborUnionMeetingContext||null;renderAnswer(originalAsk.replace(/^櫃檯確認工會會議:(assembly|board)$/,(m,k)=>k==="assembly"?"會員／會員代表大會":"理事會／監事會"),laborUnionMeeting);return;}
   const commercialRepresentativeTally=window.verifiedCommercialRepresentativeTally?.(originalAsk,heldCommercialRepresentativeTally);
   if(commercialRepresentativeTally){financeMeetingPlanner=null;commercialRepresentativeTallyContext=commercialRepresentativeTally.commercialRepresentativeTallyContext;renderAnswer(originalAsk.replace(/^櫃檯確認商業代表:(new|old|unsure)$/,(m,k)=>({new:"已正式派定",old:"尚未派定",unsure:"還不清楚"})[k]),commercialRepresentativeTally);return;}
+  const expenseMeals=window.verifiedAssociationExpenseMeals?.(originalAsk,heldExpenseMeals);
+  if(expenseMeals){financeMeetingPlanner=null;expenseMealsContext=expenseMeals.expenseMealsContext;renderAnswer(originalAsk.replace(/^櫃檯確認支出來源:(self|grant|unsure)$/,(m,k)=>({self:"會費或自籌款",grant:"政府補助款",unsure:"還不確定來源"})[k]),expenseMeals);return;}
   const annualAccounts=window.verifiedOrdinaryAnnualAccounts?.(originalAsk,heldAnnualAccounts);
   if(annualAccounts){financeMeetingPlanner=null;annualAccountsContext=annualAccounts.annualAccountsContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會決算階段:(unheld|rejected|approved)$/,(m,k)=>({unheld:"大會還沒開",rejected:"已開、決算沒通過",approved:"大會已通過、還沒送"})[k]),annualAccounts);return;}
   const meetingRecordsScope=window.verifiedMeetingRecordsScope?.(q,heldMeetingRecordsScope);
@@ -3168,8 +3172,9 @@ touch();
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
-<script src="labor-union-meeting-rules.js?v=20261202-labor-union-meeting"></script>
+<script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7"></script>
 <script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral"></script>
+<script src="association-expense-meals.js?v=20261202-expense-meals"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
 <script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>
