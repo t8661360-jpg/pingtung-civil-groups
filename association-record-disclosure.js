@@ -16,20 +16,21 @@
  const law=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
  const memberIdentity=/我(?:本人)?(?:目前|仍然|仍|現在|還|就是|依然|是|都還){0,3}是?(?:本會|協會|這個協會|該會|一般協會)?(?:的)?(?:現任|正式|現有|在籍|有效)?會員(?:代表)?|我(?:本人)?(?:在|是).{0,12}(?:現任|正式|現有|在籍|有效)會員(?:代表)?/;
  const memberOpposite=/(?:不是|已不是|不再是|並非)(?:本會|協會|該會)?(?:的)?(?:現任|目前|正式)?會員|已(?:經)?退會|前會員|沒有會員資格|非會員|尚未入會/;
- const minutesKind=/理監事(?:會)?(?:聯席|一起開|合開)|理事會|監事會|會員(?:代表)?大會/;
- const decisions=/決議|議案|會議(?:紀錄|記錄)|(?:理事會|監事會|大會)(?:的)?(?:紀錄|記錄)|(?:想看|只看|想查|要查|只查|要看).{0,18}(?:怎麼|如何|到底|有沒有|最後|當時).{0,12}(?:決定|處理|討論|通過)/;
- const wantsReview=/查閱|閱覽|調閱|要查|想查|只查|能查|可以查|想看|只看|要看|看決議|看紀錄|在會址看|看(?:大會|理事會|監事會)/;
- const narrowReview=/不(?:是要|要|用|看|想看|必|要求|拿).{0,12}(?:住址|地址|簽到|電話|姓名|個資|名冊|副本|影印|收據|憑證|原始帳|帳本)|只(?:要|想)?(?:在.{0,8})?看(?:決議|紀錄)|只給.{0,12}(?:收件|備查|函號)|(?:備查|收件|函號).{0,15}(?:代替|算有|能當)/;
+ const minutesKind=/理監事(?:會)?(?:聯席|一起開|合開)|理事會|監事會|(?:臨時|定期)?會員(?:代表)?大會|(?:臨時|定期)大會/;
+ const memberReader=/(?:本會|協會)(?:的)?(?:現任|在籍|正式)會員|(?:現任|在籍|正式)會員(?=問|想|要|希望|能否|可不可以|說|只要|打算)|協會會員(?:代表)?(?=只要|想翻|想查|想看|要看|能否)/;
+ const decisions=/決議|議案|(?:理監事(?:會)?聯席|理事會|監事會|(?:臨時|定期)(?:會員)?大會).{0,10}(?:記載|決定|通過|結論)|會議(?:紀錄|記錄)|(?:理事會|監事會|大會)(?:的)?(?:紀錄|記錄)|(?:想看|只看|想查|要查|只查|要看).{0,18}(?:怎麼|如何|到底|有沒有|最後|當時).{0,12}(?:決定|處理|討論|通過)/;
+ const wantsReview=/查閱|閱覽|調閱|要查|想查|只查|能查|可以查|想看|只看|要看|看決議|看紀錄|在會址看|看(?:大會|理事會|監事會)|查看|想翻|翻紀錄|去看|約.{0,4}去看|只要.{0,25}決議|(?:只想|只要)抄(?:自己|本人).{0,8}(?:那|這)一段/;
+ const narrowReview=/不(?:是要|是|要|用|看|想看|需要|必|要求|拿).{0,12}(?:住址|地址|簽到|電話|姓名|個資|名冊|副本|影印|收據|憑證|原始帳|帳本)|只(?:要|想)?(?:在.{0,8})?看(?:決議|紀錄)|只給.{0,12}(?:收件|備查|函號)|(?:備查|收件|函號).{0,15}(?:代替|算有|算查閱|能當)|(?:電話|簽到|個資|住址|地址|姓名).{0,5}(?:不用|不必|不需要|不要)|不(?:涉及|要|拿|用|需要).{0,14}(?:別人|他人|完整附件)/;
  function memberMinuteVisit(q,previous){
    if(memberOpposite.test(q)||specialized.test(q.replace(deny,'')))return null;
    if(/(?:向|跟|到)(?:屏東)?(?:縣府|縣政府|公所|主管機關)(?:正式)?(?:申請|調閱|請求|查閱|索取)|政府資訊公開|個人資料保護法|確定只要查本人資料/.test(q))return null;
    const explicit=q.replace(/(?:不是|不要|不用|不看|不想看|不拿|不要求|不需要)(?:要|用|去|看|調|取得|拿)?(?:別人的|他人的|其他人的)?(?:未遮蔽的?|完整的?)?(?:副本|影印|複製|轉傳|上網|公開|電郵|原始(?:帳本|銀行資料|帳證|憑證|收據))/g,'');
-   if(/(?:上網|公開|電郵|寄送|轉傳|影印|副本|複製|要.{0,3}(?:銀行|原始憑證|原始收據))/.test(explicit)||/(?:不是|並非)要(?:查|看|閱覽)(?:會議|會員大會|決議|紀錄)/.test(q))return null;
-   const positive=q.replace(/(?:不是|並非|不查|不是看)(?:要|在問)?(?:會員(?:代表)?大會|理事會|監事會|理監事聯席(?:會議|會)?)/g,'');
+   if(/(?:上網|公開|電郵|寄送|轉傳|影印|副本|複製|要.{0,3}(?:銀行|原始憑證|原始收據))/.test(explicit)||/(?:不是|並非)(?:要|在問)?(?:查閱|調閱|查|看|閱覽)(?:會議|會員大會|臨時(?:會員)?大會|決議|紀錄)/.test(q))return null;
+   const positive=q.replace(/(?:而不是|不是|並非|不查|不是看)(?:要|在問)?(?:理監事聯席(?:會議|會)?|理事會|監事會|(?:臨時|定期)?會員(?:代表)?大會|臨時大會|定期大會)/g,'');
    const allKind=positive.match(minutesKind)?.[0];
-   const kind=allKind?.startsWith('理監事')?'理監事聯席會議':allKind;
-   const first=group.test(q)&&memberIdentity.test(q)&&wantsReview.test(q)&&decisions.test(q)&&narrowReview.test(q);
-   const follow=previous?.memberMinuteVisit&&/^(?:更正|是|不是|那|補充|改成|我只|可以|地點)/.test(q)&&((wantsReview.test(q)&&decisions.test(q))||kind&&/更正|不是|改成/.test(q)||/在哪裡|約協會|約時間|會址看|收件號|備查號|函號/.test(q));
+   const kind=allKind?.startsWith('理監事')?'理監事聯席會議':allKind==='臨時大會'?'臨時會員大會':allKind==='定期大會'?'定期會員大會':allKind;
+   const first=group.test(q)&&(memberIdentity.test(q)||memberReader.test(q))&&wantsReview.test(q)&&decisions.test(q)&&narrowReview.test(q);
+   const follow=previous?.memberMinuteVisit&&/^(?:更正|是|不是|那|補充|改成|我只|可以|地點)/.test(q)&&((wantsReview.test(q)&&decisions.test(q))||kind&&/更正|不是|改成/.test(q)&&/紀錄|記錄|決議|抄(?:自己|本人)|查閱|會址看|函號/.test(q)||/在哪裡|約協會|約時間|會址看|收件號|備查號|函號/.test(q));
    if(!first&&!follow)return null;
    const target=kind||previous?.minuteKind||'相關會議';
    return {direct:true,questionState:{focus:'association-member-meeting-minute-visit'},category:'協會會務｜會員查閱會議紀錄',title:'會員可向協會查閱'+target+'紀錄',summary:'可以向協會查閱已留存的'+target+'紀錄，核對您要看的議案和決議。縣府備查函號或收件號不是實際提供查閱，不能代替讓會員查閱。',steps:[

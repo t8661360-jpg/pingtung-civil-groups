@@ -53,3 +53,36 @@ for(const q of ['新題，理事會會議紀錄要保存幾年？','協會志工
   require('node:assert/strict').notEqual(routeVisit('改成理事會只看決議',null)?.questionState?.focus,'association-member-meeting-minute-visit');
   require('node:assert/strict').notEqual(routeVisit('我是一般協會現任會員，想看大會決議，不看簽到也要公開會議紀錄',null)?.questionState?.focus,'association-member-meeting-minute-visit');
 }
+
+{
+  const check = require('node:assert/strict');
+  const route = require('./association-record-disclosure.js');
+  const cases=[
+  "協會的現任會員想翻臨時大會已記載的決議，個資不用給我，也不是要調縣府資料，自己能約去看嗎？",
+  "更正，這是監事會紀錄而不是臨時大會，能不能先指定那筆核銷決議、不要在會員群貼姓名、許可函號本身算查閱嗎？",
+  "一般協會已經開完理事會了，我是現任會員，想看對年費標準的決議而不需要完整姓名，找協會還是找縣府？",
+  "更正不是理事會，而是臨時會員大會。我只想抄自己的那一段，不拿原案和別人的個資。",
+  "一般協會現任會員問的不是簽到，我只要臨時大會上通過的決議，可以去協會看嗎？",
+  "我們縣府立案的一般協會我還是正式會員，想看監事會決定先核對哪一筆款，已經閉會但我不要其他人的電話、姓名、簽到、代墊收據，也不打算拍照；有人只回覆承辦收件號，我是否應等縣府回覆？",
+  "一般協會會員只要臨時大會的已通過決議，不用其他會員的住址，去會址翻紀錄可以嗎？",
+  "換個問題，信用合作社社員要找公開財務報表，不必調個別貸款明細。",
+  "一般協會要把臨時大會決議和會員的姓名、簽到表整份上網，適合嗎？",
+  "我們商業同業公會會員要看臨時大會的決議，不要簽到表。",
+  "我不是現任會員了，一般協會的決議說要除名，想看上次臨時大會紀錄，不用其他個資。",
+  "一般協會現任會員，想直接向縣府申請已經收過的臨時會員大會紀錄，不看住址。",
+  "一般協會的現任會員想查閱自己填的通訊地址，不是查閱臨時大會決議，也不需要別人的電話。"
+];
+  const wanted=['臨時會員大會','監事會','理事會','臨時會員大會','臨時會員大會','監事會','臨時會員大會'];
+  let previous;
+  for (let i=0;i<cases.length;i++){
+    const r=route(cases[i],previous);
+    previous=r?.associationDisclosureRecordContext;
+    if(i<wanted.length){
+      check.equal(previous?.minuteKind,wanted[i]);
+      check.match(r.summary,/不能代替讓會員查閱/);
+    }else check.notEqual(r?.questionState?.focus,'association-member-meeting-minute-visit');
+  }
+  check.equal(route(cases[1],null),null);
+  check.notEqual(route('更正，臨時大會不是監事會，想改開會地點',route(cases[0]).associationDisclosureRecordContext)?.questionState?.focus,'association-member-meeting-minute-visit');
+  check.notEqual(route('一般協會的現任會員想查看臨時大會決議，其他資料不用，還要把全份照片上網',null)?.questionState?.focus,'association-member-meeting-minute-visit');
+}
