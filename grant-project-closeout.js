@@ -45,6 +45,31 @@ function parse(q,prior){
   limited:org==='coop'&&(/有限責任/.test(reduced)||same&&prev.limited), guarantee:still(/另(?:外|行)?簽.{0,5}保證|契約保證|保證人|背書/,'guarantee'),
   local:still(/屏東|縣府|縣政府/,'local')};
 }
+const countyRules={title:'屏東縣政府對民間團體補助經費作業要點第 7、8、8-1 點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'};
+function unpaidCancellation(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>440||/公益勸募|企業贊助|保險金|貸款|補助爭取|家庭急難|租屋補助|解散|清算/.test(t))return null;
+ const outside=/高雄|臺北|台北|新北|臺中|台中|臺南|台南|桃園|花蓮|臺東|台東|澎湖|臺澎|金門|連江/.test(t);
+ const hasGrant=/補助/.test(t);
+ const ends=/停辦|取消|撤案|不辦了|不能辦|不開課|活動.{0,7}沒辦|沒上課|課程.{0,4}沒辦|活動要停|課程不開|不再辦/.test(t);
+ const negative=/未撥(?:款|付)?|尚未撥(?:款|付)?|沒撥|沒有撥|未入帳|未收到.{0,7}補助|沒收到.{0,7}補助|未收補助|沒拿到.{0,5}補助/.test(t);
+ const actual=/(?:已經|已|有|先)(?:撥|入帳|收到|領了|領到)(?:了)?(?:第?[一二三123]期|一半|部分|一部分|一些|部分補助|補助款)|(?:部分|一半|第?[一二123]期).{0,5}(?:已|先)(?:到帳|撥|入帳|收到)|(?:已經|已|先)撥(?:款|付)(?=$|[,、;。?!])|尚未撥完|未撥完|還沒撥完|只撥了|其餘未撥|尾款.{0,6}(?:未撥|沒撥)/.test(t);
+ const continuing=prior?.unpaidCancellation&&/^(?:那|補充|更正|我更正|其實|剛才|剛剛|如果)/.test(t)&&!/換個問題|另問|換題|再問別的/.test(t)&&/補助|訂金|場地|發票|憑證|收據|尾款|取消費|結案|撤案/.test(t);
+ if(!(hasGrant&&negative&&ends)&&!(continuing&&(actual||negative||/訂金|取消費|收據|發票/.test(t))))return null;
+ if(actual&&!continuing)return null;
+ const cost=/訂金|取消費|清潔費|違約金|場地費|付款|先墊|費用/.test(t)||!!prior?.hasCost&&continuing;
+ const recognized=hasGrant&&!outside||continuing&&!outside&&prior?.county!==false;
+ const refs=recognized?[countyRules]:[];
+ const result={direct:true,category:'活動補助｜停辦與結案',refs,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const steps=[
+  ['先通知原核定機關，不把活動當已完成','用核定函文號，說明停辦原因、原活動日期、實際進度及是否已撥。請原承辦確認停辦、撤案或結案方式和須備文件。有領款收據或請款表已交，也一併說明並按指示更正。'],
+  ...(cost?[['訂金或取消費另核，不從未收到的補助扣','保留契約、取消往來、付款證明及退款或應付款明細。確有發生不等於一定可用補助核銷，先請原機關按核定條件書面確認；沒有發生的費用不填報，也不把協會自付責任與補助混算。']]:[['沒有真實的支出不做核銷','先確認是否已對外承諾費用或有代墊。沒有發生的不造支出憑證；如有實付或應付，另依原核定條件處理。']]),
+  ['只對實際已撥的款項核對餘額',recognized?'適用屏東縣通案要點時，第8點是實際支用及憑證核銷，第8-1點是補助經費有剩餘才繳回。未撥的錢不是已收餘款，不自行請領或扣抵。':'先分辨已收到的金額和未撥款，依原核定機關規定辦結；不要套用其他縣市的作法。']
+ ];
+ return {...result,title:actual?'已撥部分與還沒撥的尾款要分開':'補助未撥、活動停辦：沒有已收款可繳回',
+   summary:actual?'既然已經收到一部分，先對帳：只就已撥款依原機關指示核對應退餘額，沒有收的尾款不繳回。不自行扣掉訂金或用未執行的項目請領。':'若確定還沒收到任何補助，沒有已撥款可繳回。先跟原核定單位辦停辦、撤案或結案，不自行開領款收據請領未執行的補助。',
+   steps,unpaidCancellationContext:{unpaidCancellation:!actual,hasCost:cost,county:recognized}};
+}
 function route(q,prior){
  if(prior?.uncertainGrant&&/^(?:確認|補充|更正|不是|其實|沒有)[^。！？]{0,20}(?:沒有政府補助|沒有補助|只用自籌|全是自籌|全額自籌|我們自己出|團體自籌)/.test(String(q??'').normalize('NFKC').replace(/\s/g,''))){
   return {direct:true,category:'活動結案',title:'自籌活動的帳要據實更正，不走補助核銷',summary:'沒有政府補助，就不要套用政府補助的繳回規則。把錯報的發票、已付款但尚未申報的費用和活動餘額分開列，保留原單據與更正紀錄，由團體財務經手人依內部授權核對。理事長不因職稱就要自己賠，仍要看有沒有個人造成的損害或另外的法律、契約義務。',refs:[law('社會團體財務處理辦法第5、20、21條','D0050097'),civil],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -81,6 +106,6 @@ function route(q,prior){
  if(s.asset&&!s.bought&&!s.borrowed)return choose('這些物品是哪一種？',[['用補助購買的物品','物品是補助購買'],['向公所或機關借的物品','物品是向公所借用']]);
  return out;
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedGrantProjectCloseout=route;
+if(typeof module==='object'&&module.exports)module.exports={route,unpaidCancellation};
+else {root.verifiedGrantProjectCloseout=route;root.verifiedUnpaidGrantCancellation=unpaidCancellation;}
 })(typeof window==='object'?window:globalThis);

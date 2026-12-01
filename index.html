@@ -1614,6 +1614,7 @@ let staffExpenseContext=null;
 let receiveAuthorityContext=null;
 let grantAccrualContext=null;
 let grantCloseoutContext=null;
+let unpaidGrantCancellationContext=null;
 let officeAddressContext=null;
 let officerEligibilityContext=null;
 let coopMeetingRelocationContext=null;
@@ -1821,6 +1822,7 @@ async function ask(q){
   const heldReceiveAuthority=receiveAuthorityContext;receiveAuthorityContext=null;
   const heldGrantAccrual=grantAccrualContext;grantAccrualContext=null;
   const heldGrantCloseout=grantCloseoutContext;grantCloseoutContext=null;
+  const heldUnpaidGrantCancellation=unpaidGrantCancellationContext;unpaidGrantCancellationContext=null;
   const heldOfficeAddress=officeAddressContext;officeAddressContext=null;
   const heldOfficerEligibility=officerEligibilityContext;officerEligibilityContext=null;
   const heldCoopMeetingRelocation=coopMeetingRelocationContext;coopMeetingRelocationContext=null;
@@ -1895,6 +1897,8 @@ async function ask(q){
   if(coopOrdinaryMerger){financeMeetingPlanner=null;coopOrdinaryMergerContext=coopOrdinaryMerger.coopOrdinaryMergerContext;renderAnswer(q,coopOrdinaryMerger);return;}
   const jointPublicFundraising=window.verifiedJointPublicFundraisingEligibility?.(q,heldJointPublicFundraising);
   if(jointPublicFundraising){jointPublicFundraisingContext=jointPublicFundraising.jointPublicFundraisingContext;financeMeetingPlanner=null;renderAnswer(q,jointPublicFundraising);return;}
+  const unpaidGrantCancellation=window.verifiedUnpaidGrantCancellation?.(q,heldUnpaidGrantCancellation);
+  if(unpaidGrantCancellation){unpaidGrantCancellationContext=unpaidGrantCancellation.unpaidCancellationContext;financeMeetingPlanner=null;renderAnswer(q,unpaidGrantCancellation);return;}
   const unauthorizedCampaign=window.verifiedUnauthorizedCampaign?.(q,heldUnauthorizedCampaign);
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
@@ -3086,7 +3090,7 @@ touch();
 <script src="staff-relative-conflicts.js?v=20261201-454"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
 <script src="grant-accrual-assets.js?v=1"></script>
-<script src="grant-project-closeout.js?v=1"></script>
+<script src="grant-project-closeout.js?v=20261201-unpaid-cancellation"></script>
 <script src="association-shared-office.js?v=20261201-454"></script>
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=20261129b"></script>
