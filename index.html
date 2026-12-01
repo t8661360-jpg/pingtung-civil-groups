@@ -1625,6 +1625,7 @@ let associationProxyArrivalContext=null;
 let inKindDonationSequenceContext=null;
 let associationAddressChangeContext=null;
 let associationQuorumRecountContext=null;
+let budgetApprovalContext=null;
 let meetingDataPrivacyContext=null;
 let jointCalendarContext=null;
 let meetingProxyByOrgContext=null;
@@ -1872,6 +1873,7 @@ async function ask(q){
   const heldInKindDonationSequence=inKindDonationSequenceContext;inKindDonationSequenceContext=null;
   const heldAssociationAddressChange=associationAddressChangeContext;associationAddressChangeContext=null;
   const heldAssociationQuorumRecount=associationQuorumRecountContext;associationQuorumRecountContext=null;
+  const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldMeetingData=meetingDataPrivacyContext;meetingDataPrivacyContext=null;
   const heldJointCalendar=jointCalendarContext;jointCalendarContext=null;
   const heldMeetingProxyByOrg=meetingProxyByOrgContext;meetingProxyByOrgContext=null;
@@ -1935,6 +1937,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const budgetApproval=window.verifiedBudgetApproval?.(originalAsk,heldBudgetApproval);
+  if(budgetApproval){financeMeetingPlanner=null;budgetApprovalContext=budgetApproval.budgetApprovalContext;renderAnswer(originalAsk.replace(/^櫃檯確認預算團體:(assoc|guild|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",guild:"商業同業公會／工商團體",coop:"普通合作社"})[k]),budgetApproval);return;}
   const meetingData=window.verifiedMeetingDataShare?.(originalAsk,heldMeetingData);
   if(meetingData){financeMeetingPlanner=null;meetingDataPrivacyContext=meetingData.meetingDataPrivacyContext;renderAnswer(originalAsk.replace(/^櫃檯確認名冊用途:(public|members|office)$/,(m,k)=>({public:"放在公開網站或社群",members:"受控提供會員／社員查閱",office:"依規定交主管機關"})[k]),meetingData);return;}
   const jointCalendar=window.verifiedJointCalendarAssembly?.(originalAsk,heldJointCalendar);
@@ -3469,6 +3473,7 @@ touch();
 <script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-503-u35"></script>
+<script src="budget-approval-stages.js?v=20261202-budget-approval-sequence"></script>
 <script src="meeting-data-sharing.js?v=20261202-share-meeting-data-safely"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261202-separate-assembly-calendar"></script>
 <script src="meeting-proxy-by-organization.js?v=20261202-proxy-by-org"></script>
