@@ -92,7 +92,7 @@ function coopFinanceAccess(q,prior){
   return coopCreditAccess();
  }
  const absent=/不確定(?:是)?(?:一般|普通)?合作社(?:還是|或是|或)信用合作社/.test(raw);
- const t=raw.replace(/(?:不是指|不是|不問|不談|並非|非屬)(?:這次是)?(?:一般)?(?:信用合作社|信合社|一般協會|商業(?:同業)?公會)(?=[。！？，、,；;:：]|$|而是|只問|這次)/g,'');
+ const t=raw.replace(/(?:不是指|不是|不問|不談|並非|非屬|非)(?:這次是)?(?:一般)?(?:信用合作社|信合社|一般協會|商業(?:同業)?公會)(?=[。！？，、,；;:：]|$|而是|而為|只問|這次|年度|財報)/g,'');
  const credit=!absent&&/信用合作社|信合社/.test(t);
  if(!absent&&/儲蓄互助社|保險合作社/.test(t))return null;
  if(/協會|商業公會|政黨|農會|漁會|工會|公寓大廈|個資外洩|緊急急救|貸款|勸募|勞資爭議|罷免|改選|章程修正/.test(t))return null;
@@ -101,10 +101,10 @@ function coopFinanceAccess(q,prior){
  if(!named&&!follow)return null;
  const reports=/年(?:度|終|結)|決算|財報|報表|報告書|資產負債|收支餘絀|財產清單|財產目錄/.test(t);
  const filing=/備查|報備|送.{0,9}(?:縣府|主管機關)|何時報|回函|從哪天算|(?:理事|社).{0,6}報/.test(t);
- const reading=/查閱|查帳|申請看|閱覽|約查|想查|可以查|先看|想看|能看|可以看|社裡看|到社看|能不能.{0,7}看|查.{0,5}(?:報表|股金|紀錄|名簿|薪資)|公開.{0,5}(?:薪資|電話)|哪.{0,5}能看/.test(t);
+ const reading=/查閱|查帳|申請看|閱覽|約查|想查|可以查|只要看|只想看|只看|供閱|先過去看|先看|想看|能看|可以看|社裡看|到社看|能不能.{0,7}看|查.{0,5}(?:報表|股金|紀錄|名簿|薪資)|公開.{0,5}(?:薪資|電話)|哪.{0,5}能看/.test(t);
  if(!(reports&&filing&&reading||follow&&reading&&(!prior.pending||reports)))return null;
  if(credit){
-  const affirmative=/(?:我們是|本社是|我們屬於|登記為)(?:一家)?(?:信用合作社|信合社)/.test(t);
+  const affirmative=/(?:我們是|本社是|我們屬於|登記為|更正[，,：:]?是)(?:一家)?(?:信用合作社|信合社)/.test(t);
   const competing=t.replace(/(?:不是|並非|不問)(?:一般|普通)(?:消費)?合作社/g,'');
   return affirmative&&!/(?:一般|普通|消費)合作社/.test(competing)?coopCreditAccess():null;
  }

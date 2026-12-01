@@ -27,3 +27,8 @@ doesNotMatch(access(unsure.choices[1].question,unsure.coopClosingContext).summar
 match(access('我們是信用合作社，不是一般合作社，財報要備查，債權人能不能看？').title,/專法/);
 for(const q of ['更正，不是合作社，是一般協會，會員大會的年度決算決議要去協會或縣府查？','換題，一般消費合作社加工食品的營業稅幾日前申報？','理事收到年度報表要備查嗎？'])equal(access(q,mixedFin.coopClosingContext),null,q);
 match(access('我們是信用合作社，不是一般合作社，週年財報要備查，我是債權人想查原始資料，要等回函嗎？').title,/專法/);
+const notCredit=access('一般運銷合作社非信用合作社，理事完成年度財報及財產清冊，社員大會表決未承認。債權人只要看去年，不用把社員的薪資資料上網供閱。多久書面備查、可否以監事簽代大會、退股與財報同期限嗎？');
+match(txt(notCredit),/未承認不能當成已承認.*不用|未承認不能當成已承認.*不必為了申請查閱而等回函/);
+doesNotMatch(notCredit.title,/信用合作社/);
+equal(access('一般合作社跟信用合作社有哪些差別？都想知道財報怎麼報備以及債權人能否查閱'),null);
+match(access('更正，是信用合作社、不是一般合作社，去年度財報尚未報備，債權人想查報表要等回函嗎？').title,/信用合作社.*專法/);
