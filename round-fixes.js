@@ -670,7 +670,7 @@ function paraphraseCanon(q){
 }
 function normalizeQuestionP0(q){
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -1471,7 +1471,7 @@ function patrol171(t){
   summary:'志願服務法和志願服務證及服務紀錄冊管理辦法，沒有規定志工一定要做健康檢查，也沒有規定要繳交無犯罪紀錄證明。\n運用單位要依志工的工作內容與特點，確保志工在符合安全及衛生的適當環境下服務（志願服務法第10條）；志工的召募條件，由運用單位在志願服務計畫中訂定（第7條第2項）。\n志願服務法第1條也說，其他法律另有規定的，從其規定；需要專門執業證照的工作，要由具證照的志工做（第13條）。如果您的服務項目另有其他法律要求，請洽承辦人員確認。'+tail,
   statutes:[vs(10),vs(7),vs(1),vs(13)]});
  /* 志工可以做什麼事 */
- if(/(志工|義工)/.test(t)&&/((可以|能|能夠|可不可以|能不能).{0,3}(做|辦|幫|從事|負責).{0,3}(什麼|哪些|甚麼|啥|哪類)|(做|負責|從事).{0,2}(什麼|哪些|甚麼|啥)(事|工作|服務|項目)|(工作|服務)(內容|項目|範圍)|能幹嘛|可以幹嘛)/.test(t)&&!/(志工證|服務證|收費|報酬|領錢)/.test(t))
+ if(/(志工|義工)/.test(t)&&/((可以|能|能夠|可不可以|能不能).{0,3}(做|辦|幫|從事|負責).{0,3}(什麼|哪些|甚麼|啥|哪類)|(做|負責|從事).{0,2}(什麼|哪些|甚麼|啥)(事|工作|服務|項目)|(工作|服務)(內容|項目|範圍)|能幹嘛|可以幹嘛)/.test(t)&&!/(志工證|服務證|收費|報酬|領錢|榮譽卡)/.test(t))
   return Object.assign({},base,{title:'志工可以做哪些事：做的是輔助性服務，內容由志願服務計畫訂定，要證照的工作要由有證照的志工做',
   summary:'志願服務是民眾出於自由意志、不以獲取報酬為目的，以知識、體能、勞力、經驗、技術、時間等貢獻社會，所做的各項「輔助性服務」（志願服務法第3條第1款）。\n具體做哪些事，寫在運用單位的志願服務計畫裡，計畫要包括志工的召募、訓練、管理、運用、輔導、考核及服務項目（第7條第2項）。\n需要專門執業證照的工作，要由具證照的志工來做（第13條）；志工也不可以向受服務者收取報酬（第15條第7款）。'+tail,
   statutes:[vs(3),vs(7),vs(13),vs(15)]});
@@ -4144,10 +4144,10 @@ function volunteerMore(t){
   return{direct:true,category:'志願服務',title:'志工要上兩種課：基礎訓練和特殊訓練',
   summary:'志工要接受兩種教育訓練，由運用志工的單位（例如協會）負責辦理（志願服務法第9條）：\n1. 基礎訓練：課程內容由中央主管機關（衛生福利部）統一訂定。\n2. 特殊訓練：課程由各目的事業主管機關或運用單位，依服務的需要自己訂定。\n\n參加運用單位提供的教育訓練，也是志工的義務（志願服務法第15條）。完成訓練之後，才由運用單位申請發給志願服務證和服務紀錄冊。',
   statutes:[VS(9),VS(15)],notes:['屏東縣志願服務的承辦人是社會處曾雅怡（08-7320415 轉 5317）。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
- if(/(時數|紀錄冊.{0,4}用|有什麼用|好處|福利|優待|證明|升學|加分|就業|履歷|學分|換什麼|換獎|兌換)/.test(t)&&!/怎麼申請|榮譽卡怎麼|金牌|銀牌|銅牌|獎牌|得獎|領獎/.test(t))
+ if(/(時數|紀錄冊.{0,4}用|有什麼用|好處|福利|優待|證明|升學|加分|就業|履歷|學分|換什麼|換獎|兌換|替代役|兵役|當兵|服役)/.test(t)&&!/怎麼申請|榮譽卡怎麼|金牌|銀牌|銅牌|獎牌|得獎|領獎|灌水|造假|浮報|虛報|不實|稅/.test(t))
   return{direct:true,category:'志願服務',title:'志工服務時數的用處：申請榮譽卡、服務績效證明，表現優良可以獲得獎勵',
-  summary:'服務時數主要有三個用途：\n1. 志願服務榮譽卡：服務年資滿三年、服務時數達300小時以上，可以向縣府申請。憑卡進入收費的公立風景區、未編定座次的康樂場所和文教設施，可以免費（志願服務法第20條）。\n2. 服務績效證明書：服務成績良好的志工，因為升學、進修、就業需要，運用單位可以發給證明（志願服務法第17條）。\n3. 獎勵：志願服務表現優良的，應給予獎勵，並可以列入升學、就業的部分成績（志願服務法第19條）。\n\n時數要登記在志願服務紀錄冊裡，由運用單位登錄才算數。',
-  statutes:[VS(20),VS(17),VS(19)],notes:['屏東縣志願服務的承辦人是社會處曾雅怡（08-7320415 轉 5317）。']};
+  summary:'服務時數主要有四個用途：\n1. 志願服務榮譽卡：服務年資滿三年、服務時數達300小時以上，可以向縣府申請。憑卡進入收費的公立風景區、未編定座次的康樂場所和文教設施，可以免費（志願服務法第20條）。\n2. 服務績效證明書：服務成績良好的志工，因為升學、進修、就業需要，運用單位可以發給證明（志願服務法第17條）。\n3. 獎勵：志願服務表現優良的，應給予獎勵，並可以列入升學、就業的部分成績（志願服務法第19條）。\n4. 替代役：從事志願服務工作績效優良並經認證的志工，得優先服相關兵役替代役（志願服務法第21條）。\n\n時數要登記在志願服務紀錄冊裡，由運用單位登錄才算數。',
+  statutes:[VS(20),VS(17),VS(19),VS(21)],notes:['屏東縣志願服務的承辦人是社會處曾雅怡（08-7320415 轉 5317）。']};
  return null;
 }
 function submitWhere(t){
@@ -17770,6 +17770,57 @@ function preNormalizeR292(s){
    「章程修改要不要附會議紀錄」＝章程修改要附什麼文件（原本被答成「章程裡的條文都可以改」）；「章程可以由理事長修改嗎」＝理事長可以自己改章程嗎。 */
 /* 第295輪（財務與會計）根源：「沒有開會通過決算／預算」的「開會」指會員大會（決算、預算依財務處理辦法第11條要經大會通過），
    原本沒有「大會」二字就配不到既有直答而落到難倒小屏。提到理事會、監事會、理監事的不改。 */
+/* 第297輪（志工）根源：
+   「志公」錯字＝志工；「運用單位要備案嗎」沒有志工字樣落到難倒小屏，導到既有「志願服務計畫要備案嗎」（志願服務法第7條第3、4項）；
+   「協會想找人來幫忙不給錢」＝招募志工；「做志工可以抵什麼」＝做志工有什麼好處（排除抵稅）。 */
+function preNormalizeR297(s){
+ s=String(s||'');
+ if(/(合作社|社員|公會|工會|政黨|基金會)/.test(s))return s;
+ s=s.replace(/志公(?=(要|可以|能|有|的|隊|服務|保險|證|時數|受傷|可不可以|能不能|訓練))/g,'志工');
+ const t=s.replace(/[，,。？?！!\s]/g,'');
+ if(/^(志工|志願服務|協會)?(的)?運用單位(要|需要|需不需要|要不要|一定要|得|應該)?(先)?(備案|報備)(嗎|呢)?$/.test(t))return '志願服務計畫要備案嗎';
+ if(/(協會|我們|本會|社團)/.test(t)&&/(找|請|招)(人|民眾|大家|一些人)(來)?(幫忙|服務|做事|協助)/.test(t)&&/(不給錢|不付錢|不用付錢|免費|沒有錢|不支薪|無償|義務)/.test(t)&&!/(志工|義工|員工|工讀|打工|臨時工|會計|總幹事|薪|勞保)/.test(t))return '協會可以招募志工嗎';
+ if(/(志工|義工|志願服務)/.test(t)&&/(可以|能)抵(什麼|甚麼|啥|哪些)|抵(什麼|甚麼|啥)(嗎)?$/.test(t)&&!/(稅|捐)/.test(t))return '做志工有什麼好處';
+ return s;
+}
+/* 第297輪（志工）：志工隊獨立成協會（人民團體法第8條）；協會跟公司合作志工服務（志願服務法第6條第2項）；
+   志工開協會的車（法規無明文）；志工時數灌水（管理辦法第6條第2項、第9條、第10條）；理事長、理事、監事、會員可以當志工嗎。條文皆對 statutes.json.gz 原文核對。 */
+function patrol297(t){
+ if(!/(志工|義工|志願服務|服務紀錄冊)/.test(t))return null;
+ if(/(合作社|社員|公會|工會|政黨|基金會|寺廟|義消|義警|民防|第\d+條)/.test(t))return null;
+ const base={direct:true,category:'志願服務',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const vc=n=>({title:'志願服務證及服務紀錄冊管理辦法第'+n+'條',source:LAW+'D0050132'});
+ const tail='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ if(/(志工隊|志工團|服務隊|志工小組|志工們|志工)/.test(t)&&!/(員工|職員|工作人員|總幹事|會計|出納|秘書|會員|理事|監事)/.test(t)&&(/(獨立|自己|另外|出去|分出來|出來)(成立|變成|成為|組成|組|立案|申請|成)?(一個|新的)?(協會|社團|人民團體|社會團體)/.test(t)||/(變成|成為|改成|轉成|升格)(一個|為)?(協會|社團|人民團體|社會團體)/.test(t))&&!/(收費|隊費|月費|會費|錢|帳)/.test(t))
+  return Object.assign({},base,{title:'志工隊想獨立成協會：可以，但要依人民團體法另外申請成立，發起人要成年且30人以上',
+  summary:'可以另外成立，但不是把志工隊直接改名，而是要依人民團體法重新申請成立一個新的協會：由發起人檢具申請書、章程草案和發起人名冊，向主管機關申請許可；發起人須成年，並應有三十人以上（人民團體法第8條）。\n\n新協會成立以後，是另一個團體。原本的志工隊仍是原協會（志願服務運用單位）依志願服務計畫運用的志工（志願服務法第3條第3款、第7條），兩者要分清楚。'+tail,
+  statutes:[P(8),VS(3),VS(7)]});
+ if(/(公司|企業|廠商|工廠|銀行|事業單位)/.test(t)&&/(合作|一起|來做|來當|參加|派|帶|組隊|員工)/.test(t)&&!/(簽什麼|要簽|契約|同意書|捐|贊助|補助|聘|僱|雇|薪)/.test(t))
+  return Object.assign({},base,{title:'協會和公司合作志工服務：可以，集體來服務的公司要和協會簽服務協議',
+  summary:'可以。集體從事志願服務的公、民營事業團體，應與志願服務運用單位（例如協會）簽訂服務協議（志願服務法第6條第2項）。\n\n協會仍是運用單位，要依志願服務計畫運用志工（第7條），並為志工辦理意外事故保險（第16條）。'+tail,
+  statutes:[VS(6),VS(7),VS(16)]});
+ if(/(協會的車|協會車|會裡的車|本會的車|單位的車|公務車|協會的(汽車|機車|廂型車|九人座|小巴|車子))/.test(t)&&!/(私人|自己的車|個人車|自家|車禍|撞|出事|受傷|賠|罰單|油錢|油費|交通費|補助|買|購|捐|過戶|登記)/.test(t))
+  return Object.assign({},base,{title:'志工可以開協會的車載人嗎：志願服務法沒有明文，依運用單位的志願服務計畫和規章',
+  summary:'志願服務法沒有規定志工可不可以駕駛協會的車輛或載送民眾。志工的服務項目寫在運用單位的志願服務計畫裡（志願服務法第7條第2項），志工也要遵守運用單位訂定的規章（第15條第2款）。\n\n要注意：志工依運用單位的指示服務時，因故意或過失侵害他人權利，由運用單位負損害賠償責任（第22條）；運用單位要為志工辦理意外事故保險（第16條），保險有沒有涵蓋駕駛和載送，要看保單內容。'+tail,
+  statutes:[VS(7),VS(15),VS(16),VS(22)]});
+ if(/(時數|紀錄冊|服務紀錄)/.test(t)&&/(灌水|造假|作假|浮報|虛報|假的|亂登|亂填|多報|多登|不實|偽造|膨脹)/.test(t))
+  return Object.assign({},base,{title:'志工時數灌水怎麼辦：時數要依實際狀況登錄，違反規定的服務紀錄不予採計',
+  summary:'運用單位登錄紀錄冊和資訊系統時，要指定專人負責，服務項目和內容依實際狀況登錄，服務時數不包括在途往返時間（志願服務證及服務紀錄冊管理辦法第9條）。目的事業主管機關可以隨時抽檢服務證、紀錄冊的使用和資訊登錄情形（第10條）。\n\n志工違反紀錄冊的使用規定（不得轉借、冒用或不當使用）或運用單位的規定時，運用單位應予糾正並註記在紀錄冊，那段服務紀錄不予採計；必要時可以收回服務證、註銷證號（第6條）。'+tail,
+  statutes:[vc(9),vc(10),vc(6)]});
+ if(/(紀錄冊|服務紀錄冊)/.test(t)&&/(登載|記載|登記什麼|記什麼|寫什麼|要寫|要記|內容|有什麼|有哪些|包括)/.test(t)&&!/(灌水|造假|浮報|虛報|不實|遺失|弄丟|不見|掉了|補發|換發|簽名|蓋章|轉借|借)/.test(t))
+  return Object.assign({},base,{title:'志工紀錄冊要登載什麼：訓練內容與時數、保險、服務日期時數與內容、獎勵和照片',
+  summary:'服務紀錄冊是志工服務的總登錄，格式由中央主管機關統一訂定。運用單位要在紀錄冊登載這些事項（志願服務證及服務紀錄冊管理辦法第4條）：\n1. 志工接受基礎訓練、特殊訓練的內容與時數。\n2. 志工保險。\n3. 服務的日期、時數與內容。\n4. 獎勵。\n5. 照片。\n\n運用單位也要把這些內容登錄到全國志願服務資訊整合系統（第4條第4項）；登錄時服務項目、內容要依實際狀況，服務時數不包括在途往返時間（第9條）。'+tail,
+  statutes:[vc(4),vc(9)]});
+ if(/(志工證|志願服務證|服務證)/.test(t)&&/(記載|寫什麼|要寫|要有什麼|有什麼資料|內容|印什麼|上面)/.test(t)&&!/(照片要怎麼|遺失|弄丟|不見|掉了|補發|轉借|借|過期|期限|多久)/.test(t))
+  return Object.assign({},base,{title:'志工證上面要寫什麼：姓名、發證單位及日期或期限、證號，並印志願服務標誌和照片',
+  summary:'志願服務證由運用單位製發及管理，至少要記載：志工姓名、發給服務證的單位及日期或期限、服務證號碼，以及其他經主管機關指定的事項；並要印製中央主管機關指定的志願服務標誌和志工照片（志願服務證及服務紀錄冊管理辦法第3條）。\n\n服務證是志工服務的識別證件，不得移作其他用途（同條第3項）。'+tail,
+  statutes:[vc(3)]});
+ if(/^(協會的?)?(理事長|理事|監事|常務理事|常務監事|幹部)(可以|能|能不能|可不可以|也可以|也能)(兼)?(當|擔任|做|參加)(協會的?)?(志工|義工)(嗎|呢)?$/.test(t))
+  return Object.assign({},base,{title:'理事長、理監事可以當志工嗎：可以，志願服務法沒有限制',
+  summary:'可以。志願服務法沒有禁止協會的理事長、理事、監事擔任志工；志工的召募條件，由運用單位在志願服務計畫中訂定（志願服務法第7條第2項）。\n\n要注意志願服務不以獲取報酬為目的（第3條第1款），以志工身分服務時不能領報酬；運用單位必要時可以補助交通、誤餐等經費（第16條）。'+tail,
+  statutes:[VS(7),VS(3),VS(16)]});
+ return null;
+}
 /* 第296輪（入會退會）根源：
    「出會是什麼意思／什麼叫出會／怎麼樣算出會／出會跟退會一樣嗎」原本沒有入口落到難倒小屏，導到既有「什麼情形算出會」（人民團體法第15條）；
    「申請入會沒人理我／都沒消息」＝入會審查要多久（與 r138「入會申請一直沒消息」同一則）；
@@ -18039,7 +18090,8 @@ function cross1201r37(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=queue1201b(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol297(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=queue1201b(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r37(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r36(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r35(norm(q))}catch(e){x=null}

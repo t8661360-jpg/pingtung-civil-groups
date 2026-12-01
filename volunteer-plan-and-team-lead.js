@@ -22,6 +22,7 @@ function route(q){
  if(/會費|月費|食材費|材料費|報帳|制服|背心|收據|便當|交通費/.test(main)&&!(leadIntent||content.test(main)||/不備案|沒(?:有)?備案|還沒報計畫/.test(main)))return null;
  if(planIntent&&!leadIntent&&!/計[畫劃]|備案|備查|函報|名冊/.test(main)&&/(?:招|召)募?.{0,2}志工/.test(main))return null; /* r273：單純問怎麼招募志工，交給 round-fixes 的招募志工答案（含計畫、備案、公告、訓練、保險） */
  if(planIntent&&!leadIntent&&/(?:要不要|需不需要|需要|要|得|應)報(?:嗎|縣府|給)?|報(?:嗎|縣府|給縣府)/.test(main)&&!/不報|沒報|還沒報|未報|名冊|沒有.{0,3}(?:計[畫劃])/.test(main))return null; /* r273：只問志願服務計畫要不要報，交給 round-fixes 的備案答案 */
+ if(planIntent&&!leadIntent&&/(?:要不要|需不需要|需要|一定要|要|得|應)(?:先)?(?:備案|送(?:縣府|縣政府|主管機關)?|交(?:給)?(?:縣府|縣政府))(?:嗎|呢)?$/.test(main.replace(/[？?。！!]/g,''))&&!content.test(main)&&main.length<=24&&!/不備|沒|未|忘|漏|名冊|章程|祥和|公所|醫院|補助|隊長|寫/.test(main))return null; /* r297：只問志願服務計畫要不要備案、要不要送縣府，交給 round-fixes 的備案答案（含第7條第4項免事前備案） */
  const govt=/公所自己的|公所(?:自己|直接).{0,5}(?:用|運用|志工)|(?:鄉|鎮|市|區)公所.{0,8}(?:主辦|自己|運用)|(?:各級)?政府機關.{0,8}(?:自己|運用|主辦)|公立學校|公立機構/.test(main);
  const hospital=/醫院志工隊|醫院.{0,9}(?:主辦|自己|運用)/.test(main);
  const xiang=kind==='祥和隊'||!kind&&/祥和/.test(main)&&!(hospital||govt);
@@ -73,7 +74,7 @@ function route(q){
  mismatch?'計畫若與章程目的不符，依第7條應在運用前備案。已開始時先如實確認正式補正方式；持續兩年以上，於每個年度結束後兩個月內函報。':
  '適用志願服務法，要依「志願服務計畫」運用志工。是否須事前備案，要看運用單位與章程目的；免事前並不是免計畫。';
  const opts=teamUnclear?[['協會自己的志工隊','協會隊'],['祥和志工方案','祥和隊'],['公所或其他政府機關','機關隊'],['其他或不確定','其他']]:askMatch?[['計畫確實符合章程目的','相符'],['計畫與章程目的不同','不符'],['還不確定是否相符','待確認']]:null;
- return {direct:true,title:leadIntent?'先看誰在運用志工，再判斷隊長資格與任免':planOnly?'志願服務計畫要寫哪些內容？':noFile&&/(?:會怎樣|怎樣|怎麼樣|有罰|被罰|罰|後果|影響|怎麼辦)/.test(main)?'志願服務計畫沒有備案或備查會怎樣、會被罰嗎：法條寫的是不予經費補助，並列為考核參據':'有志願服務計畫，才按計畫運用志工',category:leadIntent?'志願服務｜隊長與運用單位':'志願服務｜計畫與備案',summary,steps,refs:[src,...(leadIntent&&assoc?[p]:[])],questionState:{focus:opts?'clarify':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(opts?{choiceHeading:teamUnclear?'是哪一種志工隊？':'志願服務計畫跟章程目的相符嗎？',choices:opts.map(([label,key])=>({label,question:raw+'；志工分流確認：'+key+'。'}))}:{})};
+ return {direct:true,title:leadIntent?'先看誰在運用志工，再判斷隊長資格與任免':noPlan&&!asksFile&&!didOperate&&!asksForm?'沒有志願服務計畫不可以運用志工：要先擬計畫':planOnly?'志願服務計畫要寫哪些內容？':noFile&&/(?:會怎樣|怎樣|怎麼樣|有罰|被罰|罰|後果|影響|怎麼辦)/.test(main)?'志願服務計畫沒有備案或備查會怎樣、會被罰嗎：法條寫的是不予經費補助，並列為考核參據':'有志願服務計畫，才按計畫運用志工',category:leadIntent?'志願服務｜隊長與運用單位':'志願服務｜計畫與備案',summary,steps,refs:[src,...(leadIntent&&assoc?[p]:[])],questionState:{focus:opts?'clarify':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(opts?{choiceHeading:teamUnclear?'是哪一種志工隊？':'志願服務計畫跟章程目的相符嗎？',choices:opts.map(([label,key])=>({label,question:raw+'；志工分流確認：'+key+'。'}))}:{})};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;
 else root.verifiedVolunteerPlanAndTeamLead=route;
