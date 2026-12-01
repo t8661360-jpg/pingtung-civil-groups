@@ -1725,6 +1725,7 @@ let visitPrivacyContext=null;
 let villageFundingContext=null;
 let termCharterContext=null;
 let meetingAuditContext=null;
+let partyRoleContext=null;
 let industrialVoteContext=null;
 let resignationTypeContext=null;
 let venueFeeContext=null;
@@ -1820,6 +1821,7 @@ async function ask(q){
   const heldVillageFunding=villageFundingContext;villageFundingContext=null;
   const heldTermCharter=termCharterContext;termCharterContext=null;
   const heldMeetingAudit=meetingAuditContext;meetingAuditContext=null;
+  const heldPartyRole=partyRoleContext;partyRoleContext=null;
   const heldResignationType=resignationTypeContext;resignationTypeContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
@@ -1887,6 +1889,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const partyRole=window.verifiedAssociationPartyRole?.(q,heldPartyRole);
+  if(partyRole){partyRoleContext=partyRole.partyRoleContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會理事兼政黨身分:(private|public|unknown)$/,(m,k)=>({private:"一般民間人士，沒有政府身分",public:"公務人員或機關依法聘用、僱用",unknown:"還不確定聘用身分"})[k]),partyRole);return;}
   const meetingAudit=window.verifiedAssociationMeetingRecordAudit?.(q,heldMeetingAudit);
   if(meetingAudit){meetingAuditContext=meetingAudit.meetingAuditContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認會議紀錄缺漏:(unheld|unwritten|missing)$/,(m,k)=>({unheld:"確定沒有開會",unwritten:"確定有開，但當時沒寫紀錄",missing:"有做過紀錄，現在找不到"})[k]),meetingAudit);return;}
   const coopDataIncident=window.verifiedCoopDataIncident?.(q,heldPrivacyIncident);
@@ -3299,6 +3303,7 @@ touch();
 <script src="cooperative-ordinary-merger.js?v=20261201-ordinary-merger-r2"></script>
 <script src="cooperative-council-quorum.js?v=20261201-council-offset"></script>
 <script src="representative-election-method.js?v=20261201-rep-elect-nl"></script>
+<script src="association-party-role.js?v=20261201-party-role"></script>
 <script src="association-meeting-record-audit.js?v=20261201-record-audit"></script>
 <script src="association-charter-term.js?v=20261201-charter-term"></script>
 <script src="community-village-funding.js?v=20261201-village-funding-mixed"></script>
