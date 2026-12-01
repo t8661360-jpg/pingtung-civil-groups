@@ -1,6 +1,7 @@
 (function(root){
 'use strict';
 const ref=(title,source)=>({title,source});
+const rescue911=ref('內政部消防署：呼吸困難應立即撥打119','https://www.nfa.gov.tw/upload/cht/attachment/a8652c48d13ee8131af335a0e1179d28.pdf#page=6');
 const hospital=ref('臺大醫院：兒童食物過敏之預防及治療','https://epaper.ntuh.gov.tw/health/202301/child_1.html');
 const nhi=ref('健保署資料：全身性嚴重過敏反應及第一線處置','https://www.nhi.gov.tw/ch/dl-89398-54617430fec0468cbd50d946b610d3f5-1.pdf');
 const foodSafety=ref('食藥署：疑似食品中毒就醫及通知衛生單位','https://www.fda.gov.tw/TC/sitecontent.aspx?sid=2572');
@@ -23,9 +24,9 @@ const afterStep=['救護已接手後，只留必要事實','紀錄用餐、症�
 function route(q){
  const raw=String(q??'').trim(), s=raw.normalize('NFKC').replace(/\s/g,'');if(!s||s.length>900)return null;
  const pick=s.match(/[;；]櫃檯過敏確認:(ill|choke|plan)$/)?.[1];
- const noAllergy=/(?:完全沒有|不是|並非|沒有)(?:食物)?過敏/.test(s)&&!/(?:唇|舌|嘴巴|喉嚨)(?:又|開始|越來越)?腫/.test(s);
- const t=s.replace(/(?:並不|沒有|並無|沒人|未出現|沒有出現|沒有任何人)(?:出現)?(?:嘴唇腫|舌頭腫|喉嚨腫|喘不過氣|呼吸困難|喘|喉嚨緊|聲音沙啞|不能呼吸)/g,'');
- const meal=trigger.test(t), explicitly=/嚴重過敏|疑似過敏|過敏性休克|過敏急救筆|腎上腺素(?:急救筆|自動注射器)|自備急救筆/.test(t);
+ const noAllergy=/(?:完全沒有|不是|並非|沒有|未發生|未出現|未見)(?:食物)?過敏/.test(s)&&!/(?:唇|舌|嘴巴|喉嚨)(?:又|開始|越來越)?腫/.test(s);
+ const t=s.replace(/(?:並不|沒有|並無|沒人|未出現|沒有出現|沒有任何人|不是有人)(?:出現)?(?:嘴唇腫|舌頭腫|喉嚨腫|喘不過氣|呼吸困難|喘|喉嚨緊|聲音沙啞|不能呼吸)/g,'');
+ const meal=trigger.test(t), explicitly=/嚴重過敏|疑似過敏|過敏(?:發作|反應)|過敏性休克|過敏急救筆|腎上腺素(?:急救筆|自動注射器)|自備急救筆/.test(t);
  const companion=/起疹|蕁麻疹|(?:嘴唇|口唇|舌頭)(?:開始|又|變|變得)?腫|呼吸困難|喘不過氣|(?:[就會]|很)喘|頭暈|發暈|暈倒|快昏|失去意識/.test(t);
  const relative=/(?:正在|現在|目前|剛剛|一吃完|吃完[^。?？]{0,4}(?:就|開始))/.test(t);
  const fake=/(?:不是(?:在)?(?:做)?(?:演練|演習)|不(?:是)?訓練)/.test(t);
@@ -47,7 +48,7 @@ function route(q){
  const canNotSpeak=/(?:簡訊|只會比手語|不能用語音|沒辦法打電話講話|不能講電話|聽語障)/.test(t);
  const sms=!differentPlace&&/屏東/.test(t)&&/(?:簡訊|只會比手語|不能用語音|沒辦法打電話講話|不能講電話|聽語障)/.test(t);
  return {...base,title:'餐後喉嚨腫緊或喘：先打119',summary:'不要等確定是過敏還是噎到。現在若喉嚨腫緊、喘、聲音沙啞或很難說話，請立即打119；有人能打電話，就請他現在打。'+(antihist?'不要先吃抗過敏藥再觀察。':''),
- steps:[dispatch,...(sms?[['在屏東無法用語音時，可用消防119簡訊','屏東縣消防局 0911-511-919。簡訊寫地址、樓層、症狀與回聯方式；身邊有人能用語音，請他直接打119。']]:canNotSpeak?[['不能用語音時，請旁人打119或查事發地消防報案簡訊','消防簡訊號碼依事發縣市，不把屏東號碼用於其他縣市。']]:[]),injection,wait,...(unsureCause?[['不要只因咳或喉腫就判定異物','說明進食、咳嗽、腫脹和呼吸變化；若接線員研判為哽塞，依患者年齡及對方指示處置。']]:[]),cpr,...(hasAnother?[another]:[]),...(/病情|名單|核銷/.test(t)?[privacy]:[]),...(history?[afterStep]:[])],refs:[hospital,nhi,firstAid,...(hasAnother?[foodSafety]:[]),...(canNotSpeak?[smsGuide]:[]),...(unsureCause?[chokeRef]:[]),...(/病情|名單/.test(t)?[personal]:[])]};
+ steps:[dispatch,...(sms?[['在屏東無法用語音時，可用消防119簡訊','屏東縣消防局 0911-511-919。簡訊寫地址、樓層、症狀與回聯方式；身邊有人能用語音，請他直接打119。']]:canNotSpeak?[['不能用語音時，請旁人打119或查事發地消防報案簡訊','消防簡訊號碼依事發縣市，不把屏東號碼用於其他縣市。']]:[]),injection,wait,...(unsureCause?[['不要只因咳或喉腫就判定異物','說明進食、咳嗽、腫脹和呼吸變化；若接線員研判為哽塞，依患者年齡及對方指示處置。']]:[]),cpr,...(hasAnother?[another]:[]),...(/病情|名單|核銷/.test(t)?[privacy]:[]),...(history?[afterStep]:[])],refs:[rescue911,hospital,nhi,firstAid,...(hasAnother?[foodSafety]:[]),...(canNotSpeak?[smsGuide]:[]),...(unsureCause?[chokeRef]:[]),...(/病情|名單/.test(t)?[personal]:[])]};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;
 else root.verifiedActivityAllergyEmergency=route;

@@ -17,7 +17,7 @@ function route(q,p){
  if(pick&&(!p||!labels[pick]))return null;
  const food=/共餐|同餐|一起吃飯|餐飲|餐廳|餐點|活動餐|供餐|愛心餐|便當|食材|食物|食品|吃完|餐後|盒餐|吃過/.test(t);
  const follow=p&&/^(?:更正|補充|其實|那|所以)/.test(t)&&/過敏|已經就醫|已就醫|食品?中毒|包裝|同餐|病況/.test(t);
- const reduced=t.replace(/(?:沒有|未出現|並無|並未|已無|不再|未曾)(?:出現)?(?:呼吸困難|喘不過氣|意識不清|昏迷|叫不醒)/g,'');
+ const reduced=t.replace(/(?:不是(?:有人|現在|要問)|並非(?:有人|現在)|沒有人|沒人|沒有|未出現|並無|並未|已無|不再|未曾)(?:出現)?(?:呼吸困難|喘不過氣|意識不清|昏迷|叫不醒)/g,'');
  const hypothetical=/(?:如果|若|假如|萬一).{0,18}(?:呼吸困難|昏迷)/.test(reduced)&&!/現在|剛剛|發現|已經/.test(reduced);
  const urgent=!hypothetical&&/呼吸困難|喘不過氣|突然不能呼吸|意識不清|叫不醒|昏迷|嚴重過敏反應/.test(reduced)&&!/(?:已就醫|已由救護員處置).{0,25}(?:目前穩定|目前沒有|已經恢復)/.test(reduced);
  const crowd=/(?:多人|兩人|二人|好幾位|好幾個|幾位|全桌|大家|其他人).{0,18}(?:不舒服|不適|腹瀉|嘔吐|肚子痛|腸胃)|同餐.{0,14}(?:不舒服|不適|腹瀉|嘔吐|肚子痛|腸胃)|疑似(?:食品|食物)中毒/.test(reduced)&&!/其他人沒事|僅一人|只有一個人/.test(t);
@@ -25,6 +25,12 @@ function route(q,p){
  const report=/中毒|衛生局|拿走剩|保留剩|就醫|食安/.test(t);
  const clarify=/能先選|可先選|給我選|能不能選|分不清/.test(t);
  if(!pick&&!follow&&!(food&&(urgent||crowd||allergy||report&&/吃過|同餐|共餐/.test(t)))&&!(clarify&&allergy&&/急救|同餐/.test(t)))return null;
+ if(!pick&&!urgent&&!crowd&&/過敏(?:原|源).{0,4}(?:標示|標籤)|(?:標示|標籤).{0,7}過敏(?:原|源)/.test(t)&&/食品|包裝|外包裝/.test(t)&&/哪個單位|問誰|誰管|哪裡問|查標示|標示問題/.test(t)){
+  return {direct:true,category:'團體活動｜食品過敏原標示',title:'包裝食品過敏原標示，找衛生局或食藥署',
+   summary:'你問的是食品標示。要核對規定，可查食藥署食品標示諮詢服務；若發現市售品標示疑似不符，請向所在地縣市衛生局反映。在屏東可問屏東縣政府衛生局。',
+   steps:[['先保留完整包裝資料','保留商品名稱、成分及醒語、業者、批號或購買紀錄，讓衛生單位核對。現做餐仍應向供應者確認配料，不以沒有標示就認定安全。']],
+   refs:[refs[2],refs[3]],questionState:{focus:'cross-meal-food-label'},mealSafetyContext:null};
+ }
  const onlySelf=/只有一個人|其餘沒事|其他人沒事|只有一位/.test(t)&&/已就醫|自述|就醫後/.test(t);
  const k=pick||(urgent?'urgent':clarify?'unknown':crowd?'cluster':onlySelf?'note':allergy?'allergy':'cluster');
  const title={urgent:'有人呼吸困難：先打119',cluster:'多人同餐後不適：就醫、留樣及聯絡衛生局',allergy:'供餐前確認過敏原，查不到就別承諾',note:'先記錄實際症狀及就醫，不自行判定中毒',unknown:'先分過敏原查核、救護和疑似食安事件'}[k];
