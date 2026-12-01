@@ -26,3 +26,12 @@ sa.match(statusCheck('更正，辭職書已經正式送達，而且是監事會�
 sa.match(statusCheck('一般協會監事辭職書已經交給理事長，還沒經監事會，理事會公告已卸任；能讓候補先投決算嗎？').summary,/現在還不能/);
 sa.match(statusCheck('更正一下，監事會還沒有表決，只有人說會通過。',pend.officeResignationContext).summary,/現在還不能/);
 sa.equal(statusCheck('一般協會監事提出書面辭職，候補想問是不是要由監事會決議',null),null);
+for(const q of [
+ '協會監事辭職書交給理事會，監事會沒正式准；候補可以先簽決算嗎？',
+ '我們協會有一位監事，辭職書已交，但監事會沒有正式准辭，只說下次處理；候補可以先投決算案嗎？',
+ '協會監事辭職有書面，理事會說可以，監事會還沒依法決議。候補簽文件會生效嗎？'
+])sa.match(statusCheck(q).summary,/現在還不能.*理事會的同意不能代替/);
+sa.match(statusCheck('我們是一般協會，監事辭職書已經交，監事會正式准辭，候補依法接任了，仍要向大會報告嗎？').summary,/實際出缺後才由候補/);
+sa.equal(statusCheck('普通協會理事長請辭，理事會還沒正式通過，候補可以先出席嗎？'),null);
+const beforeOfficial=statusCheck('協會監事辭職有書面，理事會說可以，監事會還沒依法決議。候補簽文件會生效嗎？');
+sa.match(statusCheck('補充，是監事會昨天已正式表決通過書面辭職，不是說還沒准。名冊和銀行分別怎麼辦？',beforeOfficial.officeResignationContext).summary,/實際出缺後才由候補/);
