@@ -59,17 +59,41 @@ function electionNotice(t,now){
  return { ...out(targets.length>1?'兩場改選會議的通知分開算':targets[0]==='assembly'?'會員大會改選理監事：15日前通知':labels[targets[0]]+'：7日前通知',summary,steps),...(!ds.length&&targets.length===1?{nextNoticeDate:{kind:targets[0]}}:{}) };
 }
 
+const correctedKindRe=/(?:不是|不再是|並非|不是要開|不開|不是開)(?:一般協會的?|一般)?(?:臨時)?(?:理監事聯席(?:會議|會)|理監事會(?:議)?|會員(?:代表)?大會|社員(?:代表)?大會|理事會(?:議)?|監事會(?:議)?|信用合作社|信合社|合作社)(?=[、也而,是;。!?]|$)/g;
+function noticeCorrection(t,now){
+ const clean=t.replace(correctedKindRe,'');
+ if(/信用合作社|信合社|工會|公會|農會|漁會|管委會|基金會|改選|選舉|罷免|補選|委託|代理|出席|表決|章程|核銷|補助|決算|流會|舊通知|已寄出|已送達/.test(clean))return null;
+ const kinds=[...new Set([...clean.matchAll(classRe)].map(x=>type(x[0])))];
+ const signal=/(?:通知|送達|何時寄|幾[天日]前|提前幾天|[0-9一七十]{1,3}(?:天|日)(?:也|一樣|前|夠|嗎|可))/;
+ const temp=/臨時(?:的)?(?:會員(?:代表)?大會|理事會|監事會|理監事聯席)/.test(clean);
+ const removed=[...t.matchAll(correctedKindRe)].map(x=>x[0]);
+ const corrected=removed.some(x=>/會議?|會$|大會$/.test(x)&&!/(?:合作社|信合社)$/.test(x))&&/(?:是|要開|說要|改開|實際|改成|改為)/.test(clean);
+ if(kinds.length!==1||!signal.test(clean)||(!temp&&!corrected))return null;
+ const k=kinds[0],n=labelDays(k),label=labels[k];
+ if(k!=='coop'&&/合作社/.test(clean))return null;
+ const matches=readDates(clean,now),d=matches.length===1?matches[0]:null;
+ const incident=/(?:因|確有|遇到|發生|真的有).{0,5}(?:緊急事故|緊急災害)/.test(clean)&&!/(?:沒有|不是|並非|不算).{0,6}緊急/.test(clean);
+ const exception=k!=='coop'?'只有因緊急事故召集臨時會議，且通知於會前一日送達，才有例外。只是臨時加開或普通通知來不及，不等於緊急事故。':'不要把一般協會會員大會的15日或臨時例外套到合作社。';
+ const basis=k==='coop'?'由理事會召集，七日前以書面載明召集事由與提議事項通知社員。':k==='assembly'?'將會議種類、時間、地點與議程通知應出席會員，並報請主管機關派員列席。':'將會議種類、時間、地點與議程通知這場會的應出席人員。';
+ const date=d?.invalid?'您提供的日期不存在，請核對開會年月日。':d?.date?'您提供的開會日期是'+d.label+'，依通常'+n+'日回推，應於'+stamp(new Date(+d.date-n*86400000))+'或更早完成通知。':d?'已知是'+d.label+'；要算確切通知日期，只要再補年份。':'如要算最後通知日，只要補這場會議的開會年月日，不需要提供姓名。';
+ return {direct:true,category:'團體會議｜通知日期',title:label+'：一般提前'+n+'日通知',summary:(corrected?'以你更正的'+label+'為準。':'')+label+'通常在開會'+n+'日前通知。'+(temp&&k!=='coop'?'不是只要叫臨時會就能縮短。':'')+(incident&&k!=='coop'?'若確屬緊急事故且是為該事故而召開，請確認例外是否適用。':''),steps:[[label+'：通常'+n+'日前通知',basis],['例外要分開看',exception],['通知日期',date]],refs:k==='coop'?[c]:k==='assembly'?[p,r]:[r],nextNoticeDate:!d?.date?{kind:k,corrected:true}:null,questionState:{focus:'cross-notice-corrected-kind'}};
+}
 function route(input,now=new Date(),previous=null){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>380)return null;
  const specialized=electionNotice(t,now);
  if(specialized)return specialized;
+ const revised=noticeCorrection(t,now);
+ if(revised)return revised;
  if(/^(?:新題|另問|另外問)|信用合作社|信合社|工會|公會|農會|漁會|管委會|基金會|成立大會|籌備|罷免|補選|視訊|章程|委員會|核銷|補助|決算/.test(t))return null;
  if(/理監事改選/.test(t)&&!(/會員(?:代表)?大會/.test(t)&&/理事會|監事會|理監事聯席/.test(t)))return null;
  /* 理解把關1130-11：問兩場會能不能同一天開、通知能不能寫在同一張（合併寄），不是在問通知日怎麼推算 */
  if(/同一?天(?:開|辦|舉行|召開)|(?:通知|開會通知|通知單|公文).{0,8}(?:同一?張|同一?封|同一?份|合併|合在一起|寫在一起|一起寄|一起發|併同)|(?:同一?張|同一?封|同一?份)通知|合併通知/.test(t)&&!/\d{1,2}[月\/-]\d{1,2}|[一二三四五六七八九十廿]{1,3}月[一二三四五六七八九十廿]{1,3}[日號]/.test(t))return null;
  const dateReply=previous&&/^(?:(?:日期|改成|定在|在|是)[：:]?)?(?:(?:民國|西元)?\d{2,4}年|明年|今年)?(?:(?:下個月|下月|這個月|本月)[一二三四五六七八九十廿兩\d]{1,3}(?:日|號)|[一二三四五六七八九十廿兩\d]{1,3}(?:月|[/-])[一二三四五六七八九十廿兩\d]{1,3}(?:日|號)?)。?$/.test(t);
- if(dateReply&&labels[previous.kind]&&previous.kind!=='coop')return route(labels[previous.kind]+'開會通知 '+t+'；通知日期確認:'+previous.kind,now);
+ if(dateReply&&labels[previous.kind]){
+  const response=route(labels[previous.kind]+'開會通知 '+t+'；通知日期確認:'+previous.kind,now);
+  return previous.corrected&&response?{...response,questionState:{focus:'cross-notice-corrected-kind'}}:response;
+ }
  const chosen=t.match(/;通知日期確認:(assembly|directors|supervisors|joint|coop)$/)?.[1];
  const b=t.replace(/;通知日期確認:[a-z]+$/,'').replace(/(?:本來|原本|原先)(?:說|是|要開|要辦)?(?:會員大會|理事會|監事會)[，,、]?改(?:成|為)/g,'').replace(/(?:不是|不再是|不辦|並非)(?:一般協會的?)?(?:會員大會|理事會|監事會|大會|聯席會|合作社)(?=[、也而,是;。])/g,'');
  if(!/通知|提前.{0,4}(?:日|天)|幾天前|幾日前/.test(b)||!/開會|大會|理事會|監事會|會議|會議要|到時候開/.test(b))return null;
@@ -78,6 +102,11 @@ function route(input,now=new Date(),previous=null){
  const hasCoop=/合作社|社員大會/.test(b);
  if(hasCoop&&unique.some(k=>k!=='coop'))return null;
  const ds=readDates(b,now);
+ const undecided=!chosen&&!hasCoop&&ds.length===1&&!ds[0].invalid&&/不確定|還沒(?:有)?決定|還不知道|分不清|還未決定/.test(b)&&/還是|或/.test(b)&&unique.includes('assembly')&&unique.some(k=>k!=='assembly');
+ if(undecided){
+  const kinds=/理監事會(?:議)?/.test(b)?['assembly','directors','supervisors','joint']:unique;
+  return {direct:true,category:'團體會議｜通知日期',title:'開會日已知，請選這一場是什麼會',summary:'已知道開會日期是'+ds[0].label+'，不用重填。會員大會通常15日前通知，理事會、監事會或聯席會通常7日前通知。',steps:[],refs:[p,r],choiceHeading:'要算哪一種會的通知日？',choices:kinds.map(k=>({label:labels[k],question:String(input??'')+'；通知日期確認:'+k})),questionState:{focus:'cross-notice-corrected-kind'}};
+ }
  const hasChange=/挪到|改到|改成|改在|換到|延期|改期|延到|改為/.test(b);
  const relative=/下個?月|這個月|本月|今年|明年/.test(b);
  if(!chosen&&unique.length<2&&!relative)return null;
