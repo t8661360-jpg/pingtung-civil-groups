@@ -670,7 +670,7 @@ function paraphraseCanon(q){
 }
 function normalizeQuestionP0(q){
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -1946,7 +1946,7 @@ function normalizeQuestion0(q){
   .replace(/失蹤|人間蒸發|音訊全無/g,'失聯').replace(/聯絡不到|連絡不到|連絡不上|聯繫不上|聯繫不到|聯係不上/g,'聯絡不上').replace(/(理事長|理事|監事)(可不可以|可以不可以|能不能|可以|能|可否|是否可以)是(外國人|外籍人士|外籍|外國籍|老外)/g,'外國人可以當$1嗎').replace(/外籍配偶|外國配偶|外籍新娘|外配/g,'外國人').replace(/大陸配偶|陸籍配偶|大陸新娘/g,'陸配').replace(/外籍人士|外國籍|老外/g,'外國人')
   /* 口語同義詞：社團＝協會、會長＝理事長（社團法人、家長會長、分會長等除外） */
   .replace(/合作社(賺錢|賺的錢|獲利|盈利)(要|該)?(怎麼|如何)分/g,'合作社盈餘怎麼分').replace(/^社員(死了|死亡|過世|往生|去世)/,'合作社社員$1')
-  .replace(/(要|該|應該)?(怎麼|如何|怎樣)(辦理|處理|進行)(?!登記|變更|補助)/g,'怎麼辦').replace(/年度(會員)?大會|常年大會/g,'每年的會員大會').replace(/(協會|社團|本會)的?年會/g,'$1每年的會員大會').replace(/(開|辦|召開|舉辦)年會/g,'$1會員大會').replace(/怎麼弄|怎麼搞|要怎麼用/g,'怎麼辦').replace(/(理事長|常務理事|理事|監事)(往生|過世|逝世|去世|死亡|死掉|死了)了?(?!.{0,6}(怎麼|補|出缺))/g,'$1出缺怎麼辦').replace(/(理事長|常務理事|理事|監事)從缺/g,'$1出缺').replace(/副會長|副理長/g,'副理事長').replace(/(跟|向|找)(銀行|農會|信合社)借(錢|款)?/g,'向銀行貸款').replace(/(想|要|打算)組(一個|個)?(協會|社團|團體)/g,'$1成立$3').replace(/一任(幾|多少|多久)/g,'任期$1').replace(/(理事長|會長|理事|監事)不想做了/g,'$1要辭職').replace(/怎麼辭(?!職|任)/g,'怎麼辭職').replace(/申請經費/g,'申請補助').replace(/(協會|社團|團體)(倒了|倒閉)[了後之以]*(?=誰(?:要|來|會)?(?:負責|還|賠|扛|承擔))/g,'$1解散欠債')/* 第251輪（根源）：「倒了誰負責／誰要還」問債務責任，不是解散流程 */.replace(/(協會|社團|團體)(倒了|倒閉|關門|收掉|結束)(了)?(?!營業|會議|活動|任期|合約)/g,'$1解散').replace(/志願者|志願工作者|義務工作者/g,'志工').replace(/入會書/g,'入會申請書').replace(/社團(?!法人)/g,'協會').replace(/(^|[^家副分總班隊])會長/g,'$1理事長');
+  .replace(/(要|該|應該)?(怎麼|如何|怎樣)(辦理|處理|進行)(?!登記|變更|補助)/g,'怎麼辦').replace(/年度(會員)?大會|常年大會/g,'每年的會員大會').replace(/(協會|社團|本會)的?年會/g,'$1每年的會員大會').replace(/(開|辦|召開|舉辦)年會/g,'$1會員大會').replace(/怎麼弄|怎麼搞|要怎麼用/g,'怎麼辦').replace(/(理事長|常務理事|理事|監事)(往生|過世|逝世|去世|死亡|死掉|死了)了?(?!.{0,10}(怎麼|補|出缺|解散|收起來|收掉|沒了|結束|不存在|還存在|還在嗎|消失))/g,'$1出缺怎麼辦').replace(/(理事長|常務理事|理事|監事)從缺/g,'$1出缺').replace(/副會長|副理長/g,'副理事長').replace(/(跟|向|找)(銀行|農會|信合社)借(錢|款)?/g,'向銀行貸款').replace(/(想|要|打算)組(一個|個)?(協會|社團|團體)/g,'$1成立$3').replace(/一任(幾|多少|多久)/g,'任期$1').replace(/(理事長|會長|理事|監事)不想做了/g,'$1要辭職').replace(/怎麼辭(?!職|任)/g,'怎麼辭職').replace(/申請經費/g,'申請補助').replace(/(協會|社團|團體)(倒了|倒閉)[了後之以]*(?=誰(?:要|來|會)?(?:負責|還|賠|扛|承擔))/g,'$1解散欠債')/* 第251輪（根源）：「倒了誰負責／誰要還」問債務責任，不是解散流程 */.replace(/(協會|社團|團體)(倒了|倒閉|關門|收掉|結束)(了)?(?!營業|會議|活動|任期|合約)/g,'$1解散').replace(/志願者|志願工作者|義務工作者/g,'志工').replace(/入會書/g,'入會申請書').replace(/社團(?!法人)/g,'協會').replace(/(^|[^家副分總班隊])會長/g,'$1理事長');
 }
 const TOPIC=/改選|解散|成立|籌組|法人|統編|開戶|財務|報表|會議|大會|理事|監事|會址|章程|名稱|補助|核銷|免稅|會員|合作社|社區|書表|下載|承辦|募款|勸募|募捐|義賣|志工|志願服務|員工|總幹事|秘書長|工作人員|職員|勞保|健保|會費|收據|印章|印鑑|會計|出納|理事長|會長|任期|罷免|選舉/;
 function withContext(q,prev){
@@ -8717,7 +8717,7 @@ function patrol83(t){
  if(/(解散|協會結束|社團結束|結束協會|結束社團|收掉|關掉)/.test(t)&&!/(清算|報|登記|保存|保管|紀錄|名冊|帳|送|繳|公告|通知|寄|開會前|開完|大會結束|會議結束|改選|選舉|任期|印章|證書|稅|法院|銀行|還沒|欠|補助|沒開會|未開會|不開會|沒運作|不運作|會被|被解散|被廢止|被撤銷)/.test(t)&&/(多久|多長|多少時間|花.{0,3}時間|走多久|幾個月|要多久|時程|辦得完|來得及|幾天|幾日|幾週|幾周|多少天)/.test(t))
   return R('解散要花多久：法規沒有訂整個流程的期限，能查到的只有開會通知和會議紀錄的期限','法規沒有規定解散從開始到辦完要多久。本站能查到的時間規定有：\n1. 召開解散會員（會員代表）大會，要在15日前通知會員，並報縣府派員列席（人民團體法第26條）。\n2. 大會會議紀錄，要在閉會後30日內報縣府備查（人民團體會務輔導辦法第12條）。\n3. 已辦法人登記的協會，依章程或總會決議解散的，董事要在15日內報告法院（民法第42條第3項）。\n清算要在多久內辦完、解散報告表要在多久內送，本站查不到明定期限，請向承辦人員確認。',[P(26),G(12),CIV(42)]);
  // 清算人可不可以由理事長（或外人）擔任
- if(/清算人|清算的人/.test(t)&&/(理事長|會長|理事|監事|會員|外人|外面的人|律師|會計師|非會員|自己人|自己|請別人|別人|外面請|請專人|專業人士|不是會員|會員以外)/.test(t)&&/(可以|可不可以|能不能|行不行|嗎|一定要|限定|限制|資格)/.test(t)&&!/(沒人|沒有人|不願|找不到|不想)/.test(t)&&!/(報|縣府|備查|法院)/.test(t))
+ if(/清算人|清算的人/.test(t)&&/(理事長|會長|理事|監事|會員|外人|外面的人|律師|會計師|非會員|自己人|自己|請別人|別人|外面請|請專人|專業人士|不是會員|會員以外|會計|出納|總幹事|秘書|職員|工作人員|幹事)/.test(t)&&/(可以|可不可以|能不能|行不行|嗎|一定要|限定|限制|資格)/.test(t)&&!/(沒人|沒有人|不願|找不到|不想)/.test(t)&&!/(報|縣府|備查|法院)/.test(t))
   return R('清算人由誰當：由章程或大會決議決定，沒決定時由理事長擔任','可以。人民團體會務輔導辦法第27條規定，沒辦法人登記的協會，清算要依章程或會員（會員代表）大會的決議辦理；章程沒規定、或大會開不成時，由理事長或章程所定的代理人擔任清算人。\n這條沒有限定清算人的身分，所以理事長可以當，大會決議另外請其他人擔任，辦法也沒有禁止。\n已辦法人登記的協會，除法律另有規定外，依民法辦理；民法第37條是由董事清算，章程另有規定或總會另有決議的除外。',[G(27),CIV(37)]);
  // 清算完才發現還有財產／清算完剩下的財產
  if(/(清算|解散)/.test(t)&&/(完|終結|結束|之後|以後|後)/.test(t)&&/(才發現|又發現|發現|又找到|找到|多出|漏掉|漏了|沒處理|沒列)/.test(t)&&/(財產|錢|存款|款項|資產|帳戶|帳)/.test(t)&&!/(欠|債)/.test(t))
@@ -13744,7 +13744,7 @@ function patrolR225(t){
  const GU=n=>({title:'人民團體會務輔導辦法第'+n+'條',source:LAW+'D0020094'});
  const CV=n=>({title:'民法第'+n+'條',source:LAW+'B0000001'});
  const mk=(title,summary,statutes)=>({direct:true,category:'人民團體會務說明',title,summary:summary+call,statutes,notes:[],actions:act});
- if(/清算人/.test(t)&&/(責任|職務|職責|任務|工作|做什麼|要做哪些|負責什麼|負責哪些|要辦什麼|要辦哪些|要處理什麼|要處理哪些)/.test(t)&&!/(誰|選|報酬|薪|領|找不到|報備|產生)/.test(t))
+ if(/清算人/.test(t)&&/(責任|職務|職責|任務|工作(?!人員)|做什麼|要做哪些|負責什麼|負責哪些|要辦什麼|要辦哪些|要處理什麼|要處理哪些)/.test(t)&&!/(誰|選|報酬|薪|領|找不到|報備|產生)/.test(t))
   return mk('清算人要做什麼：了結現務、收取債權並還債、把剩餘財產交給應得的人',
   '人民團體會務輔導辦法第27條規定，沒有辦法人登記的協會，清算也要準用民法清算的規定辦理。民法規定清算人的職務有三項（民法第40條第1項）：\n1. 了結現務；\n2. 收取債權，清償債務；\n3. 移交剩餘財產給應得的人。\n清算到終結為止，在清算必要的範圍內，協會視為還存在（民法第40條第2項）。\n\n有辦法人登記的協會，清算屬於法院監督（民法第42條第1項）。清算人違反法院監督命令或妨礙檢查，可處五千元以下罰鍰（民法第43條）。\n清算人個人要負什麼責任，本站查不到更多明文，請洽承辦人員。',
   [GU(27),CV(40),CV(42),CV(43)]);
@@ -18136,9 +18136,34 @@ function cross1201r38(t){
  }
  return null;
 }
+/* 第298輪（解散與清算）：理事長過世不是解散原因（人民團體法第59條、選舉罷免辦法第17條）；
+   清算人可以是會計等職員（補既有規則身分詞，會務輔導辦法第27條）；解散後財產能不能賣（民法第40條、人民團體法第27條）。條文皆對 statutes.json.gz 原文核對。 */
+function preNormalizeR298(s){
+ s=String(s||'');
+ if(/(合作社|社員|公會|工會|政黨|基金會)/.test(s))return s;
+ const t=s.replace(/[，,。？?！!\s]/g,'');
+ if(/(協會|社團|我們|本會)/.test(t)&&(/(不想|不再|不要|不打算)(運作|經營)/.test(t)||/(不理會|不理它|擺爛)/.test(t))&&/(不理|不管|放著|擺著|擺爛|不處理)/.test(t)&&!/(放著不管|不開會|證書)/.test(t))return '協會不運作放著不管會怎樣';
+ return s;
+}
+function patrol298(t){
+ if(/(合作社|社員|公會|工會|政黨|基金會|寺廟|第\d+條)/.test(t))return null;
+ const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const tail='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const LIQ298={title:'人民團體會務輔導辦法第27條',source:LAW+'D0020094'};
+ if(/(理事長|會長)/.test(t)&&/(過世|去世|逝世|死亡|死了|死掉|往生|身故|病逝|走了|不在了|出缺)/.test(t)&&/(解散|收起來|收掉|沒了|不存在|還存在|還在嗎|結束|消失|倒了|關掉)/.test(t)&&!/(好幾年|很多年|停擺|會員大會決議|清算|財產|帳戶)/.test(t))
+  return Object.assign({},base,{title:'理事長過世，協會不會因此解散：一個月內補選理事長',
+  summary:'不會，協會不會因為理事長過世就解散或消失。\n\n人民團體法第59條列的應解散情形，只有：經主管機關廢止許可、破產、合併或分立、限期整理未如期完成、會員（會員代表）大會決議解散；理事長過世不在其中，協會照常存在。\n\n理事長出缺時，應自出缺之日起一個月內補選；理事長所遺任期不足六個月的，可以在一個月內依章程規定或由常務理事互推一人代理，沒有常務理事的由理事互推一人代理（人民團體選舉罷免辦法第17條）。'+tail,
+  statutes:[P(59),E(17)]});
+ if(/(解散|清算)/.test(t)&&/(資產|財產|東西|設備|器材|土地|房子|車)/.test(t)&&/(賣掉|變賣|賣|出售|拍賣|換成錢|處分)/.test(t)&&!/(分給|分配|歸屬|給會員|給理事|補助|歸誰|給誰|錢要給)/.test(t))
+  return Object.assign({},base,{title:'解散後的財產要不要變賣：由清算人在清算範圍內處理，變賣財產建議先經會員大會決議',
+  summary:'法規沒有直接寫解散後的財產「可不可以賣」，要放在清算程序裡處理：\n\n1. 清算人的職務是了結現務、收取債權並清償債務、把賸餘財產移交給應得者；法人到清算終結為止，在清算必要的範圍內視為存續（民法第40條）。沒有辦法人登記的協會，清算依章程或會員大會決議辦理，並準用民法清算的規定（人民團體會務輔導辦法第27條）。\n2. 「財產之處分」屬於會員（會員代表）大會要出席人數三分之二以上同意的事項（人民團體法第27條），所以要變賣協會財產，建議在解散大會一併決議處理方式。\n\n還完債務後剩下的財產，依章程或大會決議決定歸屬，不建議分給會員或理監事。'+tail,
+  statutes:[{title:'民法第40條',source:LAW+'B0000001'},LIQ298,P(27)]});
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol297(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol298(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol297(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=queue1201b(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r38(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r37(norm(q))}catch(e){x=null}
