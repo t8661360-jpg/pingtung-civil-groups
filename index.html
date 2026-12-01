@@ -2035,6 +2035,8 @@ async function ask(q){
   if(staffPrivacyHandover?.staffRecordsPrivacyPriority){financeMeetingPlanner=null;staffRecordsContext=staffPrivacyHandover.staffRecordsContext;renderAnswer('協會交接與個資安全',staffPrivacyHandover);return;}
   const membershipExitSequence=window.verifiedAssociationMembershipExitSequence?.(q,heldAssociationExitSequence);
   if(membershipExitSequence?.questionState?.focus==='association-fee-refund'){associationExitSequenceContext=membershipExitSequence.associationExitSequenceContext;financeMeetingPlanner=null;renderAnswer(q,membershipExitSequence);return;}
+  const electionFilingCorrection=window.verifiedElectionFilingCorrection?.(q,heldAdministrativeRelief);
+  if(electionFilingCorrection){administrativeReliefContext=electionFilingCorrection.administrativeReliefContext;financeMeetingPlanner=null;renderAnswer(q,electionFilingCorrection);return;}
   const formerAssociationRecords=window.verifiedFormerAssociationRecords?.(q,heldFormerAssociationRecords);
   if(formerAssociationRecords){formerAssociationRecordContext=formerAssociationRecords.formerAssociationRecordContext;financeMeetingPlanner=null;renderAnswer("協會會籍與資料查閱",formerAssociationRecords);return;}
   const associationDisclosureRecord=window.verifiedAssociationRecordDisclosure?.(q,heldAssociationDisclosureRecord);
@@ -3029,7 +3031,7 @@ touch();
 <script src="document-inspection.js?v=1"></script>
 <script src="cooperative-election-threshold.js?v=1"></script>
 <script src="cooperative-reconvened-election.js?v=1"></script>
-<script src="association-chair-filing.js?v=1"></script>
+<script src="association-chair-filing.js?v=20261201-election-filing-correction"></script>
 <script src="meeting-smoke-free.js?v=1"></script>
 <script src="association-cooperative-conversion.js?v=1"></script>
 <script src="board-vacancy-count.js?v=1"></script>
