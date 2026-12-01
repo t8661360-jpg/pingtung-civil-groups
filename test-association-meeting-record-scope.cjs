@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),f=require('./association-meeting-record-scope');
+const q=["補充，是兩場，會員大會之後還有監事會，能一起寫紀錄？監事先走後由理事代簽、補寫表決、報備期限一起算嗎？","一般協會同日先開理事會再開監事會，兩場不同時間、不同人簽到，共一份議程跟紀錄可不可以？","改一下，不是兩場，只有一場理監事聯席，兩位召集人同意，能不能合在一起算過半？誰通知、幾天前？","另案，我們商業同業公會不是協會，聯席會監事請假可以委託理事代簽嗎？出席和表決的門檻要一起算嗎？","普通合作社理事會和監事會接著開，要用協會的法規嗎？","會員大會開完多久要把紀錄送縣府，晚交會怎樣","不是商業同業公會，是我們一般協會理監事聯席會，要幾天前通知、兩邊能不能合算？","理事、監事總辭，是否可以改選下一屆","一般合作社社員大會延期，給社員的通知和送監事會的報表各要提前幾天？"];
+const body=a=>[a.title,a.summary,...a.steps.flat()].join(' ');
+assert.match(body(f(q[0])),/分別製作會議紀錄.*不能由理事代簽.*該場閉會後30日.*依法規需報/);
+const p=f(q[1]);assert.match(body(p),/分別製作會議紀錄.*僅依法令須報/);
+assert.match(body(f(q[2],p.meetingRecordsScopeContext)),/各自計算.*開會7日前.*各過半數出席/);
+assert.match(body(f(q[3],p.meetingRecordsScopeContext)),/出席理事、出席監事各自過半數同意.*不能委託理事代簽/);
+for(const i of [4,5,7,8])assert.equal(f(q[i],p.meetingRecordsScopeContext),null);
+assert.match(body(f(q[6],f(q[3]).meetingRecordsScopeContext)),/一般協會.*開會7日前/);
+assert.equal(f('醫師公會聯席會能不能代簽？'),null);
