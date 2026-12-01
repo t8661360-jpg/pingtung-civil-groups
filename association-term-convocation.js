@@ -64,6 +64,26 @@ function route(q){
  if(signed||/同次|兩案|順便改選/.test(z))steps.push(agenda,...(signed?[signing]:[]));
  return {direct:true,category:'協會會務｜任期屆滿與臨時會員大會',title:'任期屆滿或改選延期，分開查誰有權召集',summary:(assumed?'若是一般協會，':'')+summary,steps,refs:[law,rules,ele],actions,questionState:{focus:shouldChoose?'clarify':'compound'},...(shouldChoose?{choiceHeading:'目前進行到哪個階段？',choices:[['任期還沒屆滿','任內'],['已到期，還沒改選','已到期'],['已改選，還沒開第一次理事會','已改選'],['仍不確定','仍不確定']].map(([label,key])=>({label,question:raw+'；召集階段確認：'+key+'。'}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;
-else root.verifiedAssociationTermConvocation=route;
+function extensionApproval(q,held){
+ const t=clean(q);
+ if(!t||t.length>350||/合作社|信用社|信合社|公會|工會|農會|漁會|基金會|管委會|否則無效|成立大會|已完成改選|不是(?:要)?理監事改選/.test(t))return null;
+ const pending=/(?:還沒|尚未|未獲|未經|沒有|未曾).{0,6}(?:核准|回覆)|已(?:經)?申請.{0,10}(?:在等|待審|未核准)|(?:還在|仍在)等.{0,16}(?:審|回覆|核准)|只(?:有|是)?收到.{0,10}申請/.test(t);
+ const approved=!pending&&/(?:縣府|主管機關).{0,9}(?:已經|已|正式)(?:書面)?(?:核准|同意).{0,10}(?:延|改選)|(?:改選展延|延後改選)(?:已經|已)獲.{0,9}核准/.test(t);
+ const direct=/(?:協會|社會團體|人民團體)/.test(t)&&/(?:理監事|理事.{0,4}監事|任期|任滿)/.test(t)&&/(?:改選|選舉).{0,16}(?:延|到期|屆滿)|(?:展延|延期|延後|延長).{0,16}(?:改選|選舉)|(?:到期|屆滿|任滿)後(?:第)?[一二兩三四五六七八九十1-9]個月|(?:縣府|主管機關).{0,10}(?:延期|展延|延後)|(?:任期|任滿|屆滿|到期).{0,15}(?:想|要|打算|可否|先).{0,5}改選/.test(t);
+ const corrected=held&&/^(?:更正|補充|其實|那|所以|改一下)/.test(t)&&/(?:核准|還沒回覆|收到申請|日期尚未|沒定日期)/.test(t)&&!/換題|換一題|另問|監事會|辭職|辭任|理事會/.test(t);
+ const max=/屆滿後[四五六七八九十4-9]個月|到期後[四五六七八九十4-9]個月|延(?:後|期|至)?(?:到)?(?:屆滿後|到期後)?[四五六七八九十4-9]個月/.test(t)||(corrected&&held.beyond);
+ if((!direct&&!corrected)||(!pending&&!approved&&!(max&&/延任|改選/.test(t))))return null;
+ const notice=/大會|通知|公告|群組|寄出|會期|會場|場地/.test(t)||(corrected&&held.notice);
+ const bank=/印鑑|印章|圖記|銀行/.test(t)||(corrected&&held.bank);
+ const reply=pending?'還沒核准，不能先公告「改選已延期」，也不能把原任理監事視為自動延任。可以先說明原安排有變、正在申請，正式會期待依法確認後再通知。':approved?'已有主管機關書面核准時，先核對函文准許的範圍和期限。核准延後改選，不等於原來的會議通知或對外代表權一併延長。':'先不要照四個月的安排或公告延任。核對是否有可適用的主管機關公告及正式核准文件，不能自行認定。';
+ return {direct:true,category:'協會會務｜改選延期',title:pending?'改選延期未核准，不能先當成已延長':approved?'已核准延期，仍須確認新會期與通知':'一般改選延期最多三個月，不能先排四個月',summary:reply+(max?' 屆滿後四個月或更長，不能當作一般法定展延期限。':''),
+  steps:[
+   ['期限怎麼算','一般協會理監事應於任期屆滿前一個月內辦理改選。確有困難時，向主管機關申請核准延長，最多三個月；送達申請不等於核准。若因天災、事變或不可抗力有主管機關正式公告，才另按公告。'],
+   ...(notice?[['重新確認大會通知','原會期不辦，先對應出席者說清楚原安排的變更，並通知原主管機關。新大會確定後，以新的日期、時間、地點與議程依法通知全體應出席者並報請派員列席；會員大會原則在會議十五日前通知，不能只沿用舊通知或只貼群組。日期尚未確定時，不猜通知截止日。']]:[]),
+   ...(bank?[['印鑑等代表權確認再辦','改選時間與原任能否再簽文件、用印是不同問題。先核對章程及主管機關函文、合法的改選與交接，不憑舊印鑑或未核准的申請變更銀行代表。']]:[])
+  ],
+  refs:[ele,law,rules],questionState:{focus:'cross-association-reelection-approval'},extensionApprovalContext:{beyond:!!max,notice:!!notice,bank:!!bank},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+if(typeof module==='object'&&module.exports){route.extensionApproval=extensionApproval;module.exports=route;}
+else {root.verifiedAssociationTermConvocation=route;root.verifiedAssociationExtensionApproval=extensionApproval;}
 })(typeof window==='object'?window:globalThis);

@@ -1703,6 +1703,7 @@ let professionalGuildDuesContext=null;
 let formerAssociationRecordContext=null;
 let associationChairGrantAuthorityContext=null;
 let associationChairQuorumContext=null;
+let electionExtensionContext=null;
 let associationRevocationContext=null;
 let associationInsuranceContext=false;
 let proxyCapContext=null;
@@ -1794,6 +1795,7 @@ async function ask(q){
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
   const heldAssociationRevocation=associationRevocationContext;associationRevocationContext=null;
   const heldAssociationInsurance=associationInsuranceContext;associationInsuranceContext=false;
+  const heldElectionExtension=electionExtensionContext;electionExtensionContext=null;
   const heldChairQuorum=associationChairQuorumContext;associationChairQuorumContext=null;
   const heldProxyCap=proxyCapContext;proxyCapContext=null;
   const heldBoardAttendance=boardAttendanceContext;boardAttendanceContext=null;
@@ -2044,6 +2046,8 @@ async function ask(q){
   if(charterMeetingRatio){financeMeetingPlanner=null;charterConsentContext=charterMeetingRatio.charterConsentContext;renderAnswer(q,charterMeetingRatio);return;}
   const supervisorVacancy=window.verifiedAssociationSupervisorVacancy?.(q,heldOfficeResignation);
   if(supervisorVacancy){financeMeetingPlanner=null;officeResignationContext=supervisorVacancy.officeResignationContext;renderAnswer(q,supervisorVacancy);return;}
+  const electionExtension=window.verifiedAssociationExtensionApproval?.(q,heldElectionExtension);
+  if(electionExtension){electionExtensionContext=electionExtension.extensionApprovalContext;financeMeetingPlanner=null;renderAnswer(q,electionExtension);return;}
   const jointPermission=window.verifiedAssociationJointPermission?.(q,heldNoticeReview);
   if(jointPermission){financeMeetingPlanner=null;noticeReviewContext=jointPermission.noticeReviewContext;renderAnswer(q,jointPermission);return;}
   const officialPermitDecision=window.verifiedAssociationPermitStatus?.(q,heldPermitStatus);
@@ -3151,7 +3155,7 @@ touch();
 <script src="association-ballot-authentication.js?v=20261201-463"></script>
 <script src="candidate-membership-tenure.js?v=1"></script>
 <script src="guild-liquidation-residue.js?v=1"></script>
-<script src="association-term-convocation.js?v=1"></script>
+<script src="association-term-convocation.js?v=20261201-reelection-pending"></script>
 <script src="volunteer-plan-and-team-lead.js?v=20261201-463"></script>
 <script src="association-rescheduled-notice.js?v=20261201-actual-new-date"></script>
 <script src="meeting-notice-calendar.js?v=20261201-corrected-kind"></script>

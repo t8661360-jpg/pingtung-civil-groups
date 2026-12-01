@@ -29,3 +29,17 @@ a.equal(route(m.choices[3].question).choices,undefined);
 const long=route('社區發展協會下月才改選，原任已到期、沒有延長核准、理事長也失聯。會員想用五分之一連署、還希望大會順便改選和核過新租約，通知要誰簽、哪些事能同次處理？');
 a.match(p(long),/失聯.*確認第32條.*改選與租案先列清楚.*第5條名冊/);
 for(const q of ['協會會員明年5月10日要開會員大會，幾號前要通知？','協會原理事長任期滿一年還沒改選，可否用舊印章續簽三年租約？','一般合作社社員大會要展延多久？','新題：九如鄉文化團體有多少？','一般協會候選人入會滿一年才能選理事嗎？'])a.equal(route(q),null,q);
+
+const extension=require('./association-term-convocation').extensionApproval;
+const assertExtension=require('node:assert/strict');
+const e1=extension('一般協會理監事快到期，兩個月後才借得到場地，縣府還沒回覆延期。可以先宣布到期後改選嗎？');
+assertExtension.match(e1.summary,/還沒核准.*不能先公告/);
+const e4=extension('一般協會的理監事下月底到期，原訂兩週後開大會但場地被收回，通知已寄，時間改到屆滿後四個月。理事長想用群組公告、先認自己延任、到時候跟大會一起補議程再換印鑑。該先做哪一步？縣府尚未核准。');
+assertExtension.match(e4.summary,/四個月.*不能/);
+assertExtension.match(JSON.stringify(e4),/任期屆滿前一個月.*最多三個月.*十五日前通知.*確認再辦/);
+assertExtension.match(extension('更正，縣府只收到我們申請，還沒核准，日期尚未敲定。',e4.extensionApprovalContext).summary,/還沒核准.*四個月/);
+assertExtension.match(extension('協會任期將屆滿，原擬延期改選，縣府已書面核准延後兩個月，原通知能照用嗎？').summary,/已有.*書面核准/);
+for(const z of ['公會或協會不知道是哪一種，大會延期改選還沒核准，可先通知嗎？','換一題，一般協會理事會變更時間，沒有改選。','協會的補助申請還沒核准，活動要改時間嗎？'])assertExtension.equal(extension(z,e4.extensionApprovalContext),null,z);
+const noApprovalFacts=extension('一般協會的理監事下月底到期，原訂兩週後開大會但場地被收回，通知已寄，時間改到屆滿後四個月。理事長想用群組公告、先認自己延任、到時候跟大會一起補議程再換印鑑。該先做哪一步？');
+assertExtension.match(noApprovalFacts.summary,/先不要照四個月.*不能自行認定/);
+assertExtension.doesNotMatch(noApprovalFacts.summary,/已有主管機關書面核准/);
