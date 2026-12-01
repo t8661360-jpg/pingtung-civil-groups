@@ -1675,6 +1675,7 @@ let foodDonationContext=false;
 let socialWorkPracticeContext=false;
 let communityCareServiceContext=false;
 let privacyIncidentContext=null;
+let initialAssemblyContext=null;
 let eventRegistrationPrivacyContext=null;
 let civilMediationContext=null;
 let eventSponsorshipContext=null;
@@ -1761,6 +1762,7 @@ async function ask(q){
   const heldSocialWorkPractice=socialWorkPracticeContext;socialWorkPracticeContext=false;
   const heldCommunityCareService=communityCareServiceContext;communityCareServiceContext=false;
   const heldEventRegistrationPrivacy=eventRegistrationPrivacyContext;eventRegistrationPrivacyContext=null;
+  const heldInitialAssembly=initialAssemblyContext;initialAssemblyContext=null;
   const heldPrivacyIncident=privacyIncidentContext;privacyIncidentContext=null;
   const heldCivilMediation=civilMediationContext;civilMediationContext=null;
   const heldEventSponsorship=eventSponsorshipContext;eventSponsorshipContext=null;
@@ -1854,6 +1856,8 @@ async function ask(q){
 
   const coopDataIncident=window.verifiedCoopDataIncident?.(q,heldPrivacyIncident);
   if(coopDataIncident){financeMeetingPlanner=null;privacyIncidentContext=coopDataIncident.privacyIncidentContext;renderAnswer("合作社個資事故與通報",coopDataIncident);return;}
+  const initialAssociationQuorum=window.verifiedInitialAssociationQuorum?.(q,heldInitialAssembly);
+  if(initialAssociationQuorum){financeMeetingPlanner=null;initialAssemblyContext=initialAssociationQuorum.initialAssemblyContext;renderAnswer(q.replace(/^協會出席筆數確認:(included|personal)$/,(m,k)=>k==="included"?"已包含有效代理":"都是本人，未含代理"),initialAssociationQuorum);return;}
   const heldCoopRemoval=cooperativeExpulsionQuestion;cooperativeExpulsionQuestion=null;
   if(typeof heldCoopRemoval==="string"&&heldCoopRemoval&&window.isCooperativeExpulsionTotalReply?.(q)){
     const matched=window.verifiedCooperativeExpulsionSequence?.(heldCoopRemoval+"；補充："+q);
@@ -3031,7 +3035,7 @@ touch();
 <script src="association-special-resolution-tally.js?v=20261130-special-tally-spoken"></script>
 <script src="association-membership-exit-sequence.js?v=20261130-membership-exit"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
-<script src="association-assembly-recount.js?v=1"></script>
+<script src="association-assembly-recount.js?v=20261201-initial-quorum"></script>
 <script src="mail-election-organization.js?v=20261201-445"></script>
 <script src="association-handover-refusal.js?v=2"></script>
 <script src="association-sameday-finance.js?v=1"></script>
