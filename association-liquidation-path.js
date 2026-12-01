@@ -103,7 +103,31 @@ function fundedSiteClose(q,prior){
  if(unclear)return {...out,choiceHeading:'這批器材是否已有來源資料？',choices:[{label:'用補助購買',question:'確認器材是用補助購買'}, {label:'向機關借用',question:'確認器材是向原管理單位借用'}]};
  return out;
 }
+function voluntaryPause(q,prior){
+ const t=norm(q); if(!t||t.length>390||excluded.test(t.replace(/(?:不是|並非|非)(?:一般|普通|商業(?:同業)?)?(?:合作社|公會|工會)/g,'')))return null;
+ const neg=/(?:不是|並非|沒有要|沒有打算|沒要|不打算|不想|不準備|先不|不會|不用)(?:依法|正式|辦理|辦)?(?:解散|清算)/;
+ const undecided=/(?:不確定|不知道|想知道|還在考慮).{0,10}(?:要不要|該不該|需不需要)(?:辦)?解散/;
+ const pause=/暫停(?:運作|活動|會務|營運|辦理活動)|暫時(?:沒|不)(?:活動|運作|辦活動)|休眠|先停(?:活動|會務|一陣子)|停(?:辦|了)所有活動|暫停接案/;
+ const positive=t.replace(new RegExp(neg.source,'g'),'');
+ if(undecided.test(t)||/解散|清算|廢止|撤銷立案/.test(positive)||/(?:縣府|主管機關|法院).{0,12}(?:命令|裁定|要求|限期|勒令|處分|通知).{0,12}(?:暫停|停業|停辦|停止)|(?:被|遭).{0,12}(?:要求|命令|限期|處分|暫停|停業|停止|停辦)|(?:公文|處分書|裁定|來函).{0,14}(?:寫|載|要求|命令|暫停|停止|停辦|停業)/.test(t))return null;
+ const fresh=assoc.test(t)&&pause.test(t)&&neg.test(t);
+ const follow=prior?.mode==='voluntary-pause'&&/^(?:那|補充|更正|如果|其實|目前|還有)/.test(t)&&/會址|改選|任期|停活動|縣府報/.test(t)&&!/欠薪|資遣|退費|房租|貸款|投資|新協會|改章程/.test(t);
+ if(!fresh&&!follow)return null;
+ const isAddress=/會址|地址|會場|場地|借地方/.test(t);
+ const realMove=/(?:實際|正式)(?:搬|遷|變更)|會址(?:真的)?(?:已|要)搬/.test(t)&&!/不(?:是|會|用).{0,4}(?:正式|實際)|會址(?:沒|不)變/.test(t);
+ return {direct:true,category:'協會會務｜自己暫停活動，不是解散',
+  title:'暫停活動不等於解散，協會仍要依法辦會務',
+  summary:'你說的是自己暫時不辦活動，不是解散。協會仍存續，不能因停活動就停開定期會員大會、把任期自動延長或改辦清算。',
+  steps:[
+   ['先維持應辦的大會和改選','依人民團體法第25條，定期會員（會員代表）大會每年開一次。理事、監事任期屆滿前一個月內辦理改選；確有困難可向原主管機關申請核准延長，最長三個月，不能自行展延。不因活動暫停就省略帳務和應報備事項。'],
+   ...(isAddress?[['借會場和變更會址要分開',realMove?'若實際變更團體會址，即使新址是借用，也應由理事會決議後報原主管機關備查。先核對實際使用與章程載明的範圍；若涉及法院已登記資料，另外核對登記變更程序。':'只借場地開會、原登記會址沒變，不必因此辦會址異動；如果協會實際搬到借用地址，即使是借的，也應經理事會決議後報原主管機關備查。']]:[]),
+   ['不用送解散文件，依實際事項分開報','暫停活動不是人民團體法第59條所列的解散事由，不走解散或清算。會員（會員代表）大會紀錄仍應如實留存並於閉會後30日內報主管機關備查；職員名冊或章程等法定異動另按規定報。'+(/補助|委託服務/.test(t)?' 已有補助或委託服務時，另按核定函、契約向原承辦確認哪些活動變更須先同意。':'')+' 若收到主管機關的停業或改善處分，應另看書面處分，不把它當成團體自己暫停活動。']],
+  refs:[by('人民團體法第25、54、58、59條','D0050091'),by('人民團體會務輔導辦法第8、12條','D0020094'),{title:'人民團體選舉罷免辦法第21條：改選及展延',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?flno=21&pcode=D0050093'}],
+  questionState:{focus:'association-voluntary-pause'},liquidationPathContext:{mode:'voluntary-pause'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
+ const pause=voluntaryPause(q,prior);if(pause)return pause;
+ if(prior?.mode==='voluntary-pause')prior=null;
  const funded=fundedSiteClose(q,prior);if(funded)return funded;
  if(prior?.mode==='funded-site')prior=null;
  const raw=norm(q);

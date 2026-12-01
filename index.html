@@ -2038,7 +2038,7 @@ async function ask(q){
   if(recordAccess?.questionState?.explicitGovRecords||recordAccess?.questionState?.explicitCoopRecords||recordAccess?.questionState?.explicitOfficerFiling){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[；;](?:櫃檯確認資料來源:(?:coopaudit|coopmember)|櫃檯確認信合社資料:(?:public|audit))$/i,""),recordAccess);return;}
   const officialPermitDecision=window.verifiedAssociationPermitStatus?.(q,heldPermitStatus);
   const liquidationPath=window.verifiedAssociationLiquidationPath?.(q,heldLiquidationPath);
-  if(liquidationPath?.questionState?.focus==='cross-association-liquidation'&&!officialPermitDecision?.permitStatusPriority){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
+  if(liquidationPath?.questionState?.focus==='association-voluntary-pause'||(liquidationPath?.questionState?.focus==='cross-association-liquidation'&&!officialPermitDecision?.permitStatusPriority)){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
   const permitStatus=officialPermitDecision;
   if(permitStatus?.permitStatusPriority){financeMeetingPlanner=null;permitStatusContext=permitStatus.permitStatusContext;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
   const completedCooperativeExit=window.verifiedCooperativeCompletedExitRights?.(q);
@@ -3089,7 +3089,7 @@ touch();
 <script src="cooperative-conflicts-and-contracts.js?v=2"></script>
 <script src="volunteer-team-training-and-grants.js?v=1"></script>
 <script src="association-dissolution-estate.js?v=2"></script>
-<script src="association-liquidation-path.js?v=20261130-r260b"></script>
+<script src="association-liquidation-path.js?v=20261201-voluntary-pause"></script>
 <script src="staff-volunteer-cost.js?v=1"></script>
 <script src="association-required-worktime.js?v=20261129a"></script>
 <script src="association-work-injury-followup.js?v=20261129a"></script>

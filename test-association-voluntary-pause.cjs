@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {route}=require('./association-liquidation-path');
+const q='我們協會想暫停運作，不是解散，會址先用借的，還得開會員大會嗎、理事任期今年底到、縣府要報嗎？';
+const a=route(q);
+assert.match(a.title,/暫停活動不等於解散/);
+assert.match(a.steps.flat().join(' '),/每年開一次.*不能自行展延.*只借場地開會.*閉會後30日內/);
+const b=route('更正，目前是真的會址要搬到借用的地址，這會改什麼？',a.liquidationPathContext);
+assert.match(b.steps.flat().join(' '),/實際變更團體會址/);
+assert.equal(route('主管機關要求暫停會務，不是解散，我們協會怎麼辦？')?.questionState?.focus==='association-voluntary-pause',false);
+assert.equal(route('我們協會已依法決議解散，還要怎麼清算？',a.liquidationPathContext)?.questionState?.focus==='association-voluntary-pause',false);
+assert.equal(route('我們協會暫停運作，還在考慮要不要解散？')?.questionState?.focus==='association-voluntary-pause',false);
+assert.equal(route('不是協會，是一般合作社，暫停活動不是解散。'),null);
