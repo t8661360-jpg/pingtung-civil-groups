@@ -1603,6 +1603,7 @@ let cooperativeLiquidationContext=null;
 let govRecordsContext=null;
 let personalRightsContext=null;
 let heirSharesContext=null;
+let jointPublicFundraisingContext=null;
 let commercialRepresentativeContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
@@ -1809,6 +1810,7 @@ async function ask(q){
   const heldPersonalRights=personalRightsContext;personalRightsContext=null;
   const heldFormerAssociationRecords=formerAssociationRecordContext;formerAssociationRecordContext=null;
   const heldHeirShares=heirSharesContext;heirSharesContext=null;
+  const heldJointPublicFundraising=jointPublicFundraisingContext;jointPublicFundraisingContext=null;
   const heldCommercialRepresentative=commercialRepresentativeContext;commercialRepresentativeContext=window.rememberCommercialRepresentative?.(q)||null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
@@ -1891,6 +1893,8 @@ async function ask(q){
   const heldCoopOrdinaryMerger=coopOrdinaryMergerContext;coopOrdinaryMergerContext=null;
   const coopOrdinaryMerger=window.verifiedCoopOrdinaryMerger?.(q,heldCoopOrdinaryMerger);
   if(coopOrdinaryMerger){financeMeetingPlanner=null;coopOrdinaryMergerContext=coopOrdinaryMerger.coopOrdinaryMergerContext;renderAnswer(q,coopOrdinaryMerger);return;}
+  const jointPublicFundraising=window.verifiedJointPublicFundraisingEligibility?.(q,heldJointPublicFundraising);
+  if(jointPublicFundraising){jointPublicFundraisingContext=jointPublicFundraising.jointPublicFundraisingContext;financeMeetingPlanner=null;renderAnswer(q,jointPublicFundraising);return;}
   const unauthorizedCampaign=window.verifiedUnauthorizedCampaign?.(q,heldUnauthorizedCampaign);
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
@@ -3208,6 +3212,7 @@ touch();
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
 <script src="association-resolution-conflict.js?v=20261201-454"></script>
+<script src="joint-public-fundraising-eligibility.js?v=20261201-eligible-public-campaign"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
 <script src="association-event-private-contact.js?v=1"></script>
