@@ -1706,8 +1706,10 @@ let visitPrivacyContext=null;
 let industrialVoteContext=null;
 let resignationTypeContext=null;
 let venueFeeContext=null;
+let associationJointVoteContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
+  const heldJointVote=associationJointVoteContext;associationJointVoteContext=null;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
   const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
@@ -1870,6 +1872,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const associationJointVote=window.verifiedAssociationJointVote?.(q,heldJointVote);
+  if(associationJointVote){financeMeetingPlanner=null;associationJointVoteContext=associationJointVote.jointVoteContext;renderAnswer(q,associationJointVote);return;}
   const visitPrivacy=window.verifiedCommunityVisitPrivacy?.(q,heldVisitPrivacy);
   if(visitPrivacy){financeMeetingPlanner=null;visitPrivacyContext=visitPrivacy.visitPrivacyContext;renderAnswer(q,visitPrivacy);return;}
   const ballotValidity=window.verifiedBallotValidity?.(q,heldBallotValidity);
@@ -3223,7 +3227,7 @@ touch();
 <script src="association-dissolution-subsidized-assets.js?v=20261127-grant-assets"></script>
 <script src="association-dissolution-financial-notice.js?v=1"></script>
 <script src="association-membership-suspension.js?v=20261127-member-rights"></script>
-<script src="meeting-quorum-kind-clarification.js?v=20261130-440"></script>
+<script src="meeting-quorum-kind-clarification.js?v=20261130-440-joint"></script>
 <script src="association-roster-handover.js?v=20261127-private-roster"></script>
 <script src="cooperative-roster-handover.js?v=1"></script>
 <script src="cooperative-inspection-association-roster.js?v=1"></script>

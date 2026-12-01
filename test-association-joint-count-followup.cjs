@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {jointVote}=require('./meeting-quorum-kind-clarification');
+const a=jointVote('我要查理監事會議怎麼開，這是聯席，不是理事會。可以同一張票一起算嗎？');
+assert.match(a.summary,/一般協會.*不能把理事和監事的票加在一起算/);
+assert.match(jointVote('如果監事少一人，但理事夠人呢？',a.jointVoteContext).summary,/不能用理事人數補監事/);
+const pass=jointVote('那是理事9人來5人，監事3人來2人。',a.jointVoteContext);
+assert.match(pass.summary,/兩組出席都達標.*不等於議案已通過/);
+assert.match(pass.steps.flat().join(' '),/理事應到9人，至少5人.*監事應到3人，至少2人/);
+assert.match(jointVote('補充，理事9人實到7人，監事3人實到1人。',a.jointVoteContext).summary,/不能用理監事聯席會議作成決議/);
+assert.match(jointVote('一般合作社的社務會是理監事各算，還是合計？',a.jointVoteContext).summary,/合計後.*三分之二出席/);
+assert.equal(jointVote('一般合作社理事會要幾人出席？',a.jointVoteContext),null);
+assert.equal(jointVote('換個問題，佳冬鄉有幾個文化團體？',a.jointVoteContext),null);

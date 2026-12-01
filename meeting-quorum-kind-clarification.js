@@ -74,6 +74,52 @@ function scope(q){
  const count=!compare&&values&&k!=='joint'?['依你提供的人數試算','若應到'+total+'人、實到'+actual+'人都是這場'+names[k]+'依法應計的人數，通常至少'+n+'人才達出席門檻；實到'+actual+'人'+(actual>=n?'已達':'未達')+'一般出席門檻。這是出席人數的試算，不代表選舉、特別決議或召集程序已合法。']:null;
  return {...talk(),title:compare?'各種會議出席門檻分開看':facts[k][0][0],summary:compare?'您問到不同會議，分別列出出席基準與決議門檻。':facts[k][0][1],steps:compare?[...chosen.map(k=>facts[k][0]),...(crossJoint&&/場地|公所|轉借/.test(t)?[['場地能否轉借是另一件事','會議人數達標並不代表可以把場地轉借。請先看公所原核准的使用對象、用途和場地管理規定；未確認同意前，不要假定可以轉借。']]:[])]:count?[count]:[],notes:['要算實際最低出席數，請提供該種會議的應出席人數。理監事聯席請把理事、監事人數分開；不用提供姓名。'],refs:[...new Map(chosen.flatMap(k=>facts[k][1]).map(x=>[x.source,x])).values()]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={scope};return;}
+function jointVote(q,previous){
+ const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!raw||raw.length>220||/^(?:換題|換一題|換個問題|另問|新題)/.test(raw))return null;
+ const text=raw.replace(/(?:不是|不是問|並非|不問)(?:一般)?(?:理事會|監事會)(?=$|[,，。；;:：、!?！？]|而是)/g,'');
+ if(/合作社/.test(text)&&/社務會/.test(text)&&/理事|監事/.test(text)&&/各算|分開算|合計|一起算|合在一起|加起來/.test(text)&&!/信用合作社|信合社|保險合作社|比較|和協會|與協會|跟協會/.test(text)){
+  return {direct:true,category:'合作社會務｜社務會出席和表決',title:'合作社社務會：理事和監事合計出席',
+   summary:'一般合作社的社務會，是全體理事和監事合計後，至少三分之二出席才能開會；普通決議須出席的理事與監事合計過半數同意，不是各組分開過半。',
+   steps:[['分清楚不同會議','依合作社法第52條，社務會由理事會召集，主席由理事和監事互選。尚未正式遞補的候補、列席的事務員或技術員，不算理事或監事。理事會或監事會單獨開，則依第53、54條個別計算。']],
+   refs:[c(52),c(53),c(54)],questionState:{focus:'cross-association-joint-vote'},jointVoteContext:null};
+ }
+ const joint=/理監事(?:會)?聯席|理事會.{0,4}監事會.{0,5}聯席|這是聯席|改問聯席/.test(text);
+ const explicit=/一般協會|社會團體|人民團體|社區發展協會|協會/.test(text);
+ if(/公會|商業會|工業會|合作社|社務會|工會|農會|漁會|公寓|管委會|家長會|股東會|董事會|理監事改選|選舉|補選|罷免|理事長辭職|出缺|財報|決算|補助|預算|財產/.test(text))return null;
+ const intent=/(?:一起|合併|合在|混著|加起來|一張).{0,10}(?:算|票|投|表決)|票.{0,8}(?:算|門檻)|各自.{0,5}(?:表決|出席)|監事.{0,6}(?:不夠|少|缺席|夠|過半)|理事.{0,8}(?:不夠|少|缺席|夠)|(?:理事|監事).{0,10}(?:實到|真的來|只來|來[0-9一二兩三四五六七八九十])/.test(text);
+ const follow=previous?.joint&&/^(?:那|如果|補充|更正|我們|理事|監事)/.test(raw)&&!/(?:董事會|會員(?:代表)?大會|另開|不是聯席)/.test(text)&&intent;
+ if(!intent||!(joint||follow))return null;
+ const named=explicit||Boolean(follow&&previous.named);
+ const value=(v)=>/^\d+$/.test(v)?Number(v):({一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10}[v]??null);
+ const numbers=(role)=>{
+  const n='([0-9]{1,3}|[一二兩三四五六七八九十])', u='(?:人|位|名|席|個)';
+  const v=text.match(new RegExp(role+'(?:原有|共|有|全體|應到|應出席)?'+n+u+'[,，:：]?(?:實到|實際到|出席|到場|只來|來了?|只到)'+n+u));
+  const total=value(v?.[1]??''),present=value(v?.[2]??'');
+  return total>0&&present!==null&&present<=total?{total,present,min:Math.floor(total/2)+1}:null;
+ };
+ const director=numbers('理事'),auditor=numbers('監事');
+ const facts=(r,o)=>o?r+'應到'+o.total+'人，至少'+o.min+'人；實到'+o.present+'人，'+(o.present>=o.min?'達標':'不足')+'。':'';
+ const partial=director||auditor;
+ const deficit=Boolean(director&&director.present<director.min||auditor&&auditor.present<auditor.min);
+ const both=director&&auditor;
+ const missing=/監事.{0,6}(?:少|缺席)|理事.{0,8}(?:少|缺席)/.test(text);
+ const lead=deficit?'依你提供的人數，至少一組未過半，不能用理監事聯席會議作成決議。':
+ both?'依你提供的人數，理事、監事兩組出席都達標；這不等於議案已通過，表決數仍要分開。':
+ missing?'不能用理事人數補監事。監事少一位不一定就不足，要看監事應到與實到是否仍過半。':
+ '不能把理事和監事的票加在一起算。兩組各自過半數出席，決議也要分組，各按出席人數過半數或依法適用的較多數算。';
+ return {direct:true,title:'理監事聯席會議：理事、監事分組算出席和表決',
+  category:'協會會務｜聯席會議',
+  summary:(named?'':'如果是一般協會，')+lead,
+  steps:[
+   ['出席的標準要分開','依人民團體會務輔導辦法第11條，理事和監事各要超過各自應出席人數的一半。一組不夠，另一組人再多也不能補；尚未正式遞補的候補及列席者不算正式出席或票數。'],
+   ...(partial?[['依你提供的人數核對',facts('理事',director)+facts('監事',auditor)+(both?'':'另一組的應到與實到還沒提供。')]]:[]),
+   ['票和紀錄各自列清楚','表決應可核對理事組、監事組各自的出席及同意票數；若同一份文件上分欄，仍不能只記一個合計數。依法應由會員大會決議的事項，不因聯席會成會就能代為通過。紀錄按實況，不補填成已通過。'],
+   ...(!both?[['要算最低人數，請先補這四個數字','請提供理事應到、實到、監事應到、實到，或直接說「理事9人來5人，監事3人來2人」；不用提供姓名。']]:[])
+  ],refs:[h(11),h(12),p(29)],questionState:{focus:'cross-association-joint-vote'},jointVoteContext:{joint:true,named}};
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={scope,jointVote};return;}
+root.verifiedAssociationJointVote=jointVote;
 root.verifiedMeetingQuorumKind=scope;
 })(typeof window!=='undefined'?window:globalThis);
