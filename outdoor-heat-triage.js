@@ -33,6 +33,8 @@ function route(q,p){
  const heatKnown=anyHeat||Boolean(p?.heatKnown&&(previous||pick));
  const food=/吃完|餐後|同餐|共餐|食品中毒|便當後|過敏原|花生過敏/.test(t);
  if(!pick&&(handled||food&&!strongHeat))return null;
+ /* 第285輪：問醫藥費、保險、誰負責（事後的錢與責任），不是現場高溫分流，交給志工受傷的直接答案 */
+ if(!pick&&/(醫藥費|醫療費|醫藥錢|看醫生|醫院費|看病錢|急診費|掛號費|理賠|誰出|誰付|誰負責)/.test(t)&&!immediate&&!activeHeatHelp&&!previous)return null;
  if(!pick&&!(activeHeatHelp||(strongHeat&&(activity||severe||mild||pre))||(anyHeat&&activity)||scopedEmergency||(previous&&(pre||severe||mild))||(choice&&/活動前預防|高溫/.test(t)&&/意識|頭暈/.test(t))))return null;
  const kind=pick||(choice&&!/目前有人昏倒|剛剛昏倒|已經昏倒|現在叫不醒/.test(t)?'unknown':(activeHeatHelp||severe&&!noIncident&&(!pre||immediate))?'urgent':pre||noIncident?'plan':mild?'mild':'unknown');
  const title={urgent:activeHeatHelp&&!severe?'疑似中暑需要急救：先打119':heatKnown?'高溫活動有人意識不清：先打119':'現場有人意識不清：先打119',mild:'高溫下頭暈、噁心：先停止活動、移到陰涼處',plan:'高溫活動開始前：調整時段、安排休息和急救',unknown:'先確認是活動前預防，還是現場有人不舒服'}[kind];
