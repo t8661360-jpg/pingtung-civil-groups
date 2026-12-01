@@ -20,7 +20,8 @@ function volunteerInsurance(q){
  const cost=/自費|保費|出錢|自己出|補助|核銷|出資|誰付|誰出|經費|場地費|挪|流用/.test(t);
  const delay=/先不保|先服務|先上工|等.{0,6}(?:補助|核定)|晚點保|事後保|還沒投保/.test(t);
  const change=/挪|流用|場地費|核定.{0,6}(?:沒有|沒列|沒寫|不含)|變更.{0,6}項目|項目.{0,6}(?:改成|改列)/.test(t);
- if(!location||!cost&&!delay&&!/誰負責|一定要|要不要/.test(t))return null;
+ if(!location)return null;
+ if(!cost&&!delay&&!change&&!(/不確定|不知道|稱不上|分不清/.test(t)&&/志工(?:還是|或)|算不算.{0,4}志工|只是.{0,6}幫忙|一般活動(?:參加者|幫手)/.test(t)))return null; /* 第303輪：只問「要不要保／一定要保嗎」交給 round-fixes 志願服務法第16條直接答案，不回補助核銷說明 */
  if(/勞保|勞退|雇傭|雇用|聘僱/.test(t)&&!/志工(?:的|要|意外|保費|保險)|志願服務運用單位/.test(t))return null;
  const uncertain=/不確定|不知道|稱不上|分不清/.test(t)&&/志工(?:還是|或)|算不算.{0,4}志工|只是.{0,6}幫忙|一般活動(?:參加者|幫手)/.test(t);
  if(uncertain) return {direct:true,category:'志願服務｜人員保障與屏東補助',title:'先看這些人是正式志工還是活動參與者',summary:'兩者可能需要不同的保障。先確認是不是依志願服務計畫指派服務的志工；不用提供姓名、名冊或證號。若是正式志工，由運用單位在安排服務前確認意外事故保險已生效。',steps:[scope],refs:refs.slice(0,1),questionState:{focus:'compound'},choiceHeading:'您要問哪一種？',choices:[
