@@ -527,9 +527,19 @@ function normalizeQuestionU25(s){
    .replace(/^(請問)?(我們)?(協會|社團)?的?(會員大會|會員代表大會|大會)的?主席(可以|能不能|可不可以|能)(請|找|換|由|給)(別人|其他人|別的人)(來)?(當|擔任|做|主持)?[嗎呢？?]*$/,'會員大會的主席由誰擔任');
  return s;
 }
+/* 理解把關 2026-12-01 第26輪：
+   1. 台語「幾工」＝幾天（原本「阮協會的會員大會通知單愛提早幾工寄」沒對到「十五日前通知」）
+   2.（選票上要蓋什麼章：不在這裡改寫，由 association-ballot-authentication.js 直接接，避免配到「選票哪些情形算無效」） */
+function normalizeQuestionU26(s){
+ s=String(s||'');
+ s=s.replace(/幾工(?![作程廠人資讀友會])/g,'幾天').replace(/(提早|提前|早)幾天(寄|送|發|通知)/,'$1幾天$2').replace(/(通知單?|開會通知)愛(提早|提前|早)/,'$1要$2');
+ /* 3.「會員大會已經通過預算，後來錢不夠，可以直接改嗎」＝預算通過後可以修改嗎（原本配到大會出席門檻、經費來源或出選單） */
+ if(/預算/.test(s)&&s.length<45&&/(通過|過了|過的)/.test(s)&&/(可以|能|能不能|可不可以)(直接|自己|再|自行)?(改|修改|調整|變更|更改)(?![用成做為到])/.test(s)&&!/(章程|會費|補助|核銷|沒通過|不通過|未通過|沒有通過|還沒|尚未|合作社|公會|決算|用途|流用|挪用|科目)/.test(s))s=/(不夠|不足|超支)/.test(s)?'預算通過後錢不夠用可以追加或修改預算嗎':'預算通過後可以修改預算嗎';
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -4984,7 +4994,7 @@ function financePatrol(t){
   return Object.assign({},base,{title:'收入和支出要不要分科目：帳要依會計事項分別記載，科目名稱和格式依辦法附件',
   summary:'要分開記。社會團體要依會計憑證，把會計事項登載在會計帳簿；會計事項指資產、負債、基金暨餘絀、收入及支出發生增減變化的事項（社會團體財務處理辦法第5條）。收入和支出各有收入傳票、支出傳票（第9條）。\n年度決算的會計報告要包含收支決算表、資產負債表、財產目錄和基金收支表（第12條）；格式依辦法附件一，年度決算總收入在新臺幣三百萬元以下的，可以用附件二的簡化格式。\n至於細部的科目名稱，辦法本文沒有列出，要看附件的格式，本站沒有收錄附件內容，請洽承辦人員確認。',
   statutes:[F(5),F(9),F(12)]});
- if(/(預算|經費)/.test(t)&&/(超支|不夠用|不夠花|不足|追加|增加預算|加預算|變更預算|修改預算|更改預算|改預算|調整預算|修正預算|預算外|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改)/.test(t)&&!/(補助|核銷|活動費|報名費)/.test(t))
+ if(/(預算|經費)/.test(t)&&/(超支|不夠用|不夠花|不足|追加|增加預算|加預算|變更預算|修改預算|更改預算|改預算|調整預算|修正預算|預算外|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改|預算.{0,25}(錢|經費)(又|已經|真的)?不夠|預算.{0,25}(通過|過了).{0,20}(可以|能|想|要)(直接|自己)?改)/.test(t)&&!/(補助|核銷|活動費|報名費)/.test(t))
   return Object.assign({},base,{title:(/(預算要修改|改預算|修改預算|更改預算|變更預算|調整預算|修正預算|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改)/.test(t)&&!/(超支|不夠|不足|追加|增加|加預算|預算外)/.test(t))?'預算中途可以修改嗎：法規沒有明定修改程序，先提理事會審議，細節請看章程或洽承辦':'預算不夠或超支：法規沒有明定追加預算的程序，先提理事會審議，細節請看章程或洽承辦',
   summary:'社會團體財務處理辦法只規定預算的編造與通過程序（第11條），沒有明文規定年度中途「追加預算」或「超支」要怎麼辦。\n可以確定的是：協會的經費收支情形，每次理事會都要提出審議，並送監事會監察（人民團體會務輔導辦法第17條），所以要增加支出或已經超支，應該先提理事會討論，不能由理事長自行決定。\n是否還要另外提會員大會通過或追認，要看您協會章程有沒有規定；章程沒寫的話，請洽承辦人員確認。',
   statutes:[F(11),G(17)]});
@@ -5770,7 +5780,7 @@ function patrol24(t){
   summary:'人民團體法沒有針對「決議解散後忘了辦手續」訂罰則。\n但經主管機關廢止許可或解散、並通知限期解散，屆期不解散的，可處新臺幣六萬元以下罰鍰（人民團體法第60條第2項）；若仍以團體名義活動、經制止不遵從，首謀者可處二年以下有期徒刑或拘役（第61條第2項）。\n建議儘快補辦解散與清算，細節請洽承辦。'+tail,
   statutes:[P(59),P(60),P(61)]});
  /* 解散後多久內報縣府、要不要通知縣府 */
- if(/解散/.test(t)&&/(通知|報|告知|知會|報備|備查|登記)/.test(t)&&/(縣府|縣政府|社會處|主管機關|政府|多久|幾天|期限|內)/.test(t)&&!/(清算完|財產|剩餘|章程|圖記|印章|錢)/.test(t)&&!/(怎麼解散|解散流程|怎麼辦)/.test(t)&&!/(幾天前|提前|前.{0,2}通知|前要通知|前寄)/.test(t))
+ if(/解散/.test(t)&&/(通知|報|告知|知會|報備|備查|登記)/.test(t)&&/(縣府|縣政府|社會處|主管機關|政府|多久|幾天|期限|內)/.test(t)&&!/(清算完|財產|剩餘|章程|圖記|印章|錢)/.test(t)&&!/(怎麼解散|解散流程|怎麼辦)/.test(t)&&!/(幾天前|提前|前.{0,2}通知|前要通知|前寄)/.test(t)&&!/(登報|公告|公示|刊登|報紙)/.test(t)) /* 理解把關1201-26：「解散公告要登報幾天」的「報」是登報，不是報縣府 */
   return Object.assign({},base,{title:'解散要報縣府：會員大會紀錄閉會後30日內報備查，解散報告的期限請洽承辦',
   summary:'要。解散由會員大會決議，會員（會員代表）大會的會議紀錄，應於閉會後三十日內報請縣府備查（人民團體會務輔導辦法第12條）。\n至於「解散報告表」和清算結果要在多久內報，法規沒有另外訂期限，本站查不到明文，建議電洽承辦人員確認。\n步驟可以看「協會怎麼解散」。'+tail,
   statutes:[G(12),G(27),P(27)]});
@@ -6255,7 +6265,7 @@ function patrol13(t){
   summary:'理事要組成理事會，依會員大會的決議和章程執行協會的會務（人民團體法第18條）。理事長是由理事（有設常務理事的由常務理事）選出來的（第17條第2項），常務理事則是理事互選，名額不得超過理事總額的三分之一。法規沒有另外逐項列出常務理事的職權，要看章程。\n\n幾個基本義務：\n• 理事會每六個月至少開一次會（社會團體適用人民團體法第43條；章程可以訂得更密，職業團體則是每三個月一次，第29條）。\n• 理事要親自出席，不能委託別人代理；連續兩次無故缺席視同辭職，由候補理事依次遞補（人民團體法第31條）。\n• 理事是無給職（人民團體法第21條）。\n\n違反法令、章程或大會決議，可能被會員大會罷免（人民團體法第22條）。',
   statutes:[P(18),P(17),P(43),P(31),P(21),P(22)]});
  /* 理事長生病、出國等暫時不能視事 */
- if(chair&&/(生病|住院|開刀|動手術|出國|出差|出遠門|受傷|養病|臥病|不在國內|不在家|暫時不能|暫時無法|去國外|到國外|人在國外|不在台灣|不在臺灣)/.test(t)&&!/(過世|往生|死|辭|離職|失蹤|不見|罷免|去世|請假)/.test(t))
+ if(chair&&/(生病|住院|開刀|動手術|出國|出差|出遠門|受傷|養病|臥病|不在國內|不在家|暫時不能|暫時無法|去國外|到國外|人在國外|不在台灣|不在臺灣)/.test(t)&&!/(過世|往生|死|辭|離職|失蹤|不見|罷免|去世|請假)/.test(t)&&!/(慰問|探病|探望|花籃|水果|紅包|禮金|醫藥費|看護|保險|理賠|補貼|津貼)/.test(t)) /* 理解把關1201-26：問住院慰問金、醫藥費不是問誰代理 */
   return Object.assign({},base,{category:'理事長與理監事',title:'理事長暫時不能視事（生病、出國）：法規沒有明文，先看章程有沒有訂代理人',
   summary:'理事長暫時不能做事（例如生病、出國），法規沒有明文規定由誰代理，要看協會章程有沒有訂代理順序。輔導辦法只提到：理事長無法親自召集會議時，要依章程所定的代理程序，由代理人召集（人民團體會務輔導辦法第13條第3項）。\n\n如果不是暫時，而是以後都無法做理事長，可以走辭職程序；理事長出缺要在一個月內補選，所遺任期不足六個月的，可在一個月內依章程規定，或由常務理事互推一人代理（人民團體選舉罷免辦法第17條）。\n\n章程沒有訂代理人時，建議由理事會議決，並洽承辦人員確認做法。',
   statutes:[G(13),E(17)]});
@@ -6444,7 +6454,7 @@ function patrol9(t){
   return Object.assign({},base,{category:'會議紀錄',title:'會員大會紀錄閉會後 30 日內報縣府備查，其他會議紀錄自行留存',
   summary:'會員（會員代表）大會的會議紀錄，要在閉會後30日內報請縣府備查（人民團體會務輔導辦法第12條第2項）。\n\n理事會、監事會、理監事聯席會議的紀錄，由團體自行留存提供會員查閱；只有決議事項依法令要報縣府或目的事業主管機關核辦的，才要檢附相關文件辦理。\n\n至於要多久寄給會員，法規沒有訂期限，會員只要求提供查閱。'+call,
   statutes:[G(12)]});
- if(mtg&&/(地點|(開會|會議|理事會)在哪|哪裡開|一定要在會址|會址開|場地|在別的地方|其他地方|外面開)/.test(t)&&/(開會|會議|大會|理事會|一定|可以|可不可以)/.test(t)&&!/變更|搬|遷|設立|申請|租|使用同意/.test(t))
+ if(mtg&&/(地點|(開會|會議|理事會)在哪|哪裡開|一定要在會址|會址開|場地|在別的地方|其他地方|外面開)/.test(t)&&/(開會|會議|大會|理事會|一定|可以|可不可以)/.test(t)&&!/變更|搬|遷|設立|申請|租|使用同意/.test(t)&&!/(多大|幾坪|坪數|大小|容納|坐得下|坐不下|夠不夠大|夠大|佈置|布置|冷氣|停車|無障礙|桌椅|音響|投影)/.test(t)) /* 理解把關1201-26：問場地多大、怎麼佈置不是問開會地點 */
   return Object.assign({},base,{category:'會議召集',title:'開會地點不一定要在會址，但通知要寫明地點',
   summary:'法規沒有規定會議一定要在會址舉行。會員（會員代表）大會要在15日前，將會議種類、時間、地點及議程通知應出席人員（人民團體會務輔導辦法第10條）；理事會、監事會要在7日前通知（輔導辦法第11條）。\n\n如果章程對開會地點另有規定，就要依章程辦理；也記得會員大會要報縣府派員列席（人民團體法第26條），地點要讓縣府知道。\n\n'+call,
   statutes:[G(10),G(11),P(26)]});
@@ -12138,7 +12148,7 @@ function patrol197(t){
    '不可以因為補助款不能核銷就不提繳。協會如果聘僱了適用勞動基準法的員工，協會就是雇主，雇主要為員工按月提繳退休金，儲存到勞保局設立的個人專戶（勞工退休金條例第6條），雇主負擔的提繳金額，不得低於勞工每月工資的百分之六（第14條）。\n\n補助款能核銷哪些項目，是補助單位的規定；如果補助款不能支應，這筆錢就要由協會自己的經費或其他收入負擔。補助單位的核銷範圍，請洽補助的承辦人員確認。'+callC,
    [{title:'勞工退休金條例第6條',source:LAW+'N0030020'},{title:'勞工退休金條例第14條',source:LAW+'N0030020'}]);
  /* 1 預算、決算要不要經會員大會通過（原被「會員大會人數」搶答） */
- if(/(決算|預算|會計報告|財務報告|財報)/.test(t)&&/(會員大會|會員代表大會|大會)/.test(t)&&/(通過|要不要|需不需要|要經|要過|要給|同意|表決|一定要)/.test(t)&&!/(人數|過半|出席|多少|幾個|幾人|幾分之|三分之|委託|代表人數|票|時間|什麼時候|何時|期限|多久|沒通過|不通過|沒過|未通過|否決|不過關|花錢|先花|先用|先支|沒(有)?(開|召開|辦)(過)?(會員)?大會|尚未|怎麼辦)/.test(t))
+ if(/(決算|預算|會計報告|財務報告|財報)/.test(t)&&/(會員大會|會員代表大會|大會)/.test(t)&&/(通過|要不要|需不需要|要經|要過|要給|同意|表決|一定要)/.test(t)&&!/(人數|過半|出席|多少|幾個|幾人|幾分之|三分之|委託|代表人數|票|時間|什麼時候|何時|期限|多久|沒通過|不通過|沒過|未通過|否決|不過關|花錢|先花|先用|先支|沒(有)?(開|召開|辦)(過)?(會員)?大會|尚未|怎麼辦)/.test(t)&&!/(通過|過了|過).{0,14}(不夠|不足|超支|追加|修改|更改|變更|調整|直接改|可以改|能改|要改|想改)/.test(t)) /* 理解把關1201-26：預算通過後錢不夠想改，是問預算修改 */
   return R('預算和決算都要提會員大會通過：決算要先送監事會審核，通過後報縣府',
    '要。協會每年要編造預算和決算報告，提經會員（會員代表）大會通過，再報主管機關（縣府）核備；其中決算報告要先送監事會審核，並把審核結果一併提報大會（人民團體法第34條）。\n\n社會團體財務處理辦法第11條也寫明：年度工作計畫、收支預算表要在會計年度開始前由理事會編造；上年度工作報告、會計報告要在會計年度終了後3個月內編造，連同當年度計畫和預算，提大會通過後報縣府備查。因故沒辦法如期開大會的，可以先經理事會及監事會（或理監事聯席會議）通過，事後提報大會追認，再報縣府備查。',
    [P(34),F(11)]);

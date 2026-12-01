@@ -142,6 +142,7 @@ function assemblyCommunications(q){
  const generic=!notices&&!records&&/(開會|大會|會議)(?:的)?資料/.test(t)&&/寄給|寄誰|送誰|報縣府|多久|幾天/.test(t);
  if(!generic&&!/寄|送|通知|公告|報|備查|前|多久|幾天|期限|(?:要|能|可不可以|可否)(?:看的?|查閱)|留存/.test(t))return null;
  if(!generic&&!notices&&!records)return null;
+ if(notices&&!records&&/(?:提早|提前|早)幾[天日工]|幾[天日工](?:前|以前|之前)|多久(?:前|以前|之前)/.test(t)&&!/誰|哪些人|對象|公告|名冊|代表|全體|每個|每位|紀錄|記錄/.test(t))return null; /* 理解把關1201-26：只問通知要提早幾天，交給「十五日前通知」那一則 */
  if(generic&&!assembly)return null;
  if(trade&&!records)return null;
  if(trade&&notices)return null;

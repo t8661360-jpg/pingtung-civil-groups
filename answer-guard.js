@@ -1289,6 +1289,29 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard33 = understandingGuard33;
+  /* 理解把關 2026-12-01 第26輪：
+     A 問「可以用台語／英文／客語…寫（講、開會）嗎」，答案完全沒提到那種語言（配到「會議紀錄怎麼寫」等）→ 有相關候選題出選單，沒有就固定用語
+     B 問慰問金、奠儀、紅白包、花籃這類人情往來的錢，答案完全沒提到（配到「理事長暫時不能視事」等）→ 同上
+     C 問開會場地多大、坐不坐得下，答案只講開會地點 → 選單 */
+  function understandingGuard34(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯/.test(a.title)) return null;
+    const fs = a.questionState && a.questionState.focus;
+    if (fs === 'guard-menu' || fs === 'keyword-menu' || fs === 'clarify') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 6) return null;
+    const at = textOf(a);
+    const out = () => { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); };
+    /* A */
+    const lang = raw.match(/(台語|臺語|閩南語|客語|客家話|英文|英語|日文|日語|越南文|越南語|印尼文|外文|外語|族語|原住民語|母語|羅馬字|台文|簡體字)/);
+    if (lang && /(用|以|講|說|寫|翻譯|翻成)/.test(raw) && /(寫|記|紀錄|記錄|開會|發言|講|說|主持|報告|翻譯|翻成|填|印)/.test(raw) && !/(台語|臺語|閩南語|客語|客家話|英文|英語|日文|日語|越南|印尼|外文|外語|族語|原住民語|母語|羅馬字|台文|簡體|語言|語文|中文|國語)/.test(at)) return out();
+    /* B */
+    if (/(慰問金|慰問品|慰問|奠儀|白包|紅包|禮金|賀禮|花籃|花圈|輓聯|罐頭塔|探病)/.test(raw) && !/(慰問|奠儀|白包|紅包|禮金|賀禮|花籃|花圈|輓聯|罐頭塔|婚喪|喜慶|福利)/.test(at)) return out();
+    /* C */
+    if (/(場地|會場|地點|地方)/.test(raw) && /(多大|幾坪|坪數|大小|容納|坐得下|坐不下|夠不夠大)/.test(raw) && !/(坪|容納|大小|空間)/.test(at)) return out();
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard34 = understandingGuard34;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1326,6 +1349,7 @@
     try { const u31 = understandingGuard31(q, a); if (u31) return u31; } catch (e) {}
     try { const u32 = understandingGuard32(q, a); if (u32) return u32; } catch (e) {}
     try { const u33 = understandingGuard33(q, a); if (u33) return u33; } catch (e) {}
+    try { const u34 = understandingGuard34(q, a); if (u34) return u34; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
