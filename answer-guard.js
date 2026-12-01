@@ -501,6 +501,8 @@
     if (lostI < 0) return null;
     const lost = parts[lostI].ask, shown = parts[1 - lostI].ask;
     if (/^(這樣|那這樣|這樣子)?(可以|行|合法|有效|算數|對)(嗎|呢)?$/.test(lost) || /^.{0,6}(也|一樣|同樣)/.test(lost)) return null;
+    /* 理解把關1201-23：沒答到的那一半是「要準備／檢附哪些文件」，而答案本身就在列要準備、檢附的東西 → 其實已經答了，不說沒有把握 */
+    if (/(準備|檢附|附上|附|帶|備妥|備齊)(哪些|什麼|那些|哪幾樣|啥)?(文件|資料|東西|書表|表單|表格|證件)|(文件|資料|書表|表單)[^，,。？?]{0,4}(有哪些|要哪些|是什麼)/.test(NFK(lost)) && (/(要準備|要檢附|應檢附|檢附(下列|以下|四樣|三樣|這些)|應備文件|要帶|要附|應附)/.test(NFK((a.title || '') + '\n' + (a.summary || ''))) || /(要送|要交|要附|要備|應備)[^：:，,]{0,8}(文件|書表|資料)/.test(NFK(a.title || '')))) return null;
     const role = (shown.match(/理事長|常務理事|常務監事|理事|監事|總幹事|會員代表|會員|社員/) || [''])[0];
     if (resolvePart(lost) || (role && !lost.includes(role) && resolvePart(role + lost))) return null; // 另一半其實有已核對的答案，交給分開回答的邏輯，不在這裡說沒有把握
     return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown + '」的部分；「' + lost + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
@@ -1217,6 +1219,27 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard30 = understandingGuard30;
+  /* 理解把關 2026-12-01 第23輪：
+     只問「要準備哪些文件／要帶什麼資料」，句子裡沒有提到補助、法人登記，卻配到知識庫的「申請補助，要準備哪些文件？」或「辦社團法人登記要準備哪些文件？」
+     （例：「協會可以辦活動嗎，要準備哪些文件」「辦活動要準備哪些文件」）→ 不知道是哪一件事要準備文件，改出選單 */
+  function understandingGuard31(q, a) {
+    if (!a || !a.title || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩種團體|不是這個櫃檯|沒辦法代寫/.test(a.title)) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    if (!/(準備|檢附|附上|備妥|備齊|要附|要帶|要備|需要)(哪些|什麼|那些|哪幾樣|啥)|(哪些|什麼|那些)(文件|資料|書表|表單|表格|證件)/.test(raw)) return null;
+    /* 整句只有「要帶什麼文件／需要哪些資料」，完全沒說是哪一件事 → 不管配到什麼都改出選單 */
+    if (raw.replace(/請問|想問|我們|我|你們|小屏|需要|準備|檢附|附上|備妥|備齊|應該|哪幾樣|哪些|什麼|那些|文件|資料|書表|表單|表格|證件|東西|才能|才行|才可以|一下|[要帶附備有的是啥嗎呢啊？?，,。 ]/g, '').length < 2)
+      return menu2(q, similar(q, 7), '您沒有說是哪一件事要準備文件，小屏怕直接回答會答錯。');
+    /* 只看標題是「○○要準備哪些文件／什麼」這種知識庫條目：把標題裡的主題（○○）拆成兩個字一組，問句一組都沒有 → 主題對不上 */
+    if (!/(要準備|要寫|要附|要帶)[^，,。？?]{0,6}(哪些|什麼)/.test(a.title) || a.direct) return null;
+    const topic = NFK(a.title).replace(/(要準備|要寫|要附|要帶|哪些|什麼|文件|資料|證據|書表|表單|一般|協會|社團|辦理?|申請|[^一-鿿])/g, '｜');
+    const grams = []; for (const sg of topic.split('｜')) { if (sg.length === 1) grams.push(sg); for (let k = 0; k < sg.length - 1; k++) grams.push(sg.slice(k, k + 2)); }
+    const big = grams.filter(x => x.length >= 2);
+    if (!big.length || big.some(x => raw.includes(x))) return null;
+    return menu2(q, similar(q, 7), '您沒有說是哪一件事要準備文件，或小屏查到的答案和您問的事情對不上，怕直接回答會答錯。');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard31 = understandingGuard31;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1251,6 +1274,7 @@
     try { const u28 = understandingGuard28(q, a); if (u28) return u28; } catch (e) {}
     try { const u29 = understandingGuard29(q, a); if (u29) return u29; } catch (e) {}
     try { const u30 = understandingGuard30(q, a); if (u30) return u30; } catch (e) {}
+    try { const u31 = understandingGuard31(q, a); if (u31) return u31; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
