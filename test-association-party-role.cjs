@@ -20,3 +20,10 @@ const as=route('一般協會理事不算正式公務員，但由公所依法聘�
 assert.equal(as.partyRoleContext.mode,'public');
 
 assert.match(two.steps.flat().join(' '),/無報酬且不影響本職.*依法改報備查.*不能把這項備查例外用於政黨職務/);
+
+const o=route('更正，他是外包公司派駐不是由政府依法聘用，也不代表協會。協會職務是否自動解除、要改名冊嗎、兩方章程怎麼分、會費不可當什麼用途、是不是政黨職務本身一定違法？',two.partyRoleContext);
+assert.equal(o.partyRoleContext.mode,'outsourced');
+assert.match(o.summary,/不等於由機關依法聘用或僱用.*不能因此斷言一定能兼/);
+assert.doesNotMatch(o.summary,/不能兼任政黨職務/);
+assert.equal(route('更正，不是外包公司派駐，是由公所依法聘用，能不能兼黨部主委？',o.partyRoleContext).partyRoleContext.mode,'public');
+assert.equal(route('一般協會理事是在縣府做事，但不是正式公務員也沒有由政府依法聘用，兼政黨黨部主委可以嗎？').partyRoleContext.mode,'other');
