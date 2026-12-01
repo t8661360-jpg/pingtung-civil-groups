@@ -27,3 +27,50 @@ assert.match(dues('更正，會員這次大會是七成同意，不是六成，�
 assert.match(dues('協會只在縣府立案，章程說六月繳會費，要改九月，會員大會只有六成同意。沒漲費能改嗎？').summary,/60%.*未達三分之二/);
 assert.match(dues('我們協會只有縣府立案，章程寫年費五月收，想改六月。會員大會出席者六成同意，沒漲費，能先公告嗎？').summary,/60%.*未達三分之二/);
 assert.equal(dues('我們是商業同業公會，不是一般協會；章程寫常年會費六月，想改九月，大會六成同意。'),null);
+
+{
+  const check = require('node:assert/strict');
+  const route = require('./association-charter-counted-consent.js').charterMeetingRatio;
+  const qs=[
+  "一般協會沒有要改會費金額，章程規定七月繳，想挪到八月，會員開會只有六成贊成，還在找是不是有法院登記，這樣需要重談、要送公文嗎？",
+  "一般協會這次會員大會只想改章程的會費繳交月份，不調整金額。我不確定有沒有辦法院登記，六成同意可以嗎？",
+  "更正，是已辦法院法人登記，同意比例改成百分之七十。",
+  "一般協會會員大會只改章程規定的繳會費月份，沒有提高金額。有效出席者七成贊成，不確定有沒有完成法院法人登記。",
+  {
+    "q": "一般協會會員大會只改章程規定的繳會費月份，沒有提高金額。有效出席者七成贊成，不確定有沒有完成法院法人登記。",
+    "choose": "只有主管機關立案"
+  },
+  "一般協會會員大會只改章程規定的繳會費月份，沒有提高金額。有效出席者七成贊成，不確定有沒有完成法院法人登記。",
+  {
+    "q": "一般協會會員大會只改章程規定的繳會費月份，沒有提高金額。有效出席者七成贊成，不確定有沒有完成法院法人登記。",
+    "choose": "法院已登記，採全體會員大會"
+  },
+  "一般協會會員大會只改章程規定的繳會費月份，沒有提高金額。有效出席者七成贊成，不確定有沒有完成法院法人登記。",
+  {
+    "q": "一般協會會員大會只改章程規定的繳會費月份，沒有提高金額。有效出席者七成贊成，不確定有沒有完成法院法人登記。",
+    "choose": "法院已登記，採會員代表制"
+  },
+  "換個問題，合作社社員想看財務報表，不要其他人的資料。",
+  "一般協會只有縣府立案，章程說會費六月交，會員大會想改九月，60%同意。",
+  "已辦法院登記的一般協會，大會修正章程會費繳納方式，出席者70%贊成。",
+  "我們一般協會章程沒有寫繳交月份，只延後寄催繳通知，不確定法院有沒有登記，大會六成同意。",
+  "我們是商業同業公會，會員代表大會改章程中的繳費月份，只有六成贊成，我不確定有沒有登記。",
+  "協會公益團體申報所得稅，創設目的支出六成，會費是否算收入？"
+];
+  const uncertainA=route(qs[0]), uncertainB=route(qs[1]);
+  for(const result of [uncertainA,uncertainB]){
+    check.match(result.summary,/60%.*低於一般協會三分之二和法人全體會員大會四分之三/);
+    check.equal(result.choices,undefined);
+    check.equal(result.charterConsentContext.uncertainFee,true);
+  }
+  const corrected=route(qs[2],uncertainB.charterConsentContext);
+  check.match(corrected.summary,/70%.*未達四分之三/);
+  check.match(corrected.steps[0][0],/改月份也是修章/);
+  const split=route(qs[3]);
+  check.equal(split.choices.length,3);
+  check.match(route(split.choices[0].question).summary,/70%.*達門檻/);
+  check.match(route(split.choices[1].question).summary,/70%.*未達四分之三/);
+  check.match(route(split.choices[2].question).summary,/不能直接.*代表席次/);
+  check.equal(route(qs[9],split.charterConsentContext),null);
+  for(const q of qs.slice(12))check.equal(route(q,null),null);
+}

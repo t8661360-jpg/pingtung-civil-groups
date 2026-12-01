@@ -25,7 +25,9 @@ function readCounts(t){
 }
 const assumptions='以下只算修章門檻；還須核對有表決權的名冊、合法召集、實際出席與紀錄，不判定這場會議已有效。';
 function charterMeetingRatio(raw,last){
- const t=String(raw||'').normalize('NFKC').replace(/\s+/g,'');if(!t||t.length>425)return null;
+ const input=String(raw||'').normalize('NFKC').replace(/\s+/g,'');if(!input||input.length>425)return null;
+ const selected=input.match(/;櫃檯會費月份登記確認:(filed|member|representative)$/)?.[1];
+ const t=input.replace(/;櫃檯會費月份登記確認:[a-z]+$/,'');
  const q=t.replace(/(?:並非|而非|不是|非)(?:(?:商業|工業)(?:同業)?公會|(?:一般|普通)?(?:工會|合作社|公會))(?:的)?(?=[，,。；;、]|一般|社團|是)/g,'');
  if(/合作社|公會|工會|農會|漁會|財團法人|基金會|管委會|會員代表大會|會員代表制|改選|罷免|解散|資產處分/.test(q))return null;
  const notVideo=/(?:不是|未採|沒有)(?:用|採)?視訊|是實體/.test(q);
@@ -33,20 +35,37 @@ function charterMeetingRatio(raw,last){
  const correction=/^(?:更正|補充|其實|那|剛才)/.test(q)&&last?.mode==='charter-meeting-ratio'&&!/換一題|新問題|另問|改問|不是.{0,5}(?:修章|改章程)/.test(q);
  const filed=/(?:沒(?:有)?|還沒|還未|尚未|未曾|未)(?:在|向|到|去)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:只有|只是|只在|僅)(?:在)?(?:本縣|縣府|主管機關)?立案|不是社團法人/.test(q);
  const registered=!filed&&/(?:已|已經)(?:完成|辦妥|辦好|辦)法院(?:社團)?法人登記|(?:已(?:經)?|有|曾經)(?:在|向|到)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:法院)?登記為社團法人|已(?:是|成為)社團法人|(?:我們是|我們已有)社團法人/.test(q);
- const status=/(?:不確定|還不清楚|不知道).{0,12}(?:法人|法院|登記)/.test(q)?'':filed?'filed':registered?'member':correction?last.status:'';
+ const uncertain=/(?:不確定|還不清楚|不知道|還在找|尚待確認|待查|還在查|沒有把握|查不到).{0,16}(?:法人|法院|登記)|(?:法人|法院).{0,12}(?:還不清楚|還在查|尚待確認)/.test(q);
+ const status=selected||(uncertain?'':filed?'filed':registered?'member':correction?last.status:'');
  const noFeeEdit=/(?:不是|不打算|不用|不想|不會)(?:要)?(?:修章|改章程)|只(?:是)?(?:催繳|延後寄|晚寄)通知|章程.{0,8}(?:沒(?:有)?寫|沒(?:有)?訂|未寫|未載).{0,10}(?:月|繳納方式)/.test(q);
  if(/^(?:更正[，,：:]?)?(?:不是|不打算|不用|不想)(?:要)?(?:修章|改章程)/.test(q))return null;
  const mon='(?:0?[1-9]|1[0-2]|[一二三四五六七八九十]{1,3})月';
  const feeDate=new RegExp('(?:年費|會費).{0,9}'+mon+'.{0,6}(?:繳|交|收)|(?:年費|會費).{0,9}(?:繳|交|收).{0,7}'+mon+'|'+mon+'.{0,6}(?:繳|交|收).{0,8}(?:年費|會費)').test(q);
  const dateEdit=new RegExp('(?:改(?:到|為|成)?|換到|調到|移到|挪到|延至|延到)'+mon).test(q);
- const bylawFeeDate=!noFeeEdit&&dateEdit&&/章程(?:上)?(?:說|是|寫|原本(?:明)?寫|原(?:來)?寫|載|規定|訂|明寫|明定|明列)/.test(q)&&feeDate;
- const followFeeDate=!noFeeEdit&&correction&&last.feeDate===true&&(dateEdit||/(?:會員|這次|當天).{0,5}大會.{0,6}(?:同意|贊成|表決|[五六七八九]成)/.test(q));
+ const feeMonthChange=/(?:改|變更|調整|挪|延後).{0,8}章程.{0,14}(?:會費.{0,7}月份|(?:繳|交).{0,4}會費.{0,4}月份)|章程.{0,13}(?:會費.{0,7}月份|(?:繳|交).{0,4}會費.{0,4}月份).{0,10}(?:要改|想改|調整|變更)/.test(q);
+ const bylawFeeDate=!noFeeEdit&&(feeMonthChange||dateEdit&&/章程(?:上)?(?:說|是|寫|原本(?:明)?寫|原(?:來)?寫|載|規定|訂|明寫|明定|明列)/.test(q)&&feeDate);
+ const followFeeDate=!noFeeEdit&&correction&&last.feeDate===true&&(last.uncertainFee===true||dateEdit||/(?:會員|這次|當天).{0,5}大會.{0,6}(?:同意|贊成|表決|[五六七八九]成)/.test(q));
  const direct=org.test(q)&&/會員大會|現場|開會|大會|當天/.test(q)&&(/修章|改章程|更改章程|修正章程|變更章程|章程.{0,6}(?:變更|修改|修正)|修章票/.test(q)||bylawFeeDate);
- if(!status||!direct&&!correction||/全體(?:會員|社員)?.{0,10}(?:書面同意|書面簽名)/.test(q))return null;
+ if(!direct&&!correction||/全體(?:會員|社員)?.{0,10}(?:書面同意|書面簽名)/.test(q))return null;
  const m=q.match(/(?:同意|贊成)(?:者|率|比例|票數)?(?:只有|僅有|僅|才|為|是)?(\d{1,3}(?:\.\d+)?)%|(\d{1,3}(?:\.\d+)?)%(?:的人)?(?:同意|贊成)|(?:同意|贊成|現場投票|表決)(?:只有|僅有|僅|才|有|了)?([五六七八九5-9])成(?![〇零一二兩三四五六七八九點\d])|([五六七八九5-9])成(?:同意|贊成)/);
  const numeral={五:5,六:6,七:7,八:8,九:9};
- const ratio=m?(m[1]||m[2]?Number(m[1]||m[2]):10*(numeral[m[3]||m[4]]||Number(m[3]||m[4]))):NaN;
+ const verbal=q.match(/(?:同意|贊成)(?:者|率|比例|票數)?(?:改成|變成|是|為)?百分之(五十|六十|七十|八十|九十|一百)/);
+ const perc={五十:50,六十:60,七十:70,八十:80,九十:90,一百:100};
+ const ratio=m?(m[1]||m[2]?Number(m[1]||m[2]):10*(numeral[m[3]||m[4]]||Number(m[3]||m[4]))):(last?.uncertainFee===true&&followFeeDate&&verbal?perc[verbal[1]]:NaN);
  if(!Number.isFinite(ratio)||ratio<0||ratio>100)return null;
+ const uncertainFee=(bylawFeeDate||followFeeDate)&&(uncertain||last?.uncertainFee===true);
+ if(selected&&!uncertainFee)return null;
+ if((!status||status==='representative')&&!uncertainFee)return null;
+ if((uncertain&&!selected||status==='representative')&&uncertainFee){
+   const insufficient=ratio*3<200;
+   const summary=status==='representative'?'您選的是社團法人、會員代表制；不能直接把全體會員大會的四分之三換算成代表席次。請向原主管機關及原登記法院核對。':insufficient?'章程明訂的繳費月份有變，就是修章。如果 '+ratio+'% 是這次有效出席者的贊成比例，即使還不確定法人登記，也低於一般協會三分之二和法人全體會員大會四分之三；不要把修章當成已通過。':'章程明訂繳費月份，移動月份也是修章。僅主管機關立案的一般協會，開會同意門檻為出席者三分之二；已辦法院登記且採全體會員大會，為出席者四分之三。請先核對身分及有效出席，不只憑 '+ratio+'% 判定已通過。';
+   const choices=(!insufficient&&!selected)?[['只有主管機關立案','filed'],['法院已登記，採全體會員大會','member'],['法院已登記，採會員代表制','representative']].map(([label,key])=>({label,question:String(raw)+'；櫃檯會費月份登記確認:'+key})):[];
+   return {direct:true,category:'協會｜章程繳費月份與表決',title:status==='representative'?'會員代表制的門檻須另核對':'改章程的繳費月份，先對照兩種表決門檻',summary,steps:[
+      ['原章程先照用','變更章程明訂的繳費月份，即使費用不變，也不是一般行政改期。請核對章程、召集、具表決權的人數、實際出席和比例分母。'],
+      ['開會紀錄和章程變更要分開','會員大會紀錄仍應據實記載，閉會後30日內報主管機關備查；未通過的修章案，不以已通過送件。章程依法異動後另依人民團體法第54條辦理。'],
+      ['先看證書再走適用程序','縣府立案與法院法人登記不同。書面同意不等於會後拿簽名補入本次票數；法人全體社員的法定書面方式，要以確認身分及適用程序為前提。']
+   ],refs:[p(27),p(54),c,law('社會團體財務處理辦法第14條','D0050097',14),law('人民團體會務輔導辦法第12條','D0020094',12),...(status==='representative'?[reps]:[])],questionState:{focus:'cross-association-charter-fee-month'},charterConsentContext:{mode:'charter-meeting-ratio',status,feeDate:true,uncertainFee:true},...((choices.length&&status!=='representative')?{choiceHeading:'請確認是否已在法院完成法人登記',choices}:{})};
+ }
  const corp=status==='member', pass=corp?ratio>=75:ratio*3>=200;
  const poorEvidence=/沒(?:有)?(?:保留|留)簽到|沒有簽到|代(?:理)?(?:了)?(?:兩|二|2|三|3)(?:位|個|人)|一人代.{0,4}(?:兩|二|2|三|3)|一個人代.{0,4}(?:兩|二|2|三|3)/.test(q);
  const summary=pass?(poorEvidence?'不能先認定修章通過。你說有重複代理或沒有保留簽到；應重新核對有效出席和票數，而不是只憑 '+ratio+'% 送件。':'如果 '+ratio+'% 是有效出席者的贊成比例，同意票數值上達門檻；還要確認是否合法召集及全體會員有效出席過半。'):'如果 '+ratio+'% 是有效出席者的贊成比例，未達'+(corp?'四分之三':'三分之二')+'，不能把這次修章記成已通過；章程寫普通過半也不能降低法定門檻。';
