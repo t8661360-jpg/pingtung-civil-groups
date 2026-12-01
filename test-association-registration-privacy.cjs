@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {route}=require('./association-registration-privacy');
+const b=route('我是協會的總幹事，報名的人自己寫過敏欄。活動結束後，能把電話跟這欄傳給協辦廠商嗎？');
+assert.match(b.summary,/不要直接把報名電話與過敏欄傳給廠商/);
+const txt=x=>x.steps.flat().join(' ');
+assert.match(txt(b),/自行填寫的過敏欄.*不能只憑名稱.*第6條/);
+assert.match(txt(b),/個資法第11條.*刪除或停止/);
+assert.match(txt(route('不傳廠商了，那只把有過敏的人名貼到下屆活動幹部的群組方便，可以嗎？',b.eventRegistrationPrivacyContext)),/名單本身就是依有無過敏篩選/);
+const choice=route('協會活動報名過敏欄，能給誰？');
+assert.equal(choice.choices.length,3);
+const branches=choice.choices.map(o=>route(o.question,choice.eventRegistrationPrivacyContext));
+assert.equal(new Set(branches.map(x=>x.title)).size,3);
+for(const x of branches)assert.equal(x.eventRegistrationPrivacyContext.eventRegistrationHealth,true);
+for(const q of ['換個問題，佳冬有幾個文化團體？','協會活動報名者過敏發作、呼吸困難，怎麼急救？','那離任員工的薪資清冊該不該刪除？','不是志工，我是協會聘用的工作人員，離職之後請同事把我的薪資清冊印出來給新承辦，整份可以嗎？'])assert.equal(route(q,b.eventRegistrationPrivacyContext),null,q);

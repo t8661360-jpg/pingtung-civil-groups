@@ -1675,6 +1675,7 @@ let foodDonationContext=false;
 let socialWorkPracticeContext=false;
 let communityCareServiceContext=false;
 let privacyIncidentContext=null;
+let eventRegistrationPrivacyContext=null;
 let civilMediationContext=null;
 let eventSponsorshipContext=null;
 let pingtungEventContext=null;
@@ -1759,6 +1760,7 @@ async function ask(q){
   const heldFoodDonation=foodDonationContext;foodDonationContext=false;
   const heldSocialWorkPractice=socialWorkPracticeContext;socialWorkPracticeContext=false;
   const heldCommunityCareService=communityCareServiceContext;communityCareServiceContext=false;
+  const heldEventRegistrationPrivacy=eventRegistrationPrivacyContext;eventRegistrationPrivacyContext=null;
   const heldPrivacyIncident=privacyIncidentContext;privacyIncidentContext=null;
   const heldCivilMediation=civilMediationContext;civilMediationContext=null;
   const heldEventSponsorship=eventSponsorshipContext;eventSponsorshipContext=null;
@@ -1912,6 +1914,8 @@ async function ask(q){
   if(grantBalance){financeMeetingPlanner=null;renderAnswer(q,grantBalance);return;}
   const employeeInsurance=window.verifiedAssociationEmployeeInsurance?.(q,heldAssociationInsurance);
   if(employeeInsurance){associationInsuranceContext=true;financeMeetingPlanner=null;renderAnswer(q,employeeInsurance);return;}
+  const eventRegistrationPrivacy=window.verifiedAssociationRegistrationPrivacy?.(q,heldEventRegistrationPrivacy);
+  if(eventRegistrationPrivacy){financeMeetingPlanner=null;eventRegistrationPrivacyContext=eventRegistrationPrivacy.eventRegistrationPrivacyContext;renderAnswer("活動報名資料的使用與保存",eventRegistrationPrivacy);return;}
   const welfarePrivacy=window.verifiedWelfareApplicationPrivacy?.(q);
   if(welfarePrivacy){financeMeetingPlanner=null;renderAnswer("社福申請與個資安全",welfarePrivacy);return;}
   const proxyCap=window.verifiedRepresentativeProxyCap?.(q,heldProxyCap);
@@ -3068,6 +3072,7 @@ touch();
 <script src="cooperative-meeting-relocation.js?v=1"></script>
 <script src="financial-handover.js?v=1"></script>
 <script src="staff-records-handover.js?v=1-private"></script>
+<script src="association-registration-privacy.js?v=20261201-0130"></script>
 <script src="cooperative-petition-assembly.js?v=20261129a"></script>
 <script src="association-branch-formation.js?v=20261201-443"></script>
 <script src="branch-correspondence.js?v=2"></script>
