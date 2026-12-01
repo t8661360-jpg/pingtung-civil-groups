@@ -17274,10 +17274,46 @@ function cross1201r28(t){
  }
  return null;
 }
+function cross1201r29(t){
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const FQ={focus:'cross-1201r29'};
+ const mk=(cat,title,summary,st)=>({direct:true,category:cat,title,summary:summary+TAIL,statutes:st,notes:[],questionState:FQ,actions:[tel]});
+ const HARD='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const hard=(extra,st)=>({direct:true,category:'人民團體會務說明',title:'抱歉，這個問題難倒小屏了',summary:HARD+'\n\n'+extra+TAIL,statutes:st||[],notes:[],questionState:FQ,actions:[tel]});
+ const redo=(qq,re,ext)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(normalizeQuestion(qq),{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ},ext?ext(a):{}):null};
+ const NOT=/(合作社|社員|公會|工會)/;
+ /* 1. 年度預算要不要先給監事會看（瀏覽器被「預算表決沒過」搶答） */
+ if(/預算/.test(t)&&/監事/.test(t)&&/(先給|給監事|看過|過目|審核|審查|審一下|看一下|先送|送監事)/.test(t)&&!NOT.test(t)&&!/(沒過|沒通過|不通過|否決|追認|沒開成|超支|補助|決算)/.test(t)){
+  const a=redo('協會的年度預算要先給監事會看過嗎，還是理事會通過就可以送大會',/預算和決算都要提會員大會通過/);if(a)return a;
+ }
+ /* 2. 理事會開會理事長沒到：誰主持（瀏覽器出不相關選單），附決議蓋章 */
+ if(/理事會/.test(t)&&/(理事長|會長)[^，,。？?]{0,3}(沒到|沒來|缺席|不在|請假|不能出席|沒出席|未到)/.test(t)&&/(主持|主席)/.test(t)&&!NOT.test(t)&&!/(大會|監事會|聯席|召集|召開)/.test(t)){
+  const stamp=/(蓋章|用印|簽名|簽章|簽字)/.test(t);
+  const a=redo('理事會開會理事長沒來，誰主持',/理事長不能出席或不能主持會議/,stamp?x=>({summary:x.summary.replace(/(\n\n其他細節|$)/,'\n\n至於決議要不要再由理事長蓋章才有效：本站查到的法規沒有這樣的規定；會議紀錄由誰簽名，請看章程，或洽承辦人員確認。$1')}):null);if(a)return a;
+ }
+ /* 3. 協會幫會員代辦保險、代收保費（原本被「代」字配到大會委託出席） */
+ if(/(協會|社團|團體|社區)/.test(t)&&/(代辦|代收|代繳|代買|代保|幫會員[^，,。？?]{0,4}(辦|買|投|保))[^，,。？?]{0,6}(保險|保費)/.test(t)&&!/(志工|志願|勞保|健保|活動保險|意外險)/.test(t)){
+  return hard('協會可不可以幫會員代辦保險、代收保費，涉及保險業務的規定，本站收錄的人民團體法規沒有相關條文，所以不替縣府下結論。\n如果要做，請先洽承辦人員，並向保險公司或保險業的主管機關確認。');
+ }
+ /* 4. 前提錯誤：「不是只要報理事長名字給縣府就好」（原本配到協會名稱） */
+ if(/(只要|只需|只需要|只報|就好|就可以|就行)/.test(t)&&/(報|陳報|送)[^，,。？?]{0,8}(理事長|負責人)[^，,。？?]{0,3}(名字|姓名|名單)?/.test(t)&&/(縣府|縣政府|主管機關|社會處)/.test(t)&&!NOT.test(t)){
+  const a=redo('改選完要報縣府什麼',/改選後報縣府期限/,x=>({title:'不是只報理事長名字：改選後大會紀錄、選任職員名冊都要在30日內報縣府',summary:'不是只報理事長的名字。\n'+x.summary}));if(a)return a;
+ }
+ /* 5. 捐款拿來發理事出席費、交通費（原本只答捐款要入帳） */
+ if(/(捐款|捐的錢|捐贈|贊助款|善款)/.test(t)&&/(出席費|車馬費|交通費|津貼|酬勞|紅包)/.test(t)&&/(理事|監事|理監事|幹部)/.test(t)&&!NOT.test(t)&&!/(收據|抵稅|報稅|勸募)/.test(t)){
+  return mk('人民團體財務','捐款進了協會帳戶就是協會經費：理監事是無給職，只能因執行職務酌發出席費或交通費，並要列入預算',
+   '可以用協會的經費支付，但只限出席費、交通費，而且有條件。\n捐款是協會的經費來源之一（人民團體法第33條），入帳後就和其他經費一樣，依預算支用：年度收支預算要由理事會編造，提經會員（會員代表）大會通過（社會團體財務處理辦法第11條）。\n理事、監事都是無給職（人民團體法第21條）；只有因執行職務的需要，協會才可以參照政府機關所定標準酌發出席費，或按交通工具憑票證酌發交通費（社會團體財務處理辦法第19條），不能當薪水或紅包發。\n如果捐款人有指定用途，能不能挪來發出席費，本站查到的法規沒有明文，請依當初的捐款約定，並洽承辦人員確認。',
+   [S('人民團體法第33條','D0050091'),S('社會團體財務處理辦法第11條','D0050097'),S('人民團體法第21條','D0050091'),S('社會團體財務處理辦法第19條','D0050097')]);
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=patrol288(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol287(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r29(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r28(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r27(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r26(norm(q))}catch(e){x=null}
