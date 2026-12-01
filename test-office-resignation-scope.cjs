@@ -17,3 +17,12 @@ a.match(all(route(complex[1])),/只口頭.*不能先當成理事長出缺.*互�
 a.match(all(route(quality[4])),/不能只因辭去主席.*股金/);
 for(const s of [quality[0], '協會理事長辭職了，理事會跟會員大會都還能開嗎？','協會監事辭職，只剩一名監事，可以單獨審年度決算嗎？','我辭了勞動合作社理事會主席，又另外申請退社，股金是當場領還是年底做完才能領？','理事長辭職了，銀行印鑑要怎麼換，還要報縣府嗎','工業會理事長請辭後還能投票嗎？','我們合作社這次開的是社務會，不是社員大會，監事也要到嗎？要提前幾天通知？', '我想移交資料、申請會址異動'])a.equal(route(s),null,s);
 console.log('office scope, confirmation indexes, oral supervisor correction, 6-month boundary and cooperative refusal passed');
+
+const statusCheck=require('./office-resignation-scope').supervisorVacancy,sa=require('node:assert/strict');
+const pend=statusCheck('一般協會的監事同時是會員，先口頭說不做、後來把辭職書送到理事長但還沒經監事會；理事會寫已經解任、通知候補投票、轉銀行印鑑，準備下個月大會再報告。本人又想保留會員身分，拒絕把個人住址給所有人。怎麼分開辦？');
+sa.match(pend.summary,/現在還不能.*理事會的同意不能代替/);
+sa.match(JSON.stringify(pend),/辭去監事不等於退會.*不整批公開個人資料.*銀行印鑑/);
+sa.match(statusCheck('更正，辭職書已經正式送達，而且是監事會，昨天已通過，不是理事會。',pend.officeResignationContext).summary,/實際出缺後才由候補監事依序遞補/);
+sa.match(statusCheck('一般協會監事辭職書已經交給理事長，還沒經監事會，理事會公告已卸任；能讓候補先投決算嗎？').summary,/現在還不能/);
+sa.match(statusCheck('更正一下，監事會還沒有表決，只有人說會通過。',pend.officeResignationContext).summary,/現在還不能/);
+sa.equal(statusCheck('一般協會監事提出書面辭職，候補想問是不是要由監事會決議',null),null);

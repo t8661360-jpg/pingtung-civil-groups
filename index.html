@@ -2004,6 +2004,9 @@ async function ask(q){
   if(budgetAssemblyVote?.budgetAssemblyPriority){financeMeetingPlanner=null;budgetAssemblyContext=budgetAssemblyVote.budgetAssemblyContext||null;renderAnswer(q,budgetAssemblyVote);return;}
   const professionDues=window.verifiedProfessionalGuildDuesStatus?.(q,heldProfessionalGuildDues);
   if(professionDues){professionalGuildDuesContext=professionDues.professionalGuildDuesContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認專業公會會籍:[a-z]+$/,"確認職業公會類型"),professionDues);return;}
+  // A pending supervisor departure is not a chair or grant authorization change.
+  const supervisorVacancy=window.verifiedAssociationSupervisorVacancy?.(q,heldOfficeResignation);
+  if(supervisorVacancy){financeMeetingPlanner=null;officeResignationContext=supervisorVacancy.officeResignationContext;renderAnswer(q,supervisorVacancy);return;}
   const associationChairGrantAuthority=window.verifiedAssociationChairGrantAuthority?.(q,heldAssociationChairGrantAuthority);
   if(associationChairGrantAuthority){associationChairGrantAuthorityContext=associationChairGrantAuthority.associationChairGrantAuthorityContext;financeMeetingPlanner=null;renderAnswer(q,associationChairGrantAuthority);return;}
   const duesEffect=window.verifiedAssociationDuesEffect?.(q);
@@ -2044,8 +2047,6 @@ async function ask(q){
   if(recordAccess?.questionState?.explicitGovRecords||recordAccess?.questionState?.explicitCoopRecords||recordAccess?.questionState?.explicitOfficerFiling){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[；;](?:櫃檯確認資料來源:(?:coopaudit|coopmember)|櫃檯確認信合社資料:(?:public|audit))$/i,""),recordAccess);return;}
   const charterMeetingRatio=window.verifiedAssociationCharterMeetingRatio?.(q,heldCharterConsent);
   if(charterMeetingRatio){financeMeetingPlanner=null;charterConsentContext=charterMeetingRatio.charterConsentContext;renderAnswer(q,charterMeetingRatio);return;}
-  const supervisorVacancy=window.verifiedAssociationSupervisorVacancy?.(q,heldOfficeResignation);
-  if(supervisorVacancy){financeMeetingPlanner=null;officeResignationContext=supervisorVacancy.officeResignationContext;renderAnswer(q,supervisorVacancy);return;}
   const electionExtension=window.verifiedAssociationExtensionApproval?.(q,heldElectionExtension);
   if(electionExtension){electionExtensionContext=electionExtension.extensionApprovalContext;financeMeetingPlanner=null;renderAnswer(q,electionExtension);return;}
   const jointPermission=window.verifiedAssociationJointPermission?.(q,heldNoticeReview);
@@ -3072,7 +3073,7 @@ touch();
 <script src="cooperative-liquidation-residue.js?v=20261201-463"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent"></script>
-<script src="office-resignation-scope.js?v=20261201-supervisor-written-delivery"></script>
+<script src="office-resignation-scope.js?v=20261201-supervisor-approval-pending"></script>
 <script src="association-revocation-winddown.js?v=20261130-revocation-stage"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
 <script src="representative-proxy-cap.js?v=20261201-board-attendance"></script>
