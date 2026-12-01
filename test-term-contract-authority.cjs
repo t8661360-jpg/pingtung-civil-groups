@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const {route}=require('./term-contract-authority');
+const asks=route('理事長任期屆滿還沒改選，他簽的契約還有效嗎？');
+assert.equal(asks.choices.length,3);
+assert.match(asks.summary,/不能只憑.*一定有效或一定無效/);
+for(const [idx,re] of [/在任時有權簽/,/新簽、續約或加價/,/舊租金和新租約分開/].entries())assert.match(route(asks.choices[idx].question,asks.termContractContext).summary,re);
+const both=route('一般協會不是公司，會期過了兩個月、已申請延期但縣府還沒核准，舊任想簽新三年租約、還要支付舊租金，可以都照簽嗎？');
+assert.match(both.summary,/新租約分開/);
+assert.match(JSON.stringify(both),/申請不是已核准.*不視為概括授權.*不能僅憑.*沒收到通知.*真正無權代理/);
+const correction=route('更正，縣府有核准延後改選，舊理事長也有在任，卻未經理事會以協會名義簽新的長租約，對方完全不知沒授權。他能不能先拿會員大會追認就當從來沒事？',both.termContractContext);
+assert.match(JSON.stringify(correction),/追認不能保證抹去內部程序/);
+const prior=route('那如果他是在任期到之前就簽的，合約在任期後才生效呢？',correction.termContractContext);
+assert.match(prior.summary,/在任時有權簽/);
+const c=route('另問普通合作社，不是協會，理事主席在換屆後沒有交接，能代表合作社續簽採購？',prior.termContractContext);
+assert.match(JSON.stringify(c),/合作社法第34條/);
+assert.doesNotMatch(JSON.stringify(c),/D0050093/);
+for(const q of ['公司董事任期屆滿前簽約，股東會要追認嗎','一般協會理事長可以連任幾次？','一般協會要用會館設定抵押，理事會能否先簽約？','普通合作社理事會要提早幾天通知？','換題：沒有任期問題，我們要向縣府報預算，可先簽嗎？'])assert.equal(route(q,prior.termContractContext),null);
+console.log('term/representation/contract tests passed');
