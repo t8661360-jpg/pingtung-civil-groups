@@ -67,6 +67,40 @@ function route(q,prior){
  if(s.grant){refs.push(county);add('修理費或保險費能否用補助，另看核定','受贈和過戶不自動讓維修、檢驗、保險或運送成為核定支出。先送原補助單位核對項目、期限、用途及有無變更同意，不用另案補助或個人收據自行抵扣。');}
  return out(s.tax?'協會受贈車輛：監理過戶、列帳，扣稅洽國稅局':'協會受贈或登記車輛：監理過戶與列帳分開','公路監理所站處理車籍；協會自己依實際受贈與取得資料列財產並開捐物證明。沒有核對過戶資格前，別先用理事長私人名義登記。');
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedVehicleGiftAndRegistry=route;
+const fuelFinance={title:'社會團體財務處理辦法第5、11、17、19、21、22條：核准、憑證、交通與查核',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097'};
+const fuelCounty={title:'屏東縣政府對民間團體補助經費作業要點第3、5、8、10點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=2'};
+const fuelPrivacy={title:'個人資料保護法第5、19、20條：必要範圍及利用',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021'};
+function fuel(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const reset=/^(?:換個(?:新)?問題|換新問題|新問題|換題|另問|換一題)/.test(raw);
+ const t=raw.replace(/^(?:換個(?:新)?問題|換新問題|新問題|換題|另問|換一題)[,。:;!?]*/,'');
+ if(!t||t.length>360)return null;
+ const burning=/(?:汽車|車輛|車子|機車|廂型車|加油).{0,20}(?:已(?:經)?起火|正在起火|現在起火|起火|火燒|著火|燃燒)|火燒車/.test(t)&&!/(?:如果|假設|演練|預防|昨天|火已滅|已撲滅|已滅火|已經撲滅|沒有起火|沒有著火|沒起火|未起火|並未起火|不會起火|是否起火|會不會起火|不是.{0,6}起火)/.test(t);
+ if(burning)return {direct:true,category:'安全｜車輛起火',title:'車輛已起火：先撤離，再打119',summary:'先讓所有人離開車輛和濃煙，到安全處立即打119。不要回車內拿東西，也不要靠近車輛處理漏油。',steps:[['到安全位置等消防人員','如果正在行駛，能安全停車時靠邊停、熄火並迅速撤離；已停車就先遠離，不要再發動。告訴119確切地點、是否漏油、有人受困或受傷，按接線員指示行動。']],refs:[{title:'高雄市政府消防局：車輛冒煙或起火的撤離與報案',source:'https://fdkc.kcg.gov.tw/News_Content.aspx?n=EF5454228AD21A21&s=F682E218D33AE77C&sms=6BCA88A6633BE86E'},{title:'消防署：119、112',source:'https://www.nfa.gov.tw/cht/?code=list&ids=66'}],questionState:{focus:'cross-vehicle-fire-immediate'}};
+ if(/合作社|社員|工會|公會|消防|火災|漏油|漏汽油|起火|事故|車禍|傷者|酒駕|贈送|捐車|過戶|監理站|員工薪資|理賠/.test(t))return null;
+ const follow=!reset&&!!prior&&/^(?:那|如果|所以|更正|補充|還有|是|車是|只有|這張|用|要問)/.test(t)&&
+  /油錢|油費|加油|保養|收據|憑證|車牌|私人行程|自籌|補助|團體的車|私人車|協會的車/.test(t);
+ const selector=t.match(/^協會用車確認:(private|association)$/)?.[1];
+ const org=/協會|社會團體|社區發展協會/.test(t);
+ const money=/報|核銷|支出|費用|付|出錢|自籌|補助|憑證|報帳|退費|領|可以|能不能/.test(t);
+ if(!(selector&&!reset&&prior||follow||org&&money&&/油錢|油資|油費|加油|燃料費|(?:公務車|協會.{0,4}車|名下的車).{0,13}保養/.test(t)))return null;
+ const mine=/私人車|個人車|自用車|自己的車|名下的私人車|租自己/.test(t)&&!/(?:不是|並非|沒有用).{0,12}私人車/.test(t);
+ const ours=/協會(?:名下|所有|的車|自有|公務車)|團體(?:名下|自有|的車)|社團公務車/.test(t)&&!/(?:不是|並非).{0,5}(?:協會名下|團體名下|協會的車)/.test(t);
+ const owner=selector||(ours&&!mine?'association':mine&&!ours?'private':(follow?prior.owner:null));
+ const self=/自籌|協會(?:自己的錢|自有經費)|不是補助款/.test(t);
+ const subsidized=/補助|核定(?:案|函)|公部門款/.test(t)&&!/(?:不拿|不是|沒有|不用).{0,3}補助/.test(t);
+ const grant=self&&!subsidized?'self':subsidized?'grant':(follow||selector)?prior.grant:null;
+ const expose=/群組|公開|公布|貼.{0,3}(?:明細|車牌)|貼出|車牌/.test(t);
+ const suspected=/疑似|看起來|可疑|私人行程|私用|假報|不實/.test(t)&&!/只有公務|全部是公務/.test(t);
+ const summary=expose?'不要先把車牌、行程和原始明細貼在群組，也不要未核實就要求退款。先把必要證據交有權人員查。':owner==='association'?'車在協會名下，也不是每筆油錢或保養都可報。先查這筆用車目的、預算與實際憑證，補助款另核核定項目。':owner==='private'?'不是拿一張加油發票就能報。要能說明是哪趟協會公務、准用的經費及算法；私人或無法核對的部分先不要請款。':'私人加油不能直接拿協會款支出。若是辦協會業務，先分車主、行程和經費來源，再查這筆可否報。';
+ const steps=[];
+ if(expose||suspected)steps.push(['保留證據，先讓有權查核的人核對','把發票、車輛使用日期、用途及申請項目按權限交監事會或有權窗口，核對是否公務、有無重複或超額及如何補正。依法可閱覽的資料按必要範圍提供；會員查帳不等於把可識別個人、住址、車牌、行程或原始憑證傳給全體。已經付款者先查清實際金額及程序，不先宣布違規。']);
+ steps.push(['看這筆是交通費，還是私人車固定開銷',owner==='association'?'協會車的公務油資和例行保養是不同項目；做行程或派車紀錄，憑實際發票、保養明細與章程／預算核支。私人用車的部分不列公務。車已是協會名下，也不代表可將購車、保養和某場交通費混報。':'理監事無給；依財務處理辦法第19條，因執行職務需要，團體得按交通工具憑票證酌發交通費。先查章程、預算、核准與合法報支方式；留事由、日期、地點路線及可核實的計算依據。沒有里程紀錄時先補其他可查事證，不自己補造一份或僅憑任一張油單，也不要把全年油費、私人行程或固定津貼直接算成團體支出。']);
+ if(grant==='grant'||!grant)steps.push(['若用補助，另外查原核定函','查原補助的活動、日期、交通費列法、油資或保養有無獲准及可接受憑證。適用屏東縣通案時，列有部分相關活動的交通費，不代表油錢、保養或購車都准；超出計畫、不是必要支出或上限不明時，先問原補助單位，不用自籌款的核准直接當補助核可。']);
+ steps.push(['申請、付款與查核分開','由團體依章程與核准權限，由財務核實用途、憑證並留下核簽；領款者不要自己批准自己的款。監事會依第22條查核，不等於每一筆先交監事批准；補助核銷另依原核定單位要求。']);
+ const choices=!owner&&!selector&&!expose&&!suspected?[{label:'理事長或個人的車',question:'協會用車確認:private'},{label:'協會名下的車',question:'協會用車確認:association'}]:null;
+ return {direct:true,category:'協會財務｜車輛、油資與查核',title:expose?'加油支出有疑問：先查核，不公開原明細':'加油可否報帳，先看車主、用途及經費',summary,steps,refs:[fuelFinance,...(grant!=='self'?[fuelCounty]:[]),...(expose||suspected?[fuelPrivacy]:[])],questionState:{focus:'cross-association-fuel-cost'},fuelContext:{owner,grant},...(choices?{choiceHeading:'這次是哪一種車？',choices}:{})};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,fuel};
+else {root.verifiedVehicleGiftAndRegistry=route;root.verifiedAssociationVehicleFuel=fuel;}
 })(typeof window==='object'?window:globalThis);

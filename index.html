@@ -1632,6 +1632,7 @@ let legalPropertyContext=null;
 let propertyGiftContext=null;
 let associationRequiredWorktimeContext=null;
 let fundCloseoutContext=null;
+let associationVehicleFuelContext=null;
 let dualAidContext=null;
 let restrictedGiftContext=null,unauthorizedCampaignContext=null;
 let usedEquipmentContext=null;
@@ -1741,6 +1742,7 @@ async function ask(q){
   const heldRestrictedGift=restrictedGiftContext;restrictedGiftContext=null;
   const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
   const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
+  const heldAssociationVehicleFuel=associationVehicleFuelContext;associationVehicleFuelContext=null;
   const heldDualAid=dualAidContext;dualAidContext=null;
   const heldStalledBoard=stalledBoardContext;stalledBoardContext=null;
   const heldCoopPetition=coopPetitionContext;coopPetitionContext=null;
@@ -1965,6 +1967,8 @@ async function ask(q){
   if(headInjury){financeMeetingPlanner=null;headInjuryContext=headInjury.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯頭頸傷確認:(?:live|after|plan)$/,""),headInjury);return;}
   const olderAdultFall=window.verifiedOlderAdultActivityFall?.(q,heldHeadInjury);
   if(olderAdultFall){financeMeetingPlanner=null;headInjuryContext=olderAdultFall.headInjuryContext||null;renderAnswer(q.replace(/[;；]櫃檯長輩跌倒確認:(?:onsite|after|plan)$/,""),olderAdultFall);return;}
+  const fuelCost=window.verifiedAssociationVehicleFuel?.(q,heldAssociationVehicleFuel);
+  if(fuelCost){financeMeetingPlanner=null;associationVehicleFuelContext=fuelCost.fuelContext;renderAnswer(q.replace(/^協會用車確認:(private|association)$/,(m,k)=>k==="private"?"理事長或個人的車":"協會名下的車"),fuelCost);return;}
   const workInjury=window.verifiedAssociationWorkInjury?.(q,heldWorkInjury);
   if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
   const associationSpecialTally=window.verifiedAssociationSpecialTally?.(q,heldAssociationSpecialTally);
@@ -3103,7 +3107,7 @@ touch();
 <script src="cooperative-contract-representation.js?v=1"></script>
 <script src="contract-signing-authority.js?v=20261130-cross-r4"></script>
 <script src="venue-equipment-repair.js?v=1"></script>
-<script src="vehicle-gift-and-registry.js?v=20261128-r37"></script>
+<script src="vehicle-gift-and-registry.js?v=20261201-fuel-cost"></script>
 <script src="election-staff-objection.js?v=2"></script>
 <script src="election-ballot-staff-roles.js?v=1"></script>
 <script src="association-ballot-authentication.js?v=20261129a"></script>
