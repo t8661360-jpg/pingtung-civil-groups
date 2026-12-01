@@ -73,7 +73,13 @@
   }
   const headOf = p => { const m = p.match(/^(.{2,14}?)(?:的話|怎麼|如何|怎樣|可以|可不可以|能不能|能否|是否|要不要|需不需要|有沒有|會不會|幾|多久|多少|誰|哪|什麼|嗎)/); return m ? m[1].replace(/[要是的]$/, '') : ''; };
   function splitAsk(q) {
-    const raw = String(q || '').normalize('NFKC').trim();
+    let raw = String(q || '').normalize('NFKC').trim();
+    /* 理解把關1201-22：「理事長任期幾年可以連任幾次」中間沒有逗號，也當成兩個問題；「可以當幾年」＝任期幾年；後半「最多幾屆／可以做幾屆」＝可以連任幾次 */
+    if (raw.length <= 40 && /(理事長|會長|理事|監事|理監事|理事主席)/.test(raw) && !/常務/.test(raw)) {
+      raw = raw.replace(/(理事長|會長|理事主席|常務理事|常務監事|理事|監事|理監事)(一次|一任|一屆)?(最多|最長)?(可以|能|可)?(當|做|擔任)(幾年|多久|多少年)/, '$1任期幾年')
+        .replace(/(任期|一任|一屆|每屆|每任)(是|有|為)?(幾年|多久|多長|多少年)(?=(那|又|還有|然後)?(最多|總共|一共)?(可以|可不可以|能不能|能|可)?(再)?(連任|連選|做幾屆|當幾屆|做幾任|當幾任|幾屆|幾任))/, '$1$2$3，');
+      if (/(任期|一任|一屆)(是|有|為)?(幾年|多久|多長|多少年)[，,?？]/.test(raw)) raw = raw.replace(/[，,?？](那|又|還有|然後)?(最多|總共|一共)?(可以|可不可以|能不能|能|可)?(再)?(連任|做|當)?幾(屆|任)[?？嗎呢]*$/, '，可以連任幾次');
+    }
     if (raw.length < 12 || raw.length > 90) return null;
     const chunks = raw.split(/[?？。；;！!,，]+|另外|還想問|還有(?=.{4})|順便問|再請問|以及(?=.{6})/).map(x => x.trim().replace(/^(那|那麼|請問|想請問|想問|然後|而且|又|再來|也想知道|想知道)/, '')).filter(x => x.length >= 2);
     const parts = []; let bg = '';
@@ -1143,12 +1149,81 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard29 = understandingGuard29;
+  /* 理解把關 2026-12-01 第22輪：
+     A 兩種團體用「跟、和、與」並列問同一件事，沒有「都」字（「合作社的理事會跟協會的理事會多久開一次」「協會跟社區發展協會的理事任期幾年」），
+       原答案只談到其中一種團體 → 兩種團體各自配得到已核對答案就分開回答，配不到就出選單
+     B 問常務理事、常務監事的任期，答案完全沒談任期（配到互選名額）→ 選單
+     C 會員大會和理事會（監事會）互相比較出席人數、通知、表決門檻，答案只談到其中一種會議 → 選單 */
+  const MUTUAL30 = /合辦|合作(?!社)|共同|一起|聯合|簽約|合約|契約|借|租|捐|贊助|同時|兼|改成|變成|轉型|轉成|改制|合併|加入|互相|彼此|之間|共用|關係|誰管|歸誰|哪個|哪一個|哪種|還是/;
+  const TY30 = '(合作社|社區發展協會|社區協會|商業同業公會|工業同業公會|同業公會|公會|協會|社會團體|社團)';
+  const NOUN30 = /^的?(理監事會|理事會|監事會|社務會|會員代表大會|會員大會|社員代表大會|社員大會|大會|理事長|理事主席|常務理事|常務監事|理監事|理事|監事|會員代表|社員代表|會員|社員|總幹事|章程)?的?/;
+  function termAndRenew30(q, a) {
+    if (!a || !a.title) return null; const raw = NFK(q), at = textOf(a);
+    /* A2 問理事、監事（不是理事長）的任期和連任，答案只講任期幾年、沒講理監事「連選得連任」→ 兩件事分開回答 */
+    if (/^一般協會理監事任期/.test(a.title) && /(理事|監事)(?!長|會|主席)/.test(raw.replace(/常務(理事|監事)/g, '')) && !/理事長|會長/.test(raw) && /(任期|一任|一屆|當|做)[^，,]{0,3}(幾年|多久|多長)/.test(raw) && /(連任|幾屆|幾任)/.test(raw) && !/連選得連任/.test(at)) {
+      const B2 = resolvePart('理事可以連任幾次');
+      if (B2 && /連選得連任/.test(textOf(B2)) && B2.title !== a.title) {
+        const seen = new Set(); const st = [a, B2].flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
+        return { ...a, direct: true, guarded: true, title: '您問了兩件事，小屏分開回答', summary: '您一次問了兩件事，小屏分開回答。\n\n第一個問題：' + a.title + '\n' + a.summary + '\n\n第二個問題：' + B2.title + '\n' + B2.summary,
+          statutes: st, notes: [...new Set([a, B2].flatMap(x => x.notes || []))], steps: [], docs: [], laws: [], questionState: { focus: 'compound' } };
+      }
+    }
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__termAndRenew30 = termAndRenew30;
+  function understandingGuard30(q, a, onlySplit) {
+    if (!a || !a.title) return null;
+    /* 原本答不出來（難倒小屏）的，只在兩種團體都配得到答案時才改成分開回答 */
+    if (a.unanswered && !/您是不是要問/.test(a.title) && !onlySplit) return understandingGuard30(q, Object.assign({}, a, { unanswered: false, guarded: false, title: '（未答）', summary: '', steps: [], notes: [], category: '其他', questionState: null }), 'u');
+    if (a.guarded || a.unanswered) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|沒辦法代寫|兩件事|兩種團體|分開看|分別/.test(a.title)) return null;
+    const fs = a.questionState && a.questionState.focus;
+    if (fs === 'guard-menu' || fs === 'keyword-menu' || fs === 'clarify' || fs === 'compound') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 8 || raw.length > 40) return null;
+    const at = textOf(a);
+    /* A */
+    const m = raw.match(new RegExp('^(?:請問|想問|想請問|那)?' + TY30 + '(的?[^跟和與及、，,?？]{0,7}?)(?:跟|和|與|及|、)' + TY30 + '(.{4,})$'));
+    /* 前一種團體後面只能接會議或職稱（「合作社的理事會跟…」）；「協會會員要退出跟合作社社員要退出…」是兩個完整問句，交給一句兩問處理 */
+    if (m && !COMPARE.test(raw) && !MUTUAL30.test(raw) && (!m[2] || (m[2].match(NOUN30) || [''])[0].length === m[2].length)) {
+      const t1 = typesOf(m[1]), t2 = typesOf(m[3]);
+      if (t1.length === 1 && t2.length === 1 && t1[0] !== t2[0] && (!(coversType5(t1[0], at) && coversType5(t2[0], at)) || /差別|不同的組織/.test(a.title))) { /* 配到「兩種團體的差別」總覽也不算有答 */
+        const n2m = m[4].match(NOUN30); let n1 = m[2].replace(/^的/, '').replace(/的$/, ''), n2 = (n2m && n2m[1]) || '';
+        const rem = m[4].slice(n2m ? n2m[0].length : 0).replace(/^(也都|都|各自|各)/, '');
+        if (rem.length >= 3 && ASK.test(rem)) {
+          const fit = (n, ty) => ty === '合作社' ? n.replace(/會員/g, '社員') : n.replace(/社員/g, '會員').replace(/理事主席/g, '理事長');
+          if (!n1) n1 = n2; if (!n2) n2 = n1;
+          const qA = m[1] + (n1 ? '的' + fit(n1, t1[0]) : '') + rem, qB = m[3] + (n2 ? '的' + fit(n2, t2[0]) : '') + rem;
+          const A = resolvePart(qA), B = resolvePart(qB);
+          const okA = A && coversType5(t1[0], textOf(A)) && (t1[0] === '合作社' || !/^合作社/.test(A.category || '')), okB = B && coversType5(t2[0], textOf(B)) && (t2[0] === '合作社' || !/^合作社/.test(B.category || ''));
+          if (okA && okB && A.title !== B.title) {
+            const seen = new Set(); const st = [A, B].flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
+            return { ...A, direct: true, guarded: true, category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩種團體，小屏分開回答',
+              summary: '您一次問了兩種團體，規定不一樣，小屏分開回答。\n\n' + t1[0] + '：' + A.title + '\n' + A.summary + '\n\n' + t2[0] + '：' + B.title + '\n' + B.summary,
+              statutes: st, refs: [A, B].flatMap(x => x.refs || []), notes: [...new Set([A, B].flatMap(x => x.notes || []))], steps: [], docs: [], laws: [], actions: A.actions || [], questionState: { focus: 'compound' } };
+          }
+          if (onlySplit === true) return null;
+          if (onlySplit === 'u' && !(okA || okB)) return null; /* 原本就答不出來、兩種團體也都配不到 → 維持固定用語 */
+          return menu2(q, [...similar(qA, 3), ...similar(qB, 3), ...similar(q, 4)], '您一次問了兩種團體，小屏怕只答到其中一種。');
+        }
+      }
+    }
+    if (onlySplit) return null;
+    { const r2 = termAndRenew30(q, a); if (r2) return r2; }
+    /* B */
+    if (/常務(理事|監事)/.test(raw) && /(任期|一任|一屆)(是|有)?(幾年|多久|多長)|(當|做|擔任)(幾年|多久)/.test(raw) && !/任期|連任/.test(at)) return menu2(q, similar(q, 7), '');
+    /* C */
+    if (COMPARE.test(raw) && /大會/.test(raw) && /(理監事會|理事會|監事會)/.test(raw.replace(/聯席/g, '')) && /(出席|人數|門檻|通知|幾天|表決|委託|過半|決議)/.test(raw) && typesOf(raw).length < 2 && !(/大會/.test(at) && /(理監事會|理事會|監事會)/.test(at))) return menu2(q, similar(q, 7), '您問的是會員大會和理事會（監事會）的比較，小屏怕只答到其中一種會議。');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard30 = understandingGuard30;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
     try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
-    try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) return c; } catch (e) {}
+    try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) { let c2 = null; try { c2 = termAndRenew30(q, c); } catch (e) {} return c2 || c; } } catch (e) {}
+    try { const s30 = understandingGuard30(q, a, true); if (s30) return s30; } catch (e) {}
     try { const u = understandingGuard(q, a); if (u) return u; } catch (e) {}
     try { const u3 = understandingGuard3(q, a); if (u3) return u3; } catch (e) {}
     try { const u4 = understandingGuard5(q, a); if (u4) return u4; } catch (e) {}
@@ -1175,6 +1250,7 @@
     try { const u27 = understandingGuard27(q, a); if (u27) return u27; } catch (e) {}
     try { const u28 = understandingGuard28(q, a); if (u28) return u28; } catch (e) {}
     try { const u29 = understandingGuard29(q, a); if (u29) return u29; } catch (e) {}
+    try { const u30 = understandingGuard30(q, a); if (u30) return u30; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

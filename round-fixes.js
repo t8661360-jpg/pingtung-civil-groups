@@ -479,9 +479,25 @@ function normalizeQuestionU22(s){
   s='協會解散後剩下的錢要給誰';
  return s;
 }
+/* 理解把關 2026-12-01 第22輪：
+   1.「理事長任期幾年可以連任幾次」中間沒有逗號：補上逗號，當成一句兩問（原本只答連任，沒講任期幾年）
+   2.「理事長可以當幾年」「理事長最多做幾年」＝理事長任期幾年
+   3. 合作社「對外募款／辦勸募／募款」＝合作社公益勸募（原本配到合作社辦收費課程，或難倒小屏）
+   4. 台語「無愛／毋肯／毋願／不甘願」交接、移交＝不肯交接 */
+function normalizeQuestionU23(s){
+ s=String(s||'');
+ if(!/常務/.test(s))s=s.replace(/(任期|一任|一屆|每屆|每任)(是|有|為)?(幾年|多久|多長|多少年)(?=(那|又|還有|然後)?(最多|總共|一共)?(可以|可不可以|能不能|能|可)?(再)?(連任|連選|做幾屆|當幾屆|做幾任|當幾任|幾屆|幾任))/,'$1$2$3，');
+ if(/^(請問)?(我們)?(協會|社團|社區發展協會|社區|本會)?的?(理事長|會長|常務理事|常務監事|理事|監事|理監事)(一次|一任|一屆)?(最多|最長|最久)?(可以|能|可)?(當|做|擔任|幹)(幾年|多久|多少年)/.test(s)&&!/合作社|社員|公會|工會|總幹事|秘書長|志工|連續/.test(s))
+  s=s.replace(/(理事長|會長|常務理事|常務監事|理事|監事|理監事)(一次|一任|一屆)?(最多|最長|最久)?(可以|能|可)?(當|做|擔任|幹)(幾年|多久|多少年)/,'$1任期幾年');
+ if(/合作社/.test(s)&&!/協會|社團|公會|工會|社區發展/.test(s)&&/(對外|向外|公開|跟大家|向民眾|向社會|辦|辦理|發起|申請|可以|能)(募款|勸募|募捐|募資)/.test(s)&&!/公益勸募/.test(s)&&s.length<28)
+  s=/(怎麼|如何|流程|文件|許可|結束|報告|收據|剩|專戶|罰|多少|幾)/.test(s)?s.replace(/(對外|向外|公開|跟大家|向民眾|向社會)?(辦理|辦|發起)?(募款|勸募|募捐|募資)/,'公益勸募'):'合作社可以公益勸募嗎';
+ if(/(交接|移交|交出|交印|交帳|交存摺)/.test(s))
+  s=s.replace(/(攏|都)?(無愛|無要|沒要|毋肯|毋願|無欲|不甘願|毋甘願|不願意|不願|不想)(?=[^，,。？?]{0,3}(交接|移交|交出|交印|交帳|交存摺))/,'不肯');
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -2019,6 +2035,8 @@ function publicSolicitation(t){
  if(!/(申請|資格|怎麼|如何|可以|能不能|條件|流程|步驟)/.test(t))return null;
  /* 勸募的細節（結束後報告、支出、薪水、剩餘、收據等）交給知識庫條目回答 */
  if(/(結束|之後|期滿|報告|支出|薪水|人事|付|用途|剩|餘款|收據|罰|違法|專戶|徵信|保存|變更|借)/.test(t))return null;
+ /* 理解把關1201-22：「協會跟合作社都可以對外募款嗎」是兩種團體並列，不能只答合作社；交給把關層分開回答或出選單 */
+ if(/(協會|社團)(跟|和|與|及|、)合作社|合作社(跟|和|與|及|、)(協會|社團)/.test(t)&&!/(一樣|相同|不同|差別|合辦|一起|共同|聯合)/.test(t))return null;
  const coop=/合作社/.test(t);
  if(coop)return{category:'合作社會務',title:'合作社公益勸募：本站目前無法確認',summary:'本站收錄的合作社法規中，沒有直接涉及公益勸募的條文。公益勸募條例第5條規定勸募團體為公立學校、行政法人、公益性社團法人及財團法人；合作社是否屬「公益性社團法人」取決於法人類型和章程宗旨。\n請向縣府合作社業務承辦人或衛生福利部（公益勸募主管機關）確認。',statutes:[{title:'公益勸募條例第5條',source:LAW+'D0050138'}],questionState:{focus:'public-solicitation',domain:'coop'},notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const community=/社區/.test(t);
@@ -8893,7 +8911,7 @@ function patrol90(t){
  const CO=n=>({title:'合作社法第'+n+'條',source:LAW+'D0050112'});
  const cdp=/(社區發展協會|社區協會|社發協會)/.test(t);
  /* 1. 協會變成／兼辦合作社 */
- if(/(協會|社團|社區)/.test(t)&&/合作社/.test(t)&&/(變成|改成|轉成|轉型|一起辦|合辦|兼辦|同時.{0,3}辦|可以辦|能不能辦|能辦|辦理合作社|加辦|附設|是不是合作社|合併|關係|關聯|算不算|是同一|同一個|一樣嗎)/.test(t)&&!/(差別|不同|有什麼(?!關)|哪裡|哪個好|解散|稅|免稅|名冊|有哪些|幾個|幾家)/.test(t)&&!/合作社.{0,6}(變成|改成|轉成|轉型)/.test(t)&&!SPECIFIC_COMPARE_U19.test(t)&&!/(地址|會址|社址|辦公室|辦公處|場地|電話|信箱|帳戶|戶頭|共用|同一個(人|理事長|總幹事|會計|出納|地方|地點|時間|場所))/.test(t))
+ if(/(協會|社團|社區)/.test(t)&&/合作社/.test(t)&&/(變成|改成|轉成|轉型|一起辦|合辦|兼辦|同時.{0,3}辦|可以辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|能不能辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|能辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|辦理合作社|加辦|附設|是不是合作社|合併|關係|關聯|算不算|是同一|同一個|一樣嗎)/.test(t)&&!/(差別|不同|有什麼(?!關)|哪裡|哪個好|解散|稅|免稅|名冊|有哪些|幾個|幾家)/.test(t)&&!/合作社.{0,6}(變成|改成|轉成|轉型)/.test(t)&&!SPECIFIC_COMPARE_U19.test(t)&&!/(地址|會址|社址|辦公室|辦公處|場地|電話|信箱|帳戶|戶頭|共用|同一個(人|理事長|總幹事|會計|出納|地方|地點|時間|場所))/.test(t))
   return{direct:true,category:'人民團體會務說明',title:'協會和合作社是不同的組織：協會不會自動變成合作社，要辦合作社要另外依合作社法設立',
    summary:'兩者是不同的組織。協會是依人民團體法立案，合作社是依合作社法設立登記，各自有自己的章程和登記；協會不會因為想做合作社的業務就自動變成合作社，也不能用同一個登記兼辦兩種組織。\n\n如果要成立合作社，要另外依合作社法辦理：設立人召集創立會，通過章程、選舉理事和監事，並在一個月內檢具創立會會議紀錄、章程和社員名冊，向所在地主管機關申請成立登記（合作社法第9條）。具有行為能力的人才可以當社員（第11條）。\n\n合作社法第11條只寫「有行為能力」的人可以當社員，沒有提到協會；協會本身能不能加入合作社當社員、兩邊怎麼合作，本站查不到明文，請洽承辦人員確認：縣府總機 08-7320415 轉社會處。',
    statutes:[CO(9),CO(11)],notes:[],actions:btn};
@@ -12931,7 +12949,7 @@ function cross1127(t,ctx){
    if(a&&/連任以一次為限/.test(a.title||''))return a;
   }
   /* 合作社辦勸募（含「跟協會一樣要申請許可嗎」）：回既有「合作社公益勸募：本站目前無法確認」（公益勸募條例§5） */
-  if(coop&&/勸募|募款/.test(t)&&!/(協會和合作社|改成合作社|轉成合作社)/.test(t)){
+  if(coop&&/勸募|募款/.test(t)&&!/(協會和合作社|改成合作社|轉成合作社)/.test(t)&&!(/(協會|社團)(跟|和|與|及|、)合作社|合作社(跟|和|與|及|、)(協會|社團)/.test(t)&&!/(一樣|相同|不同|差別|合辦|一起|共同|聯合)/.test(t))){ /* 理解把關1201-22：兩種團體並列不只答合作社 */
    const a=with9(sub('合作社可以辦勸募嗎'),()=>({}));
    if(a&&/合作社公益勸募/.test(a.title||''))return a;
   }
