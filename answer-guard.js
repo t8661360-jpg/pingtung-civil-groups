@@ -403,6 +403,9 @@
         if (li > 0 && rate3(last, '') === 1 && cls7[li - 1].length >= 3 && rate3(cls7[li - 1] + last, at) === 0) return menu2(q, [...similar(cls7[li - 1] + last, 3), ...similar(q, 6)], ''); } // 合起來完全沒談到才擋，避免「當天收到很多委託書，可以算嗎」這類已答對的題目被擋
       /* 理解把關1130-15：最後只問「這樣算有效嗎」，但書那一句的主題（例如委託書）就是答案標題在講的事 → 不擋（「人數不夠，但是有委託書加進來就夠，這樣算有效嗎」配「委託出席算不算出席人數」） */
       if (last && viaShort15) { const tp15 = topicsIn(last); if (tp15.length && tp15.every(g => g.re.test(NFK(a.title))) && /算不算|算|有效/.test(NFK(a.title))) return null; }
+      /* 理解把關第37輪：最後一句只問「誰來主持／由誰召集」，主詞在條件句（理事長出國、生病），答案標題就在講這個職務不能出席時誰代理、誰主持 → 不擋 */
+      if (last && /^(那|那麼)?(要|應該|應)?(由|找)?誰(來|要|可以|負責|當|去)?(主持|召集|當主席|代理|主席)/.test(NFK(last))) { const role37 = (raw.match(/理事長|監事會召集人|常務監事|召集人/) || [''])[0];
+        if (role37 && NFK(a.title).includes(role37) && /(代理|主持|主席|召集)/.test(NFK(a.title))) return null; }
       if (last && rate3(last, at) < 0.5) return menu2(q, [...similar(last, 3), ...similar(q, 6)], '');
     }
     return null;
@@ -1465,6 +1468,24 @@
     if (m && /(解散|收掉|關掉|刪掉|刪除|結束)/.test(raw) && !new RegExp(m[1], 'i').test(at)) return out();
     return null;
   }
+  /* ── 理解把關第37輪 ──────────────────────────────────────────────
+     A. 兩種團體（協會／社區發展協會／公會 和 合作社）的會議能不能同一天、一起、合併開：答案沒有談到同一天、合併開會，不硬答
+        （原本配到「合作社每年至少開一次社員大會」或「協會與合作社分別適用規定」）。 */
+  function understandingGuard42(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|兩件事/.test(a.title)) return null;
+    const fs0 = a.questionState && a.questionState.focus;
+    if (fs0 === 'guard-menu' || fs0 === 'keyword-menu' || fs0 === 'clarify' || fs0 === 'compound') return null;
+    if (a.category === '業務分流' || a.category === '打招呼') return null;
+    const raw = NFK(q); if (raw.length < 8) return null;
+    const at = textOf(a);
+    const out = () => { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); };
+    /* A */
+    if (typesOf(raw).length >= 2 && /(同一天|同一日|同天|同日|一起開|合併開|同時開|一起辦|合併辦|同一場|連著開|接著開|一起召開|合併召開)/.test(raw) && /(大會|開會|改選|會議|選舉)/.test(raw)
+        && !/(同一天|同一日|同天|同日|合併|一起開|一起召開|同時召開|分開開|分別召開)/.test(at)) return out();
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard42 = understandingGuard42;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1509,6 +1530,7 @@
     try { const u39 = understandingGuard39(q, a); if (u39) return u39; } catch (e) {}
     try { const u40 = understandingGuard40(q, a); if (u40) return u40; } catch (e) {}
     try { const u41 = understandingGuard41(q, a); if (u41) return u41; } catch (e) {}
+    try { const u42 = understandingGuard42(q, a); if (u42) return u42; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
