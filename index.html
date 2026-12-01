@@ -2002,7 +2002,7 @@ async function ask(q){
   const specificPermit=window.verifiedCharitablePermitChanges?.(specificPermitText);
   if(specificPermit?.scopePriority){financeMeetingPlanner=null;charitablePermitContext=specificPermit.retainPermitQuestion?specificPermitText:null;renderAnswer(q.replace(/[；;]櫃檯確認勸募變更:(?:purpose|plan)$/i,""),specificPermit);return;}
   const fundCloseout=window.verifiedCharitableFundraisingCloseout?.(q,heldFundCloseout);
-  if(fundCloseout){financeMeetingPlanner=null;fundCloseoutContext=true;renderAnswer(q.replace(/[；;]櫃檯勸募期滿:(?:settlement|newFunds|announcement)$/,""),fundCloseout);return;}
+  if(fundCloseout){financeMeetingPlanner=null;fundCloseoutContext=fundCloseout.fundCloseoutContext;renderAnswer(q.replace(/[；;]櫃檯勸募期滿:(?:settlement|newFunds|announcement)$/,"").replace(/^確認現場勸募:(approved|unknown)$/,(m,k)=>k==="approved"?"已有許可，且現場收款在許可範圍":"沒有許可，或還沒確認許可範圍"),fundCloseout);return;}
   const fundraisingFacts=window.verifiedFundraisingConfirmedFacts?.(q,heldFundraisingFacts);
   if(fundraisingFacts){financeMeetingPlanner=null;fundraisingFactsContext=fundraisingFacts.fundraisingFactsContext;renderAnswer(q.replace(/[;；]櫃檯確認勸募批次:[a-z]+$/i,""),fundraisingFacts);return;}
   const publicRaise=window.verifiedPublicFundraisingPermitTriage?.(q,heldPublicRaise);
@@ -3033,7 +3033,7 @@ touch();
 <script src="staff-volunteer-cost.js?v=1"></script>
 <script src="association-required-worktime.js?v=20261129a"></script>
 <script src="association-work-injury-followup.js?v=20261129a"></script>
-<script src="charitable-fundraising-closeout.js?v=20261129a"></script>
+<script src="charitable-fundraising-closeout.js?v=20261129a-cash"></script>
 <script src="staff-relative-conflicts.js?v=20261130-440"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
 <script src="grant-accrual-assets.js?v=1"></script>

@@ -9,16 +9,44 @@ const report=['期滿與計畫完竣，分兩次辦理','勸募活動期滿翌�
 const privacy=['公開版不要貼原始名冊','依規定公告名稱或姓名（依衛福部作業說明可用簡稱）、捐贈年月、捐贈財物明細及相關收支；不要公開電話、地址、身分證號或完整交易資料等非公告所需的欄位。原始資料依法留存、按備查要求走機關的正式管道，不把報備資料全貼上網。'];
 const plan=['想改受益對象或地區，先核原許可而不是先改用','計畫尚在執行，帳面有餘額不等於完竣賸餘。若只調整同一目的的財物使用計畫，一般勸募法人先經理（董）事會同意，於同意後7日內報原許可機關許可，同時通知捐贈人或公告，給至少1個月異議期；期限內有異議，依法返還其財物。若實際更動的是許可載明的「活動地區」或「財物使用目的」，依許可辦法第3條重行申請，不能只憑團體內部決議。記錄原計畫、提案及決議、通知、款項分類與原始憑證。'];
 const remaining=['真正完竣有賸餘，才能走同類目的再執行','依條例第19條，計畫完竣後3個月內擬具同類目的使用計畫，經主管機關同意後方可動支，再執行不逾3年；不能直接轉到另一案或拿來補一般開支。未依規定辦理的賸餘，另依第22條處理。'];
+const cashLabels={approved:'已有許可，且現場收款在許可範圍',unknown:'沒有許可，或還沒確認許可範圍'};
+const cashRefs=[f(5),f(7),f(13),f(16),f(18),f(19),f(20),f(22),{title:'內政部：現場募款及募款箱管理',source:'https://www.moi.gov.tw/News_Content.aspx?n=9&s=342876'}];
+function onsiteCash(s,prev){
+ const pick=s.match(/^確認現場勸募:(approved|unknown)$/)?.[1];
+ const corrected=s.replace(/(?:不是|並非|不屬於)(?:一般)?(?:贊助|被動捐贈|補助)(?=$|[,，。；;:：、])/g,'');
+ const explicit=/現場.{0,5}(?:募款|勸募|募捐)|(?:募款|勸募|募捐).{0,6}(?:現場|現金|募款箱)|募款箱/.test(corrected);
+ const negated=/(?:不是|沒有|不曾|沒有要|並非)公開募款|(?:不是|並非|沒有)現場(?:勸募|募款)|(?:不是|並非)公益勸募|(?:只是|僅是)對方主動捐/.test(corrected);
+ const truePassive=/不是(?:公開|現場|公益)(?:募款|勸募)|並非(?:公開|現場)(?:募款|勸募)/.test(s)&&/(?:企業|公司|對方|民眾)主動.{0,3}(?:捐|贈)/.test(s)&&/收據|憑證/.test(s)&&!/先邀|發文邀|曾經募|有公開貼|實際有邀/.test(s);
+ if(truePassive)return {direct:true,category:'公益財務｜主動捐贈與現場勸募', title:'主動捐贈就按實際開收據，不填勸募許可文號', summary:'如果確實沒有對外邀捐，而是企業或民眾主動捐款，就依實際收到的捐款開正式收據，不當作許可勸募、也不要自行填許可文號。',steps:[['留下能核對的收款憑證','記錄實際捐贈人、日期、金額或物品及約定用途，留收據存根與收款紀錄，入團體帳不入個人帳戶。是否可供抵稅另看團體資格與捐贈性質，不能只因拿到收據就保證。若有要求宣傳或其他對價，先確認是不是贊助交易；若原來已對外邀捐，不能改叫主動捐贈。']],refs:[f(6),f(17,'D0050097','社會團體財務處理辦法')],questionState:{focus:'cross-onsite-fundraising-cash'},fundCloseoutContext:null};
+ const follow=prev?.onsite&&(!explicit&&/^(?:那|補充|更正|其實|已經)/.test(corrected)&&/志工|募款|現金|收據|開支|餐費|專戶|閉幕|完竣|賸餘|剩餘|許可/.test(corrected)||!!pick);
+ if(negated||/政治獻金|宗教香油|義賣商品/.test(corrected)||!follow&&(!explicit||pick)||!follow&&(!/款|現金/.test(corrected)||!/收據|志工|買餐|閉幕|活動結束|剩錢/.test(corrected)))return null;
+ const notQualified=/(?:沒有|還沒|尚未|未經|未取得|沒有拿到)(?:合法|依法|公益)?(?:勸募|募款)?許可/.test(s);
+ const qualified=/有.{0,4}(?:勸募|募款)許可|許可已核准|主管機關已核准|已持有許可/.test(s)&&!/許可.{0,6}(?:到期|屆滿|期滿|截止)|超出許可/.test(s);
+ const status=pick||(notQualified?'unknown':qualified?'approved':follow?prev.status:null);
+ const a={direct:true,category:'公益勸募｜現場現金、憑證與賸餘',title:'現場公益募款：不直接拿現金去買餐',
+   summary:status==='unknown'?'先停止未確認的募款並保留款項、收款紀錄，不要先拿現金去買餐。先向原應受理機關查團體資格與許可；確屬未經許可所得，依規定返還，不能事後改登成贊助。':'不要先把現場募得的現金交給志工買餐。先核對許可、收據及專戶；能否支付餐費看核准用途，開支達一萬元就不能用現金。',questionState:{focus:'cross-onsite-fundraising-cash'},
+   fundCloseoutContext:{onsite:true,status},refs:cashRefs,actions:[{label:'聯絡承辦',view:'contact',sub:''}],
+   steps:[
+    ['先確認團體資格、時地與許可','公益勸募條例第5、7條：公開為公益募集須確認主體是依法可勸募的團體，且已有主管機關許可，涵蓋現場收款的地點、期間及方式。僅有協會立案不代表已可公開募款。若未依許可募集，先停收且保全記錄；第22條適用的所得應返還，難以返還由主管機關認定後按規定處理。'],
+    ['兩萬元現金是收入，不是可以直接支出的額度','依第16條據實開收據，寫勸募許可文號、捐贈人、捐贈金額或物品及日期。若是募款箱彙整零錢，依規定共同清點、簽名留存及按次開立收據；不能把可辨認的單筆捐款併成一張匿名收據。存捐款專戶、留專簿及原始憑證。'],
+    ['餐費只依核准用途支付','不要把收進來的現金直接交人代墊。先核對許可計畫是否列有該支出、簽核並留憑證。依第19條，勸募所得款項的開支新臺幣一萬元以上要用支票或經郵局、金融機構匯款，不用現金；低於一萬元也不表示可以越過核准用途。'],
+    ['閉幕與真正用完計畫是兩個時間點','勸募活動期滿，從翌日起三十日內辦收支等公開徵信、報備；使用計畫執行完竣後三十日內另按第20條報成果。閉幕時帳上有錢先留專戶；確已完竣仍有賸餘，依第19條於三個月內擬同類目的使用計畫，經主管機關同意才可再動支。']
+   ]};
+ if(!status){a.choiceHeading='這場的現場收款是否在許可內？';a.choices=Object.entries(cashLabels).map(([k,label])=>({label,question:'確認現場勸募:'+k}));}
+ return a;
+}
+
 function route(q,prev){
  const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
  if(!s||s.length>800||/^(?:換題|換一題|換個問題|另問|新題)|政治獻金|宗教香油|(?:準備|打算|要)解散|清算中/.test(s))return null;
+ const cash=onsiteCash(s,prev);if(cash)return cash;
  const pick=s.match(/;櫃檯勸募期滿:(settlement|newFunds|announcement)$/)?.[1];
  const fund=/公益勸募|慈善勸募|募款許可|勸募許可|已核准的勸募|勸募活動|公開勸募|公開募款/.test(s);
  const startNeg=/沒(?:有)?(?:取得|拿到|申請)?(?:公益)?勸募許可|未(?:經|獲|有|取得)(?:公益)?勸募許可|未經許可/.test(s);
  const expired=/已到期|已期滿|已經?到期|已屆期|期滿|期限到了|許可.{0,10}(?:結束|截止)|活動.{0,3}結束|公開日期到了|到期後/.test(s)&&!/還沒到期|尚未到期|仍在原核准期間/.test(s);
  const issue=/連結|刷卡|入帳|到帳|扣款|匯款|匯入|匯進|徵信|明細|報備|備查|公開.{0,4}(?:資料|日期)|收款入口|改給別案/.test(s);
  const shift=/做到一半|使用計畫期間|尚在執行|還在執行|不是完竣|受益地區/.test(s)&&/改幫|變更|另一區|改地區|可否反對/.test(s);
- const cont=!!prev&&/^(?:先更正|更正|補充|不是|那|其實)/.test(s)&&/捐款|募款|專戶|許可|徵信/.test(s)&&!(/私人帳|沒發起|沒有邀募/.test(s));
+ const cont=prev===true&&/^(?:先更正|更正|補充|不是|那|其實)/.test(s)&&/捐款|募款|專戶|許可|徵信/.test(s)&&!(/私人帳|沒發起|沒有邀募/.test(s));
  if(!pick&&(!fund&&!cont||startNeg||!shift&&!(expired&&issue)))return null;
  const index=!pick&&/先(?:給)?選|不確定哪|不知道.{0,10}哪種/.test(s)&&expired;
  const more=/剩餘|賸餘|結餘|另一案|改給別案|錢還沒用完/.test(s);
