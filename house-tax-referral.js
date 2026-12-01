@@ -73,7 +73,7 @@ function associationPropertyTax(question,previous){
  if(askedLand){steps.push(['地價稅的減免要另外確認','房屋稅核免不會讓地價稅自動免。地價稅以各筆土地的權利人、實際使用與《土地稅減免規則》第8、22條等條件另行核對，由所在地稅機關認定。']);refs.push(land);}
  steps.push(['用核准文件、產權與實際用途向地方稅機關確認','向房屋所在地的地方稅稽徵機關申請或確認。房屋在屏東縣，就找屏東縣政府財稅局。可準備公益社團核准文件、產權資料及各樓層／空間用途、出租範圍等必要資料。不要在小屏貼地址、完整稅單或個人證件。']);
  const lead=mode==='borrow'?'私人房子借給協會，不能用「公益社團自有辦公房屋」免稅；房屋稅原則仍由房屋所有權人負擔。':mode==='lease'?'協會的房子不是一律免稅。出租營業部分不適用公益社團自有辦公免徵；自用部分要按實際用途和資格另核。':mode==='office'?'經核准的非營利公益社團，自有並作辦公使用的房屋，符合條件才可申請免徵，不是協會登記後就自動免。':'通常要課，符合特定免徵條件才可以申請。單看「協會名下」還不夠，要看是不是政府核准公益社團、房子如何使用。';
- return {direct:true,category:'協會財務｜房屋稅與用途',title:'協會用房先分自有辦公、出租與私人借用',summary:lead+(askedLand?'地價稅是另一項，不會跟著免。':''),steps,refs,associationPropertyTaxContext:{q:source},questionState:{focus:'cross-association-property-tax'},
+ return {direct:true,category:'協會財務｜房屋稅與用途',title:mode==='borrow'?'私人房子借給協會：不能用公益社團自有辦公免徵，房屋稅原則由屋主負擔':mode==='lease'?'協會的房子出租營業的部分不能免徵房屋稅，自用辦公部分另依條件核對':mode==='office'?'協會自有辦公房屋：政府核准的非營利公益社團，符合條件才可申請免徵，不是自動免':'協會名下的房子要不要繳房屋稅：原則要課，政府核准的公益社團自有辦公房屋才可申請免徵',summary:lead+(askedLand?'地價稅是另一項，不會跟著免。':''),steps,refs,associationPropertyTaxContext:{q:source},questionState:{focus:'cross-association-property-tax'},
   ...(!mode?{choiceHeading:'這間房屋目前是哪種情況？',choices:Object.entries(uses).filter(([k])=>k!=='borrow'||!own).map(([k,label])=>({label,question:'櫃檯確認協會用房:'+k}))}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={houseTax,associationPropertyTax};return;}

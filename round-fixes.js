@@ -692,7 +692,7 @@ function recallIntentU38(t){
 function normalizeQuestionP0(q){
  q=normalizeQuestionU38(q);
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -2312,6 +2312,7 @@ function mailVoting(t){
  return{category:'人民團體會務說明',title:'協會理監事改選可以用通訊選舉，但要章程訂定',summary:'可以。人民團體的理事、監事選舉，得於章程訂定採用通訊選舉（人民團體選舉罷免辦法第23條）。辦理要點：\n1. 章程須先訂明採通訊選舉（沒訂的要先修章程）。\n2. 理事會在開票日 45 天前審定會員資格、造名冊供閱覽。\n3. 開票日 30 天前依名冊寄送紙本通訊選舉票。\n4. 團體應訂定通訊選舉辦法，載明選務人員、投票規則、無效票認定、開票程序等，經理事會通過並報主管機關備查。\n注意：通訊選舉只適用於理監事選舉，會員大會的一般議案表決不能用通訊方式。',statutes:[E(23)],questionState:{focus:'mail-voting',domain:'social'},notes:['是否適用通訊選舉，在辦理前建議先洽承辦人確認。'],actions:[{label:'下載通訊選舉範本',view:'forms',sub:'範本'},{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function receiveDonation(t){
+ if(/合作社|社員/.test(t))return null; /* 第302輪：合作社供售社員的收款不是協會收捐款 */
  if(!/(收捐款|接受捐贈|接受捐款|收到捐款|收受捐|人家捐|外面捐|可以收錢|收外部)/.test(t)&&!/(捐款|捐贈|外界捐|善款)/.test(t))return null;
  if(!/(可以|能不能|可不可以|要怎麼|如何|怎麼收|怎麼處理|怎麼辦|要開|收據)/.test(t)&&!/社區/.test(t))return null;
  if(/勸募/.test(t))return null;
@@ -4240,6 +4241,11 @@ function subsidyDetails(t){
 }
 function taxWithholding(t){
  if(/合作社|社員/.test(t))return null;
+ /* 第302輪：比賽、摸彩獎金要不要扣稅（所得稅法§89第1項第2款、第3項；各類所得扣繳率標準§2第1項第7款、§3第1項第7款、§13，皆已對 statutes.json.gz 核對） */
+ if(/(得獎|中獎|獎金|獎品|摸彩|抽獎|摸獎|比賽|競賽|頒獎)/.test(t)&&/(扣稅|扣繳|繳稅|課稅|要稅|報稅|稅嗎|所得稅)/.test(t)&&!/(年終|三節|薪|員工|工作人員|總幹事|職員|發票|彩券|樂透|公益彩|獎學金|補助)/.test(t)&&/(協會|團體|本會|我們|社團|活動|發|給|頒)/.test(t))
+  return{direct:true,category:'稅務與扣繳',title:'協會發比賽、摸彩獎金要扣稅嗎：發給國內居住的個人，按給付全額扣10%，每次應扣稅額不超過2,000元可免扣，但仍要列單申報',
+  summary:'協會發給得獎人的競技、競賽或機會中獎（例如摸彩）獎金，協會是扣繳義務人，得獎人是納稅義務人（所得稅法第89條第1項第2款）。依「各類所得扣繳率標準」：\n\n1. 得獎人是中華民國境內居住的個人：按給付全額扣取10%（第2條第1項第7款）；每次應扣繳的稅額不超過2,000元的，可以免扣（第13條），也就是單次獎金約2萬元以下不用先扣。\n\n2. 得獎人不是境內居住的個人：按給付全額扣取20%（第3條第1項第7款）。\n\n3. 免扣不等於不用申報：沒有扣稅的獎金，協會要在隔年1月底前列單申報國稅局，並在2月10日前填發免扣繳憑單給得獎人（所得稅法第89條第3項）；同一人全年領不超過1,000元的，可以免列單申報（扣繳率標準第13條第3項）。\n\n獎品不是現金（例如家電、禮券）時，價值怎麼計算、要怎麼申報，條文沒有寫，請洽國稅局。'+'\n\n所得稅的認定與申報屬國稅局業務，縣府社會處無法代為認定；細節請洽協會所在地的國稅局（財政部南區國稅局 0800-000-321）。',
+  statutes:[{title:'所得稅法第89條',source:LAW+'G0340003'},TXR(2),TXR(3),TXR(13)]};
  if(/(講師|講座|演講|授課|鐘點費|老師的費用)/.test(t)&&/(扣|稅|申報|所得)/.test(t))
   return{direct:true,category:'稅務與扣繳',title:'講師費要扣稅嗎：國內居住的個人講師，扣10%，單次扣繳稅額不超過2,000元（給付約2萬元以下）可免扣；外國講師扣20%',
   summary:'協會付講師費，協會是扣繳義務人（所得稅法第88、89條）。依「各類所得扣繳率標準」：\n\n1. 講師是中華民國境內居住的個人：執行業務者之報酬按給付額扣10%（第2條第8款）；每次應扣繳的稅額不超過2,000元的，可以免扣（第13條），也就是單次給付約2萬元以下不用先扣。\n\n2. 講師不是境內居住的個人（例如外國講師）：按給付額扣20%，但個人講演鐘點費每次給付不超過5,000元的，可以免扣（第3條第8款）。\n\n3. 如果講師和協會是受僱關係、領的是薪資：兼職或非每月給付的薪資，按給付額扣5%；每次給付金額未達起扣點的免扣（薪資所得扣繳辦法第6、7條）。\n\n要提醒：免扣繳不等於不用申報。沒扣稅的給付，協會要在隔年1月底前，列單申報給國稅局，並在2月10日前填發免扣繳憑單給講師（所得稅法第89條第3項）。\n\n這筆費用算講演（執行業務報酬）、授課還是薪資，要看實際的合作方式，我沒有查到法規明文，建議向轄區國稅局（東港稽徵所或屏東分局）確認。',
@@ -4744,7 +4750,7 @@ function assocLoan(t){
 function yearEndBonus(t){
  if(!/(年終|獎金|三節|紅包|酬勞金|慰勞金)/.test(t))return null;
  if(/(當選|選上|謝票|拜票|催票|固票)/.test(t)&&!/(年終|獎金|三節)/.test(t))return null; /* 理解把關1201-28：當選後發謝票紅包不是年終獎金 */
- if(/合作社|社員|志工|摸彩|抽獎|獎學金|比賽|競賽|獎助|補助款|核銷|扣繳|所得稅|勞基法|結婚|婚喪|喜慶|喪|白包|包紅包|包的紅包|包出去的紅包|送的紅包|給的紅包|禮金/.test(t))return null;
+ if(/合作社|社員|志工|摸彩|抽獎|得獎|中獎|獎品|頒獎|扣稅|繳稅|課稅|獎學金|比賽|競賽|獎助|補助款|核銷|扣繳|所得稅|勞基法|結婚|婚喪|喜慶|喪|白包|包紅包|包的紅包|包出去的紅包|送的紅包|給的紅包|禮金/.test(t))return null;
  if(!/(理事長|理事|監事|理監事|總幹事|秘書長|工作人員|會計|出納|幹事|職員|員工|協會|發)/.test(t))return null;
  const officer=/(理事長|理事|監事|理監事)/.test(t)&&!/(總幹事|秘書長|工作人員|會計|出納|幹事|職員|員工)/.test(t);
  return{direct:true,category:'人民團體財務',title:officer?'理事長、理監事不能領年終獎金：理監事是無給職，只能領出席費或交通費':'年終獎金：聘僱的工作人員可以發，理事長和理監事不可以',
@@ -4964,6 +4970,7 @@ function whoManagesMoney(t){
 }
 function donationDeduct(t){
  if(!/(捐款|捐錢|捐贈|捐給)/.test(t)||!/(抵稅|扣除|節稅|報稅|扣抵|列舉)/.test(t)||/合作社|社員|匿名/.test(t))return null;
+ if(/(會費|常年費|入會費)/.test(t)&&/(改開|改成|開成|當成|變成|換成)/.test(t))return null; /* 第302輪：會費改開成捐款收據，交給會費答案 */
  return{direct:true,category:'人民團體財務',title:'捐款能不能抵稅：這是稅務問題，請洽國稅局',
  summary:'捐款人報稅時能不能把捐款扣除、扣多少，是稅務規定，不是縣府社會處決定的，本站不回答，請捐款人或協會直接洽國稅局。\n\n協會這邊能做的是把帳務做好：\n• 每一筆捐款都開正式收據、留存根（社會團體財務處理辦法第17條）。\n• 收支不得匿報或虛報，並要定期公告（同辦法第20條）。',
  statutes:[F(17),F(20)],notes:[],actions:[]};
@@ -5863,9 +5870,9 @@ function patrol26(t){
   summary:'要看這筆錢算不算「銷售勞務」。營業稅法第3條第2項：提供勞務給他人，或提供貨物給他人使用、收益，以取得代價的，為銷售勞務。協會辦收費課程收學費、把場地租給別人收租金，都是提供勞務或讓人使用而取得代價，屬於銷售貨物或勞務。\n依免納所得稅適用標準第3條，符合免稅條件的團體，銷售貨物或勞務的所得，除了「銷售以外的收入不足支應與創設目的有關活動支出」時，可以把不足的部分扣除之外，應依法課徵所得稅。\n活動報名費算不算這種代價，條文沒有直接寫，要由國稅局依實際情形認定。營業稅（要不要開統一發票、有沒有免稅）是另一套規定，請另外問國稅局。請向協會所在地的國稅局確認（財政部南區國稅局 0800-000-321）。',
   statutes:[{title:'加值型及非加值型營業稅法第3條',source:LAW+'G0340080'},TX(3)]});
  /* 賣東西收入 */
- if(/(賣|義賣|販售|銷售|賣東西|賣物品|賣商品)/.test(t)&&/(所得稅|課稅|繳稅|要稅|報稅|稅嗎|收入.{0,3}稅)/.test(t)&&!/(發票|營業稅|扣繳)/.test(t))
-  return Object.assign({},base,{title:'協會賣東西的收入要課所得稅：銷售貨物或勞務所得不在免稅範圍',
-  summary:'要。依免納所得稅適用標準第3條，符合免稅條件的團體，其銷售貨物或勞務的所得，除了「銷售以外的收入不足支應與創設目的有關活動支出」時，可以扣除不足的部分之外，應依法課徵所得稅。\n也就是說，協會賣東西、賣服務的所得，原則上要課稅；會費、捐款這類不是銷售所得的收入，符合第2條條件才免稅。\n實際怎麼計算，請洽國稅局。'+tax,statutes:[STD3,STD]});
+ if(/(賣|義賣|義演|標售|販售|銷售|賣東西|賣物品|賣商品)/.test(t)&&/(所得稅|課稅|繳稅|要稅|報稅|稅嗎|收入.{0,3}稅)/.test(t)&&!/(發票|營業稅|扣繳)/.test(t))
+  return Object.assign({},base,{title:/(義賣|義演|標售)/.test(t)?'協會義賣、義演的收入：銷售貨物或勞務所得原則要課所得稅；營業稅符合慈善救濟事業義賣、義演的條件可以免徵':'協會賣東西的收入要課所得稅：銷售貨物或勞務所得不在免稅範圍',
+  summary:'要。依免納所得稅適用標準第3條，符合免稅條件的團體，其銷售貨物或勞務的所得，除了「銷售以外的收入不足支應與創設目的有關活動支出」時，可以扣除不足的部分之外，應依法課徵所得稅。\n也就是說，協會賣東西、賣服務的所得，原則上要課稅；會費、捐款這類不是銷售所得的收入，符合第2條條件才免稅。\n實際怎麼計算，請洽國稅局。'+(/(義賣|義演|標售)/.test(t)?'\n\n營業稅是另一套規定：依法組織的慈善救濟事業標售或義賣的貨物、舉辦的義演，收入除了必要費用外全部供作該事業本身之用的，免徵營業稅（營業稅法第8條第1項第12款）。協會算不算這裡的慈善救濟事業，由國稅局認定。':'')+tax,statutes:/(義賣|義演|標售)/.test(t)?[STD3,STD,{title:'加值型及非加值型營業稅法第8條',source:LAW+'G0340080'}]:[STD3,STD]});
  /* 政府補助 */
  if(/(補助|獎助)/.test(t)&&/(繳稅|課稅|要稅|報稅|所得稅|稅嗎|免稅)/.test(t)&&!/(扣繳|營業稅|發票|核銷|結報)/.test(t))
   return Object.assign({},base,{title:'協會領到政府補助要不要繳稅：不是銷售所得，符合免稅條件就免納',
@@ -7394,7 +7401,7 @@ function patrol39(t){
   {const x=taxFiling81(t);if(x)return x;}
   return R('協會有營業收入或義賣要不要開發票：要看收入的性質，沒開發票的後果請洽國稅局','會費、沒有對價的捐贈，和銷售貨物或勞務（義賣商品、收費課程、門票、廣告）是不同性質的收入。有對價的銷售，不能改個名字叫「捐款」就當成沒有收入。要不要開統一發票或收據、沒開會有什麼責任，是國稅局的認定，本站沒有收錄相關罰則，不直接下結論。免納所得稅適用標準第3條另外規定：符合免稅條件的團體，銷售貨物或勞務的所得原則上要課稅。',[TX(3)]);
  }
- if(/(會費|常年費|入會費)/.test(t)&&/(抵稅|扣除|扣抵|列舉|節稅|報稅|列費用)/.test(t)&&!/(收據改|改開)/.test(t))
+ if(/(會費|常年費|入會費)/.test(t)&&/(抵稅|扣除|扣抵|列舉|節稅|報稅|列費用)/.test(t)&&!(/(收據改|改開)/.test(t)&&!/捐款收據/.test(t)))
   return R('會員繳會費能不能抵稅：請向國稅局確認，不要把會費改開成捐款收據','會費是會員依章程或大會決議繳納的，和沒有對價的捐款在性質上不同；會員報稅時能不能列舉扣除，是依稅法認定，不是縣府社會處能決定的。協會開收據時，請依款項的實際性質開立（會費就開會費收據），不要為了讓人抵稅就改開成捐款收據。');
  if(/(公司|企業|廠商|商號|營利事業)/.test(t)&&/(捐|贊助)/.test(t)&&/(費用|列帳|列支|抵稅|扣除|報稅|認列)/.test(t)&&!/(算不算|算.{0,2}勸募|屬於勸募|是不是勸募|是勸募)/.test(t))
   return R('公司或企業捐錢、贊助給協會能不能列費用：請公司向國稅局確認','企業捐贈或贊助能不能列為費用或扣除，要看捐贈對象是否符合稅法規定、有沒有取得合法收據，由國稅局依稅法認定，縣府社會處無法代答。協會收到捐款或贊助時，請依實際情形開立正式收據、留存根並入帳（社會團體財務處理辦法第17條）。',[F(17)]);
@@ -8790,11 +8797,13 @@ const TAXACT81=n=>({title:'稅捐稽徵法第'+n+'條',source:LAW+'G0340001'});
 const TAXOFF81='請向協會所在地的國稅局確認（財政部南區國稅局 0800-000-321）。';
 const T81=(title,summary,statutes,notes)=>({direct:true,category:'稅務',title,summary,statutes:statutes||[],notes:notes||[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
 function taxFilingAnswer81(kind){
- const base='要。所得稅法第71條之1第3項寫明：符合免稅條件的教育、文化、公益、慈善機關或團體（及其作業組織），也要依第71條辦理結算申報；不符合免稅條件的，仍要依法課稅。所以「免稅」是所得不用繳稅，不是不用申報。\n\n申報期間：每年5月1日到5月31日，申報上一年度的所得（所得稅法第71條）。\n\n沒有收入、沒有賺錢呢？條文裡「全年所得沒超過免稅額，可以免辦結算申報」這個例外，只寫給境內居住的「個人」（第71條第3項），沒有給協會這類團體的例外，所以不能自己認定沒收入就不用報。零收入怎麼申報、要附哪些表，請洽國稅局。\n\n是否符合免稅條件，是由稽徵機關查核：財務收支要有合法憑證、完備的會計紀錄，並經主管稽徵機關查核屬實（免納所得稅適用標準第2條第1項第9款）。';
+ const body0='所得稅法第71條之1第3項寫明：符合免稅條件的教育、文化、公益、慈善機關或團體（及其作業組織），也要依第71條辦理結算申報；不符合免稅條件的，仍要依法課稅。所以「免稅」是所得不用繳稅，不是不用申報。\n\n申報期間：每年5月1日到5月31日，申報上一年度的所得（所得稅法第71條）。\n\n沒有收入、沒有賺錢呢？條文裡「全年所得沒超過免稅額，可以免辦結算申報」這個例外，只寫給境內居住的「個人」（第71條第3項），沒有給協會這類團體的例外，所以不能自己認定沒收入就不用報。零收入怎麼申報、要附哪些表，請洽國稅局。\n\n是否符合免稅條件，是由稽徵機關查核：財務收支要有合法憑證、完備的會計紀錄，並經主管稽徵機關查核屬實（免納所得稅適用標準第2條第1項第9款）。';
+ const base='要。'+body0;
  const st=[ITX81(71),ITX81('71-1'),TX(2)];
- if(kind==='late')return T81('協會忘記辦所得稅結算申報：期間是每年5月，逾期請盡快洽國稅局補報；有應課稅所得會被補稅並罰款',base+'\n\n忘記了、逾期了：納稅義務人沒有依規定辦理結算申報，經稽徵機關調查發現有依法應課稅的所得額，除了補稅，還要照補徵稅額處三倍以下罰鍰（所得稅法第110條第2項）。條文處罰的是「發現有應課稅所得」的情形；協會有沒有應課稅所得、怎麼補報，條文沒有寫，請盡快向國稅局說明。\n\n另外，逾期沒有辦結算申報的，稽徵機關會先發滯報通知書，限接到通知書的十五日內補辦（所得稅法第79條第1項）：補辦了，按核定應納稅額另徵百分之十滯報金，最高三萬元、最低一千五百元；超過補報期限仍未申報，按核定應納稅額另徵百分之二十怠報金，最高九萬元、最低四千五百元（第108條第1項、第2項）。協會符不符合這些規定、實際金額多少，由國稅局認定。\n\n'+TAXOFF81,st.concat([ITX81(79),ITX81(108),ITX81(110)]));
- if(kind==='yearly')return T81('免稅不用另外每年申請？條文只寫每年5月要辦結算申報，免稅條件由國稅局在申報時查核',base+'\n\n至於有沒有另外的「免稅申請」或備查表單：我查到的條文（所得稅法、免稅標準）只規定結算申報和稽徵機關查核，沒有另外訂每年申請免稅的手續；實際作業要不要附什麼文件，請洽國稅局。\n\n'+TAXOFF81,st);
- if(kind==='overview')return T81('協會常見要向國稅局辦的申報：每年5月結算申報、每年1月給付所得的扣繳憑單，有銷售則要辦營業稅',base+'\n\n除了結算申報，協會還可能有兩類申報：\n1. 協會給付薪資、租金、講師費等所得，是扣繳義務人，每年1月底前要彙報扣繳憑單或免扣繳憑單，2月10日前發給對方（所得稅法第89條、第92條）。\n2. 協會有銷售貨物或勞務（例如義賣、收費課程），可能是營業稅法的「營業人」，要辦稅籍登記、開統一發票，並依期申報營業稅（營業稅法第6條、第28條、第32條、第35條）。\n以上要不要辦、怎麼辦，請洽國稅局。',st.concat([ITX81(89),ITX81(92),VAT81(6)]));
+ if(kind==='when')return T81('協會所得稅結算申報在每年5月1日到5月31日：申報上一年度的所得，符合免稅條件也要報','每年5月1日到5月31日，申報上一年度的所得（所得稅法第71條）。\n\n'+body0+'\n\n另外，協會給付薪資、講師費、租金等要辦扣繳的，扣繳憑單是每年1月底前申報、2月10日前發給對方（所得稅法第92條），和5月的結算申報是兩件事。\n\n'+TAXOFF81,st.concat([ITX81(92)]));
+ if(kind==='late')return T81('協會忘記辦所得稅結算申報：期間是每年5月，逾期請盡快洽國稅局補報；有應課稅所得會被補稅並罰款','請盡快向協會所在地的國稅局說明情形、補辦申報。\n\n'+body0+'\n\n忘記了、逾期了：納稅義務人沒有依規定辦理結算申報，經稽徵機關調查發現有依法應課稅的所得額，除了補稅，還要照補徵稅額處三倍以下罰鍰（所得稅法第110條第2項）。條文處罰的是「發現有應課稅所得」的情形；協會有沒有應課稅所得、怎麼補報，條文沒有寫，請盡快向國稅局說明。\n\n另外，逾期沒有辦結算申報的，稽徵機關會先發滯報通知書，限接到通知書的十五日內補辦（所得稅法第79條第1項）：補辦了，按核定應納稅額另徵百分之十滯報金，最高三萬元、最低一千五百元；超過補報期限仍未申報，按核定應納稅額另徵百分之二十怠報金，最高九萬元、最低四千五百元（第108條第1項、第2項）。協會符不符合這些規定、實際金額多少，由國稅局認定。\n\n'+TAXOFF81,st.concat([ITX81(79),ITX81(108),ITX81(110)]));
+ if(kind==='yearly')return T81('免稅不用另外每年申請？條文只寫每年5月要辦結算申報，免稅條件由國稅局在申報時查核','條文沒有另外訂每年申請免稅的手續，但每年5月都要辦結算申報。'+body0+'\n\n至於有沒有另外的「免稅申請」或備查表單：我查到的條文（所得稅法、免稅標準）只規定結算申報和稽徵機關查核，沒有另外訂每年申請免稅的手續；實際作業要不要附什麼文件，請洽國稅局。\n\n'+TAXOFF81,st);
+ if(kind==='overview')return T81('協會常見要向國稅局辦的申報：每年5月結算申報、每年1月給付所得的扣繳憑單，有銷售則要辦營業稅','協會常見的申報期限：所得稅結算申報是每年5月1日到5月31日；有扣繳的，扣繳憑單每年1月底前申報、2月10日前發給對方；有營業稅稅籍的，每兩個月申報一次。\n\n'+body0+'\n\n除了結算申報，協會還可能有兩類申報：\n1. 協會給付薪資、租金、講師費等所得，是扣繳義務人，每年1月底前要彙報扣繳憑單或免扣繳憑單，2月10日前發給對方（所得稅法第89條、第92條）。\n2. 協會有銷售貨物或勞務（例如義賣、收費課程），可能是營業稅法的「營業人」，要辦稅籍登記、開統一發票，並依期申報營業稅（營業稅法第6條、第28條、第32條、第35條）。\n以上要不要辦、怎麼辦，請洽國稅局。',st.concat([ITX81(89),ITX81(92),VAT81(6)]));
  return T81('協會每年要辦所得稅結算申報：符合免稅條件也要申報，期間是每年5月1日到5月31日',base+'\n\n'+TAXOFF81,st);
 }
 function taxFiling81(t){
@@ -8819,7 +8828,7 @@ function taxFiling81(t){
  if(house&&home){const h=homeAsOfficeTax(t);if(h){h.direct=true;return h}}
  if(house){
   const wantHouse=/房屋稅/.test(t)||(houseWord282&&!/地價|土地|田賦/.test(t)),wantLand=/地價稅|土地稅|田賦|地價/.test(t);
-  const hs='【房屋稅】\n房屋稅條例第15條第1項第5款：不以營利為目的、並經政府核准的公益社團，「自有」供辦公使用的房屋，免徵房屋稅。但以同業、同鄉、同學或宗親社團為受益對象的，除了依工會法組成的工會（要由稽徵機關報縣府核准）以外，不予免徵。\n重點有三個：\n• 要是協會「自有」的房屋。房屋稅向房屋所有人徵收（第4條），協會租來、借來的會址，納稅義務人是房東；房東住址不明或不住在當地、房屋是出租的，由承租人代繳、抵扣房租（第4條第3項）。\n• 要供辦公使用，不是辦公用途的部分不在免徵範圍；同一棟房屋同時作住家和非住家使用的，依實際使用面積分別課徵，非住家用的課稅面積最低不得少於全部面積的六分之一（第5條第1項第3款）。\n• 沒有符合免徵條件的，供人民團體等非營業使用的房屋，稅率最低1.5%、最高2.5%（第5條第1項第2款），由縣市政府在範圍內訂定。';
+  const hs='【房屋稅】\n房屋稅條例第15條第1項第5款：不以營利為目的、並經政府核准的公益社團，「自有」供辦公使用的房屋，免徵房屋稅。但以同業、同鄉、同學或宗親社團為受益對象的，除了依工會法組成的工會（要由稽徵機關報縣府核准）以外，不予免徵。\n重點有三個：\n• 要是協會「自有」的房屋。房屋稅向房屋所有人徵收（第4條），協會租來、借來的會址，納稅義務人是房東；房東住址不明或不住在當地、房屋是出租的，由承租人代繳、抵扣房租（第4條第3項）。\n• 要供辦公使用，不是辦公用途的部分不在免徵範圍；同一棟房屋同時作住家和非住家使用的，依實際使用面積分別課徵，非住家用的課稅面積最低不得少於全部面積的六分之一（第5條第1項第3款）。\n• 免徵不是自動的：要在每期房屋稅開徵40日以前，向當地主管稽徵機關申報；逾期申報的，從申報的次期開始適用。核定後減免原因沒有變更的，以後不用再申報（第15條第3項）。\n• 沒有符合免徵條件的，供人民團體等非營業使用的房屋，稅率最低1.5%、最高2.5%（第5條第1項第2款），由縣市政府在範圍內訂定。';
   const ls='【地價稅】\n土地稅法第6條：慈善或公益事業等所使用的土地，得予適當的減免，標準由行政院訂定。土地稅減免規則第8條第5款：經事業主管機關核准設立的社會救濟慈善，及其他為促進公眾利益、不以營利為目的，且不以同業、同鄉、同學、宗親成員或其他特定之人為主要受益對象的事業，其本身事業用地全免；但屬於「促進公眾利益」的事業，除了經稽徵機關報縣府核准免徵者以外，要辦妥財團法人登記，或是財團法人所興辦，且土地為該財團法人所有。\n重點：\n• 減免不是自動的，要申請：每年（期）地價稅開徵40日前提出；逾期申請的，從申請的次年（期）起減免（土地稅減免規則第24條）。\n• 核准後每年會查，沒有照原申請用途使用、兼營私人謀利、土地收益沒有全部用在該事業等，會撤銷或廢止減免（第31條）。\n• 沒有辦財團法人登記的協會，能不能適用，要看稽徵機關是否報縣府核准，條文沒有直接給答案。';
   const body=(wantHouse&&wantLand?hs+'\n\n'+ls:wantHouse?hs:ls)+'\n\n協會是否符合、要附什麼文件、怎麼申請，由稅捐稽徵機關認定，請帶著立案證書、章程和房地使用情形，向房屋或土地所在地的稅捐稽徵機關詢問。';
   const st=[];
@@ -8833,7 +8842,7 @@ function taxFiling81(t){
  /* 4 扣繳憑單期限 */
  if(/(扣繳|憑單)/.test(t)&&/(什麼時候|何時|幾月|幾號|幾日|期限|截止|多久|要報|要交|怎麼報|逾期|晚報|沒報)/.test(t)&&!/(率|多少|幾%|百分)/.test(t)&&!(/(薪水|薪資|月薪|工資|年終|獎金)/.test(t)&&!/憑單/.test(t)&&!/(什麼時候|何時|幾月|幾號|幾日|期限|截止|多久|逾期|晚報|沒報)/.test(t)))
   return T81('扣繳稅款和扣繳憑單的期限：每月10日前繳上個月的稅款，每年1月底前申報，2月10日前發給對方',
-   '協會給付薪資、租金、利息、執行業務報酬（例如講師的演講費）等所得，是扣繳義務人（所得稅法第88條、第89條）。依第92條：\n1. 扣下來的稅款，要在每月10日前，把上一個月內扣的稅款繳到國庫。\n2. 每年1月底前，把上一年扣繳各人的稅款，開具扣繳憑單，彙報稽徵機關；2月10日前，把扣繳憑單發給對方。\n3. 因為沒有達到起扣點等原因，沒有扣稅的所得，也要在每年1月底前，把受領人姓名、住址、身分證字號和全年給付金額列單申報，2月10日前填發免扣繳憑單（第89條第3項）。\n4. 1月遇到連續3天以上的國定假日時，申報延到2月5日，填發延到2月15日。\n5. 協會有解散、廢止、合併、變更等情形時，要隨時填發，並在10日內向稽徵機關申報（第92條第1項、第89條第3項）。\n\n沒有依限辦理的後果：已扣稅款卻沒有依期限按實填報或填發扣繳憑單的，限期責令補報或填發，並處1,500元以上2萬元以下罰鍰；逾期繳納所扣稅款，要加徵滯納金（第114條）。免扣繳憑單沒有依限申報或填發的，處1,500元以上2萬元以下罰鍰並限期補報，屆期未補報的，處3,000元以上9萬元以下罰鍰（第111條第2項）。\n\n扣繳率、起扣點等，所得稅法授權財政部訂定（第88條），本站不提供數字，請洽國稅局。',
+   '協會給付薪資、租金、利息、執行業務報酬（例如講師的演講費）等所得，是扣繳義務人（所得稅法第88條、第89條）。依第92條：\n1. 扣下來的稅款，要在每月10日前，把上一個月內扣的稅款繳到國庫。\n2. 每年1月底前，把上一年扣繳各人的稅款，開具扣繳憑單，彙報稽徵機關；2月10日前，把扣繳憑單發給對方。\n3. 因為沒有達到起扣點等原因，沒有扣稅的所得，也要在每年1月底前，把受領人姓名、住址、身分證字號和全年給付金額列單申報，2月10日前填發免扣繳憑單（第89條第3項）。\n4. 1月遇到連續3天以上的國定假日時，申報延到2月5日，填發延到2月15日。\n5. 協會有解散、廢止、合併、變更等情形時，要隨時填發，並在10日內向稽徵機關申報（第92條第1項、第89條第3項）。\n\n沒有依限辦理的後果：已扣稅款卻沒有依期限按實填報或填發扣繳憑單的，限期責令補報或填發，並處1,500元以上2萬元以下罰鍰，限期內仍沒有按實補報或填發的，處3,000元以上4萬5,000元以下罰鍰；逾期繳納所扣稅款，要加徵滯納金（第114條）。免扣繳憑單沒有依限申報或填發的，處1,500元以上2萬元以下罰鍰並限期補報，屆期未補報的，處3,000元以上9萬元以下罰鍰（第111條第2項）。\n\n扣繳率、起扣點等，所得稅法授權財政部訂定（第88條），本站不提供數字，請洽國稅局。',
    [ITX81(88),ITX81(89),ITX81(92),ITX81(114),ITX81(111)]);
  /* 第199輪：免用統一發票怎麼申請、收報名費／課程費要不要繳營業稅（營業稅法§3、§6、§8、§28、§32；統一發票使用辦法§3、§4 已對 statutes.json.gz 核對） */
  if(/(免用|免開|不用開|不必開|不開).{0,3}(統一)?發票/.test(t)&&/(申請|怎麼辦|怎麼弄|怎麼做|怎麼辦理|要不要|可以|能不能|條件|資格)/.test(t)&&!/(捐款|捐贈|收據改)/.test(t))
@@ -8855,7 +8864,8 @@ function taxFiling81(t){
   return T81(title,(fee?feeP+'\n\n'+sellP:sellP+'\n\n'+feeP)+tail,[VAT81(6),VAT81(3),VAT81(28),VAT81(32),VAT81(35),VAT81(8),TX(3),F(17)]);
  }
  /* 6 稅由誰負責 */
- if(/(稅|報稅|扣繳|申報|稅務)/.test(t)&&/(誰負責|誰要負責|誰來報|誰去報|誰要報|誰報|誰的責任|責任是誰|責任在誰|責任歸誰|誰辦|誰處理|誰要擔|誰擔責任)/.test(t)&&!/(問|找|洽|哪裡|哪個單位)/.test(t))
+ const chairTax302=/(理事長|會長|負責人)/.test(t)&&/(報稅|稅務|協會的稅|所得稅|扣繳|逃稅|漏稅)/.test(t)&&/(個人|自己|幫|替|代|負責|被罰|扛|連帶|坐牢|刑責|責任)/.test(t)&&!/(捐|抵稅|車馬|出席費|交通費|薪|獎金|年終|領|房屋稅|地價稅|家)/.test(t); /* 第302輪：理事長要幫協會報稅嗎、理事長個人要負責協會的稅嗎 */
+ if(chairTax302||/(稅|報稅|扣繳|申報|稅務)/.test(t)&&/(誰負責|誰要負責|誰來報|誰去報|誰要報|誰報|誰的責任|責任是誰|責任在誰|責任歸誰|誰辦|誰處理|誰要擔|誰擔責任)/.test(t)&&!/(問|找|洽|哪裡|哪個單位)/.test(t))
   return T81('協會的稅由協會本身申報；違反稅法要負刑責時，是對外代表協會的理事長，或實際負責業務的人',
    '協會申報所得稅、辦理扣繳，納稅義務人和扣繳義務人都是協會這個團體本身（所得稅法第71條、第89條），不是理事長個人的稅。\n\n但是違反稅法要處刑罰時，稅捐稽徵法第47條把「民法或其他法律規定對外代表法人的董事或理事」，以及「其他非法人團體的代表人或管理人」列為適用對象；這個人和實際負責業務的人不同時，以實際負責業務的人為準。所以依條文，是對外代表協會的理事長，或實際經辦、負責業務的人要負責。\n\n平常報稅、扣繳憑單由誰辦，要看章程或內部分工；稅務細節請洽國稅局。',
    [ITX81(71),ITX81(89),TAXACT81(47)]);
@@ -8863,6 +8873,7 @@ function taxFiling81(t){
  if(/免稅/.test(t)&&/(每年|年年|每一年|逐年)/.test(t)&&/(申請|辦|審|核|報)/.test(t))return taxFilingAnswer81('yearly');
  if(/(所得稅|結算)/.test(t)&&/(超過期限|過了期限|逾期|晚了|晚報|遲報|遲了|拖到|拖過)/.test(t)&&/(罰|怎樣|怎麼辦|會不會|會怎麼)/.test(t)&&!/(扣繳|憑單|薪|租金|講師|合作社|營業稅|房屋稅)/.test(t))return taxFilingAnswer81('late');
  /* 8 結算申報、報稅 */
+ if(/(所得稅|結算申報)/.test(t)&&/(幾月|什麼時候|何時|哪時候|哪個月|期限|截止|幾號|幾日)/.test(t)&&!/(扣繳|憑單|薪|租金|講師|合作社|營業稅|房屋稅|地價稅|逾期|晚|忘|罰|補報|退稅|個人)/.test(t))return taxFilingAnswer81('when'); /* 第302輪：協會所得稅幾月報 */
  if(/(報稅|報所得稅|所得稅申報|申報所得稅|營所稅.{0,5}(申報|怎麼報|怎麼辦理|如何報|什麼時候|何時|幾月|期限)|結算申報|年度結算|零收入|申報期限|報稅期限|申報什麼|報什麼|報哪些|申報哪些|要申報嗎|要不要申報|還要申報|需要申報|需不需要申報|有申報|(不用|免|不必|不需要|無需)(再)?(申報|報稅|報))/.test(t)&&!/(扣繳|憑單|薪|租金|利息|講師|車馬|志工|出席費|津貼|獎金|捐|補助|營業|學費|課程費|報名費|開課|辦課|收費課程|場地費|出租|場租)/.test(t)){
   if(/(忘記|忘了|漏|逾期|來不及|沒報|沒有報|被罰|罰款|罰鍰|處罰|會罰|補報|晚了|晚報|晚申報|晚點報|遲報|遲了|延遲|過期|超過期限|罰多少)/.test(t))return taxFilingAnswer81('late');
   if(/(什麼|哪些|哪幾|有哪|報什麼|申報什麼)/.test(t))return taxFilingAnswer81('overview');
@@ -18348,6 +18359,13 @@ function preNormalizeR298(s){
 /* 第300輪（入會與退會）：「沒繳錢／沒繳費」＝沒繳會費（原本「名冊裡一堆人沒繳錢可以刪除嗎」難倒小屏）；
    會員被判刑、入獄還算不算會員（人民團體法第15條、第14條、第27條、第12條，皆對 statutes.json.gz 原文核對）。 */
 /* 第301輪（工作人員）：總幹事錯字、「協會請的人」＝工作人員、「沒錢請人」＝不請工作人員 */
+/* 第302輪（稅務）：「報說」錯字、簡體「税」 */
+function preNormalizeR302(s){
+ s=String(s||'').replace(/税/g,'稅');
+ s=s.replace(/(協會|社團|團體|本會|我們)(?:的)?稅(要不要|需不需要|什麼時候|何時|幾月|要|需要)(?:申)?報/g,'$1$2報稅'); /* 協會稅要不要報＝協會要不要報稅 */
+ s=s.replace(/報說(?=(?:嗎|馬|嘛|啊|呢|喔|要|期限|時間|的時間|什麼時候|幾月|怎麼|$|[？?。]))/g,'報稅');
+ return s;
+}
 function preNormalizeR301(s){
  s=String(s||'');
  s=s.replace(/總(幹氏|甘事|甘氏|幹士|干氏)/g,'總幹事');
