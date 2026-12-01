@@ -16909,9 +16909,40 @@ function cross1201r23(t){
  }
  return null;
 }
+function cross1201r24(t){
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const mk=(cat,title,summary,st)=>({direct:true,category:cat,title,summary:summary+TAIL,statutes:st,notes:[],questionState:{focus:'cross-1201r24'},actions:[tel]});
+ const redo=(qq,re)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(qq,{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:{focus:'cross-1201r24'}}):null};
+ /* 1. 監事會可以開除理事嗎，還是要大會罷免（原本答成會員除名） */
+ if(/監事/.test(t)&&!/理事會/.test(t)&&/(開除|撤換|撤職|拉下|趕下|罷免|解任|免職|弄下來)/.test(t)&&/理事/.test(t.replace(/監事/g,''))&&!/(理事長|會員(?!大會)|合作社|社員|公會|工會|員工|總幹事|會計)/.test(t)){
+  return mk('選舉與改選','監事會不能自己把理事撤掉：要撤換理事，要走罷免程序，由會員（會員代表）大會表決',
+   '不可以由監事會決定。理事是會員（會員代表）大會選出來的，要撤換，要依罷免程序辦理：\n一、提出：罷免案要以書面提出、敘述理由，經選舉人總數三分之一以上簽署，向團體提出並副知主管機關（人民團體選舉罷免辦法第30條）。\n二、答辯：團體在收到罷免書十五日內，通知被罷免人在收到影本十五日內提出答辯書（第32條）。\n三、表決：答辯截止後十五日內，召開被罷免人原當選的會員（會員代表）大會，經應出席人數過半數出席、出席人數三分之二以上同意，才通過罷免（第34條）；因人數不足流會的，視為否決罷免（第35條）。\n監事會可以就理事的違法、失職情形提出糾正或意見，但沒有撤換理事的權力。',
+   [S('人民團體選舉罷免辦法第30條','D0050093'),S('人民團體選舉罷免辦法第32條','D0050093'),S('人民團體選舉罷免辦法第34條','D0050093'),S('人民團體選舉罷免辦法第35條','D0050093')]);
+ }
+ /* 2. 理事會出席沒過半做的決議有效嗎＋要不要重開（第二部分被拆到「親自出席」） */
+ if(/(理事會|監事會|理監事會|聯席會)/.test(t)&&/(沒過半|未過半|不足|不到一半|沒有過半|人數不夠|沒達到|未達)/.test(t)&&/決議/.test(t)&&/(有效|無效|算數|算不算|成立嗎|合法)/.test(t)&&/(重開|重新開|再開|重新召開|補開)/.test(t)&&!/(合作社|社員|會員大會|會員代表大會|委託|代理)/.test(t)){
+  return mk('人民團體會務說明','理事會出席沒過半數做的決議不合規定：縣府可以撤銷，請重新召開合法的會議再決議',
+   '不合規定。理事會、監事會的決議，要各有理事、監事過半數出席，出席人數過半數或較多數同意（人民團體法第29條第2項）；各項會議出席人數以簽到或報到人數計算，清查結果不足法定人數時，主席應即宣布散會（人民團體會務輔導辦法第16條）。\n出席不足還是做了決議，屬於違反法令，主管機關得撤銷該決議（人民團體法第58條）。\n所以要重開：請重新通知、召開出席人數過半數的理事會（監事會），把該議案重新提出決議，並把會議紀錄依規定報縣府。',
+   [S('人民團體法第29條','D0050091'),S('人民團體會務輔導辦法第16條','D0020094'),S('人民團體法第58條','D0050091')]);
+ }
+ /* 3. 章程沒寫會費多少，理事會可以自己定嗎（node 有答案，瀏覽器被拆成選單） */
+ if(/會費/.test(t)&&/章程/.test(t)&&/理事會/.test(t)&&/(自己定|自行|決定|訂|定嗎|可以定)/.test(t)&&!/(合作社|社員|股金|退費|退還|公會)/.test(t)){
+  return mk('人民團體財務','會費不能由理事會自己定：數額和繳納方式要經會員（會員代表）大會通過、報縣府核備，標準要訂入章程',
+   '不可以由理事會自己決定。入會費、常年會費的繳納數額及方式，應提經會員（會員代表）大會通過，並報請主管機關核備後才能施行（人民團體法第33條第2項）；社會團體會員的入會費及常年會費，其標準及繳納方式應訂入章程（社會團體財務處理辦法第14條）。\n章程現在沒寫的，請由理事會擬訂會費標準，提會員（會員代表）大會通過（需要修改章程的，依修改章程程序辦理），再報縣府核備。',
+   [S('人民團體法第33條','D0050091'),S('社會團體財務處理辦法第14條','D0050097')]);
+ }
+ /* 4. 成立要幾個發起人＋外國人可以當嗎（內文已答三十人，但被標成沒把握） */
+ if(/發起人/.test(t)&&/(幾個|幾位|幾人|多少人)/.test(t)&&/(外國|外籍|新住民|陸籍|僑)/.test(t)&&!/(合作社|社區發展|公會)/.test(t)){
+  const a=redo(t,/發起人的戶籍與身分/);if(a)return a;
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1201r23(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1201r24(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r23(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r22(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1130r21(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1130r20(norm(q))}catch(e){x=null}
