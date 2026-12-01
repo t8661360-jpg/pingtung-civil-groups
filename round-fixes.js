@@ -577,7 +577,7 @@ function normalizeQuestionU29(s){
 }
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU29(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU29(preNormalizeR292(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -17627,9 +17627,43 @@ function patrol291(t){
   [{title:'公務員服務法第15條',source:LAW+'S0020038'},SW(2)]);
  return null;
 }
+/* 第292輪（解散與清算）根源：
+   preNormalizeR292（在其他同義詞轉換之前，看原句）：解散錯字（解樣、截散）；「撤銷許可／吊銷立案」是舊用語，現行人民團體法第58條叫「廢止許可」；
+   「協會想停掉／不想經營了／可以不要了嗎／撐不下去了／可以解散嗎」＝協會不想辦了可以解散嗎（原本答成賣商品、選單或難倒小屏）。
+   patrol292：解散後理監事任期（「解散要不要先經理事會」沿用既有 patrol53 答案，只在 association-liquidation-path.js 排除，避免被表決門檻答案搶走）。「清算人可以請會計師嗎」原本被「清算人由誰當」搶答，改在 preNormalizeR292 對到既有「清算要不要找會計師」答案。 */
+function preNormalizeR292(s){
+ s=String(s||'');
+ if(/(協會|社團|本會|學會|團體)/.test(s))s=s.replace(/解樣|截散|解撒|姐散|解傘/g,'解散');
+ if(/解散|清算/.test(s))s=s.replace(/鋼印|鋼章/g,'印章');
+ if(!/合作社|社員|政黨/.test(s)&&/(協會|社團|本會|學會|團體|我們|被|縣府)/.test(s))s=s.replace(/(?:撤銷|吊銷|註銷)(?:了)?(?:協會的?)?(?:許可|立案)(?!證)/g,'廢止許可');
+ if(/(合作社|社員|社區發展|社區協會|公會|工會|政黨|基金會|宗教|寺廟|宮廟|沒錢|沒有錢|經費|會員|理事|監事|總幹事|幹事|員工|活動|課程|班|據點|網站|網頁|粉專|粉絲|臉書|帳戶|戶頭|群組|退會|退出|證書|圖記|印章|店|攤|補助|計畫|辦公室|會址|會所|場地)/.test(s))return s;
+ const t=s.replace(/[，,。？?！!\s]/g,'');
+ if(t.length>18)return s;
+ if(/^(請問)?(我們)?(的)?(協會|社團|社會團體|學會)(可以|能|能不能|可不可以)(自己)?解散(嗎)?$/.test(t))return '協會不想辦了可以解散嗎';
+ if(/(協會|社團|本會|學會|我們)/.test(t)&&/(不想經營|不想營運|不想再經營|想停掉|要停掉|可以停掉|停掉|想關掉|可以關掉|收攤|撐不下去|要倒了|快倒了|可以不要了|不要了嗎|想不要了)/.test(t)&&!/解散/.test(t))return '協會不想辦了可以解散嗎';
+ if(/清算/.test(s)&&/(會計師|記帳士)/.test(s)&&/(可以|能|要不要|需不需要|一定要|嗎)/.test(s)&&/(請|找|委託|委請)/.test(s)&&!/(費用|報酬|誰付|誰出|當|擔任)/.test(s))return '清算可以委託記帳士或會計師嗎';
+ return s;
+}
+function patrol292(t){
+ t=String(t||'');
+ if(/合作社|社員|股金|政黨|宗教|寺廟|宮廟|工會|公會|基金會/.test(t))return null;
+ const call='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const base={direct:true,category:'協會會務｜解散、清算與財產',notes:[],actions:[{label:'看解散流程',view:'flow',sub:''},{label:'聯絡承辦',view:'contact',sub:''}]};
+ const PL=n=>({title:'人民團體法第'+n+'條',source:LAW+'D0050091'});
+ const G=n=>({title:'人民團體會務輔導辦法第'+n+'條',source:LAW+'D0020094'});
+ const CV=n=>({title:'民法第'+n+'條',source:LAW+'B0000001'});
+ const out=(title,summary,statutes)=>Object.assign({},base,{title,summary:summary+call,statutes});
+ /* (a) 解散後理監事還有沒有任期、還算不算理監事 */
+ if(/(解散|清算期間|清算中)/.test(t)&&/(理事|監事|理監事|理事長)/.test(t)&&/(任期|還算|還是|還要當|還有職|職務|身分|資格|算不算|卸任|下台|做到什麼時候|當到什麼時候|做到哪時)/.test(t)&&!/(負責|賠|債|欠|錢|財產|清算人(是|由)誰|改選|補選|選舉)/.test(t))
+  return out('解散後理監事還算不算、任期到什麼時候：法規沒有明文，清算由清算人辦理',
+  '法規沒有明文寫協會解散後，理事、監事的職務或任期到什麼時候結束，本站查不到，不敢亂講。\n能確定的是：解散後要辦清算。沒有辦法人登記的協會，清算依章程或會員（會員代表）大會決議辦理；章程沒規定或大會無法召開時，由理事長或章程所定代理人擔任清算人；清算人無法產生時，由縣府選任（人民團體會務輔導辦法第27條）。\n已辦法人登記的協會，法人到清算終結為止，在清算必要的範圍內視為存續（民法第40條第2項）。\n所以建議在解散大會時，一併決議清算人和清算方式，實際怎麼認定請洽承辦。',
+  [G(27),CV(40)]);
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1201r32(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol292(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r32(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r31a(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol291(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol290(norm(q))}catch(e){x=null}

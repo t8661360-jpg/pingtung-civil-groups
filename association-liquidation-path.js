@@ -48,6 +48,8 @@ function parse(q,prior){
  if(!follow&&!verbal&&!shortClosure&&!/解散|清算|結束(?:營業|會務|運作)?|不做了/.test(reduced))return null;
  if(!follow&&!org&&!( /^(?:我們)?團體/.test(reduced)&&/解散/.test(reduced)&&/票|錢|財產/.test(reduced)))return null;
  if(!follow&&/被主管機關(?:命令|勒令)解散|命令解散|認定違法|欠錢還不起|(?:已|遭)宣告破產|停止業務/.test(reduced))return null;
+ /* 第292輪：「解散要不要先經理事會通過」是問程序，不是問表決門檻，交給 round-fixes 的直接答案 */
+ if(!follow&&!prior&&/理事會/.test(reduced)&&/先/.test(reduced)&&/(?:通過|同意|決議|開|討論|提案|經過)/.test(reduced)&&/(?:嗎|要不要|需不需要|一定要|必須)/.test(reduced)&&!/多少人|幾個人|幾人|門檻|半數|一半|票|表決|贊成|法人|法院|財產|帳|清算/.test(reduced))return null;
  const votes=/表決|(?<![發支郵車門鈔彩收機])票(?!據)|多少人|幾個人|幾人|多少會員|門檻|贊成|同意|半數|一半|理事會.{0,9}(?:拍板|通過|決定)|還是要開會員大會/.test(reduced);
  if(!follow&&!prior&&/(剩餘|剩下|賸餘|餘款)/.test(reduced)&&/(別的|其他|其它|另一|別家)(協會|團體|單位|社團)/.test(reduced)&&!/新(?:成立|設立|組成|的)|欠|債|票|表決/.test(reduced))return null;
  const debts=/欠|應(?:收|付)|債|廠商|押金|租金|員工|資遣|工資|薪水/.test(reduced);
