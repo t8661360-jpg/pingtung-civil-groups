@@ -72,8 +72,38 @@ function scheduleNote(f,date){
 }
 const chairMissing=['不在場不等於已有合法代理權','如理事長出差或無法召集，先確認章程有無適用的代理機制、以及是否已由有權人召集。不能依法召開時，依人民團體法第32條洽主管機關指定適格召集人，不先自行推定副理事長或代理主席可以發通知。'];
 const assemblyNotice=['大會要另行通知及報請派員列席','一般協會由理事長召集會員或會員代表大會，通常15日前通知具出席資格的會員或會員代表，載明種類、時間、地點和議程，並報請主管機關派員列席。因緊急事故召集臨時會議，通知在開會前一日送達才適用例外；不是只要臨時改期就算緊急。'];
+function separatedBoardProcedure(t){
+ const explicit=/協會|社會團體|人民團體|一般社團/.test(t);
+ const negUnion=/(?:不是|並非|不屬於|而非)(?:職業|企業|產業)?工會(?=$|[,，。；;:：、!?！？]|而是|是)/g;
+ const negMeeting=/(?:不是|並非|不是問|不問|而非)會員(?:代表)?大會(?=$|[,，。；;:：、!?！？]|而是|是)/g;
+ const excludesUnion=/(?:不是|並非|不屬於|而非)(?:職業|企業|產業)?工會/.test(t);
+ const excludesAssembly=/(?:不是|並非|不是問|不問|而非)會員(?:代表)?大會/.test(t);
+ // Keep the existing date-follow-up workflow when there is no new proxy issue.
+ if(!explicit||!(excludesUnion||excludesAssembly&&/代理|代出席|代投|委託|叫.{0,5}替/.test(t)))return null;
+ const q=t.replace(negUnion,'').replace(negMeeting,'');
+ if(other.test(q)||/合作社|社員大會|理監事聯席|理監事會|會員(?:代表)?大會|改選|罷免|除名|視訊|個資|偽造|異議/.test(q))return null;
+ const board=/理事會/.test(q),audit=/監事會/.test(q);
+ if(board===audit||!/通知|議程|改期|改成|改約|改到|代理|代出席|代投|紀錄|記錄|報備|備查/.test(q))return null;
+ const name=audit?'監事會':'理事會';
+ const role=audit?'監事':'理事';
+ const convener=audit?'監事會召集人（常務監事）':'理事長';
+ const short=/(?:明天|明晚|明早|明日下午|後天).{0,15}(?:開|召集)|(?:改成|改約|改到|要開|想開).{0,6}(?:明天|明晚|明早|後天)|(?:通知|議程).{0,10}(?:才發|不到七天|不滿七天|不足七天)/.test(q);
+ const changed=/改期|改成|改約|改到|改時間|改日期|換時間|舊日|舊通知/.test(q);
+ const closed=/已經?開完|開完了|會議已結束|閉會後/.test(q);
+ const notUrgent=/沒有(?:任何)?緊急事故|不是緊急|並非緊急/.test(q);
+ const missingCaller=audit&&/召集人.{0,8}(?:沒答應|未同意|沒同意|還沒答應|不能|不在)/.test(q);
+ const summary=closed?'這是'+name+'，一般紀錄自行留存供會員或會員代表查閱，不套會員大會會後30日備查。':short||missingCaller?'先不要用原通知照開。'+(missingCaller?'目前沒有確認由監事會召集人依法召集。':'')+'這場是'+name+'，原則要在開會七日前通知；缺少法定條件，不能靠代理或到場補發議程來補救。':name+'不是會員大會：由'+convener+'召集，原則七日前通知，'+role+'本人不得委託代理。';
+ return {direct:true,category:'協會會務｜理事、監事會通知',title:name+'：新通知、本人出席及紀錄分開處理',summary,
+  steps:[
+   ['召集及通知', '由'+convener+'召集，原則開會七日前把會議種類、時間、地點及議程通知每位應出席者。'+(notUrgent?'既然沒有緊急事故，不適用縮短通知期間。':'只有緊急事故召集臨時會議，且開會前一日已送達，才適用例外。')],
+   ...(changed?[['改時間不能照舊通知','說清楚原時間已變更，再把新時間及議程通知所有應出席者，留存送達證明。群組只通知部分人、或到場才補議程，不能當成已履行完整通知；不能符合程序時，先另定會期。']]:[]),
+   ['本人出席，不能以家人代替',role+'應親自出席，不得委託家人或其他'+role+'代理；通常須有'+role+'過半數出席，並以出席'+role+'過半數或較多數作成決議。缺人不能用委託書湊足。'],
+   ['會議紀錄原則留存','據實記開會日期、出缺席及決議，留在團體供會員或會員代表查閱。決議事項依法須報主管或目的事業主管機關核辦時，才檢附相關文件辦理。']
+  ],refs:[reference('人民團體法第29、31條','D0050091'),reference('人民團體會務輔導辦法第11、12條','D0020094')],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(raw,prior){
  const t=norm(raw);if(!t||t.length>500||/^新題/.test(t))return null;
+ const boardProcedure=separatedBoardProcedure(t);if(boardProcedure)return boardProcedure;
  const clean=t.replace(/(?:而)?(?:不是|並非|而非)(?:一般)?(?:勞動)?合作社/g,'');
  if(other.test(clean))return null;
  const dateOnly=new RegExp('^(?:(?:改到|延到|日期|改成|預定|更正[：:]?)(?:是|為)?)?'+stamp+'[。!！]?$').test(clean);
