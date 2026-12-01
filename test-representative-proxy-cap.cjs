@@ -10,7 +10,7 @@ for(const k of ['business','industrial','social','professional'])a.equal(f('櫃�
 a.equal(f('櫃檯確認大會代理上限:business'),null);
 a.equal(f('換題，商業同業公會理事會委託幾位？',i.proxyCapContext),null);
 a.equal(f('一般合作社社員大會每人可以代理幾位？',i.proxyCapContext),null);
-const h=fs.readFileSync('index.html','utf8');a.match(h,/representative-proxy-cap\.js\?v=20261201-board-attendance/);a.match(h,/verifiedRepresentativeProxyCap\?\.\(q,heldProxyCap\)/);
+const h=fs.readFileSync('index.html','utf8');a.match(h,/representative-proxy-cap\.js\?v=20261201-commercial-guild-quorum/);a.match(h,/verifiedRepresentativeProxyCap\?\.\(q,heldProxyCap\)/);
 const r=require('./round-fixes.js');const covered=f.protectLegacy(r.verifiedRoundAnswer);
 const g=covered(r.normalizeQuestion(generic),{});
 a.match(g.summary,/半數，不是三分之一/);
@@ -47,3 +47,35 @@ a.match(txt(uncertain),/不要猜總席次/);
 const trueJoint=fix('我們是一般社會團體，這一場確實是理監事聯席，理事四人到三人、監事三人只來一位，缺席監事寄票能算嗎？');
 a.match(trueJoint.title,/聯席會/);a.match(txt(trueJoint),/理事與監事各自要過半/);
 a.equal(fix('我們的理事會不是理監事聯席，而是工業同業公會自己的理事會，四位到場另有人郵寄票，可以代投嗎？'),null);
+
+{
+  const check=require('node:assert/strict');
+  const f=require('./representative-proxy-cap.js');
+  const cases=[
+  "商業同業公會實到七位代表，幾張有簽名的代理、另一張是公司助理，會員代表大會要通過預算跟修改章程，21人應到。先算出席，再算議案，還是先簽核？",
+  "另問，商業同業公會原名冊有21位會員代表，今天本人只有7位，有書面委託尚未核、有人重複受託、另一個受託人是助理不是代表，稍早已發改派文件，新代表還沒確認，預算和入會費修章能先放一案，能不能假設最多代理補足再開？",
+  "換個問題，我是商業同業公會，21個有資格的會員代表，8個自己來、4張合格委託，這樣能在會員代表大會改章嗎？普通議案呢？",
+  "商業同業公會現在21位代表在核定名冊上，只有7位親自出席且收到7份委託書，能辦年度預算嗎？",
+  "我們商業同業公會的會員大會，應出席30位，13位代表本人到、6份已核對合格的書面委託，要改章程和表決預算。",
+  "商業同業公會開會員大會，合法應到18位，12位本人親自出席，有4份委託還沒核過，可不可以改章程、要幾票？",
+  "商業同業公會的會員大會，應到21位，8位代表本人到、4份已核對合格的委託，但其中一位委託人後來也親自到，預算或修章可不可以先過？",
+  "換個問題，一般協會會員大會21名會員只來7個，有4張委託，能改章程嗎？",
+  "工業同業公會會員代表大會21位應出席、7位本人到、4張代理，夠不夠？",
+  "商業同業公會開理事會應到9位理事，4位本人到了，再給一位公司員工委託書，能表決嗎？",
+  "商業同業公會，會員代表大會的代理有多少上限？",
+  "合作社社員大會21位，親自出席7、4張委託，能修章嗎？",
+  "商業同業公會會員大會要改章，名冊21位，現在到9位代表，但沒分本人或委託，能不能投？"
+];
+  const c=cases.map(x=>f(x));
+  c.slice(0,7).forEach(x=>check.equal(x?.questionState?.focus,'commercial-guild-proxy-quorum-count'));
+  for(const i of [0,1,3])check.match(c[i].summary,/最多.{0,7}10 位。兩種都不足/);
+  check.match(c[0].summary,/即使將/);
+  check.match(c[2].summary,/計入 12 位。修章不足/);
+  check.match(c[2].steps.at(-1)[1],/至少 7 票/);
+  check.match(c[4].summary,/16 位出席，修章至少 20 位出席。按現有條件計入 19 位/);
+  check.match(c[5].summary,/確定 12 位.*最多 16 位/);
+  check.match(c[5].steps[2][1],/已達出席門檻；不代表議案已通過/);
+  check.match(c[6].summary,/親自出席.*重新核算/);
+  c.slice(7).forEach(x=>check.notEqual(x?.questionState?.focus,'commercial-guild-proxy-quorum-count'));
+  check.notEqual(f('商業同業公會會員代表大會應到21位，實到11位代表，收到4份委託，要表決預算')?.questionState?.focus,'commercial-guild-proxy-quorum-count');
+}
