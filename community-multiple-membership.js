@@ -12,6 +12,7 @@ const base={direct:true,questionState:{focus:'compound',domain:'community-multip
 function route(input){
  const raw=String(input??'').trim(),q=raw.normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>600||/信用合作社|合作社|工會|同業公會|醫師公會|公職|村里長|政黨|家長會/.test(q))return null;
+ if(/公會/.test(q)||/撞期|撞到|衝堂|時間衝突|同一天開|同時開|要去哪(?:邊|裡|個)|去哪一邊/.test(q))return null; /* 理解把關1201-43：公會＋社區協會兩邊開會撞期要去哪邊，不是兩個社區協會會籍 */
  const issueName=/名字|名稱|同名/.test(q)&&/同樣|同名|相同|一模一樣|重複|一樣/.test(q)&&/其他縣市|不同縣市|別的縣市|另一縣|鄰縣|隔壁縣/.test(q)&&/協會|團體/.test(q);
  if(issueName)return {...base,category:'協會｜組織區域與名稱預查',title:'別縣市同名，不宜只看名字就斷定不能在屏東立案',summary:'先看兩會依法核定的組織區域是否相同，不是只比較辦公室在哪個縣市。屏東是否接受這個完整名稱，送件前仍要辦名稱預查。',steps:[
  ['同一組織區域內：避免與已許可團體同名','人民團體法第5、7條：同一組織區域原則可有二個以上同級同類團體，但名稱不得與已許可團體相同，也不能使人誤認與政府機關、政府捐助財團法人或營利團體有關，或使用歧視、仇恨性文字。對方若確是另一縣的地方團體，不等於就踩到同一組織區域同名；對方若是全國性、分支或實際範圍有重疊，先由主管機關認定，不保證核准。'],

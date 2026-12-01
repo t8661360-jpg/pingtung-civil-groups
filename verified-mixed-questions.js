@@ -514,7 +514,7 @@ function negatesMeetingVenue(t){
 }
 function associationRegisteredAddress(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(t.length>155||!/協會|社會團體/.test(t)||/合作社|工會|公會|公司|基金會|財團法人|農會|漁會|政黨|銀行|稅籍|跨縣|外縣市|不同縣市/.test(t)||negatesRegisteredAddress(t))return null;
+ if(t.length>155||!(/協會|社會團體/.test(t)||/會址/.test(t)&&/改名|更名|改名稱|換名稱|換名字|名稱變更|變更名稱|改會名/.test(t))||/合作社|工會|公會|公司|基金會|財團法人|農會|漁會|政黨|銀行|稅籍|跨縣|外縣市|不同縣市/.test(t)||negatesRegisteredAddress(t))return null;
  const registered=/登記會址|立案會址|登記地址|立案地址|遷地址|遷址|遷會址|換會址|改會址|搬.{0,7}會址|搬辦公室|會址.{0,4}(?:變更|異動)/.test(t);
  if(!registered||!/改|換|異動|搬|遷|變更/.test(t)||!/怎麼|如何|要不要|需要|要|能|可否|須|嗎|報備|備查|核備/.test(t))return null;
  if(/選舉地點|改期|視訊|原日期|日期不變/.test(t)&&!negatesMeetingVenue(t))return null;
@@ -526,9 +526,12 @@ function associationRegisteredAddress(q){
  const amended=['是否也要修改章程','對照現行章程：若條文寫明舊門牌，或搬遷會改到條文明載的區域，就要另外辦理修章；不能只靠理事會決議改章程。若新址仍符合現行條文且不需改章程，不因換門牌就另開會員大會。章程異動應於三十日內報主管機關核備；已登記為社團法人者，修章另須核對民法第53條並辦理法院登記事項變更。'];
  const chair=['理事長變更：與會址分開核對','理事長須依章程和選舉程序產生。選任職員簡歷冊或負責人名冊異動，應於三十日內報主管機關核備；如有會員（代表）大會紀錄，大會閉會後三十日內另須送備查。不要因等待會址資料而錯過理事長異動的期限。'];
  const combined=['可否同一份公文送件',nationwide?'全國性團體可參考內政部改選申報指引：同時需變更會址時，加附新會址使用同意書；仍需備齊會址決議及改選資料。':'兩項可以一併準備，但法律上的備查和核備各有要件。是否可同一份公文併送，請向原立案主管機關確認；未確認不要假定一件會自動辦完兩項。'];
+ const rename=!newChair&&/改名|更名|改名稱|換名稱|換名字|名稱變更|變更名稱|改會名/.test(t); /* 理解把關1201-43：遷會址＋改名稱一起問，原本只答會址 */
+ const renameStep=['改名稱：要經會員大會修改章程','團體名稱是章程應記載的事項（人民團體法第12條），改名就是修改章程，要經會員（會員代表）大會出席人數三分之二以上同意（人民團體法第27條），並於三十日內報主管機關核備（人民團體法第54條）。會址異動依法由理事會決議後報備查，本身不需要會員大會；所以兩件事一起辦時，需要會員大會的是修章程（改名稱，以及章程寫了舊門牌時的地址條文），不必為了會址另外開一次大會。'];
  const refs=[guide(8),association(12),association(27),association(54),law('民法','B0000001',53)];
  if(newChair)refs.push(guide(12));
  if(newChair&&nationwide)refs.push({title:'內政部：全國及省級社會團體改選申報',source:'https://www.moi.gov.tw/News_toggle3.aspx?PageSize=200&_CSN=1633&n=8361&page=1&sms=9015'});
+ if(rename)return {direct:true,category:'人民團體會務說明',title:'遷會址又改名稱：會址由理事會決議，改名要經會員大會修章程',summary:'不用分兩次大會。會址異動只要理事會決議後報主管機關備查；改名稱是修改章程，要提會員（會員代表）大會決議，通過後三十日內報主管機關核備。',steps:[office,renameStep],refs,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  return {direct:true,category:'人民團體會務說明',title:newChair?'遷會址與理事長異動：先分清兩項程序':'變更協會登記會址：理事會決議後報備查',
   summary:newChair?'會址變更和理事長異動是兩項程序，可以一併準備，不能用一項取代另一項。':exact?'章程寫的是舊門牌，搬家就涉及修章；除了理事會辦會址異動，也要走修章程序。':'您問的是協會的登記會址，不是開會通知。先經理事會決議通過，再報原立案主管機關備查。',
   steps:[office,...(newChair?[chair,combined]:[]),amended],refs,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};

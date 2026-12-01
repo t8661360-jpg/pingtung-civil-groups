@@ -16,6 +16,7 @@ function route(q,prior=''){
  const original=beforeChoice, active=selection||'';
  const scope=correction?norm(prior):t;
  if(!t||t.length>500||/社群廣告|大學考試|選舉名冊|共犯|記者揭露|票據法/.test(t))return null;
+ if(/(大會|理事會|監事會|理監事會)/.test(t)&&/(通過|同意|決議|追認|經過|核准)/.test(t)&&/(要不要|需不需要|要|需要|一定要|必須|得)/.test(t)&&!/(公開|上網|臉書|網站|照片|相片|個資|身分證|簽名|原件|影本)/.test(t))return null; /* 理解把關1201-43：補助成果、結案要不要經大會或理事會通過，不是成果公開與原件 */
  const funding=/核銷|補助|核定|承辦|報送期限|備查/.test(t+scope)||/公所.{0,8}縣府.{0,8}核准|縣府.{0,8}公所.{0,8}核准/.test(t);
  const data=/成果|照片|簽到|簽領|受助|受扶助|相簿|人數|住址|服務日期|名冊|障礙人數/.test(t);
  const publicity=/遮臉|遮蔽|公開|社群|網頁|臉書|網路|誤貼|同意|允許|權限|外洩|看得出|辨識|電話|住址|識別/.test(t);
