@@ -45,7 +45,36 @@ function parse(q,prior){
   legal:keep(/報警|告(?:他|她|對方)|提告|報案|侵[占佔]/.test(t),'legal'),
   monitor:keep(/監事|查帳|監交/.test(t),'monitor'),item};
 }
+const privacy=law('個人資料保護法第5、19、20條','I0050021');
+function privateRecords(q,prior){
+ const s=norm(q);
+ if(!s||s.length>440||/^(?:換題|另問|換一題|換個問題|新題)/.test(s))return null;
+ const org=/協會|社會團體|社團法人/.test(s)&&!/合作社|信合社|工會|公會|管委會|農會|漁會|政府機關/.test(s.replace(/(?:不是|並非)(?:一般)?(?:合作社|工會|管委會)[,，；;。]/g,''));
+ const staffTransfer=/(?:更換|換了?|交接給|換成|接任)(?:新任)?(?:會計|出納|財務人員|總幹事)|(?:會計|出納|總幹事|財務人員).{0,12}(?:離職|交接|新舊|接手|換人)|(?:新人|接任者).{0,12}(?:備份|交接)/.test(s);
+ const payroll=/薪資|薪水|薪給|薪資表/.test(s), member=/會員.{0,4}(?:名單|名冊|個資|資料)/.test(s);
+ const storage=/雲端|共享空間|任何人可看|公開連結|公開網路|公開下載|公開資料夾|限權限|權限設定/.test(s);
+ const follow=prior?.privateRecords&&/^(?:那|補充|更正|改成|如果|我們已經|已經|只)/.test(s)&&/連結|雲端|備份|公開|刪|權限|新人|下載|外流/.test(s)&&!/合作社|信合社|公會|管委會/.test(s);
+ if(!follow&&!(org&&staffTransfer&&storage&&(payroll||member)))return null;
+ const old=follow?prior:{};
+ const p=payroll||old.payroll, m=member||old.member;
+ const restricted=/(?:只|僅|限)(?:讓|給|開放給)?(?:新任|新人|接任|有權|指定|獲授權|特定)|不開放給其他人|只有.{0,8}(?:看得到|能看)/.test(s)&&!/不(?:能|可以)?只|不只/.test(s);
+ const already=/(?:已經|已|不小心).{0,10}(?:貼出|公開|上傳|放上|分享出去|開成公開)|有人.{0,3}(?:下載|看過)|外流|洩漏/.test(s)&&!/(?:還沒|尚未|並未).{0,6}(?:上傳|公開|外流)/.test(s);
+ const names=p&&m?'薪資檔和會員名冊':p?'薪資檔':'會員名冊';
+ const title=already?'已公開的交接檔，先停用公開連結':restricted?'改成只授權接任人，仍要分檔與核對權限':'會計交接不把'+names+'放公開雲端';
+ const summary=already?'若已把'+names+'設成公開，先撤掉公開連結、保留存取與交接紀錄，確認有哪些人可能看過或下載，再由團體依適用程序處理。':restricted?'可以改用團體核准的受控帳號，只授權有工作需要的接任人；先分檔、核對必要範圍，不能只是把公開連結私下傳送。':'不可以為了交接或備份，就把'+names+'放在任何人可看的公開雲端。請由團體指定並驗證接任者，使用受控帳號點交必要資料。';
+ return {direct:true,category:'協會交接｜薪資及會員資料',title,summary,
+ steps:[
+  ['分檔、分權限','依個資法的特定目的及必要範圍，只給實際需要處理的人。薪資與會員資料各設權限；接任者只有部分業務，就不交整套與他無關的欄位或資料。'],
+  ['用團體的核准空間，不用公開連結','只邀請經核對的指定帳號，關掉「知道連結的任何人」及公開下載。必要時限閱或限期、留下交接清冊與存取紀錄，點收後撤除離任者權限。確認合法保存規則，不因關閉連結而刪除應保存的原始資料。'],
+  ...(already?[['核對是否外流，不再轉貼檔案','記錄共享設定、開放期間、可能存取對象及已採措施；立即交由團體負責人或個資承辦評估法定通知與其他處理。不要為了蒐證把同一份原件再發給不相干的人。']]:[]),
+  ['法定查閱不是公開備份','會員依規定可查特定會務資料，與給接任會計處理薪資或開放網路查閱是三件事；需回覆公眾時只提供依法公布或不能識別個人的資料。']
+ ],refs:[privacy],staffRecordsContext:{privateRecords:true,payroll:!!p,member:!!m},staffRecordsPrivacyPriority:true,
+ questionState:{focus:'cross-privacy-staff-records'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+
 function route(q,prior){
+ const privacy=privateRecords(q,prior);if(privacy)return privacy;
+ if(prior?.privateRecords)prior=null;
  const x=parse(q,prior);if(!x)return null;
  const isC=x.org==='c', isA=x.org==='a';
  const refs=[],steps=[];

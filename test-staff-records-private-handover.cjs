@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {route}=require('./staff-records-handover');
+const q='協會更換會計，理事長要求把薪資檔和全部會員名單先放公開雲端讓新人備份，可以嗎？';
+const a=route(q);
+assert.match(a.summary,/不可以.*薪資檔和會員名冊.*任何人可看.*受控帳號/);
+assert.match(a.steps.flat().join(' '),/薪資與會員資料各設權限.*指定帳號.*撤除離任者權限/);
+assert.match(route('那改成只給新人看，雲端可以嗎？',a.staffRecordsContext).summary,/只授權.*接任人.*不能只是把公開連結/);
+assert.match(route('我們已經放上公開雲端，有人下載。現在怎麼辦？',a.staffRecordsContext).summary,/撤掉公開連結.*保留存取與交接紀錄/);
+assert.match(route('我們協會換了出納，員工薪水表能設成任何人可看嗎？').summary,/不可以.*薪資檔/);
+assert.match(route('社團法人換會計，要將會員名冊放公開網路給接任者備份嗎？').summary,/不可以.*會員名冊/);
+assert.equal(route('協會會員要本人查閱舊會議紀錄，能不能看？'),null);
+assert.equal(route('換個問題，林邊鄉有幾個文化團體？',a.staffRecordsContext),null);
+assert.equal(route('一般合作社換出納，能公開雲端發薪資檔嗎？'),null);

@@ -1963,6 +1963,8 @@ async function ask(q){
   if(clubMembership){financeMeetingPlanner=null;clubMembershipContext=clubMembership.clubMembershipContext;renderAnswer(q.replace(/[;；](?:會籍種類確認:(?:ki|lions|other)|獅會關係確認:(?:branch|dual|transfer))$/i,""),clubMembership);return;}
   const deceasedShares=window.verifiedCooperativeHeirShares?.(q,heldHeirShares);
   if(deceasedShares?.heirSharesPriority){financeMeetingPlanner=null;heirSharesContext=deceasedShares.heirSharesContext;renderAnswer(q,deceasedShares);return;}
+  const staffPrivacyHandover=window.verifiedStaffRecordsHandover?.(q,heldStaffRecords);
+  if(staffPrivacyHandover?.staffRecordsPrivacyPriority){financeMeetingPlanner=null;staffRecordsContext=staffPrivacyHandover.staffRecordsContext;renderAnswer('協會交接與個資安全',staffPrivacyHandover);return;}
   const formerAssociationRecords=window.verifiedFormerAssociationRecords?.(q,heldFormerAssociationRecords);
   if(formerAssociationRecords){formerAssociationRecordContext=formerAssociationRecords.formerAssociationRecordContext;financeMeetingPlanner=null;renderAnswer("協會會籍與資料查閱",formerAssociationRecords);return;}
   const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
@@ -3053,7 +3055,7 @@ touch();
 <script src="officer-eligibility-and-elections.js?v=20261130-440"></script>
 <script src="cooperative-meeting-relocation.js?v=1"></script>
 <script src="financial-handover.js?v=1"></script>
-<script src="staff-records-handover.js?v=1"></script>
+<script src="staff-records-handover.js?v=1-private"></script>
 <script src="cooperative-petition-assembly.js?v=20261129a"></script>
 <script src="association-branch-formation.js?v=20261130-440"></script>
 <script src="branch-correspondence.js?v=2"></script>
