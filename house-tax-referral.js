@@ -42,6 +42,41 @@ function houseTax(q){
   refs:[...(local?[ping,contact]:[]),...(owner?[law(7),ownRef,...(local?[apply]:[])]:[]),...(assoc||disaster?[law(15)]:[]),...(disaster?[...(local?[localDisaster]:[]),disasterForm]:[]),hand],
   ...(choices.length?{choiceHeading:'您要辦哪一種房屋稅優惠？',choices}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={houseTax};return;}
+const propertyTaxChoice=/^櫃檯確認協會用房:(office|lease|borrow)$/;
+const uses={office:'協會自有，只供辦公',lease:'協會自有，出租或混合使用',borrow:'私人所有，借給協會'};
+const land={title:'土地稅減免規則：地價稅另行核認',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340098'};
+const scope={title:'財政部：公益社團辦公房屋免稅的適用範圍',source:'https://law-out.mof.gov.tw/LawContent.aspx?id=GL002517'};
+function associationPropertyTax(question,previous){
+ const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>285)return null;
+ const selection=raw.match(propertyTaxChoice)?.[1];
+ const source=selection?previous?.q:raw;
+ if(!source)return null;
+ const t=source.replace(/(?:不是|並非|沒(?:有)?|不會|不用)(?:拿來|用來)?(?:當|作|是|做|供)?(?:教會|寺廟|宗祠|合作社|工會)/g,'');
+ if(/合作社|工會|私人基金會|公司名下|受災|火災|淹水|地震|房屋滅失|補發稅單|已欠房屋稅|租金補貼|自住優惠|自住稅率|無償供政府|國有財產|房地合一|土地增值稅|先過戶|已出售|買賣契稅/.test(t))return null;
+ const assoc=/協會|社會團體|公益社團|社團法人/.test(t);
+ const own=/自有|自己(?:擁有|的房子)|名下|我(?:們|會)(?:的)?房子|已登記.{0,7}(?:協會|所有)/.test(t);
+ const privateUse=/私人(?:所有|名下|的房子)|(?:屋主|所有權人|理事長|會員).{0,9}(?:自己的房子|私有|私人|出借|借給)|不是協會(?:自己)?擁有|並非協會自有|只是(?:借|租)用|借給協會|借來(?:做|當|辦公)|借做據點/.test(t);
+ const mix=/出租|租給|租商家|有分租|樓[上下].{0,14}(?:社福|辦公|住家|營業)|一部分.{0,12}(?:住家|辦公|營業)|混用|混合使用|部分.{0,10}(?:出租|營業)|有商家|拿去營業/.test(t);
+ const office=/只供辦公|自己辦公|(?:作|當|做|供|用來)辦公|辦公室|會務辦公|事務所|免費做社福|辦公使用/.test(t);
+ const tax=/房屋稅|房子(?:要|需).{0,4}(?:繳稅|繳多少)|房屋是否免稅/.test(t);
+ const nar=previous?.q&&/^(?:更正|補充|那|只|其實|不是協會)(?:.{0,12})/.test(t)&&!/(?:另問|換題|新題)/.test(t)&&/(?:不|沒有)是協會(?:自有|擁有)|私人.{0,9}(?:出借|借給)|有.{0,6}住家|轉作營業/.test(t);
+ if(!tax&&!nar||!assoc&&!nar||!(own||privateUse||mix||office||/會址|據點|社團法人/.test(t)))return null;
+ const activeChurch=/寺廟|教會|宗祠/.test(t);
+ if(activeChurch)return null;
+ const mode=selection||(privateUse?'borrow':mix?'lease':own&&office?'office':'');
+ const askedLand=/會跟著免|地價稅|田賦|土地稅/.test(t);
+ const refs=[law(4),law(15),hand,ping,scope];
+ const steps=[['誰是房屋稅納稅義務人','原則是房屋所有權人，並非只是借用、承租或把會址登記在那裡的協會。個案仍依房屋稅籍與法定例外核對。'],['公益社團自有房屋的免徵條件','依房屋稅條例第15條第1項第5款，不以營利為目的、經政府核准的公益社團，自有供辦公使用之房屋，才可能依這一款申請免徵。辦公相關的附屬空間可按財政部核釋核對，不是只要登記為會址或拿到協會立案證書就自動免稅；同業、同鄉、同學、宗親等受益限制及特別例外另依條文。']];
+ if(mode==='borrow'||!mode)steps.push(['私人房屋借用，所有權沒變','即使屋主不收租，借來作據點、辦公或做公益，不因此變成協會自有房屋，不能用公益社團自有辦公這一款免徵。若部分仍為住家、部分辦公，依實際使用向地方稅機關核對，不直接認定全棟相同。']);
+ if(mode==='lease'||!mode)steps.push(['出租、辦公或免費做社福的地方要分開看','出租給商家營業使用的房屋或部分，不適用自有辦公免徵這一款；自用部分是否屬合格辦公或可認定的場所，請附產權及用途證明由地方稅稽徵機關認定。不因公益服務免費就自動將整棟免稅；不同處房屋各查。']);
+ if(askedLand){steps.push(['地價稅的減免要另外確認','房屋稅核免不會讓地價稅自動免。地價稅以各筆土地的權利人、實際使用與《土地稅減免規則》第8、22條等條件另行核對，由所在地稅機關認定。']);refs.push(land);}
+ steps.push(['用核准文件、產權與實際用途向地方稅機關確認','向房屋所在地的地方稅稽徵機關申請或確認。房屋在屏東縣，就找屏東縣政府財稅局。可準備公益社團核准文件、產權資料及各樓層／空間用途、出租範圍等必要資料。不要在小屏貼地址、完整稅單或個人證件。']);
+ const lead=mode==='borrow'?'私人房子借給協會，不能用「公益社團自有辦公房屋」免稅；房屋稅原則仍由房屋所有權人負擔。':mode==='lease'?'協會的房子不是一律免稅。出租營業部分不適用公益社團自有辦公免徵；自用部分要按實際用途和資格另核。':mode==='office'?'經核准的非營利公益社團，自有並作辦公使用的房屋，符合條件才可申請免徵，不是協會登記後就自動免。':'通常要課，符合特定免徵條件才可以申請。單看「協會名下」還不夠，要看是不是政府核准公益社團、房子如何使用。';
+ return {direct:true,category:'協會財務｜房屋稅與用途',title:'協會用房先分自有辦公、出租與私人借用',summary:lead+(askedLand?'地價稅是另一項，不會跟著免。':''),steps,refs,associationPropertyTaxContext:{q:source},questionState:{focus:'cross-association-property-tax'},
+  ...(!mode?{choiceHeading:'這間房屋目前是哪種情況？',choices:Object.entries(uses).filter(([k])=>k!=='borrow'||!own).map(([k,label])=>({label,question:'櫃檯確認協會用房:'+k}))}:{})};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={houseTax,associationPropertyTax};return;}
 root.verifiedHouseTaxReferral=houseTax;
+root.verifiedAssociationPropertyTax=associationPropertyTax;
 })(typeof window!=='undefined'?window:globalThis);
