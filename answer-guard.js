@@ -228,6 +228,13 @@
       const shown = A ? parts[0].ask : parts[1].ask, lost = A ? parts[1].ask : parts[0].ask;
       return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown + '」的部分；「' + lost + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
     }
+    /* 理解把關1201-40：兩半單獨都配不到答案，整句答案在答前半；後半只問薪水／待遇，而答案完全沒談薪水 → 明講後半沒把握
+       （「合作社理事主席可以兼協會的總幹事嗎，薪水怎麼算」原本只答兼任） */
+    if (!(A && B) && !a.unanswered && a.summary && !/難倒小屏|您是不是要問|想先確認/.test(W || '')) {
+      const ask2 = parts[1].ask || '';
+      if (ask2.length <= 14 && /(薪水|薪資|待遇|酬勞|工資|月薪|領多少)/.test(NFK(ask2)) && !/(薪|酬|給職|公費|待遇|工資|報酬|津貼)/.test(textOf(a)))
+        return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+    }
     return null;
   }
   if (typeof window !== 'undefined') { window.__compound = compound; window.__resolvePart = resolvePart; window.__splitAsk = splitAsk; }
@@ -1494,9 +1501,18 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard42 = understandingGuard42;
+  /* 理解把關1201-40：交叉巡檢規則（cross-）雖然免檢，但一句問兩件事、後半只問薪水／待遇，而答案完全沒談薪水，仍明講後半沒把握
+     （「合作社理事主席可以兼協會的總幹事嗎，薪水怎麼算」原本只答兼任） */
+  function payHalf40(q, a) {
+    if (!a || a.guarded || !a.summary || a.unanswered) return null;
+    const parts = splitAsk(q); if (!parts || parts.length !== 2 || parts[1].bg) return null;
+    const ask2 = parts[1].ask || '';
+    if (ask2.length > 14 || !/(薪水|薪資|待遇|酬勞|工資|月薪|領多少)/.test(NFK(ask2)) || /(薪|酬|給職|公費|待遇|工資|報酬|津貼)/.test(textOf(a))) return null;
+    return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+  }
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
-    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
+    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} return null; }
     try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
     try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) { let c2 = null; try { c2 = termAndRenew30(q, c); } catch (e) {} return c2 || c; } } catch (e) {}
