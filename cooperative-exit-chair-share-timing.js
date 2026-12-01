@@ -30,6 +30,28 @@ function earlyExitAssembly(q){
   ['書面代理限合格社員、一人只能代理一人','社員不能親自出席社員大會時，依第50條書面委託本社的其他合格社員；非社員的家人不能代。受託人已替一位社員代理，就不能再接第二份。核對受託人、委託書及本次大會名冊，不把同一份票重複計入。'],
   ...(shares?[[capital[0],capital[1]+' 會計年度結束前可以先問清章程和申請方式，但不把預估股金當成已到期退還。']]:[])],refs:[rules,voteLaw],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function completedExitRights(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>230)return null;
+ const clean=raw.replace(/(?:不是|並非|不屬於)(?:一般)?(?:信用合作社|信合社)(?=$|[,，。；;:：、!?！？]|而是|是)/g,'').replace(/(?:原本|原先|先前)?以為.{0,8}(?:信用合作社|信合社)[,，。；;](?:其實)?不是[,，。；;](?=(?:後來|實際|確認|確定|我們))/g,'');
+ if(!/合作社/.test(clean)||/信用合作社|信合社|互助社|協會|公會|工會|準社員|死亡|身故|過世|除名|解散|清算|社務會|理事會|監事會|公積金/.test(clean))return null;
+ const confirmed=/(?:確定|已經|已)(?:於|在)?(?:去年|今年|上個|上個月|其)?(?:年底|年度終了(?:時)?|完成|正式|確實|順利)?(?:已)?(?:退社|出社)|(?:退社|出社).{0,8}(?:確定生效|已生效|已經生效|已完成)|(?:年度終了|年底).{0,6}(?:退社已生效|確定出社|已退社|已出社)/.test(clean);
+ const uncertain=/(?:還沒|尚未|未曾|不確定|不知|不知道|沒有)(?:是否|已經|已)?(?:完成|確定|真正|正式|真的|實際|依法|辦理)?(?:生效|退社|出社)|(?:退社|出社).{0,4}(?:是否生效|還沒生效|尚未生效)|(?:尚未|還沒|未|沒)到(?:年底|年度終了)|只有.{0,6}(?:提出|送件|申請)|(?:生效|退社|出社).{0,6}(?:證明|公文).{0,7}(?:未收到|沒收到|還沒|還未)/.test(clean);
+ if(!confirmed||uncertain)return null;
+ const right=/投票|表決|代投|代理|委託|能投(?:嗎|[?？])/.test(clean);
+ const roster=/名冊|名簿|名單|列名|上面還有我|舊冊/.test(clean);
+ const shares=/股金|股款|社股|股本/.test(clean);
+ const offset=/抵銷|抵扣|扣抵|抵欠|抵.{0,8}(?:欠款|債務|欠社|積欠)|(?:欠款|欠費|債務|欠社).{0,10}(?:扣|抵|沖)|(?:股金|股款|社股|股本).{0,12}扣/.test(clean);
+ // Do not replace the established standalone answers for refund, eligibility or effective-date questions.
+ if(!right||!(roster||shares&&offset))return null;
+ return {direct:true,category:'合作事業｜已出社後的表決與股金',title:'確定已出社：舊名冊或委託書不能保留投票權',
+  summary:'如果退社已經依法生效，就不能再以社員身分出席表決或委託代投；名冊還有名字，不會讓資格繼續。'+(shares&&offset?' 已繳社股也不能直接抵欠款，退還股金另算。':''),
+  steps:[
+   ['先核實生效日，照實更正名冊','按合作社法第26、27、49、50條，核對有效社員及出社日期，保留更正紀錄。不把舊名冊或舊委託繼續計入社員大會的出席或票數；如已投票或影響決議，保留原紀錄，不自行補簽或改票，先向主管機關核對處理。'],
+   ...(shares&&offset?[['已繳社股、退還股金和欠款是不同項目','合作社法第18條不許以已繳社股金額抵銷對合作社或其他社員的債務。不要把已繳股本直接當作清償。出社後如依法及章程另有到期的金錢返還請求，是否可與另一筆債權抵銷，需要另外核對雙方債權、到期和適用限制；不能只憑舊繳款單或社方通知就扣。']]:[]),
+   ...(shares?[capital]:[])
+  ],refs:[{title:'合作社法第18、26、27、30、49、50條',source:rules.source}],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const voting=/投票|表決|投一票/.test(t);
@@ -55,7 +77,8 @@ function route(q){
  const pay=['可依章程請求，不等於可以要求今天付款','退社生效後，可按章程請求退還部分或全部股金。第30條原則以合作社營業年度終了時的財產計算，章程另定從之；這是計算基準，不是第30條規定的統一付款日。請對照章程與合作社的返還程序，不能僅憑「已退社」認定今天必須付款。'];
  return {direct:true,category:'合作事業｜出社、股金與'+(voting?'表決':'職務'),title:voting?'合作社退社後能否投票，與股金何時退是兩回事':'合作社退社生效，與股金何時到帳不同',summary:ans,steps:[...(voting?[vote]:[]),member,voting?pay:capital,...(isOffice?[office]:[])],refs:[rules,...(voting?[voteLaw]:[]),...(isOffice?[jobs]:[])],questionState:{focus:'compound'},...(!pending&&!effective?{choiceHeading:'目前退社到哪一步？',choices}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyExitAssembly};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyExitAssembly,completedExitRights};return;}
 root.verifiedCooperativeExitShareTiming=route;
 root.verifiedCooperativeEarlyExitAssembly=earlyExitAssembly;
+root.verifiedCooperativeCompletedExitRights=completedExitRights;
 })(typeof window!=='undefined'?window:globalThis);
