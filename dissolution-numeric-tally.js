@@ -15,9 +15,9 @@ function number(t,rs){
  return null;
 }
 function counts(t){
- let yes=number(t,[/(?:同意|贊成)(?:票|的)?(?:有|是|只有|共|為|僅)?(\d+)人?/,/(\d+)(?:張同意票|票(?:同意|贊成)|(?:人|名|位|個)(?:說|投票|投了|投)?(?:同意|贊成))/]);
- const present=number(t,[/(?:實際出席|有效出席|出席|到場|實到|來了|來)(?:人數)?(?:有|是|共|只有|為|僅)?(\d+)人?/,/(\d+)(?:人|名|位)(?:有來|到場|出席|到會)/]);
- const total=number(t,[/(?:總共|一共|原有|共有|全體|一共有)(?:\s*(?:有效)?(?:會員|社員))?(?:共|有|為)?(\d+)人?/,/(\d+)(?:個|名|位)?(?:有效)?(?:會員|社員)(?!出席|到場|同意|贊成)/,/(\d+)(?:人|名|位)(?:[，,、])?(?:來了|實到|來|出席)(?=\d)/]);
+ let yes=number(t,[/(?:同意|贊成)(?:票|的)?(?:有|是|只有|共|為|僅)?(\d+)人?/,/(\d+)(?:張同意票|(?:(?:票|人|名|位|個)(?:說|都|均|投票|投了|投)?)?(?:同意|贊成))/]);
+ const present=number(t,[/(?:實際出席|有效出席|出席|到場|到會|實到|來了|來)(?:人數)?(?:仍然|仍是|仍為|還是|有|是|共|只有|為|僅)?(\d+)人?/,/(?:^|[,、;。])(?:只有|共|已|實到)?(\d+)(?:人|名|位)?(?:有來|到場|出席|到會)(?![\d人數票])/,/(?:^|[,、;。])到(\d+)(?:人|名|位)?(?=$|[,、;。?!])/]);
+ const total=number(t,[/(?:總共|一共|原有|共有|全體|一共有)(?:\s*(?:有效)?(?:會員|社員))?(?:共|有|為)?(\d+)人?/,/(\d+)(?:個|名|位)?(?:有效)?(?:會員|社員)(?!出席|到場|同意|贊成)/,/(\d+)(?:人|名|位)(?:[，,、])?(?:來了|實到|來|出席)(?=\d)/,/(?:協會|合作社|^|[,、;。])(\d+)人(?=[,、;。](?:\d+(?:名|人|位)?(?:到場|出席|到會)|出席|到場|到會|來了|實到))/]);
  // In a tally-only correction, a bare count after the attendance can be the affirmative tally.
  // Do not assume a bare count is affirmative if the sentence names ballots issued, invalid, or opposing.
  if(yes===null&&present!==null&&/^(?:那|如果|更正|我更正|補充|剛才|剛剛|其實)/.test(t)&&!/發票|領票|無效|反對|棄權|票數不詳|不知道|不是同意|未同意/.test(t)){
@@ -39,8 +39,9 @@ function route(input,prior){
  if(!hasEvidence&&!carry&&!picked)return null;
  const coop=/合作社/.test(t),assoc=/協會|社會團體|社團法人/.test(t);
  if(coop&&assoc)return null;
- const filed=/(?:只有|僅有|只辦|只在|只經).{0,10}立案|(?:還沒|沒辦|未辦|沒有|未完成|沒做|尚未|沒有辦).{0,5}(?:法院|社團)?法人登記/.test(t);
- const legal=/(?:已辦|辦了|已完成|有辦|已經|有法院|法院完成).{0,5}(?:社團)?法人登記|是社團法人/.test(t)&&!filed;
+ const statusText=t.replace(/(?:想|打算|可不可以|能不能)(?:改口|改說|當成|算成|報成)[^,、;。?!]*/g,'');
+ const filed=/(?:只有|僅有|只辦|只在|只經|只|僅).{0,10}立案|(?:還沒|沒辦|未辦|沒有|未完成|沒做|尚未|沒有辦|沒).{0,5}(?:法院|社團)?法人登記|法人登記(?:還沒|未辦|沒有|尚未)/.test(statusText);
+ const legal=/(?:已辦|辦了|已完成|有辦|已經|有法院|法院完成).{0,5}(?:社團)?法人登記|是社團法人|法人登記(?:有|已辦|已完成)(?=$|[,、;。?!])/.test(statusText)&&!filed;
  const newKind=picked?.[1]||(coop?'coop':filed?'filed':legal?'legal':assoc?'assoc':null);
  const changed=!!(carry&&newKind&&(newKind==='coop')!==(prior.kind==='coop')&&prior.kind);
  const p=carry&&(!changed||/同樣|一樣的.{0,5}人數/.test(t))?prior:{};
@@ -65,13 +66,15 @@ function route(input,prior){
  const lowPresent=present!==null&&needPresent!==null&&present<needPresent;
  const lowYes=yes!==null&&needYes!==null&&yes<needYes;
  const complete=!invalid&&total!==null&&present!==null&&yes!==null;
- const directly=invalid?'先核對數字：出席不能大於全體人數，同意票也不能多於有效出席。':lowPresent||lowYes?'不能用這組票數作成解散決議。':complete?'就這組數字而言，達到這一類團體的解散票數門檻；仍須核對召集、會籍、出席及委託是否合法。':'目前還不能判定已達解散門檻。'+(ratioBelow&&kind==='coop'?'只有一般議案的過半門檻，不等於解散所需的四分之三出席與三分之二同意。':'');
+ const keepAccount=/關戶|關帳戶|銷戶|把帳戶關|把戶頭關/.test(t);
+ const directly=invalid?'先核對數字：出席不能大於全體人數，同意票也不能多於有效出席。':lowPresent||lowYes?'不能用這組票數作成解散決議。'+(keepAccount?'也不要先關戶。':''):complete?'就這組數字而言，達到這一類團體的解散票數門檻；仍須核對召集、會籍、出席及委託是否合法。':'目前還不能判定已達解散門檻。'+(ratioBelow&&kind==='coop'?'只有一般議案的過半門檻，不等於解散所需的四分之三出席與三分之二同意。':'');
  const steps=[['適用門檻',rules[kind]],
   ...(needPresent!==null?[['核對出席','全體 '+total+' 人，至少要 '+needPresent+' 人有效出席'+(present!==null?'；你提供的是 '+present+' 人。':'。')]]:[]),
   ...(needYes!==null?[['核對同意票',(kind==='legal'?'按全體會員 ':'按這次有效出席 ')+by+' 人算，至少 '+needYes+' 票同意'+(yes!==null?'；你提供的是 '+yes+' 票。':'。')]]:[]),
   ...(!complete&&!invalid&&!lowPresent&&!lowYes?[['只需要還缺的數字','請補：'+[[total,'全體有效人數'],[present,'有效出席人數（說明是否已含有效代理）'],[yes,'實際同意票數']].filter(([v])=>v===null).map(x=>x[1]).join('、')+'。']]:[]),
   ...(changed?[['團體類型已更正','不沿用前一類團體的門檻。若是不同一場會議，請用實際這一場的正確人數。']]:[]),
   ...(kind==='coop'&&complete&&!lowPresent&&!lowYes&&/盤點|登記|送縣府/.test(t)?[['有效通過後，解散登記與盤點是不同工作','依合作社法第57條，決議解散後的一個月內向主管機關聲請解散登記並附會議紀錄；依第60、63條，清算人就任後即造資產負債表與財產目錄。可先備清冊資料，不用等清算終結才送解散登記。']]:[]),
+  ...(keepAccount?[['先保留帳戶與帳簿','就算決議符合門檻，仍要由有權處理清算者先核帳、處理債務與有條件的款項，再依程序結帳。不能先關戶、轉走錢或分財產。']]:[]),
   ['先把票數與後續手續分開','計算時不要加進無效委託，也不因缺席者在群組留言就計票。沒達門檻不要據這次結果送解散或分配財產。']];
  return {direct:true,category,title:invalid?'先核對彼此矛盾的數字':lowPresent||lowYes?'這次解散票數不夠':'先算有效出席與同意票',summary:directly,steps,refs:[laws[kind],...(kind==='coop'&&complete&&!lowPresent&&!lowYes&&/盤點|登記|送縣府/.test(t)?[law('合作社法','D0050112',57),law('合作社法','D0050112',63)]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'},dissolutionTallyContext:state};
 }
