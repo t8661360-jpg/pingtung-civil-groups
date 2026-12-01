@@ -10,7 +10,7 @@ for(const k of ['business','industrial','social','professional'])a.equal(f('櫃�
 a.equal(f('櫃檯確認大會代理上限:business'),null);
 a.equal(f('換題，商業同業公會理事會委託幾位？',i.proxyCapContext),null);
 a.equal(f('一般合作社社員大會每人可以代理幾位？',i.proxyCapContext),null);
-const h=fs.readFileSync('index.html','utf8');a.match(h,/representative-proxy-cap\.js\?v=20261201-commercial-guild-quorum-follow/);a.match(h,/verifiedRepresentativeProxyCap\?\.\(q,heldProxyCap\)/);
+const h=fs.readFileSync('index.html','utf8');a.match(h,/representative-proxy-cap\.js\?v=20261201-commercial-guild-quorum-short/);a.match(h,/verifiedRepresentativeProxyCap\?\.\(q,heldProxyCap\)/);
 const r=require('./round-fixes.js');const covered=f.protectLegacy(r.verifiedRoundAnswer);
 const g=covered(r.normalizeQuestion(generic),{});
 a.match(g.summary,/半數，不是三分之一/);
@@ -108,4 +108,29 @@ a.equal(fix('我們的理事會不是理監事聯席，而是工業同業公會�
   check.match(f(cases[6],newRoster.proxyCapContext).summary,/確認現在有幾位本人出席/);
   for(const q of cases.slice(7))check.notEqual(f(q,newRoster.proxyCapContext)?.questionState?.focus,'commercial-guild-proxy-quorum-count');
   check.notEqual(f(cases[1])?.questionState?.focus,'commercial-guild-proxy-quorum-count');
+}
+{
+  const check=require('node:assert/strict');
+  const run=require('./representative-proxy-cap.js');
+  const q=[
+  "我們商業同業公會會員代表大會原有21位應到，現場7位本人、4張未核代理，準備過預算又修章，名冊、成會及投票先做哪個？",
+  "同一場會員代表大會補充，現在8位本人，4份合格書面委託，聲明撤回的那一份已不計入。還是剛才兩案，怎麼據實記？",
+  "商業同業公會的會員代表大會，一共應到24位，8本人到、4份核實有效的書面委託，過預算及調章程的入會費夠不夠？",
+  "同一場補充，剛有一位本人加入並且原代理作廢，現在9位自己到、4份是仍有效的書面，普通預算和改章各幾票，如何記錄原先沒有表決的事項？",
+  "商業同業公會會員大會名冊21位，現場7本人，另外4張書面先收未核，普通預算和章程改會費各能不能表決？",
+  "更正同一場會員大會，本人到了8位，4份皆為仍有效的書面代理，舊的撤回未算，也沒有互相重複，麻煩重新列出席和表決門檻。",
+  "換個問題，這次是工業同業公會，名冊21位，現場7位本人加4張代理，能改章嗎？",
+  "商業同業公會理事會應到9位，現場4本人，1份委託，能投嗎？",
+  "我們一般協會會員大會名冊21位，7本人到、4份代理，能改章？",
+  "商業同業公會開會員代表大會，應到21位，8份代理送到，想過預算，不知道多少人親自出席。",
+  "商業同業公會會員代表大會21位應到，7位本人到、5份未核委託，普通案呢？",
+  "商業同業公會會員代表大會只有8位本人，目前沒有名冊數，四份委託都是合法，能改章嗎？"
+];
+  let old;
+  const got=q.map(x=>{const y=run(x,old);old=y?.proxyCapContext;return y;});
+  for(const i of [0,2,4])check.match(got[i].summary,/兩種都不足/);
+  for(const i of [1,3,5])check.match(got[i].summary,/修章不足/);
+  check.match(got[3].steps.at(-1)[1],/至少 7 票同意/);
+  check.equal(got[3].proxyCapContext.roster,24);
+  for(const i of [6,7,8,9,11])check.notEqual(got[i]?.questionState?.focus,'commercial-guild-proxy-quorum-count');
 }
