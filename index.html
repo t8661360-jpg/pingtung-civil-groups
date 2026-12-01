@@ -2016,6 +2016,8 @@ async function ask(q){
   if(deceasedShares?.heirSharesPriority){financeMeetingPlanner=null;heirSharesContext=deceasedShares.heirSharesContext;renderAnswer(q,deceasedShares);return;}
   const staffPrivacyHandover=window.verifiedStaffRecordsHandover?.(q,heldStaffRecords);
   if(staffPrivacyHandover?.staffRecordsPrivacyPriority){financeMeetingPlanner=null;staffRecordsContext=staffPrivacyHandover.staffRecordsContext;renderAnswer('協會交接與個資安全',staffPrivacyHandover);return;}
+  const membershipExitSequence=window.verifiedAssociationMembershipExitSequence?.(q,heldAssociationExitSequence);
+  if(membershipExitSequence?.questionState?.focus==='association-fee-refund'){associationExitSequenceContext=membershipExitSequence.associationExitSequenceContext;financeMeetingPlanner=null;renderAnswer(q,membershipExitSequence);return;}
   const formerAssociationRecords=window.verifiedFormerAssociationRecords?.(q,heldFormerAssociationRecords);
   if(formerAssociationRecords){formerAssociationRecordContext=formerAssociationRecords.formerAssociationRecordContext;financeMeetingPlanner=null;renderAnswer("協會會籍與資料查閱",formerAssociationRecords);return;}
   const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
@@ -2094,7 +2096,6 @@ async function ask(q){
   if(reserveFund){financeMeetingPlanner=null;reserveFundContext=reserveFund.reserveFundContext||null;renderAnswer(q.replace(/^確認準備基金類型[:：]/,""),reserveFund);return;}
   const soloBoardRemoval=window.verifiedAssociationAgendaGuildCollection?.(q);
   if(soloBoardRemoval?.soloBoardRemoval){financeMeetingPlanner=null;renderAnswer(q,soloBoardRemoval);return;}
-  const membershipExitSequence=window.verifiedAssociationMembershipExitSequence?.(q,heldAssociationExitSequence);
   if(membershipExitSequence){associationExitSequenceContext=membershipExitSequence.associationExitSequenceContext;financeMeetingPlanner=null;renderAnswer(q,membershipExitSequence);return;}
   const duesVotingStatus=window.verifiedDuesVotingStatus?.(q);
   if(duesVotingStatus){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認欠費團體:(?:assoc|biz)$/i,""),duesVotingStatus);return;}
@@ -3068,7 +3069,7 @@ touch();
 <script src="professional-guild-dues-status.js?v=20261201-459"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261130-special-tally-spoken"></script>
-<script src="association-membership-exit-sequence.js?v=20261130-membership-exit"></script>
+<script src="association-membership-exit-sequence.js?v=20261201-refund-evidence"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261201-quorum-oral"></script>
 <script src="mail-election-organization.js?v=20261201-459"></script>

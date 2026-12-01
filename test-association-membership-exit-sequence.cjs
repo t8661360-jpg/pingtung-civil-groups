@@ -17,4 +17,11 @@ assert.equal(f('新題，明年理事會會議紀錄要保存多久？',f(ten).a
 assert.equal(c(ten),null);
 assert.match(c('普通合作社的理事會主席已書面辭職，可以退社退股嗎？').title,/合作社/);
 assert.ok(c('不是信用合作社，是一般合作社，主席辭職書面已送達，誰來補選？'));
-assert.match(fs.readFileSync('index.html','utf8'),/association-membership-exit-sequence\.js\?v=20261130-membership-exit/);
+assert.match(fs.readFileSync('index.html','utf8'),/association-membership-exit-sequence\.js\?v=20261201-refund-evidence/);
+const originalRefund=f('民間協會有會員退會後申請把入會費退回，帳上找不到收據，要先給他嗎？');
+assert.match(originalRefund.title,/先查退費原則與繳費證明/);
+assert.match(originalRefund.steps.flat().join(' '),/不只因缺一張收據就拒絕/);
+assert.match(f('如果會員有當年的匯款證明，但理事會口頭同意、大會沒通過退費原則呢？',originalRefund.associationExitSequenceContext).steps.flat().join(' '),/不能取代大會/);
+assert.match(f('我們一般協會已經退會了，入會時繳的錢拿得回來嗎？').title,/不等於一定退費/);
+assert.equal(f('普通合作社退社後股金拿得回來嗎？'),null);
+assert.equal(f('一般協會的會員只想調閱以前入會費的收據，沒要退款。'),null);

@@ -27,6 +27,24 @@
   if(!q||q.length>390||/^(?:新題|新問題|換一題|換題|另問)/.test(q)||other.test(q.replace(deny,'')))return null;
   const ordinary=scope.test(q.replace(/(?:不是|並非|不屬於)(?:一般|普通)?(?:協會|社會團體|社團法人)/g,''))||!other.test(q)&&!scope.test(q)&&!!prior;
   if(!ordinary)return null;
+  const dues=/(?:入會費|常年會費|年費|會費|入會(?:時)?(?:繳|交|付)的.{0,4}(?:錢|費))/.test(q);
+  const exit=own.test(q)&&!/(?:不是|並非|沒有)(?:要|想|打算|已經)?退會/.test(q);
+  const wantRefund=/(?:退回|退還|退款|退費|還給|返還|退給|退我|拿回|拿得回|拿回來|拿得回來|要回|能不能退|可不可以退|會費.{0,4}能退)|(?:入會費|常年會費).{0,6}退(?:了|嗎|嘛|掉)/.test(q);
+  const mixed=death.test(q)||removal.test(q)||/解散|清算|準備基金|基金返還|會館基金|出資|訂金|補助|選舉|改選|已開除/.test(q);
+  const proof=/收據|存根|帳簿|帳上|帳冊|銀行|轉帳|匯款|繳費證明|繳款紀錄/.test(q);
+  const isFollow=!mixed&&prior?.mode==='refund'&&/^(?:那|更正|補充|如果|已經|後來)/.test(q)&&q.length<=115&&(proof||/退費原則|大會通過|理事會.{0,6}同意/.test(q))&&!/申請資料|資料查閱|理事長辭職/.test(q);
+  if(!mixed&&((dues&&exit&&wantRefund)||isFollow)){
+    const receiptIssue=proof||prior?.hasProof;
+    return {direct:true,questionState:{focus:'association-fee-refund'},category:'社會團體會籍｜退會後會費退還',
+     title:'退會不等於一定退費：先查退費原則與繳費證明',
+     summary:'先不要直接退款。一般協會或社會團體的入會費、常年會費，不會因退會就自動退還。先查理事會擬訂、會員（會員代表）大會已通過的退費原則，再核對有沒有適用這筆費用及會員的實際付款。',
+     steps:[
+      ['理事會單獨同意，不能取代大會','依社會團體財務處理辦法第14條，若有退費需要，由理事會訂定原則並提大會通過。核對有效章程、退費規則、適用範圍和生效時間；不能臨時用口頭承諾取代程序。'],
+      ['找不到紙本收據，不代表已繳或沒繳',receiptIssue?'先核對協會正式收據存根、帳簿及銀行或付款佐證；轉帳也要查收款人、用途、金額與日期。不只因缺一張收據就拒絕，也不要自行補造舊收據或當成可以直接付款。':'需要時用正式收據存根、帳簿及轉帳、付款證明互相核對。缺單據先查帳，不先付款。'],
+      ['符合原則再按財務流程辦','確認可退後，依核准程序辦理並保留適用規定、付款與更正紀錄。若原則或入帳仍有疑義，先請協會查明，有爭議再向原主管機關確認，不要在聊天貼銀行或會員個資。']],
+     refs:[ref('社會團體財務處理辦法第14條：會費及退費原則','D0050097',14),ref('社會團體財務處理辦法第17條：正式收據及存根','D0050097',17)],
+     actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationExitSequenceContext:{mode:'refund',hasProof:!!receiptIssue}};
+  }
   const pickDeath=!!prior&&/^(?:更正|補充|其實|不是).{0,22}(?:過世|往生|身故|死亡)/.test(q)&&death.test(q);
   const voluntary=own.test(q)&&!/(?:不是|沒有|沒|並非)(?:要|打算|想|提出|申請|辦)?退會|(?:不是|並非)欠費要退會/.test(q);
   const forced=removal.test(q)&&(!voluntary||/也|還|有人提議|或|加上/.test(q));
