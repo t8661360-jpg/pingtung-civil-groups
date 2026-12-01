@@ -18,3 +18,25 @@ assert.match(j(route(qs[8])),/是否同一筆重複.*合法繼承或授權證明
 assert.match(j(route(qs[9])),/信用合作社法第12條之1.*社員代表大會決議通過後三個月內/);
 for(const i of [10,11,12])assert.equal(route(qs[i],coop.heirSharesContext),null);
 console.log('Membership, succession, refunds, and credit cooperative deadlines separated');
+
+{
+ const assert=require('node:assert/strict');
+ const {route}=require('./cooperative-heir-shares.js');
+ for(const q of [
+  '合作社的社員過世，家人說他生前有簽今年的委託書，家人能照用投票嗎？出資跟投票要分開算嗎？',
+  '更正不是本人退出，是社員死亡，家屬想拿舊委託書代替來投票',
+  '今年生前簽的委託單能投嗎？一般合作社這位社員往生了，家人要去。',
+  '我媽是一般合作社社員，上週過世，她簽過今年股東會的委託單，我是其他社員，還能用來幫她投嗎？她的股金怎麼辦？'
+ ]) {
+   const answer=route(q);
+   assert.equal(answer?.heirSharesPriority,true,q);
+   assert.match(answer.summary,/不能.*(?:代投|投票|表決)/,q);
+   assert.ok(answer.refs.some(x=>x.title==='合作社法第26條'));
+   assert.ok(answer.refs.some(x=>x.title==='合作社法第50條'));
+ }
+ const past=route('合作社社員身故了，家屬可領股金嗎？').heirSharesContext;
+ assert.match(route('那家屬拿他簽的委託書，還能代投嗎？',past)?.summary||'',/不能/);
+ for(const q of ['合作社社員沒有過世，今年不克出席，要書面委託別人代投，可以嗎？','換個問題，一般協會會員死亡，家屬能代投嗎？','信用合作社社員過世了，舊委託書還能代投嗎？','佳冬鄉有多少學術文化團體？']) {
+   assert.equal(route(q,past),null,q);
+ }
+}
