@@ -2,6 +2,35 @@
 'use strict';
 const county={title:'屏東縣政府對民間團體補助經費作業要點第8、10、11點',source:'https://portal.ptc.edu.tw/bulletin/attachment.php?a_sn=33872&b_sn=B114003910'};
 const national={title:'行政院主計總處：中央補（捐）助預算執行應注意事項第4點',source:'https://law.dgbas.gov.tw/LawContent.aspx?id=FL033828&media=print'};
+const publicFund={title:'公益勸募條例第13、18、19、20條：專戶、用途、餘款及徵信',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050138'};
+const publicLedger={title:'公益勸募條例施行細則第8、14條：專簿與徵信資料',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050146'};
+const countyDual={title:'屏東縣政府對民間團體補助經費作業要點第3、8、8之一、11點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'};
+function mixedAid(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const isNew=/^(?:再)?(?:換個(?:新)?問題|換新問題|換一題|換題|新問題|新題|另問)/.test(raw);
+ const t=raw.replace(/^(?:再)?(?:換個(?:新)?問題|換新問題|換一題|換題|新問題|新題|另問)[,:。;!?]*/,'');
+ if(!t||t.length>500||/合作社|信合社|商業同業公會|工業同業公會|工會|個人募款|個人自己募|清算|解散|公職選舉/.test(t))return null;
+ const knownGrant=/縣府補助|縣政府補助|政府補助|縣府給|公所補助|公部門補助|縣府.{0,8}核定/.test(t);
+ const collect=/公益勸募許可|公益勸募(?:的)?(?:款|經費|所得)|(?:勸募|募款)專戶|核准.{0,7}(?:勸募|募款)|勸募.{0,5}(?:許可|核准)/.test(t)&&!/(?:還沒|尚未|沒有|並無).{0,5}(?:許可|核准)|不是(公益)?勸募/.test(t);
+ const anchor=/同一|同一張|兩邊|兩頭|分攤|核銷|實報|先墊|墊款|補回|專戶|分開記|帳能|帳可以|各列/.test(t);
+ const follow=!isNew&&!!prior&&/^(?:那|我不是|更正|補充|如果|所以|只想|已經|還沒|還不確定|還未)/.test(t)&&
+   /單據|發票|收據|核銷|雙報|重複報|專戶|分攤|兩邊|徵信|名單|動支|墊款/.test(t)&&!/不是(?:縣府|政府)補助|沒有(?:縣府|政府)補助|不是公益勸募|這次是另一案/.test(t);
+ if(!(knownGrant&&collect&&anchor||follow))return null;
+ const local=(/屏東|屏縣/.test(t)||!!(follow&&prior.local))&&!/不是屏東|外縣市|新北|台北|臺北|高雄/.test(t);
+ const sent=/兩邊.{0,5}已(?:各|經)?(?:報|請|核銷)|已(?:經)?向兩邊|已雙報|已(?:經)?(?:各報|重複報|報給兩邊)|各(?:已)?報了|各用全部.{0,4}核銷/.test(t)&&!/(?:還沒|還未|尚未).{0,5}(?:送|報|核銷)/.test(t);
+ const pending=/還沒(?:送|報|核銷)|尚未(?:送|報|核銷)|還未(?:送|報|核銷)/.test(t);
+ const clarify=!sent&&!pending&&!follow&&/還不確定|不曉得|不清楚/.test(t)&&/有沒有報|是否已核銷|是不是已送件/.test(t);
+ const summary=sent?'同一筆已向兩邊報了，就先停止重送或再領款。保留原始單據和兩邊的明細，逐筆對照，向原補助、勸募主管機關確認更正。':'同一筆支出不能兩邊各報全額，也不要把募款專戶當補助的臨時周轉金。如果兩邊的核定都允許分攤，只按每個來源實際負擔的金額列帳。';
+ const steps=[
+ ['先核對兩份核定，再安排付款','同場活動不等於兩份錢都能付每個項目。把原補助核定函、預算表及勸募使用計畫放一起，核對用途、期間、各項上限和付款方式。有疑義先向各原核定或許可機關確認。不能為了等補助而把勸募款暫借到別的用途。依施行細則第8條，勸募款要專戶、專簿，不能和補助混用。'],
+ ['同一張單據，留原件和分攤明細','只有兩邊的規定都允許，才把同張原始單據的實支分列：例如1萬元合規支出，確由補助負擔6千元、勸募負擔4千元，各自只列各負擔的金額，合計不超過實支。保留單據號碼、實際付款證明及分攤表；原件由誰留、附影本要如何註記，以兩邊書面規定為準，不自行複製成兩份原件。'+(local?'若案適用屏東縣通案要點，第8點按核定函報實支明細；有兩個以上補助機關時列各機關項目及金額。第11點禁止同年度同案分向縣府不同單位重複申請；公益勸募不是另一個補助機關。':'')],
+ ['兩種剩款分開結案','補助餘款按核定函與原單位處理，不能和勸募結餘沖抵。'+(local?'若適用屏東縣通案要點，計畫完竣後20日內辦核銷，補助剩餘應繳回；有方案特別規定另看。':'')+'勸募款先按許可計畫使用；完竣後有剩餘，依第19條於三個月內就原同類目的提出計畫，經同意才動支，再執行不超過三年。不要自行轉成協會的一般收入。'],
+ ['勸募徵信不等於公開整張名冊','勸募期滿翌日起30日內公告、公開徵信並報備；使用計畫執行完竣另依第20條辦成果及報備。公開用法律及主管機關要求的必要欄，不順手附電話、住址或完整內部名冊；捐款人要求不具名時，查原許可機關的公開格式，原始帳證仍照實留存。']
+ ];
+ if(sent)steps.unshift(['已報過先比對，不修改原單據','列出各來源已報與實際負擔、原補助與勸募案號、原單據與付款紀錄，向各原窗口查更正、撤回或應繳回數字。不要另造單據、刪改原件，或直接自行將兩筆互相沖銷。']);
+ return {direct:true,category:'團體財務｜補助與勸募分開核銷',title:sent?'同一筆已雙報：停止重送、逐筆更正':'補助與勸募各自列帳，不把同一筆報兩次',summary,steps,refs:[...(local?[countyDual]:[]),publicFund,publicLedger],dualAidContext:{local},questionState:{focus:'cross-grant-and-licensed-fundraising',domain:'grant-multiple-sources'},
+  ...(clarify?{choiceHeading:'這筆單據送出了嗎？',choices:[{label:'兩邊都還沒核銷',question:'那還沒送這張單據，兩邊都未核銷。'},{label:'同一筆已向兩邊報',question:'那同一筆已經向兩邊核銷。'}]}:{})};
+}
 function route(q){
  const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>430||/解散|清算|停辦|取消活動|補助.{0,4}(?:撤銷|廢止)|政府採購.{0,4}招標|營業稅怎麼|賣東西|公務員利衝迴避/.test(t))return null;
@@ -48,6 +77,7 @@ function route(q){
  let summary=done?'先把兩邊的核銷金額逐筆對齊，找原機關更正；同一筆支出不能重複請領。':external?'不能直接套用屏東的規定。先分開核對地方與中央的計畫。':countyPair&&same&&!acrossYears?'同年度同一案不能向屏東縣府兩個單位重複申請，即使兩邊報的是不同費用。':distinct?'不同活動不因同一協會同一年就算重複申請，仍須核對兩案是否實質分開。':nationalNamed?'即使把不同費用分開，向中央申請時也要據實揭露同案向另一機關申請的金額與項目。':'先分清補助是哪兩個機關，以及是同一案或兩案；同一筆支出不能在兩邊各報全額。';
  return {direct:true,category:'補助｜多機關申請與分開核銷',title:'補助分兩邊：先分同一案、機關來源和實際支出',summary,steps:[...scopes,['同一張憑證不等於能請領兩次',sameCost],['依目前進度處理',fix+consequences]],refs:[...(local&&!external?[county]:[]),...(nationalNamed||!local&&!external?[national]:[])],questionState:{focus:'compound',domain:'grant-multiple-sources'},...(choices?{choiceHeading:'是哪兩個機關，還是同一筆費用已經核銷？',choices}:{}),...(!external?{actions:[{label:'聯絡承辦',view:'contact',sub:''}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,mixedAid};return;}
 root.verifiedGrantMultipleSources=route;
+root.verifiedGrantAndLicensedFundraising=mixedAid;
 })(typeof window!=='undefined'?window:globalThis);

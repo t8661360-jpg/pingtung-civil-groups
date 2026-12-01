@@ -1632,6 +1632,7 @@ let legalPropertyContext=null;
 let propertyGiftContext=null;
 let associationRequiredWorktimeContext=null;
 let fundCloseoutContext=null;
+let dualAidContext=null;
 let restrictedGiftContext=null,unauthorizedCampaignContext=null;
 let usedEquipmentContext=null;
 let communityMultiContext=null;
@@ -1740,6 +1741,7 @@ async function ask(q){
   const heldRestrictedGift=restrictedGiftContext;restrictedGiftContext=null;
   const heldUsedEquipment=usedEquipmentContext;usedEquipmentContext=null;
   const heldFundCloseout=fundCloseoutContext;fundCloseoutContext=null;
+  const heldDualAid=dualAidContext;dualAidContext=null;
   const heldStalledBoard=stalledBoardContext;stalledBoardContext=null;
   const heldCoopPetition=coopPetitionContext;coopPetitionContext=null;
   const heldPublicConflict=publicConflictContext;publicConflictContext=null;
@@ -1951,6 +1953,8 @@ async function ask(q){
   if(scaldSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯熱燙確認:(?:small|urgent|plan)$/, ""),scaldSafety);return;}
   const crowdSafety=window.verifiedActivityCrowdSafety?.(q);
   if(crowdSafety){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯人流確認:(?:crush|blocked|plan)$/, ""),crowdSafety);return;}
+  const dualAid=window.verifiedGrantAndLicensedFundraising?.(q,heldDualAid);
+  if(dualAid){financeMeetingPlanner=null;dualAidContext=dualAid.dualAidContext;renderAnswer(q,dualAid);return;}
   const restrictedGift=window.verifiedRestrictedGift?.(q,heldRestrictedGift);
   if(restrictedGift){financeMeetingPlanner=null;restrictedGiftContext=restrictedGift.restrictedGiftContext;renderAnswer(q.replace(/[；;]櫃檯指定捐款:(?:campaign|private|unknown)$/,""),restrictedGift);return;}
   const usedEquipment=window.verifiedUsedAssistiveEquipment?.(q,heldUsedEquipment);
@@ -3085,7 +3089,7 @@ touch();
 <script src="meeting-proxy-scope.js?v=20261129-association-member-proxy"></script>
 <script src="event-fees-and-fundraising.js?v=20261201-447"></script>
 <script src="volunteer-team-governance.js?v=20261201-447"></script>
-<script src="grant-multiple-sources.js?v=2"></script>
+<script src="grant-multiple-sources.js?v=20261201-licensed-dual"></script>
 <script src="grant-procurement-threshold.js?v=20261129-amounts"></script>
 <script src="association-legal-property.js?v=2"></script>
 <script src="community-multiple-membership.js?v=1"></script>
