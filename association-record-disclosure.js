@@ -86,5 +86,27 @@
    ];
    return {direct:true,category:'一般協會｜薪資個資與會議紀錄',title:'不要公開可識別的薪資明細；會員可另向協會查決議',summary:'不要把可辨識員工的逐筆薪資、聯絡電話或未遮蔽簽到表放上網。理事長同意、表決通過或縣府備查不等於有公開依據。要查決議，現任會員可以向協會預約，不必等主管機關回函。',steps,refs:[law('個人資料保護法第5條：特定目的和必要範圍','I0050021',5),law('個人資料保護法第19條：蒐集或處理','I0050021',19),law('個人資料保護法第20條：非公務機關利用','I0050021',20),law('人民團體會務輔導辦法第12條：會議紀錄','D0020094',12),law('社會團體財務處理辦法第22條：監事會查核','D0050097',22)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{salaryPrivacy:true},questionState:{focus:'cross-association-salary-record-privacy'}};
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.salaryRecordDisclosure=salaryRecordDisclosure;}else {root.verifiedAssociationRecordDisclosure=route;root.verifiedAssociationSalaryRecordPrivacy=salaryRecordDisclosure;}
+ function memberAccessScope(question,previous){
+   const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+   if(!q||q.length>360||/急救|家暴|涉及選票|改選資格|薪資.{0,10}(?:公開|上網)|醫療證明|未成年/.test(q))return null;
+   const t=q.replace(/(?:不是|並非)(?:工業(?:同業)?公會|商業(?:同業)?公會|合作社|公會)/g,'');
+   if(specialized.test(t)||memberOpposite.test(t.replace(/(?:不是|不問|不查)會員(?:代表)?大會/g,''))||/我(?:已|是|為)?(?:退會|離會|離開協會)|原會員|只問本人資料|只看我自己的資料|只想更正/.test(t))return null;
+   const current=/(?:現任|普通|一般|正式|在籍)會員|(?:我|我們)是.{0,10}會員|(?:協會|社會團體)(?:的)?會員|會員(?:代表)?(?:想|只|要|可否|可以|能不能|能否)/.test(t)||memberIdentity.test(t);
+   const first=/(?:一般|普通)?協會|(?:一般)?社會團體/.test(t)&&current;
+   const follow=!!previous?.memberFileAccess&&/^(?:更正|改一下|補充|那|可否|如果|所以)/.test(t)&&!/換題|新問題|新案/.test(t);
+   if(!first&&!follow)return null;
+   const wants=/(?:約|先約|預約|當面|會所|會址|會裡|會內|向協會|會方).{0,14}(?:查|看|閱)|會員.{0,12}(?:看|查|閱)|想看|只看|只想看|找會內還是縣府|應找誰查|想閱覽|可否先閱覽|(?:先|可以|可否|能不能|能)約/.test(t);
+   const detailed=/(?:等|尚未|還沒|沒收到|未收到|先拿|先看).{0,12}(?:回函|備查函|核備函|送縣府|報縣府)|(?:回函|備查|核備).{0,8}(?:才|沒|不給看)|核身|當場驗證|面驗|當面核對|出示證件|出示身分證|證件影本|身分證影本|證件雙面|拍.{0,7}(?:原始|簽到)|官方副本/.test(t);
+   if(!wants||!detailed||!/決議|會議(?:紀錄|記錄)|監事會紀錄|理事會紀錄/.test(t))return null;
+   if(/只(?:向|到)(?:縣府|縣政府|公所)|只申請縣府持有|只想查政府資料/.test(t))return null;
+   const so=t.replace(/(?:不是|不問|不查)(?:理事會|監事會|會員(?:代表)?大會|理監事聯席會議)/g,'');
+   const meeting=so.match(minutesKind)?.[0]||so.match(/決算大會|年度大會/)?.[0]||(follow?previous?.minuteKind:null)||'相關會議';
+   return {direct:true,category:'一般協會｜會員查閱與核身',title:'向協會約查'+meeting+'紀錄，不必等縣府回函',summary:'現任會員或會員代表可以先向協會預約，查閱已留存的'+meeting+'紀錄或其中一項決議。協會尚未送件、縣府還沒回函或只提供收件號，都不取代會內依法安排查閱。',steps:[
+     ['先說要看哪個決議','告知協會會議種類、日期和議案。可問是否能在會所查閱，只看需要的決議。一般會員大會的會議紀錄，從實際閉會後三十日內報主管機關備查；理事會、監事會或聯席紀錄不一律比照三十日，只有依法須報核的事項另行辦理。'],
+     ['出示證件核對，可先詢問這種做法','協會可用必要的方式確認會員身分；可先問能否當面出示證件或比對既有會員資料。若表示一定要留影本，請對方說明用途、必要性、保存及替代方式。請勿在群組或不明表單上傳證件雙面。'],
+     ['查閱、拍照副本及縣府資料分開','副本、拍攝或攜出原始簽到表，不能單憑查閱權當然取得。可以先問有無該項決議的抄錄、遮蔽或摘錄，避免帶走他人的電話、住址與簽名；必要遮蔽不能用來阻止法定查閱。向縣府要求取得它確實持有的文件，則是另一項資訊申請。'],
+     ['會方仍不安排，留書面與回覆','可書面向協會說明要看的紀錄及希望的核對方式；如果只給函號或一直拒絕現任會員依法查閱，可保留回覆向原主管機關反映。']
+   ],refs:[law('人民團體會務輔導辦法第12條：會議紀錄留存與查閱','D0020094',12),law('個人資料保護法第5條：核身與資料必要範圍','I0050021',5),law('政府資訊公開法第9條：申請政府資訊的資格','I0020026',9)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{ordinary:true,memberFileAccess:true,memberMinuteVisit:true,minuteKind:meeting},questionState:{focus:'cross-association-meeting-member-access'}};
+ }
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.salaryRecordDisclosure=salaryRecordDisclosure;module.exports.memberAccessScope=memberAccessScope;}else {root.verifiedAssociationRecordDisclosure=route;root.verifiedAssociationSalaryRecordPrivacy=salaryRecordDisclosure;root.verifiedAssociationMemberAccessScope=memberAccessScope;}
 })(typeof window==='object'?window:globalThis);
