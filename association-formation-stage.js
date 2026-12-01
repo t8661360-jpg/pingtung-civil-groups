@@ -20,6 +20,7 @@ function route(q,prior){
  const t=raw.replace(/^(?:換題|新題|另問)(?=$|[,。:;!?、])[,。:;!?、]*/,'');
  if(reset.test(raw))prior=null;
  if(!t||t.length>475||/合作社|公會|工會|社區發展協會|正式駁回|訴願|撤銷立案/.test(t))return null;
+ if(/(?:理事長|會長).{0,6}(?:什麼時候|何時|多久|幾天內)(?:要)?(?:選|產生)|(?:什麼時候|何時|多久|幾天內).{0,4}選(?:出)?(?:理事長|會長)/.test(t)&&!/法人|法院|統編|開戶|籌組/.test(t))return null; /* 待處理佇列1201 #201：問理事長何時選，交給 round-fixes queue228（含成立大會後30日內立案） */
  if(/(?:第一次|首次|第1次)理監?事(?:會|聯席會)/.test(t)&&/多久|幾天|幾日|什麼時候|何時|期限|多快/.test(t)&&!/立案|法人|法院|統編|開戶|籌組/.test(t))return null; /* 理解把關1130-20：問成立大會後第一次理事會的期限，不是問立案階段 */
  const chosen=t.match(/^櫃檯立案階段:([a-z]+)$/)?.[1];
  if(chosen&&(!prior||!labels[chosen]))return null;
