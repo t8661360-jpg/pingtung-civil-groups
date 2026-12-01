@@ -1628,6 +1628,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let fundraisingUseContext=null;
 let firstElectionBoardContext=null;
 let meetingSeparateQuorumContext=null;
 let ballotSequenceContext=null;
@@ -1884,6 +1885,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldFundraisingUse=fundraisingUseContext;fundraisingUseContext=null;
   const heldFirstElectionBoard=firstElectionBoardContext;firstElectionBoardContext=null;
   const heldSeparateQuorum=meetingSeparateQuorumContext;meetingSeparateQuorumContext=null;
   const heldBallotSequence=ballotSequenceContext;ballotSequenceContext=null;
@@ -1955,6 +1957,8 @@ async function ask(q){
 
   const ballotSequence=window.verifiedBallotSequence?.(originalAsk,heldBallotSequence);
   if(ballotSequence){financeMeetingPlanner=null;ballotSequenceContext=ballotSequence.ballotSequenceContext;renderAnswer(originalAsk.replace(/^櫃檯確認選票團體:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),ballotSequence);return;}
+  const fundraisingUse=window.verifiedFundraisingUseChange?.(originalAsk,heldFundraisingUse);
+  if(fundraisingUse){financeMeetingPlanner=null;fundraisingUseContext=fundraisingUse.fundraisingUseContext;renderAnswer(originalAsk.replace(/^櫃檯確認捐款來源:(permitted|private|unlicensed)$/,(m,k)=>({permitted:"已取得公益勸募許可",private:"個別主動捐贈／會員捐贈",unlicensed:"公開募集但沒有許可"})[k]),fundraisingUse);return;}
   const firstElectionBoard=window.verifiedFirstElectionBoard?.(originalAsk,heldFirstElectionBoard);
   if(firstElectionBoard){financeMeetingPlanner=null;firstElectionBoardContext=firstElectionBoard.firstElectionBoardContext;renderAnswer(originalAsk.replace(/^櫃檯確認改選首會:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),firstElectionBoard);return;}
   const separateQuorum=window.verifiedSeparateQuorum?.(originalAsk,heldSeparateQuorum);
@@ -3506,6 +3510,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-510-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots"></script>
+<script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>
 <script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261202-count-each-meeting"></script>
 <script src="requested-extraordinary-meeting.js?v=20261202-member-requested-meeting"></script>
