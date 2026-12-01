@@ -26,3 +26,17 @@ assert.equal(tieDispatch(dispatchCases[4]),null);
 assert.equal(tieDispatch(dispatchCases[5]),null);
 assert.equal(tieDispatch('國際公會選理事平手怎麼辦？'),null);
 assert.equal(tieDispatch('同一期會員大會多久開一次？'),null);
+
+const {chairQuorum}=require('./association-chair-vote');
+const absentChair='理監事改選後第一次理事會，理事八個到四個，監事也來了三個，可以湊出席推理事長嗎？候補理事在旁聽也算嗎？';
+assert.match(chairQuorum(absentChair).summary,/不能委託代投.*至少要5位.*目前4人沒有過半/);
+const nonMember='我們不是要選會員代表，是新理事要推理事長。監事召集人想幫投一票，一位理事說可交委託書，候補理事也想算出席，票數一樣可給舊理事長補投嗎？';
+assert.match(JSON.stringify(chairQuorum(nonMember)),/真正同票才抽籤.*不是給舊理事長多投一票/);
+const mixed='協會新任理事會要互選理事長，理事共9人，只有4位理事本人出席。旁邊兩位監事也簽到，能否先投票、再到銀行換印鑑？';
+assert.match(chairQuorum(mixed).summary,/至少要5位.*目前4人沒有過半/);
+assert.match(JSON.stringify(chairQuorum(mixed)),/銀行印鑑等合法選出再辦/);
+const context=chairQuorum(absentChair).associationChairQuorumContext;
+assert.match(chairQuorum('更正一下，是一般協會，有一個缺額還沒有遞補。',context).summary,/先核對章程、在任名冊/);
+assert.equal(chairQuorum('換一題，監事辭職了，候補可以遞補嗎？',context),null);
+assert.doesNotMatch(chairQuorum('一般協會理事會選理事長，理事共9人，來了5位監事旁聽，理事數還沒確認，這樣到場人數夠嗎？').summary,/人數達門檻/);
+for(const q of ['商業同業公會的理事會互選理事長，可以委託嗎？','合作社理事會選理事長可以委託嗎？','會員代表大會選理監事可以委託投票嗎？','一般協會理事會普通議案，主席已投又平手，還能再投嗎？','協會互選理事長同票，候選人不在場要如何抽籤？','協會只是開理監事聯席會，不是選理事長，監事可以算出席嗎？'])assert.equal(chairQuorum(q),null,q);

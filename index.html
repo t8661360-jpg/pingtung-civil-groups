@@ -1702,6 +1702,7 @@ let associationMonitorVacancyFinanceContext=null;
 let professionalGuildDuesContext=null;
 let formerAssociationRecordContext=null;
 let associationChairGrantAuthorityContext=null;
+let associationChairQuorumContext=null;
 let associationRevocationContext=null;
 let associationInsuranceContext=false;
 let proxyCapContext=null;
@@ -1793,6 +1794,7 @@ async function ask(q){
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
   const heldAssociationRevocation=associationRevocationContext;associationRevocationContext=null;
   const heldAssociationInsurance=associationInsuranceContext;associationInsuranceContext=false;
+  const heldChairQuorum=associationChairQuorumContext;associationChairQuorumContext=null;
   const heldProxyCap=proxyCapContext;proxyCapContext=null;
   const heldBoardAttendance=boardAttendanceContext;boardAttendanceContext=null;
   const heldManagerRole=managerRoleContext;managerRoleContext=null;
@@ -1943,6 +1945,8 @@ async function ask(q){
   if(eventRegistrationPrivacy){financeMeetingPlanner=null;eventRegistrationPrivacyContext=eventRegistrationPrivacy.eventRegistrationPrivacyContext;renderAnswer("活動報名資料的使用與保存",eventRegistrationPrivacy);return;}
   const welfarePrivacy=window.verifiedWelfareApplicationPrivacy?.(q);
   if(welfarePrivacy){financeMeetingPlanner=null;renderAnswer("社福申請與個資安全",welfarePrivacy);return;}
+  const chairQuorum=window.verifiedAssociationChairQuorum?.(q,heldChairQuorum);
+  if(chairQuorum){associationChairQuorumContext=chairQuorum.associationChairQuorumContext;financeMeetingPlanner=null;renderAnswer(q,chairQuorum);return;}
   const proxyCap=window.verifiedRepresentativeProxyCap?.(q,heldProxyCap);
   if(proxyCap){proxyCapContext=proxyCap.proxyCapContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認大會代理上限:[a-z]+$/,"確認會員代表大會的團體類型"),proxyCap);return;}
   const guildElectionScope=window.verifiedGuildElectionScope?.(q,typeof lastQuestionContext!=="undefined"?lastQuestionContext:null);
@@ -3276,7 +3280,7 @@ touch();
 <script src="association-minutes-filing-kind.js?v=20261130-retention"></script>
 <script src="association-decision-audit.js?v=1"></script>
 <script src="meeting-counted-votes.js?v=20261129a"></script>
-<script src="association-chair-vote.js?v=20261129-tie-dispatch"></script>
+<script src="association-chair-vote.js?v=20261201-chair-quorum"></script>
 <script src="association-office-status.js?v=20261127-deprivation"></script>
 <script src="land-agent-guild-practice.js?v=20261127-refusal-license"></script>
 <script src="guild-practice-registration.js?v=3"></script>

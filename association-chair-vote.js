@@ -85,7 +85,43 @@ function tieDispatch(q){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={chairVote,tieDispatch};return;}
+function chairQuorum(q,held){
+ const entered=String(q||'').normalize('NFKC').replace(/\s/g,'');
+ const follow=held&&entered.length<=72&&!/換(?:一|別)|另一(?:件|題)|會員(?:代表)?大會|監事(?:會)?(?:辭職|辭任)|聯席/.test(entered)&&
+  /^(?:(?:那|如果|所以|更正|補充|我是說|我想問)|只有)/.test(entered)&&
+  /遞補|旁聽|列席|本人到|過半|湊|協會|出席|委託|印鑑/.test(entered);
+ const t=follow?held+'；'+entered:entered;
+ if(t.length>300||/合作社|社員|信合社|農會|漁會|工會|公會|公司|股東|管委會|區分所有權|罷免|聯席會/.test(t))return null;
+ const base=t.replace(/(?:不是|並非|不在|不要)(?:要|在)?(?:選會員代表|選理事(?!長)|會員(?:代表)?大會)/g,'');
+ const wantsChair=/(?:互選|推選|改選|選出|選舉|選|推)(?:新任|新一屆|新任的)?理事長/.test(base);
+ const board=/理事會|(?:新任|新|當選)理事.{0,10}(?:推|選)理事長|理事當選.{0,9}(?:位|名|人)(?:來|到)|理事.{0,9}(?:親自|本人|出席|旁聽|沒到|只到)/.test(base);
+ if(!wantsChair||!board||!/候補理事|候補.{0,6}(?:算|旁聽|列席|遞補)|監事.{0,14}(?:算|湊|投|列席|旁聽|主持)|委託|代投|過半|成會|出席門檻|出席.{0,5}(?:夠|人數)|理事.{0,12}(?:到|出席).{0,5}[0-9一二兩三四五六七八九十]/.test(base))return null;
+ const n='('+digits+')';
+ const total=value(base.match(new RegExp('(?:理事共有|理事共|理事有|理事)'+n+'(?:個|位|名|人)'))?.[1]
+  ||base.match(new RegExp(n+'(?:個|位|名|人)(?:現任)?理事(?:當選|[，,：:。])'))?.[1]);
+ const actual=value((base.match(new RegExp(n+'(?:人|位|個|名)(?:現任)?理事(?:本人|親自)?(?:出席|到場|到[，,。；]|來[，,。；])'))
+  ||base.match(new RegExp('理事(?:共有|共|有)?'+digits+'(?:人|位|個|名)(?:當選)?(?:只|才|實際)?(?:到|來|出席)(?:了)?'+n+'(?:人|位|個|名)'))
+  ||base.match(new RegExp(digits+'(?:人|位|個|名)(?:現任)?理事(?:當選)?[，,]?(?:只有|僅有|才有)'+n+'(?:人|位|個|名)(?:理事)?(?:本人|親自)?(?:來|出席|到)')))?.[1]);
+ const rosterUnclear=/缺額|缺一|出缺|辭職|辭任/.test(base);
+ const shortOf=total>0&&actual>0&&actual<=Math.floor(total/2)&&!rosterUnclear;
+ const first=/大會.{0,16}(?:才|剛|已)?選完|第(?:一|1)次理事會|第(?:一|1)場|理監事改選後|大會.{0,15}(?:過兩天|兩天後|閉會)/.test(base);
+ const tie=/同票|平手|(?:票數|得票)(?:一樣|相同)/.test(base);
+ const bank=/銀行|印鑑|印章|換章|領款/.test(base);
+ const note=total>0&&actual>0&&actual<=total&&!rosterUnclear?' 若依法確認應出席理事是'+total+'人，至少要'+(Math.floor(total/2)+1)+'位理事親自出席；目前'+actual+'人'+(shortOf?'沒有過半，不能選。':'人數達門檻，仍須核對召集和選舉程序。'):' 應出席理事人數不明或有缺額時，先核對章程、在任名冊及遞補是否生效，不先算已成會。';
+ return {direct:true,category:'協會會務｜理事會選理事長',questionState:{focus:'cross-association-chair-quorum'},associationChairQuorumContext:t.length<=220?t:null,
+  title:'選理事長：理事要親自出席且過半，不能借票湊人數',
+  summary:'這是理事會選理事長，不是會員大會選理監事。理事不能委託代投；列席的監事和未依法遞補的候補理事，都不算理事會的出席人數，也不能以列席身分投票。'+note,
+  steps:[
+   ['先核對出席，再投票','先分開登記有資格的理事及旁聽者。理事和監事依法定額、為奇數；如果名冊或缺額有疑問，別把章程名額、現任及候補直接加總。未達成會門檻不要投票或寫成已通過，如實記下到場人數和未成會的情況。'],
+   ['誰能選理事長','由理事投票。有常務理事時，在常務理事中選舉；沒有常務理事時，由理事互選。主持原會議不會因此取得投票權。'],
+   ...(first?[['改選後第一次理事會','原則在會員大會閉會後第七天到第十五天分別召開理事會、監事會。大會當日開會有事先通知等條件及限制，不能套到閉會後兩天。時限內不能召開，向主管機關申請核准延長，不宜自行等到月底再補。']]:[]),
+   ...(tie?[['真正同票才抽籤','先確認成會和有效選票，仍同票才依選舉規定抽籤，不是給舊理事長多投一票。']]:[]),
+   ...(bank?[['銀行印鑑等合法選出再辦','未合法選出並確認代表權、交接與銀行要求的文件前，不能用未成會或未通過的選舉結果去換印鑑或辦帳戶異動。']]:[])
+  ],
+  refs:[law('人民團體法','D0050091',17),law('人民團體法','D0050091',29),law('人民團體法','D0050091',31),law('人民團體選舉罷免辦法','D0050093',20),law('人民團體會務輔導辦法','D0020094',9),law('人民團體會務輔導辦法','D0020094',12),...(first?[law('人民團體選舉罷免辦法','D0050093',12)]:[]),...(tie?[law('人民團體選舉罷免辦法','D0050093',15)]:[])]};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={chairVote,tieDispatch,chairQuorum};return;}
 root.verifiedAssociationChairVote=chairVote;
+root.verifiedAssociationChairQuorum=chairQuorum;
 root.verifiedAssociationTieDispatch=tieDispatch;
 })(typeof window!=='undefined'?window:globalThis);
