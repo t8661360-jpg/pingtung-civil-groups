@@ -14,13 +14,13 @@ function route(q,past){
  if([isCoop,isGuild,isAssoc].filter(Boolean).length>1)return null;
  const follow=!pick&&!!past?.q&&/^(?:那|更正|如果|所以|補充)/.test(t)&&!/換題|另問|新題|退休金|退出會員|抵押/.test(t);
  const gov=/(?:任|會)期.{0,8}(?:屆滿|期滿|滿了|到期|過|前|後|已滿|到之前)|(?:已|還沒|沒|未|尚未|沒有)改選|延(?:後|期|長).{0,5}(?:改選|核准)|申請延期|換屆|任期(?:內|到)|舊任.{0,9}(?:交接|近屆滿)/.test(t);
- const deal=/契約|合[約同]|租[約金]|[簽續]約|續簽|代簽|重簽|採購|付款|履約|簽.{0,6}(?:租|新約|採購)|房東|漲租/.test(t);
+ const deal=/契約|合[約同]|租[約金]|[簽續]約|(?<!繼)續簽|代簽|重簽|採購|付款|履約|簽.{0,6}(?:租|新約|採購)|房東|漲租/.test(t);
  const actor=/理事長|(?:理事會|監事會)主席|理事主席|舊任|前任|原任|新任|任期|換屆/.test(t);
  if(!deal||(!gov&&!follow)||(!actor&&!follow))return null;
  const org=isCoop?'coop':isGuild?'guild':isAssoc?'assoc':follow||pick?past?.org??null:null;
  const before=/任期.{0,8}(?:之前|前|內).{0,12}(?:已|就|才)?簽|在任(?:時|內).{0,8}簽|簽.{0,6}在任期內/.test(t);
  const onlyPay=/租金|原約履行|舊約照付|舊約.{0,9}(?:付款|到期|履行)|原本就.{0,6}付款/.test(t);
- const fresh=/新.{0,6}(?:租約|契約|合約)|簽新|續[約簽]|重簽|漲租|加租|調高|換屆後.{0,16}簽|期(?:滿|屆滿|限到|後).{0,11}才簽|(?:屆滿|期滿|卸任)後.{0,12}簽/.test(t);
+ const fresh=/新.{0,6}(?:租約|契約|合約)|簽新|續約|(?<!繼)續簽|重簽|漲租|加租|調高|換屆後.{0,16}簽|期(?:滿|屆滿|限到|後).{0,11}才簽|(?:屆滿|期滿|卸任)後.{0,12}簽/.test(t);
  const unclearSign=/簽過|他簽的|簽了|已簽/.test(t)&&!before&&!fresh&&!onlyPay;
  const stage=pick||(onlyPay&&fresh?'both':before?'before':fresh?'after':null);
  const needAsk=!stage&&!follow&&(unclearSign||(!onlyPay&&/有效|能簽|先簽|簽約/.test(t)));
