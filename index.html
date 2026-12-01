@@ -1704,6 +1704,7 @@ let formerAssociationRecordContext=null;
 let associationChairGrantAuthorityContext=null;
 let associationChairQuorumContext=null;
 let electionExtensionContext=null;
+let printedBallotContext=null;
 let associationRevocationContext=null;
 let associationInsuranceContext=false;
 let proxyCapContext=null;
@@ -1795,6 +1796,7 @@ async function ask(q){
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
   const heldAssociationRevocation=associationRevocationContext;associationRevocationContext=null;
   const heldAssociationInsurance=associationInsuranceContext;associationInsuranceContext=false;
+  const heldPrintedBallot=printedBallotContext;printedBallotContext=null;
   const heldElectionExtension=electionExtensionContext;electionExtensionContext=null;
   const heldChairQuorum=associationChairQuorumContext;associationChairQuorumContext=null;
   const heldProxyCap=proxyCapContext;proxyCapContext=null;
@@ -1915,6 +1917,8 @@ async function ask(q){
   if(associationJointVote){financeMeetingPlanner=null;associationJointVoteContext=associationJointVote.jointVoteContext;renderAnswer(q,associationJointVote);return;}
   const visitPrivacy=window.verifiedCommunityVisitPrivacy?.(q,heldVisitPrivacy);
   if(visitPrivacy){financeMeetingPlanner=null;visitPrivacyContext=visitPrivacy.visitPrivacyContext;renderAnswer(q,visitPrivacy);return;}
+  const printedBallot=window.verifiedAssociationPrintedBallotStage?.(q,heldPrintedBallot);
+  if(printedBallot){printedBallotContext=printedBallot.printedBallotContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^確認協會選票印錯階段:(unissued|issued|published)$/,"確認錯版選票所處階段"),printedBallot);return;}
   const ballotValidity=window.verifiedBallotValidity?.(q,heldBallotValidity);
   if(ballotValidity){financeMeetingPlanner=null;ballotValidityContext=ballotValidity.ballotValidityContext;renderAnswer(q,ballotValidity);return;}
   const grantTaxNumber=window.verifiedAssociationGrantTaxNumber?.(q,heldGrantTaxNumber);
@@ -3220,7 +3224,7 @@ touch();
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
 <script src="member-death-election-continuity.js?v=20261130-r1"></script>
-<script src="election-objection-preservation.js?v=20261201-post-meeting-group-votes"></script>
+<script src="election-objection-preservation.js?v=20261201-printed-ballot-stages"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
 <script src="guild-meeting-records.js?v=20261201-industrial-board"></script>

@@ -140,8 +140,37 @@ function attendanceDispute(q,prior){
 function follow(q){
  return /^\s*(?:補充[：:]|是(?:一般)?(?:協會|合作社)(?:[，,。\s]|$)|我(?:有|沒(?:有)?)出席(?:[，,。\s]|$))/.test(String(q??''))&&!/(?:另問|換[一個]?題|新的問題)/.test(String(q??''))&&String(q??'').length<=135;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,follow,attendanceDispute};return;}
+function printedBallotStage(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>440||/公會|工會|合作社|信合社|信用社|農會|漁會|公職|鄉長|村里長|區分所有權|管委會|股東|公司|政黨|罷免/.test(t))return null;
+ if(/不是(?:說|指|要)?(?:這次)?選票(?:有)?印錯|不是印錯選票|不是選票印錯/.test(t))return null;
+ const direct=/協會|社會團體|人民團體/.test(t)&&/理監事|選(?:理事|監事)|(?:理事|監事)選票|改選|選舉|大會.{0,5}選票/.test(t)&&/(?:選(?:舉)?票|票紙|紙本票).{0,22}(?:印錯|印反|漏印|印成|寫錯(?:名額|席次|屆次|職稱|姓名))|(?:印錯|漏印).{0,12}(?:選(?:舉)?票|應選名額)/.test(t);
+ const marker=t.match(/^確認協會選票印錯階段:(unissued|issued|published)$/)?.[1];
+ const correction=prior&&/^(?:更正|確認|補充|其實|剛才)/.test(t)&&!/換題|換一題|另一個|另問|監事(?:會)?辭職/.test(t)&&/(?:發票|選票|開始投票|已經公布|票匭|開票)/.test(t);
+ if(!direct&&!correction&&!(marker&&prior))return null;
+ const notIssued=/(?:還沒|沒(?:有)?|尚未|未曾)(?:對會員|正式|開始)?(?:發票|發(?:出|給|放)?(?:紙本)?選票)|(?:選票|空白票).{0,8}(?:還沒|沒(?:有)?|尚未)發|只(?:印|製作)好.{0,5}(?:還|也)?沒(?:有)?發/.test(t);
+ const facts=t.replace(/(?:還沒|尚未|未曾|沒有|並未)(?:正式|開始)?(?:公告|公布|宣布|投票|開票|發票|發出|發選票)/g,'');
+ const published=/(?:已經|已|剛|才知道)(?:當場)?(?:公布|公告|宣布)(?:結果|名單|當選)|(?:已經|已|有|剛)(?:經)?開票.{0,8}(?:已(?:經)?)?(?:公布|公告|宣布)|結果.{0,5}(?:已|已經)公布/.test(facts);
+ const issued=/(?:已經|已)(?:向會員|有人|對外)?(?:發|投|領|投入)|發給.{0,8}(?:會員|部分|有人)|有(?:人|幾張).{0,6}(?:已投|投了|投入|投過)|投過|投進票匭|投入票匭|開完票/.test(facts);
+ const phase=marker|| (published?'published':issued?'issued':notIssued?'unissued':null);
+ const combined=/修章|改章程/.test(t)||!!(correction&&prior.combined);
+ const report=/紀錄|記錄|報縣府|送縣府|備查/.test(t)||!!(correction&&prior.report);
+ const preserve=['先保留選票和原始紀錄','錯版與已使用的票、票匭、發領票與簽到、監票及計票資料都先分開保全。記下何時發現、哪些資料不一致、處理人員與程序，不覆蓋原件，也不要公開可辨識的投票資料。'];
+ const stages={
+  unissued:['還沒發票：先停發，核對後再依法發','還沒發也沒投，不要把已知錯版發下去。請主席及選務人員先按章程和選務規則核對職稱、應選名額及票的格式，留下錯版與更換紀錄；確認有合法會議、人數與發票程序後，再使用核對後的版本，不把這稱為已投票後重選。'],
+  issued:['已發或有人投：先停，不私下發新票或另補投','建議先暫停受影響的選舉，保存票匭和已發未用、已投入的資料，不混用新舊版本、不叫部分人重投、不用聊天室或 LINE 補票。主席、選務人員與監票應如實記錄事實，依章程與適用選務程序查證；沒有通案可在未核實前決定整批作廢或當場重選。'],
+  published:['已公布：不自行換名單，依法保全及提出異議','已公布紙本選票結果，依法包封原票並由主席、監票員驗簽保管，不丟舊票，不私改當選名單或重填。出席參加者如有選務疑義，可當場向主席或主持人提出，或在結果宣布日起15日內書面向團體提出。團體收件後15日內查明並書面回覆；仍有爭議可循司法程序。']
+ };
+ let steps=[...(phase?[stages[phase]]:[]),preserve];
+ if(combined)steps.push(['修章表決和理監事選舉分開','先確認修章本身的召集、成會和票數，如實分開紀錄；不因旁邊選票印錯就自行認定修章一起失效，也不能用修章結果代替選舉。']);
+ if(report)steps.push(['大會紀錄據實處理','不要先寫已當選或已重選。依法召開的大會紀錄如實記載，閉會後30日內報備查；報備不替代查明瑕疵或補做選務。']);
+ return {direct:true,category:'協會選務｜紙本選票印錯',title:phase?stages[phase][0]:'先確認錯版選票到了哪個階段',summary:phase?stages[phase][1]:'先停止繼續發有錯的選票，保留原件。是否已發、投票或公布結果，會影響後續，不能先決定一律重印重選。',steps:phase?steps.slice(1):steps,
+ refs:[6,8,10,20,25,26].map(n=>cite('人民團體選舉罷免辦法','D0050093',n)).concat(report?[cite('人民團體會務輔導辦法','D0020094',12)]:[]),
+ questionState:{focus:'cross-association-printed-ballot-stage'},printedBallotContext:{combined,report},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(!phase?{choiceHeading:'發現印錯時，選務到哪一步？',choices:[['還沒發票','unissued'],['已發票或有人投票，但還沒公布','issued'],['已開票並公布結果','published']].map(([label,key])=>({label,question:'確認協會選票印錯階段:'+key}))}:{})};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,follow,attendanceDispute,printedBallotStage};return;}
 root.verifiedElectionObjectionPreservation=route;
 root.verifiedAttendanceDispute=attendanceDispute;
 root.isElectionObjectionFactReply=follow;
+root.verifiedAssociationPrintedBallotStage=printedBallotStage;
 })(typeof window!=='undefined'?window:globalThis);

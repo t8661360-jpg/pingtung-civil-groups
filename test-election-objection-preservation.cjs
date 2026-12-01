@@ -50,3 +50,16 @@ const {attendanceDispute:f}=require('./election-objection-preservation');const a
 const v=f('會員大會有人替別人簽到，但還沒報縣府，決議有效嗎？');
 a.ok(v);a.match(f('補充，今天已送給縣府，對方另有書面聲明。',v.attendanceDisputeContext).steps[3][1],/若已送縣府/);
 }
+
+const stage=require('./election-objection-preservation').printedBallotStage;
+const ps=require('node:assert/strict');
+const missingStage=stage('一般協會選理監事，選票印錯了，怎麼處理？');
+ps.equal(missingStage.choices.length,3);
+for(const ch of missingStage.choices)ps.ok(stage(ch.question,missingStage.printedBallotContext));
+ps.match(stage('一般協會大會正在選理監事，空白選票還沒發，發現印錯本屆職稱跟名額。可以先停下重印、記錄理由，還是照投？').summary,/不要把已知錯版發出去|不要把已知錯版發下去/);
+const issuedStage=stage('我們不是要修票數筆誤，是一般協會的大會選票印錯，已投半數，主席想重印、叫投過的人再投一次、不封存舊票。可怎麼處理？');
+ps.match(issuedStage.summary,/不混用新舊版本.*不叫部分人重投/);
+ps.match(stage('更正：只印好還沒有發，也沒開始投票。會議在場仍達法定出席。',issuedStage.printedBallotContext).summary,/還沒發也沒投/);
+ps.match(stage('一般協會改選理監事的紙本票已開票公布結果，後來才發現印錯屆次，能把舊票丟掉並改名單嗎？').summary,/宣布日起15日.*收件後15日/);
+for(const q of ['商業同業公會要選理事，選票印錯，已經公告，可以改網站嗎？','一般協會只是計票登錄打錯，不是選票印錯。','換題，一般協會監事說要辭，但監事會沒有正式准'])ps.equal(stage(q,issuedStage.printedBallotContext),null,q);
+ps.match(JSON.stringify(stage('一般協會會員大會先投過修章，旁邊理事選票寫錯席次，已發給部分會員、一些人投入票匭、沒有完整領票紀錄，主席要重印、叫晚到者用 LINE 投、先公告理事當選再改會議紀錄送縣府。哪些先停止，哪些可以合法更正？')),/不混用新舊版本.*修章表決和理監事選舉分開/);
