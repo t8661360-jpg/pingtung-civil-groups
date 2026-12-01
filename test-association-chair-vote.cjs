@@ -40,3 +40,13 @@ assert.match(chairQuorum('更正一下，是一般協會，有一個缺額還沒
 assert.equal(chairQuorum('換一題，監事辭職了，候補可以遞補嗎？',context),null);
 assert.doesNotMatch(chairQuorum('一般協會理事會選理事長，理事共9人，來了5位監事旁聽，理事數還沒確認，這樣到場人數夠嗎？').summary,/人數達門檻/);
 for(const q of ['商業同業公會的理事會互選理事長，可以委託嗎？','合作社理事會選理事長可以委託嗎？','會員代表大會選理監事可以委託投票嗎？','一般協會理事會普通議案，主席已投又平手，還能再投嗎？','協會互選理事長同票，候選人不在場要如何抽籤？','協會只是開理監事聯席會，不是選理事長，監事可以算出席嗎？'])assert.equal(chairQuorum(q),null,q);
+const chairNegatives=[
+ '我們是一般協會，不是改選理事長。理事會九人到四人，有人附書面委託。可以先審帳、算決議嗎？',
+ '一般協會今天理事會只審核支出，不是在選理事長；九個理事四個親自到，另一個人拿書面委託，可以表決嗎？',
+ '更正，我說的是一般理事會，不是互選理事長；四人本人到，另一人有委託書，現在能表決補助嗎？',
+ '一般協會理事會現在只在審帳，並非要推選理事長。理事九人有四人本人到，缺席的理事想交委託書，算不算五人？'
+];
+for(const q of chairNegatives)assert.match(chairQuorum(q,context).summary,/一般理事會程序.*不能委託/);
+for(const i of [0,1,3])assert.match(chairQuorum(chairNegatives[i],context).summary,/9位.*至少要5位.*4位沒有過半/);
+assert.match(chairQuorum(chairNegatives[2],context).summary,/先確認依法應出席/);
+assert.ok(chairQuorum('不是會員代表大會，我們要互選理事長，理事會有候補列席，可以委託代投嗎？'));

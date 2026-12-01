@@ -87,13 +87,27 @@ function tieDispatch(q){
 }
 function chairQuorum(q,held){
  const entered=String(q||'').normalize('NFKC').replace(/\s/g,'');
- const follow=held&&entered.length<=72&&!/換(?:一|別)|另一(?:件|題)|會員(?:代表)?大會|監事(?:會)?(?:辭職|辭任)|聯席/.test(entered)&&
+ const negativeChair=/(?:並非|不是|並不是|不在|沒有(?:在|要)?|沒(?:有)?要|不打算|非)(?:要|在|進行|打算|辦理)?(?:互選|推選|改選|選出|選舉|選|推)(?:新任|新一屆|新任的)?理事長/;
+ const negativeChairGlobal=new RegExp(negativeChair.source,'g');
+ const follow=held&&!negativeChair.test(entered)&&entered.length<=72&&!/換(?:一|別)|另一(?:件|題)|會員(?:代表)?大會|監事(?:會)?(?:辭職|辭任)|聯席/.test(entered)&&
   /^(?:(?:那|如果|所以|更正|補充|我是說|我想問)|只有)/.test(entered)&&
   /遞補|旁聽|列席|本人到|過半|湊|協會|出席|委託|印鑑/.test(entered);
  const t=follow?held+'；'+entered:entered;
  if(t.length>300||/合作社|社員|信合社|農會|漁會|工會|公會|公司|股東|管委會|區分所有權|罷免|聯席會/.test(t))return null;
- const base=t.replace(/(?:不是|並非|不在|不要)(?:要|在)?(?:選會員代表|選理事(?!長)|會員(?:代表)?大會)/g,'');
+ const base=t.replace(/(?:不是|並非|不在|不要)(?:要|在)?(?:選會員代表|選理事(?!長)|會員(?:代表)?大會)/g,'').replace(negativeChairGlobal,'');
  const wantsChair=/(?:互選|推選|改選|選出|選舉|選|推)(?:新任|新一屆|新任的)?理事長/.test(base);
+ if(negativeChair.test(entered)&&!wantsChair&&/(?:一般|我們)協會|社會團體|一般理事會/.test(entered)&&/理事會/.test(entered)&&/委託|代理|代投/.test(entered)&&/到|成會|表決|出席/.test(entered)){
+  const n='('+digits+')', u='(?:位|人|個|名)';
+  const members=entered.match(new RegExp('理事(?:會|共|有)?'+n+u+'(?:有|只有|僅)?(?:本人|親自)?(?:到(?:了)?'+n+u+'|'+n+u+'(?:本人|親自)?(?:到|來|出席))'))
+   ||entered.match(new RegExp(n+u+'(?:現任|在任)?理事[，,]?(?:只有|只|有)?'+n+u+'(?:本人|親自)?(?:到|來|出席)'));
+  const all=members?value(members[1]):null, seen=members?value(members[2]||members[3]):null;
+  const sound=all>0&&seen>=0&&seen!==null&&seen<=all;
+  const math=sound?' 如果應出席理事是'+all+'位，至少要'+(Math.floor(all/2)+1)+'位本人出席；你給的'+seen+'位'+(seen*2<=all?'沒有過半，不能表決或記成通過。':'達人數門檻，但仍要核合法通知及票數。'):' 先確認依法應出席的理事總數與實到人數；未超過半數，不能表決或寫成通過。';
+  return {direct:true,category:'協會會務｜理事會成會與代理',title:'一般理事會：理事過半數親到才能表決，不能以代理湊人',
+   summary:'既然這場不是選理事長，就按一般理事會程序。理事不能委託他人代出席或代投；委託書不能加到出席人數。'+math,
+   steps:[['先核本人出席，再算決議','按合法的在任名冊與本人簽到查成會。若不成會，據實記錄並依程序另行召集，不把未表決事項寫成通過。成會後，再依章程或適用法令核對該議案需要的票數。']],
+   refs:[law('人民團體法','D0050091',29),law('人民團體法','D0050091',31),law('人民團體會務輔導辦法','D0020094',16)],questionState:{focus:'cross-association-board-non-election'}};
+ }
  const board=/理事會|(?:新任|新|當選)理事.{0,10}(?:推|選)理事長|理事當選.{0,9}(?:位|名|人)(?:來|到)|理事.{0,9}(?:親自|本人|出席|旁聽|沒到|只到)/.test(base);
  if(!wantsChair||!board||!/候補理事|候補.{0,6}(?:算|旁聽|列席|遞補)|監事.{0,14}(?:算|湊|投|列席|旁聽|主持)|委託|代投|過半|成會|出席門檻|出席.{0,5}(?:夠|人數)|理事.{0,12}(?:到|出席).{0,5}[0-9一二兩三四五六七八九十]/.test(base))return null;
  const n='('+digits+')';
