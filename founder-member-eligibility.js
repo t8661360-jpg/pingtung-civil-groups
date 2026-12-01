@@ -19,6 +19,7 @@ function route(q,prev){
  const special=/未滿.{0,4}(?:歲|成年)|[一二][十〇零][一二三四五六七八九]?歲|(?<![0-9])1[0-9]歲|未成年|青少年|國中生|學生|監護人|法定代理人|居留|外籍|外國|外縣|戶籍|在屏東(?:縣)?(?:工作|上班)|縣內(?:工作|上班)|純捐款|只捐款|單純贊助|非營利法人|公司.{0,7}入社|法人.{0,7}社員|三十名|三十個|30人/.test(t);
  const follow=!pick&&!!prev?.kind&&/^(?:更正|補充|那|如果|其實)/.test(t)&&!/換題|另問|新題/.test(t)&&special&&subject.test(t);
  if(!pick&&(!subject.test(t)||!special||!(co||as||follow||/發起人|會員資格|入會|正式會員|候補理事/.test(t))))return null;
+ if(/志工隊|志願服務|實習|服務學習/.test(t)&&!/發起人|籌組(?:協會|社會團體)|成立(?:協會|社會團體)|社員|入會|正式會員|候補理事|會員(?:資格|投票)/.test(t))return null;
  const actualMember=/已立案|入會|加入|已是.{0,4}會員|正式會員|監護人.{0,8}同意.{0,8}(?:投票|候補)/.test(t);
  const founding=/發起人|籌組|新成立|成立.{0,10}(?:協會|團體)|要成立|申請成立|湊滿/.test(t);
  const kind=pick||(co?'coop':(as||follow)?actualMember&&!founding||/不是發起人|不是籌組/.test(raw)?'member':founding?'found':follow?prev.kind:'member':null);

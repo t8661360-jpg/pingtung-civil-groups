@@ -8,4 +8,5 @@ assert.match(route(q[4]).steps[0][1],/申請全國性.*內政部/);
 const d=route(q[5].q);assert.equal(d.choices.length,3);
 for(const [i,m] of [/30 名/,/已立案/,/7 名/].entries())assert.match(route(d.choices[i].question,d.founderEligibilityContext).summary,m);
 for(const i of [8,9,10,11])assert.equal(route(q[i],a.founderEligibilityContext),null,q[i]);
+assert.equal(route('一位大學生來協會完成學校指定的實習時數，之後想加入本來志工隊，要另訓練嗎？'),null);
 console.log('founders, existing members and cooperative membership are separated');
