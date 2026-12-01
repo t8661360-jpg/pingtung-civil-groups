@@ -1,9 +1,35 @@
 (function(root){
 'use strict';
-const law=(n,p,a)=>({title:n,url:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?flno='+a+'&pcode='+p});
+const law=(n,p,a)=>({title:n,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?flno='+a+'&pcode='+p});
 const normalize=q=>String(q||'').normalize('NFKC').replace(/\s/g,'');
+const otherEntity='(?:任何)?(?:一般)?(?:信用合作社|合作社|商業(?:同業)?公會|工業(?:同業)?公會|工商公會|職業公會|自由職業(?:公會|團體)|工會|基金會|管委會)';
+const deniedGroup=new RegExp('(?:不是指|不是|並非|非屬|不談|不問)'+otherEntity+'(?:(?:或是|或者|或|以及|及|也不是|也非|和|、)'+otherEntity+')*','g');
+const otherGroup=new RegExp(otherEntity);
+function combined(t,prior){
+ const userChoice=t.match(/^修章發言會議確認:(assembly|other)$/);
+ if(userChoice&&prior?.floorPending){
+  if(userChoice[1]==='assembly')return combined('一般協會會員大會：'+prior.floorText,null);
+  return {direct:true,category:'一般協會｜先確認會議',title:'如果是理事會或監事會，不能替會員大會表決修章',summary:'理事會可以先討論草案；章程的訂定或變更，須由有權的會員（會員代表）大會決議。發言、書面異議與紀錄規則，請查該場會議及本會章程。不把會員大會的票數及會後三十日報備一律套用。',refs:[law('人民團體法第27條：章程決議','D0050091',27),law('人民團體會務輔導辦法第12條：各類紀錄','D0020094',12)],questionState:{focus:'cross-association-meeting-speaking'}};
+ }
+ const clean=t.replace(deniedGroup,'');
+ if(otherGroup.test(clean)||!/(?:一般|普通)協會|(?:我們是|本會是)社會團體/.test(clean))return null;
+ if(!/(?:修章|改章程|修(?:改|正)章程)/.test(clean)||!/通知|議程/.test(clean)||!/(?:當天|當場|現場|臨時|沒列|未列|只排|只列)/.test(clean))return null;
+ const same=/不讓|不給|不准|阻止|只准|請坐|叫.{0,6}坐|不能|不許/.test(clean)&&/說話|發言|反對|異議/.test(clean);
+ if(!same||!/查閱|查決議|報備|備查|核備|找縣府|向縣府|異議/.test(clean))return null;
+ if(/(?:不是|並非|不問|只問)[^，,。；;]{0,4}會員(?:代表)?大會/.test(clean))return null;
+ const assembly=/會員(?:代表)?大會/.test(clean);
+ const steps=[
+ ['會前通知和臨時提案分開','原大會已合法召集時，修章沒有列在原通知，不代表依法一律不能提出臨時動議。要按章程與會議規則處理提案、發言、討論及表決。補送同一場的議案不重算原通知的期限；換到另一天開會，應按新會期依法通知，不能只沿用原日期。'],
+ ['票數不是唯一條件','一般協會依人民團體法第27條先看應出席人數是否過半、再看有效出席者是否有三分之二以上同意；已辦法院法人登記或屬會員代表制的，也要核對民法、召集名冊及章程所適用的門檻，不只看「有三分之二」這句話。'],
+ ['當場留下具體程序異議','若是就案反對卻因立場被阻止，請說明哪個議案及受限經過，要求主席說明規則並請紀錄人員留存。會後可以書面要求協會核對紀錄，不能用事後補作當然取代當場異議。'],
+ ['向協會查閱；向機關報送分開','會員可向協會查閱會議紀錄，不必等主管機關回函。若是會員大會紀錄，從閉會起三十日內報主管機關備查；若章程確已異動，另按人民團體法第54條自異動起三十日內報請核備。送大會紀錄不等於完成章程核備。'],
+ ['法院期限不從拿到紀錄算','若是法院登記社團法人的總會，且要爭執召集程序或決議方法違反法令或章程，民法第56條的三個月由決議後起算；曾出席者須當場對該程序或方法表示異議。先核對登記與決議事實，勿等縣府或會議紀錄才確認期限。']
+ ];
+ return {direct:true,category:'一般協會｜修章、發言與報送',title:assembly?'先查大會召集與發言程序，再看修章票數和報送':'先確認這場是不是有權表決修章的會員大會',summary:assembly?'原通知沒有列修章，不等於絕對不能提；依法召開、按規則討論、依法投票都是不同條件。票數夠不表示程序沒有問題。':'只有會員（會員代表）大會可以表決修章。下面先按一般協會的大會說明；若您開的是理事會或監事會，不宜照大會門檻與報備期限辦理。',steps,refs:[{title:'內政部台內團字第1080022434號：修章臨時提案及通知',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256745'},{title:'內政部台內團字第1060070687號：章程及議事規則',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256736'},law('人民團體法第26條：召集通知','D0050091',26),law('人民團體法第27條：大會修章','D0050091',27),law('人民團體法第54條：章程異動','D0050091',54),law('人民團體會務輔導辦法第12條：會議紀錄','D0020094',12),law('民法第56條：程序救濟','B0000001',56)],...(!assembly?{choiceHeading:'請確認是哪一種會議',choices:[{label:'會員（會員代表）大會',question:'修章發言會議確認:assembly'},{label:'理事會或監事會',question:'修章發言會議確認:other'}],meetingSpeakingContext:{floorPending:true,floorText:clean}}:{meetingSpeakingContext:{observer:false,rules:false,legal:null}}),actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-meeting-speaking'}};
+}
 function speaking(q,prior){
  const t=normalize(q);
+ const mixed=combined(t,prior);if(mixed)return mixed;
  const pick=t.match(/^會議發言團體確認:(association|other)$/);
  if(pick&&prior?.unknown){
   if(pick[1]==='association')return speaking('一般協會會員大會：'+prior.original,null);
@@ -32,7 +58,7 @@ function speaking(q,prior){
  let legal=follow?prior.legal:null;
  if(/(?:是否|有沒有|有無|是不是).{0,14}(?:法人登記|登記為社團法人)|法人登記.{0,8}(?:不確定|不清楚)|不確定.{0,12}法人登記/.test(t))legal=null;
  else if(/(?:還沒|沒有|未辦|沒辦|尚未).{0,6}(?:辦理|完成|法院)?法人登記|只(?:有)?立案/.test(t))legal=false;
- else if(/(?:已|早就|有辦).{0,7}(?:法院)?法人登記|已登記(?:為)?社團法人|我們是社團法人/.test(t))legal=true;
+ else if(/(?:已|早就|有辦).{0,7}(?:法院)?法人登記|已登記(?:為)?社團法人|是有法院登記的社團法人|已由法院登記為社團法人|我們是社團法人/.test(t))legal=true;
  const steps=[];
  steps.push(['先看本會採用的規則',rules?'若本會沒有自訂議事規則，且已決議採用內政部《會議規範》，就按該規範辦理；仍須核對本會章程。':'先查章程和本會議事規則。沒有自訂議事規則時，須確認團體是否曾決議採用內政部《會議規範》；不能只因是協會就當然適用。']);
  if(isObserver) steps.push(['旁聽和代表出席不同','先核對會議辦法與您的出席資格。單純旁聽不等於可以正式動議或表決；若想提供意見，可請主席依規則同意發言，或先遞交書面意見。']);
@@ -42,7 +68,7 @@ function speaking(q,prior){
  if(!isObserver&&!leftAgenda){
   steps.push(['涉及違反法令或章程時',legal===false?'如果目前只有向主管機關立案，不能直接把社團法人的救濟規則當成這個案件的確定答案。保留通知、議程、決議和異議資料，先利用團體程序；必要時向原主管機關反映或儘速向法律專業人員確認。':(legal===true?'已經法院登記為社團法人：':'先確認是否已經法院登記為社團法人。若是，')+'如總會的召集程序或決議方法違反法令或章程，會員得依《民法》第56條，在決議後三個月內向法院請求撤銷；有出席的人須曾當場對該程序或方法表示異議。決議內容違反法令或章程是另一問題。可另向原主管機關反映，但不要把反映當成向法院提出，也不要等回函才確認期限。']);
  }
- return {category:'一般協會｜大會發言與程序異議',direct:true,title:isObserver?'旁聽會員代表大會，不等同代表出席':leftAgenda?'主席依規則制止離題，可以再請求就原案發言':'主席若只准支持者發言，先核對議事規則並留下異議',summary:isObserver?'發言、動議和投票要分開看：先確認是有資格的會員代表，還是只以旁聽身分到場。':leftAgenda?'處理的是這段話有沒有離題，不是您能不能表達反對。可依規則請求回到原議案，或提交發言要點。':'如果具出席資格的會員要就議案發言，主席僅因反對立場而不准，可能有程序問題，但不表示決議當然無效。',steps,refs:[{title:'內政部台內團字第1060070687號：章程及議事規則',url:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256736'},{title:'會議規範第16、17、24、26至29條：主席及發言',url:'https://www.tccc.gov.tw/pic/DocSimple/15613981720018%282%29.pdf#page=8'},law('人民團體會務輔導辦法第12條：紀錄查閱','D0020094',12),...(!isObserver&&!leftAgenda?[law('民法第56條：社團法人總會決議爭議','B0000001',56),law('人民團體法第58條：主管機關依法處理','D0050091',58)]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-meeting-speaking'},meetingSpeakingContext:{observer:isObserver,rules,legal}};
+ return {category:'一般協會｜大會發言與程序異議',direct:true,title:isObserver?'旁聽會員代表大會，不等同代表出席':leftAgenda?'主席依規則制止離題，可以再請求就原案發言':'主席若只准支持者發言，先核對議事規則並留下異議',summary:isObserver?'發言、動議和投票要分開看：先確認是有資格的會員代表，還是只以旁聽身分到場。':leftAgenda?'處理的是這段話有沒有離題，不是您能不能表達反對。可依規則請求回到原議案，或提交發言要點。':'如果具出席資格的會員要就議案發言，主席僅因反對立場而不准，可能有程序問題，但不表示決議當然無效。',steps,refs:[{title:'內政部台內團字第1060070687號：章程及議事規則',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256736'},{title:'會議規範第16、17、24、26至29條：主席及發言',source:'https://www.tccc.gov.tw/pic/DocSimple/15613981720018%282%29.pdf#page=8'},law('人民團體會務輔導辦法第12條：紀錄查閱','D0020094',12),...(!isObserver&&!leftAgenda?[law('民法第56條：社團法人總會決議爭議','B0000001',56),law('人民團體法第58條：主管機關依法處理','D0050091',58)]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-meeting-speaking'},meetingSpeakingContext:{observer:isObserver,rules,legal}};
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=speaking;
 else root.verifiedAssociationMeetingSpeaking=speaking;
