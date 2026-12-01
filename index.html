@@ -1704,6 +1704,7 @@ let grantTaxNumberContext=null;
 let ballotValidityContext=null;
 let visitPrivacyContext=null;
 let industrialVoteContext=null;
+let resignationTypeContext=null;
 let venueFeeContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
@@ -1782,6 +1783,7 @@ async function ask(q){
   const heldGrantTaxNumber=grantTaxNumberContext;grantTaxNumberContext=null;
   const heldBallotValidity=ballotValidityContext;ballotValidityContext=null;
   const heldVisitPrivacy=visitPrivacyContext;visitPrivacyContext=null;
+  const heldResignationType=resignationTypeContext;resignationTypeContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
   const heldCooperativeLiquidation=cooperativeLiquidationContext;cooperativeLiquidationContext=null;
@@ -1880,6 +1882,8 @@ async function ask(q){
   if(handbookNotice){handbookNoticeContext=handbookNotice.handbookNoticeContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認大會通知方式:(paper|electronic|unknown)$/,(m,k)=>({paper:"章程要求紙本或掛號郵寄",electronic:"章程或會員大會已同意電子通知",unknown:"還沒有查到章程或大會規定"})[k]),handbookNotice);return;}
   const outgoingLetter=window.verifiedOutgoingAssociationLetter?.(q,heldOutgoingLetter);
   if(outgoingLetter){outgoingLetterContext=outgoingLetter.outgoingLetterContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會對外發文:(new|old|gap)$/,(m,k)=>({new:"新理事長已經就任",old:"新任未就任，原理事長仍在任",gap:"前任已卸任，但接班或授權不清楚"})[k]),outgoingLetter);return;}
+  const resignationType=window.verifiedResignationOrganizationType?.(q,heldResignationType);
+  if(resignationType){resignationTypeContext=resignationType.resignationTypeContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^確認辭職進度:(approved|pending)$/,(_,k)=>k==='approved'?'已通過辭職':'尚未通過辭職'),resignationType);return;}
   const industrialVote=window.verifiedIndustrialBoardVotes?.(q,heldIndustrialVote);
   if(industrialVote){industrialVoteContext=industrialVote.industrialVoteContext;financeMeetingPlanner=null;renderAnswer(q,industrialVote);return;}
   const memberChair=window.verifiedCoopMemberAssociationChair?.(q,heldMemberChair);
@@ -3141,6 +3145,7 @@ touch();
 <script src="member-death-election-continuity.js?v=20261130-r1"></script>
 <script src="election-objection-preservation.js?v=20261201-attendance-dispute"></script>
 <script src="professional-guild-meeting-rules.js?v=1"></script>
+<script src="board-resignation-type.js?v=20261201-resignation"></script>
 <script src="guild-meeting-records.js?v=20261201-industrial-board"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
