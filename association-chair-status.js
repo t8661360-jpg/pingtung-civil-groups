@@ -100,5 +100,29 @@ function route(q,prev){
   questionState:{focus:offer?'cross-chair-status-clarify':'cross-chair-status',domain:'association-chair-status'},chairStatusContext:stage,
   actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(offer?{choiceHeading:'目前能確認哪一種情況？',choices:Object.values(options).map(label=>({label,question:'確認理事長狀態:'+label}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports={route,outgoingLetter};else {root.verifiedAssociationChairStatus=route;root.verifiedOutgoingAssociationLetter=outgoingLetter;}
+const lawPart=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
+function suspendedChair(q,prior){
+ const raw=norm(q);if(!raw||raw.length>350||/急救|119|昏倒|昏迷|死亡|過世|理事長停權無關|不談理事長停權|不是要問停權/.test(raw))return null;
+ const t=raw.replace(/(?:不是|不問|並非)(?:合作社|(?:工業|商業)(?:同業)?公會|公會)/g,'');
+ if(/合作社|公會|工會|農會|漁會|基金會|財團法人|管委會|政黨/.test(t))return null;
+ const pick=t.match(/^理事長停權確認:(office|member|unclear)$/)?.[1];
+ if(pick&&!prior?.suspension)return null;
+ const follow=!!prior?.suspension&&/^(?:更正|改一下|補充|那|其實|所以)/.test(t)&&!/換.{0,8}(?:題|案|問題)|新題|另外/.test(t);
+ if(!pick&&!follow&&(!/協會|社會團體|社團法人/.test(t)||!/理事長/.test(t)||!/停權|停職|停止行使.{0,10}職務|暫停.{0,12}(?:行使|執行|理事長)?職務|限制.{0,5}會員權/.test(t)))return null;
+ if(!pick&&!/理事會|召集|秘書|補選|代理/.test(t))return null;
+ const withoutVacancy=t.replace(/(?:尚未|還沒(?:有)?|沒有|沒(?:有)?被|未曾|未被|並未|不是(?:縣府)?)(?:被)?(?:撤免|罷免|辭職|准辭|正式出缺)|沒有.{0,6}(?:永久)?出缺/g,'');
+ if(/已(?:正式|依法|經)?(?:被)?(?:撤免|罷免)|已(?:經)?准辭|辭職生效|正式出缺/.test(withoutVacancy))return null;
+ const uncertain=/(?:不知道|不確定|未明載|沒寫清楚|不清楚|函.{0,7}(?:沒寫|未寫|沒有明寫|沒說))/.test(t);
+ const scopeMember=/(?:只|僅|只有|只是).{0,9}(?:限制.{0,4})?會員(?:的)?(?:權利|權益|停權|會籍)|(?:會員權益|會籍).{0,4}(?:暫停|停權)/.test(t)&&!/(?:也|同時).{0,6}(?:停職|理事長職務)/.test(t);
+ const scopeOffice=/(?:暫停|停止|不得)(?:行使|執行|擔任)?(?:理事長)?(?:的)?職務|暫停.{0,12}職務|(?:理事長|本職).{0,7}(?:停職|暫停職務)/.test(t)&&!/沒(?:有)?明寫.{0,8}職務|沒有停止理事長職務/.test(t);
+ const kind=pick||(scopeMember?'member':scopeOffice&&!uncertain?'office':follow&&prior.kind&&!uncertain&&!/停權函|處分.{0,6}(?:不清楚|沒說)/.test(t)?prior.kind:'unclear');
+ const negDeputy=/(?:沒有|未訂|沒寫|無|未設)[^，,。；;？！]{0,9}(?:代理|副理事長)/.test(t);
+ const deputy=!negDeputy&&(/章程.{0,14}副理事長.{0,7}(?:代理|代行)|副理事長.{0,7}(?:依|按)章程.{0,7}代/.test(t)||!!(pick&&prior.deputy)||!!(follow&&kind===prior.kind&&prior.deputy));
+ const def=kind==='office'?['明確停的是理事長職務','在停職範圍及生效期間內，不由原理事長繼續行使被停止的召集權。'+(deputy?'若章程確實指定副理事長代理，且副理事長資格與代理範圍有效，由副理事長依章程召集，不用讓秘書自行決定。':'先依章程找有權代理人；無明文、不能依法開或有爭議，向原主管機關核對，不能自行指定秘書或監事會接手。')]:
+   kind==='member'?['停的是會籍或會員權，不能直接當成停理事長職務','核對有效決議／處分的主文、期限、章程的會籍與選任職員規定，及有沒有明訂影響理事或理事長資格。不要只憑會員停權就自行取消原通知、改人召集或補選；未確認前先向原主管機關釐清。']:
+   ['先看決定究竟限制哪一種身分','停權可能只限制會員權，或明確停止理事長職務，不能由「停權」二字判定代理或出缺。請先查決定主文、生效日期及章程，不需要上傳姓名或完整公文。'];
+ const steps=[def,['停職不等於辭職、撤免或出缺','若只是暫時停止職務、沒有依法出缺，不用因此補選。只有另有真正出缺事由才查人民團體選舉罷免辦法第27條，不可把停權日當成出缺起算日。'],['會議通知與行政代發分開','理事會原則應在開會七日前把種類、時間、地點、議程通知各應出席人員。只有因緊急事故召集臨時會議，通知前一日實際送達才適用例外；想三天後開會不表示當然緊急。秘書可在有權召集人的授權下處理發送，不可自行成為召集人或冒名落款。'],['沒辦法依法召集，依法確認下一步','會務輔導辦法第13、14條處理臨時連署、章程代理及指定召集的條件；符合人民團體法第32條時，主管機關可指定一名理事召集理事會，監事會召集人不因此自動接手。已發的通知或紀錄留原件，若須更正，依實情與程序留更正紀錄，不倒填或私改。']];
+ return {direct:true,category:'一般協會｜理事長停權與理事會召集',title:kind==='office'?'暫停理事長職務，先依有效章程代理，不當然補選':kind==='member'?'只停會員權益，不直接判定理事長不能召集':'先確認停的是理事長職務還是會員權益',summary:def[1],steps,refs:[lawPart('人民團體會務輔導辦法第11條：理事會通知與召集','D0020094',11),lawPart('人民團體會務輔導辦法第13條：臨時連署及章程代理','D0020094',13),lawPart('人民團體會務輔導辦法第14條：指定召集條件','D0020094',14),lawPart('人民團體法第32條：不能依法召開時','D0050091',32),lawPart('人民團體選舉罷免辦法第27條：出缺','D0050093',27)],...(kind==='unclear'&&!pick?{choiceHeading:'停權決定的文字限制哪一項？',choices:[{label:'停止理事長職務',question:'理事長停權確認:office'},{label:'只限制會員權益',question:'理事長停權確認:member'},{label:'還沒查清楚',question:'理事長停權確認:unclear'}]}:{}),chairStatusContext:{suspension:true,kind,deputy},actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-chair-suspension'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,outgoingLetter,suspendedChair};else {root.verifiedAssociationChairStatus=route;root.verifiedSuspendedAssociationChair=suspendedChair;root.verifiedOutgoingAssociationLetter=outgoingLetter;}
 })(typeof window==='object'?window:globalThis);

@@ -1893,6 +1893,8 @@ async function ask(q){
   if(salaryRecordPrivacy){financeMeetingPlanner=null;associationDisclosureRecordContext=salaryRecordPrivacy.associationDisclosureRecordContext;renderAnswer(q,salaryRecordPrivacy);return;}
   const memberAccessScope=window.verifiedAssociationMemberAccessScope?.(q,heldAssociationDisclosureRecord);
   if(memberAccessScope){financeMeetingPlanner=null;associationDisclosureRecordContext=memberAccessScope.associationDisclosureRecordContext;renderAnswer(q,memberAccessScope);return;}
+  const suspendedChair=window.verifiedSuspendedAssociationChair?.(q,heldChairStatus);
+  if(suspendedChair){financeMeetingPlanner=null;chairStatusContext=suspendedChair.chairStatusContext;renderAnswer(q.replace(/^理事長停權確認:(office|member|unclear)$/,(m,k)=>({office:"停止理事長職務",member:"只限制會員權益",unclear:"還沒查清楚"})[k]),suspendedChair);return;}
   const initialAssociationQuorum=window.verifiedInitialAssociationQuorum?.(q,heldInitialAssembly);
   if(initialAssociationQuorum){financeMeetingPlanner=null;initialAssemblyContext=initialAssociationQuorum.initialAssemblyContext;renderAnswer(q.replace(/^協會出席筆數確認:(included|personal)$/,(m,k)=>k==="included"?"已包含有效代理":"都是本人，未含代理"),initialAssociationQuorum);return;}
   const heldCoopRemoval=cooperativeExpulsionQuestion;cooperativeExpulsionQuestion=null;
@@ -2150,7 +2152,7 @@ async function ask(q){
   if(exit){financeMeetingPlanner=null;employmentExitContext=exit.employmentExitContext;renderAnswer(q.replace(/^確認協會員工離職:[a-z]+$/,'確認員工離職原因'),exit);return;}
   const chairBankSuccession=window.verifiedAssociationChairBankSuccession?.(q,heldChairBankSuccession);
   if(chairBankSuccession){chairBankSuccessionContext=chairBankSuccession.chairBankSuccessionContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認理事長銀行狀況:[a-z-]+$/,"確認理事長狀態及開戶名義"),chairBankSuccession);return;}
-  const chairStatus=window.verifiedAssociationChairStatus?.(q,heldChairStatus);
+  const chairStatus=window.verifiedAssociationChairStatus?.(q,heldChairStatus?.suspension?null:heldChairStatus);
   if(chairStatus){financeMeetingPlanner=null;chairStatusContext=chairStatus.chairStatusContext;renderAnswer(q.replace(/^確認理事長狀態[:：]/,""),chairStatus);return;}
   if(administrativeRelief){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/^櫃檯行政函確認:[a-z]+$/i,'確認補件、准駁或送達'),administrativeRelief);return;}
   if(recordAccess?.questionState?.govOnly){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[;；]櫃檯確認資料來源:[a-z]+$/i,""),recordAccess);return;}
@@ -3263,7 +3265,7 @@ touch();
 <script src="charitable-fundraising-stages.js?v=1"></script>
 <script src="annual-finance-filing.js?v=20261201-coop-exclude-credit"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
-<script src="association-chair-status.js?v=20261201-outgoing-letter"></script>
+<script src="association-chair-status.js?v=20261201-chair-suspension"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
 <script src="association-resolution-conflict.js?v=20261201-476"></script>
