@@ -668,7 +668,25 @@ function normalizeQuestion(q){
 function paraphraseCanon(q){
  try{const a=normalizeQuestionP0(q);const b=normalizeQuestionP1(a);return b!==a?b:''}catch(e){return ''}
 }
+/* 理解把關 2026-12-01 第38輪（根源）：
+   1.「產聲」＝產生（錯字；原本「代表要怎麼產聲」被當成代表大會開會通知）。
+   2.「把他拉下來／拉下台／弄下台／趕下台」＝罷免（原本只看到「不來開會」就答連續缺席視同辭職）。 */
+function normalizeQuestionU38(s){
+ s=String(s||'').replace(/產聲/g,'產生');
+ if(/(理事|監事|理監事|理事長|會長|召集人)/.test(s)&&!/(合作社|社員)/.test(s))
+  s=s.replace(/(把|將)?(他|她|伊|這個人|這位|那個人|那位|理事長|會長|理事|監事|召集人)?(拉下來|拉下台|拉下臺|拉下馬|弄下台|弄下臺|趕下台|趕下臺|拉落來)/,(m,a,who)=>'罷免'+(who&&!/^(他|她|伊|這個人|這位|那個人|那位)$/.test(who)?who:''));
+ return s;
+}
+/* 第38輪：前一句講背景（不來開會、亂搞），後一句才說會員想罷免他＝問罷免，不是問缺席視同辭職 */
+function recallIntentU38(t){
+ t=String(t||'');
+ const parts=t.split(/[，,；;。！!]/).filter(Boolean);
+ if(parts.length<2)return false;
+ const last=parts[parts.length-1];
+ return /(想|要|打算|準備|可以|能不能|可不可以|怎麼)罷免/.test(last)&&!/(理事長|會長|召集人|合作社|社員)/.test(t);
+}
 function normalizeQuestionP0(q){
+ q=normalizeQuestionU38(q);
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -3613,7 +3631,7 @@ function guildAbsence(t){
 function directorAbsence(t){
  if(!/(理事|監事|理監事)/.test(t)||/理事長|會長|召集人|常務監事/.test(t))return null;
  if(!/(請假|缺席|不來|沒來|不出席|沒出席|都不到|開會不到|開會沒到|常不到|不去開會|不參加|無故)/.test(t))return null;
- if(/合作社|社員|會員大會|代理|委託/.test(t))return null;
+ if(/合作社|社員|會員大會|代理|委託/.test(t)||recallIntentU38(t))return null;
  return{direct:true,category:'人民團體會務說明',title:'理事、監事連續兩次無故缺席，視同辭職，由候補遞補',
  summary:'法規沒有規定可以請幾次假，但有一條底線：理事、監事要親自出席理事會、監事會，不能委託別人代理；連續二次無故缺席的，視同辭職，由候補理事、候補監事依次遞補（人民團體法第31條）。\n\n所以重點在「無故」：\n• 事先請假、有正當理由的，不算無故缺席。請假要怎麼辦、怎樣算正當理由，建議在章程或會議規則裡寫清楚。\n• 沒請假、連續兩次沒到的，依法視同辭職；但辭職的理事、監事要經理事會（監事會）決議通過後解任，「依法令視同辭職者亦同」（人民團體會務輔導辦法第9條第3項），缺額再由候補依次遞補。理事、監事異動後，要在三十日內報縣府核備（人民團體法第54條）。\n\n協會請保留開會通知和簽到表，才能證明對方確實是連續兩次無故缺席。',
  statutes:[P(31),G(9),P(54)],notes:['遞補之後，理事或監事人數不到章程名額三分之二的，要辦理補選（人民團體選舉罷免辦法第17條）。']};
@@ -3953,7 +3971,7 @@ function directorVacancy(t){
 function recallOfficer(t){
  if(!/(罷免|解任|解除職務|拉下來|換掉理事|換掉監事)/.test(t))return null;
  if(!/(理事|監事|理監事)/.test(t)&&!/罷免.{0,4}(怎麼辦|程序|流程|怎麼做|要幾|門檻|條件)/.test(t))return null;
- if(/合作社|社員|總幹事|不來|缺席|請假|沒來|罷免後|被罷免|誰代理|代理/.test(t))return null;
+ if(/合作社|社員|總幹事|罷免後|被罷免|誰代理|代理/.test(t)||/(不來|缺席|請假|沒來)/.test(t)&&!recallIntentU38(t))return null;
  return{direct:true,category:'人民團體會務說明',title:'罷免理事、監事或理事長：選舉人三分之一以上連署，出席三分之二以上同意',
  summary:'可以罷免，但有條件和程序。\n\n前提：理事、監事執行職務違反法令、章程或會員大會的決議，可以經會員大會通過罷免（人民團體法第22條）。就任未滿六個月的，不能提出罷免（人民團體選舉罷免辦法第29條）。\n\n程序：\n1. 提案：用書面寫明理由，由選舉人總數三分之一以上簽署，向協會提出，並副知縣府（同辦法第30條）。\n2. 答辯：協會收到後15日內，把罷免書影本通知被罷免的人；對方在收到後15日內可以提出答辯書（同辦法第32條）。\n3. 開會表決：答辯期滿後15日內，召開被罷免人「原來當選的那個會議」，應出席人數過半數出席、出席人數三分之二以上同意，罷免才通過（同辦法第34條；人民團體法第27條）。\n\n「原來當選的會議」是關鍵：理事、監事是會員大會選的，就由會員大會罷免；理事長是理事會選的，就由理事會罷免。\n\n另外，開會人數不足而流會，視為否決（同辦法第35條）；罷免案被否決後，同一任期內不能用同一個理由再提（同辦法第37條）。',
  statutes:[P(22),ER(29),ER(30),ER(32),ER(34),P(27),ER(35),ER(37)],notes:['被罷免的人不能擔任那次會議的主席（人民團體選舉罷免辦法第38條）。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -5133,7 +5151,7 @@ function financePatrol(t){
   return Object.assign({},base,{title:'協會的錢要存在銀行、農會、漁會、信用合作社或郵局，不能放在個人那裡',
   summary:'協會的財務收入要存入銀行、農會、漁會、信用合作社或郵局，不能存放在其他公私企業或個人，並以隨收隨存為原則，不得收支坐抵（社會團體財務處理辦法第16條）。\n提用存款時，要由團體負責人、秘書長或總幹事及財務人員在領款憑證上共同蓋章（第17條第1項）。',
   statutes:[F(16),F(17)]});
- if(/預算/.test(t)&&/(誰|哪個|什麼會議|由誰|要經過|要不要|需不需要)/.test(t)&&/(通過|審|核准|同意|決定|批准)/.test(t)&&!/(沒通過|沒有通過|未通過|不通過|還沒|沒過|追加|超支|沒(有)?(開|召開|辦)(過)?(會員)?大會|尚未)/.test(t))
+ if(/預算/.test(t)&&/(誰|哪個|什麼會議|由誰|要經過|要不要|需不需要|就好還是|就可以還是|就行還是|還是要)/.test(t)/* 第38輪：「預算是理事會決定就好還是要大會」 */&&/(通過|審|核准|同意|決定|批准)/.test(t)&&!/(沒通過|沒有通過|未通過|不通過|還沒|沒過|追加|超支|沒(有)?(開|召開|辦)(過)?(會員)?大會|尚未)/.test(t))
   return Object.assign({},base,{title:'預算由理事會編造，要提會員大會通過，再報縣府備查',
   summary:'年度工作計畫和收支預算表，由理事會在會計年度開始前編造，提經會員（會員代表）大會通過後，報請主管機關備查（社會團體財務處理辦法第11條；人民團體法第34條）。\n所以預算不是理事長一個人決定，也不是理事會通過就算數，要經過會員大會。',
   statutes:[F(11),P(34)]});
@@ -11576,7 +11594,7 @@ function patrol144(t){
  if(CH&&/(沒有規定|沒規定|沒寫|沒訂|沒有寫|沒有訂|沒載明|沒提到|沒有提到|沒寫到|未規定|未訂|未載明)/.test(t)&&/(誰|怎麼決定|怎麼辦|怎麼處理|說了算|決定|由誰|誰來)/.test(t)&&!/(會費|任期|名額|理事|監事|會址|名稱|宗旨|解散|財產|應載明|必須|一定)/.test(t))
   return R('章程沒有規定的事誰決定：法規沒有專條，理事會、監事會依大會決議和章程執行，重大事項由會員大會決議','人民團體法沒有訂「章程沒寫的事由誰決定」的專條。\n\n本站查到的原則是：\n• 理事會、監事會，要依會員（會員代表）大會的決議及章程的規定，分別執行職務（人民團體法第18條）。\n• 會員（會員代表）大會的決議，一般事項要有過半數出席、出席人數過半數同意；與會員權利義務有關的重大事項，要出席人數三分之二以上同意（第27條第6款）。\n• 如果希望以後都照同一個規則辦，可以提案修改章程補上，修改章程要出席人數三分之二以上同意（第27條第1款），並於30日內報縣府核備（第54條）。\n\n已經辦理法人登記的協會，總會（會員大會）是最高機關（民法第50條第1項）。',[PA(18),PA(27),PA(54),CV(50)]);
  // (d) 章程要幾條才夠
- if(CH&&/(幾條|多少條|最少|至少要.{0,3}條|條數|條文要|幾章|多長|幾頁)/.test(t)&&!/(理事|監事|會員|人數|任期)/.test(t))
+ if(CH&&/(幾條|多少條|最少|至少要.{0,3}條|條數|條文要|幾章|多長|幾頁)/.test(t)&&!/(理事|監事|會員|人數|任期)/.test(t)&&!/(想改|要改|改掉|修改|修正|修章|變更|改動|誰同意|經過誰|誰通過|要誰|通過)/.test(t)/* 第38輪：「章程有幾條想改要經過誰同意」問的是修章程序，不是章程要訂幾條 */)
   return R('章程要訂幾條才夠：法規沒有規定條數，只規定一定要載明的事項','人民團體法沒有規定章程要訂幾條、幾章。法規規定的是章程一定要載明哪些事項：名稱、宗旨、組織區域、會址、任務、組織、會員入會出會與除名、會員權利義務、會員代表及理事監事的名額職權任期選任解任、會議、經費及會計、章程修改的程序，以及其他依法令規定應載明的事項（人民團體法第12條，共13款）。\n\n只要這些事項都寫進去，條文怎麼分、訂幾條，由協會自己決定。本站「書表下載」頁有縣府公告的章程草案範例可以參考。',[PA(12)]);
  // (e) 章程可不可以不寫某事項／章程要不要寫某事項
  const ITEMS=[['會址','第4款','會址'],['名稱','第1款','名稱'],['團體名稱','第1款','名稱'],['宗旨','第2款','宗旨'],['組織區域','第3款','組織區域'],['任務','第5款','任務'],['任期','第9款','理事、監事的任期'],['理事名額','第9款','理事、監事的名額'],['監事名額','第9款','理事、監事的名額'],['會員代表人數','第9款','會員代表的名額'],['會員代表名額','第9款','會員代表的名額'],['代表人數','第9款','會員代表的名額'],['入會','第7款','會員入會、出會與除名'],['除名','第7款','會員入會、出會與除名'],['權利義務','第8款','會員的權利與義務'],['會議','第10款','會議'],['會計','第11款','經費及會計'],['修改程序','第12款','章程修改的程序']];
