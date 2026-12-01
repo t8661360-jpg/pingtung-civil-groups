@@ -1625,6 +1625,7 @@ let associationProxyArrivalContext=null;
 let inKindDonationSequenceContext=null;
 let associationAddressChangeContext=null;
 let associationQuorumRecountContext=null;
+let associationDuesVoteContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
@@ -1867,6 +1868,7 @@ async function ask(q){
   const heldInKindDonationSequence=inKindDonationSequenceContext;inKindDonationSequenceContext=null;
   const heldAssociationAddressChange=associationAddressChangeContext;associationAddressChangeContext=null;
   const heldAssociationQuorumRecount=associationQuorumRecountContext;associationQuorumRecountContext=null;
+  const heldAssociationDuesVote=associationDuesVoteContext;associationDuesVoteContext=null;
   const heldAssociationPropertyTax=associationPropertyTaxContext;associationPropertyTaxContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
@@ -1925,6 +1927,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const associationDuesVote=window.verifiedAssociationDuesVote?.(originalAsk,heldAssociationDuesVote);
+  if(associationDuesVote){financeMeetingPlanner=null;associationDuesVoteContext=associationDuesVote.associationDuesVoteContext;renderAnswer(originalAsk,associationDuesVote);return;}
   const associationPropertyTax=window.verifiedAssociationPropertyTax?.(originalAsk,heldAssociationPropertyTax);
   if(associationPropertyTax){financeMeetingPlanner=null;associationPropertyTaxContext=associationPropertyTax.associationPropertyTaxContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會用房:(office|lease|borrow)$/,(m,k)=>({office:"協會自有，只供辦公",lease:"協會自有，出租或混合使用",borrow:"私人所有，借給協會"})[k]),associationPropertyTax);return;}
   const associationQuorumRecount=window.verifiedAssociationLiveQuorumRecount?.(originalAsk,heldAssociationQuorumRecount);
@@ -3449,6 +3453,7 @@ touch();
 <script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-501-u35"></script>
+<script src="association-dues-vote.js?v=20261202-dues-voting-roll"></script>
 <script src="house-tax-referral.js?v=20261202-assoc-property-tax"></script>
 <script src="industrial-guild-double-representation.js?v=1"></script>
 <script src="industrial-guild-membership-merger.js?v=1"></script>
