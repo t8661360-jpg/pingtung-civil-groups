@@ -86,3 +86,15 @@ for(const q of ['新題，理事會會議紀錄要保存幾年？','協會志工
   check.notEqual(route('更正，臨時大會不是監事會，想改開會地點',route(cases[0]).associationDisclosureRecordContext)?.questionState?.focus,'association-member-meeting-minute-visit');
   check.notEqual(route('一般協會的現任會員想查看臨時大會決議，其他資料不用，還要把全份照片上網',null)?.questionState?.focus,'association-member-meeting-minute-visit');
 }
+const salaryPrivacy=require('./association-record-disclosure').salaryRecordDisclosure;
+const salaryAssert=require('node:assert/strict');
+const privacyQ='一般協會不是商業公會，監事會問去年報帳有一筆薪資，會員要看決議能不能把全員逐筆薪資上網、普通會員要找縣府還是協會？';
+const salaryA=salaryPrivacy(privacyQ);
+const salaryText=[salaryA.summary,...salaryA.steps.flat()].join(' ');
+salaryAssert.match(salaryText,/不要把可辨識員工.*不必等主管機關回函/);
+salaryAssert.match(salaryText,/會長、理事長或大會同意.*不等於可代替/);
+salaryAssert.match(salaryText,/監事會依職權查核.*核對必要的帳簿/);
+salaryAssert.match(salaryText,/在會址出示證件或用會員資料核對/);
+salaryAssert.ok(salaryPrivacy('補充，會員大會表決同意公布員工薪資和私人的電話，還能放公開群組嗎？',salaryA.associationDisclosureRecordContext));
+for(const q of ['一般協會會員只看監事會決議，不公開員工薪資，也不傳證件，向誰查？','我們是一般協會，只有不能辨識個人的薪資總額，想對外公布，不含姓名、簽到或電話。必要程序是什麼？','我們是勞動合作社，不是一般協會，社員要閱覽年度財報，能不能公開職員薪資？'])salaryAssert.equal(salaryPrivacy(q,salaryA.associationDisclosureRecordContext),null,q);
+salaryAssert.match(salaryPrivacy('一般協會理事長已同意把未遮蔽的員工薪資明細與簽到簿放到網站，縣府也備查了，這就可以了嗎？').title,/不要公開可識別/);

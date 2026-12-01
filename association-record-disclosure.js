@@ -63,5 +63,28 @@
    if(/查帳|帳簿|傳票|會費紀錄/.test(q))steps.push(['查帳不等於把財務原件公開','財務查核依該組織的職權與程序。對外只需說明決議或彙整數字時，不把含個資的帳簿、查帳照片或憑證一併公開。']);
    return {direct:true,questionState:{focus:'cross-association-record-disclosure'},category:'會務與個資｜公開、查閱與留存分開',title:viewing?'會員現場查閱，與上網公開是兩件事':'不要把可識別個人的會務資料整批上網或轉傳',summary:viewing?viewingText:'不應把這些資料整批公開。若會員只想看章程和決議，先按身分與規定安排查閱。依法須閱覽或公告的文件、會內資料和醫療等受限制的個資，分開處理；有法定依據也只提供必要範圍。',steps,refs,actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{ordinary:org}};
  }
- if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedAssociationRecordDisclosure=route;
+ function salaryRecordDisclosure(question,prior){
+   const t=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+   if(!t||t.length>490||/急救|救護車|離職欠薪|職場霸凌|勞資調解|投票內容|家暴|醫療證明|病歷|未成年/.test(t))return null;
+   const clear=t.replace(/(?:不是在問|不是|並非|非屬)(?:商業(?:同業)?公會|工業(?:同業)?公會|工業會|公會|(?:信用)?合作社)/g,'');
+   if(specialized.test(clear)||/^(?:更正|補充)[,，:：]?(?:已退會|我是前會員)/.test(t))return null;
+   const scope=/(?:一般|普通)?協會|(?:一般)?社會團體/.test(clear);
+   const same=!!prior?.salaryPrivacy&&/^(?:更正|補充|那|所以|如果|這樣)/.test(t)&&!/(?:不談|不是|改問).{0,8}(?:薪資|公開|協會)/.test(t);
+   if(!scope&&!same)return null;
+   const clean=clear.replace(/(?:不公開|不上網|不轉傳|不外流)(?=[員工薪水個資原始名冊簽到、，,。；？！]|$)/g,'').replace(/(?:不用|不要|不想|沒有打算|不會|不是要|並非要)(?:把|將)?[^，,。；;？！]{0,18}(?:公開|上網|上傳公網|貼到群組)/g,'');
+   if(!/薪資|薪水|薪酬|個別員工.{0,6}報酬|員工.{0,6}薪金/.test(clean)||!/上網|上傳|公網|公開|(?:貼|放|傳).{0,8}(?:群組|網站|網頁)|轉傳|全體.{0,6}(?:群組|分享)/.test(clean))return null;
+   if(/不能辨識個人|不可識別個人|匿名總額|彙總薪資/.test(clean)&&/只有|僅有|只(?:公告|公布|提供|公開)/.test(clean)&&!/逐筆|未遮蔽/.test(clean))return null;
+   const own=/(?:只|僅).{0,7}(?:我自己的|自己那|本人的)|我是薪資當事人/.test(clean);
+   if(own&&!/全員|其他人|逐筆|員工的|該員工/.test(clean))return null;
+   const issues=/決議|紀錄|記錄|監事|會長|理事長|同意|備查|查閱|政府|縣府|會員/.test(clean);
+   if(!issues)return null;
+   const steps=[
+     ['先不要上傳可識別個人的薪資、聯絡資料或簽到原件','一般協會使用個資須有依據，且限於目的所需。會長、理事長或大會同意，不等於可代替資料當事人同意；主管機關收到或備查，也不是准許對外公開。若確有公開義務，先核對法令、對象、欄位與範圍；否則先用不能辨認個人的彙總金額或遮蔽後的決議摘要。'],
+     ['現任會員向協會查議案決議，不必等縣府回函','會員（會員代表）可向協會約查依法留存的大會、理事會、監事會或理監事聯席紀錄。寫明會議、日期或議案即可先申請。不等同任意拍整套、帶走未遮蔽副本或取得逐筆薪資及原始帳證；如要取副本，先請協會確認範圍及必要遮蔽。縣府持有的公文或附件，另由持有機關依法處理。'],
+     ['監事查帳與一般會員查決議是兩件事','社會團體財務處理辦法第22條由監事會依職權查核，可按查核議題和本會程序核對必要的帳簿、憑證及薪資支付依據。不要因此把原件拿去公開，或讓未經授權的會員直接查整套明細。'],
+     ['核身夠用就好；有爭議留書面','可先問能否在會址出示證件或用會員資料核對；不要把身分證影本貼群組或把原件傳到公開表單。若協會說必須留影本，可先問用途、必要性、保管方式與替代方案。仍拒絕安排查閱或有不當公開的疑慮，可先書面請協會處理、留存回覆，必要時向原主管機關反映。']
+   ];
+   return {direct:true,category:'一般協會｜薪資個資與會議紀錄',title:'不要公開可識別的薪資明細；會員可另向協會查決議',summary:'不要把可辨識員工的逐筆薪資、聯絡電話或未遮蔽簽到表放上網。理事長同意、表決通過或縣府備查不等於有公開依據。要查決議，現任會員可以向協會預約，不必等主管機關回函。',steps,refs:[law('個人資料保護法第5條：特定目的和必要範圍','I0050021',5),law('個人資料保護法第19條：蒐集或處理','I0050021',19),law('個人資料保護法第20條：非公務機關利用','I0050021',20),law('人民團體會務輔導辦法第12條：會議紀錄','D0020094',12),law('社會團體財務處理辦法第22條：監事會查核','D0050097',22)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{salaryPrivacy:true},questionState:{focus:'cross-association-salary-record-privacy'}};
+ }
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.salaryRecordDisclosure=salaryRecordDisclosure;}else {root.verifiedAssociationRecordDisclosure=route;root.verifiedAssociationSalaryRecordPrivacy=salaryRecordDisclosure;}
 })(typeof window==='object'?window:globalThis);
