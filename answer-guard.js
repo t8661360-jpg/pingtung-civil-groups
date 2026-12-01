@@ -393,6 +393,12 @@
       const cls4 = tail.split(/[，,；;。？?！!]+/).filter(Boolean);
       let viaShort15 = false;
       if (!last && cls4.length >= 2 && SHORT4.test(cls4[cls4.length - 1]) && cls4[cls4.length - 2].length >= 5) { last = cls4[cls4.length - 2]; viaShort15 = true; } // 第4輪：「…但是大會決議延長一年，可以嗎」
+      if (last) {
+          /* 理解把關1201-32：但書後面拆成「會員想開，可以自己開嗎」，最後一句只剩「可以自己開嗎」，主詞在前一句；前一句和合起來都對得上答案就不擋 */
+          const cl32 = tail.split(/[，,；;。？?！!]+/).filter(Boolean), i32 = cl32.lastIndexOf(last);
+          const pre32 = i32 > 0 && !QMARK.test(cl32[i32 - 1]) ? NFK(cl32[i32 - 1]) : '', who32 = (NFK(pre32 + last).match(/會員代表|會員(?!大會)|理事(?![長會])|監事(?!會)/) || [])[0] || '';
+          if (who32 && /(開|召開|召集)/.test(pre32 + NFK(last)) && /自己|自行|可以|能不能|怎麼做|嗎/.test(NFK(tail)) && NFK(a.title).includes(who32) && /召開|開臨時|召集|連署/.test(NFK(a.title))) return null;
+      }
       { const cls7 = tail.split(/[，,；;。？?！!]+/).filter(Boolean), li = last ? cls7.lastIndexOf(last) : -1; // 第7輪：最後一句太短（「可以先送嗎」）抓不到關鍵詞時，連同前一句一起比對（「要報預算，可以先送嗎」）
         if (li > 0 && rate3(last, '') === 1 && cls7[li - 1].length >= 3 && rate3(cls7[li - 1] + last, at) === 0) return menu2(q, [...similar(cls7[li - 1] + last, 3), ...similar(q, 6)], ''); } // 合起來完全沒談到才擋，避免「當天收到很多委託書，可以算嗎」這類已答對的題目被擋
       /* 理解把關1130-15：最後只問「這樣算有效嗎」，但書那一句的主題（例如委託書）就是答案標題在講的事 → 不擋（「人數不夠，但是有委託書加進來就夠，這樣算有效嗎」配「委託出席算不算出席人數」） */
@@ -1411,6 +1417,34 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard39 = understandingGuard39;
+  /* ── 理解把關 2026-12-01 第32輪 ──
+     A. 協會和合作社「一起辦活動、經費一起用／怎麼分／帳怎麼記」：答案沒有同時談到兩種團體 → 選單（例：「合作社想跟協會一起辦活動，經費可以一起用嗎」原本配到合作社可以辦活動、合作社名冊）
+     B. 垃圾、水溝、噪音、燒稻草等公共事務要檢舉、陳情，問句沒有提到任何團體 → 固定用語（例：「社區巷口有人亂丟垃圾要檢舉」原本列出社區發展協會名冊、「社區水溝很臭要陳情」配到協會被檢舉）
+     C. 問 LINE 群組、臉書粉專的管理員要不要換、誰管，答案沒談到管理員 → 選單（例：「改選完新理事長要不要換掉協會的LINE群組管理員」原本配到罷免理事長）
+     D. 問土地、房子要登記在協會名下還是理事長名字，答案沒談到登記名義 → 選單（例：原本只答「買不動產要大會通過」，沒答登記在誰名下）
+     每個條件都用 site-smoke CHECKS 含觸發詞的題目新舊比對。 */
+  function understandingGuard40(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|兩件事/.test(a.title)) return null;
+    const fs0 = a.questionState && a.questionState.focus;
+    if (fs0 === 'guard-menu' || fs0 === 'keyword-menu' || fs0 === 'clarify' || fs0 === 'compound') return null;
+    if (a.category === '業務分流' || a.category === '打招呼') return null;
+    const raw = NFK(q); if (raw.length < 7) return null;
+    const at = textOf(a), tt = NFK(a.title);
+    const out = () => { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); };
+    /* A */
+    if (/合作社/.test(raw) && /(協會|社團|社區發展)/.test(raw) && /(一起|合辦|共同|共用|合用|混|分攤|怎麼分|算誰|各出)/.test(raw) && /(經費|錢|費用|帳|支出|開銷|預算|收入|房租|租金)/.test(raw)
+        && !(/合作社/.test(tt) && /協會|社會團體|社團/.test(tt) && /(一起|共同|合辦|共用|合用|分攤|分開|混用|經費|錢|費用|租)/.test(tt))) return out();
+    /* B */
+    if (/(垃圾|廚餘|水溝|排水溝|臭味|很臭|噪音|吵|燒稻草|燒垃圾|露天燃燒|狗|便便|狗屎|違建|違停|亂停|路燈|空汙|空氣污染|污染|汙染|淹水|野狗|流浪狗)/.test(raw) && /(檢舉|陳情|投訴|舉報|申訴|找誰|誰管|要找哪|哪個單位|反映)/.test(raw)
+        && !/(協會|合作社|公會|工會|團體|理事|監事|會員|社團|會務|補助|志工|立案)/.test(raw) && !/(環保局|派出所|警察|公所|清潔隊|不是人民團體|不是這個櫃檯|不是.{0,8}受理|1999|陳情專線)/.test(at)) return fixedPhrase2(q, []);
+    /* C */
+    if (/(LINE|line|賴|群組|臉書|粉專|粉絲專頁|FB|fb|IG|ig|社群)/.test(raw) && /(管理員|版主|管理者|管理權|誰管|誰來管|帳號|密碼)/.test(raw) && !/(管理員|管理者|版主|管理權|帳號|密碼)/.test(at)) return out();
+    /* D */
+    if (/(土地|房子|房屋|不動產|會館|建物|房地)/.test(raw) && /(登記|過戶|名下|名義|名字)/.test(raw) && /(協會|理事長|個人|團體|社團)/.test(raw) && !/(名義|名下|登記為|登記在)/.test(at)) return out();
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard40 = understandingGuard40;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1453,6 +1487,7 @@
     try { const u37 = understandingGuard37(q, a); if (u37) return u37; } catch (e) {}
     try { const u38 = understandingGuard38(q, a); if (u38) return u38; } catch (e) {}
     try { const u39 = understandingGuard39(q, a); if (u39) return u39; } catch (e) {}
+    try { const u40 = understandingGuard40(q, a); if (u40) return u40; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

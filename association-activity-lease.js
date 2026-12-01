@@ -14,6 +14,7 @@ function answer(q){
  const rental=plainVenueTerm||/承租|房東|租[約金]|房租|轉租|出租|租.{0,10}活動室/.test(s);
  const named=s.replace(/(?:不是|並非|不適用|不是在問)(?:一般)?(?:合作社|工會|公會)/g,'');
  const association=/協會|社會團體|社團法人/.test(named);
+ if(/合作社/.test(named)&&association&&/(?:共用|合用|一起|分攤|怎麼分|各出)/.test(s))return null; /* 理解把關1201-32：「合作社跟協會共用會址，房租怎麼分攤」是兩個團體分攤，不是協會自己的租約 */
  if(/(?:我是|我們(?:是)?|本社|我們這家|這是)(?:一般|信用|消費|勞動)?合作社|(?:我是|我們是|這是|本會是).{0,10}(?:工會|公會)/.test(named)||!association&&/合作社|公會|工會/.test(named))return null;
  const scope=association||/理事長|總幹事/.test(s);
  const repair=/漏水|修繕|漏電|檢修|抵房租|不付租金/.test(s);
