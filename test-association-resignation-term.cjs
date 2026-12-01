@@ -5,7 +5,7 @@ const status=(r)=>r?.resignationTermContext?.kind;
 const body=(r)=>[r.title,r.summary,...r.steps.flat()].join(' ');
 const a=route(q[0]),b=route(q[1]),c=route(q[2],b.resignationTermContext),d=route(q[3],c.resignationTermContext),e=route(q[4],d.resignationTermContext),f=route(q[5]);
 assert.equal(status(a),'verify');assert.equal(status(b),'verify');assert.match(body(b),/理事會的准辭不能代替監事會/);
-assert.equal(status(c),'ordinary');assert.match(body(c),/章程6席、遞補後4位在任，門檻至少4位.*已達門檻.*不是看某場會議的實到人數.*原本在任的監事不因此換掉.*30日/);
+assert.equal(status(c),'ordinary');assert.match(body(c),/章程6席.*請先核對立案章程.*實到人數不是遞補門檻.*原本在任的監事不因此換掉.*30日/);
 assert.equal(status(d),'blocked');assert.match(body(d),/沒有正式限期整理.*不要自行召集/);
 assert.equal(status(e),'formal');assert.match(body(e),/算新一屆.*10日內.*最多三個月.*不會自動變成再選一次.*不因此要公開/);
 assert.equal(status(f),'ordinary');assert.match(body(f),/本屆缺額，不另起一屆/);

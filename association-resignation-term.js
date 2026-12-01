@@ -10,14 +10,15 @@ function route(q,last){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const reset=/^(?:另案|另問|換題|新題|換一題|換個問題)/.test(raw);
  const follow=!reset&&last?.kind&&/^(?:更正|再更正|補充|改一下|重講|其實|那|如果)/.test(raw);
- const t=raw.replace(/(?:不是|並非)(?:一般|普通)?(?:合作社|商業同業公會|工業同業公會)(?=[，,。；;、]|而|也|$)/g,'');
+ const corrected=raw.replace(/(?:不是|並非)(?:只有|只|僅有)?理事長(?:一人)?(?:辭職|請辭|辭|不做)[，,；;](?:而是|是)?/g,'').replace(/說不做了|不幹了|說不做/g,'口頭請辭');
+ const t=corrected.replace(/(?:不是|並非)(?:一般|普通)?(?:合作社|商業同業公會|工業同業公會)(?=[，,。；;、]|而|也|$)/g,'');
  if(!t||t.length>600||/合作社|公會|工會|基金會|農會|漁會|管委會|公司/.test(t))return null;
  const assoc=/協會|社會團體|人民團體|社團法人/.test(t)||follow;
- const one=/(?:只有|僅有|只是|僅|兩位|二位|幾位|部分).{0,8}理事(?!長).{0,15}(?:請辭|准辭|離任|辭職|出缺)|(?:部分|幾位|一位|兩位|二位|\d+位)(?:理事|監事)(?!長)/.test(t);
+ const one=/(?:只有|僅有|只是|僅|兩位|二位|兩個|二個|幾位|部分).{0,8}理事(?!長).{0,15}(?:請辭|准辭|離任|辭職|出缺)|(?:部分|幾位|一位|兩位|二位|一個|兩個|二個|\d+位)(?:理事|監事)(?!長)/.test(t);
  const all=/總辭|集體辭|(?:全體|全數|全部|所有|通通|全都).{0,18}(?:辭|離任|不幹|不上任)|(?:理監事|理事.{0,4}監事).{0,12}(?:全數|全部|都).{0,10}(?:辭|已離任|不幹)/.test(t);
  const absent=/(?:不是|並非|還沒|還未|尚未|未曾|沒有|未經|沒收到|未收到|沒正式).{0,8}(?:限期整理)|(?:限期整理).{0,5}(?:還沒|未|尚未)(?:正式|下來|核發|處分|通知)/.test(t);
  const formal=!absent&&/(?:已經|業經|已|現正|正在).{0,7}限期整理|(?:縣府|主管機關).{0,6}(?:作成|決定|發函).{0,6}限期整理|收(?:了|到).{0,8}限期整理.{0,4}(?:處分|公文)|限期整理.{0,5}公文已到/.test(t);
- const term=/補選|下一屆|新一屆|新屆|重新改選|整屆|同一屆|同屆|重算任期|還有候補|召集|交接/.test(t);
+ const term=/補選|下一屆|下屆|下一任|新一屆|新屆|重新改選|整屆|整批|原任期|這一屆|同一屆|同屆|重算任期|還有候補|召集|交接/.test(t);
  const slots=/(?:沒|未|無).{0,4}(?:人可遞補|候補)|候補.{0,10}(?:放棄|用完|用盡|沒人)/.test(t);
  const clearTotal=/全數離任|全(?:體|部).{0,12}(?:已(?:經)?|依法|合法).{0,6}(?:離任|出缺|准辭)|(?:已合法|依法都)離任/.test(t);
  const generalExact=/^(?:我們(?:是)?(?:一般)?協會)?理事[、,，和與]?監事總辭/.test(t)&&term;
@@ -43,8 +44,13 @@ function route(q,last){
   kind='ordinary';title='遞補或補選是補原屆缺額，不是新一屆';
   summary=pending?'只有辭呈、未經應作決議的會議准辭，不能先算該席出缺。依法出缺後，才分別由候補依序遞補。':'一般協會理事或監事出缺，由同職候補依序遞補；遞補後不足各自章程名額三分之二才補選足額。遞補或補選補的是本屆缺額，不另起一屆。';
   if(!pending&&m&&total>=1&&held>=0&&held<=total){
+   const director=/理事(?!長)/.test(t)&&!/只有(?:一位|兩位|二位)?監事/.test(t);
+   if(total%2===0||director&&total<9||!director&&total<3){
+    steps.push(['先確認合法席次，不用錯誤分母算','你提到章程'+total+'席。一般協會的理事、監事依法分別為奇數，理事至少9席、監事至少3席；請先核對立案章程及適用法規，再按依法確認的各自名額計算。現場實到人數不是遞補門檻，也不能把理事與監事合算。']);
+   }else{
    const limit=Math.ceil(2*total/3);
    steps.push(['把在任人數與實到人數分開','按你提供的同一職務，章程'+total+'席、遞補後'+held+'位在任，門檻至少'+limit+'位。'+(held<limit?'低於門檻，應補選足額。':'已達門檻，不因這項規定強制補選。')+' 不是看某場會議的實到人數；理事與監事分開算。']);
+   }
   }
   if(/換掉|仍在任的監事/.test(t))steps.push(['原本在任的監事不因此換掉','理事的缺額不影響仍合法在任的監事；監事要解任或罷免需有獨立事由及合法程序。']);
  }else{
@@ -53,7 +59,7 @@ function route(q,last){
   steps.push(['確定出缺才遞補','理事和監事分開算，由同職候補依序遞補。不足各自章程名額三分之二時補選足額；遞補或補選不另開新屆。全體確已離任、又無候補或合法召集人，應先請主管機關確認程序。']);
  }
  if(/名冊.{0,8}(?:報|異動)|報.{0,6}(?:名冊|縣府|主管機關)/.test(t)&&kind==='ordinary')steps.push(['名冊異動另依第54條報核備','選任職員簡歷冊或負責人名冊有實際異動時，依第54條在異動後30日內報主管機關核備；不是從原本大會閉會時算。']);
- return {direct:true,category:'一般協會｜選務分流',title,summary,steps,refs:[election(17),election(27),...(kind==='formal'||kind==='blocked'?[guidance(21),guidance(22),guidance(25),guidance(26),act(58),act(59)]:[act(54)]),...(/個資|地址/.test(t)?[ref('個人資料保護法第5條','I0050021',5)]:[])],resignationTermContext:{kind},questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ return {direct:true,category:'一般協會｜選務分流',title,summary,steps,refs:[election(17),election(27),...(kind==='formal'||kind==='blocked'?[guidance(21),guidance(22),guidance(25),guidance(26),act(58),act(59)]:[act(54),guidance(9)]),...(/個資|地址/.test(t)?[ref('個人資料保護法第5條','I0050021',5)]:[])],resignationTermContext:{kind},questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedAssociationResignationTerm=route;
 })(typeof window==='object'?window:globalThis);

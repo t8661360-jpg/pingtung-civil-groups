@@ -1891,6 +1891,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const scopedIntent=window.verifiedIntentClusters?.(q);
+  if(scopedIntent){financeMeetingPlanner=null;renderAnswer(q,scopedIntent);return;}
   const resignationTerm=window.verifiedAssociationResignationTerm?.(q,heldResignationTerm);
   if(resignationTerm){financeMeetingPlanner=null;resignationTermContext=resignationTerm.resignationTermContext;renderAnswer(q,resignationTerm);return;}
   const partyRole=window.verifiedAssociationPartyRole?.(q,heldPartyRole);
@@ -3123,7 +3125,8 @@ touch();
 <script src="cooperative-liquidation-residue.js?v=20261201-485"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent"></script>
-<script src="association-resignation-term.js?v=20261201-resignation-term"></script>
+<script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>
+<script src="association-resignation-term.js?v=20261201-meaning-clusters"></script>
 <script src="office-resignation-scope.js?v=20261201-supervisor-qualified-negation"></script>
 <script src="association-revocation-winddown.js?v=20261130-revocation-stage"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
