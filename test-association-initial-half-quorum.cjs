@@ -18,3 +18,16 @@ assert.equal(r('協會理事會應到10位，5人到場，能修章嗎？'),null
 const later='我們協會開會員大會，應到100位，簽到53位，後來依法清查只剩50位。還能表決明年的預算嗎？先前通過的案要重做嗎？';
 assert.equal(r(later),null);
 assert.match(legacy(later).summary,/51人/);
+const oral=r('不是要出庭，我只問會員大會。80 位有表決權、40 位出席且已含有效委託，現在可以開會改章程嗎？');
+assert.match(oral.summary,/若你指的是一般社會團體.*至少41人.*40人只是剛好一半/);
+assert.equal(oral.choices,undefined);
+const count='我們一般協會只有立案，80個有權、39人到和兩張有效委託是另外算。到41就能改章程，還是要數同意票？';
+const sep=r(count);
+assert.match(sep.summary,/39人親自到場＋2名有效代理＝41人.*修章仍要另外算同意票/);
+assert.match(sep.steps.flat().join(' '),/至少要28票同意/);
+assert.match(r(count.replace('一般協會只有立案','已登記為社團法人')).steps.flat().join(' '),/至少要31票同意/);
+assert.doesNotMatch(r(count.replace('有效委託','委託')).summary,/＝41人/);
+assert.doesNotMatch(r(count+'兩份委託給同一會員。').summary,/＝41人/);
+assert.doesNotMatch(r(count+'到場人數已含有效委託。').summary,/＝41人/);
+assert.equal(r('職業工會會員大會，80位有表決權，40位出席，可以改章程嗎？'),null);
+assert.equal(r('一般合作社的社員大會，80位有表決權，40位出席，可以改章程嗎？'),null);
