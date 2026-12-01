@@ -16,7 +16,8 @@ const share=['一般合作社：社員資格與社股分開','依合作社法第
 function memberLoss(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>215||!/過世|身故|死亡|死掉|死了|往生|去世|逝世/.test(t)||!/會員|社員|社股|股金/.test(t)||!/繼承|接他|接下|接任|承接|接替|接會員|接資格/.test(t)||/神明會|祭祀公業|寺廟|信用合作社|信合社|工會|公教保險|勞保|理事長職務/.test(t))return null;
- const general=/協會|社會團體/.test(t), biz=/商業同業公會|商業公會/.test(t), coop=/合作社/.test(t);
+ /* 第296輪：只說「會員／會籍」、沒提公會、合作社、代表、公司行號的，本櫃檯預設是一般協會，直接回答，不再反問團體種類 */
+ const general=/協會|社會團體/.test(t)||(/會員|會籍/.test(t)&&!/社員|社股|股金|公會|代表|公司|行號|職業|商業|工業/.test(t)), biz=/商業同業公會|商業公會/.test(t), coop=/合作社/.test(t);
  const ending=/仍不確定是其他職業公會或哪種團體/.test(t);
  const ambiguity=/不確定|沒有說|不知道|還是|分不清|不清楚/.test(t)||((general?1:0)+(biz?1:0)+(coop?1:0)>1);
  const base={direct:true,category:'團體會籍｜死亡、改派及繼承',questionState:{focus:'compound'}};

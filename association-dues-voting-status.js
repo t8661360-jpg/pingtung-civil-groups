@@ -16,7 +16,7 @@ function route(question){
  const vote=/停權|復權|投票|表決|唱票|選舉|改選|除名|開除|退會|不寄|不用通知|應出席|可出席|不得出席|出席人數|會員資格/.test(q);
  if(!dues||!vote)return null;
  if(/解散|清算|財產處分|補助款|捐款|退還會費|法院|死亡|選票保管|LINEPay/i.test(q))return null;
- if(/(退會|退出|退社)(?:了|之後|以後|後|前)/.test(q)&&!/停權|復權|投票|表決|選舉|改選|除名|開除/.test(q))return null; /* 第266輪：退會後（前）欠的會費不是欠費停權 */
+ if(/(退會|退出|退社|被除名|被開除)(?:了|之後|以後|後|前|的人|的會員)/.test(q)&&!/停權|復權|投票|表決|選舉|改選|除名|開除/.test(q))return null; /* 第266輪：退會後（前）欠的會費不是欠費停權 */
  if(/(退會|退出|退社)/.test(q)&&/(可以|能不能|能否|可不可以|還能|還可以|行不行|行嗎|可否|能)[^，。]{0,3}(退會|退出|退社)|(想|要|打算|準備)(退會|退出|退社)|(退會|退出|退社)(前|時)?(要|需要|得|必須|一定要)(先)?(繳清|補繳|繳完|把)/.test(q)&&!/停權|復權|投票|表決|選舉|改選|除名|開除/.test(q))return null; /* 第269輪：欠會費能不能退會，是退會問題不是欠費停權 */
  if(/(除名|開除|被踢|被退).{0,16}(再入會|重新入會|再加入|重新加入|再申請入會|重新申請入會|復會)/.test(q))return null; /* 理解把關1130-6：除名後能不能再入會，不是欠費停權 */
  const isBiz=/商業同業公會|商業公會|商業團體|商業會/.test(q);
@@ -24,6 +24,8 @@ function route(question){
  const kind=pick||(isBiz&&!isAssoc?'biz':isAssoc&&!isBiz?'assoc':null);
  const common={direct:true,questionState:{focus:'cross-dues-voting-status',domain:'association-dues-voting-status'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const biz=law('商業團體法','D0050100',64), appeal={title:'內政部：商業同業公會欠繳會費、停權與補繳後的復權',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219668&sms=12360'};
+ /* 第296輪：沒提到公會、商業團體，只問「會費沒繳可以停權嗎」，本櫃檯預設一般協會，交給 round-fixes「人民團體法沒有停權明文，看章程」直答，不反問團體種類 */
+ if(!kind&&!/公會|商業/.test(q)&&/停權/.test(q)&&!/投票|表決|選舉|改選|除名|開除|通知|出席|復權|補繳|繳清/.test(q))return null;
  if(!kind)return {...common,category:'會費｜先確認團體',title:'欠會費能不能停權，要先分清團體',summary:'欠會費與已經依法停權或除名是不同的事。一般協會與商業公會規則不一樣，先選你的團體，之前提到的欠費與投票問題會保留。',steps:[['先不要直接取消通知或投票','如果是工會、合作社、工業或專業公會，不套下面兩項，請直接說團體類型。']],choiceHeading:'你問的是哪一類團體？',choices:[['一般協會／社會團體','assoc'],['商業同業公會','biz']].map(([label,key])=>({label,question:raw+'；櫃檯確認欠費團體:'+key}))};
  if(kind==='biz'){
   const paid=/已.{0,5}繳清|(?:就|已|全)繳清|補繳完|已補繳|全部補繳/.test(q);
