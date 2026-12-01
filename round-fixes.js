@@ -609,8 +609,24 @@ function normalizeQuestionU33(s){
   s=(/監事/.test(s.replace(/理監事/g,''))&&!/理事會/.test(s))?'監事辭職人數不夠可以開監事會嗎':'理事有人辭職，理事會出席人數怎麼算';
  return s;
 }
+/* 理解把關 2026-12-01 第34輪（根源）：
+   1.「理事長要卸任、新理事長還沒選出來，印信要交給誰」＝交接空窗期印信放誰那裡（原本出無關選單）；前任不交、遺失、合作社不動。
+   2.「颱風來了大會要延期」單講大會＝會員大會。
+   另：買車／買冷氣要誰通過不再被車籍登記、表決門檻、常年會規則搶答；理事長生日用協會的錢買蛋糕不再硬答成「理事長不能繞過理事會」。 */
+function normalizeQuestionU34(s){
+ s=String(s||'');
+ if(/(圖記|印章|印信|大印|大小章|關防|協會章|會章(?!程))/.test(s)&&/(交給|給|放(?:在)?)(誰|哪個人|哪一位)/.test(s)&&!/(合作社|社員|不交|不肯|不還|拒絕|不給|遺失|不見|弄丟|找不到|帳|存摺|銀行|印鑑|蓋|用印)/.test(s)){
+  s=s.replace(/(要)?(交給|給|放(?:在)?)(誰|哪個人|哪一位)(保管|拿|收)?(那裡|那邊|那)?/,'由誰保管');
+  /* 卸任、任期到、辭職、改選中：問的是交接空窗期印信放誰那裡，不是任期或辭職程序 */
+  if(/(卸任|任期|辭職|請辭|不做了|不幹了|改選|交接|換屆|還沒選|還沒上任|新理事長|新任|下台)/.test(s))s='改選交接期間協會圖記由誰保管';
+ }
+ /* 2.「颱風來了大會要延期」：單講「大會」又問延期、改期，就是會員大會（原本先反問是哪一種會議） */
+ if(/(延期|改期|延後|順延|改天|改日)/.test(s)&&/(^|[^員表社立備年])大會/.test(s)&&!/(合作社|社員|理事會|監事會|理監事|會員大會|代表大會|成立大會|籌備)/.test(s))
+  s=s.replace(/(^|[^員表社立備年])大會/,'$1會員大會');
+ return s;
+}
 function normalizeQuestion(q){
- q=normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長')); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
+ q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
@@ -2196,7 +2212,7 @@ function chairSpendingAuth(t){
  if(!/(理事長|負責人)/.test(t))return null;
  if(!/(自己|一個人|獨自|單獨|決定|可以)/.test(t))return null;
  if(!/(花錢|支出|動用|經費|款項|用錢|買東西|購買|開支|開銷|開銀行|提款|採購)/.test(t))return null;
- if(/(座車|車子|汽車|機車|加油|油錢|油資|油費|停車費|手機|電話費|網路費|治裝|西裝|衣服|名片|紅包|白包|奠儀|禮金|花圈|花籃|保養|修車|罰單|保險費|健檢|看病|醫藥費)/.test(t)&&!/(不經|未經|沒經|自己決定|自行|擅自|跳過|理事會|大會|一個人|獨自|單獨)/.test(t))return null; /* 理解把關1130-21：問某一項個人開銷能不能用協會的錢，不是在問理事長能不能自己決定花錢 */
+ if(/(座車|車子|汽車|機車|加油|油錢|油資|油費|停車費|手機|電話費|網路費|治裝|西裝|衣服|名片|紅包|白包|奠儀|禮金|花圈|花籃|保養|修車|罰單|保險費|健檢|看病|醫藥費|生日|慶生|蛋糕|壽宴|聚餐|吃飯|便當|餐費)/.test(t)&&!/(不經|未經|沒經|自己決定|自行|擅自|跳過|理事會|大會|一個人|獨自|單獨)/.test(t))return null; /* 理解把關1130-21：問某一項個人開銷能不能用協會的錢，不是在問理事長能不能自己決定花錢 */
  return{category:'人民團體財務',title:'理事長不能自己決定花錢：須依章程與財務規定辦理',summary:'不行。社會團體提用存款，應由負責人（理事長）、總幹事及財務人員共同蓋章（社會團體財務處理辦法第17條）；重大支出（例如不動產處分）應經會員大會決議（人民團體法第27條）。理事長可以在理事會授權範圍內處理日常業務支出，但超出授權範圍的必須提理事會或大會決議。\n各團體章程通常會訂定理事長的經費核定權限，例如「每筆新臺幣○萬元以下由理事長核定，超過○萬元須經理事會決議」；請核對貴會章程和經費處理規定。',statutes:[F(17),P(27)],questionState:{focus:'chair-spending',domain:'social'},notes:['基金動支另須經理事會通過（社會團體財務處理辦法第15條）。','理監事是無給職，理事長不能用團體經費支付個人報酬（第19條）。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 /* 理解把關 2026-11-30 第17輪：比較題點名了具體項目（理事人數、會員代表怎麼產生、任期、會費…），總覽型的「差別」答案沒有回答到 */
@@ -2517,6 +2533,7 @@ function delegateProposalProcess(t){
 function annualMeetingVsAssembly(t){
  if(!/常年會|會員大會/.test(t)||!/差別|差異|一樣|是否|同|就是/.test(t))return null;
  if(/簽到|簽|多久|時間|期限|要.{0,2}久/.test(t))return null;
+ if(!/常年會/.test(t)&&!/(差別|差異|一樣|相同|不同|就是)/.test(t.replace(/同意/g,'')))return null; /* 理解把關U34：「同意」的「同」不是在問兩者是否相同 */
  return {title:'常年會=會員大會：定期會的習慣稱法',summary:'「常年會」和「會員大會」是同一概念。人民團體法用「會員大會」，但實務中常稱「常年會」指定期召開的會議。臨時會是因特殊事由召開。',statutes:[P(25),G(12)]};
 }
 
@@ -2752,7 +2769,7 @@ function chairSpendWithoutBoard(t){
  if(!/(理事長|會長)/.test(t)||/監事/.test(t))return null;
  if(!/(經費|錢|款|預算|活動|支出|開支)/.test(t))return null;
  /* 理解把關1130-21：問某一項個人開銷（座車加油、手機費、治裝、紅白包…）能不能用協會的錢，不是在問理事長能不能繞過理事會 */
- if(/(座車|車子|汽車|機車|加油|油錢|油資|油費|停車費|手機|電話費|網路費|治裝|西裝|衣服|名片|紅包|白包|奠儀|禮金|花圈|花籃|保養|修車|罰單|保險費|健檢|看病|醫藥費)/.test(t)&&!/(不經|未經|沒經|沒有經|不用經|自己決定|自行|擅自|跳過|理事會|大會)/.test(t))return null;
+ if(/(座車|車子|汽車|機車|加油|油錢|油資|油費|停車費|手機|電話費|網路費|治裝|西裝|衣服|名片|紅包|白包|奠儀|禮金|花圈|花籃|保養|修車|罰單|保險費|健檢|看病|醫藥費|生日|慶生|蛋糕|壽宴|聚餐|吃飯|便當|餐費)/.test(t)&&!/(不經|未經|沒經|沒有經|不用經|自己決定|自行|擅自|跳過|理事會|大會)/.test(t))return null;
  if(!/(不經|未經|沒經|沒有經|不用經|自己決定|自行|擅自|直接|跳過|可以.{0,8}(動用|動支|用|花|辦)|可不可以|能不能)/.test(t))return null;
  if(/合作社|社員/.test(t))return null;
  return{category:'人民團體會務說明',title:'理事長不能繞過理事會自行動用經費或辦活動',summary:'不可以。理事長是執行者，不是決定者：\n\n1. 年度工作計畫與收支預算由理事會編造、會員（會員代表）大會通過並報縣府備查（社會團體財務處理辦法第11條）。經費與活動都應在通過的計畫、預算範圍內執行。\n2. 經費收支及工作執行情形「應於每次理事會議提出審議」，並送監事會監察（會務輔導辦法第17條）；計畫外、預算外的活動或支出，應先提理事會決議。\n3. 提用存款時，須由團體負責人、秘書長或總幹事及財務人員在領款憑證上共同蓋章（財務處理辦法第17條），理事長一個人動不了錢。\n4. 準備基金非經理事會通過不得動支（財務處理辦法第15條）；不動產買賣、設定權利更須會員大會通過（第13條）。\n5. 理事會、監事會應依大會決議及章程分別執行職務（人民團體法第18條）；理事長違反法令、章程或大會決議，得經會員大會罷免（第22條）。\n\n實務上，章程或理事會多會授權理事長在已通過的預算內核定日常支出，但那是「預算內執行」，不是不經理事會另起爐灶。',statutes:[F(11),G(17),F(17),F(15),P(18),P(22)],notes:['會員若發現此情形，可先請監事會依財務處理辦法第22條查核；監事會糾正意見理事會不處理時，得提報會員大會（會務輔導辦法第17條）。'],questionState:{focus:'chair-spending',domain:'social'}};
@@ -2914,7 +2931,7 @@ function chairStaffConflict(t){
 }
 function orgAcquireEquipment(t){
  if(!/(購置|購買|買|添購|採購|置產)/.test(t))return null;
- if(!/(設備|器材|電腦|影印機|音響|桌椅|辦公|車|不動產|房屋|土地|會址|財產)/.test(t))return null;
+ if(!/(設備|器材|電腦|影印機|音響|桌椅|辦公|車|不動產|房屋|土地|會址|財產|冷氣|投影機|印表機|冰箱|相機|帳篷|樂器|筆電|平板)/.test(t))return null;
  if(!/(協會|團體|社團|學會|促進會|理事會|會員|可以|可不可以|能不能|能否|嗎)/.test(t))return null;
  if(/合作社|社員|補助|魅力|好讚|旅遊|聚餐|補習|收費|贊助|出售|賣|處分|過戶|抵押|借/.test(t))return null;
  return{category:'人民團體會務說明',title:'協會可以購置設備或房地嗎：可以，依章程與財務規定辦理，經費須有來源',
@@ -3865,7 +3882,7 @@ function chairTermLimit(t){
 function assemblyQuorum(t){
  if(!/(會員大會|大會|會員代表大會)/.test(t))return null;
  if(!/(多少人|幾個人|幾人|過半|出席人數|才能開|才算|門檻|最少|至少|幾分之|同意|通過|表決)/.test(t))return null;
- if(/合作社|社員|委託|代理|人數不夠|人數不足|沒過半|未過半|流會|通知|幾天|罷免|除名|解散|章程|方式|舉手|投票|記名|視訊|通訊|成立大會|籌備|準備|議程|手冊|理事會通過|哪些事|土地|房子|不動產|連署|要求/.test(t))return null;
+ if(/合作社|社員|委託|代理|人數不夠|人數不足|沒過半|未過半|流會|通知|幾天|罷免|除名|解散|章程|方式|舉手|投票|記名|視訊|通訊|成立大會|籌備|準備|議程|手冊|理事會通過|哪些事|土地|房子|不動產|連署|要求|買|購置|添購|採購|動產|設備/.test(t))return null; /* 理解把關U34：買設備、買車要誰通過，交給知識庫「協會買設備等動產」 */
  return{direct:true,category:'人民團體會務說明',title:'會員大會要會員過半數出席才能開；一般事項出席過半同意，重大事項要三分之二',
  summary:'會員大會要有全體會員（會員代表）過半數出席，才能作成決議（人民團體法第27條）。例如會員30人，至少要16人；會員100人，至少要51人。出席人數是以簽到或報到的人數計算（人民團體會務輔導辦法第16條），會員可以書面委託其他會員代理出席，每人以代理一人為限（人民團體法第42條）；辦理選舉或罷免時，委託出席人數和親自出席人數都以簽到簿所列為準（人民團體選舉罷免辦法第7條第2項）。計算「過半數」的基準是全體會員，請假、因公或生病不能來的人不能先扣掉（內政部97年3月6日台內社字第0970038254號函）。\n\n表決的門檻分兩種（人民團體法第27條）：\n• 一般事項：出席人數過半數或較多數同意。\n• 重大事項：出席人數三分之二以上同意。包括章程的訂定和變更、會員的除名、理事和監事的罷免、財產的處分、團體的解散，以及其他和會員權利義務有關的重大事項。\n\n出席不到半數就不能表決或選舉，要重新召集。',
  statutes:[P(27),G(16),P(42),{title:'人民團體選舉罷免辦法第7條',source:LAW+'D0050093'},{title:'內政部97年3月6日台內社字第0970038254號函（會員大會開會數額）',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256666'}],notes:[],actions:[{label:'看會議怎麼開',view:'meet',sub:''}]};
@@ -3896,7 +3913,7 @@ function recallOfficer(t){
 function boardResolution(t){
  if(!/(理事會|監事會|理監事會|理監事聯席|理監事)/.test(t))return null;
  if(!/(決議|通過|同意|表決|幾個人.{0,6}(開|出席)|出席.{0,4}(幾|多少|過半)|才能開|一起開|聯席|合開|開(?:理事|監事|理監事)(?:聯席)?會(?:議)?(?:最少|至少)?(?:要|需要|得)?(?:有)?(?:幾個人|幾人|多少人|幾位)|成會)/.test(t))return null;
- if(/合作社|社員|委託|代理|不執行|撤銷|無效|紀錄|通知|幾天|罷免|總幹事|解聘|聘|討論|審|財務|財報|月|議程|議題|方式|舉手|投票|記名|視訊|否決|推翻|多少錢|金額|花錢|以上|會費|年費/.test(t)||/[一二兩三四五六七八九十\d]+(人|名|位)/.test(t))return null;
+ if(/合作社|社員|委託|代理|不執行|撤銷|無效|紀錄|通知|幾天|罷免|總幹事|解聘|聘|討論|審|財務|財報|月|議程|議題|方式|舉手|投票|記名|視訊|否決|推翻|多少錢|金額|花錢|以上|會費|年費|買|購置|添購|採購|購買/.test(t)||/[一二兩三四五六七八九十\d]+(人|名|位)/.test(t))return null; /* 理解把關U34：買東西要誰通過，不是問理事會表決門檻 */
  /* 理解把關1201-23：「理事會多久開一次，監事會也要一起開嗎」主要在問開會頻率，交給開會頻率的答案，不答「可以開聯席會議」 */
  if(/(多久|多常|幾個月|一年)[^，,。？?]{0,4}(開|召開)(一次|幾次)?/.test(t)&&!/(聯席|合開|合併開)/.test(t)&&!/(決議|表決|出席|成會)/.test(t))return null;
  const joint=/(一起開|聯席|合開|合併開)/.test(t);
@@ -13041,7 +13058,7 @@ function cross1127(t,ctx){
     if(a)return a;
    }
    /* 協會（未辦法人登記）用協會名義買車、登記車輛：法人登記是「得」辦理（人團法§11，已核原文）；車輛登記規定本站查不到 */
-   if(/(車|汽車|機車|貨車|遊覽車)/.test(t)&&/(登記|過戶|名義|名下|買)/.test(t)&&/(法人|協會|社團|團體)/.test(t)&&!/(停車|車馬費|車資|交通費|租車|補助|借|挪用|私人|個人)/.test(t))
+   if(/(車|汽車|機車|貨車|遊覽車)/.test(t)&&/(登記|過戶|名義|名下|買)/.test(t)&&/(法人|協會|社團|團體)/.test(t)&&!/(停車|車馬費|車資|交通費|租車|補助|借|挪用|私人|個人|理事會|大會|通過|決議|誰決定|同意)/.test(t)) /* 理解把關U34：問買車要誰通過，不是問車籍登記 */
     return{direct:true,category:'人民團體會務說明',title:'用協會名義買車、登記車輛：本站查不到車輛登記的規定，請洽監理站',
      summary:fix11+'\n\n本站的法規資料查不到車輛可不可以登記在協會（或未辦法人登記的協會）名下的規定，車籍登記請直接洽詢監理站。\n\n能確定的是：協會經縣府核准立案後，「得」依法向地方法院辦理法人登記，完成後三十日內把登記證書影本送縣府備查（人民團體法第11條）。協會的財產購置要依章程和財務規定辦理。\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。',
      statutes:[lw11('人民團體法第11條','D0050091')],notes:[],actions:act11,questionState:fl11};

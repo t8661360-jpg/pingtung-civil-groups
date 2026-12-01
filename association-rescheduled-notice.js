@@ -47,6 +47,8 @@ function kind(t){
  if(/(?:改成|改為|改開|變成|確認是)(?:臨時)?理事會/.test(t))return 'board';
  const clean=t.replace(/(?:不是|並非|沒有要開|沒有開|不用開|不開|不召開|非)(?:一般協會)?(?:要?開|要?召開)?(?:臨時)?(?:會員(?:（代表）|\(代表\)|代表)?大會|理監事聯席會議|理監事會議|理事會|監事會)/g,'');
  const xs=Object.keys(types).filter(k=>({assembly:/會員(?:代表)?大會|會員\(代表\)大會|臨時大會|定期大會|年度大會/,board:/理事會/,supervisor:/監事會/,joint:/理監事聯席|理事監事聯席/})[k].test(clean));
+ /* 理解把關U34：只說「大會」又沒提其他會議（理事會、監事會），就是會員大會，不用先反問 */
+ if(!xs.length&&/大會/.test(clean)&&!/成立大會|籌備|理監事|理事|監事/.test(clean))return 'assembly';
  return xs.length===1?xs[0]:null;
 }
 function cooperativeShift(t,prior){
