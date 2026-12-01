@@ -25,4 +25,8 @@ must(['協會理事可以當農會會員代表嗎','我是協會的理事，也�
 {const x=ans('協會理事可以當農會會員代表嗎');assert(x.direct&&x.statutes.map(s=>s.title).join()==='人民團體法第12條,農會法第15條,農會法第21條');}
 not(['社區發展協會理事可以當農會會員代表嗎','農會會員代表怎麼選','協會可以跟農會合辦活動嗎','協會理事可以當農會總幹事嗎'],'農會法第15條第4項');
 {const f=require('./farmer-association-representative.js');const R=f.farmerRepresentative;if(typeof R==='function'){assert(!R('協會理事可以當農會會員代表嗎'),'農會選務模組不應接走');}}
+/* V-9：兼任另一個協會理事長，兩邊要不要報縣府（原答案只說可以兼）；補人民團體法第54條，原協會要不要報法規沒寫 */
+{const has54=q=>{const x=ans(q);assert(x&&/未禁止/.test(x.title)&&x.statutes.some(s=>s.title==='人民團體法第54條')&&/三十日內報縣府核備/.test(x.summary)&&/法規沒有寫/.test(x.summary),'V-9：'+q)};
+ ['我兼任另一個協會的理事長，兩邊要報縣府嗎','兼任另一個協會的理事長，要報縣府嗎','理事當選另一個協會的理事長要報縣府嗎','我同時當兩個協會的理事長，要報主管機關嗎','理事長又當別的協會理事長，兩邊都要報備嗎'].forEach(has54);
+ for(const q of ['理事長可以同時當兩個協會的理事長嗎','協會理事長可以兼任其他協會的理事嗎']){const x=ans(q);assert(x&&!x.statutes.some(s=>s.title==='人民團體法第54條'),'不問報備不加第54條：'+q)}}
 console.log('pending-20261202 ok');
