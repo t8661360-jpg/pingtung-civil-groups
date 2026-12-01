@@ -26,6 +26,80 @@ function counts(t){
  const mentionsUnclearVote=yes===null&&/\d+票|票數(?:不詳|未定)|忘了.{0,5}票|贊成.{0,5}不確定/.test(t);
  return {total,present,yes,mentionsUnclearVote};
 }
+
+function cooperativeRateQuestion(t, prior, carry, explicit){
+ if(!/合作社|社員/.test(t)&&!(carry&&prior?.kind==='coop'))return null;
+ if(/協會|社會團體|社團法人|公會/.test(t)||(!explicit&&!carry))return null;
+ if(/不是(?:要|問|討論)?解散|並非(?:要|問)?解散/.test(t))return null;
+ const digits='一二三四五六七八九十';
+ const rate='(?:\\d{1,3}(?:\\.\\d+)?%|[一二三四五六七八九十\\d]成(?:[一二三四五六七八九\\d])?|四分之三|三分之二|五分之四|一半)';
+ const parse=s=>{
+  if(s==='一半')return 0.5;
+  if(s==='四分之三')return 3/4;
+  if(s==='三分之二')return 2/3;
+  if(s==='五分之四')return 4/5;
+  if(s.endsWith('%'))return Number(s.slice(0,-1))/100;
+  const unit=c=>digits.includes(c)?digits.indexOf(c)+1:Number(c);
+  const [a,b]=s.split('成');
+  return (unit(a)+(b?unit(b)/10:0))/10;
+ };
+ // Work clause by clause so "70% 出席、60% 同意" is not misread as
+ // "出席 60%". Capture the basis for consent separately from its size.
+ const clauses=t.split(/[,、;。?!]/);
+ const wordA='(?:有效出席|出席(?:率)?|到場|到會|來了|只來|實到|有來|到了|到的社員|社員來)';
+ const wordY='(?:贊成(?:率)?|同意(?:率)?|投同意票|投贊成票|通過的人)';
+ const middle='(?:的比例|的人|人數|只有|只剩|差不多|約|大概|剛好|達到|是|有|占|佔|為|共|才|只)*';
+ const find=(c,w)=>c.match(new RegExp(w+middle+'('+rate+')'))?.[1]||c.match(new RegExp('('+rate+')'+middle+w))?.[1];
+ let shownA=null,shownY=null,base=null,approx=false,seenA=false,seenY=false;
+ for(const raw of clauses){
+  const c=raw.replace(/^[^\d一二三四五六七八九十]{0,7}不是[^，,]*的說法/,'');
+  const a=find(c,wordA), y=find(c,wordY);
+  if(!a&&!y)continue;
+  if(/(?:是不是要|是否要|是否須|應不應|規定要|法定要|需要|須有|至少要|門檻是|要達到)/.test(c)&&!/實際|只有|這次有|我們有|已經有/.test(c))continue;
+  if(/(?:不是|並非|不算)\s*(?:\d|[一二三四五六七八九十])/.test(c)&&!/改成|實際|正確|應是/.test(c))continue;
+  if(a&&(!y||(!/出席(?:社員|者|的人)(?:中|當中|裡|裡面)/.test(c)&&a!==y))){
+   shownA=a;seenA=true;
+  }
+  if(y){
+   shownY=y;seenY=true;
+   if(/(?:全體|全社|所有|總)[^,。;]{0,6}(?:社員|人數|人)(?:中|當中|裡|裡面|的)?|(?:占|佔)(?:全體|全部)/.test(c))base='total';
+   else if(/(?:出席|到場|有來)(?:社員|者|的人|的社員)(?:中|當中|裡面|裡|之中)?|按(?:出席|到場)/.test(c))base='attendees';
+   else base=null;
+  }
+  if(/大概|大約|約莫|差不多|四捨五入|約/.test(c))approx=true;
+ }
+ if(!seenA&&!seenY)return null;
+ const p=carry&&prior?.rateVotes?prior.rateVotes:{};
+ const A=shownA??p.shownA??null,Y=shownY??p.shownY??null;
+ const B=seenY?base:p.base??null;
+ const va=counts(t);
+ const roll=va.total??(carry?prior.total:null);
+ const present=seenA?null:(va.present??(carry?prior.present:null));
+ const affirmative=seenY?null:(va.yes??(carry?prior.yes:null));
+ const presentRate=A?parse(A):(Number.isSafeInteger(roll)&&roll>0&&Number.isSafeInteger(present)?present/roll:null);
+ const yesRate=Y?parse(Y):null;
+ const actualYes=B==='attendees'?yesRate:B==='total'&&presentRate>0&&yesRate!==null?yesRate/presentRate:!Y&&Number.isSafeInteger(present)&&present>0&&Number.isSafeInteger(affirmative)?affirmative/present:null;
+ const invalid=[presentRate,yesRate,actualYes].some(x=>x!==null&&(!Number.isFinite(x)||x<0||x>1+1e-12))||(seenY&&B==='total'&&presentRate===0&&yesRate>0);
+ const lowA=presentRate!==null&&presentRate<3/4-1e-12;
+ const lowY=actualYes!==null&&actualYes<2/3-1e-12;
+ const approximate=approx||!!p.approx;
+ const eqTol=1e-12;
+ const yesEnough=actualYes!==null&&actualYes>=2/3-eqTol;
+ const enough=presentRate!==null&&!lowA&&yesEnough;
+ const pct=n=>Number((n*100).toFixed(4))+'%';
+ const refs=[laws.coop],steps=[['適用門檻',rules.coop]];
+ if(presentRate!==null&&!invalid)steps.push(['先對出席比例',pct(presentRate)+' '+(lowA?'低於':'達到')+'全體社員 75% 的門檻。']);
+ if(actualYes!==null&&!invalid)steps.push(['再對同意比例',(B==='total'?'將全體社員同意比例換算為出席者的比例，約為 '+pct(actualYes)+'。':'按有效出席的人算，同意比例為 '+pct(actualYes)+'。')+(lowY?'未達三分之二。':'達到三分之二。')]);
+ if(Y&&!B)steps.push(['同意的成數要說明分母','「'+Y+'同意」請再說明是算有出席的人，還是算全體社員。不能把兩個分母混成同一個。']);
+ if(!invalid&&!enough&&!lowA&&!lowY&&!Y&&!Number.isSafeInteger(affirmative))steps.push(['還缺有效同意票數','請補實際同意票與有效出席的人數，或按有效出席者計算的同意比例。']);
+ if(/決算|年度(?:財報|報表)|去年的帳/.test(t)||(carry&&prior?.rateVotes?.annual)){
+  refs.push(law('合作社法','D0050112',36));steps.push(['去年的年度決算另辦','解散表決是否通過，不會免掉原本的年度報表程序。年度書類原則上先在社員大會開會至少 10 日前送監事會審核，再提報社員大會；社員大會承認後一個月內書面報主管機關備查。本次解散表決不算年度決算已獲承認。']);
+ }
+ const verdict=invalid?'出席和同意的比例對不起來，先核對實際票數。':approximate?'你給的是約數，先以全體社員、有效出席及實際同意票數核對，不把估計當成已通過。':lowA||lowY?'不能用這組數字通過合作社解散案。'+(lowA?'出席比例已經不足。':'同意比例不足。'):enough?'按你提供的比例，達到合作社解散的出席及同意門檻；仍要用實際人數、有效委託及召集程序核對。':'目前不能確認解散案通過。先算有效出席及同意票的正確分母。';
+ return {direct:true,guarded:true,category:'一般合作社｜解散票數',title:'合作社解散：先對出席比例，再對同意票',summary:verdict,steps,refs,actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'},dissolutionTallyContext:{kind:'coop',total:roll??null,present:present??null,yes:affirmative??null,rateVotes:{shownA:A,shownY:Y,base:B,annual:refs.length>1,approx:approximate}}};
+}
+
+
 function route(input,prior){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const picked=/[;；]確認解散團體:(coop|filed|legal)$/.exec(raw);
@@ -34,6 +108,8 @@ function route(input,prior){
  const explicit=/解散|散了|要散|散會以外的停辦/.test(t);
  const carry=!!(prior&&!reset.test(t)&&follow.test(t)&&/(?:協會|合作社|這樣|票|出席|來了|同意|贊成|不是|法人登記)/.test(t));
  if(!explicit&&!carry&&!picked)return null;
+ const rateResult=cooperativeRateQuestion(t,prior,carry,explicit||picked?.[1]==='coop');
+ if(rateResult)return rateResult;
  const read=counts(t);
  const hasEvidence=[read.total,read.present,read.yes].some(x=>x!==null)||/只有過半|只過半|剛過半|不到四分之三|就一半|剛好一半/.test(t);
  if(!hasEvidence&&!carry&&!picked)return null;
