@@ -16,3 +16,4 @@ a.match(yes?.title||'',/不能沿用/);
 a.match(route('如果正式改派還沒完成，只是打算換人呢？',yes.commercialRepresentativeContext)?.summary||'',/不能先用新人/);
 for(const q of ['工業同業公會已改派代表，舊委託可以用嗎？','信用合作社已改派代表，出席算誰？','換個問題，萬丹鄉有多少同業公會？','一般協會改派代表，會費誰繳？','商業公會的員工不是會員代表，能替代表投票嗎？'])a.equal(route(q,p),null,q);
 console.log('Commercial association: effective reassignment, proxy, correction and negative controls passed');
+a.equal(route('換題，商業同業公會理事長兼任一間會員公司的代表，已離職，派新代表但他沒當理事，理事長位子、候補、補選與通知怎麼辦？'),null);

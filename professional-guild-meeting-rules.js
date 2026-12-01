@@ -13,6 +13,8 @@ const isFollow=/^(?:那|如果|更正|我更正|補充|剛才|剛剛|其實)/;
 const replacement=/改派|更換(?:會員)?代表|(?:代表|公司).{0,8}(?:換人|改由|換了)|(?:新(?:的)?|原|舊)(?:公司|會員)?代表|派(?:新人|另一位|任新人)|已派任|重新指派/;
 function reassignment(q,prior){
  const raw=norm(q), t=cleanContrast(raw);
+ // Seating an officer is a different question from counting a representative or proxy.
+ if(/理事長|理監事|監事召集人|(?:理事|監事)(?:職|席|位|出缺)/.test(t)&&/候補|遞補|補選|補推/.test(t))return null;
  if(!t||t.length>450||negCommercial.test(t)||otherGroup.test(t))return null;
  const explicit=explicitCommercial.test(t), next=prior?.commerce&&isFollow.test(t)&&!isReset.test(t)&&replacement.test(t)&&!/一般協會|社會團體/.test(t);
  if(!explicit&&!next)return null;
