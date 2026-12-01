@@ -13,7 +13,56 @@ const roleChoices={
  covered:'確認是本社事務員或技術員',
  unknown:'只知道叫經理，職務類別未確認',
 };
+const coopPersonnel={title:'合作社組織編制及人事管理準則第3至7條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050198'};
+const coopAudit={title:'合作社監事監查規則第2、3、6條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050122'};
+const coopDisclosures={title:'合作社法第35至39、42條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'};
+const employeeData={title:'個人資料保護法第5、19、20條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021'};
+const directorOptions={
+ appointed:'是正式受聘的經理',
+ temporary:'只暫代或不清楚有無聘任',
+};
+function directorManagerReview(q,prior){
+ const original=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!original||original.length>430||/^(?:換題|換一題|換新題|換個問題|新題|另問)/.test(original))return null;
+ const s=original.replace(/(?:不是|並非|不談|不問)(?:信用合作社|信合社|一般協會|監事)(?=[,，、；;。]|是|$)/g,'');
+ // The appointing organization and the person who holds each role are distinct.
+ if(/信用合作社|信合社|儲蓄互助社|基金會|農會|漁會|跨社/.test(s))return null;
+ const pick=s.match(/^確認合作社理事兼經理:(appointed|temporary)$/)?.[1];
+ const explicit=!pick&&/合作社/.test(s)&&/(?<!監事、)理事(?!長|會)(?:本身|本人|同時|又)?(?:要|想|能|可否|可以)?(?:兼(?:任|當|做)?|任|當|擔任|受聘為|出任|去當|暫代|代行)(?:同社|本社|我們的)?(?:總經理|經理)/.test(s);
+ const other=/另一(?:家|間|個)|別(?:社|間|家)|不同(?:家|間|個)|其他(?:家|間|個)|兩個合作社/.test(s);
+ const follow=!explicit&&prior?.directorManager&&(pick||/^(?:那|補充|更正|剛剛|現在|已經|只|改成)/.test(s)&&/經理|聘任|聘僱|薪資|契約|解任|監事查|投訴人|申訴人|遮蔽/.test(s)&&!/監事.{0,3}(?:兼任|擔任|當|代行)經理|協會|公會|其他團體/.test(s));
+ if(other||(!explicit&&!follow)||pick&&!follow)return null;
+ const base=follow?prior:{};
+ const appointed=/(?:是|確定|已(?:經)?)正式受聘|已(?:經)?簽.{0,6}(?:(?:聘任|聘僱|勞動)契約|聘書)|以聘任職員任用/.test(s);
+ const temp=/只(?:是|負責)?暫代|不是.{0,5}正式受聘|未確認.{0,5}聘任/.test(s);
+ const role=pick||(temp?'temporary':appointed?'appointed':base.role||null);
+ const monitor=/監事.{0,12}(?:看|查)|監查|聘(?:任|僱)契約/.test(s)||base.monitor;
+ const payroll=/薪資|薪水|薪給|薪酬|薪資單|錢.{0,4}寄|遮個資|個資/.test(s)||base.payroll;
+ const remove=/解任|解除|罷免|免職|任期到前|解聘/.test(s)||base.remove;
+ const assembly=/大會|理事會.{0,8}決議|理事會決定/.test(s)||base.assembly;
+ const a={direct:true,category:'一般合作社｜理事兼任、監查與個資',
+  title:payroll?'一般合作社理事兼任經理：先查聘任，也不要外寄整份薪資表':'一般合作社理事原則不能兼任聘任經理',
+  summary:(payroll?'先不要把整份薪資表寄給投訴人。監事依法查資料，不等於可以把個人薪資明細交給他人。':'')+(role==='temporary'?'若只是暫代，先確認有無實質執行經理的工作及派任授權，不能只靠改稱「暫代」避開規定。':'若經理是本社聘任職員，理事原則不能兼任；情形特殊且經主管機關同意才是例外。'),
+  steps:[
+   ['先分清理事、經理和監事','合作社組織編制及人事管理準則第3、5、7條：經理可能屬聘任職員，先核對編制、契約和實際職務。必要的聘任按規定提理事會通過；理事會同意不等於已取得第7條的主管機關同意。合作社與其理事訂立契約時，第39條由監事代表合作社，不能讓當事理事兩邊都簽。'],
+   ...(monitor?[['個別監查不以理事會同意為前提','監事可依法查與任用、支出、財產及遵法有關的紀錄，例如核對與案件相符的聘任文件、決議及付款憑證。監事監查規則第2、3、6條：可個別行使監查；若要提請理事會辦理，先經監事會通過。不因個人立場任意調閱無關資料。']]:[]),
+   ...(payroll?[['監查、依法查閱及對外寄送分開','一般社員或債權人依法得查第35、36條的書類，不等於可取得個人薪資表。回覆投訴先說處理進度或提供必要摘要；確有合法依據及必要時，先確認對象、用途與範圍，遮蔽不需要的姓名對照、帳號、證號、電話等。不要私下寄整本或貼群組。']]:[]),
+   ...(remove||assembly?[['解聘經理不等於解除理事職權','經理聘任的調整按人事規定、契約及適用勞動規則；理事違反法令、章程或失職，合作社法第42條由社員大會以全體社員過半數決議解除，不是僅出席者過半，也不能由理事會逕行替代。社員大會報告查核結果、治理措施及依法應揭露的資料，不必公布個人薪資明細。']]:[])
+  ],
+  refs:[coopPersonnel,coopAudit,coopDisclosures,...(payroll?[employeeData]:[])],
+  questionState:{focus:'cross-coop-director-manager-audit'},
+  managerRoleContext:{directorManager:true,role,monitor:!!monitor,payroll:!!payroll,remove:!!remove,assembly:!!assembly},
+  actions:[{label:'聯絡承辦',view:'contact',sub:''}]
+ };
+ if(!role){
+  a.choiceHeading='這位理事是不是正式受聘為經理？';
+  a.choices=Object.entries(directorOptions).map(([k,label])=>({label,question:'確認合作社理事兼經理:'+k}));
+ }
+ return a;
+}
+
 function managerRole(question,prev){
+ const directorReview=directorManagerReview(question,prev);if(directorReview)return directorReview;
  const q=String(question??'').normalize('NFKC').replace(/\s/g,'').replace(/^(?:換一題|換個問題|換新題)[,，:：]*/,'');
  if(!q||q.length>330)return null;
  const pick=q.match(/^櫃檯確認合作社經理職務:(covered|unknown)$/)?.[1];

@@ -1889,7 +1889,7 @@ async function ask(q){
   const memberChair=window.verifiedCoopMemberAssociationChair?.(q,heldMemberChair);
   if(memberChair){memberChairContext=memberChair.memberChairContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認合作社社員兼職:(member|officer|unknown)$/,(m,k)=>({member:"我在合作社只是社員",officer:"我在合作社是現任理事或監事",unknown:"不確定在合作社有無任職"})[k]),memberChair);return;}
   const managerRole=window.verifiedSupervisorManagerRole?.(q,heldManagerRole);
-  if(managerRole){managerRoleContext=managerRole.managerRoleContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認合作社經理職務:(covered|unknown)$/,(m,k)=>k==="covered"?"確認是本社事務員或技術員":"只知道叫經理，職務類別未確認"),managerRole);return;}
+  if(managerRole){managerRoleContext=managerRole.managerRoleContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認合作社經理職務:(covered|unknown)$/,(m,k)=>k==="covered"?"確認是本社事務員或技術員":"只知道叫經理，職務類別未確認").replace(/^確認合作社理事兼經理:(appointed|temporary)$/,(m,k)=>k==="appointed"?"是正式受聘的經理":"只暫代或不清楚有無聘任"),managerRole);return;}
   const associationNegation=window.verifiedAssociationNegation?.(q,heldBoardAttendance);
   if(associationNegation){boardAttendanceContext=associationNegation.boardAttendanceContext;financeMeetingPlanner=null;renderAnswer(q,associationNegation);return;}
   const associationRevocation=window.verifiedAssociationRevocationWinddown?.(q,heldAssociationRevocation);
@@ -3067,7 +3067,7 @@ touch();
 <script src="director-absence-clarification.js?v=1"></script>
 <script src="association-records-and-term.js?v=2"></script>
 <script src="association-external-audits.js?v=1"></script>
-<script src="cooperative-concurrent-offices.js?v=20261201-member-association-chair"></script>
+<script src="cooperative-concurrent-offices.js?v=20261201-coop-director-review"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
 <script src="property-security-triage.js?v=20261130-property-disposition"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
