@@ -37,3 +37,7 @@ must(['志工證上面要寫什麼','志願服務證要記載什麼'],'發給服
 not(['紀錄冊弄丟了怎麼辦','志工紀錄冊要誰簽名'],'訓練內容與時數、保險');
 must(['志工證多久換'],'沒有訂統一的有效期間');
 console.log('r297 kw ok');
+/* Gemini 初審（Claude 核對原文）：開協會的車補§15第8款；獨立成協會補§8Ⅱ消極資格 */
+{const x=ans('志工可以開協會的車嗎');assert(/第15條第2款、第8款/.test(x.summary));}
+{const x=ans('志工隊可以獨立成協會嗎');assert(/第2項所列情事/.test(x.summary));}
+console.log('r297 gemini ok');
