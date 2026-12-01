@@ -1258,6 +1258,37 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard32 = understandingGuard32;
+  /* 理解把關 2026-12-01 第25輪：
+     A. 問「可不可以／要怎麼掛失（存摺、印鑑、提款卡）」，配到的答案整篇沒有談到掛失（例：配到「協會怎麼開銀行帳戶」「總幹事換人三方蓋章」）→ 選單
+     B. 問「有什麼好處／優點／缺點／有什麼用」，配到的答案沒有談好處（例：「辦法人登記有什麼好處」配到「可以登記為社團法人」、「成立協會有什麼好處」配到成立流程）
+        → 單獨問就出選單；一句兩問、另一半有答到的，保留答案並說明好處這一部分沒有把握 */
+  function understandingGuard33(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|兩件事|兩種團體|不是這個櫃檯|沒辦法代寫/.test(a.title)) return null;
+    const fs = a.questionState && a.questionState.focus;
+    if (fs === 'guard-menu' || fs === 'keyword-menu' || fs === 'clarify' || fs === 'compound') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || a.category === '聯絡承辦' || (a.groups && a.groups.length)) return null;
+    if (/^您一次問了兩件事/.test(a.summary || '')) return null;
+    const raw = NFK(q); if (raw.length < 5) return null;
+    const at = answerText(a);
+    /* A 掛失 */
+    if (/掛失/.test(raw) && /(存摺|存簿|印鑑|提款卡|金融卡|支票|帳戶|銀行|郵局|農會)/.test(raw) && !/掛失/.test(at))
+      return menu2(q, ['前任理事長不交存摺可以掛失嗎', ...similar(q, 6)], '小屏查到的答案沒有談到「掛失」，怕直接回答會答錯。存摺、印鑑的掛失是銀行的作業，也可以直接洽詢協會往來的銀行。');
+    /* B 好處 */
+    const mb = raw.match(/(有|有什麼|有啥|有哪些|有甚麼|的)(好處|優點|壞處|缺點|優缺點|用處|好康)|(好處|優點|壞處|缺點|優缺點)(是什麼|有哪些|在哪)|有(什麼|啥|甚麼)用[嗎呢啊?？]*$/);
+    if (mb && !/(好處|優點|壞處|缺點|用處|優惠|有利|享有|權利|福利|才行，例如)/.test(at)) {
+      const word = (mb[0].match(/好處|優點|壞處|缺點|優缺點|用處|好康/) || ['好處'])[0];
+      let parts = null; try { parts = splitAsk(q); } catch (e) {}
+      if (parts && parts.length === 2) {
+        const hit = parts.map(x => /(好處|優點|壞處|缺點|優缺點|用處|好康|有(什麼|啥|甚麼)用)/.test(NFK(x.ask)));
+        if (hit[0] !== hit[1]) { const lost = parts[hit[0] ? 0 : 1].ask, shown = parts[hit[0] ? 1 : 0].ask;
+          return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown + '」的部分；「' + lost + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') }; }
+      }
+      return menu2(q, [/法人/.test(raw) ? '協會一定要辦法人登記嗎' : '', ...similar(q, 7)], '小屏查到的答案沒有談到「' + word + '」，怕直接回答會答錯。');
+    }
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard33 = understandingGuard33;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1294,6 +1325,7 @@
     try { const u30 = understandingGuard30(q, a); if (u30) return u30; } catch (e) {}
     try { const u31 = understandingGuard31(q, a); if (u31) return u31; } catch (e) {}
     try { const u32 = understandingGuard32(q, a); if (u32) return u32; } catch (e) {}
+    try { const u33 = understandingGuard33(q, a); if (u33) return u33; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

@@ -511,9 +511,25 @@ function normalizeQuestionU24(s){
  if(/當選證書/.test(s)&&/(怎麼|如何|哪裡|去哪|向誰|跟誰|找誰|申請|拿|領)/.test(s)&&!/(不見|遺失|弄丟|補發|裱框|掛|印|銀行|開戶)/.test(s)&&(/理事長|會長/.test(s)||!/理事|監事|合作社|公會/.test(s)))s=s.replace(/當選證書/,'當選證明書');
  return s;
 }
+/* 理解把關 2026-12-01 第25輪（口語問法）：
+   1.「用賴表決／用賴群組投票」的賴＝LINE。
+   2.「開理事會人沒到齊可以用line表決嗎」：重點是能不能用 LINE、群組、通訊、書面表決，人沒到齊只是背景（原本被答成「人數沒過半不能開會」再被把關改成選單）。
+   3.「協會成立要幾個人（發起才夠）」＝成立協會要幾個發起人（原本配到「怎麼成立社會團體」流程再被把關改成選單）。
+   4.「會員大會的主席一定要理事長當嗎／可以請別人當嗎」＝會員大會的主席由誰擔任（原本是選單、難倒小屏，或被答成委託出席）。 */
+function normalizeQuestionU25(s){
+ s=String(s||'');
+ s=s.replace(/(用|加|傳)賴(?=(群組|群)?(通知|表決|投票|開會|決議|同意|聯絡|就好|就可以|嗎|[，,。？?]|$))/g,'$1LINE');
+ s=s.replace(/的?(人|人數|出席人數|出席的人|出席)(都)?(沒到齊|沒有到齊|到不齊|不夠|不足|沒過半|未過半|湊不齊)(的話|的時候|時)?[，,]?(?=(那|就|是不是|是否)?(可以|能不能|可不可以|能否|可否|能)?(改成|改|直接)?(用|以)(line|LINE|Line|賴|群組|通訊|書面|傳閱)[^，,。？?]{0,6}(表決|投票|決議|同意|開會))/,'');
+ if(!/(社區發展協會|合作社|社員|公會|工會|分會|理事|監事|會員代表)/.test(s))
+  s=s.replace(/^(請問)?(我們|我)?(想|要)?(協會|社團|社會團體|人民團體)的?成立(至少|最少|起碼)?(要|需要|得)有?(幾|多少)(個人|人|位)(來發起|發起|連署)?(才夠|才可以|才行|才能成立|才能辦)?[嗎呢啊？?]*$/,'成立協會要幾個發起人');
+ if(!/(合作社|社員|理事會|監事會|理監事|籌備|成立大會)/.test(s))
+  s=s.replace(/^(請問)?(我們)?(協會|社團)?的?(會員大會|會員代表大會|大會)的?主席(一定|必須|是不是|是否|只能|都)?(要|得|是)?由?(理事長|會長)(來|本人|親自)?(當|擔任|做|主持)?(才行|才可以)?[嗎呢？?]*$/,'會員大會的主席由誰擔任')
+   .replace(/^(請問)?(我們)?(協會|社團)?的?(會員大會|會員代表大會|大會)的?主席(可以|能不能|可不可以|能)(請|找|換|由|給)(別人|其他人|別的人)(來)?(當|擔任|做|主持)?[嗎呢？?]*$/,'會員大會的主席由誰擔任');
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -4665,7 +4681,7 @@ function meetingHowTo(t){
 }
 function officerResignHow(t){
  if(!/(理事|監事)/.test(t)||/理事長|常務|合作社|社員|公會/.test(t))return null;
- if(!/(辭職|辭任|請辭|不做了|不幹了|辭掉)/.test(t)||!/(怎麼辦|怎麼辭|程序|流程|手續|要不要|需要|可以|誰同意|誰批准|誰核准|誰准|經過誰|經誰|要報|報縣府|報備|備查|通報|通知縣府|要同意|同意嗎)/.test(t))return null;
+ if(!/(辭職|辭任|請辭|不做了|不幹了|辭掉)/.test(t)||!/(怎麼辦|怎麼辭|程序|流程|手續|要不要|需要|可以|要寫|寫什麼|辭職書|辭呈|書面|交什麼|附什麼|跟誰|向誰|找誰|誰同意|誰批准|誰核准|誰准|經過誰|經誰|要報|報縣府|報備|備查|通報|通知縣府|要同意|同意嗎)/.test(t))return null;
  if(/全體|總辭|都辭|口頭|反悔|收回|撤回|再當選|再選/.test(t))return null;
  return{direct:true,category:'人民團體會務說明',title:'理事、監事辭職：書面提出，經理事會（監事會）決議通過後解任，由候補遞補',
  summary:'理事或監事要辭職，請這樣辦：\n\n1. 用書面提出辭職。\n2. 理事的辭職經理事會決議，監事的辭職經監事會決議，通過後解任（人民團體選舉罷免辦法第27條、人民團體會務輔導辦法第9條）。\n3. 缺額由候補理事、候補監事依序遞補；遞補後人數不到章程名額的三分之二，才要補選（選舉罷免辦法第17條）。\n4. 在下一次會員大會提出報告，並在30日內把異動後的名冊報縣府核備（人民團體法第54條）。\n\n提醒您：辭職之後，不能在原來的任期內再當選同一個職務，也不能退為候補（選舉罷免辦法第27條）。',
@@ -6588,7 +6604,7 @@ function patrol28(t){
  if(/(決議|大會|理事會).{0,6}(不服|不同意|不滿|反對|有爭議|不認同|不接受|有問題|不合法|違法|違規|不公平)|(不服|不同意|反對|不滿|質疑).{0,6}(決議|大會的決定|理事會的決定)/.test(t)&&/(怎麼辦|怎麼處理|可以怎麼|可以怎樣|能怎樣|能怎麼|還能|有什麼辦法|申訴|反映|檢舉|救濟|要找誰|向誰|可以嗎)/.test(t)&&!/(罷免|改選|選舉結果|選舉)/.test(t))
   return A('對決議不服：可請縣府處理違法決議，也可連署要求再開臨時大會','決議如果違反法令或章程，縣府可以警告、撤銷決議，並限期令團體改善（人民團體法第58條），所以可以書面向縣府反映，說明哪一項決議違反哪一條法令或章程。\n如果只是不同意決議內容，可以由五分之一以上會員書面連署，請求理事長召開臨時會員大會重新討論（人民團體法第25條；會務輔導辦法第15條）；理事長不開，縣府可以指定理事一人召集。\n涉及個人權利義務的私權爭議（例如要不要請求法院處理），法規庫沒有收錄民法相關規定，請洽法律專業人士。',[P(58),P(25),G2(15)]);
  /* 會議通訊投票、書面表決 */
- if(/(會議|開會|大會|理事會|監事會|決議|解散)/.test(t)&&!/通知/.test(t)&&/(通訊|書面|郵寄|寄回|傳真|Line|line|LINE|電話|e-?mail|email|電子郵件|群組|簽名同意)/.test(t)&&!/(網路|線上)/.test(t)&&/(投票|表決|同意|決議|通過|開會)/.test(t)&&/(可以|能|可不可以|行嗎|嗎|算數|有效)/.test(t)&&!/(選舉|改選|選理事|選監事|選票|罷免)/.test(t)&&!/視訊/.test(t))
+ if(/(會議|開會|大會|理事會|監事會|決議|解散|(LINE|Line|line|群組)[^，,。？?]{0,3}表決)/.test(t)&&!/通知/.test(t)&&/(通訊|書面|郵寄|寄回|傳真|Line|line|LINE|電話|e-?mail|email|電子郵件|群組|簽名同意)/.test(t)&&!/(網路|線上)/.test(t)&&/(投票|表決|同意|決議|通過|開會)/.test(t)&&/(可以|能|可不可以|行嗎|嗎|算數|有效)/.test(t)&&!/(選舉|改選|選理事|選監事|選票|罷免)/.test(t)&&!/視訊/.test(t))
   return A('會議表決：可以視訊開會（章程要先訂明），法規沒有寫可用通訊或群組取代開會','法規允許的是「視訊會議」：章程要先訂明，會員大會、理事會、監事會才可以用視訊會議或中央主管機關公告的方式召開（人民團體法第25條、第29條）。\n理事、監事要親自出席理事會、監事會，不能委託他人代理（人民團體法第31條）；會員大會則可以書面委託其他會員代理，每人最多代理一人（第42條）。\n人民團體法和會務輔導辦法沒有規定可以用傳真、Line 群組或書面簽名同意來取代開會表決。只有理事、監事的「選舉」，才可以在章程訂定後採通訊選舉（人民團體選舉罷免辦法第23條）。要不要這樣做，建議先洽承辦人員。',[P(25),P(29),P(31),P(42),E(23)]);
  /* 理事、監事連續缺席 */
  if(/(理事|監事|理監事|常務理事|常務監事)/.test(t)&&!/(理事長不|理事長沒|理事長都不|召集人不)/.test(t)&&/(連續|一直|都沒來|都不來|老是|屢次|多次|常常|經常|好幾次|兩次|二次|三次|幾次|曠)/.test(t)&&/(缺席|沒來|不來|沒出席|不出席|沒有來|缺會|曠|請假)/.test(t)&&/(會怎樣|怎麼辦|怎麼處理|會被|視同|解任|辭職|取代|換掉|後果|算|可以|嗎)/.test(t))
@@ -9857,7 +9873,7 @@ function patrol111(t){
  /* 前任把印信、證書帶走不還 */
  if(seal.test(t)&&/(前任|舊任|前理事長|舊理事長|卸任|上一任|前會長)/.test(t)&&/(帶走|拿走|不還|扣|霸占|藏|不給|不交)/.test(t))return again('前任理事長不肯交接怎麼辦');
  /* 一、改選後新任理事長要不要換圖記／印章 */
- if((seal.test(t)||/刻章|刻印/.test(t))&&/(新任|新理事長|新的理事長|下一任|改選後|改選完|換屆|換理事長|理事長換人|理事長換了|理事長上任|(理事長|會長)[^，,。？?]{0,8}(過世|往生|去世|死亡|死了|走了|辭職|請辭|卸任|不做了|不當了))/.test(t)&&/(換|重刻|重新刻|新刻|刻新|更換|要不要|用新的)/.test(t)&&!/(遺失|不見|損壞|壞)/.test(t)&&!/(銀行|存摺|帳戶|開戶)/.test(t))
+ if((seal.test(t)||/刻章|刻印/.test(t))&&/(新任|新理事長|新的理事長|下一任|改選後|改選完|換屆|換理事長|理事長換人|理事長換了|理事長上任|當選(理事長|會長)|(理事長|會長)(當選|就任)|新會長|新上任|(理事長|會長)[^，,。？?]{0,8}(過世|往生|去世|死亡|死了|走了|辭職|請辭|卸任|不做了|不當了))/.test(t)&&/(換|變更|重刻|重新刻|新刻|刻新|更換|要不要|用新的)/.test(t)&&!/(遺失|不見|損壞|壞)/.test(t)&&!/(銀行|存摺|帳戶|開戶)/.test(t))
   return mk('改選後新任理事長要不要換圖記：法規沒有要求，圖記是協會的，隨理事長交接','人民團體法規定圖記由團體自行製用、印模送縣府備查（第10條第2項）；本站查到的人民團體法、會務輔導辦法，沒有寫改選後要換圖記或重新備查。\n\n圖記是協會的，不是理事長個人的。改選時，前任要連同立案證書和圖記造冊移交給新任理事長和監交人，15日內接收完畢（人民團體會務輔導辦法第18條）。所以一般情形是把原圖記交給新任理事長使用。\n\n只有屆期沒有完成移交的情形，辦法才規定原備查的圖記失其效力（第18條第1項）。',[{title:'人民團體法第10條',source:LAW+'D0050091'},G18],'seal-new-chair');
  /* 二、理事長私章可不可以代替圖記 */
  if(/(私章|個人章|職章|小章)/.test(t)&&/(可以|能不能|行不行|可不可以|能用|可用|要不要|代替|取代)/.test(t)&&!/(銀行|存摺|領款|提款)/.test(t))
@@ -14598,7 +14614,7 @@ function cross1128r27(t){
    statutes:[WK(2),WK(4)],notes:[],actions:act,questionState:fl};
  }
  /* 舊理事長不交存摺、要不要掛失 */
- if(/(舊|前任|原任|卸任|上一任)/.test(t)&&/(理事長|會長)/.test(t)&&/(存摺|印鑑|帳戶|提款卡|支票)/.test(t)&&/(不交|不給|不肯|不還|不移交|沒交|拿走|掛失)/.test(t)&&!/(開戶|新帳戶|開新的帳戶|另開)/.test(t)){
+ if(/(舊|前任|原任|卸任|上一任)/.test(t)&&(/(理事長|會長)/.test(t)||(/掛失/.test(t)&&!/(總幹事|秘書|會計|出納|幹事|財務|員工|職員|工作人員)/.test(t)))&&/(存摺|印鑑|帳戶|提款卡|支票)/.test(t)&&/(不交|不給|不肯|不還|不移交|沒交|拿走|掛失)/.test(t)&&!/(開戶|新帳戶|開新的帳戶|另開)/.test(t)){
   const a=redir('舊理事長不交印信新理事長可以自己刻新的嗎',/不移交/,x=>({title:'前任理事長不交存摺、印信：先依移交規定處理；存摺、印鑑掛失或變更要依銀行規定',
    summary:'存摺、銀行印鑑的掛失或變更，是銀行的作業，要準備什麼請洽協會的往來銀行；法規沒有規定掛失存摺要報縣府。新理事長的身分，以改選後報縣府備查的資料為準。\n\n移交的部分，依下面規定辦理：\n\n'+x.summary}));if(a)return a;
  }
