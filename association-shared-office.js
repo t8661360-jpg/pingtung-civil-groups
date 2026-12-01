@@ -73,6 +73,8 @@ function parse(q, prior) {
   }
   if(cross&&a&&!c&&/(?:可以|可不可以|行不行|能不能|可否|嗎)/.test(t)&&!/(?:已經|已|搬了|搬完|搬走|搬過去|遷了|遷完|之後|以後|後|法院|國稅|稅籍|銀行|登記)/.test(t)&&!sharing&&!contactOnly&&!venueOnly) return null;
   if(contactOnly||venueOnly||sharing||cross&&a&&act||a&&!c&&local&&act&&(localMove||lease||charter||correction)||correction&&a&&act&&stationary) return x;
+  /* 第299輪：「地址換了沒報會被罰嗎」問的是沒報備的後果，交給「章程或會址異動沒有在30日內報縣府」答案，不反問是哪一種地址 */
+  if(!a&&!c&&/(?:沒有?報|未報|忘記報|忘了報|漏報|沒有?備查|沒有?通知|被罰|會罰|罰款|罰錢|處罰|逾期)/.test(t)&&!/社址|合作社|社員|聯絡地址|通訊地址|收信|收件|稅|銀行/.test(t)) return null;
   if(!a&&!c&&act&&t.length<55&&/搬家|地址|遷址|會址|社址/.test(t)&&!/開戶|稅籍|銀行|開課|工作場地|(?:立案)?證書|換證|換發/.test(t)) return {...x,question:true};
   return null;
 }

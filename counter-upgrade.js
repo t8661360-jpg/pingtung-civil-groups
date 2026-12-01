@@ -13,7 +13,7 @@ function readable(text){
 function sourceLinks(source){return publicReferenceLinks(source)}
 let statuteData={laws:{}},statutePromise=null;
 async function loadStatutes(){
- if(!statutePromise)statutePromise=(async()=>{const response=await fetch('data/statutes.json.gz?v=20261201-497');if(!response.ok)throw Error('法條原文讀取失敗');const bytes=new Uint8Array(await response.arrayBuffer());let text;if(bytes[0]===31&&bytes[1]===139){text=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}else text=new TextDecoder().decode(bytes);statuteData=JSON.parse(text)})().catch(error=>{console.warn(error);statutePromise=null});
+ if(!statutePromise)statutePromise=(async()=>{const response=await fetch('data/statutes.json.gz?v=20261201-498');if(!response.ok)throw Error('法條原文讀取失敗');const bytes=new Uint8Array(await response.arrayBuffer());let text;if(bytes[0]===31&&bytes[1]===139){text=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}else text=new TextDecoder().decode(bytes);statuteData=JSON.parse(text)})().catch(error=>{console.warn(error);statutePromise=null});
  return statutePromise;
 }
 const PDPA_CURRENT_COMPARE='https://www.pdpc.gov.tw/News_Html/100/';
@@ -163,6 +163,7 @@ function socialNameRestrictionAnswer(q){
  const t=String(q||'').normalize('NFKC').replace(/\s+/g,'');
  if(!/(?:名稱|取名|命名|名字|可以叫|能不能叫|可以用|能不能用|可不可以用|能否使用|是否能使用|是否可以使用)/.test(t))return null;
  if(!/(?:政府|機關|機構|公司|企業|營利|廟|寺|宮|教會|教堂|宗教團體|府|院|所|局|處|署)/.test(t))return null;
+ if(/(?:會址|會所|地址|辦公室|設址|設在|掛在|放在)/.test(t)&&!/(?:名稱|取名|命名|名字|叫)/.test(t))return null; // 第299輪：「會址可以用里辦公處／鄉公所嗎」問的是會址設在哪，不是名稱用字
  if(/(?:合作社名稱|公司名稱|商號名稱|寺廟登記)/.test(t)&&!/(?:協會|人民團體|社會團體)/.test(t))return null;
  return {category:'協會名稱預查',title:'協會名稱可以使用政府、公司、宮廟或教會等名稱嗎？',summary:'原則上不要使用這些名稱或字樣。協會名稱不要直接使用政府機關、機構、公司、企業、宮、廟、寺、教會或教堂的完整名稱，也不要使用「府、院、局、處、署、所」等字樣，讓民眾誤認為政府單位、營利團體、寺廟或宗教團體。這類名稱有被要求改名或補正的可能。\n《人民團體法》第7條明定，名稱不得與已許可團體相同，也不得讓人誤認與政府機關（構）、政府捐助的財團法人或營利團體有關。至於宮廟或教會名稱，法規不是看到單一字詞就一律禁止；但申請協會時，仍建議另取能清楚表達協會宗旨、又不會與既有宗教團體混淆的名稱。\n請先提供預定的完整名稱與協會宗旨，送主管機關辦理名稱預查；不要先製作印章、招牌或大量印刷品。',statutes:[{title:'人民團體法第7條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'}],questionState:{focus:'social-name-restriction',domain:'social'},notes:['這裡的「被要求改名或補正」是指主管機關審查後可能要求調整，不代表送件後一定被駁回。','如名稱涉及特定公司、機構、宮廟或教會，請說明雙方關係及是否取得同意；即使取得同意，也不代表名稱一定核准。'],actions:[{label:'查詢團體名稱',view:'search',sub:''},{label:'聯絡承辦',view:'contact',sub:''}]};
 }
@@ -324,7 +325,7 @@ smartFallback=function(q,kb){
   return scopedFallback(q,kb);
 };
 loadAll=async function(force){await baseLoadAll(force);await loadStatutes();if(!STORE.coopLoaded){
-  try{const responses=await Promise.all([fetch('data/coop/directory.json?v=20261201-497'),fetch('data/coop/catalog.json')]);if(responses.some(r=>!r.ok))throw Error('合作社資料載入失敗');const [dir,cat]=await Promise.all(responses.map(r=>r.json()));STORE.dir.rows=STORE.dir.rows.filter(r=>r.t!=='合作社').concat(dir.rows.map(r=>({...r,d:townOf(r.a)})));coopCatalog=cat.files;STORE.coopLoaded=true;fillCatSelect()}catch(e){console.warn(e)}
+  try{const responses=await Promise.all([fetch('data/coop/directory.json?v=20261201-498'),fetch('data/coop/catalog.json')]);if(responses.some(r=>!r.ok))throw Error('合作社資料載入失敗');const [dir,cat]=await Promise.all(responses.map(r=>r.json()));STORE.dir.rows=STORE.dir.rows.filter(r=>r.t!=='合作社').concat(dir.rows.map(r=>({...r,d:townOf(r.a)})));coopCatalog=cat.files;STORE.coopLoaded=true;fillCatSelect()}catch(e){console.warn(e)}
 }if(!STORE.kn.rows.some(r=>r.title===COOP_RULING.title)){STORE.kn.rows.push(COOP_RULING);KN_IDX=null}};
 const oldDirMetaLine=dirMetaLine;
 dirMetaLine=function(){const rows=STORE.dir.rows;const original=rows.filter(r=>r.t!=='合作社');return `人民團體 ${original.length} 筆；合作社 ${rows.filter(r=>r.t==='合作社').length} 筆（合作社名冊日期：2026/10/01）。名冊列載不代表即時營運狀態。`};
