@@ -137,7 +137,9 @@
     const mt18 = (p1.match(/理監事會|理事會|監事會|會員代表大會|會員大會|社員大會|大會/) || [''])[0];
     const vid18 = mt18 && /^(那|那麼|但是?|可是|不過)?(如果|假如|要是|若是?)?(是|改?用|改成?|換成)?(視訊|線上|遠端|LINE|line)(會議|開會|的方式|參加|出席|的話)*(呢|可以嗎|行嗎)?$/.test(String(parts[1].ask || '')) ? withType(mt18 + '可以用視訊開嗎', p1) : '';
     const tries = [vid18, chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
-    let B = null; for (const c2 of tries) { if (!c2) continue; B = resolvePart(c2); if (B) { p2 = c2; break; } }
+    /* 理解把關1201-39：「前半開頭＋後半」其實就是整句，配回前半同一則答案不算後半有答（「辦表演要繳稅嗎？要報縣府嗎」） */
+    const hp39 = h && !/^[他她它]/.test(p2) ? h + p2 : '';
+    let B = null; for (const c2 of tries) { if (!c2) continue; B = resolvePart(c2); if (B && c2 === hp39 && A && B.title === A.title && !tries.slice(0, -1).includes(c2)) { B = null; continue; } if (B) { p2 = c2; break; } }
     /* 理解把關1130-15：後半問的是農會、漁會、公司的職務（「還可以兼農會總幹事嗎」），拿本櫃檯的答案（理監事不能兼本會總幹事）來配就是配錯 → 這一半當成答不出來 */
     let oos15 = false;
     if (B) { try { const pn15 = NFK(parts[1].ask); for (const o of OOS3) if (o.ask.test(pn15) && !(o.skip && o.skip.test(pn15)) && !o.ans.test(textOf(B))) { B = null; oos15 = true; break; } } catch (e) {} }
@@ -220,7 +222,9 @@
     if ((A || B) && !(A && B) && !a.unanswered && W === (tA || tB) && window.AnswerArbiter) {
       const miss = A ? p2 : p1; const WEAK = /^(協會|合作社|理事|監事|會員|社員|理事會|監事會|會員大會|社員大會|理事長|社區發展協會|名額)$/;
       const tp = window.AnswerArbiter.topicsOf(miss).filter(x => !WEAK.test(x)); const at = new Set(window.AnswerArbiter.topicsOf(textOf(a)));
-      if (!tp.length || tp.some(x => at.has(x))) return null;
+      /* 理解把關1201-39：另一半只問「要報縣府嗎／要備查嗎」，原答案完全沒談到報縣府，也算沒答到（「辦表演要繳稅嗎？要報縣府嗎」原本只答稅） */
+      const fileMiss39 = /(報|送|通知|告知)(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(NFK(miss)) && !/(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備|核准|許可/.test(textOf(a));
+      if (!fileMiss39 && (!tp.length || tp.some(x => at.has(x)))) return null;
       const shown = A ? parts[0].ask : parts[1].ask, lost = A ? parts[1].ask : parts[0].ask;
       return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown + '」的部分；「' + lost + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
     }
@@ -236,6 +240,7 @@
   const group = (ask, ans) => ({ ask: new RegExp(ask.map(esc).join('|'), 'i'), ans: new RegExp((ans || ask).map(esc).join('|'), 'i') });
   // 細節主題：問句提到、答案完全沒提到 → 答案沒有在答這個細節
   const DETAILS = [
+    group(['報錯', '寫錯', '填錯', '弄錯', '打錯', '名冊有錯', '名單有錯'], ['更正', '錯誤', '寫錯', '報錯', '填錯', '弄錯', '打錯', '有錯', '改正', '補正', '訂正', '修正']), // 理解把關1201-39：問報錯的名冊怎麼更正，答案完全沒談更正
     group(['颱風', '停班', '停課', '天災', '地震', '豪雨', '停電', '淹水'], ['颱風', '停班', '停課', '天災', '地震', '豪雨', '停電', '淹水', '不可抗力', '緊急事故', '延期', '延後', '改期']),
     group(['住院', '中風', '開刀', '失智', '昏迷', '重病', '病倒'], ['住院', '中風', '開刀', '失智', '昏迷', '重病', '生病', '因故', '不能視事', '不能執行', '無法執行', '不能行使', '出缺', '請假', '代理', '代行', '辭職', '監護', '輔助宣告']),
     group(['典禮', '儀式', '布達', '剪綵', '揭牌']),
@@ -313,7 +318,9 @@
       }
     }
     // 3. 一句問兩件事：每一個問句的重點，答案都要有談到
-    const parts = splitParts(q).filter(p => QMARK.test(p)).map(p => ({ p, ts: topicsIn(p) })).filter(x => x.ts.length);
+    /* 理解把關1201-39：「十幾年、好幾年、最近幾年」是背景描述，不是在問幾年（長情境的老人會停擺題原本被拆成兩個問題） */
+    const deq39 = p => NFK(p).replace(/(十|好|最近|這|前|近|過去|已經|快)幾(年|個月|天|次|屆)|幾(年|個月)(前|來|了)/g, '');
+    const parts = splitParts(q).filter(p => QMARK.test(deq39(p))).map(p => ({ p, ts: topicsIn(p) })).filter(x => x.ts.length);
     if (parts.length >= 2) {
       const cov = x => x.ts.filter(g => g.re.test(at)).length / x.ts.length;
       const miss = parts.filter(x => cov(x) < 0.6);
