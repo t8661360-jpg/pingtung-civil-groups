@@ -1624,6 +1624,7 @@ let communityFarmRoleContext=null;
 let associationProxyArrivalContext=null;
 let inKindDonationSequenceContext=null;
 let associationAddressChangeContext=null;
+let associationQuorumRecountContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
 let clubMembershipContext=null;
@@ -1864,6 +1865,7 @@ async function ask(q){
   const heldAssociationProxyArrival=associationProxyArrivalContext;associationProxyArrivalContext=null;
   const heldInKindDonationSequence=inKindDonationSequenceContext;inKindDonationSequenceContext=null;
   const heldAssociationAddressChange=associationAddressChangeContext;associationAddressChangeContext=null;
+  const heldAssociationQuorumRecount=associationQuorumRecountContext;associationQuorumRecountContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
   const heldClubMembership=clubMembershipContext;clubMembershipContext=null;
@@ -1921,6 +1923,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const associationQuorumRecount=window.verifiedAssociationLiveQuorumRecount?.(originalAsk,heldAssociationQuorumRecount);
+  if(associationQuorumRecount){financeMeetingPlanner=null;associationQuorumRecountContext=associationQuorumRecount.associationQuorumRecount;renderAnswer(originalAsk.replace(/^櫃檯確認清點狀態:(confirmed|pending|notPassed)$/,(m,k)=>({confirmed:"已表決通過清點",pending:"有人提議，還沒表決",notPassed:"動議沒通過或沒提出"})[k]),associationQuorumRecount);return;}
   const financeAuditAccess=window.verifiedAssociationFinanceAuditAccess?.(originalAsk,heldAssociationDisclosureRecord);
   if(financeAuditAccess){financeMeetingPlanner=null;associationDisclosureRecordContext=financeAuditAccess.associationDisclosureRecordContext;renderAnswer(originalAsk.replace(/^櫃檯確認查帳身分:(member|supervisor)$/,(m,k)=>k==="member"?"我是一般會員":"我是監事，辦理查核"),financeAuditAccess);return;}
   const associationAddressChange=window.verifiedAssociationAddressSteps?.(originalAsk,heldAssociationAddressChange);
@@ -3436,6 +3440,7 @@ touch();
 <script src="association-public-election.js?v=1"></script>
 <script src="association-ledger-loss.js?v=1"></script>
 <script src="association-political-donation.js?v=20261130-r1"></script>
+<script src="association-live-quorum-recount.js?v=20261202-live-quorum-recount"></script>
 <script src="association-address-steps.js?v=20261202-address-steps"></script>
 <script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
