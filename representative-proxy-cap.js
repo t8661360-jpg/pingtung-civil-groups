@@ -17,10 +17,12 @@
    const tag=q.match(pickId)?.[1];
    if(tag&&!previous)return null;
    const t=q.replace(/(?:不是|並非|不談|不是問)(?:一般|普通)?(?:協會|社會團體|職業團體|自由職業公會|商業(?:同業)?公會|工業(?:同業)?公會|(?:理事|監事)會)/g,'');
-   if(!q||q.length>440||/合作社|工會|股東會|農會|漁會|家長會|撤回|終止委託|職員(?:能不能|可以|可否)代|(?:董事|理事|監事)會/.test(t))return null;
+   const sameRound=previous?.scope==='commercial-guild-quorum'&&/同(?:一)?次(?:會員(?:代表)?大會|大會)|同一場(?:會員(?:代表)?大會|大會)|剛才的?(?:那場)?(?:會員(?:代表)?大會|大會)|同一個公會.{0,10}(?:剛到|改成|現在)/.test(t)&&!/另(?:一|場)|不同場|另一場|不是同一|不是剛才|改問.{0,5}(?:合作社|工業|職業|協會)|新一場|隔天|下次|下週/.test(t);
+   const explicitlySettled=/已(?:撤回|排除|取消).{0,8}(?:不算|不計入|不計算|排除)/.test(t)&&!/怎麼撤回|如何撤回|可以撤回嗎|可否撤回|能否撤回/.test(t);
+   if(!q||q.length>440||/合作社|工會|股東會|農會|漁會|家長會|職員(?:能不能|可以|可否)代|(?:董事|理事|監事)會/.test(t)||(/撤回|終止委託/.test(t)&&!(sameRound&&explicitlySettled)))return null;
    const hits=[/一般協會|社會團體|社團法人|協會/.test(t)&&'social',/商業(?:同業)?公會/.test(t)&&'business',/工業(?:同業)?公會/.test(t)&&'industrial',/職業團體|自由職業公會|職業公會/.test(t)&&'professional'].filter(Boolean);
    if(hits.length>1)return null;
-   if(hits[0]==='business'){const bounds=guildBounds(t);if(bounds)return bounds;}
+   if(hits[0]==='business'||sameRound&&!hits.length){const bounds=guildBounds(t,sameRound?previous:null);if(bounds)return bounds;}
    const intent=/(?:委託|代理|受託)/.test(t)&&/(?:會員代表|會員(?:代表)?大會|親自(?:出席|到)|到場|受託)/.test(t);
    const limit=/(?:上限|幾個|幾人|幾份|幾位|幾張|多少|半數|三分之一|超過|第二|每人|一人|一位)/.test(t)||/\d+(?:個|位|名|人)/.test(t)&&/\d+(?:份|位|名|張)/.test(t);
    const follow=!!previous&&/^(?:補充|更正|其實|我們是|是).{0,45}/.test(q)&&hits.length===1&&(!intent||limit);
@@ -56,23 +58,30 @@
  const unrelatedTo=new RegExp('(?:跟|和|與)(?:'+excludedOrg+')(?:一點)?(?:沒有關係|沒關係|無關|不相干)','g');
  const qty=s=>{if(!s)return null;if(/^\d+$/.test(s))return Number(s);const v=x=>'零一二三四五六七八九'.indexOf(x==='兩'?'二':x);if(s.includes('十')){const [a,b]=s.split('十');return (a?v(a):1)*10+(b?v(b):0);}return v(s);};
  const n='([0-9]{1,3}|[一二兩三四五六七八九十]{1,3})';
- function guildBounds(t){
-   if(!/(?:會員(?:代表)?大會|會員代表|代表.{0,5}核定名冊)/.test(t)||!/(?:委託|代理|受託)/.test(t)||!/改章|修章|(?:修改|變更)章程|章程(?:變更|修改)|預算|普通(?:議)?案|一般(?:議)?案|成會|能(?:不|否|夠)|可(?:以|否).{0,5}(?:開|議|表決|投)|夠不夠/.test(t))return null;
+ function guildBounds(t,old){
+   if(!old&&!/(?:會員(?:代表)?大會|會員代表|代表.{0,5}核定名冊)/.test(t)||!/(?:委託|代理|受託|有效書面)/.test(t)||!/改章|修章|(?:修改|變更)章程|章程(?:變更|修改)|預算|普通(?:議|提)?案|一般(?:議|提)?案|成會|能(?:不|否|夠)|可(?:以|否).{0,5}(?:開|議|表決|投)|夠不夠/.test(t))return null;
    const unit='(?:位|名|個|人)';
    const first=(...patterns)=>{for(const p of patterns){const m=t.match(new RegExp(p));if(m)return qty(m[1]);}return null;};
    const roster=first(
      '(?:應出席|應到|合法名冊|核定名冊|名冊|全體(?:會員代表)?|原名冊)(?:有|為|共|計)?'+n+unit,
      n+unit+'(?:代表|會員代表)?(?:應出席|應到|在核定名冊|列冊|核定)',
-     n+unit+'(?:有資格的|合法的)(?:會員)?代表');
+     n+unit+'(?:有資格的|合法的)(?:會員)?代表')??old?.roster;
    const explicitPersonal=first(
-     '(?:親自(?:出席|到場|到)?|本人(?:親自)?(?:出席|到場|到)?|實際親到)(?:有|共|計|只有|僅|只|為)?'+n+unit,
+     '(?:親自(?:出席|到場|到)?|本人(?:親自)?(?:出席|到場|到)?|實際親到)(?:有|共|計|只有|僅|只|為|變成|改成)?'+n+unit,
      n+unit+'(?:會員代表|代表)?(?:自己來|自到|自行來|親到|親自(?:到場|出席|到)|本人(?:親自)?(?:出席|到場|到))');
    const vaguePersonal=first('實到(?:有|共|只有)?'+n+unit+'(?:會員)?代表');
    const personal=explicitPersonal??vaguePersonal;
    const vague=explicitPersonal===null;
-   if(!Number.isInteger(roster)||roster<1||!Number.isInteger(personal)||personal<0||personal>roster)return null;
+   if(!Number.isInteger(roster)||roster<1)return null;
+   const refs=[sources.business,{title:'商業團體法第16、18、29條：代表資格及成會門檻',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},{title:'商業團體法施行細則第16條：受託人簽到順序',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'}];
+   const cycle={scope:'commercial-guild-quorum',kind:'business',roster};
+   if(!Number.isInteger(personal)){
+     if(!old)return null;
+     return {direct:true,category:'商業同業公會｜代理、成會及表決',title:'同一場會員大會：還要確認現在本人出席幾位',summary:'同一場大會先沿用 '+roster+' 位合格名冊人數。普通案至少 '+(Math.floor(roster/2)+1)+' 位有效出席，修章至少 '+Math.ceil(roster*2/3)+' 位。您還沒有確認現在有幾位本人出席，不以先前的數字判定能表決。',steps:[['先補本人數，不重問名冊','請確認現在有幾位合格代表親自到場。代理總量最多是本人出席人數的一半，符合書面及資格的代理才計入；名冊有更正再換算。']],refs,proxyCapContext:cycle,questionState:{focus:'commercial-guild-proxy-quorum-count'}};
+   }
+   if(personal<0||personal>roster)return null;
    const rawProxies=first('(?:收到|收了|另有|另外有|另|有|拿了)'+n+'(?:份|張)(?:書面)?(?:有效|合格|已核對合格的)?(?:委託|代理)','(?:合格)?(?:委託|代理)(?:書)?(?:有|共|計)?'+n+'(?:份|張)', n+'(?:份|張)(?:書面)?(?:合格|有效|已核對合格的)?(?:委託|代理)');
-   const good=first(n+'(?:份|張)(?:已核對(?:均)?合格的?|經查核(?:均)?合格的?|合格的?|有效的?)(?:書面)?(?:委託|代理)');
+   const good=first(n+'(?:份|張)(?:已核對(?:均)?合格的?|經查核(?:均)?合格的?|合格的?|有效的?)(?:書面)?(?:委託|代理)',n+'(?:份|張)有效書面(?=[,，;；。]|$)',n+'(?:份|張)合法(?:書面)?(?:委託|代理)');
    const changed=/委託人.{0,12}(?:本人到了|自己(?:也)?到|親自(?:也)?到|後來(?:也)?到)|(?:離席|先走|退場|中途離開|親自(?:又|也)到)/.test(t);
    const disputed=/重複|超額|未核|沒核|沒簽|未簽|有爭議|非代表|不是代表|助理|無效|口頭(?:委託|授權)|空白/.test(t);
    const limit=Math.min(Math.floor(personal/2),roster-personal);
@@ -91,7 +100,7 @@
      ['不能用補簽或合併議案代替程序','不要把未核對的代理、已失去資格的舊代表、沒有依法派為代表的公司助理或重複席次算進去。先確認依法通知及議程；紀錄照實寫。']
    ];
    if(!changed&&lo===hi&&lo>=ordinary)steps.push(['同意票怎麼算','若本案有效出席確為 '+lo+' 位，普通案至少 '+(Math.floor(lo/2)+1)+' 票同意。'+(lo>=amend?'修章至少 '+Math.ceil(lo*2/3)+' 票同意。':'因修章未達出席門檻，不能只算同意票。')]);
-   return {direct:true,category:'商業同業公會｜代理、成會及表決',title:'先算公會大會有效出席，再分預算和修章門檻',summary,steps,questionState:{focus:'commercial-guild-proxy-quorum-count'},refs:[sources.business,{title:'商業團體法第16、18、29條：代表資格及成會門檻',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},{title:'商業團體法施行細則第16條：受託人簽到順序',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'}]};
+   return {direct:true,category:'商業同業公會｜代理、成會及表決',title:'先算公會大會有效出席，再分預算和修章門檻',summary,steps,questionState:{focus:'commercial-guild-proxy-quorum-count'},refs,proxyCapContext:cycle};
  }
 
  const notJoint=/(?:不是|並非|非屬|不開)(?:理[、及與]?監事(?:會議)?|理事監事)?聯席(?:會議|會)?/g;
