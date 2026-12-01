@@ -1,0 +1,35 @@
+(function(root){
+'use strict';
+const law=n=>({title:'個人資料保護法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno='+n});
+const impl={title:'個人資料保護法施行細則第19條：更正適當釋明',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050022&flno=19'};
+const keep={title:'社會團體財務處理辦法第21條：會計憑證保存',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=21'};
+const report={title:'內政部指定合作及人民團體類非公務機關個資事故通報',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020085'};
+function route(input,last){
+ const q=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>420)return null;
+ if(/(?:不是|不要|並非)(?:要)?(?:看|查閱|刪|刪除|更正)(?:我|他|本人)(?:自己|的)?(?:個人資料|個資|資料)/.test(q))return null;
+ if(/已.{0,7}(?:外洩|外流|寄錯|誤寄|誤傳|傳給陌生人)|(?:誤寄|外洩|寄錯|外流|轉傳給外部)(?:給|到|了)|遭外洩|遭外流|被駭|資料被偷|[0-9]{3,}筆.{0,8}(?:廠商|誤寄|外洩)/.test(q))return null;
+ const assoc=/協會|社會團體/.test(q),coop=/合作社|社員/.test(q),guild=/公會/.test(q);
+ if([assoc,coop,guild].filter(Boolean).length>1||/信用合作社|信合社|診所病歷|法院卷宗/.test(q))return null;
+ const anon=/匿名財報|匿名.{0,6}(?:財務|決算|收支)|去識別.{0,8}(?:財報|財務)|沒有個資.{0,7}(?:財報|收支)|單純要求.{0,8}(?:財報|查閱)/.test(q);
+ const stat=/72\s*小時|七十二小時|個資事故|通報/.test(q);
+ if((assoc||coop||guild)&&anon&&stat&&/(?:只是|只想|想看|問能|要求|還沒寄)/.test(q)){
+  return {direct:true,title:'申請查閱匿名財報，本身不是個資外洩',category:'會務與個資｜查閱或事故',summary:'單純提出查閱不含個資的財報，並不等於已發生個資事故，不因此啟動 72 小時通報。先確認財報是否真能防止辨識個人，以及申請人能依法或依章程查閱哪些內容。',steps:[['只有實際事故才走事故程序','如果日後發現個人資料已誤寄、外流或有其他安全事故，再依適用規則處置；不能把想查資料直接當成事故，也不把匿名報表和可識別的附表一起送出。']],refs:[law(5),law(20),report],subjectAccessContext:null,questionState:{focus:'verified-own-data'}};
+ }
+ const own=/(?:自[己已]|本人|我的|他的|她的|我個人|他個人|自己的|本人所)[^。？！?；;]{0,16}(?:個資|入會|姓名|名字|登記資料|資料|申請|紀錄|電話|住址|收據)|(?:名字|姓名|電話|門牌).{0,5}(?:印錯|打錯|登錯|寫錯|記錯)|(?:查詢|閱覽|查看|看|要).{0,12}(?:自己的|本人|我的|他的)(?:個人)?(?:個資|資料|入會|紀錄|申請)/.test(q);
+ const asks=/查閱|閱覽|查詢|看|影本|副本|複製|申請單/.test(q);
+ const fix=/更正|印錯|打錯|登錯|寫錯|記錯|改掉|錯的|補充/.test(q);
+ const remove=/刪去|刪掉|刪除|刪檔|停止(?:利用|處理|蒐集)|原檔.{0,5}刪/.test(q);
+ const follow=!!last?.own&&!assoc&&!coop&&!guild&&/^(?:所以|更正|那|如果|補充|其實)/.test(q)&&!/換題|換一題|另問|不是要看自己的/.test(q)&&own&&(asks||fix||remove);
+ if(!(own&&(assoc||coop||guild)||follow)||!(asks||fix||remove))return null;
+ const steps=[],refs=[law(3),law(13)];
+ if(asks){steps.push(['查閱或拿本人資料的複製本','由保有資料的團體受理，先用安全管道確認申請人身分，只提供其本人資料。依法受理後 15 日內作成准駁決定；如有法定例外要具體核對，不以「退會」或「檔案已封存」作為一律拒絕理由。']);refs.push(law(10));}
+ if(fix||remove){steps.push(['更正、補充或刪除要分開判斷','由保有資料的團體受理後 30 日內作成准駁決定，不必等到換屆。更正請用必要資料說明哪項內容有誤；核對後更正現行資料。刪除不是收到請求就一定刪：先核對原蒐集是否合法、目的是否消失、期限是否已滿、是否有保存義務或其他法定例外。依法須保存的原始紀錄可限制閱覽並留更正紀錄，不覆蓋或任意銷毀。']);refs.push(law(11),impl);}
+ if((assoc||follow&&last.assoc)&&/會計|收據|帳|憑證/.test(q)){steps.push(['會計收據有另外的保存規定','一般社會團體的會計憑證通常從年度決算程序辦理終了後至少保存 10 年。紙本或檔案須保存，不等於可以公開或任意供其他人查閱。']);refs.push(keep);}
+ steps.push(['有必要延長，要書面說明','查閱或製給複製本最多再延 15 日，更正、刪除等最多再延 30 日。請留收件資料，不要在公開聊天貼身分證影本或整份名冊。']);
+ const summary=(asks&&(fix||remove)?'請求查閱自己的資料與請求更正或刪除是兩件事：受理後，查閱或取複製本是 15 日內作成准駁，更正或刪除是 30 日內。':asks?'您要查或拿複製本的是自己的資料。團體依規定受理後，應在 15 日內作成准駁決定。':'由保有資料的團體依法受理，更正或刪除的准駁期限是 30 日，不是當天一律改完或刪除。')+(stat?' 不是事故通報的 72 小時。':'');
+ return {direct:true,title:'自己的個資：查閱與更正、刪除分開辦',summary,steps,refs,category:'會務與個資｜當事人請求',subjectAccessContext:{own:true,assoc:assoc||(follow&&last.assoc)},questionState:{focus:'verified-own-data'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+root.verifiedSubjectDataRequest=route;
+})(typeof window!=='undefined'?window:globalThis);
