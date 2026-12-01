@@ -82,5 +82,50 @@ function coopClosing(q,prior){
   summary:approved?'如果社員大會已正式承認決算，合作社應在承認後一個月內書面報主管機關備查，不從監事簽署日算。':'社員大會還沒承認決算，就不能以已通過的決算報備；監事簽名不能代替大會。書面備查的期限是社員大會承認後一個月。',
   steps,refs:[coopLaw,coopAuditLaw],coopClosingContext:{org:'ordinary-cooperative'},questionState:{focus:'compound',domain:'coop-annual-closing'}};
 }
-if(typeof module==='object'&&module.exports)module.exports={route,coopClosing};else {root.verifiedAnnualFinanceFiling=route;root.verifiedCoopAnnualClosing=coopClosing;}
+const coopArticle=(label,n)=>({title:label,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno='+n});
+const coopCreditAccess=()=>{return {direct:true,category:'信用合作社｜先核對專法',title:'信用合作社要先依專法確認閱覽與申報',summary:'請先向該信用合作社確認財報種類、您的身分、可閱覽範圍及主管金融機關。不直接套一般合作社的報備期限或書類範圍，不在這裡傳證號或財務原件。',refs:[{title:'信用合作社法',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380058'}],questionState:{focus:'cross-coop-finance-access'}};};
+function coopFinanceAccess(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');if(!raw||raw.length>470)return null;
+ const pick=raw.match(/^合作社報表查閱類型確認:(ordinary|credit)$/);
+ if(pick&&prior?.pending){
+  if(pick[1]==='ordinary')return coopFinanceAccess('一般消費合作社。'+prior.text.replace(/(?:還)?不確定(?:是)?(?:一般|普通)?合作社(?:還是|或是|或)信用合作社/,'一般合作社'),null);
+  return coopCreditAccess();
+ }
+ const absent=/不確定(?:是)?(?:一般|普通)?合作社(?:還是|或是|或)信用合作社/.test(raw);
+ const t=raw.replace(/(?:不是指|不是|不問|不談|並非|非屬)(?:這次是)?(?:一般)?(?:信用合作社|信合社|一般協會|商業(?:同業)?公會)(?=[。！？，、,；;:：]|$|而是|只問|這次)/g,'');
+ const credit=!absent&&/信用合作社|信合社/.test(t);
+ if(!absent&&/儲蓄互助社|保險合作社/.test(t))return null;
+ if(/協會|商業公會|政黨|農會|漁會|工會|公寓大廈|個資外洩|緊急急救|貸款|勸募|勞資爭議|罷免|改選|章程修正/.test(t))return null;
+ const named=/合作社|(?:消費|生產|運銷|勞動)合作社|社員(?:代表)?大會/.test(t);
+ const follow=!!prior?.scope&&/^(?:更正|補充|剛才|剛剛|那|所以|如果)/.test(t)&&!/換.{0,4}(?:題|問題|案)|下次|另一個組織|不是合作社/.test(t);
+ if(!named&&!follow)return null;
+ const reports=/年(?:度|終|結)|決算|財報|報表|報告書|資產負債|收支餘絀|財產清單|財產目錄/.test(t);
+ const filing=/備查|報備|送.{0,9}(?:縣府|主管機關)|何時報|回函|從哪天算|(?:理事|社).{0,6}報/.test(t);
+ const reading=/查閱|查帳|申請看|閱覽|約查|想查|可以查|先看|想看|能看|可以看|社裡看|到社看|能不能.{0,7}看|查.{0,5}(?:報表|股金|紀錄|名簿|薪資)|公開.{0,5}(?:薪資|電話)|哪.{0,5}能看/.test(t);
+ if(!(reports&&filing&&reading||follow&&reading&&(!prior.pending||reports)))return null;
+ if(credit){
+  const affirmative=/(?:我們是|本社是|我們屬於|登記為)(?:一家)?(?:信用合作社|信合社)/.test(t);
+  const competing=t.replace(/(?:不是|並非|不問)(?:一般|普通)(?:消費)?合作社/g,'');
+  return affirmative&&!/(?:一般|普通|消費)合作社/.test(competing)?coopCreditAccess():null;
+ }
+ if(absent){
+  return {direct:true,category:'合作社財報｜先確認類型',title:'先核對是一般合作社，還是信用合作社',summary:'先看社的正式登記名稱。若是一般合作社，社員或該社債權人可向社確認查閱法定書類；信用合作社另有專法，不直接套用。',choiceHeading:'請選擇合作社類型',choices:[{label:'一般合作社',question:'合作社報表查閱類型確認:ordinary'},{label:'信用合作社',question:'合作社報表查閱類型確認:credit'}],coopClosingContext:{pending:true,text:raw},questionState:{focus:'cross-coop-finance-access'}};
+ }
+ const regular=/例行|定期|常年|不是臨時|並非臨時|非臨時/.test(t);
+ const short=/(?:監事(?:會)?[^。；;]{0,14}|開會前|大會前|會前)(?:[一二三四五六七八九兩1-9])(?:日|天)(?:前|才|收到|就|送)/.test(t);
+ const temporary=!regular&&/(?:召集|這次是|這是|我們開)(?:的是)?臨時(?:社員)?大會/.test(t);
+ const steps=[
+ ['理事會編製，先送監事會審核','年度終了由理事會編製業務報告書、資產負債表、收支餘絀表、財產目錄及結餘分配或短絀分擔案。年度例行社員大會原則至少於開會十日前送經監事會審核，再提大會。臨時社員大會是第36條第一項的例外，不是因為送晚就能改稱臨時。'+(short&&!temporary?'若實際只提前不到十天，會後補簽不能當成原先按期；保留實際日期與紀錄，向原主管機關核對補正或是否須重提，不倒填，也不逕認決議必然無效。':'')],
+ ['大會承認日才是備查起點','由合作社用書面將第36條所列報表報原該管主管機關備查，從社員大會承認後一個月內辦理。不從理事會完成、監事簽名、原通知或收到機關回函才算；未承認不能當成已承認送備查。向原立案機關核對申報窗口，不直接猜是縣府。'],
+ ['社員或該社債權人可向合作社查閱','可就第35、36條書類，向社提出查閱並核對社員或債權身分，例如章程、社員名簿、社員大會紀錄及法定財務書表。第37條沒有把送件或收到回函列為前提，不必為了申請查閱而等回函；查閱範圍、時間及場所可先向社確認。'],
+ ['查閱不是把私人資料公開','不因為能查法定文件，就能要求任何薪資文件或把全部社員的電話、證號、簽名等貼網路。只提供查閱所需範圍；有第三人資料先查可提供的依據和必要性。若需副本，先問是否可提供遮蔽版。']
+ ];
+ if(/社員代表大會/.test(t))steps.push(['若召開的是社員代表大會','先查該社是否依法可設代表制，以及這場的權限及承認程序，再以具效力的承認日核對備查；不只憑會議名稱判定。']);
+ const onlyAccess=follow&&!filing;
+ if(onlyAccess)steps.splice(0,2);
+ const shares=/退股|退社股金|出社股金|退出.{0,6}股金|返還股金|股金.{0,4}結算/.test(t);
+ if(shares)steps.push(['退股另外算','合作社法第30條：出社社員依章程請求退還一部或全部股金；股金一般按營業年度終了時的財產計算，章程另定則依章程。這不是年度財報備查一個月，也不是用縣府回函當退股起算日。']);
+ return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'}],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,coopClosing,coopFinanceAccess};else {root.verifiedAnnualFinanceFiling=route;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);

@@ -1917,6 +1917,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const coopFinanceAccess=window.verifiedCoopFinanceAccess?.(q,heldCoopClosing);
+  if(coopFinanceAccess){financeMeetingPlanner=null;coopClosingContext=coopFinanceAccess.coopClosingContext||null;renderAnswer(q.replace(/^合作社報表查閱類型確認:(ordinary|credit)$/,(m,k)=>k==="ordinary"?"一般合作社":"信用合作社"),coopFinanceAccess);return;}
   const coopClosing=window.verifiedCoopAnnualClosing?.(q,heldCoopClosing);
   if(coopClosing){financeMeetingPlanner=null;coopClosingContext=coopClosing.coopClosingContext;renderAnswer(q,coopClosing);return;}
   const industrialRepresentative=window.verifiedIndustrialRepresentative?.(q,heldIndustrialRepresentative);
@@ -3251,7 +3253,7 @@ touch();
 <script src="association-finance-record-retention.js?v=3"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
-<script src="annual-finance-filing.js?v=20261201-coop-annual-closing-457"></script>
+<script src="annual-finance-filing.js?v=20261201-coop-finance-access"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
 <script src="association-chair-status.js?v=20261201-outgoing-letter"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
