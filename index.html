@@ -1616,6 +1616,7 @@ let personalRightsContext=null;
 let heirSharesContext=null;
 let jointPublicFundraisingContext=null;
 let commercialRepresentativeContext=null;
+let commercialRepresentativeTallyContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
 let clubMembershipContext=null;
@@ -1740,6 +1741,7 @@ let associationJointVoteContext=null;
 let industrialRepresentativeContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
+  const originalAsk=q;
   {const p1u=q,p1=typeof window.paraphraseCanon==="function"?window.paraphraseCanon(q):"";if(p1){q=p1;window.__p1Display={canon:p1,user:p1u};}else window.__p1Display=null;} /* 換句話說：先換成已核對的標準問句，畫面仍顯示原句 */
   const heldIndustrialRepresentative=industrialRepresentativeContext;industrialRepresentativeContext=null;
   const heldJointVote=associationJointVoteContext;associationJointVoteContext=null;
@@ -1847,6 +1849,7 @@ async function ask(q){
   const heldHeirShares=heirSharesContext;heirSharesContext=null;
   const heldJointPublicFundraising=jointPublicFundraisingContext;jointPublicFundraisingContext=null;
   const heldCommercialRepresentative=commercialRepresentativeContext;commercialRepresentativeContext=window.rememberCommercialRepresentative?.(q)||null;
+  const heldCommercialRepresentativeTally=commercialRepresentativeTallyContext;commercialRepresentativeTallyContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
   const heldClubMembership=clubMembershipContext;clubMembershipContext=null;
@@ -1904,6 +1907,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const commercialRepresentativeTally=window.verifiedCommercialRepresentativeTally?.(originalAsk,heldCommercialRepresentativeTally);
+  if(commercialRepresentativeTally){financeMeetingPlanner=null;commercialRepresentativeTallyContext=commercialRepresentativeTally.commercialRepresentativeTallyContext;renderAnswer(originalAsk.replace(/^櫃檯確認商業代表:(new|old|unsure)$/,(m,k)=>({new:"已正式派定",old:"尚未派定",unsure:"還不清楚"})[k]),commercialRepresentativeTally);return;}
   const meetingRecordsScope=window.verifiedMeetingRecordsScope?.(q,heldMeetingRecordsScope);
   if(meetingRecordsScope){financeMeetingPlanner=null;meetingRecordsScopeContext=meetingRecordsScope.meetingRecordsScopeContext;renderAnswer(q,meetingRecordsScope);return;}
   const creditCoopFiling=window.verifiedCreditCoopFilingTimelines?.(q,heldCreditCoopFiling);
@@ -3154,6 +3159,7 @@ touch();
 <script src="cooperative-assembly-calendar.js?v=20261202-cooperative-oral-variants"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
+<script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
 <script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>
