@@ -959,6 +959,8 @@ const ENTITY_RE=/團體|協會|學會|社區|合作社|公會|促進會|聯誼�
 /* 理解把關1130-10：立委、議員服務處、公所等不是人民團體，問它們的電話地址不查名冊 */
 const NON_GROUP_RE=/立委|立法委員|議員|里長|村長|鄉長|鎮長|市長|縣長|服務處|公所|戶政|地政|國稅局|稅務局|醫院|診所|衛生所|警察局|派出所|消防隊|消防局|監理站|監理所|郵局|銀行|法院|地檢署/;
 const STAFF_RE=/承辦|分機|窗口|找誰|找哪位|哪位|業務聯絡|聯絡誰|打給誰|負責人員/;
+/* 理解把關1201-29：路燈、水溝、道路等公共設施報修問「找誰」，不是團體業務窗口 */
+const PUBLIC_WORKS_RE={test:q=>/路燈|水溝|排水溝|道路|馬路|路面|路壞|坑洞|垃圾|淹水|停電|停水|噪音|流浪狗|野狗|違建|違停|紅綠燈|號誌/.test(q)&&!/承辦|分機|協會|合作社|公會|補助/.test(q)};
 function detectType(q){if(/社區發展協會|社區協會|社區/.test(q))return"社區發展協會";if(/合作社/.test(q))return"合作社";if(/職業團體|公會/.test(q))return"職業團體";if(/社會團體/.test(q))return"社會團體";return""}
 function detectCat(q){for(const [c,re] of CAT_ALIAS){if(re.test(q))return c}return""}
 function intentOf(q){
@@ -974,6 +976,8 @@ function intentOf(q){
   if(/理事長是誰|的理事長|的電話|的地址|會址在|立案了嗎|有立案嗎|還在嗎|解散了嗎|立案證號|統一編號/.test(q)&&!(!sn&&/的理事長/.test(q)&&!/理事長是誰|的電話|的地址|會址在|立案了嗎|有立案嗎|還在嗎|解散了嗎|立案證號|統一編號/.test(q)&&/可以|可不可以|能不能|能否|兼|要不要|需不需要|一定要|怎麼|如何|幾|多久|多少|還能|解聘|解任/.test(q))&&!STAFF_RE.test(q)&&!PROCESS_RE.test(q)&&!(!sn&&NON_GROUP_RE.test(q)&&!ENTITY_RE.test(q)))return{kind:"dir",name:sn};
   if(sn&&STAFF_RE.test(q))return{kind:"staff",name:sn};
   if(sn&&!PROCESS_RE.test(q))return{kind:"dir",name:sn};
+  /* 理解把關1201-29：路燈、水溝、道路等公共設施報修問「找誰」，不是團體業務窗口，交給一般判斷（出選單或固定用語） */
+  if(!sn&&PUBLIC_WORKS_RE.test(q))return{kind:"ai"};
   if(STAFF_RE.test(q))return{kind:"staff"};
   if(QUERY_RE.test(q)&&ENTITY_RE.test(q)&&!PROCESS_RE.test(q))return{kind:"dir",name:sn};
   if(!PROCESS_RE.test(q)&&!/可以有|能有|可不可以有|能不能有/.test(q)&&(/有.{0,10}(合作社|協會|團體|社區|學會|公會|老人會|宗親會)(嗎|呢)?[？?]?$/.test(q)||(townOf(q)&&(detectType(q)||detectCat(q))&&q.length<=16)))return{kind:"dir",name:sn};
@@ -1565,7 +1569,7 @@ function smartFallback(q,kb){
       }
     }
   }
-  if(STAFF_RE.test(q)){const sa=staffAnswer(q,{});if(sa.staff&&sa.staff.length){parts.staff=sa.staff;if(!parts.summary){parts.summary=sa.summary;parts.category=sa.category;parts.title=sa.title}}}
+  if(STAFF_RE.test(q)&&!PUBLIC_WORKS_RE.test(q)){const sa=staffAnswer(q,{});if(sa.staff&&sa.staff.length){parts.staff=sa.staff;if(!parts.summary){parts.summary=sa.summary;parts.category=sa.category;parts.title=sa.title}}}
   else if(!parts.staff&&!kb&&!parts.summary){const t=detectType(q),c=detectCat(q);const sf=staffFor(t,c);if(sf.length)parts.staff=sf}
   if(!parts.summary){
     const sf=staffFor(detectType(q),detectCat(q));

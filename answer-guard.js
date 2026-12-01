@@ -1342,6 +1342,25 @@
     const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []);
   }
   if (typeof window !== 'undefined') window.__understandingGuard36 = understandingGuard36;
+  /* 理解把關 2026-12-01 第29輪：
+     問句的主角是會務以外的東西（海報、名片、獎盃、寵物、喝酒、合照…），答案整篇沒提到那樣東西
+     → 例：「改選的海報要貼在哪裡」配到「改選完要報縣府」、「改選的海報要怎麼做」配到改選流程 → 有相關候選題出選單，沒有就固定用語 */
+  function understandingGuard37(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯/.test(a.title)) return null;
+    if (a.groups && a.groups.length) return null;
+    const fs0 = a.questionState && a.questionState.focus;
+    if (fs0 === 'guard-menu' || fs0 === 'keyword-menu' || fs0 === 'clarify') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢') return null;
+    const raw = NFK(q); if (raw.length < 7) return null;
+    const m = raw.match(/(海報|看板|名片|獎盃|獎牌|紀念牌|感謝狀|錦旗|旗子|旗幟|制服|背心|帽子|貼紙|寵物|喝酒|酒席|檳榔|抽菸|香菸|合照|團體照)/);
+    if (!m) return null;
+    const at = textOf(a);
+    const key = m[1] === '喝酒' ? '酒' : m[1] === '團體照' ? '照' : m[1];
+    if (at.indexOf(key) >= 0) return null;
+    const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []);
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard37 = understandingGuard37;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1381,6 +1400,7 @@
     try { const u33 = understandingGuard33(q, a); if (u33) return u33; } catch (e) {}
     try { const u34 = understandingGuard34(q, a); if (u34) return u34; } catch (e) {}
     try { const u36 = understandingGuard36(q, a); if (u36) return u36; } catch (e) {}
+    try { const u37 = understandingGuard37(q, a); if (u37) return u37; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
