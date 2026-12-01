@@ -69,28 +69,41 @@ function routeCoopIncident(q,prior){
  const positive=t.replace(/(?:不是|並非|不屬於)(?:一般|普通)?(?:社區發展協會|社區協會|協會|人民團體|合作社)(?=$|[,。;:!?]|而是)/g,'');
  const mixed=/(?:合作社.{0,7}(?:與|和|及|跟).{0,7}協會|協會.{0,7}(?:與|和|及|跟).{0,7}合作社).{0,8}(?:都|雙方|各自)/.test(positive);
  const ownsCoopData=/合作社/.test(positive)&&(/社員/.test(positive)||!/(?:協會|社會團體|人民團體).{0,35}(?:誤寄|寄錯|誤傳|外洩|外流).{0,22}合作社/.test(positive));
- const ordinary=ownsCoopData&&!mixed&&data.test(positive)&&event.test(positive)&&!noEvent;
+ const accounting=/決算|帳冊|帳簿|財務報表|收支報告|會計附件/.test(positive);
+ const attached=/附(?:了|上|件|有)|夾(?:帶|在)|整(?:批|份)|包在|內有/.test(positive);
+ const personal=/電話|手機|住址|地址|聯絡|通訊|借款明細|身分證|帳號|個資|風險清單/.test(positive);
+ const sentToGroup=/寄給|發給|分享到|傳給|寄出|發出|貼出|貼到|上傳/.test(positive)&&/全體社員|所有社員|社員群|會員群|他人|不該看/.test(positive);
+ const actualAccess=/已(?:經)?撤回|有人(?:已)?下載|有人打開|已(?:經)?被下載|收到了|不小心|誤附|外流|洩漏|誤寄|寄錯/.test(positive)&&!/(?:沒有|還未|尚未|並未)(?:外流|下載|寄出|發送|傳出)/.test(positive);
+ const attachedBook=ownsCoopData&&!mixed&&accounting&&attached&&personal&&sentToGroup&&actualAccess&&!noEvent;
+ const ordinary=ownsCoopData&&!mixed&&data.test(positive)&&event.test(positive)&&!noEvent||attachedBook;
  const follow=!reset&&!!prior?.coopIncident&&!noEvent&&
   /^(?:那|如果|所以|若|後來|補充|更正|我們|廠商|已經|我已|查到|只|剛|已查出)/.test(t)&&
-  /連結|分享權限|分享停|撤回|誰刪|轉傳|寄錯|誤寄|筆|通知(?:他們|本人|誰|對方|當事人)?|找本人|通報|報縣府/.test(t)&&
-  !/理事會|社員大會|選舉|開會|選務|投票|改選|決算|捐款/.test(t)&&
+  /連結|分享權限|分享停|撤回|誰刪|刪除|重發|查帳|原始帳|轉傳|寄錯|誤寄|筆|通知(?:他們|本人|誰|對方|當事人)?|找本人|通報|報縣府/.test(t)&&
+  !/理事會|社員大會|選舉|開會|選務|投票|改選|捐款/.test(t)&&(!/決算/.test(t)||prior?.attachedBook&&/重發|個資|刪除|原始帳|查帳|附件|筆|通知/.test(t))&&
   !/^(?:那|所以|如果)?(?:我們)?(?:是|改問)一般協會/.test(t);
  if(!select&&!ordinary&&!follow)return null;
  const continuation=Boolean(select||follow&&!ordinary);
- const counts=[...t.matchAll(/([0-9][0-9,]{0,8}|一千[二兩]百|一千五百|一千|八百|六百)筆/g)].map(x=>({'一千二百':1200,'一千兩百':1200,'一千五百':1500,'一千':1000,'八百':800,'六百':600}[x[1]]??Number(x[1].replace(/,/g,''))));
+ const hasBook=attachedBook||Boolean(continuation&&prior?.attachedBook);
+ const countText=hasBook?t.replace(/(?:平時|原本|平常|全社|系統)(?:就|總共|共|約)?(?:保有|存有|保存|有|共)?[^,。;!?]{0,12}?[一-鿿\d,]+筆/g,''):t;
+ const counts=[...countText.matchAll(/([0-9][0-9,]{0,8}|一千[二兩]百|一千五百|一千|八百|六百)筆/g)].map(x=>({'一千二百':1200,'一千兩百':1200,'一千五百':1500,'一千':1000,'八百':800,'六百':600}[x[1]]??Number(x[1].replace(/,/g,''))));
  const uncertain=/還在清點|不知道.{0,20}筆|不確定.{0,22}筆|大約|估計|估有|可能(?:有)?[0-9一六八]|千筆還是一千人|(?:要看|怎麼算).{0,16}(?:筆|人)|(?:還是|或者).{0,6}筆/.test(t)||counts.length>1;
  const count=uncertain?null:counts.length===1?counts[0]:null;
- const fewer=/未滿|不到|低於|未達/.test(t)&&/(?:千|1000|1,000)筆/.test(t)&&!uncertain;
+ const fewer=/未滿|不到|低於|未達/.test(t)&&/(?:千|1000|1,000)筆/.test(countText)&&!uncertain;
  const scope=select||(!uncertain&&(count!==null||fewer)?(fewer||count<1000?'below':'over'):uncertain?'unknown':continuation?prior.scope:'unknown');
  const closed=/已.{0,8}(?:關|撤回|停掉|停用)|只.{0,4}關|關掉|關連結|按撤回/.test(t)||Boolean(continuation&&prior?.closed);
  const authority=/(?:屏東.{0,8}(?:立案|登記)|屏東縣政府(?:登記|立案))/.test(t)||Boolean(continuation&&prior?.authority);
  const cutoff=scope==='over'?'若已確認事故達1,000筆、且適用內政部安維辦法，應自發現後72小時內書面通報主管機關，不等廠商查完。':scope==='below'?'若已確認未滿1,000筆，未達這項安維辦法的書面通報門檻；不等於不用依法通知受影響的人，也要查有沒有其他適用義務。':'筆數不確定或可能達1,000筆，立即清點並向主管機關確認。適用安維辦法時，達1,000筆自發現後72小時內書面通報，不從廠商交紀錄那天算。';
  const intro=closed?'關連結或撤回信件只是止損，不代表其他副本消失，也不會免除後續通知。':'先限制存取，請錯收件者停止使用和轉傳，並由合作社與廠商保留必要紀錄。';
- return {...result('合作社寄錯社員資料：先止損，再分開通知和通報',intro+' '+cutoff,[
+ const bookSteps=[
+  ['原始帳和外寄附件分開處理','不要重發原PDF。立即把不必要附件撤下、撤權，請誤收者停止轉傳及移除非授權副本；合作社另由有權人員保存應依法留存的原始會計帳證和必要事故證據。有人請求刪除，依個資法第11條逐項核對是否應刪、停止利用或因法定及必要原因限權保存，不為了止損銷毀帳證，也不為保全讓公開副本一直留著。'],
+  ['社員能依法查閱，不等於寄出完整附件','合作社法第35至37條規定的書類，社員與合作社債權人可依規查閱。核實身分和法定範圍，安排有權閱覽；另做不含多餘電話、住址或借款資料的分送版，不能因一份可以依法查閱就把其他附件整批發給所有人，也不要用不必要遮蔽妨礙法定查閱。先核對正確版本、用途、對象，再決定是否重發。']
+ ];
+ return {...result(hasBook?'合作社決算附件誤寄：先止擴，原始帳證和外寄副本分開':'合作社寄錯社員資料：先止損，再分開通知和通報',intro+' '+cutoff,[
   ['先去找誰、保留哪些證據','合作社立即通知內部負責人並督促受託廠商查明。請錯收及後續收件者停止存取、使用或轉傳，依事件處理程序協助移除非授權副本；由有權承辦留好發現時間、實際寄送與收件範圍、檔案欄位／版本、權限、存取及應變紀錄。不必重新傳送原檔來蒐證。'],
+  ...(hasBook?bookSteps:[]),
   ['主管機關通報：看事故受影響的資料筆數',cutoff+' 門檻是這次事故受影響的資料筆數，不等於平時保存的筆數、寄送次數或直接用人數代算；有重複或轉傳期間不清楚時，記下計算依據向主管機關核對。'+(authority?'屏東縣級登記的合作社向屏東縣政府通報。':'縣級登記的合作社向登記的縣（市）政府；屏東縣級登記向屏東縣政府。不確定先查登記機關。')],
   ['當事人通知和通報分開，不公開名冊',notice+' 由合作社負責安排及時以適當方式告知受影響個人的事實與已採措施；也要與廠商分工。不把公開名冊、身分資料、帳號或原檔當成通知，不上傳到小屏。']
- ],[ref('個資會：現行個資法第12條及生效對照',law),ref('個資法施行細則第22條','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050022&flno=22'),ref('指定合作及人民團體安維辦法第2、3、8及20條',sector)]),direct:true,privacyIncidentContext:{type:'coop',coopIncident:true,scope,closed,authority},
+ ],[ref('個資會：現行個資法第12條及生效對照',law),ref('個資法施行細則第22條','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050022&flno=22'),ref('指定合作及人民團體安維辦法第2、3、8及20條',sector),...(hasBook?[ref('合作社法第35至37條：應備書類及查閱', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'),ref('個資法第11條：刪除或停止利用',act)]:[])]),direct:true,privacyIncidentContext:{type:'coop',coopIncident:true,scope,closed,authority,attachedBook:hasBook},
   ...(scope==='unknown'&&!select?{choiceHeading:'目前能確認受影響多少筆嗎？',choices:Object.entries(freeIncidentChoices).map(([key,label])=>({label,question:'合作社個資筆數確認:'+key}))}:{})};
 }
 function route(q,previous){
