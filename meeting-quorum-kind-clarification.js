@@ -77,7 +77,32 @@ function scope(q){
 function jointVote(q,previous){
  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  if(!raw||raw.length>220||/^(?:換題|換一題|換個問題|另問|新題)/.test(raw))return null;
- const text=raw.replace(/(?:不是|不是問|並非|不問)(?:一般)?(?:理事會|監事會)(?=$|[,，。；;:：、!?！？]|而是)/g,'');
+ const text=raw.replace(/(?:不是|不是問|並非|不問)(?:一般)?(?:理事會|監事會)(?=$|[,，。；;:：、!?！？]|而是)/g,'')
+  .replace(/(?:不是|並非|不屬於)(?:一般|商業同業|工業同業|職業)?(?:公會|工會)(?=$|[,，。；;:：、!?！？]|是|而是)/g,'');
+ const hasVideo=/視訊|遠端|線上會議|線上開會|直播/.test(text);
+ const operational=/通知|議程|紀錄|記錄|報縣府|報備|備查|代理|代投|委託|合算|合在一起|一起算|分開算|合併算|分別算/.test(text);
+ const namedJoint=/(?:一般協會|社會團體|人民團體|社區發展協會|協會)/.test(text)&&/(?:理監事(?:會)?聯席|理事會.{0,4}監事會.{0,5}聯席)/.test(text);
+ if(namedJoint&&hasVideo&&operational&&!/合作社|社務會|公會|工會|農會|漁會|董事會|股東會|家長會|管委會|會員(?:代表)?大會|選舉|改選|補選|罷免|資安|公開直播|錄影|個資/.test(text)){
+  const noRule=/章程.{0,8}(?:沒有寫|未訂|沒寫|沒規定|未規定|沒有規定|沒有訂|沒有明定|沒訂)|章程無視訊/.test(text);
+  const digit=x=>/^[0-9]+$/.test(x)?Number(x):({一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10})[x];
+  const tally=role=>{
+   const hits=[...text.matchAll(new RegExp(role+'(?:原有|共|有|全體|應到|應出席)?([0-9]{1,3}|[一二兩三四五六七八九十])(?:人|位|名|席)[,，:：]?(?:實到|實際到|出席|到場|只來|來了?|到了?|只有|只到)([0-9]{1,3}|[一二兩三四五六七八九十])(?:人|位|名|席)','g'))];
+   if(hits.length!==1)return null;
+   const total=digit(hits[0][1]), present=digit(hits[0][2]);
+   return total>0&&present>=0&&present<=total?{role,total,present,needed:Math.floor(total/2)+1}:null;
+  };
+  const counts=[tally('理事'),tally('監事')].filter(Boolean);
+  const knownShort=counts.some(x=>x.present<x.needed);
+  const chosenNotice=/緊急事故|天災|不可抗力|事變/.test(text);
+  return {direct:true,category:'協會會務｜聯席會議與視訊',title:'理監事聯席：先核對召集與視訊，兩組出席、表決分開算',
+   summary:knownShort?'依你提供的數字，至少一組沒過半，不能靠委託或合併人數補足。':noRule?'章程沒訂視訊，且沒有適用的中央例外公告時，不要把遠端參與列為正式出席。聯席會議也不能用書面委託補足人數。':'聯席會議不能委託他人代理。要用視訊，先確認章程的視訊規則確實涵蓋本次聯席會議，或有適用的中央公告；只有直播不算出席。',
+   steps:[
+    ['先有召集同意，再通知','理事長和監事會召集人（常務監事）都同意才召集；個別監事表示反對，不等於監事會召集人已同意或拒絕。原則上要在七日前把會議種類、時間、地點及議程通知應出席人員。'+(chosenNotice?'若確屬緊急事故召集的臨時會，例外要在開會前一日送達；和中央視訊例外是兩個不同判斷。':'只有緊急事故召集的臨時會，且開會前一日已送達，才適用通知例外。')],
+    ['本人出席，理事和監事分開算','理事和監事各自都要過半數出席。各組決議也是按該組出席人數過半數或依法適用的較多數，不能把兩組的人數或同意票相加；不得找人代理。視訊若符合規定，仍要確認本人身分、出席和即時參與。'],
+    ...(counts.length?[['依提供的人數試算',counts.map(x=>x.role+'應到'+x.total+'人，至少'+x.needed+'人，實到'+x.present+'人，'+(x.present<x.needed?'不足':'達標')+'。').join('')+'只以合格的本人出席計，仍需核對資料與召集。']]:[]),
+    ['會議紀錄通常自行留存','寫明開會日期、出缺席及決議，分組記錄人數和表決，備供會員查閱。一般聯席紀錄不套會員大會會後30日備查；只有決議事項依法須報機關核辦時，才檢附相關文件辦理。']
+   ],refs:[p(29),h(11),h(12)],questionState:{focus:'cross-association-joint-video'},jointVoteContext:{joint:true,named:true}};
+ }
  if(/合作社/.test(text)&&/社務會/.test(text)&&/理事|監事/.test(text)&&/各算|分開算|合計|一起算|合在一起|加起來/.test(text)&&!/信用合作社|信合社|保險合作社|比較|和協會|與協會|跟協會/.test(text)){
   return {direct:true,category:'合作社會務｜社務會出席和表決',title:'合作社社務會：理事和監事合計出席',
    summary:'一般合作社的社務會，是全體理事和監事合計後，至少三分之二出席才能開會；普通決議須出席的理事與監事合計過半數同意，不是各組分開過半。',
