@@ -89,3 +89,17 @@ aus.match(govHalf.steps.flat().join(' '),/只有理事半數/);
 const govMore=suspension('更正是理事全體過半，已拿到理事長的回執，也報備了，已超過十五天還沒開會。下週誰應通知、沒有代理時承辦可以指定誰、一定算緊急可前一天通知嗎？',govHalf.chairStatusContext);
 aus.doesNotMatch(govMore.steps.flat().join(' '),/只有理事半數/);
 aus.match(govMore.steps.flat().join(' '),/收到後十五日內.*原主管機關可指定一名理事/);
+
+const sentOnly=suspension('我們一般協會九位理事，五位本人簽了臨時理事會的書面連署，但才寄雙掛號還沒簽收。15 天到了沒、秘書能不能現在自己召集、主管機關何時才可指定？');
+aus.match(sentOnly.summary,/還沒有實際送達，十五日未起算/);
+const byFamily=suspension('補充，掛號回執已顯示理事長收件滿十六天，到今天仍沒開；其實第五位是理事的家人代簽。到底算不算過半、十五天是否已逾、可否改拿正常簽名重寄、應留哪些證明、跟臨時會員大會是同一套嗎？',sentOnly.chairStatusContext);
+aus.match(byFamily.summary,/四人親簽加一人代簽，仍只算四人.*不能按這份連署計十五日.*臨時會員大會不是同一程序/);
+const byFamilyStandalone=suspension('另一案，協會九位理事只有四位親自連署，有人另外代理簽名補到五位。已經雙掛號送達16天，這樣算理事過半嗎、可以請縣府指定誰、秘書現在可自己發開會通知嗎？');
+aus.match(byFamilyStandalone.summary,/九席至少要五名理事本人.*仍只算四人/);
+const allOwn=suspension('更正，現在是五位理事各自都簽，而且收到回執，但打算開在第十八天，通知第三天才會送到，不是緊急事故。哪一個期限不合、誰可以指定、監事能不能自己開？',byFamilyStandalone.chairStatusContext);
+aus.doesNotMatch(allOwn.summary,/不能按這份連署/);
+aus.match(allOwn.summary,/十五日內須開會完畢.*原主管機關可指定一名理事/);
+aus.equal(suspension('換題，不是理事會，是普通合作社的社員大會，能不能代簽？',allOwn.chairStatusContext),null);
+
+const unconfirmed=suspension('一般協會九位理事，臨時理事會的連署雙掛號已收，不確定第五位是不是家人代簽，能不能請縣府指定召集？');
+aus.match(unconfirmed.summary,/先核對連署原件.*不能先認定/);

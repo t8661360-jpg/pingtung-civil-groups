@@ -123,8 +123,12 @@ function suspendedChair(q,prior){
  if(pick&&!prior?.suspension)return null;
  const follow=!!prior?.suspension&&/^(?:更正|改一下|補充|那|其實|所以)/.test(t)&&!/換.{0,8}(?:題|案|問題)|新題|另外/.test(t);
  const association=/協會|社會團體|社團法人/.test(t);
- const boardRequest=(/臨時理事會/.test(t)||/理事會/.test(t)&&/雙掛號|掛號回執|回執|十五日|十五天|15日|15天/.test(t))&&/連署|親簽|聯署/.test(t)||follow&&prior.boardRequest&&/連署|全體過半|回執|還沒開會|指定/.test(t);
- const missedMeetings=/(?:連續|接連).{0,6}(?:[3-9]|三|四|五|六|七|八|九|十)次/.test(t)&&/未能成會|流會|沒開成|不足.{0,5}法定/.test(t)&&/理事會/.test(t);
+ const requestWords=/連署|聯署|親簽|本人簽|親自簽|親自簽字|(?:代為?|替.{0,7})簽(?:名|字)?/;
+ const deliveryWords=/雙掛號|掛號回執|回執|十五[日天]|15[日天]|送達|實收|郵局收據/;
+ const otherMeeting=/(?:不是|改問|換成)?(?:臨時)?(?:社員|會員)(?:代表)?大會/;
+ const onlyOther=!(follow&&prior.boardRequest&&!/改問|換成|換題/.test(t))&&otherMeeting.test(t)&&!/理事會|臨時連署/.test(t)&&!/親簽|本人簽|理事.{0,3}連署/.test(t);
+ const boardRequest=!onlyOther&&((/臨時理事會/.test(t)||/理事會|九(?:位|席|名|個)理事|理事.{0,10}連署/.test(t)&&deliveryWords.test(t))&&requestWords.test(t)||follow&&prior.boardRequest&&/連署|全體過半|回執|掛號|還沒開會|指定|本人簽|親簽|各自都簽|代簽/.test(t));
+ const missedMeetings=/(?:連續|接連).{0,6}(?:[3-9]|三|四|五|六|七|八|九|十)(?:次|回|場)/.test(t)&&/未能成會|流會|沒開成|未開成|都開不成|不足.{0,5}法定/.test(t)&&/理事會/.test(t);
  const memberMark=/會員(?:的)?權(?:利|益)?(?:被|遭|已|受)?(?:停|限制)|(?:限制|暫停|停的是|停了|(?:只|僅)?被停).{0,6}會員(?:的)?權|會籍(?:被|已|遭|受)?停/;
  const subject=t.match(/(理事長|理事(?!長)|監事)(?:本人|自身|自己|的|被|遭|只|已|僅|受到|因){0,5}(?:會員|會籍|停權|停職|暫停)/)?.[1];
  const person=subject?(subject==='理事長'?'chair':'officer'):/理事長/.test(t)?'chair':null;
@@ -146,7 +150,16 @@ function suspendedChair(q,prior){
   carriedPeriod.result==='below'?'按你提供的時間，實際停權還不到任期一半，不能以此認定已解任。':
   '要比對實際生效並經過的停權期間及理事、監事的整屆任期；例如四年任期，實際執行超過兩年才達門檻，剛滿兩年不算。';
  const halfOnly=/(?:有|只有|剛好|正好|僅)(?:全體)?(?:理事)?(?:半數|一半)(?:的?理事)?(?:書面|連署|聯署|親簽)/.test(t)&&!/過半/.test(t);
- const boardLine=(halfOnly?'如果簽的只有理事半數，不是過半，不能把這份連署當成第13條的法定請求，也不能單憑它經過十五天要求指定召集。':'')+'先確認是理事全體過半以書面連署，以雙掛號交寄理事長，拿到回執後報原主管機關備查。收到後十五日內須開會完畢，召集人不能親自召集時依章程代理。若合格連署已收件且逾期未開完，或已連續三次以上召集都未成會，原主管機關可指定一名理事召集，不是連署人、秘書或監事自動接手。若要核對是否已符合條件，可準備章程、連署與掛號回執；不需要在這裡上傳名冊。';
+ const received=/(?:回執.{0,10}(?:收件|簽收|已收)|已(?:經)?收到|簽收滿|收件滿|實收了)/.test(t);
+ const notReceived=/(?:還沒|尚未|沒有|未曾)(?:有|能|確認|看到)?(?:簽收|收件|收到|實收|證明理事長實收)|只有(?:郵局|寄件)(?:的)?(?:收據|證明)[^。；]{0,20}(?:沒有|沒|未)|只有寄(?:出|了).{0,12}(?:無|不知)(?:回執|有沒有收到)/.test(t);
+ const ownSigned=/均(?:是|由)?(?:本人|親自)簽|理事(?:各自都|均|親自)簽|(?:五|5)(?:位|名)(?:理事)?(?:本人簽|親簽)|(?:(?<!是)不是|沒有|並非|無人).{0,4}代(?:為)?簽/.test(t);
+ const proxySignature=!ownSigned&&/(?:家人|親友|授權人|他人|請人|親戚|另有人|有人另外|第五位).{0,12}(?:代(?:為)?|替.{0,5})簽|(?:代理|授權|代為)簽(?:名|字)|一張授權.{0,6}代簽/.test(t);
+ const fiveOfNine=/(?:九|9)(?:位|席|人|名|個)(?:理事|席次)?/.test(t)&&/(?:五|5)(?:位|名|人)(?:理事)?(?:本人|親自|親簽)|(?:五|5)位親簽/.test(t);
+ const fourOfNine=/(?:九|9)(?:位|席|人|名|個)(?:理事|席次)?/.test(t)&&/(?:四|4)(?:位|名|人)(?:理事)?(?:本人|親自|親簽)|(?:四|4)位親簽/.test(t)||(follow&&prior.fourOfNine&&!ownSigned)||(follow&&prior.fiveOfNine&&!ownSigned&&proxySignature&&/第五位/.test(t));
+ const uncertainSignature=proxySignature&&/(?:不確定|未確定|不知道|可能|聽說|有人說|還沒查).{0,15}(?:代(?:為)?簽|代理簽|替.{0,5}簽)/.test(t);
+ const caseLead=boardRequest&&uncertainSignature?'先核對連署原件：如果有人代簽，就不能把那一份簽名計入。扣除代簽後仍須有理事過半親簽，不能先認定連署有效或已逾十五日。':boardRequest&&proxySignature?(fourOfNine?'九席至少要五名理事本人簽署。四人親簽加一人代簽，仍只算四人，不是過半。':'理事本人親自連署，代簽不能算進過半門檻。先確認扣除代簽後是否仍過半。')+'若未過半，即使理事長已收到這份文件，也不能按這份連署計十五日。可另取得足數親簽，再按雙掛號送達並保留回執。':boardRequest&&notReceived&&!received?'如果只寄出、還沒有實際送達，十五日未起算；只有寄件收據，先查理事長的收件日期，不從投郵日算。':'';
+ const district=boardRequest&&/臨時會員(?:代表)?大會/.test(t)?'臨時會員大會不是同一程序：會務輔導辦法第15條另列理事過半、會員（代表）五分之一以上書面連署或監事會發函，期限是收件後三十日內開完。':'';
+ const boardLine=caseLead+(halfOnly?'如果簽的只有理事半數，不是過半，不能把這份連署當成第13條的法定請求，也不能單憑它經過十五天要求指定召集。':'')+'先確認是理事全體過半以書面連署，各理事應親自簽署，不用代簽湊人數，以雙掛號交寄理事長，拿到回執後報原主管機關備查。收到後十五日內須開會完畢，召集人不能親自召集時依章程代理。若合格連署已收件且逾期未開完，或已連續三次以上召集都未成會，原主管機關可指定一名理事召集，不是連署人、秘書或監事自動接手。若要核對是否已符合條件，可準備章程、連署與掛號回執；不需要在這裡上傳名冊。'+district;
  const negDeputy=/(?:沒有|未訂|沒寫|無|未設)[^，,。；;？！]{0,9}(?:代理|副理事長)/.test(t);
  const deputy=!negDeputy&&(/章程.{0,14}副理事長.{0,7}(?:代理|代行)|副理事長.{0,7}(?:依|按)章程.{0,7}代/.test(t)||!!(pick&&prior.deputy)||!!(follow&&kind===prior.kind&&prior.deputy));
  const def=kind==='office'?['明確停的是理事長職務','若確有合法有效的職務限制，在其生效期間和範圍內，不由原理事長行使已被停止的召集權；單憑內部寫了「停職」不代表處分當然有效。'+(deputy?'若章程確實指定副理事長代理，且副理事長資格與代理範圍有效，由副理事長依章程召集，不用讓秘書自行決定。':'先依章程找有權代理人；無明文、不能依法開或有爭議，向原主管機關核對，不能自行指定秘書或監事會接手。')]:
@@ -157,7 +170,7 @@ function suspendedChair(q,prior){
  if(kind==='member')steps[1]=['不要直接改人或推定舊決議無效','留存停權決定主文、實際生效日期及原會議資料；申覆是否影響執行、有無其他出缺事由、補選起算或舊決議效力，要按具體文件確認。候補理事遞補與理事長真正出缺時另辦補選，並不是同一程序。'];
  if((boardRequest||missedMeetings)&&kind!=='request')steps[3]=['連署已送達或多次流會，何時可請主管機關指定',boardLine];
  if(kind==='request')steps.splice(1,1);
- return {direct:true,category:'一般協會｜停權與理事會召集',title:kind==='request'?def[0]:kind==='office'?'暫停理事長職務，先依有效章程代理，不當然補選':kind==='member'?(heldPerson==='chair'?'只停會員權益，先確認有沒有達到解任門檻':def[0]):'先確認停的是理事長職務還是會員權益',summary:def[1],steps,refs:[...(kind==='member'?[lawPart('人民團體法第23條：理事與監事解任','D0050091',23),{title:'內政部台內團字第1110131620號：停權實際經過期間',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=297791'}]:[]),lawPart('人民團體會務輔導辦法第11條：理事會通知與召集','D0020094',11),lawPart('人民團體會務輔導辦法第13條：臨時連署及章程代理','D0020094',13),lawPart('人民團體會務輔導辦法第14條：指定召集條件','D0020094',14),lawPart('人民團體法第32條：不能依法召開時','D0050091',32),lawPart('人民團體選舉罷免辦法第27條：出缺','D0050093',27)],...(kind==='unclear'&&!pick?{choiceHeading:'停權決定的文字限制哪一項？',choices:[{label:'停止理事長職務',question:'理事長停權確認:office'},{label:'只限制會員權益',question:'理事長停權確認:member'},{label:'還沒查清楚',question:'理事長停權確認:unclear'}]}:{}),chairStatusContext:{suspension:true,kind,deputy,term,person:heldPerson,boardRequest},actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-chair-suspension'}};
+ return {direct:true,category:'一般協會｜停權與理事會召集',title:kind==='request'?def[0]:kind==='office'?'暫停理事長職務，先依有效章程代理，不當然補選':kind==='member'?(heldPerson==='chair'?'只停會員權益，先確認有沒有達到解任門檻':def[0]):'先確認停的是理事長職務還是會員權益',summary:def[1],steps,refs:[...(kind==='member'?[lawPart('人民團體法第23條：理事與監事解任','D0050091',23),{title:'內政部台內團字第1110131620號：停權實際經過期間',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=297791'}]:[]),lawPart('人民團體會務輔導辦法第11條：理事會通知與召集','D0020094',11),lawPart('人民團體會務輔導辦法第13條：臨時連署及章程代理','D0020094',13),lawPart('人民團體會務輔導辦法第14條：指定召集條件','D0020094',14),...(district?[lawPart('人民團體會務輔導辦法第15條：臨時會員（代表）大會','D0020094',15)]:[]),lawPart('人民團體法第32條：不能依法召開時','D0050091',32),lawPart('人民團體選舉罷免辦法第27條：出缺','D0050093',27)],...(kind==='unclear'&&!pick?{choiceHeading:'停權決定的文字限制哪一項？',choices:[{label:'停止理事長職務',question:'理事長停權確認:office'},{label:'只限制會員權益',question:'理事長停權確認:member'},{label:'還沒查清楚',question:'理事長停權確認:unclear'}]}:{}),chairStatusContext:{suspension:true,kind,deputy,term,person:heldPerson,boardRequest,fourOfNine,fiveOfNine},actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-chair-suspension'}};
 }
 if(typeof module==='object'&&module.exports)module.exports={route,outgoingLetter,suspendedChair};else {root.verifiedAssociationChairStatus=route;root.verifiedSuspendedAssociationChair=suspendedChair;root.verifiedOutgoingAssociationLetter=outgoingLetter;}
 })(typeof window==='object'?window:globalThis);
