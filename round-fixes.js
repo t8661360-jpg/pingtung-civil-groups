@@ -17091,9 +17091,40 @@ function cross1201r25(t){
  }
  return null;
 }
+function cross1201r26(t){
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const mk=(cat,title,summary,st)=>({direct:true,category:cat,title,summary:summary+TAIL,statutes:st,notes:[],questionState:{focus:'cross-1201r26'},actions:[tel]});
+ /* 1. 同時加入兩個（同性質）協會＋兩邊都當理事（原本難倒小屏） */
+ if(/(兩個|二個|2個|兩家|別的|另一個|其他)[^，,。？?]{0,6}(協會|社團|團體)/.test(t)&&/(加入|參加|入會|會員)/.test(t)&&/(兩邊|都當|同時當|也當|又當)[^，,。？?]{0,3}(理事|監事|幹部)/.test(t)&&!/(合作社|社員|公會|會員代表|工會|撞期|代理)/.test(t)){
+  return mk('人民團體會務說明','同時加入兩個協會、兩邊都當理事：人民團體法沒有禁止，要看兩邊的章程',
+   '可以。人民團體法沒有限制一個人只能參加一個協會，也沒有規定不能同時在不同協會當理事；就算兩個協會性質相同也一樣，只要您符合各協會章程訂的會員資格就可以入會。\n要注意的有兩點：\n1. 會員的入會資格，以及理事、監事的選任與解任，都由各協會的章程訂定（人民團體法第12條第7款、第9款），所以請先看兩邊章程有沒有另外限制。\n2. 「不能兼任」的規定是在同一個團體裡：同一人同時當選同一團體的理事和監事，只能擇一擔任（人民團體選舉罷免辦法第16條）。',
+   [S('人民團體法第12條','D0050091'),S('人民團體選舉罷免辦法第16條','D0050093')]);
+ }
+ /* 2. 會員只剩很少人：還能運作嗎＋一定要解散嗎（原本被「一定要解散」帶去「人數少也可以解散」）→ 導回既有「會員人數變少還能維持嗎」 */
+ if(/會員/.test(t)&&/(只剩|剩下|剩|不到|少於|不足)/.test(t)&&/(繼續|運作|存在|維持)/.test(t)&&/(一定要解散|要解散嗎|會被解散|強制解散|非解散不可|得解散|必須解散)/.test(t)&&!/(合作社|社員|公會|會員代表|出席|理事會)/.test(t)){
+  let x=null;verifiedRoundAnswer._r12=true;try{x=verifiedRoundAnswer(normalizeQuestion('協會現在只剩不到30人還可以繼續嗎'),{})}catch(e){x=null}finally{verifiedRoundAnswer._r12=false}
+  if(x&&x.summary&&/會員人數變少還能維持嗎/.test(x.title||''))return Object.assign({},x,{direct:true,questionState:{focus:'cross-1201r26'}});
+ }
+ /* 3. 合作社理事會可以把盈餘（結餘）全部捐出去嗎（原本出不相關選單） */
+ if(/合作社/.test(t)&&/(盈餘|結餘|賺的錢|利潤)/.test(t)&&/(捐|贈|送給|公益)/.test(t)&&/(理事會|全部|都捐|全捐|通通|全數)/.test(t)&&!/(協會|解散|清算|抵稅|收據|國稅)/.test(t)){
+  return mk('合作社','合作社的結餘不能由理事會決定全部捐出去：要依法提撥公積金、公益金，分配案要提社員大會',
+   '不可以。合作社的結餘，除了彌補累積短絀和付息以外，要先提撥百分之十以上的公積金、百分之五以上的公益金，以及百分之十以下的理事、監事、事務員及技術員酬勞金（合作社法第23條第1項）。\n公益金要用在社會福利、公益事業及合作事業教育訓練與宣導，不能移作他用（第23條第4項），想做公益捐助，可以從公益金支應。\n提撥後的餘額按社員交易額比例分配；社員大會決議不分配時，只能移充社員增認股金或撥作公積金（第24條）。\n結餘分配案由理事會製作，送監事會審核後提報社員大會（第36條第1項），不是理事會自己就能決定。',
+   [S('合作社法第23條','D0050112'),S('合作社法第24條','D0050112'),S('合作社法第36條','D0050112')]);
+ }
+ /* 4. 商業同業公會可以不設監事嗎（原本出選單，選項沒有商業公會） */
+ if(/(商業同業公會|商業公會|商業會)/.test(t)&&/((不設|不用設|沒有設|不置|不選|免設)[^，,。？?]{0,3}監事|只設理事|只有理事)/.test(t)&&!/(工業|合作社|協會|候補|常務監事|召集人)/.test(t)){
+  return mk('職業團體','商業同業公會一定要設監事：理事、監事都要由會員代表互選，並成立監事會',
+   '不可以。商業同業公會要置理事、監事，在會員大會時由會員代表互選，並分別成立理事會、監事會（商業團體法第20條第1項）。\n監事名額不得超過理事名額三分之一（同條第1項第5款）；常務監事在三人以上的，要互推一人為監事會召集人（同條第2項）。',
+   [S('商業團體法第20條','D0050100')]);
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1201r25(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1201r26(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r25(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r24(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r23(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r22(norm(q))}catch(e){x=null}
