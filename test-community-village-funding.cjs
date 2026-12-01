@@ -26,3 +26,13 @@ const raw=route('社區發展協會跟村辦公室合辦活動，經費可以撥
 assert.equal(raw.villageFundingContext.mode,'unknown');
 const affirmed=route('補充：只有活動合辦，縣府核給我們協會，村長不是供應商也沒書面授權。這算轉給村公所嗎、誰能核銷、能不能補村長收據？',raw.villageFundingContext);
 assert.equal(affirmed.villageFundingContext.mode,'grant');
+
+const oral=route('另一案，一般社區發展協會跟里長合辦，原核的是活動場租和印刷，另有協會的會費繳餐費，請問核銷和記帳要怎麼分、可否匯私人戶？');
+assert.equal(oral.villageFundingContext.mode,'mixed');
+assert.match(oral.summary,/補助核定.*餐費用會費/);
+const notAssumed=route('社區發展協會與村里合辦，核定項目是租金，另有會費，可以匯村長私人戶嗎？');
+assert.equal(notAssumed.villageFundingContext.mode,'unknown');
+assert.equal(notAssumed.choices.length,3);
+const self=route('社區發展協會村辦只是借場地，理事會原核都是協會會費，不是政府補助，村長請匯他的私人戶代付可不可以？');
+assert.equal(self.villageFundingContext.mode,'own');
+assert.equal(route('補充確定是縣府核定租金、另用會費自籌支出。款項可一起上單、限哪天送、怎麼保存單據？',notAssumed.villageFundingContext).villageFundingContext.mode,'mixed');
