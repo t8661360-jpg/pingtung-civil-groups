@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict'),{route}=require('./meeting-separate-quorum');
+const a=route('普通合作社理事會開會只來剛好一半，監事都有到，說把理監事合在一起就有三分之二。能用社務會代做採購決議嗎？');
+assert.match(a.summary,/不能借監事/);
+const b=route('補充：不是理事會，是本來通知就寫社務會，五名理事、五名監事到六人，兩位候補也坐進來，主席說通過可能有問題。確認成會、票數和誰能參加？',a.meetingSeparateQuorumContext);
+assert.match(b.summary,/至少要 7 名.*只到 6 人不能成會/);
+const c=route('不是合作社，是一般協會理監事聯席，五個理事三個來、三個監事只一個到，旁聽、代理、補位、用印、年度決算大會流程怎麼辦？',b.meetingSeparateQuorumContext);
+assert.match(c.summary,/各自過半.*只到 1 名，不符合/);
+assert.match(JSON.stringify(c),/通常至少九名/);
+const d=route('換題：普通合作社理事會、監事會和社務會都通知了不同時段，同一天開，遇到各過半、全體三分之二、候補未遞補、監事兼社員、主席未到、理事關係人揭露、臨時新採購及決議紀錄，哪些可以分場處理、哪場不能借席？請不要把一般協會制度套來？',c.meetingSeparateQuorumContext);
+assert.match(d.summary,/同一天辦也要各場分開/);
+const u=route('開會人數剛好一半，候補也來，可以算成會嗎？聯席或社務會都有人這樣叫');
+assert.equal(u.choices.length,3);
+for(const [i,w] of [/不能借監事/,/全體理事、監事合計三分之二/,/要各自過半/].entries())assert.match(route(u.choices[i].question,u.meetingSeparateQuorumContext).summary,w);
+for(const q of ['協會理事過半數書面連署，臨時理事會可以自己召集嗎？','信用合作社的社務會要多少人出席？','普通合作社社員大會開會過半不足，幾次能通訊表決？','一般協會要幾天前通知普通理事會？'])assert.equal(route(q),null,q);
+console.log('three quorum schemes, context and compound cases passed');
+
+const votes=route('普通合作社社務會理事五人監事五人，有7個正式成員到，只有3個贊成，是達到法定人數和決議了嗎？');
+assert.match(votes.summary,/7 人都是有權出席者.*至少要 4 票.*3 票不通過/);
+const partial=route('普通合作社社務會有五名理事、五名監事只到三人，理事到幾個不確定，這樣能成會嗎？');
+assert.doesNotMatch(partial.summary,/實際只到 3 人/);
