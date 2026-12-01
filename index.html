@@ -2294,6 +2294,8 @@ async function ask(q){
   if(liquidationPath){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
   const officeResignation=window.verifiedOfficeResignationScope?.(q,heldOfficeResignation);
   if(officeResignation){financeMeetingPlanner=null;officeResignationContext=officeResignation.officeResignationContext||null;renderAnswer(q,officeResignation);return;}
+  const charterFloorAmendment=window.verifiedAssociationCharterFloorAmendment?.(q);
+  if(charterFloorAmendment){financeMeetingPlanner=null;renderAnswer(q,charterFloorAmendment);return;}
   const noticeReview=window.verifiedMeetingKindNoticeReview?.(q,heldNoticeReview);
   if(noticeReview){financeMeetingPlanner=null;noticeReviewContext=noticeReview.noticeReviewContext||null;renderAnswer(q,noticeReview);return;}
   const datedReschedule=window.verifiedSameYearAssociationMeetingDate?.(q);
@@ -3184,6 +3186,7 @@ touch();
 <script src="association-filing-and-donation-scope.js?v=1"></script>
 <script src="association-leave-and-court-stages.js?v=1"></script>
 <script src="association-dues-grant-and-motion.js?v=1"></script>
+<script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
 <script src="association-roster-election-exceptions.js?v=1"></script>
 <script src="association-finance-meeting-month.js?v=20261201-455"></script>
 <script src="association-minutes-finance.js?v=20261201-455"></script>
