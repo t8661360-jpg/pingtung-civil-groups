@@ -537,9 +537,15 @@ function normalizeQuestionU26(s){
  if(/預算/.test(s)&&s.length<45&&/(通過|過了|過的)/.test(s)&&/(可以|能|能不能|可不可以)(直接|自己|再|自行)?(改|修改|調整|變更|更改)(?![用成做為到])/.test(s)&&!/(章程|會費|補助|核銷|沒通過|不通過|未通過|沒有通過|還沒|尚未|合作社|公會|決算|用途|流用|挪用|科目)/.test(s))s=/(不夠|不足|超支)/.test(s)?'預算通過後錢不夠用可以追加或修改預算嗎':'預算通過後可以修改預算嗎';
  return s;
 }
+/* 第287輪（根源）：會址口語——「會址／辦公室換地方、換地址、改地方」＝搬家，才會走會址異動規則，不被「會議開在哪」搶答 */
+function normalizeQuestionR287(s){
+ s=String(s||'');
+ if(/合作社|社員/.test(s))return s;
+ return s.replace(/(會址|會所|辦公室|協會地址|立案地址|會館|事務所)(?:要|想|打算|準備)?(?:換|改|搬)(?:去|到)?(?:別的|新的|另一個|其他|一個新)?(地方|地點|地址|位置)/g,'$1搬家').replace(/(?:換|改)(?:一個|個|新)?(?:會址|辦公室|會所)(?=.{0,8}(?:開會|大會|理事會|報|通知|同意|手續))/g,'會址搬家');
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -10094,7 +10100,7 @@ function patrol119(t){
  const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const R=(title,summary,statutes)=>Object.assign({},base,{title,summary:summary+tail,statutes});
  /* 會址要不要寫到門牌 */
- if(/(會址|協會地址|團體地址|辦公室地址|會所地址|地址)/.test(t)&&/(門牌|幾號|寫到|寫多詳細|要寫哪|怎麼寫|寫路名|寫到路)/.test(t)&&!/(換|搬|遷|異動)/.test(t))
+ if((/(會址|協會地址|團體地址|辦公室地址|會所地址|地址)/.test(t)&&/(門牌|幾號|寫到|寫多詳細|要寫哪|怎麼寫|寫路名|寫到路)/.test(t)||/章程/.test(t)&&/(地址|門牌|會址)/.test(t)&&/(完整|只寫|不寫|不用寫|不必寫|不要寫|寫全|鄉鎮|縣市)/.test(t)&&!/(不寫會址|不用寫會址|可以不寫會址)/.test(t))&&!/(換|搬|遷|異動)/.test(t))
   return R('章程的會址要寫到門牌號碼嗎：法規只規定要載明會址，沒有規定寫到哪一層','人民團體法第12條第4款只規定章程要載明「會址」，沒有規定要寫到幾號、幾樓，法規原文也沒有範例。\n要注意的是：如果章程寫的是完整門牌地址，之後搬家就會動到章程，要依修改章程的程序辦理（會員（會員代表）大會出席人數三分之二以上同意，人民團體法第27條，30日內報縣府核備，第54條）；會址的設置和異動，另外要經理事會決議再報縣府備查（會務輔導辦法第8條）。\n實際要寫到哪一層，可以參考「書表下載」頁縣府公告的章程範本，或洽承辦人員確認。',[PT(12),PT(27),G(8)]);
  /* 章程寫的和實際做法不一樣 */
  if(/章程/.test(t)&&!/(會址|地址|會所|辦公室|名稱|任期|理事長|人數|名額)/.test(t)&&/(實際|現在|現況|平常|目前).{0,6}(做法|作法|運作|做的|不一樣|不同|不符|不合)|(做法|作法|實際運作).{0,6}(跟|和|與).{0,3}章程.{0,4}(不一樣|不同|不符|不合|衝突|不一致)|章程.{0,8}(跟|和|與).{0,6}(實際|現在|現況|做法|作法).{0,6}(不一樣|不同|不符|不合|衝突|不一致)|章程.{0,6}(寫的|規定).{0,6}(跟|和|與)?.{0,6}(實際|做法).{0,6}(不一樣|不同|不符|不合)/.test(t))
@@ -16561,6 +16567,19 @@ function normalizeQuestionR283(s){
    1. 「解散要花多久」規則吃掉「多久沒開會會被解散」——補排除；2. 「解散要不要付費」把「債權人來要錢」的「要錢」吃掉——補排除；
    3. chairDissolve 把「分會可以自己解散嗎」當成理事長能不能自行解散協會——分會／分支機構不進該規則；
    4. 新增直接答案：解散後財產捐給其他團體、解散表決要不要書面、債權人上門、解散後租約合約、分會解散、解散的法條依據、被廢止許可會怎樣。 */
+/* 第287輪：會址與章程——章程要不要公告（已對 statutes.json.gz：人團法§10、§54）；章程可不可以不寫完整門牌改為放寬既有「會址要寫到門牌」規則，避免重疊 */
+function patrol287(t){
+ t=String(t||'');
+ if(/合作社|社員|股金|政黨|宗教|寺廟|宮廟|工會|公會|社區發展|稅|補助|勸募/.test(t))return null;
+ const call='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ /* 章程要不要公告／登報／張貼 */
+ if(/章程/.test(t)&&/(公告|登報|張貼|公佈|公布)/.test(t)&&/(要不要|要嗎|嗎|需要|一定|必須|有沒有規定)/.test(t)&&!/(會議|開會|選舉|解散|通知|上網|網站|網路|網頁|臉書|給會員|發給|會員|公開)/.test(t))
+  return Object.assign({},base,{title:'章程要不要公告或登報：人民團體法沒有規定，章程要報縣府立案或核備',
+  summary:'人民團體法和會務輔導辦法沒有規定章程要公告、登報或張貼，本站查不到這樣的要求。\n\n法規規定的是報縣府：成立大會後三十日內，要檢具章程、會員名冊、選任職員簡歷冊報請縣府核准立案（人民團體法第10條第1項）；章程修改後，三十日內報縣府核備（第54條）。\n\n章程要不要發給會員或放在網站，法規沒有規定，請依章程或會議決議辦理。'+call,
+  statutes:[P(10),P(54)]});
+ return null;
+}
 function patrol284(t){
  t=String(t||'');
  if(/合作社|社員|股金|政黨|宗教|寺廟|宮廟|工會|公會/.test(t))return null;
@@ -17189,7 +17208,8 @@ function cross1201r27(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1201r27(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol287(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r27(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r26(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r25(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r24(norm(q))}catch(e){x=null}
