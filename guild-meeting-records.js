@@ -94,6 +94,32 @@ function correctedRecords(q){
  a.questionState={focus:'cross-guild-record-scope-correction'};
  return a;
 }
+const chooseLaw=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
+function uncertainRecordScope(q,prior){
+ const t=norm(q);if(!t||t.length>340||/急救|救護車|投票|選舉|代理|罷免|修章|解散|財產處分|合作社|商業公會|商業同業公會|職業公會/.test(t))return null;
+ const pick=t.match(/^會議紀錄確認團體:(association|industry)$/);
+ const follow=/^(?:補充|更正|改一下|查到|確認|是|原來)/.test(t)&&/(?:已確認|確定是|登記是|是|為)(?:一般協會|普通協會|一般社會團體|工業同業公會)/.test(t);
+ const clarified=pick?.[1]||(follow&&prior?.scopePending&&!/(?:不確定|不知道|還沒查)/.test(t)?(/工業同業公會/.test(t)&&!/不是工業同業公會/.test(t)?'industry':/一般協會|普通協會|一般社會團體/.test(t)?'association':null):null);
+ if(clarified&&prior?.scopePending){
+  const label=prior.meetings;
+  if(clarified==='industry'){
+   const a=route('工業同業公會'+label+'會議紀錄何時分送各會員、報送主管機關？');
+   if(!a)return null;
+   a.summary='工業同業公會應在各場會議結束後七日內分送各會員，並報團體主管機關和目的事業主管機關；簽章較晚不改起算。';
+   a.steps.push(['您已確認問的是'+label,'即使同一天也各自做紀錄，從各自實際會後算七日，不只寄出席的人。若要閱覽，先向團體說明哪一場與哪項決議，不必拿未遮蔽附件。']);
+   a.questionState={focus:'cross-guild-record-organization-selector'};
+   return a;
+  }
+  return {direct:true,category:'一般協會｜會議紀錄',title:label+'紀錄留協會供會員查閱，並非一律要報',summary:'向協會預約查閱'+label+'紀錄，不必等縣府回函。理事會、監事會紀錄不一律在七日或三十日內送縣府；應依法報核的決議才另附文件辦理。',steps:[['各場各留紀錄','即使同日召開，仍按各場會議的出缺席和決議留存，現任會員或會員代表可向協會約查。若是會員（會員代表）大會紀錄，才有閉會後三十日內報主管機關備查的規定。'],['拍攝和查閱不是同一件事','可指出會議日期或議案，請協會提供必要範圍，不必把第三人簽名或聯絡資料一併取得。']],refs:[chooseLaw('人民團體會務輔導辦法第12條：留存、查閱與報送','D0020094',12)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-guild-record-organization-selector'},guildRecordsContext:null};
+ }
+ if(!/(?:不確定|不知道|還沒確認|尚未確認|分不清).{0,15}(?:工業(?:同業)?公會|(?:一般|普通)協會|一般社會團體)/.test(t)||!/工業(?:同業)?公會/.test(t)||!/(?:一般|普通)協會|一般社會團體/.test(t)||!/(?:還是|或是|或)/.test(t))return null;
+ if(/比較|兩邊各自|兩種都問|各自的規定|兩類都/.test(t))return null;
+ const separateBoards=/理監事.{0,4}(?:分開|各自|各開)/.test(t);
+ const chair=separateBoards||/理事會/.test(t), supervisor=separateBoards||/監事會/.test(t);
+ if(!(chair||supervisor)||/理監事聯席|會員(?:代表)?大會/.test(t)||!/紀錄|記錄|紀要/.test(t)||!/送|報|起算|幾天|幾日|期限|簽章|查閱/.test(t))return null;
+ const meetings=chair&&supervisor?'理事會與監事會':chair?'理事會':'監事會';
+ return {direct:true,category:'會議紀錄｜先確認團體類型',title:'先看立案名稱，兩類團體的報送期限不同',summary:'已知道您在問'+meetings+'紀錄，不用重說。先核對立案證書上的正式名稱：一般協會的理事會、監事會紀錄通常留會內，依法應報核的決議另辦；工業同業公會則有各場會後七日的分送及報送規定。',choiceHeading:'請選擇立案證書上的團體類型',choices:[{label:'一般協會／社會團體',question:'會議紀錄確認團體:association'},{label:'工業同業公會',question:'會議紀錄確認團體:industry'}],refs:[chooseLaw('人民團體會務輔導辦法第12條：查閱與報送','D0020094',12),chooseLaw('工業團體法施行細則第30條：會後七日','D0050104',30)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],guildRecordsContext:{scopePending:true,meetings},questionState:{focus:'cross-guild-record-organization-selector'}};
+}
 const industryQuorumSources=[ref('工業團體法第5、19、20、25、29、31、32條','D0050103'),ref('工業團體法施行細則第26、29、30、32條','D0050104')];
 const num='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})';
 function numeral(x){
@@ -178,6 +204,6 @@ function industryBoardVotes(q,prior){
  return {direct:true,category:'工業同業公會｜出席與議決',title,summary,steps,refs:industryQuorumSources,industrialVoteContext:{board,main,present,resign:resignKnown,yes},questionState:{focus:'compound'}};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes,correctedRecords};
-else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
+if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes,correctedRecords,uncertainRecordScope};
+else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedUncertainGuildRecordScope=uncertainRecordScope;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
 })(typeof window==='object'?window:globalThis);

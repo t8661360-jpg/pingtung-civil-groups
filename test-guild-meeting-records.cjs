@@ -55,3 +55,14 @@ const commerceCorrection='更正不是工業同業公會，是商業同業公會
 assert.match(flat(corrected(commerceCorrection)),/各場實際會後起算十五日/);
 for(const t of ['工業同業公會和商業同業公會的監事會紀錄分送、報送各幾天？','工業同業公會跟商業公會無關，監事可以代理出席或郵寄表決嗎？','我們是縣市工業會，不是工業同業公會，理事會紀錄七日內要報兩個機關嗎？','我們是工業同業公會但不是商業同業公會，理監事聯席會議紀錄什麼時候送？','我們是一般協會，不是商業同業公會，會員大會紀錄幾天寄出？'])assert.equal(corrected(t),null,t);
 console.log('guild-records explicit correction, true comparisons and narrow record shipping PASS');
+const uncertain=require('./guild-meeting-records').uncertainRecordScope;
+const amb='換個新的，我們不知道團體是工業同業公會還是一般協會。監事會已散、同日另開理事會、主席隔天才簽，問紀錄要送誰、期限各是多久、普通會員可先查嗎？';
+const choice=uncertain(amb);
+assert.equal(choice.guildRecordsContext.meetings,'理事會與監事會');
+assert.equal(choice.choices.length,2);
+assert.match(uncertain(choice.choices[0].question,choice.guildRecordsContext).summary,/不一律在七日或三十日/);
+assert.match(uncertain(choice.choices[1].question,choice.guildRecordsContext).summary,/七日內.*目的事業主管機關.*簽章/);
+assert.match(uncertain('更正，我們已確認是一般協會。',choice.guildRecordsContext).title,/理事會與監事會紀錄留協會/);
+assert.equal(uncertain(choice.choices[1].question,null),null);
+assert.equal(uncertain('分別比較工業同業公會和普通協會的理事會紀錄，各自要報送幾天嗎？'),null);
+assert.equal(uncertain('我們是工業同業公會，不是商業同業公會，監事會紀錄散會後怎麼分送？'),null);
