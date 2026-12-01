@@ -1,0 +1,46 @@
+(function(root){
+'use strict';
+const l=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
+const p=n=>l('人民團體法','D0050091',n), e=n=>l('人民團體選舉罷免辦法','D0050093',n), g=n=>l('人民團體會務輔導辦法','D0020094',n), c=n=>l('合作社法','D0050112',n);
+const phone={label:'聯絡承辦',view:'contact',sub:''};
+const dated=['快到任期的正常改選','一般協會通常在本屆理監事任期屆滿前一個月內召開會員（代表）大會，選出新理監事；確實有困難，向主管機關申請核准延期，最多三個月。理事長原則上由理事互選：有常務理事時，從常務理事中選；沒有常務理事時，由理事互選。章程若有主管機關依法核准的不同選任方式，先核章程。'];
+const absent=['任期中出缺，先核對是不是只少了理事長','已確認理事長出缺後，通常在出缺起一個月內補選理事長，不用為此重選整屆。剩餘任期不足六個月，得在一個月內依章程或由常務理事互推一人代理；未設常務理事則由理事互推。辭職要先確認是否依法准辭，理事席次是否也出缺要分開看。'];
+const refused=['會員如何促成大會','一般協會的定期會員（代表）大會每年一次。需開臨時大會時，理事過半數或會員（代表）五分之一以上可書面連署，或由監事會函請；用雙掛號寄給理事長，將掛號回執報主管機關備查。理事長收到後應在 30 日內召開；不能依法召開時，持書面與回執向主管機關反映，由主管機關依法指定一位理事召集，不要由連署人直接自行開會。'];
+function route(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const selector=/[;；]理事長流程確認:(term|vacancy)$/.exec(raw);
+ const t=raw.replace(/[;；]理事長流程確認:(?:term|vacancy)$/,'').replace(/(?:^|[，,。;；])(?:前面說錯|我剛說錯|更正)?[，,]?(?:不是|並非)(?:在問|要問)?(?:一般|普通)?(?:協會|合作社|社會團體)(?=$|[，,。;；])/g,'');
+ if(!t||t.length>285||/信用合作社|信合社|商業同業公會|工業會|公會|工會|農會|漁會|公司|校友基金會|財團法人|銀行|印鑑|契約|帳戶|罷免|網路投票|通訊選舉|生病|請假|解散/.test(t))return null;
+ const renew=/理事長.{0,12}(?:改選|換人|重選|重新選)|(?:改選|換人|重選|重新選|誰選|誰投票選).{0,10}(?:理事長|理事會主席)|理事長.{0,10}(?:要換|換掉|任期快滿)/.test(t);
+ const noConvene=/(?:不|沒|未|拒絕|遲未|不肯|一直不|都沒有)(?:肯|願|想|去|召集|召開|辦|開){0,4}(?:召開會議|會員(?:代表)?大會|社員大會|會員會議)|(?:會員(?:代表)?大會|社員大會).{0,12}(?:不|沒|未|拒絕|不肯)(?:召集|召開|開會|開)|(?:不|拒絕)(?:依法)?召開.{0,3}(?:大會|會議)/.test(t);
+ const association=/協會|社會團體|人民團體/.test(t), coop=/合作社|社員大會/.test(t);
+ if(coop){
+  if(association||!noConvene||!/(?:主席|理事會)/.test(t)||!/(?:改選|重選|怎麼選|誰.{0,4}選|自行|自己辦|自己召集)/.test(t))return null;
+  return {direct:true,guarded:true,category:'普通合作社｜開社員大會與選主席',title:'請求開社員大會和改選理事會主席，要分開辦',summary:'理事會不開社員大會，社員不能直接自行宣布開會。理事會主席則由理事互選，不由社員大會直接選主席。',steps:[
+   ['社員可以書面請求','全體社員四分之一以上，書面寫明提議事項與理由交理事會。自提出後 10 日內理事會沒發召集通知，社員得先呈報主管機關，再依規定自行召集；不是請求後 10 日內就得開完。監事執行監查職務認為必要時，也有獨立召集權。'],
+   ['分開看誰選理事和主席','由社員大會選任理事；理事會主席由理事互選。自行召集仍須依法提前七日以書面通知社員。']
+  ],refs:[c(32),c(39),c(46),c(47),c(53)],actions:[phone],questionState:{focus:'compound'}};
+ }
+ if(!/理事長/.test(t)||(!renew&&!noConvene&&!selector))return null;
+ if(/理事會|監事會/.test(t)&&!/會員(?:代表)?大會|會員會議/.test(t)&&!renew)return null;
+ if(/(?:不是|並非)(?:要|問)?(?:換屆|改選)/.test(t)&&!selector)return null;
+ if(!association&&!selector&&t.length>105)return null;
+ const term=selector?.[1]==='term'||/(?:任期|這屆|本屆).{0,7}(?:屆滿|到期|快滿|快到|將滿|要滿|結束)|屆期改選|換屆/.test(t);
+ const vacancy=selector?.[1]==='vacancy'||/(?:任期中|還沒滿|出缺|准辭|辭了|辭職|請辭)/.test(t);
+ if(term&&vacancy)return null;
+ const introductory=association?'':'如果你問的是一般協會，';
+ if(noConvene&&!renew&&!selector){
+  return {direct:true,guarded:true,category:'協會｜理事長未召開會員大會',title:'理事長一直不開會員大會，可以先依法請求召開',summary:introductory+'會員可在達到五分之一門檻後提出書面請求。已請求仍不能依法召開，保留回執並找主管機關，不要直接自行開會。',steps:[refused],refs:[p(25),p(32),g(15)],actions:[phone],questionState:{focus:'compound'}};
+ }
+ if(noConvene&&term){
+  return {direct:true,guarded:true,category:'協會｜不開會員大會與屆期改選',title:'先處理大會召集，再依程序改選理監事與理事長',summary:introductory+'理事長一直不開會員大會，可依法提出召集請求；仍開不成，可向主管機關反映。大會選理監事，理事長原則上由理事互選。',steps:[refused,dated],refs:[p(17),p(25),p(32),g(15),e(21)],actions:[phone],questionState:{focus:'compound'}};
+ }
+ if(term||vacancy){
+  return {direct:true,guarded:true,category:'協會｜理事長改選',title:term?'任期屆滿：大會先選理監事，再由理事互選理事長':'只遇理事長出缺，不等於整屆改選',summary:introductory+(term?'先依任期屆滿的改選程序召開會員（代表）大會，再由理事依規定選出理事長。':'要先確認理事長已出缺，再依程序處理剩餘任期，不用為了換理事長直接重選整屆。'),steps:[term?dated:absent,...(noConvene?[refused]:[])],refs:term?[p(17),p(25),e(21)]:[p(17),e(17),e(27)],actions:[phone],questionState:{focus:'compound'}};
+ }
+ return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?[refused]:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?[p(25),p(32),g(15)]:[])],actions:[phone],questionState:{focus:'compound'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+root.verifiedChairPlainLanguage=route;
+})(typeof window!=='undefined'?window:globalThis);
+
