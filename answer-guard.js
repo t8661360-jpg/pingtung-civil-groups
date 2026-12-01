@@ -1445,6 +1445,26 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard40 = understandingGuard40;
+  /* ── 理解把關第36輪 ──────────────────────────────────────────────
+     A. 問選務、監票、唱票人員的工作費、便當、紅包：答案沒有談到選務人員（例如答成理監事無給職、會費怎麼收、年終獎金），不硬答。
+     B. 解散的是讀書會、球隊、LINE 群組、粉專等會內小組或社群，不是協會本身：答案沒有談到那個對象，不硬答。 */
+  function understandingGuard41(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|兩件事/.test(a.title)) return null;
+    const fs0 = a.questionState && a.questionState.focus;
+    if (fs0 === 'guard-menu' || fs0 === 'keyword-menu' || fs0 === 'clarify' || fs0 === 'compound') return null;
+    if (a.category === '業務分流' || a.category === '打招呼') return null;
+    const raw = NFK(q); if (raw.length < 6) return null;
+    const at = textOf(a);
+    const out = () => { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); };
+    /* A */
+    if (/(選務|監票|唱票|記票|發票人員|發票員|開票人員|開票員)/.test(raw) && /(工作費|津貼|酬勞|報酬|車馬費|出席費|交通費|便當|餐費|誤餐|紅包|薪|給錢|發錢|領錢|錢|費用|謝禮|禮券)/.test(raw)
+        && !/(選務|監票|唱票|記票)/.test(at)) return out();
+    /* B */
+    const m = raw.match(/(讀書會|球隊|樂團|合唱團|舞蹈班|才藝班|LINE群組|line群組|群組|粉專|粉絲專頁|粉絲團|臉書社團|工作小組)/i);
+    if (m && /(解散|收掉|關掉|刪掉|刪除|結束)/.test(raw) && !new RegExp(m[1], 'i').test(at)) return out();
+    return null;
+  }
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1488,6 +1508,7 @@
     try { const u38 = understandingGuard38(q, a); if (u38) return u38; } catch (e) {}
     try { const u39 = understandingGuard39(q, a); if (u39) return u39; } catch (e) {}
     try { const u40 = understandingGuard40(q, a); if (u40) return u40; } catch (e) {}
+    try { const u41 = understandingGuard41(q, a); if (u41) return u41; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
