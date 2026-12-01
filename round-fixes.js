@@ -12712,7 +12712,7 @@ function normalizeQuestion212(s){
  if(/(會務|工作|專職|行政|辦事)人員(的)?(薪資|薪水|薪給|待遇)/.test(s)&&/(怎麼|如何|怎樣)(編|訂|定|算|決定|設)/.test(s)&&!/(勞基|加班|基本)/.test(s))
   s='員工薪水要經會員大會嗎';
   /* 加入社團／協會要錢嗎、入會要付費嗎＝入會要繳什麼 */
- if(/(加入|入會|參加)(社團|協會|學會|團體)?/.test(s)&&/(要錢|要不要錢|收錢|收費|要付費|要不要付費|要花錢|免費|要不要繳費)/.test(s)&&!/(退|不用|年費|常年|理事|活動|課程|報名|研習|旅遊|聚餐|合作社|社員|志工|義工|志願|工會|公會|基金會)/.test(s))
+ if(/(加入|入會|參加)(社團|協會|學會|團體)?/.test(s)&&/(要錢|要不要錢|收錢|收費|要付費|要不要付費|要花錢|免費|要不要繳費)/.test(s)&&!/(退|不用|年費|常年|理事|活動|課程|報名|研習|旅遊|遊|進香|勸募|募款|聚餐|合作社|社員|志工|義工|志願|工會|公會|基金會)/.test(s))
   s='入會要繳什麼';
  /* 不來開會有罰嗎＝缺席大會章程可以訂罰款嗎 */
  if(/(缺席|不來|沒來|不參加|不出席|沒出席|不到)/.test(s)&&/(大會|開會|會議)/.test(s)&&/(有罰|被罰|會罰|要罰|罰錢|罰款|處罰|懲罰)/.test(s)&&!/(理事|監事|主席|章程|訂|規定|罰則|法律|法規)/.test(s))
@@ -17735,6 +17735,43 @@ function patrol292(t){
   [G(27),CV(40)]);
  return null;
 }
+function cross1201r34(t){
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const FQ={focus:'cross-1201r34'};
+ const redo=(qq,re,ext)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(normalizeQuestion(qq),{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ},ext?ext(a):{}):null};
+ const NOT=/(合作社|社員|公會|工會|農會|漁會)/;
+ const base={direct:true,category:'人民團體會務說明',notes:[],questionState:FQ};
+ /* 1. 理事只剩 N 人、章程規定 M 人，還能開理事會嗎（原本出不相關選單） */
+ {const CN={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12,'十三':13,'十四':14,'十五':15};
+  const num=s=>/^\d+$/.test(s)?+s:(CN[s]||0);
+  const N='(\\d{1,2}|十[一二三四五]?|[一二兩三四五六七八九])';
+  const m1=t.match(new RegExp('理事[^，,。？?]{0,3}(只剩|剩下|剩|只有|僅剩|還有|現任|在任)'+N+'(個人|位|人|個|名)'));
+  const m2=t.match(new RegExp('(章程|規定|定額|名額|原本|本來|應該有|編制)[^，,。？?]{0,6}?'+N+'(個人|位|人|個|名|席)'));
+  if(m1&&m2&&/(理事會|開會|開得成|成會|決議)/.test(t)&&!NOT.test(t)&&!/(監事|大會|委託|代理|視訊|理事長)/.test(t)){
+   const n=num(m1[2]),m=num(m2[2]);
+   if(n>0&&m>0&&n<m){
+    const need=Math.floor(n/2)+1,needM=Math.floor(m/2)+1,two=Math.ceil(m*2/3);
+    const a=redo('理事只剩'+n+'個人還能開理事會嗎',/理事人數不夠時能不能開理事會/,x=>({title:'理事只剩'+n+'人、章程定'+m+'人：現任過半數出席才能開會；遞補後不到三分之二要補選',summary:'按您說的情形：現任理事'+n+'人，過半數是'+need+'人；如果以章程定額'+m+'人計算，過半數是'+needM+'人'+(needM>n?'，現任人數已經不夠，所以更要盡快補選':'')+'。'+(n<two?'而且'+n+'人已經不到章程名額'+m+'人的三分之二（'+two+'人），候補遞補後仍不足就要補選。':'')+'\n\n'+x.summary}));if(a)return a;
+   }
+  }
+ }
+ /* 2. 理事長可以兼監事會召集人嗎（原本瀏覽器答同時當選擇一、node 答監事會召集） */
+ if(/理事長/.test(t)&&/(監事會召集人|常務監事|監事長|監事主席)/.test(t)&&/(兼|同時|也當|又當|兩個都|一起當|擔任)/.test(t)&&!NOT.test(t)&&!/(召開|召集監事會|開會|指定|罷免|辭職|出缺|過世|代理)/.test(t)){
+  const a=redo('理事長可以兼監事會召集人嗎',/理事與監事不能一人兼任/);if(a)return a;
+ }
+ /* 3. 社區或協會跟居民收錢辦旅遊，算不算勸募（原本直接答「要」申請勸募許可） */
+ if(/(旅遊|出遊|遊覽|旅行|郊遊|進香團|一日遊|二日遊|兩天一夜)/.test(t)&&/(收錢|收費|收團費|團費|報名費|自費|繳錢|交錢|收)/.test(t)&&/(勸募|募款)/.test(t)&&!NOT.test(t)&&!/(義賣會|愛心義賣|義賣商品|捐款|贊助|樂捐|補助)/.test(t)){
+  return Object.assign({},base,{category:'公益勸募',title:'向參加的人收旅遊費用：要開正式收據；算不算勸募法規沒有明文，辦之前請先洽承辦',
+   summary:'向參加的居民或會員收旅遊費用，屬於協會辦活動的收入。人民團體經費來源包括事業費及其他收入（人民團體法第33條）；收到的錢要開正式收據並留存根（社會團體財務處理辦法第17條）。\n\n至於算不算勸募：公益勸募條例管的是基於公益目的募集財物或接受捐贈的行為（公益勸募條例第3條），條例裡沒有寫向參加者收活動費用算不算勸募。要看您們怎麼辦、錢怎麼收、用在哪裡，例如另外向外界募款來補貼旅費，就可能涉及勸募。請在辦之前先電洽縣府社會處承辦人員確認，以免沒有許可就募款。'+TAIL,
+   statutes:[S('人民團體法第33條','D0050091'),S('社會團體財務處理辦法第17條','D0050097'),S('公益勸募條例第3條','D0050138')]});
+ }
+ /* 4. 「協會不是一定要每年開兩次理事會吧」反問句（原本第一句「不可以。」） */
+ if(/不是(一定|規定|硬性)?要/.test(t)&&/理事會|監事會/.test(t)&&/(兩次|二次|2次|每半年|六個月)/.test(t)&&!NOT.test(t)&&!/大會/.test(t)){
+  const a=redo('理事會一年開一次可以嗎',/一年只開一次不行/,x=>({title:'是的，一定要：理事會、監事會每六個月至少要開一次',summary:x.summary.replace(/^不可以。\s*/,'是的，一定要開。\n\n')}));if(a)return a;
+ }
+ return null;
+}
 function cross1201r33(t){
  const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
  const S=(n,p)=>({title:n,source:LAW+p});
@@ -17775,7 +17812,8 @@ function cross1201r33(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1201r33(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1201r34(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r33(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol292(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol293(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r32(norm(q))}catch(e){x=null}
