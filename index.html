@@ -1632,6 +1632,7 @@ let jointCalendarContext=null;
 let meetingProxyByOrgContext=null;
 let associationLiquidationCashContext=null;
 let associationDuesVoteContext=null;
+let disciplinaryMembershipContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
@@ -1881,6 +1882,7 @@ async function ask(q){
   const heldMeetingProxyByOrg=meetingProxyByOrgContext;meetingProxyByOrgContext=null;
   const heldAssociationLiquidationCash=associationLiquidationCashContext;associationLiquidationCashContext=null;
   const heldAssociationDuesVote=associationDuesVoteContext;associationDuesVoteContext=null;
+  const heldDisciplinaryMembership=disciplinaryMembershipContext;disciplinaryMembershipContext=null;
   const heldAssociationPropertyTax=associationPropertyTaxContext;associationPropertyTaxContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
@@ -1951,6 +1953,8 @@ async function ask(q){
   if(meetingProxyByOrg){financeMeetingPlanner=null;meetingProxyByOrgContext=meetingProxyByOrg.meetingProxyByOrgContext;renderAnswer(originalAsk.replace(/^櫃檯確認大會代理:(association|commerce|profession)$/,(m,k)=>({association:"一般社會團體／協會",commerce:"商業同業公會",profession:"職業團體（非勞工工會）"})[k]),meetingProxyByOrg);return;}
   const liquidationCash=window.verifiedAssociationLiquidationCash?.(originalAsk,heldAssociationLiquidationCash);
   if(liquidationCash){financeMeetingPlanner=null;associationLiquidationCashContext=liquidationCash.associationLiquidationCashContext;renderAnswer(originalAsk.replace(/^櫃檯確認清算登記:(yes|no)$/,(m,k)=>k==="yes"?"已辦法院社團法人登記":"只有立案，未辦法院法人登記"),liquidationCash);return;}
+  const disciplinaryMembership=window.verifiedDisciplinaryMembership?.(originalAsk,heldDisciplinaryMembership);
+  if(disciplinaryMembership){financeMeetingPlanner=null;disciplinaryMembershipContext=disciplinaryMembership.disciplinaryMembershipContext;renderAnswer(originalAsk.replace(/^櫃檯確認除名團體:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),disciplinaryMembership);return;}
   const associationDuesVote=window.verifiedAssociationDuesVote?.(originalAsk,heldAssociationDuesVote);
   if(associationDuesVote){financeMeetingPlanner=null;associationDuesVoteContext=associationDuesVote.associationDuesVoteContext;renderAnswer(originalAsk,associationDuesVote);return;}
   const associationPropertyTax=window.verifiedAssociationPropertyTax?.(originalAsk,heldAssociationPropertyTax);
@@ -3483,6 +3487,7 @@ touch();
 <script src="joint-calendar-separate-assemblies.js?v=20261202-separate-assembly-calendar"></script>
 <script src="meeting-proxy-by-organization.js?v=20261202-proxy-by-org"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
+<script src="disciplinary-membership.js?v=20261202-separate-expulsion-and-dues"></script>
 <script src="association-dues-vote.js?v=20261202-dues-voting-roll"></script>
 <script src="house-tax-referral.js?v=20261202-assoc-property-tax"></script>
 <script src="industrial-guild-double-representation.js?v=1"></script>
