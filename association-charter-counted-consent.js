@@ -32,9 +32,16 @@ function charterMeetingRatio(raw,last){
  if(/視訊|直播|遠端|線上(?:會議|開會)/.test(q)&&!notVideo)return null;
  const correction=/^(?:更正|補充|其實|那|剛才)/.test(q)&&last?.mode==='charter-meeting-ratio'&&!/換一題|新問題|另問|改問|不是.{0,5}(?:修章|改章程)/.test(q);
  const filed=/(?:沒(?:有)?|還沒|還未|尚未|未曾|未)(?:在|向|到|去)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:只有|僅)(?:在)?(?:縣府|主管機關)?立案|不是社團法人/.test(q);
- const registered=!filed&&/(?:已|已經)(?:完成|辦妥|辦好)法院(?:社團)?法人登記|(?:已(?:經)?|有|曾經)(?:在|向|到)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:法院)?登記為社團法人|已(?:是|成為)社團法人|(?:我們是|我們已有)社團法人/.test(q);
+ const registered=!filed&&/(?:已|已經)(?:完成|辦妥|辦好|辦)法院(?:社團)?法人登記|(?:已(?:經)?|有|曾經)(?:在|向|到)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:法院)?登記為社團法人|已(?:是|成為)社團法人|(?:我們是|我們已有)社團法人/.test(q);
  const status=/(?:不確定|還不清楚|不知道).{0,12}(?:法人|法院|登記)/.test(q)?'':filed?'filed':registered?'member':correction?last.status:'';
- const direct=org.test(q)&&/會員大會|現場|開會|大會|當天/.test(q)&&(/修章|改章程|更改章程|修正章程|變更章程|章程.{0,6}(?:變更|修改|修正)|修章票/.test(q));
+ const noFeeEdit=/(?:不是|不打算|不用|不想|不會)(?:要)?(?:修章|改章程)|只(?:是)?(?:催繳|延後寄|晚寄)通知|章程.{0,8}(?:沒(?:有)?寫|沒(?:有)?訂|未寫|未載).{0,10}(?:月|繳納方式)/.test(q);
+ if(/^(?:更正[，,：:]?)?(?:不是|不打算|不用|不想)(?:要)?(?:修章|改章程)/.test(q))return null;
+ const mon='(?:0?[1-9]|1[0-2]|[一二三四五六七八九十]{1,3})月';
+ const feeDate=new RegExp('(?:年費|會費).{0,9}'+mon+'.{0,6}(?:繳|交|收)|(?:年費|會費).{0,9}(?:繳|交|收).{0,7}'+mon+'|'+mon+'.{0,6}(?:繳|交|收).{0,8}(?:年費|會費)').test(q);
+ const dateEdit=new RegExp('(?:改到|改為|改成|換到|調到|移到|挪到|延至|延到)'+mon).test(q);
+ const bylawFeeDate=!noFeeEdit&&dateEdit&&/章程(?:上)?(?:是|寫|原本(?:明)?寫|原(?:來)?寫|載|規定|訂|明寫|明定|明列)/.test(q)&&feeDate;
+ const followFeeDate=!noFeeEdit&&correction&&last.feeDate===true&&dateEdit;
+ const direct=org.test(q)&&/會員大會|現場|開會|大會|當天/.test(q)&&(/修章|改章程|更改章程|修正章程|變更章程|章程.{0,6}(?:變更|修改|修正)|修章票/.test(q)||bylawFeeDate);
  if(!status||!direct&&!correction||/全體(?:會員|社員)?.{0,10}(?:書面同意|書面簽名)/.test(q))return null;
  const m=q.match(/(?:同意|贊成)(?:者|率|比例|票數)?(?:只有|僅有|僅|才|為|是)?(\d{1,3}(?:\.\d+)?)%|(\d{1,3}(?:\.\d+)?)%(?:的人)?(?:同意|贊成)|(?:同意|贊成|現場投票|表決)(?:只有|僅有|僅|才|有|了)?([五六七八九5-9])成(?![〇零一二兩三四五六七八九點\d])|([五六七八九5-9])成(?:同意|贊成)/);
  const numeral={五:5,六:6,七:7,八:8,九:9};
@@ -44,12 +51,13 @@ function charterMeetingRatio(raw,last){
  const poorEvidence=/沒(?:有)?(?:保留|留)簽到|沒有簽到|代(?:理)?(?:了)?(?:兩|二|2|三|3)(?:位|個|人)|一人代.{0,4}(?:兩|二|2|三|3)|一個人代.{0,4}(?:兩|二|2|三|3)/.test(q);
  const summary=pass?(poorEvidence?'不能先認定修章通過。你說有重複代理或沒有保留簽到；應重新核對有效出席和票數，而不是只憑 '+ratio+'% 送件。':'如果 '+ratio+'% 是有效出席者的贊成比例，同意票數值上達門檻；還要確認是否合法召集及全體會員有效出席過半。'):'如果 '+ratio+'% 是有效出席者的贊成比例，未達'+(corp?'四分之三':'三分之二')+'，不能把這次修章記成已通過；章程寫普通過半也不能降低法定門檻。';
  const steps=[
+ ...((bylawFeeDate||followFeeDate)?[['章程已寫繳費月份，改月份也是修章','社會團體財務處理辦法第14條規定，入會費及常年會費的標準與繳納方式應訂在章程。你說原月份已寫入章程，改成新月份就是修改條文；會費金額不變也一樣。決議未通過前，不以提案中的新月份取代原章程。']]:[]),
  ['先用有效的出席與票數核對','確認合法召集、該案有效出席過半及有效表決。不能親到的會員可書面委託同一團體的其他合資格會員，受託會員一人最多代理一人。若簽到或票數不足以證明，先保留現有原件查清，不自行補造或逕稱達標。'],
  ['會後簽名或群組同意不是這場的票','這場沒投的票不能會後補入。'+(corp?'民法第53條的全體社員三分之二以上書面同意是另一個依法辦理的途徑；分母是全體，不是出席的人，不能將會議同意票與事後簽名湊在一起。':'只有立案的協會，不能用會後簽名取代合法會員大會的修章決議。')],
  ['紀錄據實；未通過不以已通過送件','會員大會紀錄仍依會務輔導辦法第12條據實記載，閉會後30日內報原主管機關備查。合法修章後，另於30日內報主管機關核備。'+(corp?'受設立許可的社團法人另須主管機關許可，再依法向原登記法院辦理章程變更；收件不等於許可。':'沒有法院法人登記，不辦社團法人章程變更登記。')]
  ];
  return {direct:true,category:'協會｜會員大會修章和票數',title:corp?'法人修章：出席者四分之三，先排除不實出席與票數':'只有立案：現場修章要出席者三分之二同意',summary,steps,
- refs:[p(27),p(42),p(54),law('人民團體會務輔導辦法第12條','D0020094',12),...(corp?[c,court]:[])],questionState:{focus:'association-charter-meeting-ratio'},charterConsentContext:{mode:'charter-meeting-ratio',status},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ refs:[p(27),p(42),p(54),law('人民團體會務輔導辦法第12條','D0020094',12),...((bylawFeeDate||followFeeDate)?[law('社會團體財務處理辦法第14條','D0050097',14)]:[]),...(corp?[c,court]:[])],questionState:{focus:(bylawFeeDate||followFeeDate)?'cross-association-charter-fee-month':'association-charter-meeting-ratio'},charterConsentContext:{mode:'charter-meeting-ratio',status,feeDate:bylawFeeDate||followFeeDate},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function route(q,last){
  const clean=String(q||'').normalize('NFKC').trim(); if(!clean||clean.length>250)return null;

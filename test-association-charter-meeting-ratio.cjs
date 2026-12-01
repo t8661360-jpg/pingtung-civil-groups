@@ -12,3 +12,12 @@ assert.equal(f('普通合作社社員大會現場修章只有60%同意。'),null
 assert.equal(f('一般協會年度報稅，公益目的的六成支出怎麼算？'),null);
 assert.equal(f('換一題，協會理事會怎麼送紀錄？',b.charterConsentContext),null);
 assert.match(f('已完成法院法人登記的協會，會員大會現場修章，出席過半但只七成同意，主席說要送備查能照辦嗎？').summary,/70%.*未達四分之三/);
+
+const dues=require('./association-charter-counted-consent').charterMeetingRatio;
+const filedDate=dues('我們這個協會沒有法人登記，章程原本寫會員年費要三月繳。想改成四月，會員大會六成同意，這次能改嗎？會費金額還是一樣。');
+assert.match(filedDate.summary,/60%.*未達三分之二/);
+assert.match(JSON.stringify(filedDate),/改月份也是修章.*社會團體財務處理辦法第14條/);
+assert.match(dues('協會只有縣府立案，章程訂每年六月交常年會費，大會六成贊成改到九月。沒有加錢，還是不行嗎？').summary,/60%.*未達三分之二/);
+assert.match(dues('那如果要改成七月，表決有70%同意呢？',filedDate.charterConsentContext).summary,/70%.*數值上達門檻/);
+assert.match(dues('我們協會已辦法院法人登記，章程是年費三月繳，想改成四月，會員大會七成同意，會費沒漲，可以改嗎？').summary,/70%.*未達四分之三/);
+for(const q of ['商業同業公會章程寫每年三月收會費，大會六成同意改四月，可以嗎？','不是要改章程，協會只有縣府立案，只是晚寄四月的繳費通知，會員大會六成同意。','換一題，協會監事請辭，未依法通過。','協會章程沒有寫三月交會費，想改到四月，大會六成同意。','我們一般協會章程寫三月繳。改到四月，當天會員大會六成同意可以嗎？'])assert.equal(dues(q,filedDate.charterConsentContext),null,q);
