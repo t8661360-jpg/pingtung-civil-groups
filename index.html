@@ -1621,6 +1621,7 @@ let laborUnionMeetingContext=null;
 let annualAccountsContext=null;
 let expenseMealsContext=null;
 let communityFarmRoleContext=null;
+let associationProxyArrivalContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
 let clubMembershipContext=null;
@@ -1858,6 +1859,7 @@ async function ask(q){
   const heldAnnualAccounts=annualAccountsContext;annualAccountsContext=null;
   const heldExpenseMeals=expenseMealsContext;expenseMealsContext=null;
   const heldCommunityFarmRole=communityFarmRoleContext;communityFarmRoleContext=null;
+  const heldAssociationProxyArrival=associationProxyArrivalContext;associationProxyArrivalContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
   const heldClubMembership=clubMembershipContext;clubMembershipContext=null;
@@ -1915,6 +1917,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const associationProxyArrival=window.verifiedAssociationProxyArrival?.(originalAsk,heldAssociationProxyArrival);
+  if(associationProxyArrival){financeMeetingPlanner=null;associationProxyArrivalContext=associationProxyArrival.associationProxyArrival;renderAnswer(originalAsk.replace(/^櫃檯確認代理投票:(unissued|issued|cast)$/,(m,k)=>({unissued:"還沒發選票",issued:"已發票，還沒投",cast:"已投進票匭"})[k]),associationProxyArrival);return;}
   const communityFarmRole=window.verifiedFarmerCommunityRole?.(originalAsk,heldCommunityFarmRole);
   if(communityFarmRole){financeMeetingPlanner=null;communityFarmRoleContext=communityFarmRole.communityFarmRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認社區職務:(unpaid|paid|unknown)$/,(m,k)=>({unpaid:"無給，只核實報銷",paid:"是有給職務",unknown:"不確定這筆錢的性質"})[k]),communityFarmRole);return;}
   const laborUnionMeeting=window.verifiedLaborUnionMeetingRules?.(originalAsk,heldLaborUnionMeeting);
@@ -3422,6 +3426,7 @@ touch();
 <script src="association-public-election.js?v=1"></script>
 <script src="association-ledger-loss.js?v=1"></script>
 <script src="association-political-donation.js?v=20261130-r1"></script>
+<script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-496-u35"></script>
 <script src="house-tax-referral.js?v=1"></script>

@@ -1,0 +1,17 @@
+const a=require('node:assert/strict'), route=require('./association-proxy-arrival.js');
+const issued='普通協會開會員大會選理監事，會員先寫委託書給朋友，可是選票剛發下去本人就到了，能不能把委託收回讓本人投？';
+a.match(route(issued).summary,/已經發選票/);
+const cast='一般協會那場是選理事，不是理事會開會。代的人已經把票投進去了，原本請他代投的會員才到，能不能改成他再投？';
+a.match(route(cast).summary,/不能讓委託人就同一項選舉再投/);
+a.match(route('我是協會會員，請同會的人代投，會員大會在選監事，補充一下他已經投進票匭了我才到現場，可以再投嗎？').summary,/不能讓委託人/);
+const no='我不是問投票，是一般協會的會員大會討論財務提案。本人來了但朋友已替他簽到計人數，兩人可以都算嗎？';
+a.match(route(no).summary,/自己的那一份另外計/);
+a(!route(no).refs.some(r=>r.title.includes('選舉罷免')));
+const unclear='我們協會會員大會要選理事，請人代投之後本人又趕到現場，還能自己投嗎？';
+const x=route(unclear);
+a.equal(x.choices.length,3);
+for(const [c,p] of x.choices.map((v,i)=>[v,[/還沒發票/,/已經發選票/,/不能讓委託人/][i]])) a.match(route(c.question,x.associationProxyArrival).summary,p);
+a.match(route('投進去了',x.associationProxyArrival).summary,/不能讓委託人/);
+a.equal(route('投進去了'),null);
+a.match(route('一般協會會員大會改選，他委託後自己到了，還沒發票，可以自己投嗎？').summary,/還沒發票/);
+for(const w of ['商業公會會員大會代投後本人來了','一般協會理事會當天理事本人來了，原本委託如何投？','換一題：一般協會會費怎麼訂']) a.equal(route(w,x.associationProxyArrival),null);
