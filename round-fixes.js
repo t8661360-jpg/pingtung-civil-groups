@@ -567,7 +567,7 @@ function normalizeQuestionR290(s){
 }
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -11374,7 +11374,7 @@ function patrol146(t){
  if(/(人事規章|人事辦法|人事規則|工作規則|員工手冊|差勤辦法|考核辦法|獎懲辦法|薪給辦法|請假辦法|勤惰|人事制度)/.test(t)&&/(送|報|備查|核備|縣府|主管機關|要不要|需要|核定)/.test(t))
   return R('協會的人事規章要不要送縣府：條文只規定由理事會訂定，沒有寫要送縣府備查','社會團體工作人員管理辦法對人事規章的規定是：\n1. 薪給支給基準、福利、保險、資遣、退休或撫卹等事項，不得違反勞動法令，由協會視財務狀況由理事會訂定，提會員（代表）大會通過後實施（第7條）；\n2. 工作人員的服務、差假勤惰、考核及獎懲等事項，由理事會訂定實施（第8條）。\n這兩條都沒有寫要送縣府備查或核定；照規定經理事會（及會員大會）通過即可。',[W(7),W(8)]);
  // (c) 聘僱外籍人員
- if(/(外籍|外國人|外勞|移工|外傭|外籍看護)/.test(t)&&/(聘|請|僱|雇|用|上班|工作|做事)/.test(t)&&/(協會|團體|本會|工作人員|員工|行政|總幹事|幹事)/.test(t)&&!/(理事|監事|會員|入會|加入|代表|選舉|候選)/.test(t))
+ if(/(外籍|外國人|外勞|移工|外傭|外籍看護)/.test(t)&&/(聘|請|僱|雇|用|上班|工作|做事|當|擔任)/.test(t)&&/(協會|團體|本會|工作人員|員工|行政|總幹事|幹事)/.test(t)&&!/(理事|監事|會員|入會|加入|代表|選舉|候選)/.test(t))
   return R('協會可以聘僱外籍人員嗎：外國人要工作，要由雇主申請許可，沒有許可不能聘','外國人要在臺灣工作，要由雇主向主管機關申請許可，沒有許可不能工作，協會也不能聘用沒有許可的外國人：\n1. 就業服務法第43條：除本法另有規定外，外國人未經雇主申請許可，不得在中華民國境內工作；\n2. 第44條：任何人不得非法容留外國人從事工作；\n3. 第57條第1款：雇主不得聘僱未經許可、許可失效或他人所申請聘僱之外國人。\n人團法規和工作人員管理辦法沒有另外訂外籍人員的資格；協會能不能申請、可以聘哪些工作，要看就業服務法及相關規定，請洽縣府勞工主管機關。他們是協會的員工，仍要依勞動法令辦理（管理辦法第7條）。',[E(43),E(44),E(57),W(7)]);
  // (d) 協會買土地要繳什麼稅
  if(/(買|購買|購置|購入|取得|承購)/.test(t)&&/(土地|房子|房屋|不動產|會所|辦公室)/.test(t)&&/(稅|地價|增值|減免|免稅)/.test(t)&&!/(契稅|捐|贈與|出租|租金|租|所得|薪)/.test(t))
@@ -15421,7 +15421,7 @@ function cross1128r34(t){
    [CS(2)]);
  }
  /* 2. 合作社經理由社員大會選，還是理事會聘 */
- if(/合作社/.test(t)&&/(經理|總經理|職員)/.test(t)&&/社員(代表)?大會/.test(t)&&/(選|聘|任用|決定|指定)/.test(t)&&!/(理事主席|兼)/.test(t)){
+ if(/合作社/.test(t)&&/(經理|總經理|職員)/.test(t)&&/社員(代表)?大會/.test(t)&&/(選|聘|任用|決定|指定)/.test(t)&&!/(理事主席|兼)/.test(t)&&!/(解聘|解僱|解雇|資遣|開除|免職|撤換|不付)/.test(t)){ /* 第291輪（根源）：「解聘…社員大會決議不付資遣費」的「聘」不是在問誰聘，交給知識庫的資遣費條目 */
   const a=redir('合作社經理誰聘',/合作社可以因業務需要聘任經理/,'社員大會選的是理事、監事（合作社法第32條）；經理是聘任職員，由理事會公開考選任用，或授權總經理、經理等主管公開遴選後提請理事會通過（合作社組織編制及人事管理準則第5條），不是由社員大會直接選舉。只有員額編制和人事管理規定，要由理事會提經社員大會決議通過（準則第6條）。以下是聘任職員的規定：',[CO(32),CP(5)],'合作社經理不是社員大會選的：由理事會公開考選聘任',/^可以。\s*/);if(a)return Object.assign(a,{questionState:{focus:'cross-1128r34',domain:'coop'},category:'合作社會務'});
  }
  /* 3. 商業同業公會大會人數不足，改開座談會、下次再補決議 */
@@ -17513,9 +17513,63 @@ function patrol289(t){
   statutes:[{title:'人民團體會務輔導辦法第27條',source:LAW+'D0020094'},{title:'民法第41條',source:LAW+'B0000001'},{title:'公司法第331條',source:LAW+'J0080001'}]});
  return null;
 }
+/* 第291輪（工作人員與聘僱）：
+   根源：normalizeQuestionR291 補口語同義詞（臨時工／打工的＝臨時員工；出差旅費＝車馬費交通費；公開徵求＝公開徵才），讓既有員工規則認得；
+   新規則 patrol291 補四個沒有入口的問法。
+   外國人當員工沿用既有 r146 規則（只補「當／擔任」觸發詞）。
+   依據皆核對 statutes.json.gz：社會團體工作人員管理辦法§2、§3、§4、§6、§7；人民團體法§21、§24；社會團體財務處理辦法§19；
+   勞動基準法§12、§15、§16；公務員服務法§15；就業服務法§43、§46、§48、§57。 */
+function normalizeQuestionR291(s){
+ s=String(s||'');
+ if(/合作社|社員/.test(s))return s;
+ if(/(臨時工|打工的|打工仔|打零工的|計時人員|計時工)/.test(s))s=s.replace(/臨時工|打工的|打工仔|打零工的|計時人員|計時工/g,'臨時人員');
+ if(/(員工|工作人員|總幹事|幹事|秘書|職員|助理)/.test(s)&&/出差/.test(s))s=s.replace(/出差(的)?(旅費|費用|費|差旅費|交通費)/g,'車馬費交通費').replace(/出差(的)?車馬費/g,'車馬費');
+ if(/(請人|聘人|請員工|請總幹事|找人|徵人|招人)/.test(s)&&/公開徵求|公開找人|公開招人/.test(s))s=s.replace(/公開徵求|公開找人|公開招人/g,'公開徵才');
+ return s;
+}
+function patrol291(t){
+ t=String(t||'');
+ /* (f) 合作社解聘經理、秘書、職員要不要付資遣費（原本被「經理誰聘」搶答，或落到協會的總幹事答案、難倒小屏） */
+ if(/合作社/.test(t)&&/(經理|總經理|秘書|職員|員工|會計|出納|助理員)/.test(t)&&/(解聘|解僱|解雇|資遣|開除|免職|撤換|辭退|不用.{0,2}了|不付|不給|不發)/.test(t)&&/(資遣|不付|不給|要不要|要給|可以|能|怎麼辦|怎麼處理|嗎)/.test(t)&&!/(理事|監事|理事主席|股金|盈餘|公積)/.test(t.replace(/理事長/g,'')))
+  return Object.assign({direct:true,category:'合作社會務',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]},{
+  title:'合作社解聘經理、秘書或職員：社員大會決議也不能免付資遣費，要有勞動基準法的終止事由',
+  summary:'不可以因為社員大會有決議，就免付資遣費。合作社聘任的職員，調免、資遣等人事制度，要有內部人事管理規定（合作社組織編制及人事管理準則第4條）。\n實質上是受僱的人員，雇主要終止勞動契約，要有勞動基準法第11條所列事由（歇業或轉讓、虧損或業務緊縮、不可抗力暫停工作在一個月以上、業務性質變更又無適當工作可供安置、勞工確不能勝任工作），或第12條所列事由（例如重大違反契約或工作規則，才可不經預告終止）；依第11條事由終止的，要依第16條預告，並依第17條發給資遣費（繼續工作每滿一年發給一個月平均工資，於終止後三十日內發給）。\n如果是單純的委任關係，要依契約和民法處理，不是所有幹部、職員都屬於同一種關係。個案請洽縣府社會處承辦人員，縣府總機 08-7320415。',
+  statutes:[{title:'合作社組織編制及人事管理準則第4條',source:LAW+'D0050198'},{title:'勞動基準法第11條',source:LAW+'N0030001'},{title:'勞動基準法第12條',source:LAW+'N0030001'},{title:'勞動基準法第16條',source:LAW+'N0030001'},{title:'勞動基準法第17條',source:LAW+'N0030001'}]});
+ if(/合作社|社員|股金|政黨|宗教|寺廟|宮廟|工會|公會|職業|社區發展|稅|補助|勸募|志工|義工|分會/.test(t))return null;
+ const call='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const SW=n=>({title:'社會團體工作人員管理辦法第'+n+'條',source:LAW+'D0050096'});
+ const PL=n=>({title:'人民團體法第'+n+'條',source:LAW+'D0050091'});
+ const LB=n=>({title:'勞動基準法第'+n+'條',source:LAW+'N0030001'});
+ const out=(title,summary,statutes)=>Object.assign({},base,{title,summary:summary+call,statutes});
+ const staff=/(員工|工作人員|總幹事|秘書長|幹事|職員|會計|出納|助理|會務人員)/;
+ const t2=t.replace(/理事長|會長/g,'');
+ /* (a) 員工薪水從哪裡出／會費可不可以發員工薪水 */
+ if(staff.test(t)&&/(薪水|薪資|薪給|工資|待遇|月薪)/.test(t)&&/(會費|經費|協會的錢|協會的款|公款|會務費|基金|收入|從哪|哪裡出|哪來|誰出|誰付|拿來|用來|動用)/.test(t)&&/(發|付|支付|出|支出|給|拿來|用來|動用|從哪|哪來)/.test(t)&&!/(理事|監事|出席費|志)/.test(t2)&&!/(怎麼算|多少|調|加薪|報稅|扣|解散|清算|歇業|結束|倒閉|停辦)/.test(t))
+  return out('員工薪水可以用協會的會費或經費發嗎：可以，薪給基準由理事會訂、會員大會通過，不能違反勞動法令',
+  '可以。工作人員是協會依章程聘僱、辦理會務業務的人（人民團體法第24條；社會團體工作人員管理辦法第2條），薪給支給基準、福利、保險、資遣、退休等，不得違反勞動法令，由協會視財務狀況由理事會訂定，提會員（代表）大會通過後實施（管理辦法第7條）。\n辦法沒有限定薪水只能用哪一種收入支付，要看協會的財務狀況。\n要分清楚的是：理事、監事都是無給職（人民團體法第21條），不能領薪水，只能依規定酌發出席費或交通費（社會團體財務處理辦法第19條）；領薪水的是受聘的工作人員。',
+  [SW(7),SW(2),PL(24),PL(21)]);
+ /* (b) 總幹事或員工失聯、突然不做、沒交接 */
+ if(staff.test(t)&&/(失聯|聯絡不上|聯繫不上|連絡不上|找不到人|不見了|失蹤|跑掉|跑了|消失|曠工|沒來上班|不來上班|突然不做|突然不幹|突然離職|突然辭職|突然走|沒交接|不交接|不辭而別|落跑|說走就走|一聲不響)/.test(t)&&!/(理事長|會長)[^，。？?]{0,4}(失聯|不見|失蹤|跑)/.test(t)&&!/(報縣府|通知縣府)/.test(t)&&!/(帳冊|帳簿|存摺|印章|圖記|告|提告|報警|賠|責任|侵占|背信|刑)/.test(t))
+  return out('總幹事或員工突然不做、聯絡不上又沒交接：補人和解聘都要經理事會，交接法規沒有規定',
+  '可以分三件事來看：\n• 補人：由理事會依資格條件遴選，提經理事會通過後聘僱（社會團體工作人員管理辦法第3條）。\n• 要不要終止契約：如果是無正當理由繼續曠工三日，或一個月內曠工達六日，雇主得不經預告終止契約，而且要自知悉其情形之日起三十日內為之（勞動基準法第12條第1項第6款、第2項）；解聘（僱）要經理事會通過（管理辦法第6條）。\n• 員工自己不做：不定期契約的員工要預告雇主，繼續工作三個月以上一年未滿，十日前；一年以上三年未滿，二十日前；三年以上，三十日前（勞動基準法第15條第2項準用第16條第1項）。\n交接怎麼辦：管理辦法和勞動基準法都沒有規定交接程序，請依勞動契約和協會內部規定辦理。',
+  [SW(3),SW(6),LB(12),LB(15),LB(16)]);
+ /* (c) 會務人員／工作人員是什麼、指誰 */
+ if(/(會務人員|工作人員|職員)/.test(t)&&/(是什麼|什麼是|是指誰|指誰|指的是|指什麼|哪些人|誰算|定義|什麼意思|是誰)/.test(t)&&!/(理事|監事|志工|義工|報|薪|聘|解|辭|離職)/.test(t2))
+  return out('協會的會務人員（工作人員）是指誰：協會聘僱、辦理會務業務的人，不是理事、監事',
+  '工作人員，是指由社會團體聘僱，承辦該團體會務、業務的人員（社會團體工作人員管理辦法第2條；人民團體法第24條）。\n協會可以設秘書長（總幹事）、副秘書長、秘書（幹事）、組長、專員、組員、辦事員、雇員或其他適當職稱的工作人員（管理辦法第3條第1項）。\n理事、監事是選任職員，工作人員不得由選任職員擔任（第4條）。',
+  [SW(2),SW(3),SW(4),PL(24)]);
+ /* (d) 公務員兼任協會總幹事、工作人員 */
+ if(/(公務員|公務人員|公家機關|公家單位|政府機關|公家)/.test(t)&&staff.test(t)&&/(兼|當|擔任|做|可以|能|行|嗎)/.test(t)&&!/(退休|理事|監事|志工|義工|報稅|稅)/.test(t2))
+  return out('公務員可以兼任協會的總幹事或工作人員嗎：要先經服務機關同意，不能影響本職',
+  '要先問您任職的機關。公務員服務法第15條第4項規定：公務員兼任教學或研究工作或非以營利為目的之事業或團體職務，應經服務機關同意；但兼任無報酬且未影響本職工作者，不在此限，這種情形也要報經服務機關備查（第5項）。\n總幹事是協會聘僱的工作人員（社會團體工作人員管理辦法第2條），如果有領報酬，就屬於要經機關同意的情形。\n另外，兼任的職務對公務員名譽、政府信譽、本職性質有妨礙或有利益衝突的，不得為之（第15條第7項）。\n您是不是適用公務員服務法、有沒有其他規定（例如教師、軍人、公營事業人員），請先問服務機關的人事單位。',
+  [{title:'公務員服務法第15條',source:LAW+'S0020038'},SW(2)]);
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=cross1201r31a(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol291(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol290(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol289(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol288(norm(q))}catch(e){x=null}
