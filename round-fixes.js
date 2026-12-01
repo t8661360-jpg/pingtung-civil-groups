@@ -690,7 +690,7 @@ function recallIntentU38(t){
 function normalizeQuestionP0(q){
  q=normalizeQuestionU38(q);
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -3018,7 +3018,7 @@ function staffActingChair(t){
  if(/(農會|漁會|公會|工會|公司|基金會|別的協會|其他協會|別的團體|其他團體|另一個協會)[^，,。？?]{0,3}(總幹事|秘書長|幹事|秘書|執行長)/.test(t)&&!/(代理|代行|代替|暫代|代為|代開|代召集|代簽|簽名|簽章)/.test(t))return null; /* 理解把關1130-15：「理事長可以兼農會總幹事嗎」問的是到別的組織任職，不是本會總幹事代理理事長 */
  /* 理解把關1130-15：「我爸是理事長，我可以當總幹事嗎」問的是親屬能不能受聘，不是總幹事代理理事長 */
  if(/(爸|媽(?!祖)|父親|母親|兒子|女兒|太太|老婆|妻子|先生|老公|丈夫|配偶|小孩|孩子|哥哥|弟弟|姊姊|姐姐|妹妹|兄弟|姊妹|親戚|親屬|家人|媳婦|女婿|岳父|岳母|公公|婆婆)/.test(t)&&!/(代理|代行|代替|暫代|代為|代開|代召集|代表|代簽|簽名|簽章)/.test(t))return null;
- return{direct:true,category:'人民團體會務說明',title:'總幹事不能代理理事長：工作人員不是選任職員，代理人須由常務理事（理事）互推',summary:'不可以。\n\n• 總幹事、秘書長是團體依章程聘僱的工作人員，辦理會務、業務（人民團體法第24條），不是會員選出的理事，沒有理事會的表決權，也不能對外代表團體。\n• 理事長出缺時，自出缺日起一個月內補選；所遺任期不足六個月，依章程或由常務理事互推一人代理，未設常務理事者由理事互推（選舉罷免辦法第17條）。\n• 理事長因故暫時不能執行職務，依章程所定代理程序辦理（會務輔導辦法第13條）；代理人同樣限於理事。\n• 財務上總幹事的角色是與負責人、財務人員共同蓋章提用存款（財務處理辦法第17條），這是共同控管，不是代理理事長。\n\n總幹事可以做的：依理事長或理事會指示處理日常行政、發開會通知、準備議案資料、代為聯繫縣府承辦；但召集會議、主持會議、簽署對外文件，必須是理事長或合法產生的代理理事。',statutes:[P(24),E(17),G(13),F(17)],notes:['章程若寫「理事長不能執行職務時由總幹事代理」，該條與選罷辦法第17條牴觸，建議洽承辦修正。'],questionState:{focus:'staff-acting-chair',domain:'social'}};
+ return{direct:true,category:'人民團體會務說明',title:'總幹事不能代理理事長：工作人員不是選任職員，代理人須由常務理事（理事）互推',summary:'不可以。\n\n• 總幹事、秘書長是團體依章程聘僱的工作人員，辦理會務、業務（人民團體法第24條），不是會員選出的理事，沒有理事會的表決權，也不能對外代表團體。\n• 理事長出缺時，自出缺日起一個月內補選；所遺任期不足六個月，依章程或由常務理事互推一人代理，未設常務理事者由理事互推（選舉罷免辦法第17條）。\n• 理事長無法親自召集會議時，依章程所定代理程序由代理人召集（會務輔導辦法第13條第3項），代理人依章程規定，不是由聘僱的總幹事當然代理。\n• 財務上總幹事的角色是與負責人、財務人員共同蓋章提用存款（財務處理辦法第17條），這是共同控管，不是代理理事長。\n\n總幹事可以做的：依理事長或理事會指示處理日常行政、發開會通知、準備議案資料、代為聯繫縣府承辦；但召集會議、主持會議、簽署對外文件，必須是理事長或合法產生的代理理事。',statutes:[P(24),E(17),G(13),F(17)],notes:['章程若寫「理事長不能執行職務時由總幹事代理」，該條與選罷辦法第17條牴觸，建議洽承辦修正。'],questionState:{focus:'staff-acting-chair',domain:'social'}};
 }
 
 // 2026-11-10 第四批實測
@@ -7862,7 +7862,7 @@ function patrol56(t){
  if(/(請人|聘人|員工|職員|工作人員|總幹事|秘書長)/.test(t)&&!board&&/(勞動契約|僱傭契約|聘僱契約|聘書|契約書|簽合約|簽約|合約)/.test(t)&&/(要不要|需不需要|要簽|要訂|必須|一定|嗎)/.test(t)&&!/(代表協會|代表本會|開戶|銀行|要負責|有沒有效|有效嗎|算不算|算數|效力|簽的)/.test(t))
   return A('聘工作人員要不要簽契約：辦法沒有規定格式，但勞動條件不能違反勞動法令','社會團體工作人員管理辦法沒有規定一定要簽書面契約或使用什麼格式；它規定的是，薪給、福利、保險等事項不得違反勞動法令（第7條），而且聘僱要經理事會通過（第3條）。\n實務上，協會是雇主，建議用書面訂清楚職稱、薪資、工時和聘期；契約內容是否符合勞動基準法，請洽勞工行政機關。',[SW(7),SW(3)]);
  // 10 工作人員做錯事
- if(/(總幹事|秘書長|工作人員|員工|幹事|會計|出納)/.test(t)&&!board&&!/(直接|開除|叫他走|叫他滾|趕走|炒|資遣|解聘|解僱)/.test(t)&&/(做錯|犯錯|失職|不適任|表現不好|表現不佳|不稱職|不勝任|做不好|出包|闖禍|能力不好|能力不足|能力差|不好用)/.test(t))
+ if(/(總幹事|秘書長|工作人員|員工|幹事|會計|出納)/.test(t)&&!board&&!/(直接|開除|叫他走|叫他滾|趕走|炒|資遣|解聘|解僱)/.test(t)&&/(做錯|犯錯|失職|不適任|表現不好|表現不佳|不稱職|不勝任|做不好|出包|闖禍|能力不好|能力不足|能力差|不好用|違規|違反規定|違反規則|違紀|犯規|出錯|懲處|處分|處罰)/.test(t))
   return A('總幹事或工作人員做錯事：解聘要經理事會通過，而且要有勞基法規定的事由','工作人員做錯事，先由理事會了解處理，可以依協會的服務規則、考核和獎懲辦法處理（社會團體工作人員管理辦法第8條，由理事會訂定）。\n如果要解聘，一定要理事會通過，理事長不能自己決定；而且除了有勞動基準法第11、12、13條但書的情形（例如確不能勝任工作、重大違反工作規則等），不得解聘（第6條）。\n涉及金錢或違法的，請另外循法律途徑處理。',[SW(6),SW(8)]);
  return null;
 }
@@ -9328,7 +9328,7 @@ function patrol92(t){
    '要看您那一社是哪一種責任（合作社法第4條）：\n一、有限責任：社員只以所認的股額為限負責任；\n二、保證責任：社員以所認股額加上保證金額為限負責任；\n三、無限責任：合作社財產不夠還債時，由社員連帶負責。\n合作社的責任種類，要在名稱上表明（第6條第1項）。新社員對入社之前合作社欠的債，和舊社員負同樣的責任（第15條）。無限責任或保證責任合作社的社員退社後，對退社前合作社債權人的責任，要到出社決定之日起滿二年才解除（第31條）。'+tail,
    [C(4),C(6),C(15),C(31)],'coop-member-liability');
  /* 同時加入兩個合作社 */
- if(/合作社/.test(t)&&/(同時|兩個|二個|多個|兩家|好幾個|兼|一個以上|重複)/.test(t)&&/(加入|入社|當社員|參加|是社員|做社員|的社員)/.test(t)&&!/(理事|監事|志工|協會)/.test(t))
+ if(/合作社/.test(t)&&/(同時|兩個|二個|多個|兩家|好幾個|兼|一個以上|重複)/.test(t)&&/(加入|入社|當社員|參加|是社員|做社員|的社員)/.test(t)&&!/(理事|監事|志工|協會|保險|勞保|健保|勞退|公司|上班|兼職|兼差|工作)/.test(t)) /* 第301輪：社員在別家公司兼職的保險問題不是重複入社 */
   return A('可以同時加入兩個合作社嗎：本站查到的法規沒有一般限制，只有無限責任社員有禁止規定',
    '本站查到的合作社法，沒有一般性地限制社員同時加入兩個以上合作社。明文禁止的只有一種：無限責任合作社的社員，不得同時是其他無限責任合作社的社員（合作社法第12條第2項）。\n每加入一個合作社，都要依那一社的章程和第14條的入社程序辦理。\n如果還要擔任理事、監事，不得兼任業務性質相同的同級合作社的理事、監事，或與合作社有競爭關係的團體或事業的職務（第40條第3項）。'+tail,
    [C(12),C(14),C(40)],'coop-multi-membership');
@@ -10064,7 +10064,7 @@ function patrol110(t){
  if(staff&&/(要退休|想退休|可以退休|能退休|退休年齡|幾歲退休|多少歲退休|退休條件|滿.{0,3}歲.{0,3}退休|強制退休|自請退休|屆齡退休|退休怎麼辦|退休要怎麼|退休金.{0,4}(怎麼|如何|去哪|哪裡)?.{0,2}(請領|領取|領)|(請領|領取|怎麼領|如何領|去哪領).{0,4}退休金)/.test(t)&&!/(怎麼訂|怎麼定|基準|福利|資遣|薪給|金額|多少錢|提繳|提撥)/.test(t))
   return mk('人民團體會務說明','員工要退休：依勞動法令的年齡、年資條件辦理，不是由協會自行決定','協會的員工是勞工，退休要依勞動法令：\n• 勞工自請退休：工作15年以上年滿55歲、工作25年以上，或工作10年以上年滿60歲，三種情形之一（勞動基準法第53條）。\n• 協會要強制員工退休：只有年滿65歲，或身心障礙不堪勝任工作兩種情形（年齡可由勞雇雙方協商延後）（第54條）。\n• 請領勞工退休金：勞工年滿60歲，工作年資滿15年以上的，可選月退休金或一次退休金；未滿15年的請領一次退休金（勞工退休金條例第24條）。\n員工的退休等事項，也不得違反勞動法令，由理事會訂定、提會員（代表）大會通過（社會團體工作人員管理辦法第7條）。新舊制年資怎麼算、能領多少，請洽勞保局或勞工主管機關。',[lb(53),lb(54),lp(24),sw(7)]);
  /* 六、員工薪水多少 */
- if(staff&&/(薪水|薪資|待遇|月薪|工資|加給|薪俸)/.test(t)&&/(多少|幾萬|幾元|上限|最高|標準|怎麼算|怎麼給|如何算|怎麼計算)/.test(t)&&!/(誰|怎麼訂|怎麼定|大會|理事會|基本工資|最低|低於|資遣|退休金|預告)/.test(t))
+ if(staff&&(/(薪水|薪資|待遇|月薪|工資|加給|薪俸)/.test(t)||/(領|拿|給)(多少|幾萬|幾千)(錢)?/.test(t)&&!/(加班|獎金|年終|車馬|交通|出席費|津貼|補助|資遣|退休|撫卹|勞保|健保|保險|費)/.test(t))&&/(多少|幾萬|幾千|幾元|上限|最高|標準|怎麼算|怎麼給|如何算|怎麼計算)/.test(t)&&!/(誰|怎麼訂|怎麼定|大會|理事會|基本工資|最低|低於|資遣|退休金|預告)/.test(t))
   return mk('人民團體會務說明','員工薪水要給多少：辦法沒有規定金額，由理事會訂基準、大會通過，但不得低於基本工資','社會團體工作人員管理辦法沒有規定工作人員的薪水金額；薪給的支給基準、福利等事項，不得違反勞動法令，由協會視財務狀況由理事會訂定，提會員（代表）大會通過後實施（第7條）。\n勞基法規定，工資由勞雇雙方議定，但不得低於基本工資（勞動基準法第21條）。基本工資的金額由中央公告，請以勞動部最新公告為準。',[sw(7),lb(21)]);
  return null;
 }
@@ -11990,7 +11990,7 @@ function normalizeQuestion190(s){
  s=s.replace(/請(志工|義工)(?=嗎|呢|可以|可不可以|能不能|行不行|$|\?|？)/g,'運用$1').replace(/(招|找|徵|招募|徵求)(志工|義工)(?=嗎|呢|$|\?|？)/g,'運用$2');
  if(/(志工|義工)/.test(s))s=s.replace(/(車錢|車資|油錢|油資|便當錢)/g,m=>/便當|餐/.test(m)?'餐費':'交通費');
  if(/(志工|義工)/.test(s))s=s.replace(/(登記|登錄|造|做|建|編)(成|一份|個)?(志工|義工)?(名冊|名單)/g,'$4');
- if(s.length<=16&&/^(協會|社團|我們協會)?的?(職員|員工|工作人員|總幹事)(可以|能|能不能|可不可以)?(參選|出來選|去選|競選)(理事|理監事|理事長)?(嗎|呢)?[?？]?$/.test(s))s='員工可以當理事嗎';
+ if(s.length<=16&&/^(協會|社團|我們協會)?的?(職員|員工|工作人員|總幹事)(可以|能|能不能|可不可以)?(參選|出來選|去選|競選)(理事|理監事|理事長)?(嗎|呢)?[?？]?$/.test(s))s='員工可以參選理事嗎'; /* 第301輪：參選不是兼任，交給「員工可以參加理事、監事選舉嗎」 */
  s=s.replace(/請(職員|助理|秘書|行政人員|行政助理|工讀生|臨時工|臨時人員)/g,'聘僱員工').replace(/(?<![只至最多少])請(一個|一位|1個|1位)?幹事(?=嗎|呢|可以|要|$|\?|？)/g,'聘僱員工');
  return s;
 }
@@ -17783,7 +17783,7 @@ function patrol291(t){
   '工作人員，是指由社會團體聘僱，承辦該團體會務、業務的人員（社會團體工作人員管理辦法第2條；人民團體法第24條）。\n協會可以設秘書長（總幹事）、副秘書長、秘書（幹事）、組長、專員、組員、辦事員、雇員或其他適當職稱的工作人員（管理辦法第3條第1項）。\n理事、監事是選任職員，工作人員不得由選任職員擔任（第4條）。',
   [SW(2),SW(3),SW(4),PL(24)]);
  /* (d) 公務員兼任協會總幹事、工作人員 */
- if(/(公務員|公務人員|公家機關|公家單位|政府機關|公家)/.test(t)&&staff.test(t)&&/(兼|當|擔任|做|可以|能|行|嗎)/.test(t)&&!/(退休|理事|監事|志工|義工|報稅|稅)/.test(t2))
+ if(/(公務員|公務人員|公家機關|公家單位|政府機關|公家)/.test(t)&&(staff.test(t)||/(請|聘|僱|雇|找)(個|一個|位)?(公務員|公務人員).{0,6}(兼職|兼差|兼任|上班|工作|幫忙|做事)/.test(t))&&/(兼|當|擔任|做|可以|能|行|嗎)/.test(t)&&!/(退休|理事|監事|志工|義工|報稅|稅)/.test(t2))
   return out('公務員可以兼任協會的總幹事或工作人員嗎：要先經服務機關同意，不能影響本職',
   '要先問您任職的機關。公務員服務法第15條第4項規定：公務員兼任教學或研究工作或非以營利為目的之事業或團體職務，應經服務機關同意；但兼任無報酬且未影響本職工作者，不在此限，這種情形也要報經服務機關備查（第5項）。\n總幹事是協會聘僱的工作人員（社會團體工作人員管理辦法第2條），如果有領報酬，就屬於要經機關同意的情形。\n另外，兼任的職務對公務員名譽、政府信譽、本職性質有妨礙或有利益衝突的，不得為之（第15條第7項）。\n您是不是適用公務員服務法、有沒有其他規定（例如教師、軍人、公營事業人員），請先問服務機關的人事單位。',
   [{title:'公務員服務法第15條',source:LAW+'S0020038'},SW(2)]);
@@ -18310,11 +18310,59 @@ function preNormalizeR298(s){
 }
 /* 第300輪（入會與退會）：「沒繳錢／沒繳費」＝沒繳會費（原本「名冊裡一堆人沒繳錢可以刪除嗎」難倒小屏）；
    會員被判刑、入獄還算不算會員（人民團體法第15條、第14條、第27條、第12條，皆對 statutes.json.gz 原文核對）。 */
+/* 第301輪（工作人員）：總幹事錯字、「協會請的人」＝工作人員、「沒錢請人」＝不請工作人員 */
+function preNormalizeR301(s){
+ s=String(s||'');
+ s=s.replace(/總(幹氏|甘事|甘氏|幹士|干氏)/g,'總幹事');
+ if(/(合作社|社員|勸募|代收|代打|代投|代簽|代理|講師|老師|表演|活動|魅力)/.test(s))return s;
+ s=s.replace(/(協會|我們|本會|社團|團體)(所)?(請|聘|僱|雇)(來)?的(人|員工)/g,'$1的工作人員');
+ s=s.replace(/(沒錢|沒有錢|沒經費|沒有經費|沒預算|沒有預算|經費不足|經費不夠|錢不夠)(就)?(不)?(請|聘)(人|員工|工作人員)(可以|行|可|會怎樣|有沒有關係|沒關係)/g,'不請工作人員$6').replace(/(請|聘)不起(人|員工|工作人員)(可以|行|可|會怎樣|有沒有關係|沒關係)/g,'不請工作人員$3');
+ return s;
+}
 function preNormalizeR300(s){
  s=String(s||'');
  if(/(合作社|社員|公會|工會|補助|核銷|勸募|會費|借|貸|罰)/.test(s)||/(?<![會繳交付])費/.test(s))return s; /* 活動費、報名費等其他費用不改 */
  if(/(會員|名冊)/.test(s))s=s.replace(/欠錢(沒|未)(繳|交)/g,'欠會費沒繳').replace(/(沒|未|不|欠)(繳|交|付)(錢|費)/g,'$1繳會費');
  return s;
+}
+/* 第301輪（工作人員）：前任理事長親屬、總幹事要不要列入理監事名冊、工作人員出席會員大會與投票、總幹事代蓋理事長的章 */
+function patrol301(t){
+ if(/(合作社|社員|公會|工會|政黨|基金會|寺廟|志工|義工|勸募|補助)/.test(t))return null;
+ const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const call='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const out=(title,summary,statutes)=>Object.assign({},base,{title,summary:summary+call,statutes});
+ const staff=/(總幹事|秘書長|工作人員|會務人員|員工|職員|幹事|會計|出納|助理)/;
+ /* 一、前任（卸任）理事長的親屬當工作人員 */
+ if(/(前任|卸任|已卸任|上一任|上任|前一任|上屆|前屆|舊任|退下來的|以前的|(?<![之以目提事])前)(的)?(理事長|會長)/.test(t)&&!/現任/.test(t)&&/(家人|家屬|親人|太太|老婆|妻子|先生|老公|丈夫|配偶|兒子|女兒|小孩|孩子|爸爸|媽媽|兄弟|姊妹|哥哥|弟弟|姊姊|姐姐|妹妹|親戚|親屬|女婿|媳婦|姪|甥|孫)/.test(t)&&(staff.test(t)||/(上班|聘|請|做事|工作)/.test(t)))
+  return out('前任理事長的家人可以當協會的工作人員嗎：可以，辦法限制的是「現任」理事長的配偶和三親等親屬',
+  '可以。社會團體工作人員管理辦法第5條禁止聘僱的，是「現任理事長」的配偶及三親等以內血親、姻親；前任（已卸任）理事長的家人，不在這個限制裡。\n\n要注意兩點：\n1. 聘僱仍要依理事會訂的資格條件遴選，提經理事會通過（第3條）。\n2. 如果這位前任理事長現在仍是理事或監事，他本人不能兼任工作人員（第4條）；但這是限制他本人，不是限制他的家人。',
+  [SW(5),SW(3),SW(4)]);
+ /* 二、總幹事等工作人員要不要列入理監事名冊（選任職員簡歷冊） */
+ if(staff.test(t)&&!/(理事長|會長)(的)?(配偶|太太|老婆|家人|親屬|兒子|女兒)/.test(t)&&/(理監事名冊|理事名冊|監事名冊|理監事名單|理監事簡歷|選任職員簡歷冊|選任職員名冊|職員簡歷冊|負責人名冊)/.test(t))
+  return out('總幹事要不要列入理監事名冊：不用，理監事名冊（選任職員簡歷冊）列的是選出來的理事、監事',
+  '不用。人民團體法第54條要在異動後30日內報主管機關核備的，是章程、選任職員簡歷冊和負責人名冊；選任職員是會員選出來的理事、監事。\n總幹事、會計等是協會聘僱、承辦會務業務的工作人員（社會團體工作人員管理辦法第2條），而且工作人員不得由選任職員擔任（第4條），所以不列在理監事名冊裡。聘僱或解聘工作人員，法規也沒有要求報縣府，但要經理事會通過（第3條、第6條）。',
+  [P(54),SW(2),SW(4),SW(3),SW(6)]);
+ /* 三、工作人員要不要出席會員大會、能不能在大會投票 */
+ if(staff.test(t)&&!/(理事|監事|理監事)/.test(t.replace(/理事長|理事會/g,''))&&(/(會員大會|會員代表大會|大會|會員會議)/.test(t)&&/(參加|出席|要不要去|要去|一定要到|可以去|列席|投票|表決|舉手|有票|有沒有票)/.test(t)||/(會議上|會議中|開會時|開會的時候)/.test(t)&&/(投票|表決|舉手)/.test(t)&&!/(理事會|監事會|聯席)/.test(t))&&!/(請假|委託|代理|加班|加班費|薪|工資|紀錄|記錄|司儀|主持|通知|準備)/.test(t))
+  return out('工作人員要不要出席會員大會、可不可以投票：要看他是不是會員，是會員才有表決權',
+  '法規沒有規定總幹事等工作人員一定要出席會員大會。\n\n會員大會的表決權、選舉權、被選舉權與罷免權，是會員（會員代表）的權利，每一會員一權（人民團體法第16條）。所以：\n1. 工作人員本身也是會員的，可以用會員身分出席、投票。\n2. 工作人員不是會員的，沒有表決權，不能投票；要不要到場協助會務（例如報到、紀錄），由協會依章程或理事長、理事會的安排決定。\n\n工作人員是協會聘僱、承辦會務業務的人員（社會團體工作人員管理辦法第2條），身分和會員是分開的。',
+  [P(16),SW(2)]);
+ /* 六、罷免理事長、罷免理事、解聘工作人員的差別 */
+ if(/罷免/.test(t)&&/(解聘|解僱|開除)/.test(t)&&/(工作人員|總幹事|員工|職員)/.test(t)&&/(不同|差別|差在|差異|一樣|分別|區別)/.test(t))
+  return out('罷免理事長、罷免理事、解聘工作人員有什麼不同：處理的身分、由誰決定、門檻都不一樣',
+  '三件事處理的身分不同，一個程序不會讓當事人的所有身分同時消失：\n\n1. 罷免理事長：理事長是由理事選出來的（人民團體法第17條第2項），罷免案由他原當選的理事會開會表決，應出席人數過半數出席、出席人數三分之二以上同意才通過（人民團體選舉罷免辦法第34條）；罷免掉的是理事長職務。\n2. 罷免理事（解除理事身分）：理事是會員（會員代表）大會選出來的，罷免理事、監事要經大會出席人數三分之二以上同意（人民團體法第27條第3款）。\n3. 解聘工作人員：總幹事等工作人員是協會聘僱的員工，不是選出來的，不能用罷免；解聘要經理事會通過，而且除了有勞動基準法第11條、第12條或第13條但書的情形外，不得解聘（社會團體工作人員管理辦法第6條）。',
+  [P(17),E(34),P(27),SW(6)]);
+ /* 五、員工自己辭職要不要給資遣費 */
+ if(staff.test(t)&&/資遣/.test(t)&&/(離職|辭職|自己不做|不想做|不做了|不幹|自願|請辭|自己走|要走)/.test(t)&&!/(被資遣|資遣員工|資遣他|資遣她|協會要資遣|要資遣|解聘|解僱|開除|裁員|歇業|解散|虧損|業務緊縮)/.test(t))
+  return Object.assign({},base,{category:'人民團體會務說明',title:'員工自己辭職要給資遣費嗎：一般不用；資遣費是協會依法終止契約，或員工因協會違法而終止契約時才要發',
+  summary:'員工自己想離職（自願辭職），一般不用發資遣費。\n\n要發資遣費的情形是：\n1. 協會依勞動基準法第11條（例如歇業、虧損或業務緊縮、員工確不能勝任工作）或第13條但書終止契約（勞動基準法第17條；勞工退休金條例第12條）。\n2. 員工因為協會有勞動基準法第14條第1項的情形（例如不依契約給付工資、違反勞動契約或勞工法令致有損害員工權益之虞）而不經預告終止契約，也要準用第17條發給資遣費（第14條第4項；勞工退休金條例第12條）。\n\n員工是不定期契約的，自己離職時要依年資提前預告協會：滿3個月未滿1年10日前、滿1年未滿3年20日前、3年以上30日前（勞動基準法第15條第2項準用第16條第1項）。\n\n個案請洽勞工主管機關（屏東縣政府勞動暨青年發展處）；協會內部程序請洽縣府社會處，縣府總機 08-7320415。',
+  statutes:[{title:'勞動基準法第17條',source:LAW+'N0030001'},{title:'勞動基準法第14條',source:LAW+'N0030001'},{title:'勞工退休金條例第12條',source:LAW+'N0030020'},{title:'勞動基準法第15條',source:LAW+'N0030001'},{title:'勞動基準法第16條',source:LAW+'N0030001'}]});
+ /* 四、總幹事可不可以幫理事長蓋章、拿理事長的章用 */
+ if(staff.test(t)&&/(理事長|會長)/.test(t)&&/(代蓋|幫.{0,4}蓋|替.{0,4}蓋|蓋.{0,3}(理事長|會長)的?(章|印|印章|職章)|用.{0,4}(理事長|會長)的?(章|印|印章|職章)|拿.{0,4}(理事長|會長)的?(章|印|印章|職章))/.test(t)&&!/(保管|收著|放在|誰拿|交接|移交|刻|遺失|弄丟|不見|出國|住院|生病|請假|不在|出差)/.test(t))
+  return out('總幹事可以幫理事長蓋章嗎：提領存款的三個章要各自蓋，不建議由總幹事代蓋；其他文件依章程或理事會規定',
+  '提領協會存款時，要由團體負責人（理事長）、秘書長或總幹事，以及財務人員在領款憑證上共同蓋章（社會團體財務處理辦法第17條）。這三個章是要三個人各自確認，總幹事蓋的是自己的章；如果由總幹事一個人把理事長的章也蓋了，就失去共同控管的意義，不建議這樣做。\n\n其他文件的用印方式，法規沒有逐項規定，請依章程、內部規定或理事會決議辦理。總幹事是聘僱的工作人員（人民團體法第24條），不是理事，不能當然代理理事長；理事長無法親自召集會議時，依章程所定代理程序由代理人召集（人民團體會務輔導辦法第13條第3項）。',
+  [F(17),P(24),{title:'人民團體會務輔導辦法第13條',source:LAW+'D0020094'}]);
+ return null;
 }
 function patrol300(t){
  if(/(合作社|社員|公會|工會|政黨|基金會|寺廟|理事|監事|總幹事|員工|工作人員|志工)/.test(t))return null;
@@ -18341,7 +18389,8 @@ function patrol298(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol300(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol301(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol300(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol298(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol297(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=queue1201b(norm(q))}catch(e){x=null}

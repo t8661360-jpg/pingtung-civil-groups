@@ -13,7 +13,7 @@ function route(q,prior){
  if(choice)return route(prior.raw,null,choice);
  const forced=arguments[2];
  const t=raw.replace(negative,'');
- if(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)|合作社|工會|公會|工商團體|家長會|農會|漁會|基金會|財團法人|社區發展協會|補助|核銷|清算|會計師簽證|籌備會|剛成立|新成立|首次|第一次|財產處分|帳冊遺失|監事會.*自己送/.test(t))return null;
+ if(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)|合作社|工會|公會|工商團體|家長會|農會|漁會|基金會|財團法人|社區發展協會|補助|核銷|清算|會計師簽證|籌備會|剛成立|新成立|首次|第一次|財產處分|帳冊遺失|監事會.*自己送|獎金|紅利|分紅|酬勞|薪水|薪資|發給理監事|發錢給/.test(t))return null; /* 第301輪：「決算有結餘可以發年終獎金給理監事嗎」問的是理監事無給職，不是決算程序 */
  const follow=!!prior&&!/^(?:重問|另問|另案|新題|換題|換一題|換個問題)/.test(t)&&/^(?:那|如果|更正|補充|後來|再問|其實|不是)/.test(t)&&process.test(t);
  if(!follow&&!forced&&!(scopes.test(t)&&account.test(t)&&process.test(t)))return null;
  const clean=t.replace(/(?:不是|並非)(?:大會)?還沒開(?:大會)?/g,'');

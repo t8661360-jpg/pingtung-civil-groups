@@ -6,7 +6,7 @@ const o={title:'人民團體會務輔導辦法第9、18條：出缺及交接',so
 const c={title:'合作社選舉罷免辦法第7、8、46條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050022'};
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>520||/^(?:另問|另外問|新題)|信用合作社|信合社|公會|工會|農會|漁會|基金會|公司|管委會/.test(t))return null;
+ if(!t||t.length>520||/^(?:另問|另外問|新題)|信用合作社|信合社|公會|工會|農會|漁會|基金會|公司|管委會|解聘|解僱|工作人員|總幹事/.test(t))return null; /* 第301輪：罷免和解聘工作人員的比較題，交給 round-fixes 的三方比較答案 */
  const pick=t.match(/;櫃檯確認卸任情況:(chair|director|order|unclear)$/)?.[1];
  const b=t.replace(/;櫃檯確認卸任情況:[a-z]+$/,'').replace(/(?:不是(?:要)?問|不是|並非)(?:一般)?(?:合作社|協會)(?=[而,、;。是])/g,'');
  const coop=/合作社/.test(b), negRecall=/(?:不是|並非|沒有|沒)(?:遭|被|要)?罷免/.test(b), recall=/罷免/.test(b.replace(/(?:不是|並非|沒有|沒)(?:遭|被|要)?罷免/g,'')), official=/撤免/.test(b);
