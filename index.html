@@ -1636,6 +1636,7 @@ let associationLiquidationCashContext=null;
 let associationDuesVoteContext=null;
 let disciplinaryMembershipContext=null;
 let termContractContext=null;
+let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
 let associationEquipmentEstateContext=null;
@@ -1889,6 +1890,7 @@ async function ask(q){
   const heldAssociationDuesVote=associationDuesVoteContext;associationDuesVoteContext=null;
   const heldDisciplinaryMembership=disciplinaryMembershipContext;disciplinaryMembershipContext=null;
   const heldTermContract=termContractContext;termContractContext=null;
+  const heldWageLiability=wageLiabilityContext;wageLiabilityContext=null;
   const heldAssociationPropertyTax=associationPropertyTaxContext;associationPropertyTaxContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldAssociationEquipmentEstate=associationEquipmentEstateContext;associationEquipmentEstateContext=null;
@@ -1963,6 +1965,8 @@ async function ask(q){
   if(meetingProxyByOrg){financeMeetingPlanner=null;meetingProxyByOrgContext=meetingProxyByOrg.meetingProxyByOrgContext;renderAnswer(originalAsk.replace(/^櫃檯確認大會代理:(association|commerce|profession)$/,(m,k)=>({association:"一般社會團體／協會",commerce:"商業同業公會",profession:"職業團體（非勞工工會）"})[k]),meetingProxyByOrg);return;}
   const liquidationCash=window.verifiedAssociationLiquidationCash?.(originalAsk,heldAssociationLiquidationCash);
   if(liquidationCash){financeMeetingPlanner=null;associationLiquidationCashContext=liquidationCash.associationLiquidationCashContext;renderAnswer(originalAsk.replace(/^櫃檯確認清算登記:(yes|no)$/,(m,k)=>k==="yes"?"已辦法院社團法人登記":"只有立案，未辦法院法人登記"),liquidationCash);return;}
+  const wageLiability=window.verifiedEmployerWageLiability?.(originalAsk,heldWageLiability);
+  if(wageLiability){financeMeetingPlanner=null;wageLiabilityContext=wageLiability.wageLiabilityContext;renderAnswer(originalAsk.replace(/^櫃檯確認欠薪狀態:(open|closed)$/,(m,k)=>({open:"團體仍在運作，沒有清算",closed:"已歇業、進入清算或遭宣告破產"})[k]),wageLiability);return;}
   const termContract=window.verifiedTermContract?.(originalAsk,heldTermContract);
   if(termContract){financeMeetingPlanner=null;termContractContext=termContract.termContractContext;renderAnswer(originalAsk.replace(/^櫃檯確認簽約時點:(before|after|both)$/,(m,k)=>({before:"任期內簽，屆滿後才生效或付款",after:"任期屆滿後才新簽、續約或改條件",both:"舊約要履行，也有新約要簽"})[k]),termContract);return;}
   const disciplinaryMembership=window.verifiedDisciplinaryMembership?.(originalAsk,heldDisciplinaryMembership);
@@ -3501,6 +3505,7 @@ touch();
 <script src="joint-calendar-separate-assemblies.js?v=20261202-separate-assembly-calendar"></script>
 <script src="meeting-proxy-by-organization.js?v=20261202-proxy-by-org"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
+<script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority"></script>
 <script src="disciplinary-membership.js?v=20261202-separate-expulsion-and-dues"></script>
 <script src="association-dues-vote.js?v=20261202-dues-voting-roll"></script>
