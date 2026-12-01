@@ -1387,6 +1387,30 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard38 = understandingGuard38;
+  /* ── 理解把關 2026-12-01 第31輪 ──
+     A. 問「要不要跟縣府報備／通知縣府」，答案整篇沒談報備、備查、核備 → 選單（例：「理事長出國要跟縣府報備嗎」原本配到理事長暫時不能視事）
+     B. 問要不要邀請縣長、議員等長官或貴賓來（交接典禮），答案沒提到 → 選單或固定用語（例：「改選後的交接典禮要請縣長來嗎」原本配到交接清冊）
+     D. 問會場要準備的物品（礦泉水、桌椅、麥克風…），答案沒提到 → 選單
+     C. 問辭職或卸任後讓家人（太太、兒子…）接任，答案沒談家人或親屬 → 選單（例：「理事長想辭職又想推薦他太太接」原本只答請辭程序）
+     每個條件都用 site-smoke CHECKS 含觸發詞的題目新舊比對，誤擋 0。 */
+  function understandingGuard39(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|兩件事/.test(a.title)) return null;
+    if (a.groups && a.groups.length) return null;
+    const fs0 = a.questionState && a.questionState.focus;
+    if (fs0 === 'guard-menu' || fs0 === 'keyword-menu' || fs0 === 'clarify' || fs0 === 'compound') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢') return null;
+    const raw = NFK(q); if (raw.length < 7) return null;
+    const at = textOf(a);
+    const out = () => { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); };
+    if (/(報備|跟(縣府|縣政府|社會處|主管機關|政府)(講|說|報告|報)|通知(縣府|縣政府|社會處|主管機關)|讓(縣府|縣政府|社會處|主管機關)知道)/.test(raw) && !/報備|備查|核備|核准|許可|報(請)?(縣府|縣政府|主管機關|社會處)|不用報|不必報|不需(要)?報|送(縣府|縣政府|主管機關)|通知(縣府|主管)|陳報|函報/.test(at)) return out();
+    if (/(請|邀請?|拜託)[^，,。？?]{0,3}(縣長|市長|鄉長|鎮長|議員|立委|長官|貴賓|處長|局長)[^，,。？?]{0,4}(來|參加|出席|蒞臨|致詞|觀禮|剪綵)?/.test(raw) && !/(縣長|市長|鄉長|鎮長|議員|立委|長官|貴賓|處長|局長|來賓)/.test(at)) return out();
+    if ((/(太太|老婆|先生|老公|配偶|兒子|女兒|小孩|孩子|家人|親戚|弟弟|哥哥|姊姊|姐姐|妹妹|媳婦|女婿)[^，,。？?]{0,4}(接任|接手|接班|來接|接下|接(?!受|到|洽|送|待|觸))/.test(raw) || /(推薦|指定|交給|傳給|讓給)[^，,。？?]{0,4}(太太|老婆|先生|老公|配偶|兒子|女兒|小孩|孩子|家人|親戚|弟弟|哥哥|姊姊|姐姐|妹妹|媳婦|女婿)/.test(raw)) && /(理事長|理事|監事|會長|主委|主席|總幹事)/.test(raw) && !/(太太|配偶|夫妻|親屬|家人|親戚|兒子|女兒|子女|繼承)/.test(at)) return out();
+    /* D. 問會場要準備的物品（礦泉水、點心、桌椅、麥克風…），答案沒提到 → 選單（例：「會員大會要準備多少瓶礦泉水」原本配到會員大會怎麼開） */
+    if (/(礦泉水|飲料|茶水|點心|水果|零食|餐盒|桌椅|椅子|麥克風|音響|投影機|布條|花籃|盆栽|海報)/.test(raw) && /(準備|要買|買|租|借|掛|貼|擺|幾|多少|要不要|需不需要|要用|放)/.test(raw) && !/(礦泉水|飲料|茶水|點心|水果|零食|餐盒|桌椅|椅子|麥克風|音響|投影機|布條|花籃|盆栽|海報|便當|餐費)/.test(at)) return out();
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard39 = understandingGuard39;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1428,6 +1452,7 @@
     try { const u36 = understandingGuard36(q, a); if (u36) return u36; } catch (e) {}
     try { const u37 = understandingGuard37(q, a); if (u37) return u37; } catch (e) {}
     try { const u38 = understandingGuard38(q, a); if (u38) return u38; } catch (e) {}
+    try { const u39 = understandingGuard39(q, a); if (u39) return u39; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
