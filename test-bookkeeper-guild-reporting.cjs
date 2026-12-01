@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');const route=require('./bookkeeper-guild-reporting');const finance=require('./association-decision-supervision');
+const q=["自由職業公會像記帳士公會改選也是報縣府社會處嗎","我們屏東記帳士公會剛換了理監事，簡歷冊和開會記錄只交縣府可以嗎，財政部那邊也要送？","更正，不是記帳士本人改事務所，是公會改選以及會員名單；要交哪兩邊，是否有統一日數？","另案，是記帳及報稅代理人公會，不是普通協會。剛改選，前一任沒交印章、要填當選理監事簡歷、會議紀錄、開會時間地點、提議決議、會員新名單，能只向本縣政府報嗎？財政部也要嗎、期限相不相同、文件怎麼不誤公開？","換題，是一般協會理事換人，和記帳士無關，名冊要多久送縣府？","另問，記帳士個人事務所遷址，執業登錄怎麼變更？","我們一般協會決算已議決，不是還沒開大會，理事長拒簽也扣著公章，監事會能署名、能用章、還是先反映？","更正，大會實際沒開，也沒有召開聯席會議，兩邊只有各自的書面意見；能不能當成追認、縣府先收哪種、什麼時候起算、誰接暫時處理？","換題，工業同業公會會員大會的紀錄要幾天寄給會員及主管機關？"];
+const body=r=>[r.title,r.summary,...r.steps.flat()].join(' ');
+const a=route(q[0]);assert.match(body(a),/人民團體主管機關，以及財政部兩邊申報/);
+const b=route(q[1]);assert.match(body(b),/當選理事、監事簡歷冊.*會議紀錄.*沒有直接列出統一日數/);
+assert.match(body(route(q[2],b.bookkeeperReportingContext)),/財政部兩邊申報/);
+const d=route(q[3]);assert.match(body(d),/第35條準用第25條.*申報不等於公開.*印信交接另辦/);
+for(const i of [4,5,8])assert.equal(route(q[i],d.bookkeeperReportingContext),null);
+assert.equal(route('記帳士公會理監事簡歷已外洩，如何通報？'),null);
+assert.equal(route('會計師公會改選名冊交哪個部會？'),null);
+const g=finance(q[6]);assert.doesNotMatch(body(g),/你說大會還沒開/);
+assert.match(body(g),/還要確認是否由會員大會通過/);
+assert.match(body(finance(q[7],g.decisionSupervisionContext)),/大會還沒開.*各自的書面意見不等於合法會議決議或大會追認/);
