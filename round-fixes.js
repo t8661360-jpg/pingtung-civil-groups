@@ -688,7 +688,7 @@ function recallIntentU38(t){
 function normalizeQuestionP0(q){
  q=normalizeQuestionU38(q);
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -2180,6 +2180,7 @@ function chairResign(t){
 function memberExpulsion(t){
  if(!/(除名|開除|被趕走)/.test(t))return null;
  if(/(退會費|退費|會費)/.test(t))return null;
+ if(/(參加|參與|報名|來).{0,6}(活動|旅遊|課程|聚餐|講座|研習|出遊|尾牙)/.test(t))return null; /* 第300輪：被除名後還能不能參加活動，交給「退會的人或非會員可以參加協會活動嗎」 */
  if(!/(申訴|救濟|不服|怎麼辦|可以嗎|不公|有意見)/.test(t)&&!/會員/.test(t)&&!/(除名|開除).{0,6}(誰|哪個|哪一個|什麼會|經過|決議|決定|表決|同意)|(誰|哪個).{0,4}(除名|開除)/.test(t))return null;
  if(/合作社/.test(t))return{category:'合作社會務',title:'合作社社員除名：社務會決議，書面通知並報告社員大會',summary:'合作社社員除名須經社務會出席理事、監事四分之三以上之議決，以書面通知被除名的社員，並報告社員大會（合作社法第28條）。除名事由以章程規定為準。\n被除名的社員如果不服，可以依章程或內部仲裁、救濟程序提出；如果對程序合法性有疑義，另可依循民事訴訟途徑處理。',statutes:[C(28)],questionState:{focus:'member-expulsion',domain:'coop'},notes:['被除名的社員股金結算，依合作社法第29條辦理。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  return{category:'人民團體會務說明',title:'會員除名：須經會員大會出席三分之二以上同意',summary:'會員除名要在會員大會決議，而且要出席人數三分之二以上同意（人民團體法第14、27條）。一般做法是由理事會先整理會員違反法令、章程或不遵守大會決議而致危害團體且情節重大的事實，提交會員大會討論表決（這是做法，法規沒有明文規定誰提案）。\n如果您是被除名的會員：法律沒有規定團體內部的申訴程序，但如果認為除名決議違反法令或章程，可以書面向縣府反映，縣府對違反法令、章程的團體，可以警告、撤銷決議並限期改善（人民團體法第58條）；已經辦理法人登記的協會，總會的召集程序或決議方法違反法令或章程時，社員可在決議後三個月內請求法院撤銷，但有出席而沒有當場表示異議的人不能請求（民法第56條）。處理之前，建議先洽律師或承辦人了解個案情形。',statutes:[P(14),P(27),P(58),CIV(56)],questionState:{focus:'member-expulsion',domain:'social'},notes:['章程應載明會員除名的事由與程序（人民團體法第12條）。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -3696,6 +3697,7 @@ function dormantGroup(t){
  const idle=/(休會|暫停運作|停一年|恢復運作|重新運作|重新開始運作|沒運作|沒有運作|沒在運作|停擺|沒在動|沒活動(?!中心)|都沒開會|沒開會|停止運作|空殼|放著不管|荒廢|沒人管|好幾年沒|停止活動|停止會務|暫停活動|暫停會務|不想辦了|不運作)/.test(t);
  if(!gov&&!idle)return null;
  if(/合作社|社員|決議|理事長.{0,4}(不開|不召開)/.test(t))return null;
+ if(!gov&&/會費/.test(t)&&/(會員|名冊)/.test(t))return null; /* 第300輪：會員好幾年沒繳會費是問欠費會員，不是協會停擺 */
  if(!gov&&/(理事長|會長).{0,10}(生病|住院|開刀|動手術|受傷|養病|臥病|中風|昏迷|出國)/.test(t)&&!/(好幾年|很多年|多年|很久|停擺|解散)/.test(t))return null;
  if(!gov&&/(理事長|會長).{0,8}(過世|去世|死亡|死了|往生|身故|病逝|走了|出缺)/.test(t)&&!/(好幾年|很多年|多年|很久|停擺|解散)/.test(t))return null; /* 理解把關1130-6：理事長過世、會務沒人管，是問出缺補選，不是協會停擺 */ /* 理解把關1130：理事長生病住院、會務沒人管，是問誰代理，不是協會停擺 */
  if(!gov&&/(會員大會|大會|常年會|定期會).{0,4}(沒開|沒有開|未開|未召開|不開|沒辦)|(沒開|沒有開|未開|未召開|忘了開|漏開)(會員)?(大會|常年會)/.test(t))return null;
@@ -5205,7 +5207,7 @@ function membershipPatrol(t){
   return Object.assign({},base,{title:'入會常見要填申請書並繳入會費、常年會費；實際依協會章程',
   summary:'入會要繳哪些東西，由各協會章程規定，「會員入會、出會與除名」是章程一定要寫的事項（人民團體法第12條第7款）。\n常見的流程是填寫入會申請書、由理事會審查、繳納入會費和常年會費後成為會員，實際程序以各協會有效章程為準。\n入會費、常年會費的數額和繳納方式，要經會員大會通過並報縣府核備（人民團體法第33條）。實際金額請直接問您想加入的協會，或看它的章程。',
   statutes:[P(12),P(33)]});
- if(/(入會|加入協會|加入社團|新會員)/.test(t)&&/(理事會|理監事會|誰).{0,4}(同意|通過|決定|審|核准|批准)|(同意|通過|審查|核准).{0,4}(才能|才可以|才算)/.test(t)&&!/(退|拒絕|不讓)/.test(t))
+ if(/(入會|加入協會|加入社團|新會員)/.test(t)&&/(理事會|理監事會|誰).{0,4}(同意|通過|決定|審|核准|批准)|(同意|通過|審查|核准).{0,4}(才能|才可以|才算)/.test(t)&&!/(退|拒絕|不讓|多久|幾天|期限|要等)/.test(t))
   return Object.assign({},base,{title:'入會要先看章程；常見由理事會審查，不能規定要全體會員同意',
   summary:'要看章程怎麼寫。「會員入會、出會與除名」是章程要載明的事項（人民團體法第12條第7款）。\n常見做法是填申請書後由理事會審查。內政部87年3月13日函也說明：會員入會資格的審查是理事會的權責，章程若規定入會要全體現有會員同意，和理事會審定會員資格的設計不符，並不適合。\n所以不是理事長或總幹事一個人說了算，也不用每個會員都同意。',
   statutes:[P(12),RULING]});
@@ -5217,6 +5219,10 @@ function membershipPatrol(t){
   return Object.assign({},base,{title:'退會要不要寫申請書：法規沒有規定格式，看章程；一般是用書面向協會提出',
   summary:'人民團體法沒有規定退會申請書的格式，也沒有規定退會手續；出會的事項由章程規定（人民團體法第12條第7款）。\n一般的做法是用書面向協會表示退會，由協會更新會籍資料（人民團體會務輔導辦法第10條）。本站書表下載目前沒有收錄退會申請書，請向您的協會確認章程是否有規定格式。',
   statutes:[P(12),G(10)]});
+ if(/出會/.test(t)&&/退會/.test(t)&&/(一樣|相同|同一|差|不同|區別|分別|算不算|是不是|算是|也算|屬於)/.test(t)) /* 第300輪：「出會跟退會一樣嗎」原本只列出會三種情形，沒有正面回答 */
+  return Object.assign({},base,{title:'出會和退會不完全一樣：出會是法律列的三種情形，會員自己退會照章程辦理',
+  summary:'不完全一樣。\n「出會」是人民團體法第15條的用語，會員出會有三種情形：死亡、喪失會員資格、經會員大會決議除名。\n「退會」是會員自己提出要退出，第15條沒有另外列一款；會員入會、出會的手續是章程要載明的事項（第12條第7款），所以退會怎麼申請、什麼時候生效，要照協會章程辦理。\n不論是出會或退會，協會都要更新會籍資料（人民團體會務輔導辦法第10條）。',
+  statutes:[P(15),P(12),G(10)]});
  if(/(資格).{0,3}喪失|喪失.{0,3}(會員)?資格|怎麼算.{0,3}(出會|退會)|什麼情形.{0,3}(出會|退會)/.test(t)&&!/(理事|監事)/.test(t))
   return Object.assign({},base,{title:'會員出會有三種情形：死亡、喪失會員資格、被大會決議除名',
   summary:'依人民團體法第15條，會員有下面情形之一的，就是出會：\n1. 死亡。\n2. 喪失會員資格。\n3. 經會員大會決議除名（除名的事由和表決，見第14條、第27條）。\n什麼情形算「喪失會員資格」，要看協會章程的會員資格條款；章程沒有寫的，請洽縣府承辦人。會員自己申請退會，第15條沒有另外列一款，入會、出會的手續是章程要載明的事項（第12條第7款），照章程辦理。協會要隨時更新會籍資料（人民團體會務輔導辦法第10條）。',
@@ -5533,7 +5539,7 @@ function patrol20(t){
  /* 欠會費→被退會／除名（含多年沒繳） */
  if(/(欠|沒繳|不繳|未繳|拖欠|積欠|多年沒繳|好幾年沒繳|逾期).{0,6}會費|會費.{0,6}(沒繳|不繳|未繳|欠)/.test(t)&&/(退會|除名|開除|被退|被踢|踢出|資格|會怎樣|會怎麼樣|多年|好幾年|很久)/.test(t)&&!/(退費|退還|拿回)/.test(t)&&!(/(可以|能不能|能否|可不可以|還能|還可以|行不行|行嗎|可否|能|想|要|打算|準備)[^，。]{0,3}(退會|退出|退社)/.test(t)&&!/(除名|開除|被踢|被退|會被)/.test(t))&&!/(除名|開除|被踢|被退).{0,16}(再入會|重新入會|再加入|重新加入|再申請入會|重新申請入會|復會)/.test(t)&&!/(退會|退出|離開|脫離|除名|開除)(了|前|後|之前|之後)?.{0,4}(還|之前|以前|前面)?(欠|積欠|沒繳|未繳|拖欠)/.test(t)&&!/(欠|積欠|沒繳|未繳|拖欠)(的)?會費.{0,4}(要不要|還要|要|需要|得|還得)?(補|繳|付)/.test(t.replace(/(會被|被|算|算不算|會不會|可以).{0,3}(退會|除名|開除)/g,'')))
   return Object.assign({},base,{title:'會員欠會費會被退會或除名嗎：不會自動，要看章程，除名要大會三分之二同意',
-  summary:'人民團體法沒有規定欠繳會費就自動退會或除名。會員出會只有三種情形：死亡、喪失會員資格、經會員大會決議除名（第15條）。\n要除名的話，要有違反法令、章程或不遵守大會決議而危害團體、情節重大的事實，並經會員（會員代表）大會決議（第14條，決議門檻見第27條，出席人數三分之二以上同意）。不能由理事長直接開除。\n欠會費的處理方式（例如催繳、是否停止會員權利），要看章程怎麼寫；會費的標準和繳納方式本來就要訂在章程裡（社會團體財務處理辦法第14條）。章程怎麼寫請先查協會的章程。',
+  summary:'人民團體法沒有規定欠繳會費就自動退會或除名。會員出會只有三種情形：死亡、喪失會員資格、經會員大會決議除名（第15條）。\n要除名的話，要有違反法令、章程或不遵守大會決議而危害團體、情節重大的事實，並經會員（會員代表）大會決議（第14條，決議門檻見第27條，出席人數三分之二以上同意）。不能由理事長直接開除。\n欠會費的處理方式（例如催繳、是否停止會員權利），要看章程怎麼寫；會費的標準和繳納方式本來就要訂在章程裡（社會團體財務處理辦法第14條）。章程怎麼寫請先查協會的章程。\n所以，除非章程的會員資格另有規定（例如欠繳到一定期間就喪失會員資格），不能只因為欠會費就直接把人從會員名冊刪掉。',
   statutes:[pt(15),pt(14),pt(27),fn(14)]});
  /* 被除名後入會費可退嗎／退會後要不要繼續繳 */
  if(/(除名|開除|退會|退出)/.test(t)&&/(入會費|會費)/.test(t)&&/(退|拿回|還給|還要繳|繼續繳|要繳嗎|重新繳|再繳)/.test(t)&&!/(再入會|再加入|回來|重新入會|重新加入)/.test(t))
@@ -7772,10 +7778,12 @@ function patrol57(t){
   return A('夫妻或家人可以一起入會嗎：法規沒有限制，各自依章程申請，各是一位會員','人民團體法沒有規定夫妻、家人不能同時入會。入會資格和程序由章程規定（第12條第7款），每個人要各自填申請書、經理事會審查。\n入會之後，每一位會員各有一個表決權、選舉權和被選舉權（第16條），不會因為是夫妻就合併成一票。',[P(12),P(16)]);
  // 除名通知
  if(/除名/.test(t)&&/(通知|告知|知會|告訴|寄|發文|書面)/.test(t)&&/本人|會員|當事人|嗎|要不要/.test(t)&&!/(縣府|主管機關)/.test(t))
-  return A('除名要不要通知本人：法規沒有明文規定，但大會要十五日前通知，建議書面通知','人民團體法沒有規定除名後要用什麼方式通知本人。除名要由會員大會決議，出席人數三分之二以上同意（第14、27條）；會員大會要在十五日前通知應出席人員（第25條），被提案除名的會員也在其中。\n建議大會前先書面通知被提案的會員並讓他說明，決議後也用書面告知結果、留存紀錄；章程若有規定通知方式，就依章程。',[P(14),P(27),P(25)]);
+  return A('除名要不要通知本人：法規沒有明文規定，但大會要十五日前通知，建議書面通知','人民團體法沒有規定除名後要用什麼方式通知本人。除名要由會員大會決議，出席人數三分之二以上同意（第14、27條）；會員大會要在十五日前通知應出席人員（第26條），被提案除名的會員也在其中。\n建議大會前先書面通知被提案的會員並讓他說明，決議後也用書面告知結果、留存紀錄；章程若有規定通知方式，就依章程。',[P(14),P(27),P(26)]);
  // 退會的人參加活動
- if(/(退會|退出|不是會員|非會員|沒入會|沒有入會|不用入會|不必入會|不入會|不加入|沒加入|不當會員).{0,6}(參加|參與|報名|來|加入).{0,4}(活動|旅遊|課程|聚餐|講座|研習)|(活動|課程|旅遊).{0,6}(非會員|不是會員|外人)/.test(t))
-  return A('退會的人或非會員可以參加協會活動嗎：法規沒有限制，看章程和活動辦法','人民團體法沒有規定非會員不能參加協會辦的活動，要不要開放、收不收費，由協會依章程、理事會決議或活動辦法決定。\n要注意：表決權、選舉權、被選舉權和罷免權是會員的權利（第16條），非會員不能行使。',[P(16),P(12)]);
+ if(/(退會|退出|不是會員|非會員|沒入會|沒有入會|不用入會|不必入會|不入會|不加入|沒加入|不當會員|除名|開除|被踢).{0,6}(參加|參與|報名|來|加入).{0,4}(活動|旅遊|課程|聚餐|講座|研習|出遊|尾牙)|(活動|課程|旅遊).{0,6}(非會員|不是會員|外人)/.test(t)){
+  const ex=/(除名|開除|被踢)/.test(t); /* 第300輪：被除名後參加活動（原本答成除名程序或難倒小屏） */
+  return A(ex?'被除名的人還能參加協會活動嗎：除名就不是會員了，非會員能不能參加活動由協會決定':'退會的人或非會員可以參加協會活動嗎：法規沒有限制，看章程和活動辦法',(ex?'經會員大會決議除名的人，就已經出會、不是會員了（人民團體法第15條）。\n':'')+'人民團體法沒有規定非會員不能參加協會辦的活動（例如旅遊、課程、聚餐、尾牙），要不要開放、收不收費，由協會依章程、理事會決議或活動辦法決定。\n要注意：表決權、選舉權、被選舉權和罷免權是會員的權利（第16條），非會員不能行使。',ex?[P(15),P(16),P(12)]:[P(16),P(12)]);
+ }
  // 退會要不要報縣府
  if(/(退會|出會|入會|除名|收會員|收新會員|招收會員|收了新會員|有人退會|有人入會).{0,8}(要|需要|需|不要|需不需要|要不要).{0,6}(報|通知|送|備查|報備|回報).{0,3}(縣府|縣政府|主管機關|政府|社會處)|(退會|出會|入會|除名|收會員|收新會員|招收會員|收了新會員|有人退會|有人入會).{0,12}(向|跟|對|給)(縣府|縣政府|主管機關|社會處|政府).{0,4}(報|備|通知|說)/.test(t)&&!/(名冊|改選|章程|會址|決算|預算|大會|活動|補助|立案|成立|籌備)/.test(t))
   return A('會員新增或退會要不要報縣府：不用逐筆報；立案後要報核備的是章程、職員簡歷冊或負責人名冊','人民團體法和人民團體會務輔導辦法，沒有規定每一位會員入會或退會都要通知縣府，不用逐筆報。\n立案後要在三十日內報縣府核備的，是章程、選任職員簡歷冊或負責人名冊的異動（人民團體法第54條）。\n協會要建立會籍資料，並隨時辦理異動更新（人民團體會務輔導辦法第10條）。縣府在個別案件要求附會員名冊時，請依承辦人通知辦理。',[P(54),G(10)]);
@@ -8396,7 +8404,7 @@ function patrol77(t){
  return null;
 }
 function patrol76(t){
- if(/(合作社|社員|公會|職業團體|工會|基金會|政黨|魅力|社區發展|理事|監事|發起)/.test(t)&&!/理事會.{0,4}(沒|不).{0,3}(回|理|處理).{0,6}(入會|申請)/.test(t))return null;
+ if(/(合作社|社員|公會|職業團體|工會|基金會|政黨|魅力|社區發展|理事|監事|發起)/.test(t)&&!/理事會.{0,4}(沒|不).{0,3}(回|理|處理).{0,6}(入會|申請)|理事會.{0,4}(多久|幾天).{0,6}(入會|申請)/.test(t))return null;
  if(!/(入會|加入|會員|退會|退出|除名|開除)/.test(t))return null;
  const base={direct:true,category:'人民團體會務說明',notes:[]};
  const call='\n\n各協會做法不同，請先看自己協會的章程；有疑問可洽縣府總機 08-7320415。';
@@ -8404,7 +8412,7 @@ function patrol76(t){
  if(/(住.{0,3}(高雄|臺南|台南|台北|臺北|新北|台中|臺中|桃園|外縣|外地|別縣|外面)|不是屏東人|非屏東人|沒住屏東|沒有住在屏東|不住在屏東|不是屏東縣民|外地人)/.test(t)&&/(入會|加入|當會員|成為會員|會員)/.test(t)&&!/補助|社區/.test(t))
   return memberEligibilityOutside(t+'外縣市');
  // 入會審查要多久
- if(/(入會|會員資格|申請入會|入會申請).{0,6}(審查|審核|審).{0,4}(多久|多長|幾天|何時|期限|要等)|(入會|加入).{0,4}申請.{0,6}(沒回|沒有回|沒消息|沒結果|沒下文|一直沒|拖|沒處理)|理事會.{0,4}(沒回|沒有回|不回|沒處理|不處理|沒理|不理|都不理).{0,6}(入會|申請)|(入會|加入).{0,4}申請.{0,4}(理事會|協會|他們).{0,2}(都)?(不理|不處理|沒理)|(審查|審核).{0,4}(入會|會員資格).{0,4}(多久|幾天|期限)|(入會|加入).{0,6}多久(會|才)?(過|通過|審完|有結果|核准)/.test(t)&&!/縣府|縣政府|立案|成立/.test(t))
+ if(/(入會|會員資格|申請入會|入會申請).{0,6}(審查|審核|審).{0,4}(多久|多長|幾天|何時|期限|要等)|(入會|加入).{0,4}申請.{0,6}(沒回|沒有回|沒消息|沒結果|沒下文|一直沒|拖|沒處理)|理事會.{0,4}(沒回|沒有回|不回|沒處理|不處理|沒理|不理|都不理).{0,6}(入會|申請)|(入會|加入).{0,4}申請.{0,4}(理事會|協會|他們).{0,2}(都)?(不理|不處理|沒理)|(審查|審核).{0,4}(入會|會員資格).{0,4}(多久|幾天|期限)|(入會|加入).{0,6}多久(會|才)?(過|通過|審完|有結果|核准)|理事會.{0,4}(多久|幾天).{0,6}(審|處理|回覆|決定).{0,4}(入會|申請)/.test(t)&&!/縣府|縣政府|立案|成立/.test(t))
   return Object.assign({},base,{title:'入會審查要多久：法律沒有規定天數，看協會章程和理事會的處理',
   summary:'人民團體法沒有規定入會申請多久內要審查完。「會員入會、出會與除名」是由各協會的章程自己訂（人民團體法第12條第7款）。\n\n所以審查要多久，要看您加入的協會章程怎麼寫；一般是填入會申請書後，由協會依章程審查。想知道進度，可以直接問協會的幹部或秘書處。'+call,
   statutes:[P(12)]});
@@ -15898,7 +15906,7 @@ function cross1128r36(t){
    [PT(25),FN(11)]);
  }
  /* 10. 會員欠會費多年，可以直接從名冊刪除嗎 */
- if(/會費/.test(t)&&/(沒繳|未繳|欠繳|不繳|欠)/.test(t)&&/(刪除|刪掉|移除|剔除|踢掉|除籍|拿掉)/.test(t)&&!coop&&!guild){
+ if(/會費/.test(t)&&/(沒繳|未繳|欠繳|不繳|欠)/.test(t)&&(/(刪除|刪掉|移除|剔除|踢掉|除籍|拿掉)/.test(t)||/名冊/.test(t)&&/(清掉|清理|清除|怎麼清|要清|整理)/.test(t))&&!coop&&!guild){ /* 第300輪：名冊「怎麼清／整理」同一件事 */
   const a=redir('會員欠繳會費可以除名嗎',/除名/,'不能由理事會或理事長直接從名冊刪除。',[],'會員欠會費多年，不能直接從名冊刪除：出會只有死亡、喪失資格、大會決議除名');if(a)return a;
  }
  /* 11. 理事長的公司來報價當補助活動廠商 */
@@ -17860,7 +17868,7 @@ function preNormalizeR296(s){
  s=String(s||'');
  if(/(合作社|社員|社股|股金|公會|工會|政黨|基金會)/.test(s))return s;
  const t=s.replace(/[，,。？?！!\s]/g,'');
- if(/出會/.test(t)&&!/(理事|監事|章程|申請書|要寫|要填|要交)/.test(t)&&(/出會(是|指|的意思|意思|代表)(什麼|甚麼|啥|哪些)?/.test(t)||/(什麼|甚麼|啥)(叫|是)(做)?出會/.test(t)||/(怎麼樣|怎樣|怎麼|如何)算(是)?出會/.test(t)||/出會(跟|和|與)退會|退會(跟|和|與)出會/.test(t)||/出會(有|包括|分)?(哪些|哪幾|幾種|什麼)/.test(t)))return '什麼情形算出會';
+ if(/出會/.test(t)&&!/(理事|監事|章程|申請書|要寫|要填|要交)/.test(t)&&(/出會(是|指|的意思|意思|代表)(什麼|甚麼|啥|哪些)?/.test(t)||/(什麼|甚麼|啥)(叫|是)(做)?出會/.test(t)||/(怎麼樣|怎樣|怎麼|如何)算(是)?出會/.test(t)||/出會(有|包括|分)?(哪些|哪幾|幾種|什麼)/.test(t)))return '什麼情形算出會';
  if(/(入會|加入)/.test(t)&&/(沒人理|沒有人理|不理我|都不理|沒回應|沒有回應|沒消息|沒有消息|沒下文|沒有下文|沒回覆|沒有回覆|沒通知|沒有通知|石沉大海|都沒回)/.test(t)&&!/(退|除名|費)/.test(t))return '入會審查要多久';
  if(/(退會|被除名|除名|被開除|出會)(的人|的會員|了|後|之後|以後)/.test(t)&&/(補繳|追繳|欠(的|繳)?(的)?會費|積欠)/.test(t)&&!/(停權|投票|選舉|入會|加入|重新|復會)/.test(t))return '退會後欠的會費要補繳嗎';
  if(/會員資格.{0,6}(喪失|失去|沒有了|不見)/.test(t)&&/(什麼時候|何時|什麼情形|什麼情況|怎樣|怎麼樣|哪些)/.test(t)&&!/(理事|監事|理事長|會員代表)/.test(t))return '會員資格喪失是什麼情況';
@@ -18255,6 +18263,22 @@ function preNormalizeR298(s){
  if(/(協會|社團|我們|本會)/.test(t)&&(/(不想|不再|不要|不打算)(運作|經營)/.test(t)||/(不理會|不理它|擺爛)/.test(t))&&/(不理|不管|放著|擺著|擺爛|不處理)/.test(t)&&!/(放著不管|不開會|證書)/.test(t))return '協會不運作放著不管會怎樣';
  return s;
 }
+/* 第300輪（入會與退會）：「沒繳錢／沒繳費」＝沒繳會費（原本「名冊裡一堆人沒繳錢可以刪除嗎」難倒小屏）；
+   會員被判刑、入獄還算不算會員（人民團體法第15條、第14條、第27條、第12條，皆對 statutes.json.gz 原文核對）。 */
+function preNormalizeR300(s){
+ s=String(s||'');
+ if(/(合作社|社員|公會|工會|補助|核銷|勸募|會費|借|貸|罰)/.test(s)||/(?<![會繳交付])費/.test(s))return s; /* 活動費、報名費等其他費用不改 */
+ if(/(會員|名冊)/.test(s))s=s.replace(/欠錢(沒|未)(繳|交)/g,'欠會費沒繳').replace(/(沒|未|不|欠)(繳|交|付)(錢|費)/g,'$1繳會費');
+ return s;
+}
+function patrol300(t){
+ if(/(合作社|社員|公會|工會|政黨|基金會|寺廟|理事|監事|總幹事|員工|工作人員|志工)/.test(t))return null;
+ if(/會員/.test(t)&&/(判刑|坐牢|入獄|入監|關起來|被關|服刑|吃牢飯|犯罪|犯法|被抓)/.test(t)&&!/(坐過牢|關過|判過刑|前科|案底)/.test(t)&&/(還是會員|還算會員|算不算會員|還能當會員|可以當會員|能當會員|資格|會籍|出會|除名|開除|怎麼辦|怎麼處理|嗎)/.test(t))
+  return {direct:true,category:'人民團體會務說明',title:'會員被判刑或入獄還算會員嗎：法律沒有規定就此出會，要看章程的會員資格；要除名須經大會三分之二同意',
+  summary:'人民團體法沒有規定會員被判刑或入監服刑就自動出會。會員出會只有三種情形：死亡、喪失會員資格、經會員（會員代表）大會決議除名（人民團體法第15條）。\n\n1. 會員資格由章程訂定（第12條第7款）：章程的會員資格如果有相關條件，不符合時就是喪失會員資格；章程沒有這類規定的，仍然是會員。\n2. 如果要除名，須有違反法令、章程或不遵守大會決議而致危害團體情節重大的事實（第14條），並經會員（會員代表）大會出席人數三分之二以上同意（第27條第2款），不能由理事長或理事會直接開除。\n\n個案情形請先看協會章程，有疑問請洽縣府社會處承辦人員（縣府總機 08-7320415）。',
+  statutes:[P(15),P(12),P(14),P(27)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ return null;
+}
 function patrol298(t){
  if(/(合作社|社員|公會|工會|政黨|基金會|寺廟|第\d+條)/.test(t))return null;
  const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -18272,7 +18296,8 @@ function patrol298(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol298(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol300(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol298(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol297(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=queue1201b(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r40(norm(q))}catch(e){x=null}
