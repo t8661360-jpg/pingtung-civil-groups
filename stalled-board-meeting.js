@@ -30,6 +30,8 @@ function answer(q,p){
  const fault=/要(?:先)?換理事長|無正當理由|解除|補選|視同辭職|直接當.{0,8}辭職|候補/.test(s);
  const index=/不知道|不確定|先選|選哪種/.test(s)&&/缺席|沒開會|流會/.test(s);
  if(!pick&&/請辭|辭呈|辭職書|主動辭職|口頭說要辭職|過世|死亡|罷免/.test(s))return null;
+ /* 理解把關第41輪：流會後問能不能改用通訊投票、書面表決或視訊，交給會議表決方式的答案 */
+ if(!pick&&/通訊(?:投票|表決)|書面(?:投票|表決)|線上(?:投票|表決)|(?:LINE|line|群組).{0,4}(?:投票|表決)|視訊/.test(s))return null;
  const follow=!!p&&/^(?:更正|補充|那|所以|其實)/.test(s)&&(hasEvidence||board&&noCall);
  if(!pick&&!index&&!(isGuild&&absent&&multi)&&!(general&&hasEvidence)&&!(absent&&multi&&(social||board)&&/無故|住院|請假|請病假|候補|沒通知/.test(s))&&!(board&&quorum&&multi&&(convener||hasEvidence))&&!(noCall&&convener&&(board||fault||/^理事長一直不開會怎麼辦[?]?$/.test(s)))&&!(board&&hasEvidence&&/15天|15日|十五天|十五日|逾期|超過/.test(s))&&!follow)return null;
  const k=pick||(index?'index':isGuild?'guild':general&&hasEvidence?'assembly':quorum&&(!follow||!/不是叫了沒人來/.test(s))?'noQuorum':noCall||follow||hasEvidence?'noCall':'absence');

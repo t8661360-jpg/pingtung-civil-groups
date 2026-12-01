@@ -420,6 +420,9 @@
       /* 理解把關第37輪：最後一句只問「誰來主持／由誰召集」，主詞在條件句（理事長出國、生病），答案標題就在講這個職務不能出席時誰代理、誰主持 → 不擋 */
       if (last && /^(那|那麼)?(要|應該|應)?(由|找)?誰(來|要|可以|負責|當|去)?(主持|召集|當主席|代理|主席)/.test(NFK(last))) { const role37 = (raw.match(/理事長|監事會召集人|常務監事|召集人/) || [''])[0];
         if (role37 && NFK(a.title).includes(role37) && /(代理|主持|主席|召集)/.test(NFK(a.title))) return null; }
+      /* 理解把關第41輪：「如果會員欠繳會費，但是他想參選理事，可以嗎」：條件句的主題（會費）和最後一句的職務（理事）都在答案標題裡，答案就是在答這件事 → 不擋 */
+      if (last && viaShort15 && /參選|選|當|擔任|做/.test(NFK(last))) { const T41 = NFK(a.title), tc41 = topicsIn(raw.slice(m.index, m.index + m[0].length)).filter(g => !/^(理事|監事|理事長|會員大會)$/.test(g.name)), tl41 = topicsIn(last).filter(g => /^(理事|監事|理事長)$/.test(g.name));
+        if (tc41.length && tl41.length && tc41.every(g => g.re.test(T41)) && tl41.every(g => g.re.test(T41))) return null; }
       if (last && rate3(last, at) < 0.5) return menu2(q, [...similar(last, 3), ...similar(q, 6)], '');
     }
     return null;

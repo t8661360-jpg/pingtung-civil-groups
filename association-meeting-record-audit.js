@@ -21,7 +21,7 @@ function route(q,prior){
  const occurred=/(?<!沒)有(?:真的)?開(?:了?會(?!議?紀錄)|理事會|監事會|會員大會|了?(?=[，,。；;]|也|並且|而且|確定|$))|開過|有召開|實際已開/.test(t);
  const lost=/(?:紙本|原本|紀錄|文件).{0,12}(?:不見|掉了|遺失|找不到|搞丟)|(?:有做|曾做|已做)過.{0,8}紀錄/.test(t);
  const filing=/(?:送|寄|報|交).{0,7}(?:縣府|主管機關)|報備(?:查)?/.test(t);
- const deadline=assembly.test(t)&&/紀錄|記錄/.test(t)&&filing&&/多久|幾[天日]|何時|期限|超過|逾|晚(?:交|送|報|寄)/.test(t);
+ const deadline=assembly.test(t)&&/紀錄|記錄/.test(t)&&filing&&/多久|幾[天日]|何時|期限|超過|逾|晚(?:交|送|報|寄)/.test(t)&&!/簽到(?:表|簿|單)/.test(t);/* 理解把關第41輪：同句也問要不要附簽到表，交給兩半都答的規則 */
  const late=filing&&/(?:超過|逾).{0,6}(?:三十|30)[日天]|逾期|晚(?:交|送|報|寄)/.test(t);
  const onlyUnfiled=/(?:紀錄|會議紀錄).{0,18}(?:漏報|漏送|忘記寄|忘了寄|忘了送|忘了報|沒報|沒寄|沒送|未陳報)|(?:只是|只有).{0,8}(?:漏(?:報|送)|沒(?:報|寄|送)|忘了報)/.test(t);
  if(!(pick||follow||deadline||/協會|社會團體|社團法人|人民團體/.test(t)&&review.test(t)&&/開會|紀錄|理事會|監事會|會員大會|正式版/.test(t)&&(unheld||draft||lost||onlyUnfiled||missing.test(t))))return null;

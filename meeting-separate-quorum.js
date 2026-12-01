@@ -14,12 +14,16 @@ function route(q,prior){
  const co=/合作社/.test(t),as=/協會|社會團體/.test(t);
  if(co&&as)return null;
  const sep=/理事會|監事會/.test(t),soc=/社務會/.test(t),joint=/理監事聯席|理事監事聯席|聯席會/.test(t);
- const trigger=/出席|成會|過半|只來|只到|只[一二三四五六七八九0-9]+個(?:到|來)|人數|三分之二|借席|候補.*(?:能|可|也|坐|算)|人.{0,6}(?:到|來)/.test(t);
+ const trigger=/出席|成會|過半|只來|只到|只[一二三四五六七八九0-9]+個(?:到|來)|人數|三分之二|借席|候補.*(?:能|可|也|坐|算)|人(?:(?!選|產生|推).){0,6}(?:到|來)/.test(t)&&!/召集人.{0,8}(?:選|產生|推)/.test(t);/* 理解把關第41輪：「召集人是怎樣選出來的」不是出席人數 */
  const follow=!pick&&!!prior?.q&&!co&&!as&&/^(?:那|更正|如果|所以|補充)/.test(t)&&!/換題|新題|另問|辭職|收件/.test(t)&&trigger;
  if(!trigger||(!sep&&!soc&&!joint&&!follow&&!pick)||as&&!joint&&!pick)return null;
  const first=/(?:合作社|原通知是|原本是)理事會開會|本來通知.{0,4}理事會/.test(t);
  const mixed=co&&soc&&sep&&!first&&/同一天|不同時段|分場|各過半/.test(t);
  const group=pick||(co?mixed?'cm':soc&&!first?'cs':sep?'cb':null:as&&joint?'aj':follow?soc&&/^(?:cb|cm|cs)$/.test(prior.group??'')?'cs':prior.group:null);
+ /* 理解把關第41輪：只講理事會／監事會、沒提合作社也沒提社務會或聯席，是一般協會的會議，不出「合作社三種會議」選單（原本把監事會召集人怎麼選、理事會出席票數等一般題全部搶走） */
+ if(!group&&!pick&&!soc)return null;
+ /* 選舉得票過半、出席費，不是成會門檻 */
+ if(!pick&&(/選舉|得票|當選|改選|補選|出席費|車馬費/.test(t)))return null;
  const DN=n(t.match(/([0-9一二兩三四五六七八九十]+)[名個位]理事/)?.[1]??t.match(/理事(?:有|共)?([0-9一二兩三四五六七八九十]+)人/)?.[1]);
  const SN=n(t.match(/([0-9一二兩三四五六七八九十]+)[名個位]監事/)?.[1]??t.match(/監事(?:有|共)?([0-9一二兩三四五六七八九十]+)人/)?.[1]);
  const jointly=n(t.match(/(?:合計|總共|一共|全場|實到|共)(?:只有|只|有|到)?([0-9一二兩三四五六七八九十]+)[名個位]?人?/)?.[1]??t.match(/(?:有|到)([0-9一二兩三四五六七八九十]+)[名個位]正式成員到/)?.[1]);
