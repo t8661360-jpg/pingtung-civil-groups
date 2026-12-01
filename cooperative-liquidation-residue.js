@@ -42,6 +42,7 @@ function route(q,prior){
   summary:'已提列為合作社公益金，就算章程沒寫，也不能拿來還給個人或按股金分。合作社法第23條的法定用途在解散後仍適用。',
   steps:[restricted,owed,ordinary(/也(?:沒有|沒)有效決議|沒有(?:有效)?社員大會決議/.test(t)?'none':null)],refs:[coop,civil,justice,nonMember,deposit],cooperativeLiquidationContext:{cooperative:true},questionState:{focus:'cross-cooperative-liquidation-residue'}};
  if(noLiquidation?.(t))return null;
+ if(/(?:協會|社團|公會)(?:要|想)?(?:解散)?(?:跟|和|與|及|、)合作社|合作社(?:要|想)?(?:解散)?(?:跟|和|與|及|、)(?:社區發展)?(?:協會|社團|公會)/.test(t)&&!/(?:給|歸|捐贈?|贈與?|送|轉|併入|加入|改成|變成)[^，,。？?]{0,6}(?:合作社|協會)/.test(t))return null; // 理解把關 1201-24：協會和合作社並列問解散餘產，不只答合作社，交給兩種團體分開回答
  if(/(?:協會|社團|公會)/.test(t)&&/(?:給|歸|捐贈?|贈與?|送|轉)[^，,。？?]{0,6}合作社/.test(t)&&!/社員|股金|公積|公益金|合作社.{0,6}(?:解散|清算)/.test(t))return null; // 理解把關 20261130：解散的是協會、合作社只是受贈對象
  const c=creditCase(t);if(c&&t.length<=330)return c;
  if(/合作社.{0,3}(?:跟|和|與|及|還有).{0,6}(?:協會|社團|社會團體)|(?:協會|社團|社會團體).{0,3}(?:跟|和|與|及|還有).{0,8}合作社/.test(t)&&/一樣|相同|差別|差在|差異|不同|比較|哪裡不/.test(t))return null; // 理解把關 20261130-15：問合作社和協會的比較，這則只講合作社，交給把關出選單

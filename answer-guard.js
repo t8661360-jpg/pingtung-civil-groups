@@ -1240,6 +1240,24 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard31 = understandingGuard31;
+  /* 理解把關 2026-12-01 第24輪：
+     A 問「當選證書」（誰發、怎麼申請、可不可以自己印），答案完全沒提到當選證書（配到監事職權等）→ 有談當選證書的候選題就出選單，沒有就固定用語
+     B 問交接要不要請里長、律師、縣府以外的第三人「見證／公證／在場」，答案只講要辦交接、沒談到見證 → 選單 */
+  function understandingGuard32(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯/.test(a.title)) return null;
+    const fs = a.questionState && a.questionState.focus;
+    if (fs === 'guard-menu' || fs === 'keyword-menu' || fs === 'clarify') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢' || (a.groups && a.groups.length)) return null;
+    const raw = NFK(q); if (raw.length < 6) return null;
+    const at = textOf(a);
+    /* A */
+    if (/當選證書|當選證明|當選通知書/.test(raw) && !/當選證書|當選證明|當選通知/.test(at)) { const rel = similar(q, 8).filter(x => /當選證/.test(x)); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); }
+    /* B */
+    if (/(交接|移交|監交)/.test(raw) && /(見證|公證|作證|證人|在場|到場|陪同)/.test(raw) && /(里長|村長|鄰長|律師|代書|議員|警察|派出所|公所|第三人|第三方|外人|公正人士|公證人|長輩|耆老)/.test(raw) && !/(見證|公證|里長|村長|律師|第三人|第三方)/.test(at)) return menu2(q, [...similar(q, 5), '交接要找誰監交', '交接過程要不要報縣府'], '您問的是交接要不要請人見證，小屏怕只答到「要辦交接」。');
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard32 = understandingGuard32;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1275,6 +1293,7 @@
     try { const u29 = understandingGuard29(q, a); if (u29) return u29; } catch (e) {}
     try { const u30 = understandingGuard30(q, a); if (u30) return u30; } catch (e) {}
     try { const u31 = understandingGuard31(q, a); if (u31) return u31; } catch (e) {}
+    try { const u32 = understandingGuard32(q, a); if (u32) return u32; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

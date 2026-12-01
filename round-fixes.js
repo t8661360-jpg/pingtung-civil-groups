@@ -497,9 +497,23 @@ function normalizeQuestionU23(s){
   s=s.replace(/(攏|都)?(無愛|無要|沒要|毋肯|毋願|無欲|不甘願|毋甘願|不願意|不願|不想)(?=[^，,。？?]{0,3}(交接|移交|交出|交印|交帳|交存摺))/,'不肯');
  return s;
 }
+/* 理解把關 2026-12-01 第24輪：
+   1.「開會員大會可以申請補助嗎」「大會的經費可以跟縣政府申請嗎」＝補助款可以辦會員大會嗎（原本出選單或難倒小屏）
+   2.「合作社要解散跟協會要解散，剩下的錢怎麼分」＝「合作社跟協會解散剩下的錢怎麼分」（兩種團體並列，交給分開回答） */
+function normalizeQuestionU24(s){
+ s=String(s||'');
+ if(s.length<30&&!/合作社|社員|餐|便當|吃|紀念品|活動|研習|旅遊/.test(s)&&(/補助/.test(s)||/(錢|經費|費用|開銷|開支).{0,8}(申請|請領)/.test(s))){
+  const m=s.match(/^(?:請問|想問)?(?:我們)?(?:協會|社團|社區發展協會|社區)?(?:要)?(?:開|辦|辦理|召開|舉辦)?(會員大會|會員代表大會|大會|理監事會議?|理監事聯席會議?|理事會|監事會)(?:的(?:錢|經費|費用|開銷|開支))?(?:可以|可不可以|能不能|能)(?:跟|向|找)?(?:屏東)?(?:縣政府|縣府|政府)?(?:申請|請領|請)(?:屏東)?(?:縣政府|縣府|政府)?的?(?:經費)?(?:補助款|補助)?嗎?[?？]?$/);
+  if(m)s='補助款可以辦'+m[1]+'嗎';
+ }
+ s=s.replace(/(合作社|社區發展協會|協會|社團|公會)(要|想|如果)?(解散)(跟|和|與|及)(合作社|社區發展協會|協會|社團|公會)(要|想|如果)?解散(的話|時|的時候)?[，,]?/,(x,a,_b,c,d,e)=>a===e?x:a+d+e+c);
+ /* 3.「理事長當選證書怎麼申請」＝理事長當選證明書怎麼申請（書表名稱是「當選證明書」） */
+ if(/當選證書/.test(s)&&/(怎麼|如何|哪裡|去哪|向誰|跟誰|找誰|申請|拿|領)/.test(s)&&!/(不見|遺失|弄丟|補發|裱框|掛|印|銀行|開戶)/.test(s)&&(/理事長|會長/.test(s)||!/理事|監事|合作社|公會/.test(s)))s=s.replace(/當選證書/,'當選證明書');
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -3611,6 +3625,8 @@ function electionShowOfHands(t){
 function directorProxyVote(t){
  if(!/(理事|監事)/.test(t)||/理事長.{0,6}(代理|出缺)|代理理事長/.test(t))return null;
  if(!/(委託|代理|代替|代投|代為|請別人|找人代)/.test(t))return null;
+ /* 理解把關1201-24：「理事長辭職要寫辭職書嗎，還有誰來代理」問的是理事長出缺由誰代理，不是委託出席 */
+ if(/(理事長|會長)/.test(t)&&/(辭職|請辭|辭掉|辭了|過世|往生|去世|出缺|不做了|不幹了|不當了|解任|被罷免)/.test(t)&&/(誰|哪位|什麼人).{0,6}代理|代理.{0,4}(誰|哪位)|代理人是/.test(t))return null;
  if(/大會|合作社|社員|公會|幾個人|幾人/.test(t))return null;
  return{direct:true,category:'人民團體會務說明',title:'理事、監事不能委託別人出席或投票：要親自出席理事會、監事會',
  summary:'不可以。理事、監事要親自出席理事會、監事會，不能委託別人代理（人民團體法第31條），所以也不能請別人代為投票或表決。\n\n不能到場的話，請事先請假。要注意：連續二次無故缺席，會視同辭職，由候補理事、候補監事依次遞補（同條）。\n\n會員大會就不一樣：社會團體的會員不能親自出席會員大會時，可以用書面委託其他會員代理，每位會員只能代理一人（人民團體法第42條）。',
@@ -9494,7 +9510,9 @@ function patrol103(t){
     (/(證明|證實).{0,8}(有立案|立案了|已立案|有登記|是合法|合法)/.test(t)&&/(去哪|哪裡|向誰|怎麼|如何|申請|開)/.test(t)&&/(協會|社團|團體|我們)/.test(t)&&!/(法院|法人登記|法人)/.test(t)))
   return A('要證明協會有立案：以立案證書為憑，影本能不能用法規沒有規定','縣府核准立案後，會發給立案證書（人民團體法第10條第1項、人民團體會務輔導辦法第3條）。要證明協會有立案，基本上就是用這份立案證書。\n\n法規沒有規定立案證書可不可以影印、影本能不能用，也沒有規定要另外開立「立案證明」。對方（例如銀行、承辦單位）接不接受影本，請問對方；需要縣府另外出具證明的話，請洽承辦。\n\n另外有兩點法規有寫：\n1. 縣府得以電子證（明）書的形式發給，並提供團體下載（人民團體會務輔導辦法第3條第2項）。\n2. 縣府得利用網際網路或其他方式，供大眾查詢人民團體的立案資訊（人民團體法第10條第3項）。\n\n證書遺失或毀損，可由負責人檢具申請書並說明理由，向縣府申請補（換）發（輔導辦法第3條第3項）。',[P(10),G(3)],['本站的「查詢團體名冊」可先看團體是否在縣府名冊內，正式證明仍以縣府為準。'],'cert-proof-103',[{label:'查詢團體名冊',view:'search',sub:''},{label:'聯絡承辦',view:'contact',sub:''}]);
  /* 三、圖記與理事長個人章 */
- if(/(理事長|會長|負責人|職章|私章|個人章|小章)/.test(t)&&/(章|印)/.test(t)&&(seal.test(t)||/(大章|小章)/.test(t))&&/(差|不一樣|不同|區別|分別|哪個|哪一個|蓋哪|用哪|什麼章)/.test(t))
+ if(/(理事長|會長|負責人|職章|私章|個人章|小章)/.test(t)&&/(章|印)/.test(t)&&(seal.test(t)||/(大章|小章)/.test(t))&&/(差|不一樣|不同|區別|分別|哪個|哪一個|蓋哪|用哪|什麼章)/.test(t)||
+    /* 理解把關1201-24：「理事長的印章可以刻兩顆嗎」問的是理事長個人的章，不配「圖記可以刻幾個」 */
+    (/(理事長|會長|負責人)(個人|私人|自己)?的?(個人|私人)?(印章|印鑑|章|職章|私章)/.test(t)&&!/(圖記|大章|大印|協會的?(印|章)|會章)/.test(t)&&/(幾個|幾顆|幾枚|刻兩|刻二|多刻|備用|可以有幾|能刻幾)/.test(t)&&!/(遺失|不見|損壞)/.test(t)))
   return A('圖記和理事長個人章不一樣：法規只規定圖記要備查，個人章沒有規定','法規管的是「圖記」，也就是協會的印信（大章）：由協會自行製用，把印模送縣府備查，規格長、寬、直徑或短徑要在3公分以上（人民團體法第10條第2項）。\n\n理事長個人的章（職章、私章），本站查到的人民團體法規沒有規定樣式，也沒有要求送縣府備查。要蓋哪一種章，依章程或協會內部規定，以及受理單位（例如縣府表格、銀行）的要求。有疑問時，先問受理單位。',[P(10)],['改選時，新舊任理事長要連同立案證書、圖記一起移交（人民團體會務輔導辦法第18條）。'],'seal-vs-personal-103');
  /* 四、圖記可以刻幾個 */
  if(seal.test(t)&&/(幾個|幾顆|幾枚|刻兩|刻二|多刻|備用|可以有幾|能刻幾)/.test(t)&&!/(遺失|不見|損壞)/.test(t))
