@@ -11,3 +11,10 @@ assert.match(c.steps.flat().join(' '),/決算由依法任職的監事會審核/)
 assert.equal(f('工業同業公會監事書面辭職而理事會同意，候補監事能先簽核嗎？'),null);
 assert.equal(f('一般協會的理事長口頭請辭，候補理事能不能代？'),null);
 assert.equal(f('換一題，協會遷會址要先開理事會嗎？',c.officeResignationContext),null);
+const oral=f('我們協會監事親口說辭但電子檔還沒送達，只有理事會說好，候補監事收到群組訊息叫他先簽查核、列出席、向縣府報，可以嗎？');
+assert.match(oral.summary,/監事會決議准辭/);
+const confirm=f('更正：監事已交書面且監事會確實決議通過，其他條件一樣。候補是另一個人，尚未確認排序，現在能先用印嗎？',oral.officeResignationContext);
+assert.match(confirm.summary,/書面辭職已由監事會正式決議准辭/);
+assert.match(confirm.steps.flat().join(' '),/不要先用印/);
+assert.match(f('一般協會的監事說要辭，但書面沒送，理事長交代候補監事先在決算簽名。能這樣嗎？').title,/候補不能先/);
+assert.match(f('我們是一般協會，監事只是說要辭、辭職書還沒交，候補卻被叫先簽決算、算成會，這樣做對嗎？').title,/候補不能先/);
