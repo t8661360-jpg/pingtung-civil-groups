@@ -17660,9 +17660,48 @@ function patrol292(t){
   [G(27),CV(40)]);
  return null;
 }
+function cross1201r33(t){
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const FQ={focus:'cross-1201r33'};
+ const redo=(qq,re,ext)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(normalizeQuestion(qq),{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ},ext?ext(a):{}):null};
+ const NOT=/(合作社|社員|公會|工會)/;
+ const addTail=(s,x)=>s.replace(/(\n\n其他細節[^]*|\n\n實際個案[^]*)?$/,m=>x+(m||TAIL));
+ /* 1. 理事共 N 人、理事會只來 M 人（M 未過半）（原本出不相關選單） */
+ {const CN={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12,'十三':13,'十四':14,'十五':15};
+  const num=s=>/^\d+$/.test(s)?+s:(CN[s]||0);
+  const N='(\\d{1,2}|十[一二三四五]?|[一二兩三四五六七八九])';
+  const m1=t.match(new RegExp('(理事|理事會)[^，,。？?]{0,4}(總共|一共|共有|共|有)'+N+'(個人|位|人|個|名)'));
+  const m2=t.match(new RegExp('(只來|只有|才來|來了|出席|到了|到場|只到|來)'+N+'(個人|位|人|個|名)'));
+  if(m1&&m2&&/理事會/.test(t)&&!NOT.test(t)&&!/(監事會|大會|委託|代理|視訊)/.test(t)){
+   const n=num(m1[3]),m=num(m2[2]);
+   if(n>0&&m>0&&m<n&&m*2<=n){
+    const a=redo('理事會出席沒過半可以開會嗎',/出席人數沒過半數不能硬開/,x=>({title:'理事'+n+'人只來'+m+'人，沒有過半數，不能開會表決：主席要宣布散會',summary:'不可以。理事'+n+'人，要超過半數（至少'+(Math.floor(n/2)+1)+'人）親自出席才能開會；只來'+m+'人，不能通過預算或其他議案。\n'+x.summary}));if(a)return a;
+   }
+  }
+ }
+ /* 2. 勸募所得發工作人員薪水（原本答成一般工作人員薪給，漏掉勸募） */
+ if(/(勸募|募款|募得|募來|募到)/.test(t)&&/(薪水|薪資|人事費|工資|薪)/.test(t)&&!/(合作社|社員|工會|理事|監事|出席費)/.test(t)){
+  const a=redo('勸募的錢可以發薪水嗎',/勸募所得可以付人事費嗎/);if(a)return a;
+ }
+ /* 3. 補助款或協會的錢先匯到總幹事、理事長個人帳戶（原本答成補助人事費） */
+ if(/(補助|沒開戶|沒有開戶|還沒開戶|沒有帳戶|沒帳戶|尚未開戶)/.test(t)&&/(補助款|補助|經費|會費|捐款|款項|協會的錢)/.test(t)&&/(匯到|匯入|匯給|轉到|轉入|存到|存進|撥到|撥入|進到|入)/.test(t)&&/(個人|私人|總幹事|理事長|會長|出納|會計|秘書長)[^，,。？?]{0,3}(帳戶|戶頭|帳號|存摺)/.test(t)&&!NOT.test(t)&&!/(薪水|薪資|出席費|退費|講師|鐘點費|志工)/.test(t)){
+  const a=redo('協會的錢可以存在個人戶頭嗎',/不能存在個人戶頭/,x=>({title:'不可以：補助款、會費等協會的錢不能匯到個人帳戶，要先用協會名義開戶',summary:x.summary.replace(/^不可以。/,'不可以，就算協會還沒開戶也一樣。')+'\n補助款要撥到哪個帳戶、要附哪些文件，以補助機關的核定函和請款規定為準。'}));if(a)return a;
+ }
+ /* 4. 社區發展協會收不住在社區的人當會員＋可以當理事嗎（原本只答第二部分） */
+ if(/社區發展協會/.test(t)&&/(不住|沒住|沒有住|不是住|外地|外縣市|非本社區|不是本社區|不在社區|社區外|設籍|戶籍)/.test(t)&&/(會員|入會)/.test(t)&&/(理事|監事|理監事)/.test(t)&&!/(合作社|社員|理事長兼|另一)/.test(t)){
+  const a=redo('社區發展協會會員一定要住在社區嗎',/社區發展協會的會員資格/,x=>({title:'不住社區的人能不能入會看章程；入會成為會員後，就可以被選為理事、監事',summary:addTail(x.summary,'\n\n至於當理事：理事、監事是從會員中選舉產生（人民團體法第17條），會員有選舉權、被選舉權（第16條）。所以依章程入會成為會員後，就可以參選理事、監事；章程不讓他入會的，就不能當。'),statutes:(x.statutes||[]).concat([S('人民團體法第16條','D0050091'),S('人民團體法第17條','D0050091')])}));if(a)return a;
+ }
+ /* 5. 國際性社團縣分會解散，剩餘財產要不要交給總會（原本只答解散程序） */
+ if(/(國際性|國際|獅子會|扶輪社|同濟會|青商會|分會)/.test(t)&&/解散/.test(t)&&/(錢|財產|存款|剩下|剩餘|賸餘|資產)/.test(t)&&/(總會|國際總會|母會|上級)/.test(t)&&!/(合作社|社員|工會|公會)/.test(t)){
+  const a=redo('協會解散後剩下的錢歸誰',/協會解散後的剩餘財產/,x=>({title:'國際性社團縣級團體解散：剩餘財產依章程或大會決議，法規沒有規定要交給國際總會',summary:'在縣府立案的國際性社團，是依人民團體法成立的團體，解散後剩餘財產一樣依章程或會員大會決議處理；本站查到的法規沒有規定要交給國際總會。民法第44條說的「總會之決議」，指的是團體自己的會員（會員代表）大會，不是國際總會。\n\n'+x.summary}));if(a)return a;
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol292(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1201r33(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol292(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r32(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r31a(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol291(norm(q))}catch(e){x=null}
