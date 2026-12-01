@@ -1,0 +1,17 @@
+const {route}=require('./finance-filing-correction');
+const assert=require('node:assert/strict');
+const a=route('我們一般社會團體大會已合法通過今年預算，但縣府收到的表把年度打成去年，只有年份打錯，要不要重開大會，怎麼補？');
+assert.match(a.summary,/不必.*重開大會/);
+assert.match(JSON.stringify(a),/閉會後30日內備查/);
+const fix=route('更正，不是只打錯字，是送出去的金額跟大會決議的版本也不同，會議紀錄金額是對的，理事長能請會計自己改嗎？要補報還是重議？',a.filingCorrectionContext);
+assert.match(fix.summary,/送錯附件或金額.*真正通過.*原決議/);
+const c=route('不是商業同業公會，是普通合作社，社員大會通過的年度書類，送錯附件、郵件已收、監事會看的是正確版本、原來備查期限照哪一天算？',fix.filingCorrectionContext);
+assert.match(JSON.stringify(c),/承認後一個月內/);
+assert.doesNotMatch(JSON.stringify(c),/D0050106/);
+const ch=route('一般協會這次會員大會已通過預算，報縣府那份是舊草案，但我們現在真要提高預算，不是更正錯字。能請會計直接改嗎？');
+assert.match(ch.summary,/不是補文件/);
+const ask=route('年度財務表大會已通過，送錯附件，期限哪天起算？');
+assert.equal(ask.choices.length,3);
+for(const [i,m] of [/閉會後30日/,/承認後一個月/,/五月底前/].entries())assert.match(JSON.stringify(route(ask.choices[i].question,ask.filingCorrectionContext)),m);
+for(const q of ['協會送錯會議通知的大會日期','協會的理事會還沒有通過預算，大會還沒追認，已送錯表怎麼辦？','信用合作社大會已通過年度財報但送錯附件','協會要報稅但送錯金額，會計說決算已通過'])assert.equal(route(q,a.filingCorrectionContext),null,q);
+console.log('filing correction routes and official timing checks passed');
