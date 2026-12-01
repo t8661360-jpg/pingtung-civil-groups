@@ -14,7 +14,7 @@ const campus=/親子課|教材費|材料費|學費|學習班|報名費|課程費
 const excluded=/政治獻金|選舉募款|政黨|競選|宗教活動募款|寺廟|宮廟|公會|農會|工會|信用合作社|登記會址|貸款|支付罰鍰/;
 function parse(q,prev){
  const raw=norm(q);
- if(!raw||raw.length>610||/^新題/.test(raw)||excluded.test(raw))return null;
+ if(!raw||raw.length>610||/^新題/.test(raw)||excluded.test(raw)||/印花/.test(raw))return null;
  const k=Object.keys(opt).find(x=>opt[x][1]===raw);
  if(k)return {...prev,fee:k==='fee',public:k==='public',gift:k==='gift',ad:k==='ad',picked:true};
  const correction=!!prev&&/^(?:更正|補充|其實|剛才說錯)/.test(raw)&&/協會|合作社|點心|報名|廣告|捐|活動/.test(raw);

@@ -1132,7 +1132,7 @@ function associationStampDuty(q){
  ]:null;
  const rows=[...(lease?[leaseRow]:[]),...(dues?[dueRow]:[]),...(event?[eventRow]:[]),...(purchase?[purchaseRow]:[]),local,...(withdraw?[deductRow]:[])];
  const summary=withdraw?'兩種稅分開：房東收據的印花稅問地方稅機關；協會給付租金的所得扣繳問國稅局。':lease?(hasStamp?'租約簽收代替銀錢收據，或房東另立銀錢收據時，原則由房東按實收金額的4‰繳納印花稅。':plain?'只簽租約、不另立收據，也沒有收訖註記，單純租賃契約本身不在這份列舉的課稅範圍。':'租賃契約本身不在這份列舉的課稅範圍。若同時作為收據，就依銀錢收據判斷。'):dues&&event?'把會費和活動報名費分開，活動報名費不能直接套用會費免稅。':dues?(qualified?'符合教育、文化、公益或慈善的財團或社團法人資格者，入會費及常年會費收據可免貼印花稅票。':'要先確認是否屬於函釋所列的財團或社團法人；不因名為會費就一律免貼。'):purchase?'單純動產買賣契據每件12元；委外承攬原則按承攬金額1‰，要看憑證內容。':'銀錢收據原則按4‰繳納，應按收據性質及例外判斷。';
- return {direct:true,category:'稅務',title:withdraw?'租金扣繳與收據印花稅：不同機關':'協會印花稅：看這張憑證的用途',summary,steps:rows,
+ return {direct:true,category:'稅務',title:withdraw?'租金扣繳與收據印花稅：不同機關':lease?'協會租房子、簽租約要不要貼印花：單純租約不課，房東另開收據或簽收才課':event?'活動報名費收據要不要貼印花：不能直接套用會費的規定，一般銀錢收據按4‰':dues?'協會會費收據要不要貼印花：公益、慈善等社團法人的入會費、常年會費收據可免貼，其他看性質':purchase?'協會買東西要不要貼印花：收錢開收據的一方貼，不是付款的協會':'協會印花稅：看這張憑證的用途',summary,steps:rows,
  refs:[stamp(5),stamp(6),stamp(7),...(lease?[{title:'財政部稅務入口網：租約作為收據及押金簽收',source:'https://www.etax.nat.gov.tw/etwmain/announcement/news/3WVWbVz'}]:[]),...(dues?[{title:'內政部：財政部會費收據免貼印花稅函釋',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=220048'}]:[]),...(purchase?[stamp(13),{title:'屏東縣政府財稅局：動產契據與承攬契據',source:'https://www.etax.nat.gov.tw/etwmain/announcement/news/WewNjKP'}]:[]),...(cityOther?[]:[{title:'屏東縣政府財稅局：印花稅窗口',source:'https://www.etax.nat.gov.tw/etwmain/announcement/news/bBA6pNj'}]),...(withdraw?[law('所得稅法','G0340003',88),law('所得稅法','G0340003',89),law('各類所得扣繳率標準','G0340028',2),law('各類所得扣繳率標準','G0340028',13),law('各類所得扣繳率標準','G0340028','13-1')]:[])],
  ...(choices?{choiceHeading:'這份租約有沒有兼作收據？',choices}:{})};
 }
