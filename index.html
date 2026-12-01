@@ -1628,6 +1628,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let firstElectionBoardContext=null;
 let meetingSeparateQuorumContext=null;
 let ballotSequenceContext=null;
 let meetingDataPrivacyContext=null;
@@ -1883,6 +1884,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldFirstElectionBoard=firstElectionBoardContext;firstElectionBoardContext=null;
   const heldSeparateQuorum=meetingSeparateQuorumContext;meetingSeparateQuorumContext=null;
   const heldBallotSequence=ballotSequenceContext;ballotSequenceContext=null;
   const heldMeetingData=meetingDataPrivacyContext;meetingDataPrivacyContext=null;
@@ -1953,6 +1955,8 @@ async function ask(q){
 
   const ballotSequence=window.verifiedBallotSequence?.(originalAsk,heldBallotSequence);
   if(ballotSequence){financeMeetingPlanner=null;ballotSequenceContext=ballotSequence.ballotSequenceContext;renderAnswer(originalAsk.replace(/^櫃檯確認選票團體:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),ballotSequence);return;}
+  const firstElectionBoard=window.verifiedFirstElectionBoard?.(originalAsk,heldFirstElectionBoard);
+  if(firstElectionBoard){financeMeetingPlanner=null;firstElectionBoardContext=firstElectionBoard.firstElectionBoardContext;renderAnswer(originalAsk.replace(/^櫃檯確認改選首會:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),firstElectionBoard);return;}
   const separateQuorum=window.verifiedSeparateQuorum?.(originalAsk,heldSeparateQuorum);
   if(separateQuorum){financeMeetingPlanner=null;meetingSeparateQuorumContext=separateQuorum.meetingSeparateQuorumContext;renderAnswer(originalAsk.replace(/^櫃檯確認成會類型:(cb|cs|aj)$/,(m,k)=>({cb:"普通合作社理事會／監事會",cs:"普通合作社社務會",aj:"一般協會理監事聯席"})[k]),separateQuorum);return;}
   const requestedMeeting=window.verifiedRequestedMeeting?.(originalAsk,heldRequestedMeeting);
@@ -3502,6 +3506,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-507-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots"></script>
+<script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261202-count-each-meeting"></script>
 <script src="requested-extraordinary-meeting.js?v=20261202-member-requested-meeting"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
