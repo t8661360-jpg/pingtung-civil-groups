@@ -43,7 +43,9 @@ function parse(q,prior){
   online:keep(/網銀|提款.{0,4}密碼|網銀存取權限|存取權限|登入.{0,3}密碼/.test(t),'online'),
   grant:!/(?:沒有|不涉及|不是)補助/.test(t)&&keep(/補助|核銷/.test(t),'grant'),
   legal:keep(/報警|告(?:他|她|對方)|提告|報案|侵[占佔]/.test(t),'legal'),
-  monitor:keep(/監事|查帳|監交/.test(t),'monitor'),item};
+  monitor:keep(/監事|查帳|監交/.test(t),'monitor'),item,
+  /* 第295輪：只問「怎麼交接」沒有說沒交，標題不寫「離職沒交」 */
+  plainHandover:follow?!!x.plainHandover&&!/沒(?:有)?交|不(?:肯|願)?交|未交|不還|沒還|沒給/.test(t):/怎麼交接|如何交接|交接要怎麼/.test(t)&&!/沒(?:有)?交|不(?:肯|願)?交|未交|不還|沒還|沒給/.test(t)};
 }
 const privacy=law('個人資料保護法第5、19、20條','I0050021');
 function privateRecords(q,prior){
@@ -104,7 +106,7 @@ function route(q,prior){
  }
  if(x.legal)add('可先保全資料；是否涉刑事由警察、檢察或法院判斷','沒有辦法單憑離職後沒交帳簿就判定侵占或一定要告。先書面催還，保存點收、催告、銀行交易及異常資料。若發現未授權提款或公款短少，先從官方管道聯絡銀行保全帳戶，並可帶事證向警方詢問或向法律專業求助；一般交接爭議可先洽團體主管機關、視個案循民事途徑。');
  const sum=x.opening?'新任能否在交接前另開新帳戶，請由銀行依代表權證明審查。原帳不必等新帳戶開成才保全，兩件事應分開辦。':x.left?'先把團體的帳簿、憑證、存摺交給有權接收的人，留逐項簽收；不因離職了就要自動報警。':'先保留帳冊、單據與銀行紀錄，按要交還的項目處理。有帳戶風險優先找原銀行。';
- const title=x.opening?'另開新帳戶由銀行審查，舊帳仍要交接':isC?'合作社離職交接：帳簿交還、銀行權限由有權人處理':'離職沒交帳簿或存摺：先確認誰接收、保全團體資料';
+ const title=x.opening?'另開新帳戶由銀行審查，舊帳仍要交接':isC?'合作社離職交接：帳簿交還、銀行權限由有權人處理':(x.plainHandover?'會計、出納離職怎麼交接：帳簿、憑證、存摺交給有權接收的人並逐項簽收':'離職沒交帳簿或存摺：先確認誰接收、保全團體資料');
  if(!x.org)return out(title,sum,'先確認是哪類團體。',[choice(types.a,'確認是一般協會，接著處理離職交接'),choice(types.c,'確認是一般合作社，接著處理離職交接')]);
  if(!x.books&&!x.bank&&!x.online)return out(title,sum,'目前還缺哪一類？',[choice('帳簿／憑證','確認主要要交還財務帳冊'),choice('存摺／印鑑','確認主要要交還銀行實體物品'),choice('網銀存取權限','確認主要要交還網銀存取權限')]);
  return out(title,sum);

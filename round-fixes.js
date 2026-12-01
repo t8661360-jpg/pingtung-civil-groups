@@ -594,7 +594,7 @@ function normalizeQuestionU30(s){
 }
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -2790,7 +2790,7 @@ function p2BoardNotice(t){
 function p2RecordRetention(t){
  if(!/(會議紀錄|會議記錄|紀錄|記錄|帳簿|帳冊|憑證|傳票)/.test(t))return null;
 if(/(送|報|備查|核備|簽到|簽名)/.test(t))return null;
- if(/(帳簿|帳冊|憑證|傳票)/.test(t)&&!/(會議紀錄|會議記錄|紀錄|記錄|會議)/.test(t)&&/(保存|保留|留|多久|幾年|銷毀)/.test(t)&&!/(查閱|調閱|看)/.test(t))return null; /* 第197輪：只問帳簿憑證保存年限，交給 recordRetentionPeriod 專答 */
+ if(/(帳簿|帳冊|憑證|傳票)/.test(t)&&!/(會議紀錄|會議記錄|紀錄|記錄|會議)/.test(t)&&/(保存|保留|留|多久|幾年|銷毀|銷燬|丟)/.test(t)&&!/(查閱|調閱|看)/.test(t))return null; /* 第295輪補「丟掉」；第197輪：只問帳簿憑證保存年限，交給 recordRetentionPeriod 專答 */
  if(!/(保存|保留|留|放多久|多久|幾年|銷毀|丟掉|可以丟|查閱|調閱|看|申請看)/.test(t))return null;
  if(/選票|選舉票|罷免票/.test(t))return null;
  if(/(志工|志願服務|服務紀錄|公司|學校|病歷|診療|醫療|通話|監視器|行車)/.test(t)&&!/(協會|社團|理事會|監事會|大會|會議)/.test(t))return null;
@@ -2856,8 +2856,8 @@ function orgDisposeProperty(t){
  if(!/(協會|團體|社團|學會|促進會|理事會|會員|可以|可不可以|能不能|能否|嗎)/.test(t))return null;
  if(/合作社|社員|商品|收費|補助|魅力|好讚|旅遊|聚餐|補習|贊助|販賣|販售/.test(t))return null;
  return{category:'人民團體會務說明',title:'協會可以賣掉或抵押房地、財產嗎：要經會員大會三分之二同意',
- summary:'可以，但不能由理事長或理事會單獨決定。依人民團體法第27條第4款，「財產之處分」（例如賣出、抵押、過戶給他人）屬於會員大會的重大決議，須出席人數過半、且出席人數三分之二以上同意。\n\n實務上：\n1. 先由理事會擬具處分案，列入會員大會議程，並依章程於開會前通知會員（人民團體法第26條，十五日前通知）。\n2. 大會通過後，依章程與財務規定辦理，所得款項須入帳、掣給正式收據（社會團體財務處理辦法第17條）。\n3. 若是合作社或其他類型團體，依各自的法規辦理。\n\n出租、出借算不算「財產之處分」，條文沒有寫清楚，請先洽縣府承辦確認。不動產的過戶登記、稅費與地方規定，請洽地政機關或縣府社會處確認。',
- statutes:[P(27),P(26)],
+ summary:'可以，但不能由理事長或理事會單獨決定。依人民團體法第27條第4款，「財產之處分」（例如賣出、抵押、過戶給他人）屬於會員大會的重大決議，要有會員（會員代表）過半數出席，並經出席人數三分之二以上同意。\n不動產的買賣、轉讓或設定他項權利（例如抵押），社會團體財務處理辦法第13條也規定要經會員（會員代表）大會通過；有特殊需要的，可以經大會授權理事會及監事會或理監事聯席會議通過，再提報大會追認。\n\n實務上：\n1. 先由理事會擬具處分案，列入會員大會議程，並依章程於開會前通知會員（人民團體法第26條，十五日前通知）。\n2. 大會通過後，依章程與財務規定辦理，所得款項須入帳、掣給正式收據（社會團體財務處理辦法第17條）。\n3. 若是合作社或其他類型團體，依各自的法規辦理。\n\n出租、出借算不算「財產之處分」，條文沒有寫清楚，請先洽縣府承辦確認。不動產的過戶登記、稅費與地方規定，請洽地政機關或縣府社會處確認。',
+ statutes:[P(27),P(26),{title:'社會團體財務處理辦法第13條',source:LAW+'D0050097'}],
  notes:['本答案依人民團體法原文；章程若訂有較嚴格的程序，以章程為準。']};
 }
 function sameAddressGroups(t){
@@ -4203,7 +4203,7 @@ function lectureFaq(t){
  if(/應出席/.test(t)&&/(認定|是誰|哪些人|定義|怎麼算|如何)/.test(t))return{direct:true,category:'會務選務常見問題',title:"會員大會的應出席人員要怎麼認定？",summary:"以理事會審定的會員（會員代表）名冊為準。理事會要在召開會員大會十五日前，審定應出席會員的資格，造具名冊，載明姓名、聯絡電話、地址及權利義務受限制情形，提供會員閱覽；出席會員大會的人員，以經理事會審定名冊上的人員為限（人民團體會務輔導辦法第10條第2項、第4項）。\n理事會、監事會的應出席人員，就是現任的理事、監事。",statutes:[G(10)],notes:[],actions:[]};
  if(/(沒繳|未繳|沒有繳|不繳|欠繳)/.test(t)&&/會費/.test(t)&&/(通知|開會|出席|大會)/.test(t)&&!/(投票|表決|選舉|被選|選理事|選監事|停權|除名|開除)/.test(t)&&!/理事會|監事會|理監事會|(?:他|她|本身|同時|也|又)是(?:理事|監事|理監事|常務)|(?:理事|監事|理監事)(?:沒繳|未繳|沒有繳|不繳|欠繳)/.test(t))return{direct:true,category:'會務選務常見問題',title:"會員沒繳常年會費，開會員大會還要通知他嗎？",summary:"要看章程對未繳會費會員的權利限制怎麼規定，法規沒有直接寫「沒繳會費就停權」。\n理事會在大會十五日前審定會員名冊時，要載明「權利義務受限制情形」，出席大會的人員以審定名冊上的人員為限（人民團體會務輔導辦法第10條）。所以章程規定未繳會費要停權、且理事會審定時已註明不具出席資格的會員，就不列為應出席人員；章程沒有這樣規定的，仍是應出席人員，要照常通知。",statutes:[G(10)],notes:[],actions:[]};
  if(/聯席/.test(t)&&/(出席|有效|成會|過半)/.test(t))return{direct:true,category:'會務選務常見問題',title:"理監事聯席會議出席多少人才算有效？",summary:"理事和監事要「各自」過半數出席，不是合計過半數。理監事聯席會議應有理事及監事各過半數的出席，決議各以出席理事或監事過半數或較多數的同意行之（人民團體會務輔導辦法第11條第4項）。\n例如理事9人、監事3人，合計出席7人，還要看組成：理事至少5人、監事至少2人出席才算成會；如果是理事6人、監事1人，監事沒有過半，聯席會議就不成立。",statutes:[G(11)],notes:[],actions:[]};
- if(/(三等親|三親等|親屬|配偶|親戚|夫妻|兒子|女兒)/.test(t)&&/(會計|出納|總幹事|工作人員|秘書)/.test(t)&&!(/(總幹事|秘書長)/.test(t)&&!/(會計|出納|秘書(?!長)|工作人員)/.test(t))&&!(/理事(?:的|之)?(?:女兒|兒子|太太|先生|配偶|老婆|老公|親戚|親屬)/.test(t)&&!/理事長|會長/.test(t)))return{direct:true,category:'會務選務常見問題',title:"理事長和會計可以是三等親嗎？",summary:"不可以，除非是理事長接任前就已經聘僱的。社會團體不得聘僱現任理事長的配偶及三親等以內血親、姻親為工作人員；但在該理事長接任前已聘僱的，不在此限（社會團體工作人員管理辦法第5條）。會計屬於工作人員，適用這條規定。",statutes:[SW(5)],notes:[],actions:[]};
+ if(/(三等親|三親等|親屬|配偶|親戚|夫妻|兒子|女兒)/.test(t)&&/(會計|出納|總幹事|工作人員|秘書)/.test(t)&&!(/(總幹事|秘書長)/.test(t)&&!/(會計|出納|秘書(?!長)|工作人員)/.test(t))&&!(/理事(?:的|之)?(?:女兒|兒子|太太|先生|配偶|老婆|老公|親戚|親屬)/.test(t)&&!/理事長|會長/.test(t)))return{direct:true,category:'會務選務常見問題',title:"理事長和會計可以是三等親嗎？三親等以內不可以（理事長接任前已聘僱的除外）",summary:"不可以，除非是理事長接任前就已經聘僱的。社會團體不得聘僱現任理事長的配偶及三親等以內血親、姻親為工作人員；但在該理事長接任前已聘僱的，不在此限（社會團體工作人員管理辦法第5條）。會計、出納都屬於工作人員，適用這條規定；三親等以外的親戚，這條沒有限制。",statutes:[SW(5)],notes:[],actions:[]};
  if(/(三等親|三親等)/.test(t)&&/監事/.test(t)&&/理事長/.test(t)&&!/(會計|出納|總幹事|工作人員)/.test(t))return{direct:true,category:'會務選務常見問題',title:"理事長和常務監事可以是三等親嗎？",summary:"人民團體法及選舉罷免辦法、會務輔導辦法都沒有禁止理事長和常務監事是親屬。\n法規限制親屬的是「工作人員」：社會團體不得聘僱現任理事長的配偶及三親等以內血親、姻親為工作人員（社會團體工作人員管理辦法第5條）。選任的理事、監事由會員選舉產生，章程另有限制的從章程。",statutes:[SW(5)],notes:[],actions:[]};
  if(/監事/.test(t)&&/(查帳|帳目)/.test(t)&&/(自己|自行|逕|直接)/.test(t)&&!/(不查|縣府|主管機關)/.test(t))return{direct:true,category:'會務選務常見問題',title:"監事懷疑帳目有問題，可以自己去找會計查帳嗎？",summary:"財務查核是監事會的職權，不是個別監事。社會團體的財務查核由監事會為之，監事會在定期監事會議時執行定期查核，必要時可以舉行臨時監事會議執行臨時查核（社會團體財務處理辦法第22條）。\n所以監事懷疑帳目不清時，應提請監事會查核，必要時連署召開臨時監事會議；監事會發現不當情事，要提出糾正意見送理事會處理，理事會不處理的，監事會可以提報會員大會審議（人民團體會務輔導辦法第17條）。",statutes:[F(22),G(17)],notes:[],actions:[]};
  if(/入會/.test(t)&&/(截止|期限)/.test(t))return{direct:true,category:'會務選務常見問題',title:"大會前已經公告入會截止，之後才申請入會的可以拒絕嗎？",summary:"法規沒有「入會截止日」的規定，入會的資格和審查依章程辦理。\n但出席會員大會的人員，以理事會在大會十五日前審定的會員名冊為限（人民團體會務輔導辦法第10條；改選時見人民團體選舉罷免辦法第5條）。所以在理事會審定名冊之後才完成入會的人，不能參加這一次大會。至於能不能因為過了團體自己公告的截止日就拒絕入會，法規沒有明文，要看章程的入會規定，個案請洽承辦人員；職業團體則不得拒絕具有會員資格者入會（人民團體法第37條）。",statutes:[G(10),ER(5),P(37)],notes:[],actions:[]};
@@ -7555,8 +7555,18 @@ function patrol32(t){
   return Object.assign({},base,{title:'監事發現帳目有問題：先提出糾正意見送理事會處理，理事會不處理就提報大會',
   summary:'監事會監察時發現經費收支有不當的情形，要提出糾正意見，送請理事會處理；理事會如果不處理，監事會可以把這件事提報會員（會員代表）大會審議（人民團體會務輔導辦法第17條）。\n\n理事、監事執行職務有違反法令、章程或大會決議的，會員大會可以通過罷免（人民團體法第22條）。如果懷疑有挪用、侵占等刑事問題，請依司法程序處理。'+tail,
   statutes:[G(17),P(22)]});
+ /* 第295輪：出納要不要繳保證金（原答成總幹事怎麼聘；b132 待確認）。就業服務法第5條第2項第3款：雇主招募或僱用員工，不得扣留財物或收取保證金 */
+ if(/(會計|出納|財務人員|工作人員|員工|總幹事)/.test(t)&&/(保證金|押金|擔保金)/.test(t)&&!/(借|貸|標案|投標|履約|租|勸募|活動|報名)/.test(t))
+  return Object.assign({},base,{title:'可以向出納或會計收保證金嗎：不可以，雇主僱用員工不得收取保證金',
+  summary:'不可以。就業服務法第5條第2項第3款規定，雇主招募或僱用員工，不得扣留求職人或員工的財物或收取保證金。協會聘僱的出納、會計是協會的員工，協會不能要求他們繳保證金或押金。\n\n要管好錢，法規給的方法是：提用存款要由理事長、總幹事（秘書長）和財務人員共同在領款憑證上蓋章（社會團體財務處理辦法第17條第1項），財務由監事會定期查核（第22條）。'+tail,
+  statutes:[{title:'就業服務法第5條',source:LAW+'N0090001'},F(17),F(22)]});
+ /* 第295輪：帳一定要用電腦記嗎／可以手寫嗎（原查無） */
+ if(/(帳|記帳|帳簿|帳冊|帳本)/.test(t)&&/(電腦|手寫|Excel|excel|EXCEL|軟體|電子帳|紙本|app|APP)/.test(t)&&!/(發票|報稅|上傳|名冊|會議紀錄|線上申報|網路申報|系統登錄|合作社)/.test(t))
+  return Object.assign({},base,{title:'帳一定要用電腦記嗎：法規沒有規定要用電腦或手寫，重點是帳簿和憑證要齊全',
+  summary:'法規沒有規定一定要用電腦記帳，手寫或用電腦都可以。社會團體財務處理辦法只規定：要備日記簿，有財產的要設財產登記簿（第4條第1項），年度預算超過新臺幣三百萬元的還要另備總分類帳簿和明細分類帳簿（第4條第2項）；要依會計憑證把收支登載在帳簿上（第5條）。\n\n帳簿、會計憑證和會計報告表冊，在年度決算程序辦理終了後至少保存十年（第21條），用電腦記帳的也請把紙本憑證保存好。'+tail,
+  statutes:[F(4),F(5),F(21)]});
  /* 會計一定要專業嗎 */
- if(/(會計|出納|財務人員|管帳)/.test(t)&&/(專業|證照|執照|資格|會計師|一定要請|一定要聘|一定要找)/.test(t)&&!/(報表|簽證|決算|預算|查核|查帳|金額|一千五百萬|1500萬)/.test(t))
+ if(/(會計|出納|財務人員|管帳)/.test(t)&&/(專業|證照|執照|資格|會計師)/.test(t)&&!/(報表|簽證|決算|預算|查核|查帳|金額|一千五百萬|1500萬)/.test(t))
   return Object.assign({},base,{title:'會計一定要請專業的嗎：法規只要求財務人員專任，沒有規定要有會計證照',
   summary:'社會團體財務處理辦法第17條規定，辦理會計、出納和財物管理的財務人員應為專任；團體編制不足時，可以由其他工作人員兼辦。辦法沒有規定一定要有會計師或會計專業證照。\n\n另外，年度決算金額在新臺幣一千五百萬元以上的，可以委請會計師簽證（第11條第2項），這是「可以」，不是一定要。'+tail,
   statutes:[F(17),F(11)]});
@@ -10842,7 +10852,7 @@ function patrol131(t){
   return mk('會計基礎是權責發生制；平時用現金收付制記帳也可以，但決算時要調整成權責發生制',
    '社會團體的會計基礎採權責發生制；平時採用現金收付制記帳的，到決算時，要照權責發生制調整（社會團體財務處理辦法第3條）。\n\n意思是：平常可以用簡單的現金收付方式記，但編決算時，已經發生、還沒收付的收入和費用（例如應收會費、應付款項）要調整進去。規模小的協會常見做法是平時記日記簿，年底再調整；調整的方式請洽承辦人員或熟悉會計的人協助。',
    [F(3),F(4)]);
- if(/(收入|收到的錢|收的錢|現金|會費|款項)/.test(t)&&/(先拿去付|先拿去花|先付|直接付|直接拿去|坐抵|抵銷|互抵|互相抵|抵掉|收支相抵|扣掉|先扣|不存|沒存|先花)/.test(t)&&/(可以|可不可以|能不能|行嗎|行不行|嗎|怎麼)/.test(t)&&!/(解散|清算|補助|核銷)/.test(t))
+ if(/(收入|收到的錢|收的錢|現金|會費|款項|收支)/.test(t)&&/(先拿去付|先拿去花|先付|直接付|直接拿去|直接抵|抵支出|坐抵|抵銷|互抵|互相抵|抵掉|收支相抵|扣掉|先扣|不存|沒存|先花)/.test(t)&&/(可以|可不可以|能不能|行嗎|行不行|嗎|怎麼)/.test(t)&&!/(解散|清算|補助|核銷)/.test(t))
   return mk('收入不可以直接拿去付支出：要隨收隨存，收支不能坐抵',
    '不可以。社會團體的財務收入，要存入銀行、農會、漁會、信用合作社或郵局，不得存放在其他公私企業或個人，並以隨收隨存為原則，不得收支坐抵（社會團體財務處理辦法第16條）。\n\n也就是收到的錢先存進協會的帳戶、開正式收據（第17條）；要付錢時再依規定提款支付，提用存款要由團體負責人、秘書長或總幹事及財務人員在領款憑證上共同蓋章。收入和支出要各自入帳，不能先互相抵掉再記一個差額。',
    [F(16),F(17)]);
@@ -11662,7 +11672,7 @@ function patrol153(t){
  if(/(會計報告|財務報告|財務報表|決算表|決算報告|報表|表冊|資產負債表|財產目錄|基金收支表|收支決算表)/.test(t)&&/(哪些|哪幾|有什麼|包含|包括|是什麼|什麼是|幾種|幾張|格式|樣式|哪種|簡化|小型|三百萬|300萬|怎麼分|差別|要做|要不要做|要編|要不要編|要有|一定要|必須)/.test(t)&&!/(怎麼填|填寫|範本|下載|在哪|哪裡|六項|6項|報表|財報|解散|蓋章)/.test(t))
   return R('協會的會計報告要有四種表冊：收支決算表、資產負債表、財產目錄、基金收支表','年度的會計報告，應包含四種表冊：一、收支決算表；二、資產負債表；三、財產目錄；四、基金收支表（社會團體財務處理辦法第12條第1項）。\n這些表冊的格式在辦法的附件一；但年度決算總收入在新臺幣三百萬元以下的協會，會計報告可以改用附件二的格式（同條第2項）。\n報告要在會計年度終了後三個月內，由理事會編造，提會員（會員代表）大會通過後報縣府備查（第11條）；決算金額在新臺幣一千五百萬元以上的，可以委請會計師簽證（第11條第2項）。',[F(12),F(11)]);
  // (c) 舊帳冊、憑證可不可以銷毀
- if(/(帳冊|帳簿|帳本|憑證|傳票|收據存根|會計資料|財務檔案|舊帳)/.test(t)&&/(丟|銷毀|銷燬|燒|碎|報廢|處理掉|清掉|不要了|整理掉|丟掉|扔)/.test(t)&&!/(會議紀錄|簽到)/.test(t))
+ if(/(帳冊|帳簿|帳本|憑證|傳票|收據存根|會計資料|財務檔案|舊帳|收據|單據)/.test(t)&&/(丟|銷毀|銷燬|燒|碎|報廢|處理掉|清掉|不要了|整理掉|丟掉|扔)/.test(t)&&!/(會議紀錄|簽到|弄丟|搞丟|遺失|不見|(?<!丟)掉了|選票)/.test(t))
   return R('舊帳冊、憑證可以銷毀：保存滿十年，經監事會點驗後才可以銷燬','帳簿、會計憑證和會計報告表冊，要在年度決算程序辦完後至少保存十年（社會團體財務處理辦法第21條第1項）。\n已滿保管年限的財務檔案，要經監事會點驗後，才可以銷燬（第21條第2項）。\n不到十年的不能銷毀；應永久保存或有關未結會計事項的，也不在可銷燬之列。因特殊原因想延長保存年限，要經理事會及監事會或理監事聯席會議通過（同條）。',[F(21)]);
  // (d) 財務報告、決算多久要做一次
  if(/(收支報告|收支報表)/.test(t)&&/(多久|幾次|幾個月|每年|每月|每季|按月|定期|頻率|什麼時候|何時)/.test(t)&&!/(公告|金額|會計師|簽證|格式|哪些|表冊)/.test(t))
@@ -17673,6 +17683,17 @@ function preNormalizeR292(s){
    preNormalizeR294：「搬地址／遷址／地址變了、換了、改了」＝換地址（原本「協會搬地址要報縣府嗎」被名冊個資模組當成報送名冊、「協會地址變了要報給誰」「協會搬地址要開理事會嗎」落到選單）；
    「換地址要報給誰」＝要報縣府嗎；「章程修完／改好給縣政府看嗎、章程修改要報縣府核備嗎、通過了然後呢」＝章程修正要送縣府嗎（人民團體法第54條）；
    「章程修改要不要附會議紀錄」＝章程修改要附什麼文件（原本被答成「章程裡的條文都可以改」）；「章程可以由理事長修改嗎」＝理事長可以自己改章程嗎。 */
+/* 第295輪（財務與會計）根源：「沒有開會通過決算／預算」的「開會」指會員大會（決算、預算依財務處理辦法第11條要經大會通過），
+   原本沒有「大會」二字就配不到既有直答而落到難倒小屏。提到理事會、監事會、理監事的不改。 */
+function preNormalizeR295(s){
+ s=String(s||'');
+ if(/(帳|憑證|收據|報表|財報|單據)/.test(s)&&/放(多久|幾年|多少年)/.test(s))s=s.replace(/放(多久|幾年|多少年)/,'保存$1');
+ /* 「可以沒有會計嗎／一定要有出納嗎／沒錢請會計」＝既有「協會要不要請會計」（財務處理辦法第17條第2項），三則重疊答案整併到同一則 */
+ {const u=s.replace(/[，,。？?！!\s]/g,'');
+ if(u.length<=20&&/(會計|出納|財務人員|管帳)/.test(u)&&(/(沒有|沒|不請|不設|不用|不需要|不必|免|一定要有|一定要設|一定要請|要不要|需不需要|需要|請不起|沒錢請|付不起|可以不)(請|聘|設|有)?(專任)?(的)?(會計|出納|財務人員|管帳)/.test(u)||u.length<=12&&/^(協會的?)?(會計|出納)(一定要|一定得|需要|要不要|需不需要)(請|聘|設|有)(嗎)?$/.test(u))&&!/(會計師|專業|證照|執照|資格|報表|簽證|決算|預算|查核|查帳|理事|監事|會長|兼|憑證|帳簿|報告|年度|科目|制度|薪水|薪資|勞保|保險|合作社|社員|公會|工會|配偶|太太|先生|親戚|解聘|解僱|開除)/.test(u))return '協會要不要請會計';}
+ if(!/(決算|預算)/.test(s)||/(理事會|監事會|理監事|合作社|社員|公會|工會|大會)/.test(s))return s;
+ return s.replace(/(不用|不必|不需要|不)(經過?)?開會/g,'$1經過會員大會').replace(/(沒有|沒|未)(經過?)?開會/g,'$1開會員大會');
+}
 function preNormalizeR294(s){
  s=String(s||'');
  if(/合作社|社員|工會|公會/.test(s))return s;
