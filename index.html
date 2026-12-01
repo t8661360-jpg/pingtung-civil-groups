@@ -1628,6 +1628,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let supervisorConveningContext=null;
 let unionAuditContext=null;
 let privateHandoverContext=null;
 let founderEligibilityContext=null;
@@ -1890,6 +1891,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldSupervisorConvening=supervisorConveningContext;supervisorConveningContext=null;
   const heldUnionAudit=unionAuditContext;unionAuditContext=null;
   const heldPrivateHandover=privateHandoverContext;privateHandoverContext=null;
   const heldFounderEligibility=founderEligibilityContext;founderEligibilityContext=null;
@@ -1965,6 +1967,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const supervisorConvening=window.verifiedSupervisorConvening?.(originalAsk,heldSupervisorConvening);
+  if(supervisorConvening){financeMeetingPlanner=null;supervisorConveningContext=supervisorConvening.supervisorConveningContext;renderAnswer(originalAsk,supervisorConvening);return;}
   const unionAudit=window.verifiedUnionFinanceAudit?.(originalAsk,heldUnionAudit);
   if(unionAudit){financeMeetingPlanner=null;unionAuditContext=unionAudit.unionAuditContext;renderAnswer(originalAsk.replace(/^櫃檯確認財務組織:(union|guild|chamber)$/,(m,k)=>({union:"縣市職業工會（勞工組成）",guild:"醫師等專門職業公會",chamber:"商業或工業同業公會"})[k]),unionAudit);return;}
   const ballotSequence=window.verifiedBallotSequence?.(originalAsk,heldBallotSequence);
@@ -3530,6 +3534,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-515-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots"></script>
+<script src="supervisor-convening.js?v=20261202-monitor-convening"></script>
 <script src="union-finance-audit.js?v=20261202-union-audit-language"></script>
 <script src="private-account-handover.js?v=20261202-private-account-handover"></script>
 <script src="founder-member-eligibility.js?v=20261202-exclude-volunteer-training"></script>

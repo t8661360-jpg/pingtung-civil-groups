@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),{route}=require('./supervisor-convening');
+const qs=["普通消費合作社的監事看到有些存款疑似被挪去買私人東西，他可自己召集臨時社員大會嗎？","所以不是大家連署，是監事發現帳對不上要趕快開；那十天等待跟書面通知怎麼算？","換個問題，我是一般合作社的一名社員，不是監事。二十八個社員只有六個願意簽，可以不等理事會，自己召開嗎？","並非合作社，是一般協會。監事會雙掛號發函，理事長已收滿三十日還沒開臨時會員大會，我們能自己通知、當天一起表決財報嗎？","協會的監事發現決算少了兩個月資料，監事會已經寄公文請理事長開臨時會員大會，他二十天沒回，會員還想順便改章程；監事可以自己寄通知、開會表決嗎？","不是協會，是一般合作社。監事發現理事會可能偷偷把社款轉出去，緊急想自己召開社員大會，沒有找到四個社員簽名，也還沒送監查報告；要先等理事會十天嗎？","換一個問題，我們是商業同業公會，並非合作社。五分之一會員代表依程序要求開臨時大會討論財報，但理事長說可以等明年；監事會也發函了。誰能召集、要不要照十五天通知、能否在這次大會改章程？","普通合作社監事會主席收到書面連署後一直不召開監事會，三人有兩人簽，能自己開嗎？","一般協會要開臨時理事會，理事過半數已書面連署，理事長收件後哪一天以前要開完？","職業工會的會員想書面連署查帳，監事不肯會同怎麼辦？","普通合作社社員大會的選舉，七天通知對嗎？","商業同業公會要改章程，會員代表出席門檻多少？","會員臨時想開個會，需要幾個同意，以及誰可以召集？"];
+const a=route(qs[0]);
+assert.match(a.summary,/可以召集.*不用.*10 日/);
+assert.match(route(qs[1],a.supervisorConveningContext).steps[0][1],/7 日前.*過半數/);
+assert.match(route(qs[2],a.supervisorConveningContext).summary,/28 名.*7 人.*6 人不夠/);
+assert.match(route(qs[3]).summary,/不能直接代發.*30 日.*指定/);
+assert.match(route(qs[4]).steps[2][1],/修章由合法召集/);
+assert.match(route(qs[5]).summary,/不用先湊.*不用等理事會/);
+assert.match(route(qs[6]).steps[1][1],/三分之二以上出席.*三分之二以上同意/);
+for(const q of qs.slice(7))assert.equal(route(q,a.supervisorConveningContext),null,q);
+assert.equal(route('那更正，是信用合作社的監事，還要等十天嗎？',a.supervisorConveningContext),null);
+assert.equal(route('換個問題，理事突然死亡要召集開會嗎？',a.supervisorConveningContext),null);
+console.log('separate convening actors, receipt timing, and follow-up verified');
