@@ -17296,6 +17296,44 @@ function cross1201r28(t){
  }
  return null;
 }
+function cross1201r31(t){
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const FQ={focus:'cross-1201r31'};
+ const mk=(cat,title,summary,st)=>({direct:true,category:cat,title,summary:summary+TAIL,statutes:st,notes:[],questionState:FQ,actions:[tel]});
+ const redo=(qq,re,ext)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(normalizeQuestion(qq),{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ},ext?ext(a):{}):null};
+ const NOT=/(合作社|社員|公會|工會)/;
+ /* 1. 前提錯誤：「章程改了不用報縣府吧」（原本答成大會派員列席） */
+ if(/章程/.test(t)&&/(改|修)/.test(t)&&/(不用|不必|免|不需要|不需|沒必要|不一定要)[^，,。？?]{0,3}(報|送|陳報)/.test(t)&&/(縣府|縣政府|主管機關|社會處|政府)/.test(t)&&!NOT.test(t)){
+  const a=redo('修改章程要報縣府嗎',/章程修改完要報縣府/,x=>({title:'不是：章程修改經大會通過後，還要在 30 日內報縣府核備',summary:'不是，大會通過後還要報縣府。\n'+x.summary}));if(a)return a;
+ }
+ /* 2. 用理事長私人帳戶收會費（原本答成收款對帳或罷免） */
+ if(/(私人|個人|自己的|他的)[^，,。？?]{0,3}(帳戶|戶頭|帳號|存摺)/.test(t)&&/(理事長|會長|總幹事|秘書長|幹部|理事|監事|會計|出納)/.test(t)&&/(收|匯)/.test(t)&&!NOT.test(t)&&!/(薪水|薪資|出席費|退費|退還|勸募|募款|捐|利息|定存|賺|生息|社區|怎麼辦|把協會|已經|轉進|存到|挪)/.test(t)){
+  const a=redo('協會的錢可以存在理事長個人帳戶嗎',/不能存在個人戶頭/);if(a)return a;
+ }
+ /* 3. 商業同業公會的會員可以是個人嗎（原本出不相關選單） */
+ if(/(商業同業公會|商業公會|商業會)/.test(t)&&/((?<!幾)個人|自然人|不是公司|不是行號|沒有公司|沒有行號|沒登記|沒有登記)/.test(t)&&/(會員|入會|加入)/.test(t)&&!/(出席|大會|工業|合作社|協會|會員代表|總幹事|理事長)/.test(t)){
+  return mk('職業團體','商業同業公會的會員是公司、行號，不是個人',
+   '不行，會員是公司、行號。\n商業同業公會的會員，是同一區域內依公司法或商業登記法取得登記證照的公司、行號，開業後一個月內要加入該地區的商業同業公會（商業團體法第12條第1項）；公司、行號再指派代表出席公會，稱為會員代表（同條第2項）。\n所以個人要以自己依商業登記法辦好登記的行號名義入會；沒有辦公司或商業登記的個人，不是商業同業公會的會員。\n工廠設有門市部的，視同商業的公司、行號（第13條）。',
+   [S('商業團體法第12條','D0050100'),S('商業團體法第13條','D0050100')]);
+ }
+ /* 4. 全國總會在縣府還是內政部立案（原本答成屏東設分會） */
+ if(/(全國總會|全國性(的)?(總會|協會|團體|社團|組織)|總會)/.test(t)&&/全國/.test(t)&&/(立案|申請|主管機關|縣府|縣政府|內政部|歸誰管|找誰)/.test(t)&&!/(合作社|工會|政黨|宗教)/.test(t)&&!/(縣分會|分會[^，,。？?]{0,6}(立案|改選|章程|名冊))/.test(t)){
+  return mk('人民團體會務說明','全國性的總會找內政部，不是縣府：主管機關依組織區域決定',
+   '全國性的總會要向內政部申請，不是縣府。\n人民團體的主管機關，在中央為內政部，在直轄市為直轄市政府，在縣（市）為縣（市）政府（人民團體法第3條）；組織區域是全國的，就由內政部主管，組織區域在屏東縣的，才由屏東縣政府主管。\n總會的目的事業另外受各該事業主管機關的指導、監督（同條但書）。\n如果您問的是總會在屏東設分會，或在屏東另外成立縣級的團體，主管機關是屏東縣政府，可以再問小屏「國際性團體在屏東設分會」。',
+   [S('人民團體法第3條','D0050091')]);
+ }
+ /* 5. 存定存＋要不要理事會同意（原本第二部分答成理事會出席門檻） */
+ if(/(定存|定期存款)/.test(t)&&/(理事會|理監事會)/.test(t)&&/(同意|決議|通過|核准|批准)/.test(t)&&!NOT.test(t)&&!/(解約|解掉|解除|領|提|中途)/.test(t)){
+  const a=redo('協會的錢可以存定存嗎',/可以存定存/,x=>({summary:x.summary.replace(/(\n\n其他細節|$)/,'\n\n至於要不要理事會同意：法規沒有規定存定存一定要經理事會決議；但如果這筆錢是提列的準備基金，沒有經理事會通過就不能動支（社會團體財務處理辦法第15條）。$1')}));if(a)return a;
+ }
+ /* 6. 改選沒人登記參選＋可以延期嗎（原本延期部分沒答） */
+ if(/(沒有人|沒人|無人|都沒人)[^，,。？?]{0,4}(登記|參選|要選|出來選)/.test(t)&&/(延期|延後|延長|晚一點|緩辦|延)/.test(t)&&!NOT.test(t)){
+  const a=redo('協會改選沒有人登記當候選人怎麼辦',/沒有人登記參選/,x=>({title:'沒有人登記參選：選票可以留空白格由會員填寫；改選確有困難，可申請縣府核准延長，最多三個月',summary:x.summary.replace(/(\n\n本站查不到更詳細|\n\n其他細節|$)/,'\n\n至於可不可以延期：理事、監事要在任期屆滿前一個月內辦理改選；確有困難時，可以申請縣府核准延長，期限不能超過三個月（人民團體選舉罷免辦法第21條第1項）。團體不能自己決定延期。$1'),statutes:(x.statutes||[]).concat([S('人民團體選舉罷免辦法第21條','D0050093')])}));if(a)return a;
+ }
+ return null;
+}
 function cross1201r30(t){
  const tel={label:'聯絡承辦',view:'contact',sub:''};
  const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
@@ -17450,6 +17488,7 @@ function verifiedRoundAnswer(q,ctx){
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol289(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol288(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol287(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r31(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r30(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r29(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r28(norm(q))}catch(e){x=null}
