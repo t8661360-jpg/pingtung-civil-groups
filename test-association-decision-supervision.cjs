@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict');const f=require('./association-decision-supervision');
+const cases=["理事長不想簽決算書，監事會可以自己送縣府嗎","決算要怎麼送？我們協會會長不肯在上面蓋章，監事會能取代他向縣府報備嗎？","我們一般協會決算已經過大會，但理事長不肯蓋章，常務監事可以幫他用印簽字、當正式件送嗎？","補充，還沒開大會，只有理事會和監事會先同意，現在能先把決算報縣府，等會議有空再追認嗎？","另案，我們協會的監事今天不能來，託理事幫忙簽到，今晚還要查帳，可以讓代理人進場，這樣可算成會嗎？","更正，監事確定本人會晚到。沒到前能先查決算、先算進出席、讓理事先簽、到了要不要記時間、決議能補嗎？","換一題，普通合作社理事會主席不肯簽決算，監事會可以直接報縣府嗎？","理事長能不能委託代理開會員大會？","一般協會理事、監事開會，監事說不來讓理事代簽；可否先算出席？","一般合作社補位後的理事，比照上一屆剩餘任期嗎？"];
+const txt=r=>[r.title,r.summary,...r.steps.flat()].join(' ');
+const a=f(cases[0]), b=f(cases[2]), c=f(cases[3],b.decisionSupervisionContext), d=f(cases[4]), e=f(cases[5],d.decisionSupervisionContext);
+assert.match(txt(a),/沒有授權監事會.*代簽、用印.*和由協會正式報送決算，是兩件事/);
+assert.match(txt(f(cases[1])),/不能當然替協會送決算/);
+assert.match(txt(b),/你說大會已通過.*不能僅因拒簽/);
+assert.match(txt(c),/大會還沒開.*仍須大會追認後再報備/);
+assert.match(txt(d),/不能請理事或其他人代監事出席.*不能先算他出席/);
+assert.match(txt(e),/到場時間.*不用後簽/);
+assert.equal(f(cases[6],e.decisionSupervisionContext),null);
+assert.equal(f(cases[7],e.decisionSupervisionContext),null);
+assert.equal(f(cases[8]),null);
+assert.equal(f(cases[9]),null);
+assert.equal(f('其實是會員大會，不是監事會。監事普通會員可代簽財報嗎？',d.decisionSupervisionContext),null);

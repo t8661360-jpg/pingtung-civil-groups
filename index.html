@@ -1602,6 +1602,7 @@ let coopStockContext=null;
 let noticeReviewContext=null;
 let officeResignationContext=null;
 let resignationTermContext=null;
+let decisionSupervisionContext=null;
 let coopChairTransitionContext=null;
 let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
@@ -1801,6 +1802,7 @@ async function ask(q){
   const heldGrantEvidence=grantEvidenceContext;grantEvidenceContext=null;
   const heldCoopStock=coopStockContext;coopStockContext=null;
   const heldNoticeReview=noticeReviewContext;noticeReviewContext=null;
+  const heldDecisionSupervision=decisionSupervisionContext;decisionSupervisionContext=null;
   const heldResignationTerm=resignationTermContext;resignationTermContext=null;
   const heldOfficeResignation=officeResignationContext;officeResignationContext=null;
   const heldCoopChairTransition=coopChairTransitionContext;coopChairTransitionContext=null;
@@ -1891,6 +1893,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const decisionSupervision=window.verifiedAssociationDecisionSupervision?.(q,heldDecisionSupervision);
+  if(decisionSupervision){financeMeetingPlanner=null;decisionSupervisionContext=decisionSupervision.decisionSupervisionContext;renderAnswer(q,decisionSupervision);return;}
   const scopedIntent=window.verifiedIntentClusters?.(q);
   if(scopedIntent){financeMeetingPlanner=null;renderAnswer(q,scopedIntent);return;}
   const resignationTerm=window.verifiedAssociationResignationTerm?.(q,heldResignationTerm);
@@ -3125,6 +3129,7 @@ touch();
 <script src="cooperative-liquidation-residue.js?v=20261201-486"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent"></script>
+<script src="association-decision-supervision.js?v=20261201-supervision-filing"></script>
 <script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>
 <script src="association-resignation-term.js?v=20261201-meaning-clusters"></script>
 <script src="office-resignation-scope.js?v=20261201-supervisor-qualified-negation"></script>
