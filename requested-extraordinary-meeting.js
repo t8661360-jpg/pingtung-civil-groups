@@ -1,0 +1,62 @@
+(function(root){
+'use strict';
+const law=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
+const p=n=>law('人民團體法','D0050091',n), m=n=>law('人民團體會務輔導辦法','D0020094',n), c=n=>law('合作社法','D0050112',n);
+const opts={assembly:'一般協會的會員（代表）大會',board:'一般協會的理事會或監事會',coop:'普通合作社的社員大會',coopboard:'普通合作社的理事會或監事會'};
+const num=s=>/^\d+$/.test(s??'')?Number(s):s==='兩'?2:'零一二三四五六七八九'.indexOf(s);
+function route(question,last){
+ const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>420)return null;
+ const pick=raw.match(/^櫃檯確認臨時召集:(assembly|board|coopboard|coop)$/)?.[1];
+ const base=pick?last?.q:raw;if(!base)return null;
+ const t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:協會|合作社|會員大會|社員大會|理事會|監事會)(?=[，。！？、；:!?,]|$|而是)/g,'');
+ if(/信用合作社|信合社|同業公會|職業公會|商業公會|工會|農會|漁會|商業會|管委會|公司股東|換屆後.{0,9}首(?:次|場)|召集罷免|罷免案/.test(t))return null;
+ const isCoop=/合作社|社員大會/.test(t),isAssoc=/協會|社會團體/.test(t);
+ if(isCoop&&isAssoc)return null;
+ const formal=/(?:臨時|要求|請求).{0,10}(?:大會|理事會|監事會|會議)|拒絕.{0,8}(?:開|召集)|不肯.{0,5}(?:開|召集)|召集人拒絕|誰.{0,5}召集/.test(t);
+ const petition=/連署|寫信|寄函|簽名|簽[了書]|請求|申請召集|提出.{0,5}書面|收到書面|書面.{0,9}(?:提|開|召集)|寄書面|五分之一|四分之一/.test(t);
+ const follow=!!last?.q&&!pick&&(!isCoop&&!isAssoc||last.group==='coopboard'&&isCoop&&/回執|雙掛號|書面收到|共同署名/.test(t))&&/^(?:更正|那|所以|如果|補充)/.test(t)&&/通知|收到|收件|回執|雙掛號|連署|簽名|召集|逾期|又過|開會/.test(t)&&!/另問|換題|新題|改選第幾|銀行/.test(t);
+ if(!(formal&&petition||follow))return null;
+ const board=/臨時(?:理事|監事)會|這次是(?:理事|監事)會|請(?:理事長|監事會召集人).{0,7}開.{0,3}(?:理事|監事)會/.test(t);
+ const assembly=/臨時會員|臨時大會/.test(t)&&!isCoop;
+ const group=pick||(isCoop?(board||follow&&last.group==='coopboard'&&!/社員大會/.test(t)?'coopboard':'coop'):board?'board':assembly?'assembly':follow?last.group:null);
+ const supervisory=/臨時監事會|這次是監事會|請監事會召集人/.test(t)||(follow&&last?.sub==='supervisor');
+ const steps=[];let summary='',refs=[];
+ const N=t.match(/(?:全體(?:有)?|總共|共有|一共|有|團體|協會)([0-9]{1,4})[名個位]?會員/)?.[1],S=t.match(/([0-9]{1,4})[名個位]?(?:人)?(?:想|連署|已簽|已要求|寫信|簽名)/)?.[1];
+ const smallN=t.match(/(?:監事|理事)(?:只有|一共|有)([0-9一二兩三四五六七八九]+)人/)?.[1],smallS=t.match(/[，、,]([0-9一二兩三四五六七八九]+)人簽/)?.[1];
+ if(!group){summary='先看是哪一種會議。有人連署不表示可以自己發通知：哪個機關能召集、門檻與期限都依會議不同。';}
+ if(group==='assembly'){
+  summary=N&&S&&Number(S)<Math.ceil(Number(N)/5)?'按這組人數，還沒有達到會員連署門檻；可以補足連署人數，或走理事會、監事會的法定途徑，不能自己發通知。':'一般協會原則由理事長召集。會員聯署達門檻，也不能自行發成正式召集通知；理事長收件後30日內沒開完，可報主管機關依法指定一位理事召集。';
+  const math=N&&S?'若名冊確認應出席 '+N+' 人，至少需 '+Math.ceil(Number(N)/5)+' 人；'+S+' 人'+(Number(S)>=Math.ceil(Number(N)/5)?'達到人數門檻':'未達門檻')+'，仍須核對簽署資格與送達。':'題意若已達四分之一，超過一般協會的五分之一門檻；仍核對當次具資格人數與有效連署。';
+  steps.push(['不一定要先有理事會決議','會員（代表）五分之一以上書面連署、理事過半數書面連署，或監事會發函，都是依規定請求理事長召開的途徑。'+(N&&S||/四分之一/.test(t)?math:'')],
+             ['雙掛號送達，跟開會通知分開算','書面連署或監事會發函以雙掛號寄理事長，取得掛號回執後報主管機關備查。30日從理事長收到書面連署或發函後算，是期限內把會開完，不是到期限那天才寄通知；大會原則另須於召開15日前通知，法定緊急例外另核。'],
+             ['逾期不是連署人自行召集','保留書面請求、送達證明及名冊，向原主管機關提出事實，由主管機關依法決定是否指定理事召集，不由全體簽署人自行公告代替。']);
+  refs=[p(25),p(26),p(32),m(15)];
+ }
+ if(group==='board'){
+  summary=(supervisory?'臨時監事會由監事會召集人':/理事會/.test(t)?'臨時理事會由理事長':'臨時理事會或監事會由各該召集人')+'於收到過半數書面連署後15日內開完，不用會員大會的30日。';
+  const mth=smallN&&smallS&&num(smallN)>0&&num(smallS)>=0?'若在任有權者確為 '+num(smallN)+' 人，要至少 '+(Math.floor(num(smallN)/2)+1)+' 人；'+num(smallS)+' 人'+(num(smallS)>num(smallN)/2?'符合':'未達')+'過半數。':'';
+  steps.push(['各自過半，不混算理監事','臨時理事會由理事過半數連署，臨時監事會由監事過半數連署。'+mth],
+             ['從召集人實際收件後起算','雙掛號交寄書面連署、取得回執後報主管機關備查；從理事長或監事會召集人實際收到後算15日內召開完畢。正式開會通知原則7日前，緊急臨時會議有前一日送達的例外。'],
+             ['召集人未依法召集先走章程與指定','不能親自召集時照章程代理程序；不能依法召開時，由主管機關依人民團體法第32條視情況指定理事或監事一人召集。']);
+  refs=[m(11),m(13),m(14),p(32)];
+ }
+ if(group==='coopboard'){
+  summary='普通合作社的理事會或監事會：主席收到過半數書面連署後15日內未開完，得由過半數理事或監事共同署名召集，並互推一人為主席。不是等主管機關指定監事。';
+  const mth=smallN&&smallS&&num(smallN)>0&&num(smallS)>=0?'若在任有權者確為 '+num(smallN)+' 人，至少要 '+(Math.floor(num(smallN)/2)+1)+' 人；'+num(smallS)+' 人'+(num(smallS)>num(smallN)/2?'符合':'未達')+'過半數。':'';
+  steps.push(['先完成要求召開的書面程序','各自過半數連署並寫明理由，雙掛號寄合作社社址，取得回執後報主管機關備查；15日從書面通知送達後算。'+mth],
+             ['屆期未開完才共同署名召集','理事會由過半數理事、監事會由過半數監事共同署名依法召集，各自互推主席；將開會通知副知主管機關備查。保存送達、回執、實際出席和決議紀錄。'],
+             ['本場開會仍須達出席門檻','依合作社法第53、54條，應有該會成員過半數出席；一般決議按出席成員過半數，另有特別規定者另核。不要把社員大會的四分之一或十天套來。']);
+  refs=[law('合作社法施行細則','D0050113',13),c(53),c(54)];
+ }
+ if(group==='coop'){
+  summary='普通合作社走自己的規定：社員四分之一以上提出書面請求，理事會10日內沒發召集通知，社員得先呈報主管機關，再自行依法召集。';
+  steps.push(['先把提議與理由寫清楚','合作社法第47條要求書面記明提議事項及理由。理事會通常是召集人；10日從第47條所指請求提出算，保存書面與提出證明。這是有沒有發通知，不是要求10日內開完。'],
+             ['報機關後仍要通知和核出席','依法自行召集時，需就所召集的會議依第46條在七日前書面載明召集事由和提議事項通知社員。還要依第48條核對社員及出席，不以連署直接當成出席或表決。']);
+  refs=[c(46),c(47),c(48)];
+ }
+ return {direct:true,category:'會務｜請求召集臨時會議',title:'先確認由誰召集與期限從哪天算',summary,steps,refs,requestedMeetingContext:{q:base,group,sub:supervisory?'supervisor':null},questionState:{focus:'cross-requested-extraordinary'},...(!group?{choiceHeading:'這次要請求召集哪種會議？',choices:Object.entries(opts).map(([k,label])=>({label,question:'櫃檯確認臨時召集:'+k}))}:{})};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+root.verifiedRequestedMeeting=route;
+})(typeof window!=='undefined'?window:globalThis);
