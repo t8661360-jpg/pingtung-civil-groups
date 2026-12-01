@@ -1,0 +1,28 @@
+'use strict';
+const assert=require('node:assert/strict');
+const route=require('./community-village-funding');
+const steps=r=>r.steps.flat().join(' ');
+const v=route('我們是社區發展協會，里辦只借場地，村長說縣府補助先匯入他的私人帳戶，再由他付印刷店，這樣可以嗎？');
+assert.equal(v.villageFundingContext.mode,'grant');
+assert.match(v.summary,/不要匯到村里長私人帳戶/);
+assert.match(steps(v),/直接付給實際廠商.*計畫執行完竣後二十日內.*不能靠後補/);
+const mix=route('補充，縣府補助只核場地和印刷，餐費是會費，實際付錢的人不同。要怎麼分明細、收據寫誰、何時核銷？',v.villageFundingContext);
+assert.equal(mix.villageFundingContext.mode,'mixed');
+assert.match(steps(mix),/會費與自籌款另外列帳.*實際買方/);
+const unk=route('如果還不知道這筆是縣府補助還是協會本身的錢，能不能先匯給村長個人保留名額？',mix.villageFundingContext);
+assert.equal(unk.villageFundingContext.mode,'unknown');
+assert.equal(unk.choices.length,3);
+for(const [i,k] of ['grant','own','mixed'].entries())assert.equal(route(unk.choices[i].question,unk.villageFundingContext).villageFundingContext.mode,k);
+assert.equal(route(unk.choices[0].question),null);
+const own=route('更正，確定完全是協會自有會費，不是縣府補助，村辦只借場地。村長先墊一張印刷發票要怎麼留單據，是否也要向縣府核銷？',unk.villageFundingContext);
+assert.equal(own.villageFundingContext.mode,'own');
+assert.doesNotMatch(steps(own),/二十日內/);
+assert.match(steps(own),/原則由協會直接付.*代墊與還款紀錄/);
+assert.equal(route('換題，普通合作社不是信用合作社，社員看年度財報還是社員名簿，需要先由理事會個案批准嗎？',own.villageFundingContext),null);
+assert.equal(route('我們社區發展協會村長借活動中心辦婚宴，要出租收費嗎？'),null);
+assert.equal(route('社區發展協會問縣府補助計畫要準備哪些申請書？'),null);
+
+const raw=route('社區發展協會跟村辦公室合辦活動，經費可以撥給村長嗎？');
+assert.equal(raw.villageFundingContext.mode,'unknown');
+const affirmed=route('補充：只有活動合辦，縣府核給我們協會，村長不是供應商也沒書面授權。這算轉給村公所嗎、誰能核銷、能不能補村長收據？',raw.villageFundingContext);
+assert.equal(affirmed.villageFundingContext.mode,'grant');

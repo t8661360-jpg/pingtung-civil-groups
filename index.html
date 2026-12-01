@@ -1722,6 +1722,7 @@ let financeSeparationContext=null;
 let grantTaxNumberContext=null;
 let ballotValidityContext=null;
 let visitPrivacyContext=null;
+let villageFundingContext=null;
 let industrialVoteContext=null;
 let resignationTypeContext=null;
 let venueFeeContext=null;
@@ -1814,6 +1815,7 @@ async function ask(q){
   const heldGrantTaxNumber=grantTaxNumberContext;grantTaxNumberContext=null;
   const heldBallotValidity=ballotValidityContext;ballotValidityContext=null;
   const heldVisitPrivacy=visitPrivacyContext;visitPrivacyContext=null;
+  const heldVillageFunding=villageFundingContext;villageFundingContext=null;
   const heldResignationType=resignationTypeContext;resignationTypeContext=null;
   const heldIndustrialVote=industrialVoteContext;industrialVoteContext=null;
   const heldVenueFee=venueFeeContext;venueFeeContext=null;
@@ -1935,6 +1937,8 @@ async function ask(q){
   if(industrialRepresentative){financeMeetingPlanner=null;industrialRepresentativeContext=industrialRepresentative.industrialRepresentativeContext;renderAnswer(q,industrialRepresentative);return;}
   const associationJointVote=window.verifiedAssociationJointVote?.(q,heldJointVote);
   if(associationJointVote){financeMeetingPlanner=null;associationJointVoteContext=associationJointVote.jointVoteContext;renderAnswer(q,associationJointVote);return;}
+  const villageFunding=window.verifiedVillageFunding?.(q,heldVillageFunding);
+  if(villageFunding){villageFundingContext=villageFunding.villageFundingContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認社區合作款源:(grant|own|mixed)$/,(m,k)=>({grant:"縣府核定補助",own:"協會自有經費",mixed:"補助和自有經費都有"})[k]),villageFunding);return;}
   const visitPrivacy=window.verifiedCommunityVisitPrivacy?.(q,heldVisitPrivacy);
   if(visitPrivacy){financeMeetingPlanner=null;visitPrivacyContext=visitPrivacy.visitPrivacyContext;renderAnswer(q,visitPrivacy);return;}
   const printedBallot=window.verifiedAssociationPrintedBallotStage?.(q,heldPrintedBallot);
@@ -3287,6 +3291,7 @@ touch();
 <script src="cooperative-ordinary-merger.js?v=20261201-ordinary-merger-r2"></script>
 <script src="cooperative-council-quorum.js?v=20261201-council-offset"></script>
 <script src="representative-election-method.js?v=20261201-rep-elect-nl"></script>
+<script src="community-village-funding.js?v=20261201-village-funding"></script>
 <script src="community-visit-privacy.js?v=20261201-visit-privacy"></script>
 <script src="association-deficit-personal-liability.js?v=1"></script>
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
