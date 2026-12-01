@@ -26,21 +26,21 @@ function readCounts(t){
 const assumptions='以下只算修章門檻；還須核對有表決權的名冊、合法召集、實際出席與紀錄，不判定這場會議已有效。';
 function charterMeetingRatio(raw,last){
  const t=String(raw||'').normalize('NFKC').replace(/\s+/g,'');if(!t||t.length>425)return null;
- const q=t.replace(/(?:不是|非|並非)(?:一般|普通)?(?:工會|合作社|公會)(?:的)?(?=[，,。；;、]|一般|社團)/g,'');
+ const q=t.replace(/(?:並非|而非|不是|非)(?:(?:商業|工業)(?:同業)?公會|(?:一般|普通)?(?:工會|合作社|公會))(?:的)?(?=[，,。；;、]|一般|社團|是)/g,'');
  if(/合作社|公會|工會|農會|漁會|財團法人|基金會|管委會|會員代表大會|會員代表制|改選|罷免|解散|資產處分/.test(q))return null;
  const notVideo=/(?:不是|未採|沒有)(?:用|採)?視訊|是實體/.test(q);
  if(/視訊|直播|遠端|線上(?:會議|開會)/.test(q)&&!notVideo)return null;
  const correction=/^(?:更正|補充|其實|那|剛才)/.test(q)&&last?.mode==='charter-meeting-ratio'&&!/換一題|新問題|另問|改問|不是.{0,5}(?:修章|改章程)/.test(q);
- const filed=/(?:沒(?:有)?|還沒|還未|尚未|未曾|未)(?:在|向|到|去)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:只有|僅)(?:在)?(?:縣府|主管機關)?立案|不是社團法人/.test(q);
+ const filed=/(?:沒(?:有)?|還沒|還未|尚未|未曾|未)(?:在|向|到|去)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:只有|只是|只在|僅)(?:在)?(?:本縣|縣府|主管機關)?立案|不是社團法人/.test(q);
  const registered=!filed&&/(?:已|已經)(?:完成|辦妥|辦好|辦)法院(?:社團)?法人登記|(?:已(?:經)?|有|曾經)(?:在|向|到)?(?:法院)?(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|(?:法院)?登記為社團法人|已(?:是|成為)社團法人|(?:我們是|我們已有)社團法人/.test(q);
  const status=/(?:不確定|還不清楚|不知道).{0,12}(?:法人|法院|登記)/.test(q)?'':filed?'filed':registered?'member':correction?last.status:'';
  const noFeeEdit=/(?:不是|不打算|不用|不想|不會)(?:要)?(?:修章|改章程)|只(?:是)?(?:催繳|延後寄|晚寄)通知|章程.{0,8}(?:沒(?:有)?寫|沒(?:有)?訂|未寫|未載).{0,10}(?:月|繳納方式)/.test(q);
  if(/^(?:更正[，,：:]?)?(?:不是|不打算|不用|不想)(?:要)?(?:修章|改章程)/.test(q))return null;
  const mon='(?:0?[1-9]|1[0-2]|[一二三四五六七八九十]{1,3})月';
  const feeDate=new RegExp('(?:年費|會費).{0,9}'+mon+'.{0,6}(?:繳|交|收)|(?:年費|會費).{0,9}(?:繳|交|收).{0,7}'+mon+'|'+mon+'.{0,6}(?:繳|交|收).{0,8}(?:年費|會費)').test(q);
- const dateEdit=new RegExp('(?:改到|改為|改成|換到|調到|移到|挪到|延至|延到)'+mon).test(q);
- const bylawFeeDate=!noFeeEdit&&dateEdit&&/章程(?:上)?(?:是|寫|原本(?:明)?寫|原(?:來)?寫|載|規定|訂|明寫|明定|明列)/.test(q)&&feeDate;
- const followFeeDate=!noFeeEdit&&correction&&last.feeDate===true&&dateEdit;
+ const dateEdit=new RegExp('(?:改(?:到|為|成)?|換到|調到|移到|挪到|延至|延到)'+mon).test(q);
+ const bylawFeeDate=!noFeeEdit&&dateEdit&&/章程(?:上)?(?:說|是|寫|原本(?:明)?寫|原(?:來)?寫|載|規定|訂|明寫|明定|明列)/.test(q)&&feeDate;
+ const followFeeDate=!noFeeEdit&&correction&&last.feeDate===true&&(dateEdit||/(?:會員|這次|當天).{0,5}大會.{0,6}(?:同意|贊成|表決|[五六七八九]成)/.test(q));
  const direct=org.test(q)&&/會員大會|現場|開會|大會|當天/.test(q)&&(/修章|改章程|更改章程|修正章程|變更章程|章程.{0,6}(?:變更|修改|修正)|修章票/.test(q)||bylawFeeDate);
  if(!status||!direct&&!correction||/全體(?:會員|社員)?.{0,10}(?:書面同意|書面簽名)/.test(q))return null;
  const m=q.match(/(?:同意|贊成)(?:者|率|比例|票數)?(?:只有|僅有|僅|才|為|是)?(\d{1,3}(?:\.\d+)?)%|(\d{1,3}(?:\.\d+)?)%(?:的人)?(?:同意|贊成)|(?:同意|贊成|現場投票|表決)(?:只有|僅有|僅|才|有|了)?([五六七八九5-9])成(?![〇零一二兩三四五六七八九點\d])|([五六七八九5-9])成(?:同意|贊成)/);

@@ -21,3 +21,9 @@ assert.match(dues('協會只有縣府立案，章程訂每年六月交常年會�
 assert.match(dues('那如果要改成七月，表決有70%同意呢？',filedDate.charterConsentContext).summary,/70%.*數值上達門檻/);
 assert.match(dues('我們協會已辦法院法人登記，章程是年費三月繳，想改成四月，會員大會七成同意，會費沒漲，可以改嗎？').summary,/70%.*未達四分之三/);
 for(const q of ['商業同業公會章程寫每年三月收會費，大會六成同意改四月，可以嗎？','不是要改章程，協會只有縣府立案，只是晚寄四月的繳費通知，會員大會六成同意。','換一題，協會監事請辭，未依法通過。','協會章程沒有寫三月交會費，想改到四月，大會六成同意。','我們一般協會章程寫三月繳。改到四月，當天會員大會六成同意可以嗎？'])assert.equal(dues(q,filedDate.charterConsentContext),null,q);
+const colloquialDues=dues('只有縣府立案的協會不是商業公會，章程訂三月交會費，現場會員大會六成同意改到九月；主持人說先照新月份收、讓會員會後在群組補簽、送縣府備查、新舊紀錄都只留一份。可以怎麼做才對？');
+assert.match(colloquialDues.summary,/60%.*未達三分之二/);
+assert.match(dues('更正，會員這次大會是七成同意，不是六成，沒有再補簽。',colloquialDues.charterConsentContext).summary,/70%.*數值上達門檻/);
+assert.match(dues('協會只在縣府立案，章程說六月繳會費，要改九月，會員大會只有六成同意。沒漲費能改嗎？').summary,/60%.*未達三分之二/);
+assert.match(dues('我們協會只有縣府立案，章程寫年費五月收，想改六月。會員大會出席者六成同意，沒漲費，能先公告嗎？').summary,/60%.*未達三分之二/);
+assert.equal(dues('我們是商業同業公會，不是一般協會；章程寫常年會費六月，想改九月，大會六成同意。'),null);
