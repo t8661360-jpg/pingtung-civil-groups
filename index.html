@@ -1601,6 +1601,7 @@ let grantEvidenceContext=null;
 let coopStockContext=null;
 let noticeReviewContext=null;
 let officeResignationContext=null;
+let resignationTermContext=null;
 let coopChairTransitionContext=null;
 let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
@@ -1800,6 +1801,7 @@ async function ask(q){
   const heldGrantEvidence=grantEvidenceContext;grantEvidenceContext=null;
   const heldCoopStock=coopStockContext;coopStockContext=null;
   const heldNoticeReview=noticeReviewContext;noticeReviewContext=null;
+  const heldResignationTerm=resignationTermContext;resignationTermContext=null;
   const heldOfficeResignation=officeResignationContext;officeResignationContext=null;
   const heldCoopChairTransition=coopChairTransitionContext;coopChairTransitionContext=null;
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
@@ -1889,10 +1891,12 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const resignationTerm=window.verifiedAssociationResignationTerm?.(q,heldResignationTerm);
+  if(resignationTerm){financeMeetingPlanner=null;resignationTermContext=resignationTerm.resignationTermContext;renderAnswer(q,resignationTerm);return;}
   const partyRole=window.verifiedAssociationPartyRole?.(q,heldPartyRole);
   if(partyRole){partyRoleContext=partyRole.partyRoleContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會理事兼政黨身分:(private|public|unknown)$/,(m,k)=>({private:"一般民間人士，沒有政府身分",public:"公務人員或機關依法聘用、僱用",unknown:"還不確定聘用身分"})[k]),partyRole);return;}
   const meetingAudit=window.verifiedAssociationMeetingRecordAudit?.(q,heldMeetingAudit);
-  if(meetingAudit){meetingAuditContext=meetingAudit.meetingAuditContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認會議紀錄缺漏:(unheld|unwritten|missing)$/,(m,k)=>({unheld:"確定沒有開會",unwritten:"確定有開，但當時沒寫紀錄",missing:"有做過紀錄，現在找不到"})[k]),meetingAudit);return;}
+  if(meetingAudit){meetingAuditContext=meetingAudit.meetingAuditContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認會議紀錄缺漏:(unheld|unwritten|missing|unfiled)$/,(m,k)=>({unheld:"確定沒有開會",unwritten:"確定有開，但當時沒寫紀錄",missing:"有做過紀錄，現在找不到",unfiled:"原紀錄還在，只是還沒送"})[k]),meetingAudit);return;}
   const coopDataIncident=window.verifiedCoopDataIncident?.(q,heldPrivacyIncident);
   if(coopDataIncident){financeMeetingPlanner=null;privacyIncidentContext=coopDataIncident.privacyIncidentContext;renderAnswer("合作社個資事故與通報",coopDataIncident);return;}
   const industrialJointRecords=window.verifiedIndustrialJointRecords?.(q,heldGuildRecords);
@@ -3119,6 +3123,7 @@ touch();
 <script src="cooperative-liquidation-residue.js?v=20261201-484"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent"></script>
+<script src="association-resignation-term.js?v=20261201-resignation-term"></script>
 <script src="office-resignation-scope.js?v=20261201-supervisor-qualified-negation"></script>
 <script src="association-revocation-winddown.js?v=20261130-revocation-stage"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
