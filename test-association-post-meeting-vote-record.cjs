@@ -16,3 +16,12 @@ assert.equal(route('我們協會會員大會還沒開，會員不能來要怎麼
 assert.equal(route('一般協會監事會開完，有人缺席要補投一票？'),null);
 assert.match(route('我們協會會員大會散會後發現簽到有人冒名，應該怎麼重算？').title,/簽到有疑義/);
 console.log('post-meeting ballot record preserves actual ballots, corrections and related routes');
+const group='我們一般協會的大會散場了，人在外地沒委託、當時也沒按票，主席說群組補同意就補進表決並照樣報備，可以嗎？';
+const groupAnswer=route(group);
+assert.match(groupAnswer.summary,/散會後在群組補同意/);
+assert.match(route('協會的會員大會開完了，有人當時沒投，想在 LINE 群裡按讚列為同意一票，可以嗎？').summary,/不.*原票數/);
+assert.match(route('更正，當時確實由合法代理投過，只是抄錯。',groupAnswer.attendanceDisputeContext).title,/才能更正/);
+assert.equal(route('我們協會會員大會還沒開，有人不能到，可先在群組確認書面委託嗎？'),null);
+assert.equal(route('一般協會會員大會正在依章程視訊開會，人沒到會場，但在會議中按照程序即時表決，可算嗎？'),null);
+assert.equal(route('普通合作社社員大會散場了，社員沒按票，群組補同意可算一票？'),null);
+assert.equal(route('換一題，一般協會的年報可以用電子檔嗎？',groupAnswer.attendanceDisputeContext),null);
