@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {charterMeetingRatio:f}=require('./association-charter-counted-consent');
+const a=f('屏東縣立案的協會沒有法院法人登記，原本章程寫過半就行、現場投票六成、還想把微信群後面按同意補到修章票、縣府是否可以先收？');
+assert.match(a.summary,/60%.*未達三分之二/);
+assert.match(a.steps.flat().join(' '),/這場沒投的票不能會後補入/);
+const b=f('更正，不是六成，是同意75%而且已在法院登記；不過會議中有人一個人代兩個，沒保留簽到。縣府和法院先交哪份？',a.charterConsentContext);
+assert.match(b.summary,/不能先認定.*75%/);
+assert.match(b.steps.flat().join(' '),/主管機關許可，再依法向原登記法院/);
+assert.match(f('我們協會還未向法院登記，會員大會現場更改章程，只有60%同意、後來有人請我再簽名，可以補成通過嗎？').summary,/未達三分之二/);
+assert.equal(f('我們一般協會會員大會視訊修章，已法院登記，有70%同意。'),null);
+assert.equal(f('普通合作社社員大會現場修章只有60%同意。'),null);
+assert.equal(f('一般協會年度報稅，公益目的的六成支出怎麼算？'),null);
+assert.equal(f('換一題，協會理事會怎麼送紀錄？',b.charterConsentContext),null);
+assert.match(f('已完成法院法人登記的協會，會員大會現場修章，出席過半但只七成同意，主席說要送備查能照辦嗎？').summary,/70%.*未達四分之三/);
