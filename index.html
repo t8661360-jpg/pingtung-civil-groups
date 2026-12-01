@@ -1625,6 +1625,7 @@ let associationProxyArrivalContext=null;
 let inKindDonationSequenceContext=null;
 let associationAddressChangeContext=null;
 let associationQuorumRecountContext=null;
+let associationLiquidationCashContext=null;
 let associationDuesVoteContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
@@ -1868,6 +1869,7 @@ async function ask(q){
   const heldInKindDonationSequence=inKindDonationSequenceContext;inKindDonationSequenceContext=null;
   const heldAssociationAddressChange=associationAddressChangeContext;associationAddressChangeContext=null;
   const heldAssociationQuorumRecount=associationQuorumRecountContext;associationQuorumRecountContext=null;
+  const heldAssociationLiquidationCash=associationLiquidationCashContext;associationLiquidationCashContext=null;
   const heldAssociationDuesVote=associationDuesVoteContext;associationDuesVoteContext=null;
   const heldAssociationPropertyTax=associationPropertyTaxContext;associationPropertyTaxContext=null;
   const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
@@ -1927,6 +1929,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const liquidationCash=window.verifiedAssociationLiquidationCash?.(originalAsk,heldAssociationLiquidationCash);
+  if(liquidationCash){financeMeetingPlanner=null;associationLiquidationCashContext=liquidationCash.associationLiquidationCashContext;renderAnswer(originalAsk.replace(/^櫃檯確認清算登記:(yes|no)$/,(m,k)=>k==="yes"?"已辦法院社團法人登記":"只有立案，未辦法院法人登記"),liquidationCash);return;}
   const associationDuesVote=window.verifiedAssociationDuesVote?.(originalAsk,heldAssociationDuesVote);
   if(associationDuesVote){financeMeetingPlanner=null;associationDuesVoteContext=associationDuesVote.associationDuesVoteContext;renderAnswer(originalAsk,associationDuesVote);return;}
   const associationPropertyTax=window.verifiedAssociationPropertyTax?.(originalAsk,heldAssociationPropertyTax);
@@ -3453,6 +3457,7 @@ touch();
 <script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-501-u35"></script>
+<script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="association-dues-vote.js?v=20261202-dues-voting-roll"></script>
 <script src="house-tax-referral.js?v=20261202-assoc-property-tax"></script>
 <script src="industrial-guild-double-representation.js?v=1"></script>
