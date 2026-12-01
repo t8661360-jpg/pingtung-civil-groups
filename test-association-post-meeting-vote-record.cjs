@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict');
+const {attendanceDispute: route} = require('./election-objection-preservation.js');
+const original='我們是一般協會，會員大會早散了，有位會員說沒拿到改期通知也沒來，主席叫我替他把票補到贊成欄再送縣府，可以喔？';
+const a=route(original);
+assert.match(a.title,/不能替缺席/);
+assert.match(a.summary,/合法代理人/);
+assert.match(a.steps.flat().join(' '),/漏收通知.*不能靠補票/);
+assert.match(a.steps.flat().join(' '),/閉會後30日/);
+const correction=route('更正，當時確實由合法代理投過，是書記抄錯，而且已送縣府。',a.attendanceDisputeContext);
+assert.match(correction.title,/才能更正/);
+assert.match(correction.steps.flat().join(' '),/已送主管機關時/);
+assert.match(route('如果有人只說他有投，可能漏抄？',a.attendanceDisputeContext).title,/不能替缺席/);
+assert.match(route('那只是事後補簽委託書，他本人沒投，還能補嗎？',correction.attendanceDisputeContext).title,/不能替缺席/);
+assert.equal(route('換一題，普通合作社社員大會，社員沒出席，開完想補投一票。',correction.attendanceDisputeContext),null);
+assert.equal(route('我們協會會員大會還沒開，會員不能來要怎麼事先寫委託書？'),null);
+assert.equal(route('一般協會監事會開完，有人缺席要補投一票？'),null);
+assert.match(route('我們協會會員大會散會後發現簽到有人冒名，應該怎麼重算？').title,/簽到有疑義/);
+console.log('post-meeting ballot record preserves actual ballots, corrections and related routes');
