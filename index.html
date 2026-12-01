@@ -1602,6 +1602,7 @@ let cooperativeLiquidationContext=null;
 let govRecordsContext=null;
 let personalRightsContext=null;
 let heirSharesContext=null;
+let dissolutionTallyContext=null;
 let clubMembershipContext=null;
 let permitStatusContext=null;
 let propertySecurityContext=null;
@@ -1805,6 +1806,7 @@ async function ask(q){
   const heldPersonalRights=personalRightsContext;personalRightsContext=null;
   const heldFormerAssociationRecords=formerAssociationRecordContext;formerAssociationRecordContext=null;
   const heldHeirShares=heirSharesContext;heirSharesContext=null;
+  const heldDissolutionTally=dissolutionTallyContext;dissolutionTallyContext=null;
   const heldClubMembership=clubMembershipContext;clubMembershipContext=null;
   const heldPermitStatus=permitStatusContext;permitStatusContext=null;
   const heldPropertySecurity=propertySecurityContext;propertySecurityContext=null;
@@ -1971,6 +1973,8 @@ async function ask(q){
   if(fuelCost){financeMeetingPlanner=null;associationVehicleFuelContext=fuelCost.fuelContext;renderAnswer(q.replace(/^協會用車確認:(private|association)$/,(m,k)=>k==="private"?"理事長或個人的車":"協會名下的車"),fuelCost);return;}
   const workInjury=window.verifiedAssociationWorkInjury?.(q,heldWorkInjury);
   if(workInjury){financeMeetingPlanner=null;workInjuryContext=workInjury.workInjuryContext;renderAnswer(q.replace(/[;；]櫃檯工作傷害確認:[a-z]+$/i,""),workInjury);return;}
+  const dissolutionTally=window.verifiedDissolutionNumericTally?.(q,heldDissolutionTally);
+  if(dissolutionTally){dissolutionTallyContext=dissolutionTally.dissolutionTallyContext;financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]確認解散團體:(?:coop|filed|legal)$/i,""),dissolutionTally);return;}
   const associationSpecialTally=window.verifiedAssociationSpecialTally?.(q,heldAssociationSpecialTally);
   if(associationSpecialTally){associationSpecialTallyContext=associationSpecialTally.associationSpecialTallyContext;financeMeetingPlanner=null;renderAnswer(q,associationSpecialTally);return;}
   const budgetAssemblyVote=window.verifiedAssociationBudgetAssemblyVote?.(q,heldBudgetAssembly);
@@ -3217,6 +3221,7 @@ touch();
 <script src="union-dues-social-donation-sale.js?v=20261127-union-sale"></script>
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
 <script src="international-club-membership.js?v=20261129-club-explicit-dual"></script>
+<script src="dissolution-numeric-tally.js?v=20261201-dissolution-numbers"></script>
 <script src="cooperative-heir-shares.js?v=20261201-deceased-proxy"></script>
 <script src="credit-cooperative-exit-vote.js?v=1"></script>
 <script src="cooperative-exit-chair-share-timing.js?v=20261128-exit-vote"></script>
