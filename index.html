@@ -1621,6 +1621,7 @@ let staffRelativeContext=null;
 let vehicleRegistryContext=null;
 let guildBudgetContext=null;
 let annualFinanceContext=null;
+let coopClosingContext=null;
 let reserveFundContext=null;
 let chairStatusContext=null;
 let branchCorrespondenceContext=null;
@@ -1710,6 +1711,7 @@ let associationJointVoteContext=null;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const heldJointVote=associationJointVoteContext;associationJointVoteContext=null;
+  const heldCoopClosing=coopClosingContext;coopClosingContext=null;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
   const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
@@ -1872,6 +1874,8 @@ async function ask(q){
   if(unauthorizedCampaign){financeMeetingPlanner=null;unauthorizedCampaignContext=unauthorizedCampaign.unauthorizedCampaignContext;renderAnswer(q.replace(/[；;]櫃檯公開勸募許可:(?:none|valid|uncertain)$/,""),unauthorizedCampaign);return;}
   const attendanceDispute=window.verifiedAttendanceDispute?.(q,heldAttendanceDispute);
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
+  const coopClosing=window.verifiedCoopAnnualClosing?.(q,heldCoopClosing);
+  if(coopClosing){financeMeetingPlanner=null;coopClosingContext=coopClosing.coopClosingContext;renderAnswer(q,coopClosing);return;}
   const associationJointVote=window.verifiedAssociationJointVote?.(q,heldJointVote);
   if(associationJointVote){financeMeetingPlanner=null;associationJointVoteContext=associationJointVote.jointVoteContext;renderAnswer(q,associationJointVote);return;}
   const visitPrivacy=window.verifiedCommunityVisitPrivacy?.(q,heldVisitPrivacy);
@@ -3162,7 +3166,7 @@ touch();
 <script src="association-finance-record-retention.js?v=3"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
-<script src="annual-finance-filing.js?v=20261129-guild-budget-closing"></script>
+<script src="annual-finance-filing.js?v=20261201-coop-annual-closing"></script>
 <script src="association-chair-status.js?v=20261201-outgoing-letter"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>

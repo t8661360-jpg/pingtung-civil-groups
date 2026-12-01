@@ -51,5 +51,35 @@ function route(q,prior){
   '一般協會與商業／工業同業公會的期限和大會延期處理不同。只知道大會延期，不能先套五月底或直接判定先報。',
   [['可以先準備報表','先確認立案類型，備妥工作報告、會計報告及監事審核資料。如果是其他團體，不套用這兩套規則，請洽原承辦確認。']], [social,business], select==='other'?null:true);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};else root.verifiedAnnualFinanceFiling=route;
+const coopLaw=ref('合作社法第36、46條','D0050112');
+const coopAuditLaw=ref('合作社監事監查規則第6條之1、第6條之2','D0050122');
+const coopClosingTopic=/決算|年度(?:的)?結算|年終(?:的)?結算|年結|結算去年.{0,4}(?:帳|收支)|財務書表|收支餘絀|年度.{0,3}(?:帳|財報)/;
+function coopClosing(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>230||/^(?:換題|換一題|換個問題|另外一題|新題|另問|改問別的)/.test(raw))return null;
+ const stop=/(?:撤銷|決議無效|程序.{0,4}違法|當場異議|投票|改選|除名|欠繳|稅務|所得稅|補助|核銷|轉入公積|結餘怎麼分|盈餘要怎麼分)/;
+ if(stop.test(raw))return null;
+ const t=raw.replace(/(?:不是|不是問|不是要問|不問|並非)(?:一家|一般|普通)?(?:信用合作社|消費合作社|合作社|儲蓄互助社|社區發展協會|社會團體|協會)(?=$|[、,。.!?;:，；：！？]|而是)/g,'');
+ if(/信用合作社|信合社|儲蓄互助社|保險合作社|社區發展協會|協會|公會|農會|漁會|工會|(?:兩個|兩類)團體/.test(t))return null;
+ const identity=/合作社|社員(?:代表)?大會/.test(t);
+ const filing=/備查|報備|先報|報送|送件|(?:報|送).{0,6}(?:主管機關|縣府|監事)|監事.{0,10}(?:簽|審|交|回)|(?:送|給).{0,4}監事|提前|幾天|幾日|最晚|多久|期限|通知|一個月|十天|10天|書表|報表/.test(t);
+ const follow=!!prior&&/^(?:那|所以|補充|更正|如果|還沒|監事|大會|通知|臨時|常年)/.test(t)&&
+   /報備|備查|監事會|監事.{0,10}(?:簽|審|回|交)|主管機關.{0,10}期限|大會.{0,12}(?:承認|沒過|沒開|通過)|一個月|十天|七天|三天|通知.{0,8}(?:社員|來不及)/.test(t);
+ if(!(identity&&coopClosingTopic.test(t)&&filing)&&!follow)return null;
+ if(/預算|季報|半年報|期中/.test(t)&&!coopClosingTopic.test(t))return null;
+ const special=/臨時社員(?:代表)?大會|臨時大會/.test(t);
+ const noticeLate=/錯過.{0,8}(?:通知|七[天日])|過了.{0,8}(?:通知|期限)|通知.{0,10}(?:太晚|逾期|來不及|沒發|漏發)|不到七[天日]|不足七[天日]/.test(t);
+ const approved=/(?:社員(?:代表)?)?大會[^,。;!?]{0,10}(?:已|當天|剛|昨天).{0,4}(?:通過|承認)|(?:社員(?:代表)?)?大會[^,。;!?]{0,8}(?:通過|承認)了/.test(t)&&!/未通過|不通過|還沒.{0,6}(?:通過|承認)|沒過/.test(t);
+ const steps=[
+  ['會前至少十天：理事會先送監事會','一般年度決算由理事會編業務報告書、資產負債表、收支餘絀表、財產目錄及結餘分配或短絀分擔案，至少於社員大會開會十日前送監事會審核。合作社法第36條對臨時社員大會另有十日前規定的例外。'],
+  ['會前至少七天：另行通知社員','一般社員大會由理事會召集；依合作社法第46條，應於七日前以書面載明召集事由與提議事項並通知社員。這不是監事審核或會後報備期限。'+(noticeLate?'若通知已不足七天，先暫緩並洽登記主管機關確認改期及重新通知，勿用倒填日期補救。':'')],
+  ['會前至少三天：監事會將報告送還理事會','依合作社監事監查規則第6條之2，審核完畢由全體監事連署，連同原書類於社員大會或社員代表大會開會三日前送還理事會。這不是給縣府的期限。'],
+  ['大會承認後一個月內：書面報主管機關備查','自社員大會正式承認決算後算，不從監事簽名、監事把報告交回、開會通知或紀錄製作日算。尚未承認，不能把送去的資料當成已完成決算備查。']
+ ];
+ if(special)steps.push(['臨時大會不要照抄年度時間表','第36條第一項明定臨時社員大會不受其中十日前規定限制；不是所有召集、審核和備查規則自動免除。仍以實際會議程序、章程及主管機關確認應備文件。']);
+ return {direct:true,category:'合作社會務｜年度決算與備查',title:'合作社決算：先給監事會，再經大會承認，最後報備',
+  summary:approved?'如果社員大會已正式承認決算，合作社應在承認後一個月內書面報主管機關備查，不從監事簽署日算。':'社員大會還沒承認決算，就不能以已通過的決算報備；監事簽名不能代替大會。書面備查的期限是社員大會承認後一個月。',
+  steps,refs:[coopLaw,coopAuditLaw],coopClosingContext:{org:'ordinary-cooperative'},questionState:{focus:'compound',domain:'coop-annual-closing'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,coopClosing};else {root.verifiedAnnualFinanceFiling=route;root.verifiedCoopAnnualClosing=coopClosing;}
 })(typeof window==='object'?window:globalThis);
