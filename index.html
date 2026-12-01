@@ -1604,6 +1604,7 @@ let officeResignationContext=null;
 let resignationTermContext=null;
 let decisionSupervisionContext=null;
 let bookkeeperReportingContext=null;
+let cooperativeAssemblyCalendarContext=null;
 let coopChairTransitionContext=null;
 let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
@@ -1803,6 +1804,7 @@ async function ask(q){
   const heldGrantEvidence=grantEvidenceContext;grantEvidenceContext=null;
   const heldCoopStock=coopStockContext;coopStockContext=null;
   const heldNoticeReview=noticeReviewContext;noticeReviewContext=null;
+  const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldBookkeeperReporting=bookkeeperReportingContext;bookkeeperReportingContext=null;
   const heldDecisionSupervision=decisionSupervisionContext;decisionSupervisionContext=null;
   const heldResignationTerm=resignationTermContext;resignationTermContext=null;
@@ -1895,6 +1897,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const cooperativeAssemblyCalendar=window.verifiedCooperativeAssemblyCalendar?.(q,heldCooperativeAssemblyCalendar);
+  if(cooperativeAssemblyCalendar){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=cooperativeAssemblyCalendar.cooperativeAssemblyCalendarContext;renderAnswer(q,cooperativeAssemblyCalendar);return;}
   const bookkeeperReporting=window.verifiedBookkeeperGuildReporting?.(q,heldBookkeeperReporting);
   if(bookkeeperReporting){financeMeetingPlanner=null;bookkeeperReportingContext=bookkeeperReporting.bookkeeperReportingContext;renderAnswer(q,bookkeeperReporting);return;}
   const decisionSupervision=window.verifiedAssociationDecisionSupervision?.(q,heldDecisionSupervision);
@@ -3133,6 +3137,7 @@ touch();
 <script src="cooperative-liquidation-residue.js?v=20261201-487"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent"></script>
+<script src="cooperative-assembly-calendar.js?v=20261201-cooperative-clocks"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
 <script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>

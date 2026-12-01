@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict'),f=require('./cooperative-assembly-calendar');
+const q=["另案我們是普通合作社，社員大會臨時改時間，七天拿來算通知，年度報表的十天也是這樣算嗎，承認後該報縣府什麼？","一般合作社社員大會延期，給社員的通知和送監事會的報表各要提前幾天、開完多久報縣府？","補充，只是例行社員大會改日，不是真的召開臨時社員大會，之前寄出的日期能沿用嗎、報表應該送哪個單位？","更正，確實是另開臨時社員大會，不是年度定期大會。臨時大會還要提前送監事會十天嗎、七天通知也一起免嗎？","換題，社會團體的會員大會改期，通知照合作社七天嗎？","信用合作社年度財報要開社員代表大會，幾天前給主管機關？"];const txt=r=>[r.summary,...r.steps.flat()].join(' ');
+const a=f(q[0]);assert(a);assert.match(txt(a),/7日.*10日.*一個月/);
+assert.match(txt(a),/臨時改日期，不等於召集法定的臨時社員大會/);
+assert.match(txt(f(q[1])),/業務報告書、資產負債表、收支餘絀表、財產目錄與結餘分配或短絀分擔案/);
+const c=f(q[2],a.cooperativeAssemblyCalendarContext);assert.equal(c.cooperativeAssemblyCalendarContext.type,'regular');
+const d=f(q[3],c.cooperativeAssemblyCalendarContext);assert.equal(d.cooperativeAssemblyCalendarContext.type,'extraordinary');assert.match(txt(d),/第36條第一項有臨時大會例外.*不表示免除第46條的7日/);
+assert.equal(f(q[4],d.cooperativeAssemblyCalendarContext),null);assert.equal(f(q[5],d.cooperativeAssemblyCalendarContext),null);
+assert.equal(f('另案協會臨時大會改期財報通知',d.cooperativeAssemblyCalendarContext),null);
