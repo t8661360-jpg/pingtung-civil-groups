@@ -1625,6 +1625,7 @@ let associationProxyArrivalContext=null;
 let inKindDonationSequenceContext=null;
 let associationAddressChangeContext=null;
 let associationQuorumRecountContext=null;
+let meetingProxyByOrgContext=null;
 let associationLiquidationCashContext=null;
 let associationDuesVoteContext=null;
 let associationPropertyTaxContext=null;
@@ -1869,6 +1870,7 @@ async function ask(q){
   const heldInKindDonationSequence=inKindDonationSequenceContext;inKindDonationSequenceContext=null;
   const heldAssociationAddressChange=associationAddressChangeContext;associationAddressChangeContext=null;
   const heldAssociationQuorumRecount=associationQuorumRecountContext;associationQuorumRecountContext=null;
+  const heldMeetingProxyByOrg=meetingProxyByOrgContext;meetingProxyByOrgContext=null;
   const heldAssociationLiquidationCash=associationLiquidationCashContext;associationLiquidationCashContext=null;
   const heldAssociationDuesVote=associationDuesVoteContext;associationDuesVoteContext=null;
   const heldAssociationPropertyTax=associationPropertyTaxContext;associationPropertyTaxContext=null;
@@ -1929,6 +1931,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const meetingProxyByOrg=window.verifiedMeetingProxyByOrg?.(originalAsk,heldMeetingProxyByOrg);
+  if(meetingProxyByOrg){financeMeetingPlanner=null;meetingProxyByOrgContext=meetingProxyByOrg.meetingProxyByOrgContext;renderAnswer(originalAsk.replace(/^櫃檯確認大會代理:(association|commerce|profession)$/,(m,k)=>({association:"一般社會團體／協會",commerce:"商業同業公會",profession:"職業團體（非勞工工會）"})[k]),meetingProxyByOrg);return;}
   const liquidationCash=window.verifiedAssociationLiquidationCash?.(originalAsk,heldAssociationLiquidationCash);
   if(liquidationCash){financeMeetingPlanner=null;associationLiquidationCashContext=liquidationCash.associationLiquidationCashContext;renderAnswer(originalAsk.replace(/^櫃檯確認清算登記:(yes|no)$/,(m,k)=>k==="yes"?"已辦法院社團法人登記":"只有立案，未辦法院法人登記"),liquidationCash);return;}
   const associationDuesVote=window.verifiedAssociationDuesVote?.(originalAsk,heldAssociationDuesVote);
@@ -3457,6 +3461,7 @@ touch();
 <script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-502-u35"></script>
+<script src="meeting-proxy-by-organization.js?v=20261202-proxy-by-org"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="association-dues-vote.js?v=20261202-dues-voting-roll"></script>
 <script src="house-tax-referral.js?v=20261202-assoc-property-tax"></script>
