@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),{route}=require('./union-finance-audit');
+const q=["換個新問題，想問我們的幹部。職業公會總幹事說要自己兼監事，還要保管印章跟存摺，現在會費少一筆又找不到原始單據，會員能直接調帳嗎？他一直說不用經過理事會。",{"q":"換個新問題，想問我們的幹部。職業公會總幹事說要自己兼監事，還要保管印章跟存摺，現在會費少一筆又找不到原始單據，會員能直接調帳嗎？他一直說不用經過理事會。","choose":"縣市職業工會（勞工組成）"},"那監事不肯一起查，聯署也送了怎麼辦？",{"q":"換個新問題，想問我們的幹部。職業公會總幹事說要自己兼監事，還要保管印章跟存摺，現在會費少一筆又找不到原始單據，會員能直接調帳嗎？他一直說不用經過理事會。","choose":"醫師等專門職業公會"},{"q":"換個新問題，想問我們的幹部。職業公會總幹事說要自己兼監事，還要保管印章跟存摺，現在會費少一筆又找不到原始單據，會員能直接調帳嗎？他一直說不用經過理事會。","choose":"商業或工業同業公會"},"我們是職業工會，不是自由職業公會，會費短少，會員怎麼請監事查帳？","不是商業公會，發現收支對不上，想看帳和銀行紀錄的是我們勞工的職業工會，會員要找幾個人簽名才可以查？","換一題，協會的名冊不小心誤寄，1200筆怎麼處理？","這不是職業工會，是普通合作社，社員想看帳，監事應該怎麼查？","商業同業公會的會員代表可以委託別人出席嗎？","職業工會勞保怎麼加保？","醫師公會要調常年會費，理事會可以自己決定嗎？"];
+const amb=route(q[0]),a=route(amb.choices[0].question,amb.unionAuditContext);
+assert.equal(amb.choices.length,3);
+assert.match(a.steps[0][1],/十分之一以上書面連署.*三分之一以上書面連署.*監事會指派/);
+assert.match(a.steps[2][1],/理事長.*秘書長.*會計出納.*共同蓋章/);
+assert.match(a.steps[3][1],/不能只靠自己宣告.*章程/);
+assert.match(route(q[2],a.unionAuditContext).summary,/拒絕.*查核辦法/);
+assert.match(route(amb.choices[1].question,amb.unionAuditContext).summary,/各有專法/);
+assert.match(route(amb.choices[2].question,amb.unionAuditContext).summary,/商業同業公會還是工業同業公會/);
+for(const x of q.slice(5,7))assert.equal(route(x).unionAuditContext.kind,'union',x);
+for(const x of q.slice(7))assert.equal(route(x,a.unionAuditContext),null,x);
+assert.equal(route('更正，我們不是職業工會，是會計師公會，會員要調閱帳冊怎麼辦？',a.unionAuditContext),null);
+assert.equal(route('櫃檯確認財務組織:union'),null);
+console.log('union finance audit and organization confirmation regressions passed');
