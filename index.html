@@ -2060,7 +2060,7 @@ async function ask(q){
   const coopBallots=window.verifiedCooperativeMeetingBallots?.(q,heldCoopBallot);
   if(coopBallots){financeMeetingPlanner=null;coopBallotContext=coopBallots.coopBallotContext||null;renderAnswer(q.replace(/[;；]櫃檯確認合作社議程:(?:rep|board|business)$/i,""),coopBallots);return;}
   const videoVote=window.verifiedAssociationVideoVote?.(q,heldVideoVote);
-  if(videoVote){financeMeetingPlanner=null;videoVoteContext=videoVote.trackVideoVote;renderAnswer(q.replace(/[;；]櫃檯確認投票方式:(?:motion|inperson|mail)$/i,""),videoVote);return;}
+  if(videoVote){financeMeetingPlanner=null;videoVoteContext=videoVote.trackVideoVote;renderAnswer(q.replace(/[;；]櫃檯(?:確認投票方式:(?:motion|inperson|mail)|法人確認:(?:registered|filed))$/i,""),videoVote);return;}
   const tieDispatch=window.verifiedAssociationTieDispatch?.(q);
   if(tieDispatch){financeMeetingPlanner=null;renderAnswer(q.replace(/^確認協會同票類型:(?:board|motion|assembly|chair)$/, '確認同票的會議和表決種類'),tieDispatch);return;}
   const verifiedProxyEligibility=window.verifiedMeetingProxyEligibility?.(q,heldMeetingProxyScope);
@@ -2992,7 +2992,7 @@ touch();
 <script src="member-roster-access.js?v=20261127-election-copy"></script>
 <script src="association-shared-account.js?v=20261130-dues-offset"></script>
 <script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
-<script src="association-meeting-video-vote.js?v=20261129-1330"></script>
+<script src="association-meeting-video-vote.js?v=20261201-civil-charter"></script>
 <script src="association-dues-voting-status.js?v=20261201-449"></script>
 <script src="association-record-disclosure.js?v=20261129-1300"></script>
 <script src="election-roster-sharing.js?v=20261201-449"></script>

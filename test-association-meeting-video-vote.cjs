@@ -11,3 +11,18 @@ const pick=check('我們協會想用線上投票，可以嗎？',/三種不同�
 for(const [i,a] of pick.choices.entries())assert.match(x(route(a.question)),[/會中表決議案/,/不用按通訊選舉寄紙本/,/四十五日.*三十日前寄紙本/][i]);
 check('一般合作社不是協會，社員大會流會兩次，能通信表決買設備嗎？',/全體社員.*至少給十日/);
 for(const q of ['協會會員大會現場查報名或線上查資料？','信用合作社社員大會流會兩次能通信表決嗎？','協會理事長要不要補選？','我們協會可以通訊選舉理監事嗎？'])assert.equal(route(q),null,q);
+const court=route('我們有法院登記的協會，擬在同一視訊連結投票修改章程；要不要改計畫、出席和票數、書面簽名能不能合算、錄影個資、成果跟紀錄怎麼送？');
+assert.match(court.summary,/過半出席.*四分之三以上同意.*不能把兩種票合算/);
+assert.match(x(court),/全體會員三分之二以上.*不能加進會議同意票/);
+assert.equal(court.choices,undefined);
+const videoFollow=route('那沒進會議的人寫同意書，可以並進這場嗎？',court.trackVideoVote);
+assert.match(x(videoFollow),/不能加進會議同意票/);
+const onlyFiled=route('我們只有縣府立案，還沒辦法院法人登記，視訊會員大會改章程要多少票？');
+assert.match(x(onlyFiled),/出席者三分之二以上/);
+assert.doesNotMatch(x(onlyFiled),/四分之三/);
+const unclear=route('協會要開視訊會員大會改章程，不確定法人登記狀態，票數怎麼算？');
+assert.equal(unclear.choices.length,2);
+assert.match(x(route(unclear.choices[0].question)),/出席者四分之三以上/);
+assert.doesNotMatch(x(route(unclear.choices[1].question)),/四分之三/);
+assert.equal(route('換個問題，屏東協會怎麼退課程費？',court.trackVideoVote),null);
+assert.equal(route('一般合作社社員大會在視訊改章程，書面如何合算？',court.trackVideoVote),null);
