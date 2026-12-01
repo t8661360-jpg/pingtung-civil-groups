@@ -1921,6 +1921,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const financeAuditAccess=window.verifiedAssociationFinanceAuditAccess?.(originalAsk,heldAssociationDisclosureRecord);
+  if(financeAuditAccess){financeMeetingPlanner=null;associationDisclosureRecordContext=financeAuditAccess.associationDisclosureRecordContext;renderAnswer(originalAsk.replace(/^櫃檯確認查帳身分:(member|supervisor)$/,(m,k)=>k==="member"?"我是一般會員":"我是監事，辦理查核"),financeAuditAccess);return;}
   const associationAddressChange=window.verifiedAssociationAddressSteps?.(originalAsk,heldAssociationAddressChange);
   if(associationAddressChange){financeMeetingPlanner=null;associationAddressChangeContext=associationAddressChange.associationAddressContext||null;renderAnswer(originalAsk.replace(/^櫃檯確認會址團體:(assoc|legal|cooperative)$/,(m,k)=>({assoc:"一般立案協會，未辦法院法人登記",legal:"已辦法院法人登記的協會",cooperative:"普通合作社"})[k]),associationAddressChange);return;}
   const inKindDonationSequence=window.verifiedDonationSequence?.(originalAsk,heldInKindDonationSequence);
@@ -3147,7 +3149,7 @@ touch();
 <script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
 <script src="association-meeting-video-vote.js?v=20261201-charter-percent"></script>
 <script src="association-dues-voting-status.js?v=20261201-499"></script>
-<script src="association-record-disclosure.js?v=20261201-member-record-identity"></script>
+<script src="association-record-disclosure.js?v=20261202-finance-audit-access"></script>
 <script src="election-roster-sharing.js?v=20261201-499"></script>
 <script src="association-venue-use-and-grants.js?v=20261201-499"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
@@ -3202,7 +3204,7 @@ touch();
 <script src="community-venue-fees.js?v=20261130-venue-authorization"></script>
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261130-former-member-records"></script>
-<script src="association-record-disclosure.js?v=20261201-member-record-identity"></script>
+<script src="association-record-disclosure.js?v=20261202-finance-audit-access"></script>
 <script src="professional-guild-dues-status.js?v=20261201-499"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261130-special-tally-spoken"></script>

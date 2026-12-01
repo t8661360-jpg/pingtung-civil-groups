@@ -108,5 +108,36 @@
      ['會方仍不安排，留書面與回覆','可書面向協會說明要看的紀錄及希望的核對方式；如果只給函號或一直拒絕現任會員依法查閱，可保留回覆向原主管機關反映。']
    ],refs:[law('人民團體會務輔導辦法第12條：會議紀錄留存與查閱','D0020094',12),law('個人資料保護法第5條：核身與資料必要範圍','I0050021',5),law('政府資訊公開法第9條：申請政府資訊的資格','I0020026',9)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{ordinary:true,memberFileAccess:true,memberMinuteVisit:true,minuteKind:meeting},questionState:{focus:'cross-association-meeting-member-access'}};
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.salaryRecordDisclosure=salaryRecordDisclosure;module.exports.memberAccessScope=memberAccessScope;}else {root.verifiedAssociationRecordDisclosure=route;root.verifiedAssociationSalaryRecordPrivacy=salaryRecordDisclosure;root.verifiedAssociationMemberAccessScope=memberAccessScope;}
+ const auditPick=/^櫃檯確認查帳身分:(member|supervisor)$/;
+ function financeAuditAccess(question,previous){
+  const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+  if(!q||q.length>330)return null;
+  const selection=q.match(auditPick)?.[1], previousQuestion=previous?.auditAccessQuestion;
+  const t=(selection?previousQuestion||'':q).replace(/(?:不是|並非|與其無關的)(?:本縣)?(?:勞工|職業|商業(?:同業)?|一般)?(?:工會|合作社|公會)/g,'').replace(/不是(?:一般|普通|社區(?:發展)?)協會/g,'');
+  if(!t||memberOpposite.test(t.replace(/不是監事|不問會員大會/g,''))||/工會|(?:工業|商業|職業)(?:同業)?公會|合作社|信合社|基金會|農會|漁會|稅務查核|勞資調解|報案|地政|未成年|醫療|行政救濟|查自己的個資|政府資訊公開|法院調查/.test(t))return null;
+  const report=/決算|財報|財務報表|收支報表|收支明細|財產清冊|財產目錄|預算表|監事查核意見/;
+  const docs=/原始憑證|核銷|憑證|單據|收據|轉帳紀錄|付款|銀行帳|存摺|原帳|原簽名|薪資|薪水|受助|救助家庭|領物家庭/;
+  const wants=/想查|要查|想核對|要核對|會員請看|會員要求查|請看|想看|只看|看近|查今年|想拿|要看|先拿|閲覽|閱覽|查閱|調閱|不給|哪些.{0,8}(?:先給|能給|能先提供)|怎麼要求|誰查|能不能先拿/.test(t);
+  const priorNarrow=!!previousQuestion&&/^(?:更正|補充|那|我只想|如果|只要)/.test(q)&&!/另問|換題|新題|新問題/.test(q)&&/只(?:想|是|要)?(?:要)?看|不索取|不要個資|不拿正本/.test(t)&&report.test(t);
+  const current=/會員|監事|有權查核/.test(t);
+  const grp=/協會|社會團體|社團法人/.test(t);
+  if(!priorNarrow&&!(grp&&current&&wants&&report.test(t)&&(docs.test(t)||/大會議程|已通過|書面要求|會方拒絕|說不給/.test(t))))return null;
+  if(/本人是縣府|我是縣府|只向縣府申請|向主管機關申請資訊/.test(t))return null;
+  const asMember=selection==='member'||/不是監事|不當監事|我是會員|正式會員|會員代表|協會會員|社員.{0,9}(?:講錯|說錯)/.test(t);
+  const asSupervisor=selection==='supervisor'||(!asMember&&/(?:我是|我們是|以|擔任|身為)(?:本會|該會)?監事/.test(t));
+  const narrow=priorNarrow||/只(?:是|想|要){0,2}(?:要)?看.{0,28}(?:議程|決算)|只查.{0,9}(?:財務報表|決算)/.test(t);
+  const limited=!asMember&&!asSupervisor;
+  const steps=[['先拿適合會員核對的資料','社會團體的財務收支依法定期公告。決算要先送監事會審核，再連同審核結果提會員（代表）大會。請先按年度、會議與款項，向協會查閱依法留存的會議紀錄，或要求財報摘要、已通過的決算及相關審核意見；不要假定已通過，先核對書面決議。']];
+  if(!narrow){
+   steps.push(['正本查核與提供會員副本是兩件事','監事會依權限安排例行或臨時查核，得依需要核對原帳、付款及憑證；主管機關依法得抽查。會員要看個別付款、原始單據或完整帳戶明細，先說明所需範圍，由會方按法規與章程核對能否提供、可否閱覽或用遮蔽副本。沒有一概全給、或一概不給的規則。']);
+   steps.push(['個資不用跟著報表一起交出去','如涉及員工薪資、私人帳號、受助者身分住址、簽名或交易對象，先看權限、用途及必要範圍。對一般會員或對外，可先給彙整或合理遮蔽的副本，原始憑證、完整簽名與對帳紀錄照實保留，不刪原件、不重造單據。']);
+   if(/補助|核銷|縣府抽查/.test(t))steps.push(['補助另看核定函和原憑證','請保存核定與變更文件、來源用途、交易憑證、付款及查核紀錄。縣府或補助機關依法依約查核時，依其所需安全送件；補助的核銷正本、收支和公開摘要不是同一份。一般會計帳簿、憑證和表冊於決算程序畢至少保存十年，永久或未結事項例外。']);
+  }
+  steps.push(['書面列清楚要看什麼','可寫：「我是本會會員，想核對○年度決算、大會通過該案的紀錄及相關查核意見。請告知可查閱的時間；若只能提供不含個資的摘要，也請說明。」如拒絕，請會方說明理由並保留回覆；疑義可提監事會或依法循主管機關管道，別把資料全部轉公開。']);
+  const refs=[law('人民團體法第34條：預算與決算程序','D0050091',34),law('人民團體會務輔導辦法第12條：會議紀錄的留存及會員查閱','D0020094',12),law('人民團體會務輔導辦法第17條：監事查核與糾正','D0020094',17),...([20,21,22].map(n=>law('社會團體財務處理辦法第'+n+'條','D0050097',n))),law('個資法第5條：必要範圍','I0050021',5),law('個資法第20條：利用個資','I0050021',20)];
+  const lead=asSupervisor?'監事會依法查核；可依職責核對必要原始憑證，與給一般會員或公開網站看的版本不同。':narrow?'可先向協會書面索取依法可提供的年度決算摘要，或約查大會紀錄；不必索取個人帳號及薪資。':'先從依法應公告的財務收支、決算與相關會議紀錄查起；普通會員查閱不等於有權把全部原始憑證或個資帶走，監事會查核是另一件事。';
+  return {direct:true,category:'一般協會｜財報查閱與監事查核',title:'會員看財報、監事查原帳、對外公開要分開',summary:lead,steps,refs,associationDisclosureRecordContext:{auditAccessQuestion:selection?previousQuestion:q},questionState:{focus:'cross-association-finance-audit-access'},
+   ...(limited&&!narrow&&!selection?{choiceHeading:'你是以哪個身分查這些文件？',choices:[{label:'我是一般會員',question:'櫃檯確認查帳身分:member'},{label:'我是監事，辦理查核',question:'櫃檯確認查帳身分:supervisor'}]}:{})};
+ }
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.salaryRecordDisclosure=salaryRecordDisclosure;module.exports.memberAccessScope=memberAccessScope;module.exports.financeAuditAccess=financeAuditAccess;}else {root.verifiedAssociationRecordDisclosure=route;root.verifiedAssociationSalaryRecordPrivacy=salaryRecordDisclosure;root.verifiedAssociationMemberAccessScope=memberAccessScope;root.verifiedAssociationFinanceAuditAccess=financeAuditAccess;}
 })(typeof window==='object'?window:globalThis);
