@@ -62,3 +62,30 @@ for(const [i,k] of ['office','member','unclear'].entries())aus.equal(suspension(
 aus.equal(suspension('更正，他已正式被撤免，不是暫時停職，是否要補選？',sim.chairStatusContext),null);
 aus.equal(suspension('我們是一般消費合作社，主席被停權沒有辭職，社員大會怎麼通知？'),null);
 aus.equal(suspension('換個新題，一般協會監事會如何召集？跟理事長停權無關。',sim.chairStatusContext),null);
+
+const exact=suspension('一般協會理事長會員權被停，不是職務停職，四年任期已停二年整，決定原本寫三年，是否已出缺、誰當召集人？');
+aus.match(exact.summary,/剛好是任期一半.*未超過門檻/);
+const early=suspension('補充，處分上原定36個月，但實際才停6個月。現在秘書能直接召集嗎？',exact.chairStatusContext);
+aus.match(early.summary,/還不到任期一半/);
+const plan=suspension('一般協會理事自己的會籍停了，四年任期，決定書規定停三年可是才剛開始。是不是今天就解任、候補理事接任、之前的會議是否要重開？');
+aus.match(plan.summary,/要比對實際生效.*預定停多久/);
+aus.equal(plan.chairStatusContext.person,'officer');
+const over=suspension('一般協會理事的會籍已停實際滿兩年又幾天，任期四年。是否當下解任、理事長是否當然也解職？');
+aus.match(over.summary,/實際已超過任期的一半.*候補依序遞補.*不能只因另一名理事解任/);
+aus.equal(over.chairStatusContext.person,'officer');
+aus.equal(suspension('更正，並非會員權停權，是正式暫停理事長職務，章程沒有代理規定。誰召集理事會？',early.chairStatusContext).chairStatusContext.kind,'office');
+const req=suspension('一般協會理事過半書面連署並以雙掛號送達，15天都過了，臨時理事會還沒召開完畢，干事可否直接發文召集？');
+aus.match(req.summary,/過半.*雙掛號.*收到後十五日內.*原主管機關可指定一名理事召集/);
+const half=suspension('一般協會理事長被停權，只有半數理事書面連署要求開臨時理事會，已送達逾十五天。可否請縣府指定、秘書可以召集嗎？');
+aus.match(half.steps.flat().join(' '),/只有理事半數.*不能單憑它/);
+aus.equal(suspension('不是一般協會，是職業工會，理事長被停權，可否代理召集？',exact.chairStatusContext),null);
+
+const omitted=suspension('一般協會理事長停權文件沒有寫是停會員權或停止行使理事長職務，現任可不可以開下週理事會？要不要補選？');
+aus.equal(omitted.choices.length,3);
+
+const govHalf=suspension('我們是一般協會，理事長只被停會員權，四年任期已停兩年整，理事會有半數書面連署用雙掛號送達，已過十五日，秘書可以按自己的名字發通知、或直接請縣府指定理事嗎？');
+aus.match(govHalf.summary,/剛好是任期一半/);
+aus.match(govHalf.steps.flat().join(' '),/只有理事半數/);
+const govMore=suspension('更正是理事全體過半，已拿到理事長的回執，也報備了，已超過十五天還沒開會。下週誰應通知、沒有代理時承辦可以指定誰、一定算緊急可前一天通知嗎？',govHalf.chairStatusContext);
+aus.doesNotMatch(govMore.steps.flat().join(' '),/只有理事半數/);
+aus.match(govMore.steps.flat().join(' '),/收到後十五日內.*原主管機關可指定一名理事/);
