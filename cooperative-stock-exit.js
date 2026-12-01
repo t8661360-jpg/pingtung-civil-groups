@@ -38,6 +38,8 @@ function parse(raw,prior){
  const explicitExit=/退社|出社|退股|退出|不做社員|社員.{0,8}離開/.test(t);
  const refund=stockRE.test(t);
  const money=/結餘|盈餘|公積金|公益金/.test(t);
+ /* 第293輪：只問「可以退社嗎／想退出合作社」（沒問股金、過世、欠款、沒指明信合社），交給 round-fixes 直接回答（合作社法第27、30條），不先反問種類 */
+ if(explicitExit&&!refund&&!death&&!debt&&!money&&type===null&&t.replace(/[，,。？?！!]/g,'').length<=20&&!/(信用|解散|清算|再入社|理事|監事|代理|委託)/.test(t))return null;
  const operation=money&&/(?:分|提撥|交易額|怎麼算|彌補|公積金).{0,7}|營業/.test(t);
  if(!explicitExit&&!(death&&(refund||debt||/代.{0,4}投票/.test(t)))&&!(operation&&(!/解散|清算|餘產|剩餘財產/.test(t)||inactive)))return null;
  if(type==='credit'&&!explicitExit)return null;
@@ -58,6 +60,7 @@ function reserveRoute(q,prior){
  if(!b||b.length>450||genuine.test(clean(b))||/退社|退股|股金退還|繼承|信用貸款|農會|漁會|工會|公會|基金會|股份有限公司|開戶/.test(b))return null;
  const continuing=prior?.reserveScope&&/^(?:補充|更正|那|只是|所以|原來)/.test(b)&&!/換個問題|換一題|另問/.test(b);
  if(!/(?:合作社|信合社)/.test(b)&&!continuing)return null;
+ if(!/公積金/.test(b)&&/公益金/.test(b)&&!cType.test(b)&&!pick&&!continuing&&/用途|用在|做什麼|拿來做|怎麼用|能用在/.test(b)&&!/分給|發獎金|獎金|添購|買設備|補虧|彌補|付|退還|紅包|解散|清算/.test(b))return null; /* 第293輪：一般問公益金用途，交給 round-fixes 直接回答（合作社法第23條第4項） */
  if(!/公積金|公益金/.test(b)||!/(?:超過|一半|五成|50%|用途|動用|用在|用來|改用|能拿|退還給社員|公益金.{0,6}付|分給|發獎金|添購|買設備|拿去|補虧|彌補.{0,5}(?:虧損|短絀))/.test(b))return null;
  const kind=pick||readType(b)||(/普通合作社/.test(b)?'general':null)||(continuing?prior.type:null);
  const card=(title,summary,steps,refs,type,extra={})=>({direct:true,category:'合作社財務｜公積金與公益金',title,summary,steps,refs,coopStockContext:{reserveScope:true,type},questionState:{focus:'cross-coop-reserve-usage'},reservePriority:true,...extra});

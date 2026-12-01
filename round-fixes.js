@@ -592,7 +592,7 @@ function normalizeQuestionU30(s){
 }
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -1321,7 +1321,7 @@ function patrol172(t){
  /* 合作社改名 */
  if(/合作社/.test(t)&&/(改名|換名|更名|改名稱|換名稱|名稱.{0,3}(改|換|變更|更)|(改|換|變更|更).{0,2}名稱)/.test(t)&&!/(怎麼取|取名|取什麼|重複|一樣|相同|有限責任|要加|可以用)/.test(t))
   return Object.assign({},base,{title:'合作社改名稱：名稱是登記事項，變更後一個月內要辦變更登記',
-  summary:'名稱是合作社的登記事項之一（合作社法第9條第2項第1款）。登記事項有變更時，要在一個月內辦理變更登記；沒有登記前，不能拿這個變更去對抗善意的第三人（第9條第2項）。\n如果章程也要跟著修改，要先經社員大會決議，並在決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記（第9條第3項）。\n名稱上要表明合作社的責任和主要業務（第6條第1項）。'+tail,
+  summary:'名稱是合作社的登記事項之一（合作社法第9條第2項第1款）。登記事項有變更時，要在一個月內辦理變更登記；沒有登記前，不能拿這個變更去對抗善意的第三人（第9條第3項）。\n如果章程也要跟著修改，要先經社員大會決議，並在決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記（第9條第4項）。\n名稱上要表明合作社的責任和主要業務（第6條第1項）。'+tail,
   statutes:[C(9),C(6)]});
  /* 社員大會怎麼表決 */
  if(/(社員大會|社員代表|大會)/.test(t)&&/(怎麼表決|如何表決|表決方式|怎麼投票|怎麼決議|一人幾票|幾票|投票權|表決權|怎麼通過)/.test(t)&&!/(解散|合併|章程|修改|罷免|選舉)/.test(t))
@@ -1969,7 +1969,7 @@ function concurrent(t){
   return{category:'人民團體會務說明',title:'協會理事、監事不能兼任總幹事等工作人員',summary:'不可以。社會團體的工作人員不得由選任之職員（理事、監事）擔任（社會團體工作人員管理辦法第4條）；總幹事等工作人員的聘僱要提經理事會通過（第3條）。\n聘免是否要另外報縣府，法規沒有要求；章程如果另有規定，依貴會章程辦理，不確定請洽承辦人確認。理事、監事是無給職，只能依標準酌發出席費或交通費（社會團體財務處理辦法第19條）。',statutes:[SW(4),SW(3),F(19)],questionState:{focus:'concurrent',domain:'social'},notes:['財務人員（會計、出納、財物管理）原則應專任；編制不足時得由其他工作人員兼辦（社會團體財務處理辦法第17條）。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  }
  if(/監事/.test(t)&&/理事/.test(t)&&/兼/.test(t)){
-  if(/合作社/.test(t))return{category:'合作社會務',title:'合作社監事不得兼任理事',summary:'不可以。合作社監事不得兼任理事、事務員或技術員；曾任理事的社員，在責任未解除前不得當選監事（合作社法第40條）。',statutes:[C(40)],questionState:{focus:'concurrent',domain:'coop'},notes:[],actions:[]};
+  if(/合作社/.test(t))return{direct:true,category:'合作社會務',title:'合作社監事不得兼任理事',summary:'不可以。合作社監事不得兼任理事、事務員或技術員；曾任理事的社員，在責任未解除前不得當選監事（合作社法第40條）。',statutes:[C(40)],questionState:{focus:'concurrent',domain:'coop'},notes:[],actions:[]};
   return {category:'人民團體會務說明',title:'協會理事與監事不能一人兼任：同時當選須當場擇一',summary:'不可以。人民團體選舉罷免辦法第16條明定：會員如一人同時當選理事與監事（或候補理事與候補監事），由當選人當場擇一擔任；當選人不在場或無法擇定時，以得票較多的職位為當選，票數相同抽籤。所以同一人不能同時擔任理事與監事。\n\n理由：理事會執行會務、監事會監察理事會（人民團體法第18條），一人兼任兩者就無人監督。\n\n常見狀況：\n• 改選開票後發現同一人理事、監事都上榜 → 主席當場請本人選一個，另一個職位由次高票遞補為當選。\n• 現任理事任期中想改任監事 → 須先辭理事（經理事會決議解任，人民團體法第23條），再於補選時參選監事。',statutes:[E(16),P(18),P(23)],notes:['公會等職業團體另有理監事不得兼任會務工作人員的限制；合作社則依合作社法第40條，監事不得兼任理事。'],questionState:{focus:'director-supervisor-dual',domain:'social'}};
  }
  return null;
@@ -3758,7 +3758,7 @@ function coopBasics(t){
  if(!/合作社/.test(t))return null;
  if(/(社員大會|開會|開大會)/.test(t)&&/(要開|多久|幾次|一定要|要不要|每年|通知)/.test(t)&&!/委託|出席|人數|決議|解散/.test(t)&&!(/協會/.test(t)&&/(理事會|監事會|理監事)/.test(t)&&/(通知|幾天前|幾日前)/.test(t)&&!/社員大會/.test(t))/* 理解把關1130-9：協會和合作社的理事會通知放一起問，不配社員大會通知 */)
   return{direct:true,category:'合作社會務',title:'合作社每年至少要開一次社員大會，開會7日前書面通知',
-  summary:'要。合作社的會議頻率，法律有明文規定（合作社法第45條）：\n• 社員大會：每年至少一次。\n• 社務會：每六個月至少一次。\n• 理事會、監事會：每三個月至少一次。\n\n社員大會由理事會召集，要在7日前用書面寫明召集事由和提議事項，通知社員（合作社法第46條）。\n\n要特別注意：連續二年沒有召開年度社員大會，經主管機關限期召開仍然不開的，主管機關可以命令解散（合作社法第55條之1）。',
+  summary:(/(幾次|多久|幾天|幾日|什麼時候|提前|多少天)/.test(t)?'':'要。')+'合作社的會議頻率，法律有明文規定（合作社法第45條）：\n• 社員大會：每年至少一次。\n• 社務會：每六個月至少一次。\n• 理事會、監事會：每三個月至少一次。\n\n社員大會由理事會召集，要在7日前用書面寫明召集事由和提議事項，通知社員（合作社法第46條）。\n\n要特別注意：連續二年沒有召開年度社員大會，經主管機關限期召開仍然不開的，主管機關可以命令解散（合作社法第55條之1）。',
   statutes:[C(45),C(46),C('55-1')],notes:[]};
  if(/(解散|結束|收掉|不做了|不營業|歇業|停業|不經營|沒在營業)/.test(t)&&/(可以|怎麼|如何|程序|要多少|幾分之|流程)/.test(t)&&!/財產|資產|工資|債|登記被撤/.test(t)&&!assocGivesToCoop(t))
   return{direct:true,category:'合作社會務',title:'合作社可以決議解散：全體社員四分之三出席、出席三分之二同意',
@@ -7097,7 +7097,7 @@ function patrol44(t){
  if(/(登記|立案|設立|申請)/.test(t)&&/(哪裡|哪邊|去哪|向誰|找誰|在哪|哪個單位|送哪|哪一個機關|哪個機關)/.test(t)&&/合作社/.test(t))
   return A('合作社向所在地的主管機關（縣政府）辦理成立登記','合作社設立人召開創立會之後，要在一個月內，檢具創立會會議紀錄、章程和社員名冊，以書面向所在地的主管機關辦理成立登記（合作社法第9條）。\n合作社的主管機關，在縣（市）是縣（市）政府（第2條之1）；主管機關收到申請後，應在十五日內決定准或不准（第10條）。\n要注意：合作社經營的業務，還要接受各該目的事業主管機關的指導和監督（第2條之1）。',[C(9),C(10),C('2-1')],'coop-register-where');
  if(/章程/.test(t)&&/(修改|修正|變更|怎麼改|要改|增修|修訂|改章程|隨便改|可以改|能改|可不可以改|能不能改|自己改|直接改)/.test(t)&&!/(範本|範例|下載)/.test(t)&&/合作社/.test(t))
-  return A('合作社修改章程：要經社員大會決議，一個月內向主管機關辦變更登記','合作社的章程要修改，必須經過社員大會的決議，並在決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記（合作社法第9條第3項）。\n社員大會一般的開會和決議門檻，是全體社員過半數出席、出席社員過半數同意（第48條）；章程修改有沒有更嚴格的規定，請核對該社的章程。\n登記事項有變更時，要在一個月內辦理變更登記，沒有登記之前，不能用變更後的內容對抗善意第三人（第9條第2項）。',[C(9),C(48)],'coop-charter-amend');
+  return A('合作社修改章程：要經社員大會決議，一個月內向主管機關辦變更登記','合作社的章程要修改，必須經過社員大會的決議，並在決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記（合作社法第9條第4項）。\n社員大會一般的開會和決議門檻，是全體社員過半數出席、出席社員過半數同意（第48條）；章程修改有沒有更嚴格的規定，請核對該社的章程。\n登記事項有變更時，要在一個月內辦理變更登記，沒有登記之前，不能用變更後的內容對抗善意第三人（第9條第3項）。',[C(9),C(48)],'coop-charter-amend');
  if(/(做帳|記帳|帳簿|做會計|要不要會計|決算|結算)/.test(t)&&!/(稅|貸款|送|哪裡|報給|報縣府|備查|審|承認|填|表|範本|格式|怎麼寫)/.test(t))
   return A('合作社要做帳，年度終了要製作財務書類送社員大會承認','要。合作社理事會要在年度終了時，製作業務報告書、資產負債表、收支餘絀表、財產目錄，以及結餘分配或短絀分擔案，至少在社員大會開會十日前送監事會審核，再提報社員大會（合作社法第36條）。\n這些書類經社員大會承認後一個月內，要以書面報請主管機關備查；主管機關可以派員實地查核（第36條）。社員和債權人都可以查閱（第37條）。\n財務報表的內容和會計事務怎麼做，依中央主管機關訂的準則辦理（第36條第2項）。',[C(36),C(37)],'coop-accounting');
  if(/(人數|社員|人)/.test(t)&&/(不夠|不足|少於|低於|不到|不滿|剩下)/.test(t)&&/(七人|7人|七個|7個|人數|社員)/.test(t)&&!/(開會|大會|出席|表決|股|理事|監事)/.test(t))
@@ -10985,7 +10985,7 @@ function patrol136(t){
  /* 2 第一次股款、股款分期 */
  if(/(第一次|首次|頭期|第一期|一開始|入社時|剛入社|剛加入).{0,5}(股款|股金|繳|付|交)|(股款|股金|社股).{0,6}(分期|分次|分幾次|一次繳|一次付|一次交|先繳|先付|最少要繳|至少要繳|要繳多少|要先繳|繳多少)/.test(t)&&!/(退|不繳|沒繳|欠|增資)/.test(t))
   return mk('社員認購社股，第一次繳的股款不得少於所認股款的四分之一',
-  '社員認購社股，每人至少一股；第一次所繳的股款，不得少於所認股款的四分之一（合作社法第17條）。\n\n剩下的部分什麼時候繳、怎麼繳，法條沒有寫細節；「社股金額繳納方法」是合作社設立登記的事項（第9條第1項第6款），所以請核對該社章程的規定。',
+  '社員認購社股，每人至少一股；第一次所繳的股款，不得少於所認股款的四分之一（合作社法第17條）。\n\n剩下的部分什麼時候繳、怎麼繳，法條沒有寫細節；「社股金額繳納方法」是合作社設立登記的事項（第9條第2項第6款），所以請核對該社章程的規定。',
   [C(17),C(9)],'coop-first-payment-136');
  /* 3 理事（監事）兼經理、職員；可不可以請經理、聘職員 */
  if(/(經理|總經理|職員|事務員|技術員|聘任|聘人|請人|僱人|雇人|員工|工作人員|會計人員|出納|總幹事|(?:兼|聘|請).{0,2}(?:會計|出納))/.test(t)&&/(兼|請|聘|僱|雇|可以|能不能|可不可以|能否|任用|任免|公開|怎麼用|怎麼找|要不要)/.test(t)&&!/(薪|工資|勞保|健保|勞退|資遣|退休|加班|勞動|工時|請假|保險|所得|扣繳|同一人|同一個人|分開|分由|不同人|牽制|兼辦)/.test(t)){
@@ -10999,19 +10999,19 @@ function patrol136(t){
    [PR(2),PR(3),PR(5),PR(6),C(44)],'coop-hire-staff-136');
  }
  /* 4 社員資格：外縣市、戶籍、住別處 */
- if(/(外縣市|外縣|外地|他縣|別縣|外鄉|外鎮|住別|不住在|戶籍|不是本地|不在本地|非本地|外面的人|外地人|住在外面|不同縣|別的縣|其他縣|別的鄉|別的鎮|設籍|本地人|外地的)/.test(t)&&/(加入|入社|入合作社|當社員|做社員|成為社員|社員|參加|認股)/.test(t)&&!/(退|理事|監事|股金退)/.test(t))
+ if(/(外縣市|外縣|外地|他縣|別縣|外鄉|外鎮|住別|不住在|戶籍|不是本地|不在本地|非本地|外面的人|外地人|住在外面|不同縣|別的縣|其他縣|別的鄉|別的鎮|設籍|本地人|外地的|本縣|本鄉|本鎮|本市|當地|住在哪|住哪|住在這)/.test(t)&&/(加入|入社|入合作社|當社員|做社員|成為社員|社員|參加|認股)/.test(t)&&!/(退|理事|監事|股金退)/.test(t))
   return mk('外縣市的人能不能加入合作社：合作社法沒有寫戶籍或住所限制，社員資格要看該社章程',
-  '合作社法第11條規定的社員資格，是有行為能力的人，或受輔助宣告、經輔助人書面同意的人；條文沒有提到要住在哪裡或戶籍在哪裡。另外，「社員、準社員資格及入社、退社、除名的規定」是合作社章程的登記事項（第9條第1項第8款）。\n\n所以外縣市的人能不能加入，要看那一個合作社章程有沒有另外訂資格；入社的程序依第14條：要有社員二人以上介紹或以書面請求，有限責任或保證責任合作社要經理事會同意，並報告社員大會，許可入社後一個月內報主管機關備查。',
+  '合作社法第11條規定的社員資格，是有行為能力的人，或受輔助宣告、經輔助人書面同意的人；條文沒有提到要住在哪裡或戶籍在哪裡。另外，「社員、準社員資格及入社、退社、除名的規定」是合作社章程的登記事項（第9條第2項第8款）。\n\n所以外縣市的人能不能加入，要看那一個合作社章程有沒有另外訂資格；入社的程序依第14條：要有社員二人以上介紹或以書面請求，有限責任或保證責任合作社要經理事會同意，並報告社員大會，許可入社後一個月內報主管機關備查。',
   [C(11),C(9),C(14)],'coop-member-residence-136');
  /* 5 理事、監事改選或異動，要不要報縣府、登記 */
  if(/(改選|換理事|換監事|新理事|新監事|理事變動|理事異動|理監事異動|理監事變更|換了理事|理事.{0,2}換人|理事長換人|理事主席.{0,3}換|換理事長|補選|理事.{0,2}(更換|異動|變更))/.test(t)&&/(通知縣府|報縣府|報備|登記|備查|報主管|要不要報|要報嗎|通知主管|要通知|通報|報告縣府|向縣府)/.test(t)&&!/(協會|社團|人民團體|公會)/.test(t))
   return mk('合作社改選理事、監事：選舉要報縣府備查，理事監事有變更還要在一個月內辦變更登記',
-  '要。依合作社選舉罷免辦法，改選的幾個時間點都要報主管機關（縣府）備查：\n1. 選舉前，社籍清查後的合格社員、出社社員、準社員名冊，經理事會通過後公告十五日，並報請備查；這個公告要在選舉投票日六十日前辦理（第12條）。\n2. 選舉日七日前，要公告選舉種類、時間、地點、應選名額等，並書面通知應出席人員，報請備查（第18條）。\n3. 選舉會議紀錄，要報請備查（第29條）。\n\n選出新理事、監事之後，理事、監事的姓名、性別、住所有變更的，要在一個月內向主管機關辦變更登記；年齡、出生地、職務的變更不在此限（合作社法第9條第1項第5款、第2項）。',
+  '要。依合作社選舉罷免辦法，改選的幾個時間點都要報主管機關（縣府）備查：\n1. 選舉前，社籍清查後的合格社員、出社社員、準社員名冊，經理事會通過後公告十五日，並報請備查；這個公告要在選舉投票日六十日前辦理（第12條）。\n2. 選舉日七日前，要公告選舉種類、時間、地點、應選名額等，並書面通知應出席人員，報請備查（第18條）。\n3. 選舉會議紀錄，要報請備查（第29條）。\n\n選出新理事、監事之後，理事、監事的姓名、性別、住所有變更的，要在一個月內向主管機關辦變更登記；年齡、出生地、職務的變更不在此限（合作社法第9條第2項第5款、第3項）。',
   [EL(12),EL(18),EL(29),C(9)],'coop-board-change-136');
  /* 6 印章 */
  if(/(印章|圖章|大小章|刻印|印鑑)/.test(t)&&/(報備|備查|登記|報縣府|報主管|要不要|需不需要|通知)/.test(t))
   return mk('合作社的印章要不要報備：本站查不到明文，設立登記事項也沒有列印章',
-  '本站收錄的合作社法及相關準則、辦法，沒有規定合作社的印章要報備或送縣府備查；合作社設立登記的事項（合作社法第9條第1項）裡，也沒有列印章。\n\n不過理事、監事有變更時，姓名、性別、住所要在一個月內辦變更登記（第9條第2項）；實際辦理變更登記時要不要附印鑑或印章，請向承辦人員確認。',
+  '本站收錄的合作社法及相關準則、辦法，沒有規定合作社的印章要報備或送縣府備查；合作社設立登記的事項（合作社法第9條第2項）裡，也沒有列印章。\n\n不過理事、監事有變更時，姓名、性別、住所要在一個月內辦變更登記（第9條第3項）；實際辦理變更登記時要不要附印鑑或印章，請向承辦人員確認。',
   [C(9)],'coop-seal-136');
  /* 7 會計年度 */
  if(/(會計年度|年度.{0,3}(什麼時候|幾月|何時|起訖|怎麼算|開始|結束|從.{0,3}到|從哪|哪天|哪一天|幾號)|幾月.{0,4}(結算|決算|結帳)|什麼時候.{0,3}(結算|決算|結帳))/.test(t)&&!/(協會|社團|公會)/.test(t))
@@ -11021,7 +11021,7 @@ function patrol136(t){
  /* 8 辦活動 */
  if(/(辦|舉辦|舉行).{0,4}活動|社務活動/.test(t)&&!/(課程|課後|照顧|收費|兒童|補習|才藝|營隊|旅遊|旅行|表演|義賣|募款|捐款|勸募|拍賣)/.test(t))
   return mk('合作社可以辦活動：法定會議之外可以舉行社務活動，主要項目由章程訂；經營的業務以登記的業務為準',
-  '合作社除了合作社法規定的各項會議之外，可以舉行各種社務活動，用來喚起社員的集會意識，主要項目可以訂在章程裡（合作社法施行細則第14條）。\n\n如果是對外經營的業務，合作社登記的「業務」是設立登記的事項（合作社法第9條第1項第2款），要以章程和登記的業務為準；業務原則上以提供社員使用為限（第3條之1）。',
+  '合作社除了合作社法規定的各項會議之外，可以舉行各種社務活動，用來喚起社員的集會意識，主要項目可以訂在章程裡（合作社法施行細則第14條）。\n\n如果是對外經營的業務，合作社登記的「業務」是設立登記的事項（合作社法第9條第2項第2款），要以章程和登記的業務為準；業務原則上以提供社員使用為限（第3條之1）。',
   [{title:'合作社法施行細則第14條',source:LAW+'D0050113'},C(9),{title:'合作社法第3-1條',source:LAW+'D0050112'}],'coop-activity-136');
  return null;
 }
@@ -14141,7 +14141,7 @@ function cross1127r13(t){
    statutes:[S('工業團體法','D0050103',13),S('工業團體法','D0050103',49),S('工業團體法','D0050103',52)],notes:[],actions:act,questionState:{focus:'cross-1127r13',domain:'guild'}};
  }
  /* 合作社結餘（盈餘）捐給協會：合作社法§23 公益金 */
- if(/合作社/.test(t)&&/(盈餘|結餘|賺的錢|公益金)/.test(t)&&/(捐|贊助|給)/.test(t.replace(/(分|發|退|還|配)給/g,''))&&/(協會|社區|團體|公益|慈善)/.test(t)){ /* 理解把關1130-18：「分給會員／分給社員」的給不是捐給 */
+ if(/合作社/.test(t)&&/(盈餘|結餘|賺的錢|公益金)/.test(t)&&/(捐|贊助|給)/.test(t.replace(/(分|發|退|還|配|包|金)給/g,''))&&/(協會|社區|團體|公益|慈善)/.test(t.replace(/公益金|公益事業/g,''))){ /* 第293輪：「公益金」本身含「公益」二字，發紅包給社員不是捐給團體 */ /* 理解把關1130-18：「分給會員／分給社員」的給不是捐給 */
   return{direct:true,category:'合作社會務',title:'合作社的結餘能不能捐給協會：可以動用的是「公益金」，只能用在社會福利、公益事業等法定用途',
    summary:'合作社法沒有寫可以把結餘直接捐給某個協會，但有一筆錢是專門做公益用的。\n\n合作社法第23條規定：合作社的結餘，除彌補累積短絀及付息外，應提撥百分之十以上為公積金、百分之五以上為公益金，以及百分之十以下為理事、監事、事務員及技術員酬勞金。公益金應供社會福利、公益事業及合作事業教育訓練與宣導用途使用，不得移為他用；社員對公積金不得請求分配。\n\n所以要捐給社區發展協會辦公益活動，原則上是從公益金支出，而且用途要符合上面的範圍；結餘分配的方式也要依章程的規定（合作社法第9條之1第11、12款）。\n\n捐給哪一個協會、這筆用途算不算社會福利或公益事業，條文沒有寫得那麼細，請先看合作社章程，並洽縣府合作社業務承辦人員確認（縣府總機 08-7320415）。\n\n社區發展協會收到捐款，要開收據、入帳，依它自己的財務規定處理。',
    statutes:[S('合作社法','D0050112',23),{title:'合作社法第9條之1',source:LAW+'D0050112'}],notes:[],actions:act,questionState:{focus:'cross-1127r13',domain:'coop'}};
@@ -17663,6 +17663,62 @@ function preNormalizeR292(s){
  if(/清算/.test(s)&&/(會計師|記帳士)/.test(s)&&/(可以|能|要不要|需不需要|一定要|嗎)/.test(s)&&/(請|找|委託|委請)/.test(s)&&!/(費用|報酬|誰付|誰出|當|擔任)/.test(s))return '清算可以委託記帳士或會計師嗎';
  return s;
 }
+/* 第293輪（合作社）根源：
+   preNormalizeR293：合作社錯字（合做社、合作設、合作舍、和作社）；「開一間／辦一個／組一個合作社」＝成立合作社；
+   「合作社開會（社員大會）沒過半／人不夠／流會兩次」＝既有「合作社社員大會流會怎麼辦」直接答案（合作社法第48、51條），不再答成協會的人民團體法第27條。
+   patrol293：合作社變更登記期限、社員要不要住本縣、名稱規定、公益金用途、理事會主席任期（皆逐字核對 data/statutes.json.gz）。 */
+function preNormalizeR293(s){
+ s=String(s||'');
+ s=s.replace(/合做社|合作舍|合作杜|合坐社|和作社|合作設(?![立置計備施定])/g,'合作社');
+ if(!/合作社/.test(s)||/協會|公會|工會|信用合作社|信合社/.test(s))return s;
+ const t=s.replace(/[，,。？?！!\s]/g,'');
+ if(t.length<=22&&/(開|辦|組|設|創|成立)(一|個)?(間|家|個)合作社|想(開|辦|組)合作社|合作社(要)?怎麼(開|辦起來|組)/.test(t)&&/(怎麼|如何|要做什麼|手續|流程|步驟|弄|辦)/.test(t)&&!/(幾個人|幾人|多少人|股金|社員大會|理事|監事|解散|改名|搬)/.test(t))return '合作社要怎麼成立';
+ if(t.length<=14&&/(幾個人|幾人|多少人|幾位)/.test(t)&&!/(理事|監事|大會|出席|開會|同意|社務|代表|聯合社|選|罷免|退|股|委託|代理|委任|投票|表決|員工|職員|經理|請|聘|簽|介紹|入社)/.test(t))return '合作社要幾個人才能成立';
+ {const m=t.match(/(理事會|監事會)/);if(m&&/(沒過半|不過半|未過半|沒有過半|人數不夠|人不夠|人數不足|湊不到|流會|開不成)/.test(t)&&!/(社員大會|罷免|選舉|改選|委託|代理)/.test(t))return '合作社'+m[1]+'要多少人出席';}
+ if(/(開會|社員大會|大會|流會)/.test(t)&&/(沒過半|不過半|未過半|沒有過半|人數不夠|人不夠|人數不足|不足額|湊不到|流會)/.test(t)&&!/(理事會|監事會|社務會|社員代表|罷免|選舉|改選|解散|合併)/.test(t))return '合作社社員大會流會怎麼辦';
+ return s;
+}
+function patrol293(t){
+ t=String(t||'');
+ if(!/合作社/.test(t)||/協會|公會|工會|信用合作社|信合社|聯合社/.test(t))return null;
+ const call='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const base={direct:true,category:'合作社會務',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const CR=n=>({title:'合作社選舉罷免辦法第'+n+'條',source:LAW+'D0050022'});
+ const CD=n=>({title:'合作社法施行細則第'+n+'條',source:LAW+'D0050113'});
+ const out=(title,summary,statutes)=>Object.assign({},base,{title,summary:summary+call,statutes});
+ /* (a) 變更登記多久內要辦 */
+ if(/變更登記|登記(事項)?(有)?變更|改登記/.test(t)&&/(多久|幾天|期限|什麼時候|多少天|幾個月|來不及|逾期|超過)/.test(t)&&!/(解散|清算|合併|設立|成立登記)/.test(t))
+  return out('合作社登記事項有變更，要在一個月內辦變更登記',
+  '一個月內。合作社的登記事項（名稱、業務、責任、社址、理事監事、社股金額繳納方法等）有變更時，應於一個月內辦理變更登記；但第5款中理事、監事的年齡、出生地、職務，以及第7款各社員認購的社股和已繳金額，不在這個要求內（合作社法第9條第2項、第3項）。\n還沒登記以前，不能拿這項變更去對抗善意第三人（第9條第3項）。\n章程修改的，要先經社員大會決議，並在決議後一個月內，以書面檢具會議紀錄向主管機關辦理變更登記（第9條第4項）。\n超過期限沒有辦，合作社可處新臺幣二千元以上一萬元以下罰鍰，並限期改善；屆期沒改善，按次處罰（第73條之1第1款）。',
+  [{title:'合作社法第9條',source:LAW+'D0050112'},{title:'合作社法第73-1條',source:LAW+'D0050112'}]);
+ /* (b) 社員要不要住本縣：根源改在既有「外縣市的人能不能加入合作社」規則補「本縣、當地」等詞，不另寫第二份答案 */
+ /* (c) 名稱怎麼取 */
+ if(/(名稱|名字|取名|社名|叫什麼)/.test(t)&&/(隨便|怎麼取|規定|限制|可以叫|要寫|要有|取什麼|自己取|能不能叫|可不可以叫|一定要)/.test(t)&&!/(改|變更|換)/.test(t))
+  return out('合作社名稱不能隨便取：要表明責任和主要業務',
+  '不能隨便取。合作社的責任（有限、保證或無限責任）和主要業務，要在名稱上表明（合作社法第6條第1項）；經營兩項以上業務、而且都是主要業務的，要選一項主要業務在名稱上表明（合作社法施行細則第6條）。\n沒有經營合作社法第3條所定業務、並向所在地主管機關登記的，不能使用「合作社」名稱（合作社法第6條第2項）。\n名稱是登記事項，取好後要隨設立一起登記；以後改名，也要在一個月內辦變更登記（第9條）。\n名稱沒有依第6條第1項表明責任和主要業務的，合作社可處新臺幣四千元以上五萬元以下罰鍰，並限期改善（第74條之1第2款）。',
+  [{title:'合作社法第6條',source:LAW+'D0050112'},CD(6),{title:'合作社法第9條',source:LAW+'D0050112'},{title:'合作社法第74-1條',source:LAW+'D0050112'}]);
+ /* (d) 公益金可以用在哪 */
+ if(/公益金/.test(t)&&/(做什麼|用在|用途|可以用|拿來|怎麼用|用哪|花在|能用|做公益|用於)/.test(t)&&!/(年終|獎金|股金|紅包|分給|發給|平分|解散|清算|提撥|提多少|幾成)/.test(t))
+  return out('合作社的公益金只能用在社會福利、公益事業和合作教育訓練、宣導',
+  '公益金只能用在三種用途：社會福利、公益事業，以及合作事業的教育訓練與宣導，不能移作其他用途；合作社解散後也一樣（合作社法第23條第4項）。\n公益金是從年度結餘提撥的，每年至少提撥百分之五（第23條第1項），在資產負債表上列為負債科目，不是可以分給社員的結餘（第23條第4項）。\n違反第23條第1項或第4項的，合作社可處新臺幣四千元以上五萬元以下罰鍰，並限期改善；屆期沒改善，按次處罰（第74條之1第3款）。',
+  [{title:'合作社法第23條',source:LAW+'D0050112'},{title:'合作社法第74-1條',source:LAW+'D0050112'}]);
+ /* (f) 監事會開會門檻（原本答成協會「監事至少3人」） */
+ if(/監事會/.test(t)&&/(多少人|幾個人|幾人|出席|過半|門檻|人不夠|人數不夠|才能開|開不成)/.test(t)&&!/(理事會|社員大會|社務會|罷免|選舉|改選|名額|幾席|設幾)/.test(t))
+  return out('合作社監事會：監事過半數出席才能開會，出席監事過半數同意才能決議',
+  '合作社監事會準用理事會的規定（合作社法第54條）：由監事會主席召集，要有監事過半數出席才能開會，出席監事過半數同意才能決議；監事會主席由監事互選（第53條）。\n監事會每三個月至少召開一次（第45條）。\n例如監事 3 人，至少 2 人出席才能開會。出席沒有過半數，就不能開會。',
+  [{title:'合作社法第54條',source:LAW+'D0050112'},{title:'合作社法第53條',source:LAW+'D0050112'},{title:'合作社法第45條',source:LAW+'D0050112'}]);
+ /* (g) 監事可不可以召集臨時社員大會（原本答成監事查帳） */
+ if(/監事/.test(t)&&/(臨時社員大會|臨時大會|社員大會)/.test(t)&&/(召集|召開|開)/.test(t)&&/(可以|能|能不能|可不可以|有權|嗎)/.test(t)&&!/(理事會主席|罷免|選舉|改選|出席|委託|代理)/.test(t))
+  return out('可以：合作社監事為執行監查職務，認為有必要時，可以召集臨時社員大會',
+  '可以。監事為執行監查職務（監查財產狀況、監查理事執行業務、審查書類等），認為有必要時，得召集臨時社員大會（合作社法第39條第2項）。\n另外，理事會必要時也可以召集臨時社員大會；社員全體四分之一以上，也可以用書面記明提議事項和理由，請求理事會召集，請求提出後十日內理事會不發召集通知的，社員可以呈報主管機關自行召集（第47條）。',
+  [{title:'合作社法第39條',source:LAW+'D0050112'},{title:'合作社法第47條',source:LAW+'D0050112'}]);
+ /* (e) 理事會主席任期 */
+ if(/(理事會主席|理事主席|監事會主席|監事主席)/.test(t)&&/(任期(是)?(幾年|多久|多長)|做幾年|當幾年|幾年一任|多久一任)/.test(t)&&!/(連任幾次|罷免|出缺|辭職|補選|屆滿|過了|到期|延長|展延|延任|簽約|蓋章|代表|沒改選|協會|理事長|社團)/.test(t))
+  return out('合作社理事會主席任期：法規沒有另訂，跟著理事任期（最長三年），實際看章程',
+  '合作社法和合作社選舉罷免辦法，沒有另外規定理事會主席（或監事會主席）的任期。\n主席是由理事（或監事）在理事會（監事會）中互選產生的（合作社法第53條第3項、第54條；合作社選舉罷免辦法第6條），而理事、監事每屆任期不得超過三年，除法律或章程另有規定外，連選得連任（合作社法第33條）。實際任期請看貴社章程。\n主席中途出缺，要在出缺之日起一個月內召開理事會（監事會）補選；所遺任期未滿六個月的，可以由理事（監事）互推一人代理；補選出來的主席，以同一任期為任期（合作社選舉罷免辦法第7條第2項、第4項）。',
+  [{title:'合作社法第33條',source:LAW+'D0050112'},{title:'合作社法第53條',source:LAW+'D0050112'},{title:'合作社法第54條',source:LAW+'D0050112'},CR(6),CR(7)]);
+ return null;
+}
 function patrol292(t){
  t=String(t||'');
  if(/合作社|社員|股金|政黨|宗教|寺廟|宮廟|工會|公會|基金會/.test(t))return null;
@@ -17721,6 +17777,7 @@ function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=cross1201r33(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol292(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol293(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r32(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r31a(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol291(norm(q))}catch(e){x=null}

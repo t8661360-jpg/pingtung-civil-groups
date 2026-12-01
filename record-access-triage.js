@@ -34,6 +34,8 @@ function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500)return null;
  if(/退會|退出協會|已經不是會員|不是會員了|前會員|以前的會員/.test(t)&&!/合作社|社員/.test(t))return null; /* 2026-11-30 交叉巡檢第10輪：已退會者查帳法規無明文 */
+ /* 第293輪：「合作社監事要（不要）查帳嗎／監事負責查帳嗎」是問監事職責，不是申請查閱，交給 round-fixes（合作社法第39條、監事監查規則） */
+ if(/合作社/.test(t)&&!/信用合作社|信合社/.test(t)&&t.length<=18&&/監事(?:會)?(?:要不要|需不需要|一定要|要|需要|負責|有沒有在|會)查帳/.test(t)&&!/社員|債權人|拒絕|不給|憑證|收據|影印|副本|傳票|水單/.test(t))return null;
  const credit=creditRecords(q,t);
  if(credit)return credit;
  const cleanKinds=t.replace(/(?:不是|並非|不談|不是在問)(?:要問)?(?:信用合作社|信合社)/g,'');
