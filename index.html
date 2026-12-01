@@ -1628,6 +1628,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let founderEligibilityContext=null;
 let dataIncidentContext=null;
 let meetingObjectionContext=null;
 let fundraisingUseContext=null;
@@ -1887,6 +1888,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldFounderEligibility=founderEligibilityContext;founderEligibilityContext=null;
   const heldDataIncident=dataIncidentContext;dataIncidentContext=null;
   const heldMeetingObjection=meetingObjectionContext;meetingObjectionContext=null;
   const heldFundraisingUse=fundraisingUseContext;fundraisingUseContext=null;
@@ -1961,6 +1963,8 @@ async function ask(q){
 
   const ballotSequence=window.verifiedBallotSequence?.(originalAsk,heldBallotSequence);
   if(ballotSequence){financeMeetingPlanner=null;ballotSequenceContext=ballotSequence.ballotSequenceContext;renderAnswer(originalAsk.replace(/^櫃檯確認選票團體:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),ballotSequence);return;}
+  const founderEligibility=window.verifiedFounderEligibility?.(originalAsk,heldFounderEligibility);
+  if(founderEligibility){financeMeetingPlanner=null;founderEligibilityContext=founderEligibility.founderEligibilityContext;renderAnswer(originalAsk.replace(/^櫃檯確認加入階段:(found|member|coop)$/,(m,k)=>({found:"要成立協會、核發起人",member:"已立案協會、要入會或投票",coop:"普通合作社、核社員資格"})[k]),founderEligibility);return;}
   const dataIncident=window.verifiedMeetingDataIncident?.(originalAsk,heldDataIncident);
   if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
   const meetingObjection=window.verifiedMeetingObjection?.(originalAsk,heldMeetingObjection);
@@ -3518,6 +3522,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-512-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots"></script>
+<script src="founder-member-eligibility.js?v=20261202-founders-versus-members"></script>
 <script src="meeting-data-incident.js?v=20261202-data-incident-response"></script>
 <script src="meeting-objection-path.js?v=20261202-separate-remedy-clocks"></script>
 <script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>

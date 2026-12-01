@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),{route}=require('./founder-member-eligibility');
+const q=["我們要成立屏東縣的社會團體，有幾位發起人未滿十八歲、幾位是住高雄但在屏東上班、還有外籍朋友有居留證。哪些可以算到三十個裡？","補充，不是發起人，是已立案協會讓十七歲的人入會；他監護人有同意，我們想讓他投票跟當候補理事。可否拿成立發起人的成年門檻來拒絕？","換題：普通合作社申請成立，兩個國中生是創立學校配合的社員，一個是單純贊助者，另有公司想入社。人數可不可以併算、哪些可退股或投票、要不要監護人書面同意？","我們是屏東縣協會，不是全國性團體。成立時要湊滿三十名，其中外籍居民、十七歲、在縣內上班但戶籍外縣、團體代表及幾位純捐款人。之後章程還要訂入會、選舉、理監事資格、代理、公開名冊和法人登記。哪些要現在先核，哪些是成立後，身分資料要交給誰才可以？","籌組全國性社會團體，發起人中有外籍朋友有效居留證，成立人數和工作地怎麼認定？",{"q":"未成年可以入會、投票或當候補理事嗎？","choose":"要成立協會、核發起人"},{"q":"未成年可以入會、投票或當候補理事嗎？","choose":"已立案協會、要入會或投票"},{"q":"未成年可以入會、投票或當候補理事嗎？","choose":"普通合作社、核社員資格"},"換題：協會已通過修章，會議普通決議有何異議方式？","信合社社員 17 歲可以直接投票嗎？","社區協會把會員名單誤寄出去，有1200筆資料要通報嗎？","換題：普通合作社社員過世，家人可以代為退股嗎？"];
+const a=route(q[0]);assert.match(a.summary,/30 名.*17 歲.*外縣.*居留證/);
+assert.match(route(q[1],a.founderEligibilityContext).summary,/已立案.*不能只拿/);
+assert.match(route(q[2]).summary,/7 名.*準社員/);
+assert.match(route(q[3]).steps[1][1],/法院/);
+assert.match(route(q[4]).steps[0][1],/申請全國性.*內政部/);
+const d=route(q[5].q);assert.equal(d.choices.length,3);
+for(const [i,m] of [/30 名/,/已立案/,/7 名/].entries())assert.match(route(d.choices[i].question,d.founderEligibilityContext).summary,m);
+for(const i of [8,9,10,11])assert.equal(route(q[i],a.founderEligibilityContext),null,q[i]);
+console.log('founders, existing members and cooperative membership are separated');
