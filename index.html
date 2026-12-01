@@ -1976,6 +1976,8 @@ async function ask(q){
 
   const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
   if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk,ballotIssue);return;}
+  const electionRecordTypo=window.verifiedAssociationRosterRecordCorrection?.(originalAsk,true);
+  if(electionRecordTypo){financeMeetingPlanner=null;subjectAccessContext=null;renderAnswer(originalAsk,electionRecordTypo);return;}
   const ownData=window.verifiedSubjectDataRequest?.(originalAsk,heldSubjectAccess);
   if(ownData){financeMeetingPlanner=null;subjectAccessContext=ownData.subjectAccessContext;renderAnswer(originalAsk,ownData);return;}
   const venueDelivery=window.verifiedVenueDelivery?.(originalAsk,heldVenueDelivery);
@@ -3502,7 +3504,7 @@ touch();
 <script src="cooperative-grant-and-dividend.js?v=20261127-no-restricted-dividend"></script>
 <script src="cooperative-equipment-grant-aftercare.js?v=20261127-grant-aftercare"></script>
 <script src="cooperative-activity-grant-route.js?v=20261127-coop-use"></script>
-<script src="association-roster-record-correction.js?v=20261127-roster-record"></script>
+<script src="association-roster-record-correction.js?v=20261202-election-record-typo"></script>
 <script src="coop-association-representative-eligibility.js?v=20261127-rep-eligibility"></script>
 <script src="association-representative-candidate.js?v=20261130-410"></script>
 <script src="association-designated-donation-cooperative-deficit.js?v=20261201-unauthorized-campaign"></script>
