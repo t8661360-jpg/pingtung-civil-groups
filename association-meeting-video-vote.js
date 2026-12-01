@@ -4,6 +4,8 @@ const law=(title,pcode,n)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSi
 const po=n=>law('人民團體法第'+n+'條','D0050091',n);
 const civil53=law('民法第53條：社團法人修章之會議或書面途徑','B0000001',53);
 const el=n=>law('人民團體選舉罷免辦法第'+n+'條','D0050093',n);
+const court={title:'士林地院：社團法人章程變更登記',source:'https://sld.judicial.gov.tw/tw/dl-17945-2ea191c6617d42ee877d10f35a851306.html#page=12'};
+const minutes=law('人民團體會務輔導辦法第12條：會議紀錄','D0020094',12);
 const notice={title:'內政部：回歸章程與實體選舉規定',source:'https://www.moi.gov.tw/News_Content.aspx?n=9&s=279373'};
 const elecNotice={title:'內政部：紙本或電子選票擇一',source:'https://www.moi.gov.tw/News_Content.aspx?n=145&s=311841&sms=9082'};
 const refs=(arr)=>[...new Map(arr.map(x=>[x.source,x])).values()];
@@ -14,7 +16,7 @@ function route(question,prior=false){
  const key=/;櫃檯確認投票方式:(motion|inperson|mail)$/.exec(t)?.[1];
  const selectedCorp=/;櫃檯法人確認:(registered|filed)$/.exec(t)?.[1];
  const startNew=/^(?:換個(?:新)?問題|換新問題|換一題|換題|另問|新問題|新題)/.test(t);
- const q=t.replace(/;櫃檯(?:確認投票方式|法人確認):[a-z]+$/,'').replace(/(?:不是|並非|不是指)(?:一般|普通|商業(?:同業)?)?(?:合作社|協會|公會)(?=[,、;。]|$)/g,'');
+ const q=t.replace(/;櫃檯(?:確認投票方式|法人確認):[a-z]+$/,'').replace(/(?:非|不是|並非)工會(?:的)?(?=[，,、;。]|一般|社團|$)/g,'').replace(/(?:不是|並非|不是指)(?:一般|普通|商業(?:同業)?)?(?:合作社|協會|公會)(?=[,、;。]|$)/g,'');
  if(/信用合作社|信合社|工會|公會|農會|漁會|基金會|公職選舉|管委會/.test(q))return null;
  const coop=/合作社|社員大會/.test(q);
  if(coop){
@@ -30,7 +32,8 @@ function route(question,prior=false){
  const correction=!startNew&&prior&&/^(?:更正|補充|其實)/.test(q)&&/視訊|表決|補投|選舉/.test(q);
  const negStatus=/(?:沒(?:有)?|未|還沒|尚未|不曾)(?:在|向)?(?:法院)?(?:申請|辦理|辦|完成|做)?(?:過)?(?:社團)?法人登記|(?:沒(?:有)?|未|還沒|尚未)到?法院(?:做|辦|完成)?登記|只有(?:縣府)?立案|僅(?:縣府)?立案|只是縣府立案/.test(q);
  const unspecific=/不確定.{0,12}(?:法院|法人)|不知道.{0,12}(?:法院|法人)/.test(q);
- const explicitCorp=/有法院登記|有去法院(?:辦)?登記|已(?:經)?(?:有|在|向|到)?法院(?:完成|辦理|辦)?(?:社團法人)?登記|已(?:經)?完成(?:法院)?(?:社團)?法人登記|已(?:經)?登記為社團法人|我們是社團法人/.test(q)&&!negStatus&&!unspecific;
+ const statedCorp=/(?:在|向|到)法院(?:辦好|完成|辦理完成)(?:社團)?法人登記|(?:已(?:經)?|有)(?:在|向|到|辦(?:理)?(?:了)?|做(?:了)?|完成){0,3}(?:法院)?(?:社團)?法人登記|(?:已(?:經)?|有)(?:在)?法院登記(?:成|為)(?:社團)?法人|(?:^|[;,。])(?:是|為)(?:一個|一般)?社團法人|(?:我們是|我們為)(?:非工會的)?(?:一般)?社團法人/.test(q);
+ const explicitCorp=(statedCorp||/有法院登記|有去法院(?:辦)?登記|已(?:經)?(?:有|在|向|到)?法院(?:完成|辦理|辦)?(?:社團法人)?登記|已(?:經)?完成(?:法院)?(?:社團)?法人登記|已(?:經)?登記為社團法人|我們是社團法人/.test(q))&&!negStatus&&!unspecific;
  const corp=selectedCorp||(unspecific?'unknown':negStatus?'filed':explicitCorp?'registered':followCharter?prior.videoCharterStatus:'unknown');
  const video=/視訊|直播|聊天室|視像|遠端|線上(?:開會|會議|投票|簽到)|手機連線|在家.{0,10}(?:開會員大會|投票|簽到)|Google表單/i.test(q);
  const negElection=/沒有(?:要)?選舉|不是(?:要)?選舉|不辦選舉|只.{0,9}表決.{0,8}(?:決算|財報)|不改選/.test(q);
@@ -38,7 +41,7 @@ function route(question,prior=false){
  const inperson=/實體(?:會場|現場)|同一地點|在場人|現場/.test(q)&&/電子.{0,4}(?:投票|選票)|電子票/.test(q);
  const election=!negElection&&(/選理監事|選理事|選監事|選理事長|理事票|改選|補選|罷免|選舉/.test(q)||key==='inperson'||key==='mail');
  const mail=!negMail&&!negElection&&(/通訊選|郵寄選|紙本通訊|通訊.{0,4}選理/.test(q)||key==='mail');
- const charter=followCharter||/修章|改章程|修改章程|變更章程/.test(q);
+ const charter=followCharter||/修章|改章程|修(?:改|訂|正)章程|變更章程|章程(?:變更|修正|修改)/.test(q)||/修正表/.test(q)&&/法院/.test(q)&&/同意|贊成/.test(q);
  const motion=charter||/決算|財報|議案|表決|報告|會後補投/.test(q)||key==='motion';
  const noCharter=/章程.{0,7}(?:沒寫|沒有寫|未訂|沒規定|未規定|不允許)|章程無視訊/.test(q);
  const yesCharter=!noCharter&&/章程.{0,10}(?:有寫|明文|允許|准許|已訂|明定|得採)/.test(q);
@@ -46,6 +49,19 @@ function route(question,prior=false){
  const choicesAllowed=/線上投票|電子選票|電子投票|視訊投票|網路投票/.test(q)&&!inperson&&!mail&&!motion&&!election;
  if(!scope||!(inperson||video||key||followCharter)||(!inperson&&!key&&!followCharter&&!/大會|理事會|監事會|開會|表決|決算|投票|選舉|選理監事|直播/.test(q)))return null;
  if(/個資外洩|賣會員資料|直播賣|勸募|貸款|地政士|醫師|會議室租約/.test(q))return null;
+ const explicitPhysical=/(?:不是|非|並非)(?:採|用)?視訊|(?:改成|是)實體(?:會議|開會)?/.test(q);
+ const votingRatio=q.match(/(?:同意|贊成)(?:者|率|比例|票數)?(?:只有|僅有|僅|約|為|是)?(\d{1,3}(?:\.\d+)?)%|(?:(?:只有|僅|約)?(\d{1,3}(?:\.\d+)?)%(?:的人|的人數)?(?:同意|贊成))|(?:同意|贊成)(?:者|率|比例|票數)?(?:只有|僅有|僅|約|為|是)?百分之([六七八九])十(?![〇零一二兩三四五六七八九點\d])|百分之([六七八九])十(?:同意|贊成)|(?:同意|贊成)(?:只有|才|有|僅|了)?([六七八九6-9])成(?![〇零一二兩三四五六七八九點\d])|([六七八九6-9])成(?:同意|贊成)/);
+ const numeral={六:6,七:7,八:8,九:9};
+ const percentage=votingRatio?(votingRatio[1]||votingRatio[2]?Number(votingRatio[1]||votingRatio[2]):10*(numeral[votingRatio[3]||votingRatio[4]||votingRatio[5]||votingRatio[6]]||Number(votingRatio[5]||votingRatio[6]))):NaN;
+ const meetingIsCharter=charter&&/(?:會員|會員代表)大會/.test(q)&&!election&&!mail&&!/會員代表大會|代表制|全體.{0,10}(?:書面同意|簽名)|合併|分立|財產處分|解散/.test(q);
+ if(meetingIsCharter&&!/(?:不是|並非|不等於)(?:出席者的)?(?:贊成|同意)(?:比例|票數)?/.test(q)&&Number.isFinite(percentage)&&percentage>=0&&percentage<=100&&(corp==='registered'||corp==='filed')&&(video||explicitPhysical)){
+   const registered=corp==='registered', enough=registered?percentage>=75:percentage*3>=200;
+   const mode=explicitPhysical?'你已更正為實體會議，不套視訊規則。':'如果是視訊，先核對章程是否允許，並確認實際簽到、出席和會中表決；只看直播不算出席。';
+   const steps=[['先確認通知、有效出席及同意票',mode+' 會員大會通常應於15日前通知；「臨時」不等於符合法定緊急例外。確認全體會員過半有效出席、委託限有效書面＋同團體其他合資格會員且每人最多代理一人。主席身分不增加一票，未出席者或未投票者不能事後補到原票數。'],
+    ...(registered?[['書面同意不是會後加票','全體社員三分之二以上合法書面同意，是民法第53條另一條獨立途徑；分母是全體，不是到場者，不可把簽名直接合進這場票數。']]:[]),
+    ['據實留存，再分縣府和法院',!enough?'未達表決門檻，不能把修章報成已通過。大會紀錄仍須據實記載，在閉會後30日內報原主管機關備查；'+(registered?'已送修正表不等於主管機關許可，不可據此直接送法院當成修章已通過。日後合法變更時，受設立許可的社團先依法取得主管機關變更許可，再向登記法院辦理。':'沒有法院法人登記，不另辦社團法人章程變更登記。'):'比率達標仍不代表程序已有效。合法通過後，大會紀錄閉會後30日內報備查；章程異動另於30日內報原主管機關核備。'+(registered?'受設立許可者另須取得主管機關對變更的許可，再依登記法院程序辦理；已送修正表不等於許可。':'只有立案，不用向法院辦社團法人章程變更登記。')]];
+   return {...common,trackVideoVote:{videoCharter:true,videoCharterStatus:corp},title:registered?'社團法人修章：會議表決要出席者四分之三同意':'只有縣府立案：一般修章要出席者三分之二同意',summary:'如果 '+percentage+'% 是有效出席者中的贊成比例，'+(enough?'達到同意票門檻，但還要確認召集、出席及章程等程序。':'沒有達到同意票門檻，不能當作本次修章已通過。'),steps,refs:refs([po(25),po(26),po(27),po(42),po(54),minutes,...(registered?[civil53,court]:[]),...(!explicitPhysical?[notice]:[])])};
+ }
  if(choicesAllowed&&!key)return {...common,trackVideoVote:true,title:'先確認這次要投議案、還是要選人',summary:'會議中的表決、實體會場的電子選票、紙本通訊選舉，是三種不同的程序。直播或自己填表不會自動算出席。',steps:[],refs:[po(25),el(3),el(6),el(23)],choiceHeading:'您要處理哪一種投票？',choices:[['會中表決議案','motion'],['實體會場用電子選票','inperson'],['理監事紙本通訊選舉','mail']].map(([label,id])=>({label,question:raw+'；櫃檯確認投票方式:'+id}))};
  const steps=[], cite=[];
  const live=inperson&&(!video||negMail||/不是遠端|不是視訊/.test(q))||key==='inperson';
