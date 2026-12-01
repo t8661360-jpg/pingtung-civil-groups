@@ -17759,6 +17759,27 @@ function patrol292(t){
   [G(27),CV(40)]);
  return null;
 }
+function cross1201r35(t){
+ const FQ={focus:'cross-1201r35'};
+ const redo=(qq,re,ext)=>{let a=null;verifiedRoundAnswer._r12=true;try{a=verifiedRoundAnswer(normalizeQuestion(qq),{})}catch(e){a=null}finally{verifiedRoundAnswer._r12=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ},ext?ext(a):{}):null};
+ const NOT=/(合作社|社員|公會|工會|農會|漁會)/;
+ /* 1. 任期屆滿沒改選＋還能代表協會去銀行領錢（原本答成理事長對外發言） */
+ if(/(任期屆滿|任期到了|任期已經到|任期已過|任期過了|超過任期|任期到期|任期結束)/.test(t)&&/(沒改選|未改選|沒辦改選|沒有改選|還沒改選|沒選|沒辦理改選)/.test(t)&&/(銀行|領錢|提款|提領|領款|簽|代表|用印|蓋章|對外)/.test(t)&&!NOT.test(t)){
+  const a=redo('任期屆滿還沒改選，舊理事長還有職權嗎',/任期屆滿還沒改選/,x=>({summary:x.summary.replace(/(\n\n個案怎麼適用[^]*)?$/,m=>'\n\n至於到銀行領錢：銀行還認不認原理事長的代表權和留存印鑑，由往來銀行依它的規定決定，請直接洽銀行。'+(m||''))}));if(a)return a;
+ }
+ /* 2. 預算還沒經大會通過能不能先動支（原本第一句答「要。」） */
+ if(/預算/.test(t)&&/(先動支|動支|先用|先支出|先花|先付|先執行|先撥|先開支)/.test(t)&&/(沒通過|未通過|還沒通過|沒有通過|通過前|沒開大會|還沒開大會|大會前|大會還沒|沒在大會|未在大會|沒經大會|未經大會|沒經過大會)/.test(t)&&!NOT.test(t)&&!/(補助|核銷|勸募)/.test(t)){
+  return {direct:true,category:'人民團體財務',notes:[],questionState:FQ,
+   title:'預算還沒經大會通過能不能先動支：法規沒有明文；不能如期開大會的，可先經理事會及監事會通過，事後提大會追認',
+   summary:'法規沒有寫年度預算在會員大會通過前能不能先動支，本站不能直接說可以或不可以。\n\n能確定的是：年度工作計畫和收支預算表，要在會計年度開始前由理事會編造，提經會員（會員代表）大會通過後報縣府備查；因故未能如期召開會員（會員代表）大會的，可以先經理事會及監事會或理監事聯席會議通過，事後提報大會追認後，再報縣府備查（社會團體財務處理辦法第11條）。\n\n所以大會還沒開、又需要支出的，建議先走理事會及監事會（或理監事聯席會議）通過這一步，並留下會議紀錄；實際做法請先洽承辦人員確認。\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。',
+   statutes:[{title:'社會團體財務處理辦法第11條',source:LAW+'D0050097'}]};
+ }
+ /* 3. 會員大會可以委託「非會員」出席嗎（原本第一句答「可以」） */
+ if(/(委託|代理|代為出席|代替|代我|代他)/.test(t)&&/(非會員|不是會員|沒入會|沒有入會|會外|外人)/.test(t)&&/大會/.test(t)&&!NOT.test(t)&&!/(理事會|監事會)/.test(t)){
+  const a=redo('會員大會可以委託總幹事代為出席嗎',/只能書面委託「其他會員」/);if(a)return a;
+ }
+ return null;
+}
 function cross1201r34(t){
  const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
  const S=(n,p)=>({title:n,source:LAW+p});
@@ -17836,7 +17857,8 @@ function cross1201r33(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1201r34(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1201r35(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r34(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r33(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol292(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol293(norm(q))}catch(e){x=null}
