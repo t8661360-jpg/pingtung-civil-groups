@@ -529,7 +529,7 @@
     /* E */
     if (TAX7.test(raw) && /^(我|我家|我的|我們家|自己|個人|本人|我爸|我媽)/.test(raw) && !/協會|社團|團體|公會|合作社|社區|會址|會館|本會|會所|理事|監事|會員|社員|捐/.test(raw)) return fixedPhrase2(q, []);
     /* A */
-    if (cross7 && !(/合作社|社員/.test(tt) && /協會|社團/.test(tt.replace(/協會或法人可以加入合作社/, '')) && /同時|兩/.test(tt)))
+    if (cross7 && !(/合作社|社員/.test(tt) && /協會|社團/.test(tt.replace(/協會或法人可以加入合作社/, '')) && /同時|兩|兼/.test(tt)))
       return menu2(q, [...similar(q, 6), '一個人可以同時參加兩個協會嗎'], '您問到兩種團體的身分，小屏怕答錯方向。');
     /* C */
     if (/成立(?:了|已經)?(?:[0-9一二三四五六七八九十兩幾好多]+)(?:年|個月)/.test(raw) && /怎麼成立|成立.{0,4}(流程|步驟|程序)|籌組/.test(tt) && !/怎麼成立|如何成立|要怎麼申請成立/.test(raw))
@@ -1362,6 +1362,31 @@
     const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []);
   }
   if (typeof window !== 'undefined') window.__understandingGuard37 = understandingGuard37;
+  /* ── 理解把關第38輪（2026-12-01 第30輪）──
+     A. 問「兼任」（可以兼、同時當、一人兩職），答案整篇沒有談到兼任或同時擔任 → 選單或固定用語。
+        例：「社區發展協會的理事長可以同時當工會理事長嗎」原本被知識庫配成「理事長任期從哪一屆起算」。
+     B. 問送禮（禮物、禮品、紀念品），答案沒提到 → 同 guard37。
+     用 scripts/site-smoke.mjs 全部 CHECKS 驗證過不會擋掉已答對的題目。 */
+  function understandingGuard38(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|兩件事/.test(a.title)) return null;
+    if (a.groups && a.groups.length) return null;
+    const fs0 = a.questionState && a.questionState.focus;
+    if (fs0 === 'guard-menu' || fs0 === 'keyword-menu' || fs0 === 'clarify' || fs0 === 'compound') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢') return null;
+    const raw = NFK(q); if (raw.length < 7) return null;
+    const at = textOf(a);
+    if (/(兼任|兼職|兼做|兼當|兼著|可以兼|能兼|能不能兼|可不可以兼|兼嗎|同時(當|擔任|做|是|兼|出任)|身兼|一人兩職|一個人當兩)/.test(raw) && /(理事|監事|理事長|總幹事|秘書長|會計|出納|幹部|工作人員|會員代表|主席|主委)/.test(raw)) {
+      if (!/兼|同時|一人|兩職|兩個職務|同一人/.test(at)) { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); }
+    }
+    if (/(禮物|禮品|紀念品|伴手禮)/.test(raw) && !/(禮物|禮品|紀念品|伴手禮|贈品)/.test(at)) { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); }
+    /* C. 問尾牙、春酒、聚餐，答案沒提到餐會 → 選單（例：「協會辦春酒可以用會費嗎」原本配到「會費怎麼收」） */
+    if (/(尾牙|春酒|聚餐|餐敘|辦桌|餐會)/.test(raw) && !/(尾牙|春酒|聚餐|餐敘|辦桌|餐會|餐費|吃飯|請客)/.test(at)) { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); }
+    /* D. 問開會能不能帶家人、小孩、朋友進場，答案沒談到帶人、列席或旁聽 → 選單（例：「理事長可以帶家人來開會嗎」原本配到親屬當理監事） */
+    if (/(帶|攜|陪)(著|同)?(自己的|我的|他的|她的)?(家人|家屬|眷屬|小孩|孩子|小朋友|兒童|朋友|太太|老婆|先生|老公|配偶|外勞|看護)[^，,。？?]{0,6}(來|去|進|參加|出席|列席|旁聽)?(開會|會場|大會|理事會|監事會|會議|參加|出席|列席|旁聽)|(開會|大會|理事會|監事會|會議|會場)[^，,。？?]{0,6}(可以|能|可不可以|能不能)?(帶|攜)(著)?(自己的|我的)?(家人|家屬|眷屬|小孩|孩子|小朋友|兒童|朋友|太太|老婆|先生|老公|配偶|外勞|看護)/.test(raw) && !/(帶(著)?(家人|家屬|眷屬|小孩|孩子|小朋友|兒童|朋友|親友|非會員|外人|人)|陪同|旁聽|進場|入場|非會員)/.test(at)) { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); }
+    return null;
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard38 = understandingGuard38;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1402,6 +1427,7 @@
     try { const u34 = understandingGuard34(q, a); if (u34) return u34; } catch (e) {}
     try { const u36 = understandingGuard36(q, a); if (u36) return u36; } catch (e) {}
     try { const u37 = understandingGuard37(q, a); if (u37) return u37; } catch (e) {}
+    try { const u38 = understandingGuard38(q, a); if (u38) return u38; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

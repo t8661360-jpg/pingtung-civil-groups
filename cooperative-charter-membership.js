@@ -20,7 +20,9 @@ function route(q){
  const business=/改業務|(?:改|變更|增加).{0,6}業務|業務項目.{0,4}(?:改|變更)/.test(b);
  const eligibility=/社員.{0,5}(?:資格|入社條件|入社資格)|(?:入社|社籍).{0,4}資格|社籍|名冊/.test(b)&&/(?:改|變|搬|外地|本鄉|重新|退股|原)/.test(b);
  const reducing=/(?:降低|調降|減少|改低|降).{0,8}(?:每股|社股金額|保證金額)|(?:每股|社股金額|保證金額).{0,8}(?:下調|減少|降低)/.test(b);
- const returnTo=/退社.{0,12}(?:回來|重新入社|再入社|再加入|撤回|反悔)|出社.{0,8}(?:再入社|再加入|回來)/.test(b);
+ const returnTo0=/退社.{0,12}(?:回來|重新入社|再入社|再加入|撤回|反悔)|出社.{0,8}(?:再入社|再加入|回來)/.test(b);
+ /* 理解把關1201-30：「退社股金拿得回來嗎」問的是退股金，不是退社後再回來 */
+ const returnTo=returnTo0&&!(/(股金|社股|股款|股本|錢|退股)[^，,。？?]{0,8}回來/.test(b)&&!/(重新入社|再入社|再加入|撤回|反悔|回來當社員|回來入社)/.test(b));
  const onlyReturn=returnTo&&/(?:不是|並非|不談|不是要|不用|不想)修章|(?:不是|不辦|不改|不用改)章程/.test(b);
  const timing=/登記|備查|核定|社員大會|要重新|外地|退股|透過理事會|改章|股權/.test(b);
  if(!forced&&!clarify&&!exactChange&&!onlyReturn&&!returnTo&&!((name||address||business||eligibility||reducing)&&timing))return null;
