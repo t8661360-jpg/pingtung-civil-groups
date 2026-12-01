@@ -18147,6 +18147,77 @@ function cross1201r37(t){
  }
  return null;
 }
+/* 交叉巡檢第43輪：理事當專職人員領月薪（原本先答「可以」又說工作人員不得由理事擔任）、解散剩餘財產分給會員＋報稅（原本漏答前半）、
+   通訊表決修改章程＋報縣府（原本出選單）、剛入會的會員能不能參選＋報縣府（原本答成名冊閱覽）、清算人理事長不想當（瀏覽器被解散模組蓋掉）、
+   社區發展協會勸募要不要先開大會（原本答成會員捐款）；理事長連任一次後隔一屆能否再選、補助款發票抬頭寫錯，法規沒有明文，改用固定用語。
+   條文皆對 statutes.json.gz 原文核對：人民團體法§16、§17、§20、§27、§54；人民團體選舉罷免辦法§5；人民團體會務輔導辦法§12；公益勸募條例§5、§7。 */
+function cross1201r43(t){
+ const FQ={focus:'cross-1201r43'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const HARD='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const NOT=/(合作社|社員|公會|工會|農會|漁會)/;
+ const S=(n,p)=>({title:n,source:LAW+p});
+ const strip=s=>String(s||'').replace(/\n*(其他細節|細節|個案怎麼適用)?請洽[^\n]*承辦人員[^\n]*$/,'').replace(/\s+$/,'');
+ const reuse=(q,ok)=>{
+  if(cross1201r43._busy)return null;
+  cross1201r43._busy=true;
+  try{const a=verifiedRoundAnswer(normalizeQuestion(q),{});if(a&&a.summary&&ok(a))return Object.assign({},a,{direct:true,questionState:Object.assign({},a.questionState||{},{focus:'cross-1201r43',from:(a.questionState||{}).focus||''})});}
+  catch(e){}finally{cross1201r43._busy=false}
+  return null;
+ };
+ const both=(a,b,title,mid)=>({category:a.category||'人民團體會務說明',title,direct:true,questionState:FQ,actions:[tel],
+  summary:strip(a.summary)+'\n\n'+mid+strip(b.summary)+TAIL,
+  statutes:(a.statutes||[]).concat((b.statutes||[]).filter(s=>!(a.statutes||[]).some(x=>x.title===s.title)))});
+ const hard=(extra,st)=>({direct:true,category:'人民團體會務說明',title:'抱歉，這個問題難倒小屏了',summary:HARD+'\n\n'+extra+TAIL,statutes:st||[],notes:[],questionState:FQ,actions:[tel]});
+ const gov=/(報縣府|報備|備查|核備|報主管機關|送縣府|陳報|函報)/;
+ /* 1. 理事（監事）當專職人員、每月領固定薪水 */
+ if(/(理事|監事)/.test(t)&&!/(理事會|監事會|理事長)/.test(t)&&/(專職|工作人員|上班|受聘|聘為|聘僱|聘他|當總幹事|兼總幹事|當會計|當出納|兼會計|兼出納)/.test(t)&&/(薪|領錢|支薪|月領|待遇)/.test(t)&&/(每個月|每月|月薪|月領|固定薪|專職)/.test(t)&&!/(出席費|車馬費|交通費|勸募|補助|總幹事|大會|決議|秘書長)/.test(t)&&!NOT.test(t)){
+  const a=reuse('理事可以兼任協會的專職工作人員嗎',a=>/兼任工作人員/.test(a.title||''));if(a)return a;
+ }
+ /* 2. 解散後剩下的錢能不能分給會員＋還要報稅嗎 */
+ if(/解散/.test(t)&&/(剩|賸餘|財產|存款|錢)/.test(t)&&/(分給|分配|分掉|平分|發給|還給|退給)/.test(t)&&/(報稅|繳稅|稅)/.test(t)&&!NOT.test(t)&&!/(國際|總會|分會)/.test(t)){
+  const a=reuse('協會解散後剩下的錢可以分給會員嗎',a=>/剩餘財產/.test(a.title||''));
+  const b=reuse('協會解散後要報稅嗎',b=>/解散、清算後的稅務/.test(b.title||''));
+  if(a&&b)return both(a,b,'協會解散後剩下的錢：依章程或大會決議歸屬，不建議分給會員；解散後的稅務怎麼報，請洽國稅局','您還問了「還要報稅嗎」：\n');
+ }
+ /* 3. 會員大會用通訊（書面）表決修改章程＋要不要報縣府 */
+ if(/(通訊|書面|郵寄|LINE|line|Line|群組|傳真)/.test(t)&&/(表決|投票|同意|決議|通過)/.test(t)&&/(章程|修章)/.test(t)&&gov.test(t)&&!NOT.test(t)&&!/(理事會|監事會|選舉|改選)/.test(t)){
+  const a=reuse('會員大會可以用通訊表決修改章程嗎',a=>/可以視訊開會/.test(a.title||''));
+  const b=reuse('修改章程要報縣府嗎',b=>/章程修改完要報縣府/.test(b.title||''));
+  if(a&&b)return both(a,b,'修改章程要由會員大會開會表決（章程訂明的可用視訊），法規沒有寫可以用通訊表決；通過後 30 日內報縣府核備','您還問了「要不要報縣府」：\n');
+ }
+ /* 4. 剛入會的會員能不能參選＋要不要報縣府（沒問報縣府的，交給既有「新會員入會後多久」答案） */
+ if(/(剛入會|新入會|才入會|入會(未滿|不到|才|沒多久|一個月|幾個月|半年)|新會員|剛加入)/.test(t)&&/(候選|參選|選理事|當理事|被選|理事長|當選)/.test(t)&&gov.test(t)&&!NOT.test(t)&&!/(名冊|拍照|閱覽|查閱)/.test(t)){
+  const a=reuse('入會多久才可以當選理事',a=>/新會員入會後多久/.test(a.title||''));
+  const b=reuse('改選完要報縣府嗎',b=>/改選後報縣府期限/.test(b.title||''));
+  if(a&&b){
+   const x=both(a,b,'剛入會的會員：法律沒有訂入會後要等多久才能參選，看章程和名冊；改選後大會紀錄 30 日內報縣府備查','您還問了「要不要報縣府」：\n');
+   if(/理事長/.test(t))x.summary=x.summary.replace(/\n\n您還問了/,'\n理事長是由理事從常務理事（沒設常務理事的，從理事）中選出（人民團體法第17條），所以要先當選理事。\n\n您還問了'),x.statutes=x.statutes.concat([P(17)]);
+   return x;
+  }
+ }
+ /* 5. 清算人是誰，理事長不想當 */
+ if(/清算人/.test(t)&&/(不想當|不願|不肯|拒絕|不要當|推辭)/.test(t)&&!NOT.test(t)){
+  const a=reuse('協會解散的清算人是誰，理事長不想當怎麼辦',a=>/沒有清算人或清算人做不下去/.test(a.title||''));if(a)return a;
+ }
+ /* 6. 社區發展協會辦勸募，要不要先開會員大會（理事會）通過 */
+ if(/(社區發展協會|社區協會)/.test(t)&&/(勸募|募款)/.test(t)&&/(大會|理事會)/.test(t)&&/(通過|決議|同意|先開|要開|討論)/.test(t)){
+  const a=reuse('社區發展協會可以勸募嗎',a=>/社區發展協會可以申請公益勸募/.test(a.title||''));
+  if(a)return Object.assign({},a,{title:'社區發展協會辦勸募：要不要先經大會或理事會通過，法規沒有明文，看章程；對外勸募要先向縣府申請許可',questionState:FQ,
+   summary:'要不要先經會員大會或理事會通過，公益勸募條例和人民團體法規都沒有明文規定，請看協會章程，或洽承辦人員確認。法規有寫的是：勸募團體限公立學校、行政法人、公益性社團法人、財團法人（公益勸募條例第5條），對外募集財物要先向勸募活動所在地的縣（市）主管機關申請許可（第7條）。\n\n'+strip(a.summary)+TAIL,
+   statutes:[S('公益勸募條例第5條','D0050138'),S('公益勸募條例第7條','D0050138')].concat((a.statutes||[]).filter(s=>!/公益勸募條例第[57]條$/.test(s.title)))});
+ }
+ /* 7. 理事長連任一次後，隔一屆能不能再選（法規沒有明文，屬函釋口徑） */
+ if(/(理事長|會長)/.test(t)&&/(連任|兩任|二任|兩屆)/.test(t)&&/(隔一屆|隔一任|隔屆|隔了一屆|停一屆|休息一屆|中間隔|隔幾年|過一屆|下下屆|再隔)/.test(t)&&!NOT.test(t)){
+  return hard('本站查得到的是：理事、監事任期不得超過四年，連選得連任，理事長的連任以一次為限（人民團體法第20條）。連續做滿兩任、中間隔一屆以後能不能再被選為理事長，條文沒有寫，請電洽承辦人員確認。',[P(20)]);
+ }
+ /* 8. 補助款核銷的發票（收據）抬頭寫錯 */
+ if(/(發票|收據|憑證)/.test(t)&&/(抬頭|買受人)/.test(t)&&/(寫錯|錯誤|打錯|不對|錯了|有錯)/.test(t)){
+  return hard('發票或收據的抬頭寫錯，能不能更正、要不要請廠商重開，本站收錄的法規沒有查到明文；補助款核銷要以補助機關的核銷規定和核定函為準，請先向補助機關確認。');
+ }
+ return null;
+}
 /* 交叉巡檢第42輪：不開大會改由理事會決定所有事情、停會好幾年要解散還是可以撤銷（原本答成「理事長不能自行解散」）、
    合作社理事領薪水＋跟協會比較（node 層已有正確答案，瀏覽器被多問句選單蓋掉）。
    條文皆對 statutes.json.gz 原文核對：人民團體法§17、§18、§25、§27；社會團體財務處理辦法§11、§19。 */
@@ -18465,7 +18536,8 @@ function pending1202(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol301(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1201r43(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol301(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol300(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol298(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol297(norm(q))}catch(e){x=null}

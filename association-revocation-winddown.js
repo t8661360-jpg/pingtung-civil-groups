@@ -23,6 +23,8 @@
   if(!q||q.length>360||other.test(q.replace(deny,'')))return null;
   /* 交叉巡檢第40輪：尚未解散、只問「清算人誰當＋剩餘財產可否分給會員」交給 round-fixes 的清算人＋剩餘財產答案 */
   if(!previous&&/清算人/.test(q)&&/(?:剩下|剩餘|賸餘)/.test(q)&&/(?:誰|分給|分配|歸屬)/.test(q)&&!/廢止|撤銷|被解散|已.{0,4}解散|清算(?:已|已經)?(?:完成|終結)|還在清算|清算中/.test(q))return null;
+  /* 交叉巡檢第43輪：尚未被廢止、只問「清算人是誰＋理事長不想當」交給 round-fixes 的清算人產生順序答案 */
+  if(!previous&&/清算人/.test(q)&&/(?:不想當|不願|不肯|拒絕|不要當|推辭)/.test(q)&&!/廢止|撤銷|被解散|已.{0,4}解散|清算(?:已|已經)?(?:完成|終結)|還在清算|清算中/.test(q))return null;
   const pick=q.match(/^櫃檯確認協會解散登記:(legal|registered|unknown)$/)?.[1];
   if(pick&&!previous)return null;
   const stillOpen=ongoing.test(q)||notFinished.test(q);
