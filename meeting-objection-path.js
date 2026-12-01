@@ -1,0 +1,57 @@
+(function(root){
+'use strict';
+const ref=(title,code,n)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
+const ca=n=>ref('合作社法','D0050112',n),ce=n=>ref('合作社選舉罷免辦法','D0050022',n),pa=n=>ref('人民團體法','D0050091',n),pe=n=>ref('人民團體選舉罷免辦法','D0050093',n),pm=n=>ref('人民團體會務輔導辦法','D0020094',n);
+const label={ar:'協會的一般大會決議',ae:'協會的選舉或罷免',cr:'普通合作社的一般大會決議',ce:'普通合作社的現場選舉'};
+const valid=k=>Object.hasOwn(label,k);
+function route(q,prev){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>560)return null;
+ const pick=raw.match(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/)?.[1];
+ if(pick&&(!prev?.q||!prev.choices?.includes(pick)))return null;
+ const t=(pick?prev.q:raw).replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|合作社|信用合作社|章程案?|修章|選理事(?:長)?|選社員代表|選舉|罷免)(?=[，。！？、；:!?,]|$|是|而是)/g,'');
+ if(!t||/信用合作社|信合社|漁會|農會|商業公會|同業公會|工會|管委會|股東會|法院判決上訴/.test(t))return null;
+ const newQ=/^(?:換題|另問|新題|另外)/.test(t);
+ const follow=!pick&&!newQ&&!!prev?.kind&&/^(?:補充|更正|那|如果|其實|原來|所以)/.test(t)&&/異議|決議|表決|程序|結果|撤銷|補正|書面|選舉|漏發票/.test(t);
+ const co=/合作社|社員(?:代表)?大會|選社員代表/.test(t),as=/協會|社會團體|人民團體|會員(?:代表)?大會/.test(t);
+ if(co&&as)return null;
+ const org=pick?pick[0]:co?'c':as?'a':follow?prev.kind[0]:null;
+ const worry=/異議|抗議|不服|不同意|撤銷|程序違|未記載|沒被記|不讓.{0,5}表示|漏發.{0,3}票|棄權算|棄權.{0,7}同意|少.{0,3}票|變造/.test(t);
+ const election=/罷免|選舉(?:結果|程序|理事)?|(?:選|改選)(?:社員代表|理事|監事)|(?:漏|沒)發選票/.test(t);
+ const coopRecall=/罷免/.test(t)&&!/(?:選|改選)(?:社員代表|理事|監事)|選舉(?:結果|程序)/.test(t);
+ if(org==='c'&&coopRecall)return null;
+ const regular=/一般決議|修章|章程|表決|採購|買器材|預算|決算|買設備/.test(t);
+ const negative=!election&&/不是(?:要)?(?:選舉|改選|選理事)|不是罷免|不涉及選舉/.test(pick?prev.q:raw);
+ const both=election&&regular&&!negative&&/(?:還有|同時|分別|兩案|以及|或).{0,14}(?:選舉|修章|罷免|決議)|(?:選舉|罷免).{0,16}(?:又|以及).{0,10}(?:修章|決議)/.test(t);
+ if(!worry||(!election&&!regular&&!follow&&!pick)||/怎麼投票|投幾票|可否臨時動議/.test(t)&&!/異議|撤銷|結果/.test(t))return null;
+ const kind=pick||(org&&!both?(election&&!negative?org+'e':regular||negative?org+'r':follow?prev.kind:null):null);
+ const absent=/(?:我|本人)(?:根本|當天)?(?:沒|未|不能)出席|未親自出席|我不在場/.test(t);
+ const present=!absent&&/我.{0,8}(?:出席|當場|到場|現場)|本人.{0,6}(?:出席|當場|到場)|已當場/.test(t);
+ const coopRemote=/通訊投票|非集會|非會議方式|線上投票|電子投票/.test(t);
+ const knownAssocCorp=!/未辦|沒辦|未登記|還沒登記/.test(t)&&/已(?:經)?(?:依法)?(?:(?:辦(?:好|妥)?|完成)?(?:法院)?)?(?:登記(?:為)?社團法人|辦理法人登記|完成法人登記)|本會是社團法人/.test(t);
+ const refs=[],steps=[];const add=(h,b,...xs)=>{steps.push([h,b]);for(const x of xs)if(!refs.some(y=>y.source===x.source))refs.push(x);};
+ let summary;
+ if(!kind){
+  summary='先分清您要爭議的是一般會議決議，還是投票選舉／罷免的程序或結果。協會與普通合作社的受理對象、期限不一樣；不能先挑一個天數套用。';
+ }else if(kind==='ae'){
+  summary='如果您有出席一般協會的選舉或罷免，程序有問題，可當場向主席或主持人提出；也可在結果宣布起 15 日內，以書面向協會提出，不是把這個 15 日當成向縣府申請的期限。';
+  add('資料和下一步','已在場提出的，留當時提出異議的資料；若再書面提出，也留下傳送或收件證明。團體收到書面異議後 15 日內要查明並書面回覆；仍有爭議可向法院起訴。請求查閱依法留存的會議紀錄及與異議有關的資料，別把秘密投票或個資整批公開。',pe(25),pm(12));
+  if(/罷免/.test(t))add('先核是不是法定罷免案','出席是否過半與出席者是否有三分之二以上同意分開檢查；當場投反對票不等同已對程序提出異議。原始資料要留，不倒填票數。',pe(34));
+ }else if(kind==='ce'){
+  summary=coopRemote?'若本案不是現場集會選舉，不先套「當場或三日」。請先核選舉方式、章程和正式選務辦法，再判斷異議程序。':'普通合作社的現場選舉，對主席宣布的結果有異議：'+(present?'您已出席，要在當場向主席提出，不套大會決議的一個月。':absent?'您若未出席，要在會議後 3 日內書面向主管機關提出；郵寄以郵戳為準。':'出席者要當場向主席提出；未出席者在會議後 3 日內書面向主管機關提出，郵寄以郵戳為準。');
+  add('把反映程序和對結果異議分開','漏發票要留簽到或報到、名冊資格及當場反映資料；主席還沒宣布結果時反映程序，不等於已對宣布的結果提出。現場選舉出席者若對宣布結果有異議，仍應當場向主席提出。已離場或感到被阻礙，請保留可證明的資料交承辦核對，不另猜延長期限。',ce(3),ce(21),ce(23),ce(37));
+ }else if(kind==='cr'){
+  summary='這是普通合作社社員大會的一般決議，不套選舉 3 日。若召集程序或決議方法違反法令或章程，社員可在決議後 1 個月內，書面向該管主管機關請求撤銷。';
+  add('補足當場異議與證明','出席但沒有當場提出程序異議，原則上不適用這個撤銷程序。若曾要求發言而被阻止，或已提出卻被漏記，保留通知、簽到、議事紀錄和可證明當場曾提出或受阻的資料，交主管機關判斷，不預判一定受理。送出請求不等於支出已自動停止。',ca('49-1'));
+  add('釐清漏載還是原決議本來有瑕疵','若只是抄寫錯誤，保存原件及更正依據；若表決程序或門檻真的不符，不能用事後補記把原決議改成通過。必要時先向主管機關說明，並依法另行召集處理。',ca(46),ca(48),ca('49-1'));
+ }else{
+  summary=/修章|章程/.test(t)?'棄權不能算成同意。先核實際有效出席和同意票，差一票沒達門檻，不能只改會議紀錄成已通過。':'先保留原始出席、表決及異議紀錄，再分清要更正的是紀錄誤寫，還是決議本身有瑕疵。';
+  if(/修章|章程/.test(t))add('修章先算適用門檻',knownAssocCorp?'既然已登記社團法人，民法第 53 條的開會途徑是全體社員過半出席、出席者四分之三以上同意；另有全體社員三分之二以上書面同意的途徑。不能只採一般團體出席者三分之二。':'一般立案協會大會，會員或代表過半出席、修章要出席人數三分之二以上同意；已有法院法人登記者，另依民法第 53 條核較高門檻與書面方式。章程如有特別規定也要對照。',pa(27),ref('民法','B0000001',53));
+  add('已送主管機關，也不要倒填或改票','核對通知、簽到、票數及可證明當場異議的資料。若只是紀錄有可查證誤植，按程序更正並留痕；實際未通過時須依法重行議決，不讓補送紀錄取代新決議。已送件就如實向原受理機關釐清如何補正或重新報送；選舉的 15 日、合作社的一個月不套用。',pm(12),pm(16),pa(54));
+ }
+ const choices=kind?[]:Object.keys(label).filter(k=>(!org||k[0]===org)&&!(coopRecall&&k==='ce'));
+ return {direct:true,category:'會議異議｜一般決議與選務',title:'一般決議和選舉異議，找的單位及期限不同',summary,steps,refs,meetingObjectionContext:{q:pick?prev.q:raw,kind,choices},questionState:{focus:'cross-meeting-objection-path'},...(!kind?{choiceHeading:'您要提出的是哪一種異議？',choices:choices.map(k=>({label:label[k],question:'櫃檯確認異議類型:'+k}))}:{})};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+root.verifiedMeetingObjection=route;
+})(typeof window!=='undefined'?window:globalThis);
