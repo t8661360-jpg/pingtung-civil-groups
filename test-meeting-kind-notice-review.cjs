@@ -35,3 +35,15 @@ const supplement=route(agendaCases[1],moved.noticeReviewContext);
 a.match(text(supplement),/補章程修正議案.*不必重新起算15日.*對照表.*核對章程/);
 a.doesNotMatch(text(supplement),/新會議日期重新於15日|指定的2026年12月27日/);
 a.ok(supplement.refs.some(x=>x.title.includes('1080022434')));
+
+const jSent=require('./meeting-kind-notice-review').jointPermission;
+const shortSent=jSent('一般協會理監事聯席會，理事長、監事召集人都同意，但非緊急，三日前已寄通知。可直接開嗎？');
+require('node:assert/strict').match(shortSent.summary,/不到七天.*不是緊急.*不能套/);
+require('node:assert/strict').match(jSent('我們不是開兩場，是同一次聯席會。理事九個到了五個，監事三個只到一個，另有人拿委託書代監事投。兩邊召集人同意，總到場過半能照記作通過嗎？').summary,/一側不過半.*不能記成/);
+require('node:assert/strict').match(JSON.stringify(jSent('協會兩邊同意開聯席，非緊急、三日前已寄通知。理事同意，監事反對，把票加總說預算過了，可以不送會員大會嗎？')),/年度預算或決算.*大會通過.*監事會審核/);
+require('node:assert/strict').doesNotMatch(jSent('更正，新日期已另定，也提前十天通知；還是同一場聯席會。',shortSent.noticeReviewContext).summary,/只有不到七天/);
+for(const sub of ['商業同業公會理監事聯席會非緊急，三日前已寄通知，可開嗎？','不是理監事聯席會，是一般協會的理事會，非緊急三日前已寄通知。','一般協會開會員大會，三日前已寄，非緊急。'])require('node:assert/strict').equal(jSent(sub),null,sub);
+for(const notice of ['通知13日前已寄','通知十三日前已寄','開會前16天已送達'])require('node:assert/strict').equal(jSent('一般協會理監事聯席會非緊急，'+notice+'，兩邊都同意。'),null,notice);
+require('node:assert/strict').match(jSent('協會兩邊同意開聯席，非緊急、三日前已寄。當天理事過半、監事過半，但監事反對、理事同意，主席想兩邊加總說預算過了，再直接寄縣府，不送會員大會。先檢查哪些？').summary,/不到七天/);
+require('node:assert/strict').match(jSent('我們一般協會開同一場理監事聯席會，沒有緊急事故，通知開會前 4 天才送到。兩邊都同意，可先換地點、再照開嗎？').summary,/不到七天/);
+require('node:assert/strict').equal(jSent('我們是一般協會，理事長同意、監事召集人沒同意；最新通知提前三天，章程無視訊。',shortSent.noticeReviewContext),null);
