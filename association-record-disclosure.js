@@ -14,9 +14,35 @@
  const reset=/^(?:新題|新問題|換題|換一題|換個問題|另外一題)/;
  const notPublic=/(?:不是|並非|不會|不打算|不要|不用|不想|不會也不應)(?:要|把|將|去)?(?:放(?:上|到)?網(?:路)?|上網|公開|傳(?:送|出去)?|下載)|只(?:想|是|要).{0,12}(?:現場|查閱|閱覽).{0,14}(?:看|決議|章程|紀錄)/;
  const law=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
+ const memberIdentity=/我(?:本人)?(?:目前|仍然|仍|現在|還|就是|依然|是|都還){0,3}是?(?:本會|協會|這個協會|該會|一般協會)?(?:的)?(?:現任|正式|現有|在籍|有效)?會員(?:代表)?|我(?:本人)?(?:在|是).{0,12}(?:現任|正式|現有|在籍|有效)會員(?:代表)?/;
+ const memberOpposite=/(?:不是|已不是|不再是|並非)(?:本會|協會|該會)?(?:的)?(?:現任|目前|正式)?會員|已(?:經)?退會|前會員|沒有會員資格|非會員|尚未入會/;
+ const minutesKind=/理監事(?:會)?(?:聯席|一起開|合開)|理事會|監事會|會員(?:代表)?大會/;
+ const decisions=/決議|議案|會議(?:紀錄|記錄)|(?:理事會|監事會|大會)(?:的)?(?:紀錄|記錄)|(?:想看|只看|想查|要查|只查|要看).{0,18}(?:怎麼|如何|到底|有沒有|最後|當時).{0,12}(?:決定|處理|討論|通過)/;
+ const wantsReview=/查閱|閱覽|調閱|要查|想查|只查|能查|可以查|想看|只看|要看|看決議|看紀錄|在會址看|看(?:大會|理事會|監事會)/;
+ const narrowReview=/不(?:是要|要|用|看|想看|必|要求|拿).{0,12}(?:住址|地址|簽到|電話|姓名|個資|名冊|副本|影印|收據|憑證|原始帳|帳本)|只(?:要|想)?(?:在.{0,8})?看(?:決議|紀錄)|只給.{0,12}(?:收件|備查|函號)|(?:備查|收件|函號).{0,15}(?:代替|算有|能當)/;
+ function memberMinuteVisit(q,previous){
+   if(memberOpposite.test(q)||specialized.test(q.replace(deny,'')))return null;
+   if(/(?:向|跟|到)(?:屏東)?(?:縣府|縣政府|公所|主管機關)(?:正式)?(?:申請|調閱|請求|查閱|索取)|政府資訊公開|個人資料保護法|確定只要查本人資料/.test(q))return null;
+   const explicit=q.replace(/(?:不是|不要|不用|不看|不想看|不拿|不要求|不需要)(?:要|用|去|看|調|取得|拿)?(?:別人的|他人的|其他人的)?(?:未遮蔽的?|完整的?)?(?:副本|影印|複製|轉傳|上網|公開|電郵|原始(?:帳本|銀行資料|帳證|憑證|收據))/g,'');
+   if(/(?:上網|公開|電郵|寄送|轉傳|影印|副本|複製|要.{0,3}(?:銀行|原始憑證|原始收據))/.test(explicit)||/(?:不是|並非)要(?:查|看|閱覽)(?:會議|會員大會|決議|紀錄)/.test(q))return null;
+   const positive=q.replace(/(?:不是|並非|不查|不是看)(?:要|在問)?(?:會員(?:代表)?大會|理事會|監事會|理監事聯席(?:會議|會)?)/g,'');
+   const allKind=positive.match(minutesKind)?.[0];
+   const kind=allKind?.startsWith('理監事')?'理監事聯席會議':allKind;
+   const first=group.test(q)&&memberIdentity.test(q)&&wantsReview.test(q)&&decisions.test(q)&&narrowReview.test(q);
+   const follow=previous?.memberMinuteVisit&&/^(?:更正|是|不是|那|補充|改成|我只|可以|地點)/.test(q)&&((wantsReview.test(q)&&decisions.test(q))||kind&&/更正|不是|改成/.test(q)||/在哪裡|約協會|約時間|會址看|收件號|備查號|函號/.test(q));
+   if(!first&&!follow)return null;
+   const target=kind||previous?.minuteKind||'相關會議';
+   return {direct:true,questionState:{focus:'association-member-meeting-minute-visit'},category:'協會會務｜會員查閱會議紀錄',title:'會員可向協會查閱'+target+'紀錄',summary:'可以向協會查閱已留存的'+target+'紀錄，核對您要看的議案和決議。縣府備查函號或收件號不是實際提供查閱，不能代替讓會員查閱。',steps:[
+     ['先約查閱時間，說清楚要看哪次、哪一案','向協會說明會議種類、日期或議案，請協會安排查閱時間和地點。可以詢問能否在會址看，不必為了查閱先向縣府申請文件。若不知道日期，可先用議案或大約時間請協會協助辨認。'],
+     ['不用把別人的簽到或聯絡資料一起給出','保留要查的決議內容；可分開處理或遮蔽與查閱目的無關的姓名、住址或簽名等資料，不因遮蔽而妨礙法定查閱。查決議不是以監事身分查帳，也不等於取得原始帳證、未遮蔽副本或可以對外轉傳。'],
+     ['如果只給函號、一直不安排','可書面重申要看的是協會保存的會議紀錄、不是要拿附件或縣府公文，保留請求和回覆。如仍拒絕查閱，可向主管機關反映。']
+   ],refs:[law('人民團體會務輔導辦法第12條：會議紀錄留存與會員查閱','D0020094',12),law('個人資料保護法第5條：特定目的及必要範圍','I0050021',5)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{ordinary:true,memberMinuteVisit:true,minuteKind:target}};
+ }
  function route(question,previous){
    const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
    if(!q||q.length>480||reset.test(q)||/^(?:我要報警|緊急求救)/.test(q))return null;
+   const minuteVisit=memberMinuteVisit(q,previous);
+   if(minuteVisit)return minuteVisit;
    const grp=group.test(q);
    const carry=!!previous&&/^(?:更正|補充|不是|如果|那|只|改問理事會)/.test(q)&&((read.test(q)&&minutes.test(q))||(disclose.test(q)&&(list.test(q)||data.test(q))));
    if(!grp&&!carry)return null;

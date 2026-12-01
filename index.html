@@ -2033,9 +2033,10 @@ async function ask(q){
   if(membershipExitSequence?.questionState?.focus==='association-fee-refund'){associationExitSequenceContext=membershipExitSequence.associationExitSequenceContext;financeMeetingPlanner=null;renderAnswer(q,membershipExitSequence);return;}
   const formerAssociationRecords=window.verifiedFormerAssociationRecords?.(q,heldFormerAssociationRecords);
   if(formerAssociationRecords){formerAssociationRecordContext=formerAssociationRecords.formerAssociationRecordContext;financeMeetingPlanner=null;renderAnswer("協會會籍與資料查閱",formerAssociationRecords);return;}
+  const associationDisclosureRecord=window.verifiedAssociationRecordDisclosure?.(q,heldAssociationDisclosureRecord);
+  if(associationDisclosureRecord?.questionState?.focus==="association-member-meeting-minute-visit"){associationDisclosureRecordContext=associationDisclosureRecord.associationDisclosureRecordContext;financeMeetingPlanner=null;renderAnswer("協會會員查閱會議紀錄",associationDisclosureRecord);return;}
   const personalRights=window.verifiedMemberPersonalRights?.(q,heldPersonalRights);
   if(personalRights){financeMeetingPlanner=null;personalRightsContext=personalRights.personalRightsContext;govRecordsContext=personalRights.govRecordsContext;renderAnswer(q.replace(/[;；]個資持有確認:(?:internal|government)$/i,""),personalRights);return;}
-  const associationDisclosureRecord=window.verifiedAssociationRecordDisclosure?.(q,heldAssociationDisclosureRecord);
   if(associationDisclosureRecord){associationDisclosureRecordContext=associationDisclosureRecord.associationDisclosureRecordContext;financeMeetingPlanner=null;renderAnswer("會務資料查閱與公開範圍",associationDisclosureRecord);return;}
   const privacyInfoSharing=window.verifiedPrivacyInfoSharing?.(q);
   if(privacyInfoSharing){financeMeetingPlanner=null;renderAnswer(q.replace(/[；;]櫃檯資料分享確認:(?:staff|group|public)$/, ""),privacyInfoSharing);return;}
@@ -3041,7 +3042,7 @@ touch();
 <script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
 <script src="association-meeting-video-vote.js?v=20261201-charter-percent"></script>
 <script src="association-dues-voting-status.js?v=20261201-464"></script>
-<script src="association-record-disclosure.js?v=20261129-1300"></script>
+<script src="association-record-disclosure.js?v=20261201-member-minute-visit"></script>
 <script src="election-roster-sharing.js?v=20261201-464"></script>
 <script src="association-venue-use-and-grants.js?v=20261201-464"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
@@ -3084,7 +3085,7 @@ touch();
 <script src="community-venue-fees.js?v=20261130-venue-authorization"></script>
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261130-former-member-records"></script>
-<script src="association-record-disclosure.js?v=20261130-limited-disclosure"></script>
+<script src="association-record-disclosure.js?v=20261201-member-minute-visit"></script>
 <script src="professional-guild-dues-status.js?v=20261201-464"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261130-special-tally-spoken"></script>
