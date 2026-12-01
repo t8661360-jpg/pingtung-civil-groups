@@ -1852,6 +1852,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const coopDataIncident=window.verifiedCoopDataIncident?.(q,heldPrivacyIncident);
+  if(coopDataIncident){financeMeetingPlanner=null;privacyIncidentContext=coopDataIncident.privacyIncidentContext;renderAnswer("合作社個資事故與通報",coopDataIncident);return;}
   const heldCoopRemoval=cooperativeExpulsionQuestion;cooperativeExpulsionQuestion=null;
   if(typeof heldCoopRemoval==="string"&&heldCoopRemoval&&window.isCooperativeExpulsionTotalReply?.(q)){
     const matched=window.verifiedCooperativeExpulsionSequence?.(heldCoopRemoval+"；補充："+q);
@@ -3109,7 +3111,7 @@ touch();
 <script src="event-sponsorship-consideration.js?v=1"></script>
 <script src="civil-mediation-triage.js?v=1"></script>
 <script src="member-personal-rights.js?v=20261129-personal-rights"></script>
-<script src="privacy-incident-guidance.js?v=20261130-welfare-privacy"></script>
+<script src="privacy-incident-guidance.js?v=20261201-coop-incident"></script>
 <script src="guild-election-scope.js?v=20261130-guild-scope"></script>
 <script src="association-property-gift-tax.js?v=20261129a"></script>
 <script src="community-care-service-triage.js?v=1"></script>

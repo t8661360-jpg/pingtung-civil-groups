@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+const {routeCoopIncident:r}=require('./privacy-incident-guidance');
+const a=r('合作社的受託廠商寄錯社員檔，查到這次影響1,200筆，要先做什麼、要通知誰、要不要向主管機關報？');
+assert.match(a.summary,/停止使用和轉傳.*發現後72小時內書面通報/);
+assert.match(a.steps.flat().join(' '),/適當方式通知受影響的資料當事人/);
+const b=r('那我已經關連結了，可以不用通知嗎？',a.privacyIncidentContext);
+assert.match(b.summary,/不會免除後續通知.*72小時/);
+assert.match(r('那廠商後來說只八百筆，已關連結，我還要找本人嗎？',a.privacyIncidentContext).summary,/未達.*書面通報門檻.*不等於不用依法通知/);
+const u=r('我們是一般合作社，不是社區協會，包商把整份社員聯絡檔寄給錯的人，剛發現不知道有幾筆，已撤回信件，是不是就不用處理？');
+assert.equal(u.choices.length,3);
+const bds=u.choices.map(x=>r(x.question,u.privacyIncidentContext));
+assert.equal(new Set(bds.map(x=>x.summary)).size,3);
+assert(bds.every(x=>x.privacyIncidentContext.closed));
+const j=r('合作社發現委外廠商把社員名冊寄錯，有身分資料及帳戶、另一協會已收到、可能轉傳、開放連結關掉、估計一千二百筆、廠商說晚點給紀錄、有人要公開名冊通知、縣府尚未接到、想等一週查完。這十件事一起看，要先做什麼、誰去通知、期限怎麼算？');
+assert.equal(j.privacyIncidentContext.type,'coop');
+assert.equal(j.privacyIncidentContext.scope,'unknown');
+for(const q of ['換個問題，合作社理事會幾個人可以開？','本社設備借給其他合作社，沒傳任何個人資料；只是社員大會問通知幾天前，還是七天嗎？','協會把會員名冊寄錯給合作社，不是合作社本身。','不是合作社，是一般協會。協會把會員檔案寄錯了？','信用合作社寄錯社員名冊，波及1200筆，要通報誰？','個資法第12條的新修正何時生效？'])assert.equal(r(q,a.privacyIncidentContext),null,q);
+
+const newQuestion=r('我們不是協會，是一般合作社。寄錯社員檔的廠商說只傳了一次，但收件人又轉了出去。要看一千筆還是一千人、該先叫誰刪掉、要不要報縣府？',b.privacyIncidentContext);
+assert.equal(newQuestion.privacyIncidentContext.closed,false);
