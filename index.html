@@ -1628,6 +1628,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let venueDeliveryContext=null;
 let supervisorConveningContext=null;
 let unionAuditContext=null;
 let privateHandoverContext=null;
@@ -1891,6 +1892,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldVenueDelivery=venueDeliveryContext;venueDeliveryContext=null;
   const heldSupervisorConvening=supervisorConveningContext;supervisorConveningContext=null;
   const heldUnionAudit=unionAuditContext;unionAuditContext=null;
   const heldPrivateHandover=privateHandoverContext;privateHandoverContext=null;
@@ -1967,6 +1969,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const venueDelivery=window.verifiedVenueDelivery?.(originalAsk,heldVenueDelivery);
+  if(venueDelivery){financeMeetingPlanner=null;venueDeliveryContext=venueDelivery.venueDeliveryContext;renderAnswer(originalAsk,venueDelivery);return;}
   const supervisorConvening=window.verifiedSupervisorConvening?.(originalAsk,heldSupervisorConvening);
   if(supervisorConvening){financeMeetingPlanner=null;supervisorConveningContext=supervisorConvening.supervisorConveningContext;renderAnswer(originalAsk,supervisorConvening);return;}
   const unionAudit=window.verifiedUnionFinanceAudit?.(originalAsk,heldUnionAudit);
@@ -3534,6 +3538,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-515-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots"></script>
+<script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
 <script src="supervisor-convening.js?v=20261202-monitor-convening"></script>
 <script src="union-finance-audit.js?v=20261202-union-audit-language"></script>
 <script src="private-account-handover.js?v=20261202-private-account-handover"></script>
