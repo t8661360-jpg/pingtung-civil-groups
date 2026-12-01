@@ -592,8 +592,25 @@ function normalizeQuestionU30(s){
  }
  return s;
 }
+/* 理解把關 2026-12-01 第33輪（根源）：
+   1.「成立協會要幾個人才夠／才可以／才能成立」句尾「才夠」讓整句對不上，出選單 → 去掉句尾（只限成立、發起、籌組）。
+   2.「會議紀錄可以燒掉／丟掉／撕掉嗎」＝會議紀錄可以銷毀嗎（原本被「遺失」規則接走）。
+   3.「如果會員大會已經通過預算，但是理事會想改」＝理事會可以修改大會通過的預算嗎（原本答成會員大會出席門檻）。
+   4.「監事會只有三個人，其中一個辭職了還能開會嗎」「理事辭職了理事會還能開嗎」＝人數不夠時能不能開會（原本只答辭職程序或遞補）。 */
+function normalizeQuestionU33(s){
+ s=String(s||'');
+ if(/(成立|發起|籌組|籌設|組成|組織)/.test(s)&&/幾(個|位|名)?人/.test(s)&&!/合作社|社員|出席|開會|大會|理事|監事|解散/.test(s))
+  s=s.replace(/(幾(?:個|位|名)?人)(?:才(?:夠|可以|行)(?:啊|呢|喔)?)(?=[？?。！!]*$)/,'$1');
+ if(/(會議紀錄|會議記錄|開會紀錄|開會記錄|簽到簿|大會紀錄|理事會紀錄|監事會紀錄)/.test(s)&&!/合作社|社員|帳|收據|憑證/.test(s))
+  if(!/(弄丟|搞丟|遺失|不見|找不到|被偷|被丟|被燒|被撕)/.test(s))s=s.replace(/(燒掉|燒了|燒毀|丟掉|丟了|撕掉|撕了|清掉|碎掉|處理掉|丟棄|扔掉)/,'銷毀');
+ if(/預算/.test(s)&&/(大會|會員大會|會員代表大會).{0,8}(已經|已|都)?通過/.test(s)&&/理事會.{0,6}(想|要|能|可以|能不能|可不可以)?.{0,3}(改|修改|變更|調整|更動)/.test(s)&&!/合作社|社員|決算|補助|章程|用途|流用|挪用|移用|勻支|科目|別的|其他/.test(s))
+  s='理事會可以修改大會通過的預算嗎';
+ if(/(理事|監事)/.test(s)&&/(辭職|請辭|走了|離開|出缺|過世|往生|退出|不做了|不幹了)/.test(s)&&/(還能|還可以|能不能|可不可以|可以|能|還要)(開會|開理事會|開監事會|開|召開)|開得成/.test(s)&&!/合作社|社員|公會|工會|理事長|常務|召集人|大會|主席|改選|補選|幾(?:個|位|名)?人|多少人/.test(s))
+  s=(/監事/.test(s.replace(/理監事/g,''))&&!/理事會/.test(s))?'監事辭職人數不夠可以開監事會嗎':'理事有人辭職，理事會出席人數怎麼算';
+ return s;
+}
 function normalizeQuestion(q){
- q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
+ q=normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長')); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
@@ -7968,7 +7985,7 @@ function patrol64(t){
  if(/(走光|都退|全退|剩不到|剩很少|剩幾個|沒人|不夠|太少)/.test(t)&&/(會員|成員|人)/.test(t)&&/(自動|會不會|就|算)/.test(t)&&/解散/.test(t)&&!/(理事長|大會決議|同意)/.test(t))
   return A('會員都走光了協會會自動解散嗎：不會，仍要依規定辦解散','不會自動解散。人民團體應予解散的情形，是人民團體法第59條列出的幾種：許可被廢止、破產、合併或分立、限期整理未如期完成，以及會員（會員代表）大會決議解散。會員減少或沒人運作，不在其中。\n想結束協會，要召開會員（會員代表）大會決議解散（第27條：出席人數三分之二以上同意）；長期不運作、不改選，主管機關也可能依第58條先警告、限期改善，屆期沒改善再處分。',[P2(59),P2(27),P2(58)]);
  // 解散決議要不要寫會議紀錄
- if(/解散/.test(t)&&/(會議紀錄|紀錄)/.test(t)&&/(要|需|嗎|是否|一定)/.test(t)&&!/(保存|幾年|多久|範例|範本|怎麼寫)/.test(t))
+ if(/解散/.test(t)&&/(會議紀錄|紀錄)/.test(t)&&/(要|需|嗎|是否|一定)/.test(t)&&!/(保存|幾年|多久|範例|範本|怎麼寫|銷毀|丟掉|燒掉|留著|保留)/.test(t))
   return A('解散的決議要寫進會議紀錄嗎：要，而且大會紀錄要報縣府備查','要。會員（會員代表）大會的會議紀錄，要載明開會日期、出缺席狀況和會議決議（人民團體會務輔導辦法第12條），解散的決議就寫在裡面；大會紀錄要在閉會後三十日內報縣府備查。\n解散要出席人數三分之二以上同意才能通過（人民團體法第27條）。',[G2(12),P2(27)]);
  // 剩餘財產捐給別的協會
  if((/(剩餘財產|財產|剩下的錢|剩的錢|餘款|資產|解散的錢|協會的錢|剩下的款)/.test(t)||/(解散|結束|收掉)(?:了)?(後|以後|之後).{0,2}(捐給|捐出去|轉贈)/.test(t))&&/(捐給|送給|給別的|轉給|給其他|轉贈|贈與|捐出去|捐給別人|給別家|給另一|給其它|移給|移轉給)/.test(t)&&/(協會|團體|社團|機構|慈善|公益|基金會|學校|縣政府|縣府)/.test(t)&&!/(解散前|解散之前|快解散|先把|先捐|趁)/.test(t))
@@ -10146,7 +10163,7 @@ function patrol114(t){
  if(/(協會|社團|本會|學會)/.test(t)&&/(暫停運作|暫停會務|休眠|先暫停|暫時不運作|暫時停止運作|暫時停擺|暫停營運|停擺一陣子|先停一陣子|冬眠|先不解散)/.test(t))
   return mk('協會可以先暫停運作、不解散嗎：法規沒有暫停制度，沒解散就仍要依法開會改選','人民團體法、會務輔導辦法和社會團體財務處理辦法裡，都查不到「暫停運作」或「休眠」的制度；沒有解散的協會，仍然是有效的團體。\n所以還是要每年召開一次定期會員大會（人民團體法第25條），理事、監事任期屆滿前一個月內要辦理改選（人民團體選舉罷免辦法第21條）。長期不開會、不改選，主管機關可以依第58條警告、限期改善，屆期未改善或情節重大才進一步處分。\n只是暫時沒錢或沒人，又想保留協會的，可以先電洽承辦人員說明狀況；真的要結束，才開會員大會決議解散（第27條第5款）。',[P(25),{title:'人民團體選舉罷免辦法第21條',source:LAW+'D0050093'},P(58),P(27)]);
  /* 十、解散後帳冊、名冊保存 */
- if(dis&&/(名冊|會員資料|帳冊|帳本|帳簿|文件|檔案|資料|紀錄|憑證|單據)/.test(t)&&/(保存|保管|留著|留多久|留幾年|保留|幾年|多久|銷毀|丟掉|處理|怎麼辦)/.test(t)&&!/(報表|報告表|大會紀錄|清算.{0,3}(多久|期限)|報.{0,3}(多久|期限)|印章|圖記|證書)/.test(t))
+ if(dis&&/(名冊|會員資料|帳冊|帳本|帳簿|文件|檔案|資料|紀錄|憑證|單據)/.test(t)&&/(保存|保管|留著|留多久|留幾年|保留|幾年|多久|銷毀|丟掉|處理|怎麼辦)/.test(t)&&!/(報表|報告表|大會紀錄|清算.{0,3}(多久|期限)|報.{0,3}(多久|期限)|印章|圖記|證書)/.test(t)&&!(/(會議紀錄|會議記錄|開會紀錄|開會記錄|簽到簿)/.test(t)&&!/(名冊|會員資料|帳冊|帳本|帳簿|憑證|單據)/.test(t))) /* 第33輪理解把關：只問會議紀錄的交給會議紀錄保存 */
   return mk('解散後帳冊、會員名冊怎麼保存：帳冊至少保存十年，名冊有個資，由誰保管法規沒寫','• 帳冊：社會團體的會計帳簿、會計憑證和會計報告表冊，應於年度決算程序辦理終了後，至少保存十年；但應永久保存或有關未結會計事項的，不在此限。已屆滿保管年限的，經監事會點驗後才可以銷燬（社會團體財務處理辦法第21條）。\n• 會員名冊：名冊裡有會員的個人資料。個人資料蒐集的特定目的消失或期限屆滿時，應主動或依當事人請求刪除、停止處理或利用；但因執行職務或業務所必須，或經當事人書面同意的，不在此限（個人資料保護法第11條第3項）。\n\n協會解散後，這些帳冊、名冊由誰保管、清算完要交給誰，人民團體法和會務輔導辦法沒有明文，本站查不到，請先電洽承辦人員確認，再處理。',[{title:'社會團體財務處理辦法第21條',source:LAW+'D0050097'},{title:'個人資料保護法第11條',source:LAW+'I0050021'}]);
  /* 十一、已辦法人登記的協會修改章程要不要主管機關許可（民法§53，清理待確認：原文已核對） */
  if(/法人/.test(t)&&/章程/.test(t)&&/(變更|修改|修正|修訂|更動|改)/.test(t)&&/(許可|核准|縣府|縣政府|主管機關|社會處)/.test(t)&&!/(名稱|會址|地址|合作社|幾成|幾分之|門檻)/.test(t))
