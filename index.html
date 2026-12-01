@@ -1883,6 +1883,8 @@ async function ask(q){
 
   const coopDataIncident=window.verifiedCoopDataIncident?.(q,heldPrivacyIncident);
   if(coopDataIncident){financeMeetingPlanner=null;privacyIncidentContext=coopDataIncident.privacyIncidentContext;renderAnswer("合作社個資事故與通報",coopDataIncident);return;}
+  const industrialJointRecords=window.verifiedIndustrialJointRecords?.(q,heldGuildRecords);
+  if(industrialJointRecords){financeMeetingPlanner=null;guildRecordsContext=industrialJointRecords.guildRecordsContext;renderAnswer(q,industrialJointRecords);return;}
   const uncertainGuildRecordScope=window.verifiedUncertainGuildRecordScope?.(q,heldGuildRecords);
   if(uncertainGuildRecordScope){financeMeetingPlanner=null;guildRecordsContext=uncertainGuildRecordScope.guildRecordsContext||null;renderAnswer(q.replace(/^會議紀錄確認團體:(association|industry)$/,(m,k)=>k==="association"?"一般協會／社會團體":"工業同業公會"),uncertainGuildRecordScope);return;}
   const correctedGuildRecords=window.verifiedGuildRecordsCorrection?.(q);
@@ -3249,7 +3251,7 @@ touch();
 <script src="election-objection-preservation.js?v=20261201-printed-ballot-stages"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
-<script src="guild-meeting-records.js?v=20261201-record-organization-selector"></script>
+<script src="guild-meeting-records.js?v=20261201-industrial-joint-records"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
 <script src="association-court-account-attachment.js?v=1"></script>

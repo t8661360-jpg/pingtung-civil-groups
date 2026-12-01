@@ -66,3 +66,12 @@ assert.match(uncertain('更正，我們已確認是一般協會。',choice.guild
 assert.equal(uncertain(choice.choices[1].question,null),null);
 assert.equal(uncertain('分別比較工業同業公會和普通協會的理事會紀錄，各自要報送幾天嗎？'),null);
 assert.equal(uncertain('我們是工業同業公會，不是商業同業公會，監事會紀錄散會後怎麼分送？'),null);
+const jointRecords=require('./guild-meeting-records').industrialJointRecords;
+const yesJoint='更正不是兩場，是一個理監事聯席會。我現在確定是工業同業公會，還能從閉會算七日並寄全會員嗎、主持人怎麼做？';
+const jointA=jointRecords(yesJoint,{scopePending:true,meetings:'理事會與監事會'});
+assert.match(jointA.title,/不能直接套用.*七日/);
+assert.match(flat(jointA),/各過半數出席.*各過半數同意/);
+assert.match(flat(jointA),/第30條.*沒有直接列聯席/);
+assert.match(flat(jointA),/不等於可據此推定.*實際主持人/);
+assert.match(jointRecords('補充，剛才還需要決定這次聯席紀錄要分送誰、誰簽章？',jointA.guildRecordsContext).title,/不能直接套用/);
+for(const t of ['更正不是聯席，是工業同業公會理事會和監事會各自開會，會議紀錄會後多久報送？','商業同業公會聯席會議紀錄需要送嗎？','一般協會的理監事聯席紀錄是不是會員才能查，不是向縣府申請？','工業同業公會理監事聯席，理事有效出席五位、應到九位，監事兩位、應到四位，這次可表決嗎？'])assert.equal(jointRecords(t),null,t);

@@ -120,6 +120,22 @@ function uncertainRecordScope(q,prior){
  const meetings=chair&&supervisor?'理事會與監事會':chair?'理事會':'監事會';
  return {direct:true,category:'會議紀錄｜先確認團體類型',title:'先看立案名稱，兩類團體的報送期限不同',summary:'已知道您在問'+meetings+'紀錄，不用重說。先核對立案證書上的正式名稱：一般協會的理事會、監事會紀錄通常留會內，依法應報核的決議另辦；工業同業公會則有各場會後七日的分送及報送規定。',choiceHeading:'請選擇立案證書上的團體類型',choices:[{label:'一般協會／社會團體',question:'會議紀錄確認團體:association'},{label:'工業同業公會',question:'會議紀錄確認團體:industry'}],refs:[chooseLaw('人民團體會務輔導辦法第12條：查閱與報送','D0020094',12),chooseLaw('工業團體法施行細則第30條：會後七日','D0050104',30)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],guildRecordsContext:{scopePending:true,meetings},questionState:{focus:'cross-guild-record-organization-selector'}};
 }
+function industrialJointRecords(q,prior){
+ const t=norm(q);if(!t||t.length>390||/急救|事故通報|家暴|工會|合作社|基金會|縣(?:市)?工業會|選舉罷免|未成年人/.test(t))return null;
+ const clean=t.replace(/(?:不是|並非|排除|不問)(?:商業(?:同業)?公會|(?:一般|普通)協會)/g,'');
+ if(/商業公會|商業同業公會|職業公會|協會/.test(clean)||/(?:不是|並非|不開|不問|只問的不是)(?:真正的|這次的)?(?:理事監事|理監事)?聯席(?:會議|會)?/.test(clean))return null;
+ const industryKnown=/工業同業公會/.test(clean)&&!/(?:不確定|不知道|還沒確認|不曉得).{0,14}工業同業公會|(?:不是|並非)工業同業公會/.test(clean);
+ const follow=prior?.orgs?.length===1&&prior.orgs[0]==='i'&&/^(?:更正|改一下|補充|剛才|那|其實)/.test(clean)&&!/換.{0,7}(?:題|案|問題)|另外一個/.test(clean);
+ if(!industryKnown&&!follow)return null;
+ if(!/理[、及與]?監事.{0,11}聯席|理事監事.{0,9}聯席|只.{0,4}(?:開|是).{0,5}(?:一場|一次)?聯席|(?:一場|一次)聯席/.test(clean)&&!(follow&&prior?.joint&&/聯席.{0,6}(?:紀錄|記錄|報送|分送)/.test(clean)))return null;
+ if(!/紀錄|記錄|送件|報送|分送|送會員|七日|七天|起算|期限|主持|主席/.test(clean))return null;
+ const s=[
+ ['先留一份聯席紀錄，分列理事與監事兩欄','依工業團體法施行細則第32條，共同議事須理事、監事各過半數出席；決議亦須出席理事、出席監事各過半數同意。兩邊人數與票數不能合併，也不能把一次聯席寫成兩場各自召開的會議。'],
+ ['七日不要直接套給聯席','施行細則第30條明列會員大會、理事會、監事會的會後七日分送及報送，沒有直接列聯席。先查章程、實際議案及原團體與目的事業主管機關要求；法定須核辦或核備的議案另外備件，不把這條理解成聯席一定免報。'],
+ ['召集核定與會議主席是兩件事','先按章程、議事規則核對誰召集、主持、如何代理及簽署。內政部就個別工業法準用的礦業公會案曾說聯席須經理事長核定，不由會務人員自行發通知；這不等於可據此推定每個聯席案的實際主持人。']
+ ];
+ return {direct:true,category:'工業同業公會｜理監事聯席紀錄',title:'一場理監事聯席，不能直接套用各別會議的七日規定',summary:'先保留這一場聯席的紀錄。理事與監事的出席、同意票都要各自計算；分送、報送及主持請依聯席的實際議案、章程及主管機關要求確認。',steps:s,refs:[chooseLaw('工業團體法施行細則第30條：一般三種會議紀錄','D0050104',30),chooseLaw('工業團體法施行細則第32條：聯席分開核計','D0050104',32),{title:'內政部89內中社字8918705號：會後七日的列舉',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219697'},{title:'內政部73台內社字249995號：礦業公會準用案件',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219739'}],actions:[{label:'聯絡承辦',view:'contact',sub:''}],guildRecordsContext:{orgs:['i'],joint:true},questionState:{focus:'cross-industrial-guild-joint-records'}};
+}
 const industryQuorumSources=[ref('工業團體法第5、19、20、25、29、31、32條','D0050103'),ref('工業團體法施行細則第26、29、30、32條','D0050104')];
 const num='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})';
 function numeral(x){
@@ -204,6 +220,6 @@ function industryBoardVotes(q,prior){
  return {direct:true,category:'工業同業公會｜出席與議決',title,summary,steps,refs:industryQuorumSources,industrialVoteContext:{board,main,present,resign:resignKnown,yes},questionState:{focus:'compound'}};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes,correctedRecords,uncertainRecordScope};
-else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedUncertainGuildRecordScope=uncertainRecordScope;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
+if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes,correctedRecords,uncertainRecordScope,industrialJointRecords};
+else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedUncertainGuildRecordScope=uncertainRecordScope;root.verifiedIndustrialJointRecords=industrialJointRecords;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
 })(typeof window==='object'?window:globalThis);
