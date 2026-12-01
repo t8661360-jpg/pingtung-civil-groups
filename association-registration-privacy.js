@@ -2,12 +2,46 @@
 'use strict';
 const stat=(n,p='I0050021',name='個人資料保護法')=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
 const health=/過敏|病史|病歷|用藥|就醫證明|健康檢查|醫療紀錄|健康(?:狀況|資料|欄)/;
+function vendorRoute(t,prior,reset){
+ const setting=/報名|活動名單|參加者|參加人|參與者|得獎|中獎|抽獎/.test(t);
+ const organization=/協會|社會團體|社團法人/.test(t);
+ const business=/外包|委外|協辦|廠商|商家|代寄|贊助方|委託.{0,8}報名/.test(t);
+ const data=/個資|資料|名冊|名單|報名表|手機|電話|身分證|姓名|住址|飲食禁忌|過敏/.test(t);
+ const issue=/要求|能交|給誰|(?:名單|資料|整份)給|轉交|怎麼傳|怎麼給|要約定|轉委託|再找|雲端|委外|外包|代寄|公告|公布|公開|下次|下屆|錯寄|誤傳|誤寄|留存|刪除|保存/.test(t);
+ const ctx=!reset&&prior?.eventRegistrationVendor;
+ const follow=ctx&&/^(?:那|所以|如果|補充|更正|不傳|只|已經|廠商|商家)/.test(t)&&
+  /代寄|報名|得獎|商家|廠商|備份|雲端|錯寄|誤傳|誤寄|轉委託|下次活動|下屆|貼出/.test(t)&&
+  !/員工|社工個案|理監事名冊|投票|股金|會員大會|法院|警察|退費|境外訴訟/.test(t);
+ const specifics=/委外|外包|得獎|中獎|抽獎|錯寄|誤寄|再找|轉委託|代寄/.test(t);
+ if(!(follow||organization&&setting&&business&&data&&issue&&specifics))return null;
+ const relation=t.replace(/(?:不是|沒有|並非|不只是)(?:只)?(?:替協會|幫忙|受託)?(?:代寄|代送|代發|委外|受委託)/g,'');
+ const vendorOnly=/委託|委外|外包|只(?:幫|負責|代)|代寄|代送|代發/.test(relation);
+ const independent=/自行(?:行銷|聯絡|抽獎|使用)|自己(?:行銷|招攬|推廣|使用)|自用|促銷|業務開發|打廣告/.test(t);
+ const incident=/已(?:經)?(?:發現|真的)?(?:錯寄|誤寄|誤傳|寄錯|傳錯|寄給不該)|剛(?:剛|才).{0,9}(?:寄錯|傳錯|寄出|錯寄)|(?:發現|收到通知).{0,4}(?:把.{0,8})?(?:錯寄了|寄錯了|已寄錯|外流了)/.test(t)&&!/(?:假如|萬一|如果|還沒|沒有|未曾).{0,5}(?:錯寄|外流|誤傳|寄錯)/.test(t);
+ const draw=/得獎|中獎|抽獎|領獎/.test(t)||!!(follow&&ctx.draw);
+ const mode=independent?'independent':vendorOnly?'delegate':follow?ctx.mode:null;
+ const steps=[
+  ['先縮到履約真正需要的資料','不把完整名冊交出去。聯繫或寄送確有必要才按用途提供最少的聯絡欄位；如果可用報名或領獎序號辨認，就不用另收身分證末碼。飲食禁忌不必一律交名單，可用不對應到個人的餐數或只提供實際供餐必要資訊；如內容屬病歷、醫療或健康檢查等法定類別，另須確認個資法第6條的適法例外。'],
+  ['把代辦和商家自用分開','只替協會寄送或管理報名，須限委託範圍；商家自己促銷、招攬或拿去辦別的事，不是代辦，不能直接拿現有表單當作同意。無適法依據先不交。'+(draw?'可由協會自行通知中獎，讓本人自選是否聯絡商家；如要公告，用領獎序號或最低辨識資訊，不公告完整姓名加電話。':'')],
+  ['告知民眾並逐項查核委外','除有法定免告知事由，按規定告知蒐集者、用途、資料種類、利用期間、地區、對象及方式、可行使的權利與不提供的影響。新用途（如通知下次活動）先另查合法依據，不能把原來的「活動聯絡」當成自動同意。書面定清哪些欄位、使用目的、存放、權限、保護、事故聯繫及保存多久；依個資法施行細則第8條定期監督並留紀錄。廠商不能自己決定再委外或把檔案丟到私人雲端，先核對採用的服務及核准的受託者。'],
+  ['結束時由協會確認返還、刪除或限制留存','廠商與獲准的下游受託者按約返還資料載體、刪除履約時持有的檔案與可處理的副本，協會確認處理完成。協會對自己的資料依原目的、保存期限及法定或業務必要例外分開處理；應保存的會計或事故證據另限權留存，不把整份活動名冊長期留下。'],
+  ['錯寄時先控管，再查明與通知','停發、撤銷分享權限、請誤收者勿轉傳並安全刪除，保留必要寄送時間、對象、影響及補救紀錄，廠商依約立即回報協會。依現行個資法第12條，查明因違法導致資料外洩等情形後，以適當方式通知受影響者；另查適用行業或委辦契約通報，不把所有協會都當成有同一筆數或時限。不要在小屏貼原表。']
+ ];
+ if(incident)steps.unshift(steps.pop());
+ const ask=!mode&&!incident&&!follow&&/不知道|不確定|只是給.{0,6}(?:廠商|商家).{0,10}怎麼用/.test(t);
+ return {direct:true,category:'協會活動｜委外報名及資料保護',title:incident?'活動資料寄錯：先停止擴散':'先確認廠商的用途，只交必要資料',
+  summary:incident?'現在先停止繼續寄送、撤除共用權限並請廠商回報；不要在聊天框貼原始名單。':mode==='independent'?'商家自己行銷，不應沿用原報名名單。先分開核對新用途的合法依據；沒有依據就不給。':'不要把完整名冊、證件資訊和飲食欄一次交給廠商。先確認對方只是受託辦理，還是要拿去自行使用。',
+  steps,refs:[stat(4),stat(5),stat(6),stat(8),stat(11),stat(19),stat(20),stat(8,'I0050022','個人資料保護法施行細則'),{title:'個資法第12條：現行條文與修正施行狀態',source:'https://www.pdpc.gov.tw/News_Html/100/'}],
+  ...(ask?{choiceHeading:'商家收到資料是要做什麼？',choices:[{label:'只替協會代寄',question:'那廠商只是替協會代寄。'},{label:'商家自己行銷',question:'那商家是要拿去自己行銷。'}]}:{}),
+  eventRegistrationPrivacyContext:{eventRegistrationVendor:{mode,draw}},questionState:{focus:'cross-event-vendor-privacy',domain:'privacy-incident'}};
+}
 function route(question,prior){
  const raw=String(question??'').normalize('NFKC').replace(/\s+/g,'');
  const reset=/^(?:換個問題|換一題|另問|新題|換題)[,。;:!?]?/.test(raw);
  const t=raw.replace(/^(?:換個問題|換一題|另問|新題|換題)[,。;:!?]?/,'');
  if(!t||t.length>450||/呼吸困難|喉嚨腫|急救|休克|昏倒|過敏發作|吃了.{0,8}(?:不舒服|喘)/.test(t))return null;
  if(/醫院|診所|學校|政府機關|財團法人|工會|工業公會|商業公會|合作社|信用合作社/.test(t))return null;
+ const vendor=vendorRoute(t,prior,reset);if(vendor)return vendor;
  const form=/報名|參加者|參加人|參與者|學員|活動表單|活動名單/.test(t);
  const org=/協會|社會團體|社團法人|總幹事/.test(t);
  const events=/活動|課程|工作坊|講座|營隊/.test(t);

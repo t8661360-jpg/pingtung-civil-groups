@@ -12,3 +12,17 @@ const branches=choice.choices.map(o=>route(o.question,choice.eventRegistrationPr
 assert.equal(new Set(branches.map(x=>x.title)).size,3);
 for(const x of branches)assert.equal(x.eventRegistrationPrivacyContext.eventRegistrationHealth,true);
 for(const q of ['換個問題，佳冬有幾個文化團體？','協會活動報名者過敏發作、呼吸困難，怎麼急救？','那離任員工的薪資清冊該不該刪除？','不是志工，我是協會聘用的工作人員，離職之後請同事把我的薪資清冊印出來給新承辦，整份可以嗎？'])assert.equal(route(q,b.eventRegistrationPrivacyContext),null,q);
+const vendorRoute=require('./association-registration-privacy').route;
+const vendorQ='屏東縣補助的一般協會要外包報名，廠商要求拿完整名冊、手機、身分證末四碼、飲食禁忌，說可用自己的雲端再找其他人代寄。協會能交哪些、應先約定什麼、民眾需不需要知道、活動後誰刪、發現錯寄怎麼辦？';
+const vend=vendorRoute(vendorQ);
+assert.match(vend.summary,/不要把完整名冊/);
+assert.match(JSON.stringify(vend.steps),/不.*直接拿現有表單.*定期監督.*不能自己決定再委外.*刪除.*第12條/);
+assert.match(vendorRoute('那廠商剛剛把資料寄錯了，已經寄出。',vend.eventRegistrationPrivacyContext).title,/寄錯/);
+const drawQ='我們一般協會抽獎，想把得獎名單給商家，不確定對方怎麼用。能把中獎的人姓名跟電話整份給他嗎？';
+const drawChecks=vendorRoute(drawQ);
+assert.equal(drawChecks.choices.length,2);
+assert.match(vendorRoute(drawChecks.choices[1].question,drawChecks.eventRegistrationPrivacyContext).summary,/自己行銷.*不應沿用/);
+assert.match(JSON.stringify(drawChecks.steps),/領獎序號.*不公告完整姓名加電話/);
+assert.equal(vendorRoute('換個問題，工業公會能否把理監事名冊給縣府？',vend.eventRegistrationPrivacyContext),null);
+assert.equal(vendorRoute('協會活動參加者吃東西後過敏發作、現在喘不過氣，廠商能看報名表嗎？',vend.eventRegistrationPrivacyContext),null);
+assert.match(vendorRoute('更正，廠商不是幫忙代寄，是想自己推廣下一場課，還能交給他嗎？',drawChecks.eventRegistrationPrivacyContext).summary,/自己行銷.*不應沿用/);
