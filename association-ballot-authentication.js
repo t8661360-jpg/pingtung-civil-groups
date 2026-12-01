@@ -22,6 +22,7 @@ function route(q,previous){
  const follow=previous&&/^(?:更正|其實|補充|那|還沒投票|沒有投票)/.test(s)&&(seal||clubCase)&&!/銀行|公文|社址/.test(s);
  if(credit&&vote&&seal)return {...cfg,category:'信用合作社選務｜選票簽章',ballotAuthContext:false,refs:[{title:'信用合作社選聘辦法第25、33、38條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380069'}],title:'信用合作社選舉票：社方圖記及法定監督人員簽章',summary:'信用合作社要依專法，不用一般協會或普通合作社的選票規則。依信用合作社選聘辦法第25條，各項選舉票由信用合作社印製並加蓋圖記；理事、監事及兩會主席的選票，還須有市府財政局或縣市政府監督人員簽章。',steps:[['已投票請保留原票','不要事後補蓋。對結果有異議，出席的選舉人或被選舉人可當場向監選人員提出；未出席者在揭曉後三日內書面向市府財政局或縣市政府提出，郵寄以郵戳為憑。']]};
  if(credit||specialized||/(?:絕對|安全規定).{0,5}(?:政黨|選委會)/.test(s))return null;
+ if(/交接|移交|不交|不還|霸占|扣住|扣著/.test(s)&&!/選票|選舉票/.test(s))return null; // 改選後不交接印信，交給不移交答案
  if(coop&&vote&&seal&&!pick)return {...cfg,category:'合作社選務｜選票簽章',ballotAuthContext:false,refs:[c],title:'一般合作社的選舉票，有自己的圖記及簽章規定',summary:'不要套用一般協會的選票規則。合作社選舉前，依合作社選舉罷免辦法第19條確認圖記和監事簽章；開票後發現問題不要回頭補蓋。',steps:[['先分通常情形、創立會或法定例外','一般須有合作社圖記及監事會推派監事的簽章；創立會使用籌備會戳記及召集人簽章。特殊情形無法蓋用或簽章，須經出席過半數同意，選一人與主席共同簽章；不是事後任意補蓋。'],['若對結果有異議','第37條：出席選舉人或被選舉人當場提出，未出席者會後三日內以書面向主管機關提出。郵寄看郵戳。']]};
  if(coop||!pick&&!follow&&!(vote&&seal||kind&&vote&&clubCase))return null;
  if(clubCase&&!seal)return {...cfg,title:'同一張有效選票重複圈同一人，只計一票',summary:'不是兩位候選人同票，不用為這個抽籤。一般人民團體依第11條，同一張票重複填同一人，只計一票；若兩張票各自有效，兩張各計一票。',steps:[['先確認沒有其他無效事由','例如超出依法採用的連記額數，依第10條另行判斷。不要把所有重複圈寫和超圈視為同一種情況。']]};
