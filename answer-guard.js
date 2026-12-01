@@ -1312,6 +1312,36 @@
     return null;
   }
   if (typeof window !== 'undefined') window.__understandingGuard34 = understandingGuard34;
+  /* 理解把關 2026-12-01 第28輪：
+     內建流程型答案（「會員大會怎麼開」「改選一步一步怎麼辦」）被拿來回答「會員大會的紀念品要怎麼選」「大會的桌牌要怎麼擺」這種
+     問某一樣東西怎麼處理的問題，而答案整篇沒提到那樣東西 → 有相關候選題出選單，沒有就固定用語 */
+  function understandingGuard36(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯/.test(a.title)) return null;
+    if (a.groups && a.groups.length) return null;
+    const fs0 = a.questionState && a.questionState.focus;
+    if (fs0 === 'guard-menu' || fs0 === 'keyword-menu' || fs0 === 'clarify') return null;
+    if (a.category === '業務分流' || a.category === '打招呼' || a.category === '團體查詢') return null;
+    const raw = NFK(q); if (raw.length < 8) return null;
+    const out = () => { const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []); };
+    const at0 = textOf(a);
+    /* B 問會場庶務（座位、桌牌、便當、紀念品…）怎麼安排，答案整篇沒提到 → 不管是哪一層的答案都不硬答 */
+    const lg = raw.match(/(座位|桌牌|便當|餐盒|點心|茶水|紀念品|禮品|贈品|伴手禮|布條|背板|音響|麥克風|胸花|邀請卡)/);
+    if (lg && /(怎麼|如何|怎樣)(選|擺|排|訂|準備|佈置|布置|做|弄|安排|發|買|挑)/.test(raw) && at0.indexOf(lg[1]) < 0) return out();
+    /* C 已經成立的協會問「今年要報什麼、要做什麼」，配到內建的「怎麼成立社會團體」 */
+    if (/怎麼成立/.test(a.title) && /(去年|前年|今年|上個月|已經|已|才|剛).{0,3}成立(的|了|後|之後|以後)/.test(raw) && /(要|該)(報|送|做|辦|交)(什麼|哪些|啥)/.test(raw) && !/(怎麼|如何|想|要|打算)成立/.test(raw)) return out();
+    if (a.direct || a.questionState) return null;
+    if (typeof KB === 'undefined' || !KB.some(e => e.title === a.title)) return null;
+    if (!(a.steps && a.steps.length >= 3)) return null;
+    const m = raw.match(/的([一-鿿]{2,6}?)(?:要|該|應該|都|是|可以)?(?:怎麼|如何|怎樣)[一-鿿]/);
+    if (!m) return null;
+    const n = m[1];
+    if (/流程|程序|手續|步驟|時候|部分|事情|規定|資料|文件|表格|書表|東西|問題|狀況|情形|情況|案子|工作|業務|會務/.test(n)) return null;
+    const at = textOf(a);
+    for (let i = 0; i < n.length - 1; i++) if (at.indexOf(n.slice(i, i + 2)) >= 0) return null;
+    const rel = similar(q, 6); return rel.length ? menu2(q, rel, '') : fixedPhrase2(q, []);
+  }
+  if (typeof window !== 'undefined') window.__understandingGuard36 = understandingGuard36;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) return null;
@@ -1350,6 +1380,7 @@
     try { const u32 = understandingGuard32(q, a); if (u32) return u32; } catch (e) {}
     try { const u33 = understandingGuard33(q, a); if (u33) return u33; } catch (e) {}
     try { const u34 = understandingGuard34(q, a); if (u34) return u34; } catch (e) {}
+    try { const u36 = understandingGuard36(q, a); if (u36) return u36; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

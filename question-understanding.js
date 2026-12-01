@@ -37,6 +37,7 @@
   if(/幾年.*改選|改選.*幾年/.test(q))return{focus:'term-length',domain};
   if((election||term)&&/流程|審查|核准|辦完|辦好|處理/.test(q)&&/多久|幾天|幾個月/.test(q))return{focus:'duration',domain};
   if((election&&(timing||/屆滿|屆期|期滿|任滿|到期/.test(q)))||(term&&/屆滿|屆期|期滿|任滿|到期/.test(q)&&timing))return{focus:'election-window',domain};
+  if(term&&domain==='mixed'&&/任期/.test(q)&&/理事|監事|理監事/.test(q)&&/一樣|相同|不同|差別|有差|差在|差異/.test(q)&&!/理事長|主席|總幹事|連任|改選|起算|屆滿|延長/.test(q))return{focus:'term-length',domain}; /* 理解把關1201-28：協會和合作社的理事任期一不一樣＝各幾年 */
   if(term&&/多久|多長|幾年|幾個月|上限|最長/.test(q))return{focus:'term-length',domain};
   if(/理事會|監事會|理監事會/.test(q)&&/多久|幾次|幾個月|頻率|每年|半年|三個月/.test(q))return{focus:'meeting-frequency',domain};
   if(/大會/.test(q)&&/多久|幾次|頻率|每年|一年/.test(q))return{focus:'assembly-frequency',domain};

@@ -18,6 +18,7 @@ function route(q,prior){
  const select=Object.keys(orgs).find(k=>raw==='預決算備查類型:'+orgs[k].normalize('NFKC'));
  if(select&&!prior)return null;
  if(regulated.test(t)||publicPolicy.test(t))return null;
+ if(!prior&&!delayed.test(t)&&/第一次|頭一次|首次|第一年|(?:剛|才|新)成立/.test(t)&&/什麼時候|何時|哪些|什麼文件|要送什麼|要報什麼/.test(t))return null; /* 理解把關1201-28：新成立的協會第一次問預決算何時送、送哪些，不是大會延後的補救程序 */
  const guildIdentity=/(?:我們是|我是|本會是|我們屬於|我問的是|是屏東|確定是)(?:屏東(?:縣)?|普通|一般|某個){0,2}(?:(?:商業|工業)(?:同業)?公會|工商(?:業)?公會|工商團體|工業會)/.test(t);
  const comparisonOnly=guildIdentity&&/只(?:填|做|準備)(?:一般)?(?:協會|社會團體)|(?:照|套|用)(?:一般)?(?:協會|社會團體)(?:的|那)/.test(t)&&!/兩個團體|同時要問|兩邊|各有|還有一個(?:協會|社會團體)/.test(t);
  const isSocial=!comparisonOnly&&/協會|社會團體/.test(t);
