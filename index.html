@@ -1605,6 +1605,7 @@ let resignationTermContext=null;
 let decisionSupervisionContext=null;
 let bookkeeperReportingContext=null;
 let cooperativeAssemblyCalendarContext=null;
+let cooperativeRegistryAccountsContext=null;
 let meetingRecordsScopeContext=null;
 let coopChairTransitionContext=null;
 let liquidationPathContext=null;
@@ -1808,6 +1809,7 @@ async function ask(q){
   const heldNoticeReview=noticeReviewContext;noticeReviewContext=null;
   const heldMeetingRecordsScope=meetingRecordsScopeContext;meetingRecordsScopeContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
+  const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
   const heldBookkeeperReporting=bookkeeperReportingContext;bookkeeperReportingContext=null;
   const heldDecisionSupervision=decisionSupervisionContext;decisionSupervisionContext=null;
   const heldResignationTerm=resignationTermContext;resignationTermContext=null;
@@ -1902,6 +1904,8 @@ async function ask(q){
 
   const meetingRecordsScope=window.verifiedMeetingRecordsScope?.(q,heldMeetingRecordsScope);
   if(meetingRecordsScope){financeMeetingPlanner=null;meetingRecordsScopeContext=meetingRecordsScope.meetingRecordsScopeContext;renderAnswer(q,meetingRecordsScope);return;}
+  const cooperativeRegistryAccounts=window.verifiedCooperativeRegistryAccounts?.(q,heldCooperativeRegistryAccounts);
+  if(cooperativeRegistryAccounts){financeMeetingPlanner=null;cooperativeRegistryAccountsContext=cooperativeRegistryAccounts.cooperativeRegistryAccountsContext;renderAnswer(q,cooperativeRegistryAccounts);return;}
   const cooperativeAssemblyCalendar=window.verifiedCooperativeAssemblyCalendar?.(q,heldCooperativeAssemblyCalendar);
   if(cooperativeAssemblyCalendar){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=cooperativeAssemblyCalendar.cooperativeAssemblyCalendarContext;renderAnswer(q,cooperativeAssemblyCalendar);return;}
   const bookkeeperReporting=window.verifiedBookkeeperGuildReporting?.(q,heldBookkeeperReporting);
@@ -3144,6 +3148,7 @@ touch();
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent"></script>
 <script src="association-meeting-record-scope.js?v=20261202-meeting-oral-variants"></script>
 <script src="cooperative-assembly-calendar.js?v=20261202-cooperative-oral-variants"></script>
+<script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
 <script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>
