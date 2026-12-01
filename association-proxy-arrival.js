@@ -3,7 +3,7 @@
 const ref=(p,n,title)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
 const labels={unissued:'還沒發選票',issued:'已發票，還沒投',cast:'已投進票匭'};
 const tag=/^櫃檯確認代理投票:(unissued|issued|cast)$/;
-const assoc=/一般協會|普通協會|社區(?:發展)?協會|人民團體.{0,6}社會團體|一般社會團體|(?:我們|本)協會|(?:我們是|是)協會/;
+const assoc=/一般協會|普通協會|社區(?:發展)?協會|人民團體.{0,6}社會團體|一般社會團體|(?:我們|本)協會|(?:我們是|是)協會|(?:^|[:：])協會(?=改選|開大會|選理事|選監事)/;
 function route(q,ctx){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>260)return null;
@@ -13,11 +13,11 @@ function route(q,ctx){
  if(next&&!ctx?.text)return null;
  const t=(next?ctx.text:raw).replace(/(?:不是|並非|不是問)(?:職業|商業|工業)(?:同業)?公會|(?:不是|並非)(?:職業|企業|產業|勞工)?工會|(?:不是|並非)(?:在)?(?:開)?(?:理事會|監事會)(?:開會)?/g,'');
  if(!assoc.test(t)||/工會|公會|合作社|農會|漁會|理事會|監事會|電子投票|視訊|遠距|車禍|法院已判|章程(?:變更|修正)|修章|除名/.test(t))return null;
- if(!/委託|代理|代投|替.{0,5}(?:投|簽到)|幫.{0,6}投/.test(t)||!/本人|原本請他|委託人|請人代投的|被代的|託人者|我(?:才|後來|剛|剛剛|也)?(?:到|趕到|到達)(?:場|現場|會場)|自己.{0,7}(?:來|到)/.test(t))return null;
+ if(!/委託|代理|代投|替.{0,5}(?:投|簽到)|幫.{0,6}投/.test(t)||!/本人|原本請他|委託人|請人代投的|被代的|託人者|我(?:才|後來|剛|剛剛|也)?(?:到|趕到|到達)(?:場|現場|會場)|我(?:才|後來|剛|也)趕到|自己.{0,7}(?:來|到)/.test(t))return null;
  const noVote=/不是問(?:選舉|選理事|投票)|不涉及(?:選舉|罷免)|只(?:是|問).{0,8}(?:討論|議案)|討論.{0,8}(?:議案|提案)/.test(t);
  const elect=!noVote&&/選理事|選監事|選理監事|改選|補選|選舉|選票|罷免|代投|投.*票匭/.test(t);
  const member=/會員(?:代表)?大會|會員(?:代表)?開大會|(?:協會|團體)(?:的)?(?:那場|開)?大會/.test(t);
- if(!member&&!(elect&&/會員|原本請他|被代/.test(t)))return null;
+ if(!member&&!(elect&&/會員|原本請他|被代|(?:替|幫)我投|請同會/.test(t)))return null;
  if(!/到(?:了|場|會)|親自(?:出席|來)|親到|趕到|才到|後到|來了|收回|撤回|終止|本人(?:突然|也|後來)?來/.test(t))return null;
  const notCast=/(?:還沒|尚未|沒有|並未|未)(?:把)?(?:選票|票)?(?:投|入匭)/.test(t);
  const noIssued=/(?:還沒|尚未|沒|未)發(?:選)?票/.test(t);
