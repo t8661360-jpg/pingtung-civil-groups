@@ -44,3 +44,14 @@ assert.match(flat(f('工業同業公會自己的理事會，不是理監事聯�
 for(const q of ['換題，普通協會的理事可以代投嗎？','商業同業公會理事會理事的辭職要幾個人同意？','工業同業公會會員大會要選理事，18名親自到、9份委託，會議投票怎麼辦？','工業同業公會理事會什麼時候送會議紀錄？','工業同業公會和商業公會的理事都可以代投嗎？'])assert.equal(f(q,v2.industrialVoteContext),null,q);
 assert.equal(f('我們是工業同業公會，理事會及監事會非聯席，能不能用同一個票數門檻？'),null);
 assert.equal(f('補充，下次要再開會處理辭職，三票會過嗎？',v1.industrialVoteContext),null);
+const corrected=require('./guild-meeting-records').correctedRecords;
+const formal='我們是工業同業公會，不是商業同業公會。理事會和監事會各自同日下午，兩份紀錄是否分別七日內報、會後簽核會不會重算、是不是寄各會員？';
+const ia=corrected(formal);
+assert.match(flat(ia),/七日內（7 日）.*各場實際會後起算七日.*不是從主席簽核.*不限已出席者.*兩種主管機關都要報/);
+assert.doesNotMatch(flat(ia),/十五日內（15 日）/);
+const colloquial='我們是工業同業公會，跟商業公會無關，理事會和監事會當日下午各開一次，開完是各從散會算七日嗎、未出席會員也寄、主管機關和目的事業主管機關都要送？';
+assert.match(flat(corrected(colloquial)),/各場實際會後起算七日/);
+const commerceCorrection='更正不是工業同業公會，是商業同業公會；只問監事會紀錄，主席隔天才簽，十五日從哪天算、寄各會員嗎？';
+assert.match(flat(corrected(commerceCorrection)),/各場實際會後起算十五日/);
+for(const t of ['工業同業公會和商業同業公會的監事會紀錄分送、報送各幾天？','工業同業公會跟商業公會無關，監事可以代理出席或郵寄表決嗎？','我們是縣市工業會，不是工業同業公會，理事會紀錄七日內要報兩個機關嗎？','我們是工業同業公會但不是商業同業公會，理監事聯席會議紀錄什麼時候送？','我們是一般協會，不是商業同業公會，會員大會紀錄幾天寄出？'])assert.equal(corrected(t),null,t);
+console.log('guild-records explicit correction, true comparisons and narrow record shipping PASS');

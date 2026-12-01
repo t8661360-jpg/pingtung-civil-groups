@@ -75,6 +75,25 @@ function route(q,prev){
  const summary=multi?(s.orgs.filter(k=>k!=='p').map(k=>k==='c'?'商業同業公會是會後十五日':'工業同業公會是會後七日').join('；')+(s.orgs.includes('p')?'；自由職業公會要看其行業法及章程':'')+'。不把會前通知、名冊和會後紀錄當成同一件事。'):type==='p'?'先辨明是會員大會或理事會、監事會，並核對專業法。工業同業公會的七日不能套用。':'這裡的期限從每一場會議結束後算。紀錄要分送各會員，也要報團體主管機關與目的事業主管機關；不是只寄出席者，也不是只報縣府。';
  return out(title,summary);
 }
+// Prefer explicit, corrected guild type only for meeting-record delivery, not all mixed questions.
+const explicitGuildName='(?:商業(?:同業)?公會|工業(?:同業)?公會|縣市工業會|職業公會|自由職業公會|一般協會|社會團體|(?:信用)?合作社)';
+const guildDenial=new RegExp('(?:不是指|不是|並非|不屬於|非屬|不談|不問)(?:一般|縣級)?'+explicitGuildName+'(?:(?:或是|或者|或|以及|及|也不是|和|、)'+explicitGuildName+')*|(?:和|跟|與)'+explicitGuildName+'(?:無關|沒有關係|沒關係)','g');
+function correctedRecords(q){
+ const raw=norm(q);
+ if(!raw||raw.length>420||/選舉有效|罷免|除名|解散|清算|選票|財產處分|倒地|火災|急救|叫救護車|投票|出席門檻|修章|章程異動/.test(raw))return null;
+ const t=raw.replace(guildDenial,'');
+ if(raw===t||/職業公會|職業團體|工會|合作社|基金會|公寓大廈|管委會|社會團體|協會|縣市工業會|理監事聯席|理監事聯合會/.test(t))return null;
+ const i=/工業同業公會/.test(t), c=/商業同業公會/.test(t);
+ if(i===c||i&&/商業公會/.test(t)||c&&/工業公會/.test(t))return null;
+ if(!/會員(?:代表)?大會|理事會|監事會|理、監事會/.test(t))return null;
+ const sends=/分送|寄(?:全體|所有)?會員|(?:散會|閉會|會後|開完).{0,13}(?:幾天|幾日|七日|十五日|起算|要報|要寄|要送)|(?:紀錄|記錄).{0,18}(?:報|送|寄|分發|起算)|未出席.{0,5}寄|向(?:兩個|兩類)?主管機關報/.test(t);
+ if(!sends||/^(?:比較|想比較)|比較兩種|兩種各自|各子團體|其他公會的呢/.test(t))return null;
+ const a=route(t+'；會議紀錄分送與報送');
+ if(!a||a.guildRecordsContext?.orgs?.[0]!== (i?'i':'c')||a.guildRecordsContext.orgs.length!==1)return null;
+ a.steps.push(['兩場就分開算，不看主席簽核日','即使同一天開，理事會和監事會的會議紀錄仍分開製作，依各場實際會後起算'+(i?'七日':'十五日')+'；不是從主席簽核或整理完成才起算。分送是給各會員，不限已出席者；兩種主管機關都要報，先依立案層級和行業確認是哪個機關。']);
+ a.questionState={focus:'cross-guild-record-scope-correction'};
+ return a;
+}
 const industryQuorumSources=[ref('工業團體法第5、19、20、25、29、31、32條','D0050103'),ref('工業團體法施行細則第26、29、30、32條','D0050104')];
 const num='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})';
 function numeral(x){
@@ -159,6 +178,6 @@ function industryBoardVotes(q,prior){
  return {direct:true,category:'工業同業公會｜出席與議決',title,summary,steps,refs:industryQuorumSources,industrialVoteContext:{board,main,present,resign:resignKnown,yes},questionState:{focus:'compound'}};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes};
-else {root.verifiedGuildMeetingRecords=route;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
+if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes,correctedRecords};
+else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
 })(typeof window==='object'?window:globalThis);
