@@ -105,7 +105,7 @@ function normalizeQuestionU6(s){
   s='會員不能去開大會可以請其他會員代理嗎';
  if(/(大會|開會|改選|選舉)/.test(s)&&!/合作社|社員/.test(s))
   s=s.replace(/(?:請|找|邀|邀請|叫)(縣府|縣政府|社會處|主管機關|公所)(?:的)?(?:人|人員|長官|承辦|承辦人|承辦人員)(?:過來|來|到場|出席|列席|參加|蒞臨)(?:看|指導|監督|監票)?/g,'報請$1派員列席');
- if(/(財務報表|財報|帳目|帳冊|帳本|帳|收支|決算書|決算表)/.test(s)&&/(給誰審|誰來審|由誰審|誰審|誰負責審|誰要審|給誰看過|給誰過目|誰審核|誰來審核|由誰審核|給誰審核)/.test(s)&&!/合作社|社員|工會|公會|補助|核銷|勸募|報稅|國稅|會計師|什麼時候編|何時編|多久|夫妻|配偶|太太|老婆|老公|親屬/.test(s))
+ if(/(財務報表|財報|帳目|帳冊|帳本|帳|收支|決算書|決算表)/.test(s)&&/(給誰審|誰來審|由誰審|誰審|誰負責審|誰要審|給誰看過|給誰過目|誰審核|誰來審核|由誰審核|給誰審核)/.test(s)&&!/合作社|社員|工會|公會|補助|核銷|勸募|報稅|國稅|會計師|什麼時候編|何時編|多久|夫妻|配偶|太太|老婆|老公|親屬|清算|解散/.test(s))
   s=(/社區發展協會|社區協會/.test(s)?'社區發展協會':'協會')+'的決算要給誰審';
  return s;
 }
@@ -543,9 +543,21 @@ function normalizeQuestionR287(s){
  if(/合作社|社員/.test(s))return s;
  return s.replace(/(會址|會所|辦公室|協會地址|立案地址|會館|事務所)(?:要|想|打算|準備)?(?:換|改|搬)(?:去|到)?(?:別的|新的|另一個|其他|一個新)?(地方|地點|地址|位置)/g,'$1搬家').replace(/(?:換|改)(?:一個|個|新)?(?:會址|辦公室|會所)(?=.{0,8}(?:開會|大會|理事會|報|通知|同意|手續))/g,'會址搬家');
 }
+/* 第289輪（根源，解散與清算）：1. 「章戳／戳章／圖章」＝印章；2.「撤銷（取消）跟解散有什麼不同」＝廢止許可與解散的差別；
+   3.「會員都不想繼續了怎麼收掉／結束」＝協會不想辦了怎麼解散（原本被當成招募會員或難倒小屏）。 */
+function normalizeQuestionR289(s){
+ s=String(s||'');
+ if(/合作社|社員/.test(s))return s;
+ s=s.replace(/章戳|戳章|圖章|公章/g,'印章');
+ s=s.replace(/(撤銷|取消|廢掉)(?=(跟|和|與|或|還是)解散)/g,'廢止');
+ s=s.replace(/(解散)(?=(跟|和|與|或|還是)(撤銷|取消|廢掉)(?!.{0,2}(決議|會員|資格|登記)))/g,'$1').replace(/(解散(?:跟|和|與|或|還是))(撤銷|取消|廢掉)(?!.{0,2}(決議|會員|資格|登記))/g,'$1廢止');
+ if(/(協會|社團|團體|會員)/.test(s)&&/(不想(再)?(辦|繼續|做|玩)|沒人(要)?(做|辦|來)了|沒有人(要)?(做|辦)了)/.test(s)&&!/(會議|活動|任期|契約|合約|補助|任務)/.test(s))
+  s=s.replace(/不想(再|繼續)(辦|做|玩)了?/g,'不想辦了').replace(/(收掉|收起來|收攤|關掉|關起來|結束掉|結束)(?!.{0,2}(會議|活動))/g,'解散');
+ return s;
+}
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -5812,7 +5824,7 @@ function patrol24(t){
   summary:'人民團體法和會務輔導辦法沒有明文規定清算期間能不能辦活動、收會費。\n解散後團體的任務是辦理清算（人民團體會務輔導辦法第27條）；要不要繼續辦什麼活動、收會費，建議先電洽承辦人員確認。\n已辦法人登記的社團，清算人的職務是了結現務、收取債權清償債務、移交賸餘財產，法人至清算終結止，在清算的必要範圍內視為存續（民法第40條）。也就是說，解散後的任務以辦清算為限。'+tail,
   statutes:[G(27),{title:'民法第40條',source:LAW+'B0000001'}]});
  /* 解散跟廢止差在哪、廢止立案是什麼意思 */
- if((/廢止/.test(t)&&/(差|不一樣|不同|區別|是什麼|什麼意思|是啥|意思)/.test(t)||/解散.{0,4}(跟|和|與).{0,4}廢止/.test(t))&&!/(有什麼不一樣|的差別|有什麼差別|有什麼不同)/.test(t))
+ if((/廢止/.test(t)&&/(差|不一樣|不同|區別|是什麼|什麼意思|是啥|意思)/.test(t)||/解散.{0,4}(跟|和|與).{0,4}廢止/.test(t))&&!/(有什麼不一樣|的差別|有什麼差別|有什麼不同)/.test(t)&&!(/解散/.test(t)&&/(不一樣|差別|不同|區別|有什麼關係|一樣嗎|哪裡不同|差在|差多少)/.test(t)))
   return Object.assign({},base,{title:'解散與廢止許可：廢止是縣府的處分，被廢止許可後團體就應解散',
   summary:'「解散」是團體結束的結果；「廢止許可」是縣府對違規團體的處分之一。\n團體違反法令、章程或妨害公益，縣府可先警告、停止業務、限期改善，屆期未改善或情節重大的，可撤免職員、限期整理、廢止許可或解散（人民團體法第58條）。\n被廢止許可、限期整理沒完成、破產、合併分立、或會員大會決議解散的，團體都應予解散（第59條）。差別在：大會決議解散是團體自己決定，廢止許可是縣府處分。'+tail,
   statutes:[P(58),P(59)]});
@@ -6062,9 +6074,9 @@ function patrol17(t){
   summary:'解散後要辦清算，清算程序依章程或會員大會決議辦理；章程沒規定或大會開不成時，由理事長或章程所定代理人擔任清算人，還是找不到人時由縣府選任（人民團體會務輔導辦法第27條）。\n清算時要先清償債務，剩餘財產才依章程或大會決議決定歸屬，不建議分給會員或理監事。債務不夠還的細節，法規沒有逐項寫，'+call,
   statutes:[LIQ]});
  /* 解散與廢止許可差別 */
- if(/解散/.test(t)&&/(廢止)/.test(t)&&/(不一樣|差別|不同|區別|有什麼關係|一樣嗎|哪裡不同)/.test(t))
+ if(/解散/.test(t)&&/(廢止)/.test(t)&&/(不一樣|差別|不同|區別|有什麼關係|一樣嗎|哪裡不同|差在)/.test(t))
   return Object.assign({},base,{title:'解散和廢止許可的差別：解散是結果，廢止許可是縣府的處分之一',
-  summary:'「解散」是團體結束的結果；人民團體法第59條列了應解散的情形：經主管機關廢止許可、破產、合併或分立、限期整理未如期完成、會員大會決議解散。\n「廢止許可」是主管機關的處分：團體有違反法令、章程或妨害公益的情事，經警告、限期改善後屆期未改善或情節重大，主管機關得撤免職員、限期整理、廢止許可或解散（第58條）。被廢止許可的團體，依第59條第1項第1款就應解散。\n也就是說，自己開會員大會決議解散，是團體自己決定；廢止許可是縣府處分。',
+  summary:'「解散」是團體結束的結果；人民團體法第59條列了應解散的情形：經主管機關廢止許可、破產、合併或分立、限期整理未如期完成、會員大會決議解散。\n「廢止許可」是主管機關的處分：團體有違反法令、章程或妨害公益的情事，經警告、限期改善後屆期未改善或情節重大，主管機關得撤免職員、限期整理、廢止許可或解散（第58條）。被廢止許可的團體，依第59條第1項第1款就應解散。\n也就是說，自己開會員大會決議解散，是團體自己決定；廢止許可是縣府對違規團體的處分。',
   statutes:[P(58),P(59)]});
  /* 解散後會費 */
  if(DIS&&/(會費|常年會費|年費)/.test(t)&&/(還要|還需|繼續|要不要|需不需要|仍|照)/.test(t))
@@ -7560,7 +7572,7 @@ function patrol58(t){
  if(/解散|清算/.test(t)&&/法院/.test(t)&&!/(註銷|撤銷|廢止|取消)/.test(t))
   return A('解散要不要去法院，看協會有沒有辦過法人登記','沒有辦過法人登記的一般協會：清算依章程或會員大會的決議辦理，章程沒有規定或大會開不成時，由理事長或章程所定的代理人擔任清算人（人民團體會務輔導辦法第27條）。這個辦法沒有規定要向法院辦理。\n已經辦過法人登記的協會：清算依民法的規定辦理（同條）。依民法規定，法人經依章程規定或總會決議解散的，董事應於十五日內報告法院（民法第42條第3項）；法人的清算屬於法院監督（第42條第1項）；清算人不能依章程或總會決議產生時，法院可以選任清算人（第38條）。登記要送哪些文件，請洽縣府承辦人員和法院登記處確認。',[R27,{title:'民法第42條',source:LAW+'B0000001'},{title:'民法第38條',source:LAW+'B0000001'}]);
  // 立案證書、圖記
- if(/解散|結束|收掉|關掉|註銷|繳銷/.test(t)&&/(立案證|登記證|許可證|證書|圖記|大印|印章|印信|當選證明)/.test(t)&&/(繳|還|交|退|要不要|嗎|怎麼辦|註銷|繳銷|怎麼)/.test(t)&&!/(遺失|不見|補發|換發)/.test(t)&&!/(銀行|帳戶|戶頭|統編|統一編號)/.test(t))
+ if(/解散|結束|收掉|關掉|註銷|繳銷/.test(t)&&/(立案證|登記證|許可證|證書|圖記|大印|印章|印信|當選證明|章戳|戳章|圖章|公章|大小章)/.test(t)&&/(繳|還|交|退|要不要|嗎|怎麼辦|註銷|繳銷|怎麼)/.test(t)&&!/(遺失|不見|補發|換發)/.test(t)&&!/(銀行|帳戶|戶頭|統編|統一編號)/.test(t))
   {const how=/(怎麼|如何|怎樣)/.test(t)&&!/(要不要|嗎)/.test(t);const r=A('解散後立案證書、圖記要繳回：依縣府解散書表的清單辦理','要。縣府社會處的解散書表，是要連同解散會員大會紀錄、解散報告表一起函報縣府，並繳回立案證書、圖記及理事長當選證明書。實際要繳哪些、怎麼繳，以縣府承辦人員的清單為準；人民團體法和會務輔導辦法沒有明文規定解散後要繳回證書、圖記。\n印章要不要銷毀、銀行帳戶何時結清，本站沒有查到明文規定，請洽承辦確認。',[]);if(how)r.summary=r.summary.replace(/^要。/,'解散後要把立案證書、圖記繳回縣府。');return r}
  // 解散後名冊、帳冊保存
  if(false&&/解散/.test(t)&&/(名冊)/.test(t))
@@ -17309,9 +17321,28 @@ function cross1201r29(t){
  }
  return null;
 }
+/* 第289輪（解散與清算）：1.「被縣府解散和自己解散有什麼差別」原本答成「縣府會不會解散協會」，沒有比較兩者；
+   2.「清算報告要誰通過」原本答成「清算人是誰」。根源修正在 normalizeQuestionR289（章戳＝印章、撤銷跟解散、不想繼續怎麼收掉）。 */
+function patrol289(t){
+ t=String(t||'');
+ if(/合作社|社員|股金|政黨|宗教|寺廟|宮廟|工會|公會|社區發展|稅|補助|勸募|分會/.test(t))return null;
+ const call='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const PL=n=>({title:'人民團體法第'+n+'條',source:LAW+'D0050091'});
+ if(/(被|遭)?(縣府|縣政府|主管機關|政府|官方)(來)?解散/.test(t)&&/(自己|自行|自願|大會決議|會員決議)/.test(t)&&/(差別|不同|差在|不一樣|有什麼分別|哪裡不一樣)/.test(t))
+  return Object.assign({},base,{title:'被縣府解散和自己解散的差別：一個是會員大會決議，一個是縣府對違規團體的處分',
+  summary:'差別在「誰決定」和「為什麼」。\n\n• 自己解散：由會員（會員代表）大會決議，要過半數出席、出席人數三分之二以上同意（人民團體法第27條第5款）；經大會決議解散的，團體就應解散（第59條第1項第5款）。\n• 被縣府解散：團體有違反法令、章程或妨害公益的情形，縣府可以先警告、撤銷決議、停止業務並限期改善；屆期未改善或情節重大的，才可以撤免職員、限期整理、廢止許可或解散（第58條）。另外，許可被廢止、限期整理沒有如期完成的，團體也應解散（第59條第1項第1款、第4款）。\n\n不管是哪一種，解散之後都要辦清算（人民團體會務輔導辦法第27條）。'+call,
+  statutes:[PL(27),PL(58),PL(59),{title:'人民團體會務輔導辦法第27條',source:LAW+'D0020094'}]});
+ if(/清算/.test(t)&&/(報告|結算|表冊|簿冊|收支表|損益表|結果)/.test(t)&&/(通過|承認|同意|審查|核准|核可|過半|表決|審核|誰審|誰來審|誰承認|誰核)/.test(t)&&!/(給誰|向誰|對誰|報給|交給|送給|法院|縣府|報備|報縣|稅|國稅)/.test(t))
+  return Object.assign({},base,{title:'清算報告要誰承認：沒辦法人登記的協會依章程或大會決議辦理，有法人登記的準用公司清算規定',
+  summary:'要看協會有沒有辦過法人登記。\n\n• 沒有辦法人登記的一般協會：人民團體會務輔導辦法第27條只規定清算「依章程或會員（會員代表）大會決議辦理」，沒有另外規定清算報告要由誰審查、誰承認。實務上建議在章程或解散大會的決議中一併訂明，並把清算結果提報會員大會。\n• 已辦法人登記的社團：清算程序除民法另有規定外，準用股份有限公司清算的規定（民法第41條）。依公司法第331條，清算完結時，清算人要在十五日內造具清算期內收支表、損益表，連同各項簿冊，送經監察人審查，並提請股東會承認；簿冊經承認後，視為已解除清算人的責任（清算人有不法行為的除外）。社團法人準用時，由哪個機關審查和承認，請依章程並洽承辦或法院確認。'+call,
+  statutes:[{title:'人民團體會務輔導辦法第27條',source:LAW+'D0020094'},{title:'民法第41條',source:LAW+'B0000001'},{title:'公司法第331條',source:LAW+'J0080001'}]});
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol288(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol289(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol288(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol287(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r29(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r28(norm(q))}catch(e){x=null}
