@@ -13,10 +13,11 @@ function route(q,prior){
  const commerce=/商業(?:同業)?公會/.test(org)||follow&&prior.type==='commerce'&&!/一般協會|社區發展協會|不是公會/.test(org);
  if(!commerce&&/公會|工會/.test(org))return null;
  const joint=/理監事聯席|理事(?:及|和|、|與)?監事聯席|聯席會議|聯席會/.test(t)&&!/(?:不是|尚未|沒有)(?:一場|真的|召開|開)?(?:理監事)?聯席/.test(t);
- const assembly=/會員(?:代表)?大會/.test(t);
+ const assembly=/會員(?:代表)?大會/.test(t)||/(?:第一場|頭一場|前一場|前場)大會/.test(t)&&/協會|社會團體/.test(org);
  const board=/理事會(?!長|員)/.test(t);
  const audit=/監事會/.test(t);
- const separate=/兩場|兩個會議|各開|分開開|連開|接著|跟著|之後還有|先開.{0,18}再開|不同時間|同一天|同日/.test(t)&&!/(?:不是|並非)兩場/.test(t);
+ const distinct=t.replace(/(?:不是|並非)(?:分開|分成|分)?(?:兩|二|2)(?:場|次)/g,'');
+ const separate=/兩場|兩個會議|分(?:成)?(?:兩|二|2)次|各開|另開|分開開|連開|接著|跟著|之後還有|(?:第一|頭一|前一)場.{0,25}(?:第二|後一|下一)場|先開.{0,18}再開|不同時間|同一天|同日|同一晚/.test(distinct)&&!/是否能只開一場|可以只開一場|能不能只開一場/.test(distinct);
  const record=/紀錄|記錄|議程|簽到|簽名|代簽|補簽|補寫|報備|送縣府/.test(t);
  const voting=/過半|出席|成會|表決|門檻|要幾人|合計|合算|通知|幾天|代理|委託|請假/.test(t);
  if(/不是(?:一般)?協會/.test(t)&&!commerce)return null;

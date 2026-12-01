@@ -11,8 +11,8 @@ function route(q,prior){
  const isCoop=/合作社/.test(t)||follow;
  const calendar=/改期|延期|改日|改時間|改日期|提早|提前|幾天|七天|7天|通知|寄出|改到|日程/.test(t);
  const agenda=/年度|報表|會計|監事會|承認|決算|財報|十天|10天|十日|10日|書類/.test(t);
- const assembly=/社員(?:代表)?大會|(?:辦|開|召開)大會/.test(t)||follow;
- if(!isCoop||!assembly||!(calendar&&agenda||follow&&(calendar||agenda))||/合法代理人|延期改選|清算報告|社員代表大會|視訊|補選理事|違規異議|罷免/.test(t))return null;
+ const assembly=/社員(?:代表)?大會|(?:辦|開|召開)大會/.test(t)||follow||/合作社/.test(t)&&/大會/.test(t)&&calendar&&agenda;
+ if(!isCoop||!assembly||!(calendar&&agenda||follow&&(calendar||agenda))||/合法代理人|延期改選|清算報告|社員代表大會|視訊|補選理事|違規異議|提出異議|撤銷(?:決議|大會)|程序違法|罷免/.test(t))return null;
  const negSpecial=/(?:不是|並非|不是真的|沒有另|不是要)[^，,。；;？?]{0,10}(?:新開|另開|加開|召開|開)?臨時(?:社員)?大會/.test(t);
  const explicitSpecial=!negSpecial&&/(?:另開|另辦|確實是|改成|召開|加開|這場是).{0,6}臨時(?:社員)?大會|^(?:臨時社員大會|我們的臨時社員大會)/.test(t);
  const type=explicitSpecial?'extraordinary':negSpecial||/定期社員大會|例行社員大會|年度定期大會/.test(t)?'regular':follow?prior.type:'unspecified';
