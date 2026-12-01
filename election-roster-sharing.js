@@ -32,7 +32,7 @@ function route(q){
  /* 交叉 2026-11-30 第17輪：候選人能不能當監票員，不是名冊分享 */
  if(/監票|唱票|發票員|記票|計票|選務人員/.test(t)&&!roster&&!distribute&&!exposed)return null;
  /* 理解把關1201-29：搬家、會址或地址異動要不要報縣府，不是名冊個資 */
- if(!roster&&/搬家|搬厝|搬遷|遷移|遷址|會址|會所|地址.{0,2}(?:換|改|變)|(?:換|改|變更).{0,2}地址|新地址/.test(t))return null;
+ if(!roster&&/搬家|搬厝|搬遷|遷移|遷址|會址|會所|地址.{0,2}(?:換|改|變|搬|遷)|(?:換|改|變更|搬|遷).{0,2}地址|新地址|(?:協會|本會|團體|社團)的?地址/.test(t))return null; /* 第294輪：搬地址／協會地址 */
  if(!scope||!(roster||(filing&&id)||(candidate&&/選舉|換屆/.test(t)))||!(distribute||filing||candidate||expires||exposed||correction)||/過世|死亡|遺產/.test(t))return null;
  if(!/選舉|投票|大會|改選|換屆|會員|社員|名冊/.test(t)&&!filing)return null;
  const inline=/補充[：:]是(?:一般)?(協會|合作社)/.exec(raw);

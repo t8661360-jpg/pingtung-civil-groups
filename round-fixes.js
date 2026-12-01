@@ -592,7 +592,7 @@ function normalizeQuestionU30(s){
 }
 function normalizeQuestion(q){
  q=String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'); /* 第37輪交叉：理事長常見錯字 */
- return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
+ return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
 /* 第200輪（根源）：入會退會與會員資格換問法——
    「忘記繳／忘了繳／漏繳會費」＝沒繳會費（原本「忘記繳會費會被退會嗎」被當成退費）；
@@ -2326,7 +2326,7 @@ function communityReportTownship(t){
 function addressCertificate(t){
  if(!/(會址|地址|搬家|搬遷|搬了|搬到|搬去|辦公室|辦公處|事務所|會所)/.test(t)||!/(證書|立案證書|換證|換發)/.test(t))return null;
  if(/(當選證書|聘書|感謝狀|獎狀)/.test(t)||/(掛|懸掛|裱框|張貼|貼|擺|放)(在|於|到)?.{0,3}(會址|辦公室|辦公處|會所|牆)/.test(t))return null; /* 理解把關第17輪 */
- return{category:'人民團體會務說明',title:'改會址：先經理監事會決議報縣府，證書是否換發請洽承辦',summary:'會址變更依本縣範本，經理監事聯席會議決議後，檢附會議紀錄、新會址使用同意書，以「專案呈報會址變更」公文報縣府備查。\n立案證書是否需要換發，本站資料未能確認，請在報送時向承辦人確認。有法人登記的，另向法院辦理變更登記；國稅局、銀行的地址也要一併更新。',statutes:[],questionState:{focus:'address-certificate',domain:'social'},notes:['如果章程寫有具體會址地址，就要先修改章程（會員大會三分之二同意）。'],actions:[{label:'下載會址變更範本',view:'forms',sub:'理監事會'},{label:'聯絡承辦',view:'contact',sub:''}]};
+ return{category:'人民團體會務說明',title:'改會址：理事會決議後報縣府備查，立案證書是否換發請洽承辦',summary:'會址的設置和異動，要先經理事會決議通過，再報縣府備查（人民團體會務輔導辦法第8條）。本縣範本是在理監事聯席會議決議後，檢附會議紀錄、新會址使用同意書，以「專案呈報會址變更」公文報縣府。\n立案證書記載會址所在地（人民團體會務輔導辦法第3條第1項第3款），但搬家後要不要換發證書，法規沒有明文，請在報送時向承辦人確認。有法人登記的，另向法院辦理變更登記；國稅局、銀行的地址也要一併更新。',statutes:[{title:'人民團體會務輔導辦法第8條',source:LAW+'D0020094'},{title:'人民團體會務輔導辦法第3條',source:LAW+'D0020094'}],questionState:{focus:'address-certificate',domain:'social'},notes:['如果章程寫有具體會址地址，就要先修改章程（會員大會三分之二同意）。'],actions:[{label:'下載會址變更範本',view:'forms',sub:'理監事會'},{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function bankChairChange(t){
  if(!/(理事長|負責人)/.test(t)||!/(換人|改選|新任|卸任|交接|換了|換(負責人|理事長))/.test(t)||!/(銀行|帳戶|戶頭|存摺|印鑑|存款|郵局|農會|漁會|信用合作社)/.test(t))return null;
@@ -5026,7 +5026,7 @@ function dissolveCharterPatrol(t){
   statutes:[P(12),P(27),P(54)]});
  if(/章程/.test(t)&&/(衝突|抵觸|牴觸|違法|不合法|跟法律不一樣|和法律不一樣|違反法)/.test(t))
   return Object.assign({},base,{direct:true,title:'章程和法律規定不一樣：要提案修改章程',
-  summary:'人民團體有違反法令或章程的情事，縣府可以警告、撤銷決議，限期改善，屆期未改善或情節重大的還可能處分（人民團體法第58條）。所以章程裡和法令不符的條文，應盡快提案修改：經會員大會出席三分之二以上同意（第27條），30日內報縣府核備（第54條）。\n至於哪一條有衝突、該怎麼改，請把條文帶去詢問承辦人員。',
+  summary:'法規沒有明文寫章程和法律衝突時，那一條章程是不是當然無效；但人民團體有違反法令或章程的情事，縣府可以警告、撤銷決議，限期改善，屆期未改善或情節重大的還可能處分（人民團體法第58條）。所以章程裡和法令不符的條文，應盡快提案修改：經會員大會出席三分之二以上同意（第27條），30日內報縣府核備（第54條）。\n至於哪一條有衝突、該怎麼改，請把條文帶去詢問承辦人員。',
   statutes:[P(27),P(54),P(58)]});
  return null;
 }
@@ -6183,8 +6183,8 @@ function patrol16(t){
  /* 修章程可不可以通訊投票 */
  if(CH&&/(修|改|變更|修正)/.test(t)&&/(通訊|郵寄|寄回|書面投票|線上投票|網路投票|電子投票|視訊投票|不到場|沒到場|人不到)/.test(t))
   return Object.assign({},base,{category:'人民團體會務說明',title:'修改章程可不可以用通訊投票：法規沒有明文，請洽承辦',
-  summary:'人民團體法規定章程的訂定與變更，要在會員（會員代表）大會有過半數出席，並由出席人數三分之二以上同意（人民團體法第27條）。\n\n通訊方式，法規明文寫的是理事、監事選舉：章程有訂明的話，可以採通訊選舉（人民團體選舉罷免辦法第23條）。修改章程沒有這樣的明文，本站查不到可以用通訊投票表決的依據。\n\n不能到場的會員，社會團體可以書面委託其他會員代理，每人以代理一人為限（人民團體法第42條）；章程有訂明的話，大會也可以用視訊方式召開（人民團體法第25條）。其他做法請先洽承辦人員。',
-  statutes:[P(27),P(42),P(25),{title:'人民團體選舉罷免辦法第23條',source:LAW+'D0050093'}]});
+  summary:'人民團體法規定章程的訂定與變更，要在會員（會員代表）大會有過半數出席，並由出席人數三分之二以上同意（人民團體法第27條）。\n\n通訊方式，法規明文寫的是理事、監事選舉：章程有訂明的話，可以採通訊選舉（人民團體選舉罷免辦法第23條）。修改章程沒有這樣的明文，本站查不到可以用通訊投票表決的依據。\n\n不能到場的會員，社會團體可以書面委託其他會員代理，每人以代理一人為限（人民團體法第42條）；章程有訂明的話，大會也可以用視訊方式召開（人民團體法第25條第3項）。\n\n如果貴會已辦法院法人登記，民法第53條第1項另規定：社團變更章程的決議，可以由全體社員過半數出席、出席社員四分之三以上同意，或由全體社員三分之二以上書面同意；受設立許可的社團，變更章程還要得到主管機關許可（第2項）。是否適用貴會，請先洽承辦人員。',
+  statutes:[P(27),P(42),P(25),{title:'人民團體選舉罷免辦法第23條',source:LAW+'D0050093'},{title:'民法第53條',source:LAW+'B0000001'}]});
  /* 章程修正案誰擬 */
  if(CH&&/(修|改|變更|修正)/.test(t)&&/(誰.{0,4}(寫|擬|負責|提|草擬|起草|訂)|草案|草稿|條文對照|怎麼寫|怎麼擬)/.test(t))
   return Object.assign({},base,{category:'人民團體會務說明',title:'章程修正案：法規沒規定誰來擬，一般由理事會先擬、提會員大會決議',
@@ -7913,7 +7913,8 @@ function patrol63(t){
  if(!/章程|名稱|名字|換名|改名/.test(t))return null;
  // 章程：理事會能不能決定、誰可以決定
  if(/章程/.test(t)&&amend.test(t)&&/(理事會|理事長|理監事).{0,6}(決定|同意|說了算|就好|就可以|就行|可以改|能改|可以修|能修|自己改|自己修|自己.{0,3}(修改|變更|修正)|直接.{0,3}(改|修))/.test(t)&&!/(任期|連任|名額|不限|不同意|不通過|否決|報|送|核備|先開|要開)/.test(t))
-  return A('章程可不可以由理事會決定修改：不行，要會員（會員代表）大會，理事會不能自己改','章程的訂定與變更，要由會員（會員代表）大會決議，而且要出席人數三分之二以上同意（人民團體法第27條第1款）。理事會可以先討論、提案，但不能自己決定修改。\n大會通過後，三十日內報縣府核備（第54條）。',[P2(27),P2(54)]);
+  { const who=/(理事長|會長)/.test(t)&&!/理事會|理監事/.test(t)?'理事長':'理事會';
+  return A('章程可不可以由'+who+'決定修改：不行，要會員（會員代表）大會，'+who+'不能自己改','不行。章程的訂定與變更，要由會員（會員代表）大會決議，而且要出席人數三分之二以上同意（人民團體法第27條第1款）。'+(who==='理事長'?'理事長和理事會都不能自己決定修改，理事會可以先討論、提案送大會。':'理事會可以先討論、提案，但不能自己決定修改。')+'\n大會通過後，三十日內報縣府核備（第54條）。',[P2(27),P2(54)]); }
  // 章程修改要不要開大會／要不要大會通過
  if(/章程/.test(t)&&(amend.test(t)||/大會.{0,2}通過/.test(t))&&/(要不要|一定要|需不需要|必須|是否|要|需).{0,4}(開|經|經過|召開|辦|由)?.{0,3}(會員大會|會員代表大會|大會)/.test(t)&&!/(不同意|不通過|否決|幾|多少|分之|怎麼|如何|多久|報|送|通知|提前)/.test(t))
   return A('章程修改要開會員大會嗎：要，出席人數三分之二以上同意才能通過','要。章程的訂定與變更，要經會員（會員代表）大會決議，出席人數三分之二以上同意才能通過（人民團體法第27條第1款）。\n通過後三十日內報縣府核備（第54條）。',[P2(27),P2(54)]);
@@ -9870,7 +9871,7 @@ function patrol109(t){
   return mk('改章程要不要先開理事會：法規沒有規定，但決議一定要由會員（代表）大會作成','人民團體法沒有規定修改章程一定要先經理事會通過；章程的訂定與變更，法律規定要由會員（會員代表）大會決議，要有過半數出席、出席人數三分之二以上同意（人民團體法第27條）。理事會、監事會沒有權力直接修改章程，只能提案送大會討論。\n實務上多由理事會先討論條文、再列入大會議程提案，這是辦理上的習慣，不是法條的要求；貴會章程如果另有規定，請照章程辦理。',[P(27)]);
  /* 二、改章程要不要提前通知會員 */
  if(/章程/.test(t)&&chg&&/(通知|提前|事先|幾天前|先告知|寄開會|公告|提早|早幾天)/.test(t)&&!/(改了|改好|改完|修改後|修正後|修訂後|通過後|改過)/.test(t)&&!/(縣府|報|核備|備查|銀行|郵局|金融|國稅|稅籍|統編|統一編號|法院|戶政)/.test(t))
-  return mk('修改章程要提前通知會員：大會要在十五日前通知','要。章程要在會員（會員代表）大會決議才能修改，而大會的召集，應於十五日前通知各會員（會員代表）；因緊急事故召集臨時會議，經於開會前一日送達通知的，不受十五日限制，並要報請縣府派員列席（人民團體法第26條）。\n修章案有沒有一定要事先列在通知或議程上，法規沒有明文，請看貴會章程和議事規則，或洽承辦人員確認。',[P(26),P(27)]);
+  return mk('修改章程要提前通知會員：大會要在十五日前通知','要。章程要在會員（會員代表）大會決議才能修改，而大會的召集，應於十五日前通知各會員（會員代表）；因緊急事故召集臨時會議，經於開會前一日送達通知的，不受十五日限制（人民團體法第26條第1項）。不論定期或臨時大會，都要報請縣府派員列席（第26條第2項）。\n修章案有沒有一定要事先列在通知或議程上，法規沒有明文，請看貴會章程和議事規則，或洽承辦人員確認。',[P(26),P(27)]);
  /* 四、章程修正要寄幾份、附什麼 */
  if(/章程/.test(t)&&/(幾份|份數|寄幾(?!次)|一式幾份|送幾份|報幾份|影印幾|要送幾(?!次)|要報幾(?!次)|要寄幾(?!次))/.test(t)&&/(改|修|報|送|寄|核備|備查)/.test(t))
   return mk('章程修改報縣府要幾份：法規沒有規定份數，請洽承辦','章程修改後，要在三十日內報請縣府核備（人民團體法第54條）；報送時要附哪些文件、各要幾份，人民團體法和會務輔導辦法都沒有明文，本站查不到。大會會議紀錄本來就要在閉會後三十日內報縣府備查（人民團體會務輔導辦法第12條），本站「書表下載」的「改選」「常年會」分類有「章程修改條文對照表」範本可以參考。',[P(54),G(12)]);
@@ -11405,7 +11406,7 @@ function patrol146(t){
   return R('協會的人事規章要不要送縣府：條文只規定由理事會訂定，沒有寫要送縣府備查','社會團體工作人員管理辦法對人事規章的規定是：\n1. 薪給支給基準、福利、保險、資遣、退休或撫卹等事項，不得違反勞動法令，由協會視財務狀況由理事會訂定，提會員（代表）大會通過後實施（第7條）；\n2. 工作人員的服務、差假勤惰、考核及獎懲等事項，由理事會訂定實施（第8條）。\n這兩條都沒有寫要送縣府備查或核定；照規定經理事會（及會員大會）通過即可。',[W(7),W(8)]);
  // (c) 聘僱外籍人員
  if(/(外籍|外國人|外勞|移工|外傭|外籍看護)/.test(t)&&/(聘|請|僱|雇|用|上班|工作|做事|當|擔任)/.test(t)&&/(協會|團體|本會|工作人員|員工|行政|總幹事|幹事)/.test(t)&&!/(理事|監事|會員|入會|加入|代表|選舉|候選|發起)/.test(t))
-  return R('協會可以聘僱外籍人員嗎：外國人要工作，要由雇主申請許可，沒有許可不能聘','外國人要在臺灣工作，要由雇主向主管機關申請許可，沒有許可不能工作，協會也不能聘用沒有許可的外國人：\n1. 就業服務法第43條：除本法另有規定外，外國人未經雇主申請許可，不得在中華民國境內工作；\n2. 第44條：任何人不得非法容留外國人從事工作；\n3. 第57條第1款：雇主不得聘僱未經許可、許可失效或他人所申請聘僱之外國人。\n人團法規和工作人員管理辦法沒有另外訂外籍人員的資格；協會能不能申請、可以聘哪些工作，要看就業服務法及相關規定，請洽縣府勞工主管機關。他們是協會的員工，仍要依勞動法令辦理（管理辦法第7條）。',[E(43),E(44),E(57),W(7)]);
+  return R('協會可以聘僱外籍人員嗎：外國人要工作，要由雇主申請許可，沒有許可不能聘','外國人要在臺灣工作，要由雇主向主管機關申請許可，沒有許可不能工作，協會也不能聘用沒有許可的外國人：\n1. 就業服務法第43條：除本法另有規定外，外國人未經雇主申請許可，不得在中華民國境內工作；\n2. 第44條：任何人不得非法容留外國人從事工作；\n3. 第57條第1款：雇主不得聘僱未經許可、許可失效或他人所申請聘僱之外國人；\n4. 第46條第1項：雇主聘僱外國人從事的工作，除本法另有規定外，以條文列舉的各款為限（例如專門性或技術性工作、家庭幫傭及看護工作等）。\n協會的行政或會務工作是不是屬於其中某一款、外國人符不符合資格，要依勞動部的審查標準認定，本站不能代為判斷。人團法規和工作人員管理辦法沒有另外訂外籍人員的資格；請洽縣府勞工主管機關或勞動部。他們是協會的員工，仍要依勞動法令辦理（管理辦法第7條）。',[E(43),E(44),E(46),E(57),W(7)]);
  // (d) 協會買土地要繳什麼稅
  if(/(買|購買|購置|購入|取得|承購)/.test(t)&&/(土地|房子|房屋|不動產|會所|辦公室)/.test(t)&&/(稅|地價|增值|減免|免稅)/.test(t)&&!/(契稅|捐|贈與|出租|租金|租|所得|薪)/.test(t))
   return R('協會買土地或房子要繳哪些稅：契稅、地價稅等要分開看，減免要另外申請','協會買土地、房子牽涉的稅不只一種，要分開看：\n1. 契稅：不動產買賣要申報繳納契稅；但在開徵土地增值稅區域的土地，免徵契稅（契稅條例第2條）。條文只對「土地」訂了這個例外，房屋沒有。\n2. 地價稅、田賦：公益團體用的土地可以減免，但要符合土地稅減免規則的標準，並依規定程序申請核定才有（第6條）。社會救濟慈善及其他促進公眾利益、不以營利為目的、不以特定人為主要受益對象的事業，其本身事業用地可以全免；但除了經稽徵機關報縣（市）政府核准免徵外，原則上要辦妥財團法人登記，或是財團法人所興辦、用地為財團法人所有者才行（第8條第1項第5款）。一般社團的會所，不一定符合。\n3. 賣方的土地增值稅等，是賣方的稅，請洽稅捐稽徵機關。\n協會要不要減免、符不符合，由稅捐稽徵機關認定，請洽屏東縣稅務局（縣稅）。',[{title:'契稅條例第2條',source:LAW+'G0340105'},{title:'土地稅減免規則第6條',source:LAW+'G0340098'},{title:'土地稅減免規則第8條',source:LAW+'G0340098'}],'人民團體財務','tax-land-146');
@@ -17664,6 +17665,26 @@ function preNormalizeR292(s){
  if(/^(請問)?(我們)?(的)?(協會|社團|社會團體|學會)(可以|能|能不能|可不可以)(自己)?解散(嗎)?$/.test(t))return '協會不想辦了可以解散嗎';
  if(/(協會|社團|本會|學會|我們)/.test(t)&&/(不想經營|不想營運|不想再經營|想停掉|要停掉|可以停掉|停掉|想關掉|可以關掉|收攤|撐不下去|要倒了|快倒了|可以不要了|不要了嗎|想不要了)/.test(t)&&!/解散/.test(t))return '協會不想辦了可以解散嗎';
  if(/清算/.test(s)&&/(會計師|記帳士)/.test(s)&&/(可以|能|要不要|需不需要|一定要|嗎)/.test(s)&&/(請|找|委託|委請)/.test(s)&&!/(費用|報酬|誰付|誰出|當|擔任)/.test(s))return '清算可以委託記帳士或會計師嗎';
+ return s;
+}
+/* 第294輪（會址與章程）根源：
+   preNormalizeR294：「搬地址／遷址／地址變了、換了、改了」＝換地址（原本「協會搬地址要報縣府嗎」被名冊個資模組當成報送名冊、「協會地址變了要報給誰」「協會搬地址要開理事會嗎」落到選單）；
+   「換地址要報給誰」＝要報縣府嗎；「章程修完／改好給縣政府看嗎、章程修改要報縣府核備嗎、通過了然後呢」＝章程修正要送縣府嗎（人民團體法第54條）；
+   「章程修改要不要附會議紀錄」＝章程修改要附什麼文件（原本被答成「章程裡的條文都可以改」）；「章程可以由理事長修改嗎」＝理事長可以自己改章程嗎。 */
+function preNormalizeR294(s){
+ s=String(s||'');
+ if(/合作社|社員|工會|公會/.test(s))return s;
+ if((/(協會|會址|會所|本會|社團|學會)/.test(s)||/^搬/.test(s))&&!/(會員|理事|監事|幹部|總幹事|我的|個人|自己|住址|戶籍|通訊)(的)?(地址|住址)/.test(s)){
+  s=s.replace(/搬地址|地址搬(了|家)?|地址(有)?(變了|改了|變更了|有變)|改了地址|變了地址/g,'換地址');
+ }
+ const t=s.replace(/[，,。？?！!\s]/g,'');
+ if(/(換地址|會址變更|會址異動)/.test(t)&&/(報給誰|報哪|送哪|通知誰|跟誰說|要跟誰|找誰|報到哪)/.test(t)&&!/(章程|名冊|會員)/.test(t))return '協會換地址要報縣府嗎';
+ if(!/章程/.test(t)||/(範本|範例|樣本|格式|草案)/.test(t))return s;
+ if(/章程(的)?(條文|規定|內容|裡的條文|有一條|某一條|有些條文)?.{0,4}(違反|牴觸|抵觸|不符合?|不合)(了)?(人民團體法|人團法|法律|法令|法規)/.test(t)&&!/(會員|理事|監事|理事長|社員|合作社)(違反|不遵守)/.test(t))return '章程跟法律衝突怎麼辦';
+ if(/(修改|修正|修訂|改|修|變更)/.test(t)&&/(附|檢附|附上|準備|帶)(上)?(什麼|哪些|會議紀錄|會議記錄|紀錄|記錄|文件|資料|簽到)/.test(t)&&!/(幾份|多久|幾天|期限)/.test(t))return '章程修改要附什麼文件';
+ if(/(由|讓|給)?(理事長|會長)(來|自己|一個人)?(修改|修正|修訂|改|修|決定)/.test(t)&&/(可以|能|可不可以|能不能|可否|行不行|嗎)/.test(t)&&!/(報|送|核備|備查|任期|連任|大會)/.test(t))return '理事長可以自己改章程嗎';
+ if(/(修改|修正|修訂|修完|修好|改好|改完|改了|弄好|通過|變更)/.test(t)&&/(報|送|給|交)(給)?(縣府|縣政府|政府|社會處|主管機關)(看|審|核備|備查)?/.test(t)&&/(嗎|要不要|一定|需不需要|需要|是否)/.test(t)&&!/(多久|幾天|期限|幾日|時限|哪|誰|幾份|附|法人|退件|不准|不通過|沒通過|核准了|多快|還沒|沒報|未報|忘|前|先|同意|逾期|超過|出席|幾個人|幾人|人數|門檻|多少)/.test(t))return '章程修正要送縣府嗎';
+ if(/通過(了|後|以後|之後)/.test(t)&&/(然後呢|接下來|要做什麼|要幹嘛|下一步|還要做什麼|還要辦什麼|之後呢)/.test(t)&&!/(會員大會沒|不通過|沒通過)/.test(t))return '章程修正要送縣府嗎';
  return s;
 }
 /* 第293輪（合作社）根源：
