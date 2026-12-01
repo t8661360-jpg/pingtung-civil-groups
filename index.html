@@ -1629,6 +1629,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let ballotIssueContext=null;
 let subjectAccessContext=null;
 let venueDeliveryContext=null;
 let supervisorConveningContext=null;
@@ -1894,6 +1895,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldBallotIssue=ballotIssueContext;ballotIssueContext=null;
   const heldSubjectAccess=subjectAccessContext;subjectAccessContext=null;
   const heldVenueDelivery=venueDeliveryContext;venueDeliveryContext=null;
   const heldSupervisorConvening=supervisorConveningContext;supervisorConveningContext=null;
@@ -1972,6 +1974,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
+  if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk,ballotIssue);return;}
   const ownData=window.verifiedSubjectDataRequest?.(originalAsk,heldSubjectAccess);
   if(ownData){financeMeetingPlanner=null;subjectAccessContext=ownData.subjectAccessContext;renderAnswer(originalAsk,ownData);return;}
   const venueDelivery=window.verifiedVenueDelivery?.(originalAsk,heldVenueDelivery);
@@ -3543,6 +3547,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261201-516-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots"></script>
+<script src="election-incident-clock.js?v=20261202-on-site-objection"></script>
 <script src="own-data-request.js?v=20261202-subject-request-clock"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
 <script src="supervisor-convening.js?v=20261202-monitor-convening"></script>
