@@ -2039,6 +2039,8 @@ async function ask(q){
   if(liquidationPath?.questionState?.focus==='cross-association-liquidation'&&!officialPermitDecision?.permitStatusPriority){financeMeetingPlanner=null;liquidationPathContext=liquidationPath.liquidationPathContext||null;renderAnswer(q,liquidationPath);return;}
   const permitStatus=officialPermitDecision;
   if(permitStatus?.permitStatusPriority){financeMeetingPlanner=null;permitStatusContext=permitStatus.permitStatusContext;renderAnswer(q.replace(/[;；]櫃檯確認公文狀態:(?:resolution|stop|organize|dissolve)$/i,""),permitStatus);return;}
+  const earlyCooperativeExit=window.verifiedCooperativeEarlyExitAssembly?.(q);
+  if(earlyCooperativeExit){financeMeetingPlanner=null;renderAnswer(q,earlyCooperativeExit);return;}
   const cooperativeReserve=window.verifiedCooperativeStockExit?.(q,heldCoopStock);
   if(cooperativeReserve?.reservePriority){financeMeetingPlanner=null;coopStockContext=cooperativeReserve.coopStockContext||null;renderAnswer(q.replace(/[；;]櫃檯確認公積金類型:(?:general|credit)$/i,""),cooperativeReserve);return;}
   const cooperativeElectionObjection=window.verifiedElectionObjectionPreservation?.(electionQuestion);
@@ -3245,7 +3247,7 @@ touch();
 <script src="dissolution-numeric-tally.js?v=20261201-dissolution-spoken-counts"></script>
 <script src="cooperative-heir-shares.js?v=20261201-deceased-proxy"></script>
 <script src="credit-cooperative-exit-vote.js?v=1"></script>
-<script src="cooperative-exit-chair-share-timing.js?v=20261128-exit-vote"></script>
+<script src="cooperative-exit-chair-share-timing.js?v=20261201-early-assembly-status"></script>
 <script src="cooperative-grant-and-dividend.js?v=20261127-no-restricted-dividend"></script>
 <script src="cooperative-equipment-grant-aftercare.js?v=20261127-grant-aftercare"></script>
 <script src="cooperative-activity-grant-route.js?v=20261127-coop-use"></script>
