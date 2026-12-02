@@ -54,11 +54,47 @@ function directCoopFill(q){
   summary:'由社員大會或社員代表大會補選'+role+'，不是由理事會直接補人。你已說候補遞補後仍不到章程名額的一半，不用先提供精確人數才有這個結論。',
   steps:[['先核候補名次與真正出缺','合作社選舉罷免辦法第7條：理事、監事各用同職候補依序遞補。遞補後該類在任仍未達章程名額半數，召開社員大會或社員代表大會補選。剛好達半數，不因這項門檻就必須補選。補進者承接同一任期。'],['補理事席與補主席不是同一條','只缺理事會主席或監事會主席，才由對應的理事會或監事會依同條另辦。這裡是理監事席次不足，也不是社員大會臨時出席不足。']],refs:[coopFill,coopOrder],boardSeatContext:{org:'coop',topic:'ratio'}};
 }
+// A correction can change the count or the organization, not both by implication.
+function singleSeatCorrection(t,prior){
+ if(!t||t.length>245||reset.test(t)||/信用合作社|公會|工會|農會|漁會|基金會|銀行|管委會|主席|理事長|罷免|出席|簽到|召集|會議通知|股金|退社|除名/.test(t))return null;
+ const text=t.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|合作社)(?=[,，。;；]|$)/g,'');
+ const org=/合作社/.test(text)&&!/協會|社會團體/.test(text)?'coop':/協會|社會團體/.test(text)&&!/合作社/.test(text)?'association':null;
+ const continued=!!(prior?.seat&&/^(?:更正|補充|我算錯|那如果|那要是|其實|不是.{1,8}[，,]是)/.test(t));
+ const nextOrg=org||continued&&prior.org;
+ if(!nextOrg||!/(?:補(?:選|人|誰|足)|半數|一半|三分之二)/.test(t))return null;
+ const director=/(?:候補)?理事(?!長|會)/.test(text),supervisor=/(?:候補)?監事(?!會)/.test(text);
+ if(director&&supervisor)return null;
+ const role=director?'理事':supervisor?'監事':continued&&prior.seat.role;
+ if(!role||(!/(?:遞補|候補補|補完|都補).{0,16}(?:完|後|只剩|剩|辦完|是)/.test(t)&&!(continued&&/遞補後|補完|候補/.test(t))&&!(org&&/同樣.{0,18}(?:只剩|最後|剩下)/.test(t))))return null;
+ const a='(['+cnums+']{1,4})';
+ const roleQuota=new RegExp(role+'(?:本來|原本|原定|共|名額|章程(?:定|定為|規定)?){1,3}'+a+'(?:席|位|人|名)');
+ const namedQuota=new RegExp('(?:章程(?:規定|原定|上寫)?|本來|原本|原定|同樣|共)'+a+'(?:席|位|人|名)(?!候補)');
+ const beforeRole=new RegExp(a+'(?:席|位|人|名)'+role+'(?!會)(?:.{0,20})(?:遞補|候補)');
+ const current=new RegExp('(?:只剩|最後(?:只剩)?|剩下|現在(?:有|是)|遞補後(?:是|剩|有)?|補完後(?:是|剩|有)?|現任(?:有|是)?)'+a+'(?:席|位|人|名)');
+ const explicitQuota=(text.match(roleQuota)||text.match(namedQuota)||text.match(beforeRole))?.[1], explicitCurrent=text.match(current)?.[1];
+ const sameContext=continued&&(!org||org===prior.org)&&role===prior.seat.role;
+ const unknownQuota=/不清楚.{0,10}(?:章程|席次|名額)|不知道.{0,10}(?:章程|席次|名額)/.test(t);
+ const total=explicitQuota?num(explicitQuota):!unknownQuota&&sameContext?prior.seat.total:null, cur=explicitCurrent?num(explicitCurrent):null;
+ const priorOrg=nextOrg==='coop', rule=priorOrg?'一半':'三分之二';
+ const basis=priorOrg?coopFill:ordinaryFill;
+ const context={org:nextOrg,topic:'ratio',seat:{role,total:total||null}};
+ const base={...cfg,guarded:true,boardSeatContext:context,refs:[basis]};
+ const threshold='依'+(priorOrg?'合作社選舉罷免辦法第7條':'人民團體選舉罷免辦法第17條')+'，'+role+'各用同職候補依序遞補，再拿遞補後仍在任的人數比章程名額的'+rule+'。出席開會的人數不是這裡的分子。';
+ if(!Number.isInteger(total)||!Number.isInteger(cur)||total<1||total>150||cur<0||cur>total){
+  if(!unknownQuota&&!explicitQuota&&!explicitCurrent)return null;
+  return {...base,title:'先查章程名額與遞補後在任數',summary:unknownQuota?'先不用猜。把章程上原定的'+role+'席數和遞補完仍在任的席數找出來，再決定是否該補選。':'先核對兩個人數：章程名額和遞補後仍在任的人數；如果現任比原定還多，不能用這組數字判斷。',steps:[['用哪個門檻',threshold],['低於才觸發這條補選',priorOrg?'低於一半時，由社員大會或社員代表大會補選，不是理事會自己補。':'低於三分之二時，應依法補選足額，不是直接重選整屆。']]};
+ }
+ const must=priorOrg?cur*2<total:cur*3<total*2;
+ return {...base,title:role+'遞補後 '+cur+'／'+total+' 席：'+(must?'未達門檻，應補選':'已達門檻，不因這條強制補選'),
+  summary:'依你提供的數字，'+role+'遞補後有 '+cur+' 席，章程定 '+total+' 席，'+(must?'未達':'已達')+rule+'。'+(must?(priorOrg?'由社員大會或社員代表大會補選，剩下的理事不能直接補人。':'應補選足額，不等於重選整屆。'):'包括剛好達到，這條本身不要求立刻補選。'),
+  steps:[['把遞補與會議出席分開',threshold],['接下來核對哪份資料','拿章程、出缺與候補遞補紀錄核實。同一任期內補選不是重啟一屆；如要判斷另一職的缺額，應分職另算。']]};
+}
 function route(q,prior){
  const direct=directCoopFill(q);if(direct)return direct;
  const s=String(q||'').normalize('NFKC').trim().replace(/\s+/g,'');
  const pick=/[;；]櫃檯缺額職位:(director|supervisor|chair)$/.exec(s);
  const t=pick?s.slice(0,pick.index):s;
+ const single=singleSeatCorrection(t,prior);if(single)return single;
  if(!t||t.length>420||forbidden.test(t))return null;
  const u=t.replace(/(?:不是|並非|非)(?:一般(?:的)?)?(?:公會|協會|合作社)/g,'');
  const follow=!!(prior&&!reset.test(t)&&/^(?:那|還有|另外|更正|補一下|補充|剛才|我們那個)/.test(t));
