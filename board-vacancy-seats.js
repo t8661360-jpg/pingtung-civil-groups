@@ -43,7 +43,19 @@ function facts(t,role){
 }
 const fillOrder=['先看公告的候補名次','理事只由候補理事補，監事只由候補監事補。一般席次照原公告名次；依法令或章程有選出比例限制的保留席，才在合格的同類候補中依次遞補。'];
 const optionMap={director:'理事',supervisor:'監事',chair:'理事會主席或監事會主席'};
+function directCoopFill(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非|不問)(?:一般|普通)?協會(?=[,，。;；]|$)/g,'');
+ if(!t||t.length>220||!/合作社/.test(t)||forbidden.test(t)||/協會|社會團體|主席|罷免|改選整屆|流會/.test(t)||
+    !/(?:理事|監事)/.test(t)||!/遞補|補完|候補/.test(t)||
+    !/(?:未達|不到|不足|不夠|低於|少於|還差).{0,10}(?:一半|半數|二分之一)|(?:只剩|還不到)一半以下/.test(t)||
+    !/補(?:選|人|哪)|誰來補|還是(?:理事會|監事會|社員)/.test(t))return null;
+ const role=/監事/.test(t)&&!/理事(?!會)/.test(t)?'監事':/監事(?!會)/.test(t)&&/理事(?!會)/.test(t)?'理監事':'理事';
+ return {...cfg,category:'普通合作社｜理監事遞補與補選',title:'遞補後沒到半數：由社員（代表）大會補選',
+  summary:'由社員大會或社員代表大會補選'+role+'，不是由理事會直接補人。你已說候補遞補後仍不到章程名額的一半，不用先提供精確人數才有這個結論。',
+  steps:[['先核候補名次與真正出缺','合作社選舉罷免辦法第7條：理事、監事各用同職候補依序遞補。遞補後該類在任仍未達章程名額半數，召開社員大會或社員代表大會補選。剛好達半數，不因這項門檻就必須補選。補進者承接同一任期。'],['補理事席與補主席不是同一條','只缺理事會主席或監事會主席，才由對應的理事會或監事會依同條另辦。這裡是理監事席次不足，也不是社員大會臨時出席不足。']],refs:[coopFill,coopOrder],boardSeatContext:{org:'coop',topic:'ratio'}};
+}
 function route(q,prior){
+ const direct=directCoopFill(q);if(direct)return direct;
  const s=String(q||'').normalize('NFKC').trim().replace(/\s+/g,'');
  const pick=/[;；]櫃檯缺額職位:(director|supervisor|chair)$/.exec(s);
  const t=pick?s.slice(0,pick.index):s;
@@ -91,5 +103,5 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route,facts};else root.verifiedBoardVacancySeats=route;
+if(typeof module!=='undefined'&&module.exports)module.exports={route,facts,directCoopFill};else {root.verifiedBoardVacancySeats=route;root.verifiedDirectCoopFill=directCoopFill;}
 })(typeof window!=='undefined'?window:globalThis);
