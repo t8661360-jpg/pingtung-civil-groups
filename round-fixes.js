@@ -18240,6 +18240,49 @@ function cross1201r37(t){
    通訊表決修改章程＋報縣府（原本出選單）、剛入會的會員能不能參選＋報縣府（原本答成名冊閱覽）、清算人理事長不想當（瀏覽器被解散模組蓋掉）、
    社區發展協會勸募要不要先開大會（原本答成會員捐款）；理事長連任一次後隔一屆能否再選、補助款發票抬頭寫錯，法規沒有明文，改用固定用語。
    條文皆對 statutes.json.gz 原文核對：人民團體法§16、§17、§20、§27、§54；人民團體選舉罷免辦法§5；人民團體會務輔導辦法§12；公益勸募條例§5、§7。 */
+/* 交叉巡檢 2026-12-02 第51輪（全部導回既有答案，沿用其已核對條文：商業團體法§16、§25；人民團體選舉罷免辦法§17；社會團體工作人員管理辦法§4、§5 等） */
+function cross1202r51(t){
+ if(cross1202r51._busy)return null;
+ const FQ={focus:'cross-1202r51'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const via=(q,re,extra)=>{cross1202r51._busy=true;let a=null;
+  try{a=verifiedRoundAnswer(normalizeQuestion(q),{});}catch(e){a=null}finally{cross1202r51._busy=false}
+  if(a&&a.summary&&re.test(a.title||''))return Object.assign({},a,{direct:true,questionState:FQ},extra?extra(a):{});
+  return null;};
+ /* 1. 公會會員代表被公司撤換（改派），原當選的理事、監事資格：既有答案只認「改派／換掉」→ 導回既有「同業公會的會員代表被換掉」答案（商§16、§25） */
+ if(/公會/.test(t)&&/(會員代表|派的代表|派去的代表)/.test(t)&&/(撤換|換掉|改派|換人|撤回|換成|被換|不派)/.test(t)&&/(理事|監事|理監事)/.test(t)&&!/(合作社|社員|工會|協會|委託|代理出席)/.test(t)){
+  const RE=/(會員代表被換掉|喪失會員代表資格)/;
+  const x=via(t.replace(/撤換|撤回|換人|換成|被換/g,'換掉').replace(/(原來|原本)(當選)?的/g,''),RE)||via(/工業/.test(t)?'工業同業公會的會員代表被公司換掉，他的理事身分還在嗎':'商業同業公會會員代表改派了理事資格還在嗎',RE);
+  if(x)return x;
+ }
+ /* 2. 會員只有十幾人，協會還能繼續存在嗎：導回既有「會員人數變少還能維持嗎」答案（原本答成可以解散） */
+ if(/會員/.test(t)&&/(只有|只剩|剩下|剩|不到|少於)/.test(t)&&/存在/.test(t)&&!/(合作社|社員|公會|工會|大會|出席|理事)/.test(t)){
+  const x=via('會員不到30人還能維持嗎',/會員人數變少還能維持嗎/);
+  if(x)return x;
+ }
+ /* 3. 理事長辭職要寫給誰（向誰提出）＋副理事長要不要開會選：導回既有「書面辭職經理事會決議准許、一個月內補選」答案 */
+ if(/理事長/.test(t)&&/辭職/.test(t)&&/(給誰|向誰|交給|寫給|遞給|送給|跟誰)/.test(t)&&!/(合作社|社員|理事主席|監事|總幹事|工會)/.test(t)){
+  const x=via('理事長辭職要向誰提出',/書面辭職經理事會決議准許/);
+  if(x)return x;
+ }
+ /* 4. 理事長出缺，副理事長可以代理到任期結束嗎：導回既有「理事長出缺誰代理」答案（選罷§17；公會亦適用） */
+ if(/理事長/.test(t)&&/出缺/.test(t)&&/副理事長/.test(t)&&/代理/.test(t)&&/(任期結束|到期|到任期|做完|做到|到底|一直)/.test(t)&&!/(合作社|社員|工會|過世|死亡|判刑)/.test(t)){
+  const x=via('理事長出缺誰代理',/理事長出缺誰代理/);
+  if(x)return x;
+ }
+ /* 5. 會計（工作人員）可以由監事（理事）的配偶擔任嗎：導回既有「辦法只限制理事長的親屬」答案（瀏覽器原被財務分工模組搶走） */
+ if(/(會計|出納|總幹事|工作人員|秘書)/.test(t)&&/(監事|理事)(的)?(老婆|太太|配偶|先生|老公|兒子|女兒|小孩|親戚|家人|親屬)/.test(t)&&!/理事長/.test(t)&&!/(合作社|社員|公會|工會|同意|通過)/.test(t)){
+  const x=via('理事的親屬可以當會計嗎',/辦法只限制理事長的親屬/);
+  if(x)return x;
+ }
+ /* 6. 會員（代表）大會可以臨時動議改選理事長嗎：導回既有答案（瀏覽器原出選單） */
+ if(/大會/.test(t)&&/臨時動議/.test(t)&&/(改選|選|換).{0,3}理事長/.test(t)&&!/(合作社|社員|工會|罷免)/.test(t)){
+  const x=via('會員大會可以用臨時動議改選理事長嗎',/臨時動議改選理事長/);
+  if(x)return x;
+ }
+ return null;
+}
 /* 交叉巡檢 2026-12-02 第50輪（條文皆核對 statutes.json.gz 原文：人民團體法§17、§31；人民團體會務輔導辦法§11；人民團體選舉罷免辦法§17、§28；導回既有答案者沿用其已核對條文） */
 function cross1202r50(t){
  if(cross1202r50._busy)return null;
@@ -19184,6 +19227,7 @@ function verifiedRoundAnswer(q,ctx){
  if(!verifiedRoundAnswer._r12)try{x=patrol310(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=queue1202(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrolSched1202(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r51(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r50(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r49(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r48(norm(q))}catch(e){x=null}

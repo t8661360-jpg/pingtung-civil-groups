@@ -124,6 +124,7 @@ function rotatingChair(raw){
 }
 function route(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
  const selector=/[;；]理事長流程確認:(term|vacancy)$/.exec(raw);
  const t=raw.replace(/[;；]理事長流程確認:(?:term|vacancy)$/,'').replace(/(?:^|[，,。;；])(?:前面說錯|我剛說錯|更正)?[，,]?(?:不是|並非)(?:在問|要問)?(?:一般|普通)?(?:協會|合作社|社會團體)(?=$|[，,。;；])/g,'');
  if(!t||t.length>285||/信用合作社|信合社|商業同業公會|工業會|公會|工會|農會|漁會|公司|校友基金會|財團法人|銀行|印鑑|契約|帳戶|罷免|網路投票|通訊選舉|生病|請假|解散/.test(t))return null;

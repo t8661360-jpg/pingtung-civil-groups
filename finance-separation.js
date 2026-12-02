@@ -11,6 +11,7 @@ const bank=step('提用存款不是理事長一個人蓋章','一般社會團體
 function route(q,prior){
  let t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>420)return null;
+ try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(t,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
  const reset=/^(?:換題|換一題|換個問題|另問|跟上題無關)[,:，：]*/;
  if(reset.test(t)){prior=null;t=t.replace(reset,'');}
  const follow=!!prior&&/^(?:補充|更正|那|所以|剛才|剛剛)/.test(t);

@@ -28,6 +28,7 @@ function quant(s){
 function proxyRoute(q,previous){
  const raw=normalize(q);
  if(!raw||raw.length>400)return null;
+ try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
  const selected=raw.match(/^櫃檯確認大會代理:(association|commerce|profession)$/)?.[1];
  const base=selected?previous?.q:raw;
  if(!base)return null;
