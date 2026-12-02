@@ -1721,6 +1721,7 @@ let noticeCalendarContext=null;
 let paymentOrderContext=false;
 let fineLiabilityContext=null;
 let charterConsentContext=null;
+let charterVoteContext=null;
 let harassmentTriageContext=null;
 let publicRaiseContext=false;
 let fundraisingFactsContext=null;
@@ -1824,6 +1825,7 @@ async function ask(q){
   const heldPaymentOrder=paymentOrderContext;paymentOrderContext=false;
   const heldFineLiability=fineLiabilityContext;fineLiabilityContext=null;
   const heldCharterConsent=charterConsentContext;charterConsentContext=null;
+  const heldCharterVote=charterVoteContext;charterVoteContext=null;
   const heldHarassmentTriage=harassmentTriageContext;harassmentTriageContext=null;
   const heldFoodDonation=foodDonationContext;foodDonationContext=false;
   const heldSocialWorkPractice=socialWorkPracticeContext;socialWorkPracticeContext=false;
@@ -1977,8 +1979,8 @@ async function ask(q){
 
   const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
   if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk,ballotIssue);return;}
-  const charterAmendmentVote=window.verifiedAssociationCharterAmendmentVoteCheck?.(originalAsk);
-  if(charterAmendmentVote){financeMeetingPlanner=null;renderAnswer(originalAsk,charterAmendmentVote);return;}
+  const charterAmendmentVote=window.verifiedAssociationCharterAmendmentVoteCheck?.(originalAsk,heldCharterVote);
+  if(charterAmendmentVote){financeMeetingPlanner=null;charterVoteContext=charterAmendmentVote.charterVoteContext??null;renderAnswer(originalAsk.replace(/[;；]櫃檯查明修章身分:(?:filed|member|representative)$/i,""),charterAmendmentVote);return;}
   const expenseVoucher=window.verifiedExpenseVoucherCorrection?.(originalAsk);
   if(expenseVoucher){financeMeetingPlanner=null;renderAnswer(originalAsk,expenseVoucher);return;}
   const singleUnpaid=window.verifiedUnpaidGrantCancellation?.(originalAsk,heldUnpaidGrantCancellation);
@@ -3548,7 +3550,7 @@ touch();
 <script src="association-withdrawal-election.js?v=20261127-coop-fees"></script>
 <script src="association-charter-address.js?v=1"></script>
 <script src="association-charter-applicability.js?v=1"></script>
-<script src="association-charter-counted-consent.js?v=20261202-charter-no-address-shadow"></script>
+<script src="association-charter-counted-consent.js?v=20261202-plain-charter-tally"></script>
 <script src="association-liquidation-dues.js?v=20261127-liquidation-dues"></script>
 <script src="association-dissolution-subsidized-assets.js?v=20261201-association-equipment-return"></script>
 <script src="association-dissolution-financial-notice.js?v=1"></script>

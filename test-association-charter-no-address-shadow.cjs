@@ -4,3 +4,23 @@ a.match(r(q[1]).summary,/不能把修章報成已通過/);
 const x=r(q[2]);a.match(x.summary,/30 人出席，至少 23 人同意，你提供 20 人/);a.match(x.steps.flat().join(' '),/會費和修章分開看/);a.match(x.steps.flat().join(' '),/獨立/);
 a.match(r(q[3]).summary,/同意比例達門檻/);a.match(r(q[4]).summary,/同意比例達門檻/);a.match(r(q[4]).steps.flat().join(' '),/人民團體法第27條/);a.match(r(q[5]).summary,/沒有達標/);a.match(r(q[6]).summary,/不相容/);
 console.log('Charter vote, legal status, Chinese numbers and exclusions pass');
+
+const c1=r('法院已登記的社團法人，會員大會全體92人、出席53人、同意39人修改章程，這票數夠嗎？');
+a.match(c1.summary,/53 人出席，至少 40 人同意/);a.equal(c1.charterVoteContext.total,92);
+const c2=r('我們只有縣府立案，沒有法院法人登記；全會95人到57人，37人贊成改章並搬到同路另一個門牌。縣府收到文件，銀行跟稅籍是不是可以先改？');
+a.match(c2.summary,/57 人出席，至少 38 人同意/);a.match(c2.steps.flat().join(' '),/收文號不等於核備/);
+const c3=r('更正：沒有法院法人登記，只有縣府立案。',c1.charterVoteContext);
+a.match(c3.summary,/同意比例達門檻/);a.match(c3.steps.flat().join(' '),/人民團體法第27條/);
+a.equal(r('換一題：協會資料可以向縣府申請嗎？',c1.charterVoteContext),null);
+a.equal(r('不清楚有沒有法院法人登記，會員大會總共95人，57人出席，37票同意改章程。'),null,'avoid assuming what kind of group if not stated');
+a.equal(r('只有縣府立案的協會正準備改會址。沒有要改章程。會員大會出席57人，37票同意。'),null);
+
+a.match(r('已在法院登記的社團法人，總共96人、到57人、42人贊成改章程，縣府收文之後銀行可以先換印鑑嗎？').summary,/57 人出席，至少 43 人同意/);
+a.match(r('我們已在法院辦了法人登記、個人會員114人，會員大會68人出席，50人贊成改章程，還差幾票？').summary,/至少 51 人同意/);
+const unsaid=r('我們社團有沒有法院法人登記還沒查到，會員大會68人出席，50人贊成改章程。');
+a.equal(unsaid.choices.length,3);
+a.match(unsaid.steps.flat().join(' '),/至少 46 人同意.*至少 51 人同意/);
+a.match(r(unsaid.choices[0].question).summary,/同意比例達門檻/);
+a.match(r(unsaid.choices[1].question).summary,/不能把修章報成已通過/);
+a.match(r(unsaid.choices[2].question).summary,/不直接用全體會員大會的門檻換算/);
+a.equal(c1.guarded,undefined,'checked local result should not be sent to AI routing');
