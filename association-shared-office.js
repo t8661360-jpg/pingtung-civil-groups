@@ -144,6 +144,27 @@ const corpVote=law('民法第53條：社團法人變更章程','B0000001');
 const moveCourt=law('法人及夫妻財產制契約登記規則第21、22、28、30條','B0010017');
 const moveOptions={registered:'有法院法人登記',notregistered:'沒有法院法人登記',formal:'要搬正式會址',local:'原縣市內搬正式會址',cross:'跨縣市搬正式會址',service:'本址不動，另設固定服務點',mail:'只改收信地址'};
 const ntbAddress={title:'財政部國稅局｜非營利扣繳單位地址變更',source:'https://www.ntbna.gov.tw/singlehtml/788baf9fafd2417bb29016347750da3d?cntId=90c13dc3bc264896b94b3c0b17f3f5aa'};
+// Parse only a clearly stated full-member assembly count; never combine written consent.
+function moveCharterCounts(t){
+ if(/會員代表|代表大會|書面|補票|連署|聯署|約有|大概|不確定|視訊|線上/.test(t))return null;
+ const n='([0-9]{1,6}|[零〇一二兩三四五六七八九十百千]{1,8})', unit='(?:人|位|名|個|票)?', gap='[,，、；;]?';
+ const m=t.match(new RegExp('(?:全體會員|全體|會員總數|會員一共|會員共|會員有|會員)'+n+'(?:人|位|名|個)'+gap+'(?:(?:實際|實到|出席|到場)(?:有|共|為)?'+n+unit+'|'+n+unit+'(?:人)?(?:出席|到場|到了?|來了?))'+gap+'(?:'+n+unit+'(?:人)?(?:都|投)?(?:同意|贊成)|(?:同意|贊成)(?:票數|有|為)?'+n+unit+')'));
+ if(!m)return null;
+ const value=v=>{
+  if(/^[0-9]+$/.test(v))return Number(v);
+  const digit={'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  const unitValue={'十':10,'百':100,'千':1000};
+  if(!/[十百千]/.test(v))return Number([...v].map(c=>digit[c]).join(''));
+  let subtotal=0,last=null,previous=Infinity;
+  for(const c of v){
+   if(c in digit){if(last!==null&&last!==0)return NaN;last=digit[c];}
+   else{if(unitValue[c]>=previous||last===0)return NaN;subtotal+=(last??1)*unitValue[c];previous=unitValue[c];last=null;}
+  }
+  return subtotal+(last??0);
+ };
+ const [total,attended,yes]=[m[1],m[2]??m[3],m[4]??m[5]].map(value);
+ return [total,attended,yes].every(Number.isSafeInteger)?{total,attended,yes}:null;
+}
 function moveDetails(q,prior){
  const t=norm(q);
  if(!t||t.length>510||/^(?:換題|新題|另問)/.test(t))return null;
@@ -153,7 +174,7 @@ function moveDetails(q,prior){
  if(!prior&&!/^櫃檯會址確認:/.test(t)&&(/(?:改|換|變更|更改|修改).{0,6}(?:名稱|會名|名字)|(?:名稱|會名)[^，,。]{0,10}(?:要改|都改|都要改|一起改|也要改|變更|更改)|改名|更名/.test(t))&&/會址|會所|地址|搬/.test(t))return null;
  const command=t.match(/^櫃檯會址確認:([a-z]+)$/)?.[1];
  if(command&&(!prior||!moveOptions[command]))return null;
- const continuing=prior&&/^(?:我剛(?:確認|查到)|剛查到|更正|其實|那|所以)(?:不是|我們|有|沒有|還|搬|要|只|也|已|這|了|是)/.test(t)&&/會址|法院|章程|縣市|內埔|正式|據點|地址|銀行|補助/.test(t);
+ const continuing=prior&&/^(?:我剛(?:確認|查到)|剛查到|更正|其實|那|所以)[,:、]?(?:不是|我們|有|沒有|還|搬|要|只|也|已|這|了|是)/.test(t)&&/會址|法院|章程|縣市|內埔|正式|據點|地址|銀行|補助/.test(t);
  const association=/協會|社會團體|人民團體|社團法人|屏東.{0,6}(?:的|立案).{0,5}團體|(?:不是要搬|不搬)正式會址|會址暨章程/.test(t)||continuing||/會址/.test(t)&&/主管機關|章程|立案證書/.test(t);
  const renumber=/門牌.{0,8}(?:改編|整編|重編)|(?:改編|整編|重編).{0,5}門牌/.test(t)&&/沒搬|同一間|同一地點|原地|本址不動/.test(t);
  const informalMove=/(?:協會|社會團體|社團法人).{0,12}(?:要|想|準備|打算|已經)?(?:搬到|搬去|搬往|搬家|搬遷)|(?:搬到|搬去|搬往|搬遷).{0,28}章程|(?:辦公室|主要辦公處).{0,22}(?:搬到|搬去|搬往|搬家|搬遷)/.test(t)&&/章程.{0,18}(?:門牌|地址|只寫|只載)|修章|修改章程/.test(t)&&!/會場|場地改期|開會地點|改選|換(?:新)?理事長|罷免/.test(t);
@@ -181,6 +202,8 @@ function moveDetails(q,prior){
   charter:charter?'exact':noNumber?'county':known.charter||'unknown',
   branches:servicePoint||!!known.branches,business:/銀行|國稅|統編|稅籍|補助|核銷/.test(t)||!!known.business,
   site:/口頭|房東|租約|場所證明|使用證明/.test(t)||!!known.site, voteQuestion:/三分之二|2\/3|同意.{0,8}(?:夠|通過)|票數|門檻|幾票|多少人/.test(t)||!!known.voteQuestion, minutes:/會議紀錄|會議記錄|大會紀錄|閉會|紀錄.{0,5}(?:報|備查)|不同日|隔週/.test(t)||!!known.minutes};
+ const counts=kind==='formal'&&ctx.charter==='exact'&&ctx.status==='yes'?moveCharterCounts(t):null;
+ const hasReceipt=/(?:縣府|主管機關).{0,6}(?:已經|已)?(?:收件|收文|受理)/.test(t);
  const steps=[], refs=[scopeRule,moveRule]; let title,summary,keys=[];
  if(kind==='unclear'){
   title='先分收信、正式遷址或另設服務點'; summary='收信地址與正式會址是不同資料；若正式會址要搬，還要分原縣市內或跨縣市。請選一項，不用輸入門牌。'; keys=['mail','local','cross','service'];
@@ -203,6 +226,15 @@ function moveDetails(q,prior){
    steps.push(['條文真的要改才另辦修章', (ctx.charter==='exact'?'章程載明舊門牌，換正式地址要修改相應條文。':'若新址超出章程所載地址範圍，或組織區域要變，先向主管機關確認修章程序。')+(ctx.status==='yes'?legal:ctx.status==='no'?group:group+legal)+'修章後三十日內報主管機關核備。']);if(ctx.status!=='no')refs.push(corpVote);
    if(ctx.charter==='exact'&&ctx.status==='yes'&&ctx.voteQuestion)summary='不能只用出席者三分之二通過。章程寫了舊門牌，搬正式會址要分開辦：理事會決議新址、依法修章、再更新法院的登記。';
   }
+  if(counts){
+   const {total,attended,yes}=counts;
+   const minAtt=Math.floor(total/2)+1, minYes=Math.ceil(attended*3/4);
+   if(!total||attended>total||yes>attended)summary='這組會員、出席和同意人數對不起來，先核對簽到與表決紀錄。';
+   else if(attended<minAtt)summary='這案不能當作已修章。全體 '+total+' 人至少要 '+minAtt+' 人出席，'+attended+' 人未達門檻。';
+   else if(yes<minYes)summary='這案不能當作已修章。'+attended+' 人出席至少要 '+minYes+' 票同意，'+yes+' 票不夠。';
+   else summary='以全體會員大會計算，'+attended+' 人出席、'+yes+' 票同意達人數門檻；還要確認召集、議程和表決程序。';
+   if(hasReceipt)summary+='縣府收件不等於修章通過、主管機關許可或法院登記完成。';
+  }else if(hasReceipt&&ctx.charter==='exact')summary+='縣府收件不等於修章通過或法院登記完成。';
   if(ctx.status==='yes'){
    steps.push(['已辦法人登記：縣府程序之外，另辦法院變更','由董事向管轄法院登記處聲請，附會址變更證明及依法應備的主管機關核准文件。跨法院轄區時，原登記法院依登記規則第30條記明原因並移送登記簿謄本或影本，先向登記處核對受理地院和文件。完成才換發法院法人登記證書。']);refs.push(moveCourt,nonContentious);
   }else if(ctx.status==='no'){
@@ -212,10 +244,10 @@ function moveDetails(q,prior){
   }
   if(ctx.minutes){steps.push(['會議紀錄和異動申報不是同一件事','依實際召開的會議分別作成紀錄：理事會記會址決議，會員（代表）大會記修章議案和表決結果。會員（代表）大會紀錄於閉會後三十日內報備查（會務輔導辦法第12條）；章程異動依人民團體法第54條於三十日內報核備。不要用搬家日或收信日代算大會期限。']);refs.push(law('人民團體會務輔導辦法第12條：會議紀錄','D0020094'));}
   if(ctx.branches)steps.push(['舊址若要留作分會，另看實際用途','只是借場地或收件，和設正式分支機構是不同事；正式設分支須依章程擬組織簡則，經會員（代表）大會通過並報主管機關核准。']);
-  if(ctx.business){steps.push(['銀行、稅籍、補助不會一起自動更新','保存核備或核准文件。有戶頭或已辦統編者，向往來銀行確認異動文件；非營利扣繳單位地址變更，向遷入地國稅局所屬分局或稽徵所辦理，不把換地址當成重申請統編。補助聯絡資料或核定場地不同，先按核定函向原補助承辦確認是否要事先同意。']);refs.push(ntbAddress);}
+  if(ctx.business){steps.push(['銀行、稅籍、補助不會一起自動更新','保存核備或核准文件。有戶頭或已辦統編者，向往來銀行確認異動文件、是否須出示變更後的法人登記證書及是否另辦留存印鑑異動；非營利扣繳單位地址變更，向遷入地國稅局所屬分局或稽徵所辦理，不把換地址當成重申請統編。補助聯絡資料或核定場地不同，先按核定函向原補助承辦確認是否要事先同意。']);refs.push(ntbAddress);}
   if(ctx.cross||/公文|網站|公告|通知會員/.test(t))steps.push(['收公文、通知會員及網站公告不是立案變更','保留原收文管道，另向發文機關確認通訊欄位或掛號。不要以收信、轉寄或網站的新門牌當成正式改址。正式程序確認後，再依有效地址通知會員、更新網站及對外資訊。']);
  }
- return {direct:true,category:'人民團體會務｜會址與分支',title,summary,steps,refs,questionState:{focus:'cross-association-office-move-details'},officeMoveContext:ctx,actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(keys.length?{choiceHeading:'請確認一項，其他已知條件會保留',choices:keys.map(k=>({label:moveOptions[k],question:'櫃檯會址確認:'+k}))}:{})};
+ return {direct:true,category:'人民團體會務｜會址與分支',title,summary,steps,refs,questionState:{focus:'cross-association-office-move-details'},officeMoveContext:ctx,exactMoveVote:!!counts,actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(keys.length?{choiceHeading:'請確認一項，其他已知條件會保留',choices:keys.map(k=>({label:moveOptions[k],question:'櫃檯會址確認:'+k}))}:{})};
 }
 if (typeof module === 'object' && module.exports) module.exports = {route,moveDetails};
 else {root.verifiedAssociationSharedOffice=route;root.verifiedAssociationOfficeMoveDetails=moveDetails;}

@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict');
+const {moveDetails} = require('./association-shared-office');
+const original = '我們是法院登記的社團法人，不是還在籌備。章程裡縣市跟門牌都寫了，現在同縣搬去另一條路，會員一百個、六十到四十贊成，縣府已經收件；章程這樣算改了嗎？法院地址跟銀行印鑑能一起改嗎？';
+const base = moveDetails(original);
+assert.match(base.summary, /60 人出席至少要 45 票同意，40 票不夠.*縣府收件不等於/);
+assert.match(base.steps.flat().join(' '), /另辦法院變更.*往來銀行.*留存印鑑異動/);
+assert.match(moveDetails('已辦法院法人登記的協會，同縣搬正式會址，章程列完整門牌，會員100人，出席60人，45票同意，銀行印鑑怎麼辦？').summary, /45 票同意達人數門檻.*確認召集/);
+assert.match(moveDetails('我們是社團法人，同縣搬正式會址，章程列舊門牌，會員100人、50人出席、45人贊成，縣府已收件，這樣能改嗎？').summary, /至少要 51 人出席.*未達門檻/);
+assert.match(moveDetails(original.replace('四十贊成','七十贊成')).summary, /人數對不起來/);
+const notRegistered = moveDetails('更正，我們沒有辦法院法人登記，只有縣府立案，還需要去法院改地址嗎？', base.officeMoveContext);
+assert.match(notRegistered.steps.flat().join(' '), /未辦法人登記：這次不用去法院變更/);
+assert.doesNotMatch(notRegistered.summary, /45 票/);
+const countyOnly = moveDetails('我們已辦法院法人登記，但章程只寫屏東縣，沒有列門牌；同縣搬正式會址，可以直接跟銀行一起改嗎？');
+assert.match(countyOnly.steps.flat().join(' '), /不因門牌變動而必須修章/);
+assert.equal(moveDetails('我們是協會，取消活動換場地，不是搬正式會址。要通知會員嗎？'),null);
+assert.doesNotMatch(moveDetails(original+'另外有六十份書面同意。').summary, /40 票不夠/);
+console.log('association formal address and charter vote checked');

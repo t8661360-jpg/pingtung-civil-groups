@@ -8,6 +8,13 @@ const tax={title:'財政部：非營利機關團體統一編號的變更',source
 const labels={assoc:'一般立案協會，未辦法院法人登記',legal:'已辦法院法人登記的協會',cooperative:'普通合作社'};
 const key=/^櫃檯確認會址團體:(assoc|legal|cooperative)$/;
 function route(q,prev){
+ const detailedMove=root.verifiedAssociationOfficeMoveDetails;
+ if(detailedMove&&(prev?.officeMove||/章程.{0,18}(?:門牌|地址)/.test(String(q)))) {
+  const d=detailedMove(q,prev?.officeMove);
+  if(d&&(d.exactMoveVote||d.officeMoveContext?.kind==='formal'&&d.officeMoveContext.charter==='county'||prev?.officeMove&&d.officeMoveContext?.status==='no')){
+   return {...d,associationAddressContext:{officeMove:d.officeMoveContext}};
+  }
+ }
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const sel=raw.match(key)?.[1];
  let t=sel?prev?.q:raw;
