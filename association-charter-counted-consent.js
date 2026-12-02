@@ -126,8 +126,35 @@ function route(q,last){
  summary,steps,refs,questionState:{focus:'cross-association-charter-counted-consent'},charterConsentContext:{status,total},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(!status?{choiceHeading:'你們是哪一種情況？',choices:[['filed','只有主管機關立案'],['member','已辦法院登記，採全體會員大會'],['representative','已辦法院登記，採會員代表大會']].map(([value,label])=>({label,question:(match?t:clean)+'；櫃檯修章身分確認:'+value}))}:{})};
 }
 
+// Do not mix the meeting and written thresholds for a known member-based legal entity.
+function combinedCharterConsent(raw){
+ const rawText=String(raw??'').trim();
+ const input=rawText.normalize('NFKC').replace(/\s/g,'');
+ const choiceSuffix=/補充:我們(只有主管機關立案|已辦法院法人登記),採全體會員大會。$/;
+ const selected=input.match(choiceSuffix)?.[1];
+ const t=input.replace(choiceSuffix,'');
+ if(!t||t.length>360||/會員代表|合作社|公會|工會|財團法人|股東|管委會|農會|漁會|基金會|(?:不是|不用|不問|不想)(?:要)?(?:改章程|修章)/.test(t))return null;
+ if(!edit.test(t)||!/大會|出席|現場|到場|當天.{0,6}(?:投|表決)|會中/.test(t)||!/群組|LINE|書面|補簽|連署|聯署|事後.{0,5}簽/i.test(t)||!/加在一起|加起來|合併|合算|混算|湊|算一起|一起算|相加|補(?:足|夠|票|一票)|併入|算進|投票加(?:上)?書面/.test(t))return null;
+ const filed=/(?:尚未|還沒|還未|未曾|沒有|未辦).{0,12}(?:法院(?:法人)?登記|法院辦|法人登記|登記為社團法人)|(?:只有|僅有|僅)(?:縣府|主管機關|內政部)立案|不是社團法人/.test(t);
+ const uncertain=/(?:不知道|不確定|不清楚|尚待確認).{0,12}(?:法院|法人|登記)/.test(t);
+ const registered=/(?:已|已經|有)(?:向|在|到)?(?:法院)?(?:辦(?:理|好|妥)?|完成)?(?:法院)?(?:社團)?法人登記|(?:已|已經)(?:經法院)?登記(?:的|為)社團法人|法院(?:的)?(?:社團)?法人登記(?:已|已經)(?:辦好|辦妥|辦完|完成)|(?:我們|本會)是社團法人|(?:已經|已|有)在法院登記/.test(t);
+ const status=selected?(selected.startsWith('只有')?'filed':'member'):uncertain?'':filed?'filed':registered?'member':'';
+ const action={label:'聯絡承辦',view:'contact',sub:''};
+ const state={focus:'cross-association-charter-vote-checked'};
+ if(status!=='member'){
+  return {direct:true,guarded:true,category:'協會｜修章表決與書面同意',title:'大會表決不能用會後留言補票',summary:status==='filed'?'不能混算。只有主管機關立案的協會，要由合法召開的會員大會表決，事後留言或連署不能補成出席票。':'先不要把缺席者的會後留言或簽名加進大會票數。兩種登記身分的修章門檻不同。',steps:status==='filed'?[['依會員大會實際出席與表決計算','依人民團體法第27條，全體有表決權會員過半數出席，出席會員三分之二以上同意。照實記出席與票數，不把未通過的案子報為通過。'],['修章達門檻再向主管機關辦理','章程異動依法在30日內報原立案主管機關核備；僅立案不辦法院章程變更登記。']]:[['先確認有沒有法院的法人登記','只有縣府或內政部立案，不等於有法院法人登記。若採會員代表制，先核對章程與主管機關口徑，不要直接換算。']],refs:status==='filed'?[p(27),p(54)]:[p(27),c],actions:[action],questionState:state,...(!status?{choiceHeading:'你們是只有立案，還是已辦法院法人登記？',choices:[{label:'只有主管機關立案（全體會員大會）',question:rawText+' 補充：我們只有主管機關立案，採全體會員大會。'},{label:'已辦法院法人登記（全體會員大會）',question:rawText+' 補充：我們已辦法院法人登記，採全體會員大會。'}]}:{})};
+ }
+ const steps=[
+  ['先把兩套門檻分開','會員大會要全體有表決權會員過半數出席，出席會員四分之三以上同意；只說「過半」還不能認定修章已通過。獨立採書面方式時，要全體會員三分之二以上書面同意，不能把未到場會員的事後同意加進會議票數。'],
+  ['群組留言先留作紀錄','不能只憑群組留言認定是有效出席、有效會議表決，或已符合書面同意。要走獨立書面方式，先確認同意人資格、能否驗證本人、是否明確同意同一版修正，以及主管機關與登記法院可接受的文件。'],
+  ...(/理事會.{0,5}通知|通知.{0,6}理事會/.test(t)?[['核對到底通知召開哪一種會議','如果通知只載召開理事會、未依法通知召開會員大會，不能直接把理事會當會員大會採認。若是由理事會決定發出正確的會員大會通知，則要看通知的會議名稱、召集程序及送達，不因發通知的是理事會就無效。']]:[]),
+  ['先確認原主管機關，再向原登記法院辦理','先保留通知、議程、簽到、表決紀錄及章程修正對照表，確認已依法通過才辦章程異動。依人民團體法第54條於30日內向原主管機關辦理；原經許可設立者，章程變更另須原主管機關許可，再向原登記法院辦變更登記。']];
+ return {direct:true,guarded:true,category:'協會｜修章表決與書面同意',title:'現場表決和事後留言不能合併算修章票',summary:'不能混算。已完成法院登記的社團法人，現場表決和全體會員的獨立書面同意是兩條路，要分別達到各自的門檻。',steps,refs:[c,p(54),court],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-charter-vote-checked'}};
+}
+
 // Explicit vote data must keep a charter amendment from being routed as an address enquiry.
 function charterAmendmentVoteCheck(q){
+ const combined=combinedCharterConsent(q);if(combined)return combined;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>340||/合作社|公會|工會|農會|漁會|財團法人|管委會|代表(?:制|大會)|解散|罷免|股東/.test(t)||!/會員大會|會員總會|會議出席/.test(t)||!/修章|改章程|變更章程|章程變更|修(?:改|正|訂)章程/.test(t))return null;
  if(/(?:不是|不用|不問|不想|不打算)(?:要)?(?:修章|改章程)|會後補票|視訊|線上|直播|書面|連署|聯署/.test(t))return null;
