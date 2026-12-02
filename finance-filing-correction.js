@@ -6,6 +6,7 @@ const coop=[link('合作社法','D0050112',36),link('合作社法','D0050112',37
 const guild=[link('工商團體財務處理辦法','D0050106',11),link('工商團體財務處理辦法','D0050106',12)];
 const menus={assoc:'一般協會／社會團體',coop:'普通合作社',guild:'工商團體／商業同業公會'};
 function route(q,old){
+ const coopDeadline=root.verifiedCoopAnnualClosing?.(q,null);if(coopDeadline?.coopDeadlinePriority)return coopDeadline;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>425)return null;
  const picked=raw.match(/^櫃檯確認報備團體:(assoc|coop|guild)$/)?.[1];

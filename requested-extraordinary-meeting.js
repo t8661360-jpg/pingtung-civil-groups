@@ -5,6 +5,7 @@ const p=n=>law('人民團體法','D0050091',n), m=n=>law('人民團體會務輔�
 const opts={assembly:'一般協會的會員（代表）大會',board:'一般協會的理事會或監事會',coop:'普通合作社的社員大會',coopboard:'普通合作社的理事會或監事會'};
 const num=s=>/^\d+$/.test(s??'')?Number(s):s==='兩'?2:'零一二三四五六七八九'.indexOf(s);
 function route(question,last){
+ const coopDeadline=root.verifiedCoopAnnualClosing?.(question,null);if(coopDeadline?.coopDeadlinePriority)return null;
  const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>420)return null;
  const pick=raw.match(/^櫃檯確認臨時召集:(assembly|board|coopboard|coop)$/)?.[1];

@@ -38,3 +38,15 @@ assert.match(withBudget.summary,/年度開始前二個月.*監事會.*年度開�
 assert.doesNotMatch(JSON.stringify(withBudget),/五月底前|年度終了後三個月/);
 assert.match(JSON.stringify(route('我是商業同業公會，年度預算和決算各要何時報備？')),/五月底前.*年度開始前二個月/);
 for(const q of ['一般協會的年度決算現金流量表是必備嗎？','普通合作社社員大會的年度決算現金表怎麼做？','工業同業公會的房屋出售、預算和補助何時送？'])assert.equal(route(q),null,q);
+{
+ const run=require('./annual-finance-filing').coopClosing,a=require('node:assert/strict');
+ const first=run('我們普通合作社去年決算還沒開年度社員大會，理事會昨天才把報表交監事，今天後七天要開；書面通知和監事審核是不是兩回事？能當天看完就過嗎？');
+ a.equal(first.coopDeadlinePriority,true);
+ a.match(first.summary,/通知.*十日.*不足十天.*當天/);
+ a.match(JSON.stringify(first.steps),/約 8 天.*少於十天/);
+ const six=run('不是臨時大會，是普通合作社今年的例行社員大會，開會只有六天，今天才送全年財報給監事，會後是一個月送書表嗎？');
+ a.equal(six.coopDeadlinePriority,true);a.match(six.summary,/不足十天/);
+ a.match(run('普通合作社上週社員大會確實承認年度結算，沒有改選；送書表一個月內是從監事簽，還是社員大會那天？').summary,/已正式承認.*承認後一個月.*不從監事/);
+ a.match(run('更正，不是協會，是一般合作社。這場是專門召集的臨時社員大會，年度書表昨天剛給監事，會前十天是不是同樣要等？').summary,/確實依法召集.*十日前.*例外/);
+ a.equal(run('不是普通合作社，是信用合作社；董事會已簽去年決算，會後一個月送嗎？'),null);
+}

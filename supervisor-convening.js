@@ -10,6 +10,7 @@ const zh=s=>{
  const [a,b]=s.split('十');return (a?n(a):1)*10+(b?n(b):0);
 };
 function route(input,last){
+ const coopDeadline=root.verifiedCoopAnnualClosing?.(input,null);if(coopDeadline?.coopDeadlinePriority)return null;
  const q=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>520)return null;
  const deny=/(?:不是|並非|而非|不屬於)(?:普通|一般)?(?:協會|社會團體|合作社|商業同業公會|信用合作社|監事|社員)(?=$|[，,、。；;]|的|[，,]?是)/g;
