@@ -7,7 +7,7 @@ const valid=k=>Object.hasOwn(label,k);
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>560)return null;
- try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
+ try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;if(vr&&vr.direct&&(vr.questionState&&vr.questionState.focus==='patrol-313-charter-objection'||/^大會沒通過章程修改案/.test(vr.title||'')))return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案；巡檢313：會員不同意修改章程、大會沒通過章程修改案，也讓給規則層直接答案 */
  const pick=raw.match(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/)?.[1];
  if(pick&&(!prev?.q||!prev.choices?.includes(pick)))return null;
  const t=(pick?prev.q:raw).replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|合作社|信用合作社|章程案?|修章|選理事(?:長)?|選社員代表|選舉|罷免)(?=[，。！？、；:!?,]|$|是|而是)/g,'');
