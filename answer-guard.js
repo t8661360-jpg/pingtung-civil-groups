@@ -29,7 +29,7 @@
   // A type explicitly ruled out at the start of its own clause is not a second comparison target.
   const comparisonTypes = s => typesOf(s.replace(/(^|[，,。；;])(?:也)?(?:不是|並非|不屬於)(?:一般|工商)?(?:商業(?:同業)?公會|工業(?:同業)?公會|公會|工會|社區發展協會|社會團體|協會|合作社|基金會)(?=$|[，,。；;])/g, '$1'));
   const COMPARE = /有不同嗎|有沒有不同|有不一樣嗎|有沒有不一樣|一樣嗎|一不一樣|一樣不一樣|有沒有一樣|相同嗎|是否相同|有什麼不同|有何不同|有什麼不一樣|哪裡不同|哪裡不一樣|差別|差在哪|差異|有什麼差|怎麼分|(跟|和|與).{2,14}(一樣|相同)|比較|各是|各要|各幾|各多|各有|各自|分別/;
-  const ASK = /[?？]|嗎|呢$|怎麼|如何|怎樣|可以|可不可以|能不能|能否|是否|幾|多久|多少|誰|哪|什麼|甚麼|啥|要不要|需不需要|有沒有|會不會|算不算|一定要/;
+  const ASK = /[?？]|嗎|呢$|怎麼|如何|怎樣|可以|可不可以|能不能|能否|是否|幾|多久|多少|誰|哪|什麼|甚麼|啥|要不要|需不需要|有沒有|會不會|算不算|一定要|^.{0,6}要.{1,8}還是.{1,8}$/; // 理解把關第48輪：「章程要自己寫還是有範本」二選一也是問句
   const fixedUnknown = q => { try { if (typeof reportUnanswered === 'function') reportUnanswered(q); } catch (e) {}
     return { category: '其他', title: '抱歉，這個問題難倒小屏了', summary: '抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～縣府總機 08-7320415 轉社會處承辦人', notes: [], actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }, { label: '回到常見問題', view: 'home', sub: '' }], unanswered: true, guarded: true }; };
   const menu = (q, first) => { const rel = [...(first ? [first] : []), ...similar(q, 6).filter(x => x !== first && NFK(x) !== NFK(q))].slice(0, 7); // 2026-11-28：不要把民眾原句列成選項（點了又回到同一個選單）
@@ -214,7 +214,11 @@
     if (!oos15 && (A || B) && !(A && B) && !a.unanswered && W !== (tA || tB) && a.summary && !(a.steps && a.steps.length) && !/難倒小屏|您是不是要問|想先確認/.test(W || '')) {
       const got = A || B, gotAsk = A ? parts[0].ask : parts[1].ask, missTxt = A ? p2 : p1;
       let alone = null; try { alone = verifiedRoundAnswer(typeof normalizeQuestion === 'function' ? normalizeQuestion(withType(missTxt, A ? p1 : p2)) : missTxt, { catalog: (typeof STORE !== 'undefined' && STORE.forms && STORE.forms.catalog) || undefined }); } catch (e) {}
-      if (alone && alone.title === W && got.summary && !(got.steps && got.steps.length) && !covers(a, got) && !coversQ(a, gotAsk) && covRate({ title: got.title }, a) < 0.3) {
+      /* 理解把關第48輪：缺的那一半單獨問時由知識庫條目回答（規則層沒有），而整句配到的正是那則知識庫答案、它確實談到缺的那一半 → 一樣兩半分開回答
+         （「我們想成立協會，發起人要幾個，那章程要自己寫還是有範本」原本只答發起人） */
+      const kbHalf48 = !alone && typeof KB !== 'undefined' && KB.some(e => e.title === W) && coversQ(a, A ? parts[1].ask : parts[0].ask);
+      const head48 = { title: W, summary: String(a.summary || '').split(/\n/)[0] }; // 知識庫答案內文較長，只看標題和第一段有沒有談到另一半
+      if ((alone && alone.title === W && !covers(a, got) && !coversQ(a, gotAsk) && covRate({ title: got.title }, a) < 0.3 || kbHalf48 && !coversQ(head48, gotAsk) && covRate({ title: got.title }, head48) < 0.3) && got.summary && !(got.steps && got.steps.length)) {
         const X = A ? got : a, Y = A ? a : got;
         return merge([X, Y], { category: X.category === Y.category ? X.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
           summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', X) + '\n\n' + block('二', Y), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : got.actions) || [] });
@@ -226,7 +230,17 @@
       const tp = window.AnswerArbiter.topicsOf(miss).filter(x => !WEAK.test(x)); const at = new Set(window.AnswerArbiter.topicsOf(textOf(a)));
       /* 理解把關1201-39：另一半只問「要報縣府嗎／要備查嗎」，原答案完全沒談到報縣府，也算沒答到（「辦表演要繳稅嗎？要報縣府嗎」原本只答稅） */
       const fileMiss39 = /(報|送|通知|告知)(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(NFK(miss)) && !/(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備|核准|許可/.test(textOf(a));
-      if (!fileMiss39 && (!tp.length || tp.some(x => at.has(x)))) return null;
+      /* 理解把關第48輪：另一半問「要幾個人（幾位、幾個）」，原答案沒有任何「數字＋人」→ 也算沒答到；知識庫有一則談到那一半的答案就兩半分開回答
+         （「成立協會要幾個人發起，章程可以自己寫嗎」原本只答章程） */
+      const qtyMiss48 = /幾個?人|幾位|多少人|幾個(?!月|年|禮拜|星期)/.test(NFK(miss)) && !/[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(a));
+      if (qtyMiss48) {
+        try { const mq = withType(miss, A ? p1 : p2); let K = null;
+          for (const tt of [...similar(mq, 3), ...(typeof matchKB === 'function' && matchKB(mq) ? [matchKB(mq).title] : [])]) { const e = typeof KB !== 'undefined' && KB.find(x => x.title === tt); const k = e && typeof kbAnswer === 'function' ? kbAnswer(e) : null; if (k && k.summary && coversQ(k, miss) && /[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(k))) { K = k; break; } }
+          if (K && K.title !== W && K.summary && coversQ(K, miss) && /[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(K))) { const X = A ? a : K, Y = A ? K : a;
+            return merge([X, Y], { category: X.category === Y.category ? X.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
+              summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', X) + '\n\n' + block('二', Y), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : K.actions) || [] }); } } catch (e) {}
+      }
+      if (!fileMiss39 && !qtyMiss48 && (!tp.length || tp.some(x => at.has(x)))) return null;
       const shown = A ? parts[0].ask : parts[1].ask, lost = A ? parts[1].ask : parts[0].ask;
       return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown + '」的部分；「' + lost + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
     }
@@ -450,6 +464,10 @@
     { ask: /((每|一)年|年度|例行|定期|一年到頭).{0,14}(送|報|繳交|交).{0,10}(哪些|那些|什麼|甚麼|啥)|(哪些|什麼|甚麼).{0,8}((每|一)年|年度).{0,6}(送|報)/, ans: /每年|每一年|年度/ },
     { ask: /(理事長|理事|監事|位子|位置|職位|職務|席次).{0,10}(讓給|讓位|讓渡|轉讓|頂讓|傳給|傳位)|(讓給|讓渡|轉讓給|傳給).{0,8}(當|做|接)?.{0,4}(理事長|理事|監事)/, ans: /讓給|讓位|轉讓|讓渡|遞補|互選|辭職/ },
     /* 理解把關第47輪：解散、撤銷立案、停止運作後「招牌、牌子要不要拆」：答案沒有同時談到解散後的招牌 → 選單（原本配成會址要不要掛牌、協會怎麼解散） */
+    /* 理解把關第48輪：問手冊、議程、資料要印幾本（份），法規沒有規定，答案沒談到份數 → 選單（原本配成開大會前的準備、理事會要討論什麼） */
+    { ask: /印.{0,4}(多少|幾)(本|份|張)|(多少|幾)(本|份).{0,6}(才夠|比較好|夠嗎|夠不夠)/, ans: /(印|準備)[^。\n]{0,10}(本|份)|份數|本數/ },
+    /* 理解把關第48輪：理事、監事、總幹事要參選村里長、議員、鄉鎮市長（方向和「村長能不能當理事長」相反），答案沒有談到參選公職 → 選單 */
+    { ask: /(理事長|理事|監事|監事長|總幹事|幹部|會員)[^，,。？?]{0,8}(參選|出來選|去選|要選|想選|競選|登記選|選)(村里長|村長|里長|鄰長|鄉民代表|鎮民代表|市民代表|代表|議員|鄉長|鎮長|市長|縣長|立委)/, ans: /參選(村|里|鄉|鎮|市|縣|議員|立委|公職)|公職人員選舉/ },
     { ask: /(解散|撤銷|廢止|註銷|停止運作|不運作|沒運作|收掉|結束).{0,14}(招牌|牌子|掛牌|看板|匾額)|(招牌|牌子|掛牌|看板|匾額).{0,10}(解散|撤銷|廢止|收掉)/, ans: /(解散|撤銷|廢止)[^。\n]{0,40}(招牌|牌子|掛牌)|(招牌|牌子|掛牌)[^。\n]{0,40}(解散|撤銷|廢止)/ }
   ];
   const coversType5 = (n, at) => TYPES.find(x => x[0] === n)[1].test(n === '協會' ? at.replace(/社區發展協會|社區協會/g, '＿') : at);

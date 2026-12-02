@@ -721,8 +721,19 @@ function normalizeQuestionU47(s){
  if(/捐/.test(s)&&!/合作社|社員|志工|會費/.test(s))s=s.replace(/捐(東西|物資|物品|實物|白米|米|衣服|食物|禮品|器材|設備)(給|到)?/g,'捐贈$1給').replace(/(列舉扣除|列舉|扣除額)/g,'抵稅');
  return s;
 }
+/* 理解把關 2026-12-02 第48輪：
+   1.「理監事選舉的選票要保存多久」被「監事」觸發成監事會召集人、網站又配成改選時間 → 統一改寫成「選票要保存多久」（既有選票保存答案） */
+function normalizeQuestionU48(s){
+ s=String(s||'');
+ /* 2.「沒繳會費的人可以當候選人嗎」「會費沒繳可以參選理事長嗎」配成會費怎麼訂、投票權 → 既有「理事、監事欠會費還能不能當」 */
+ if(/(欠繳|欠|沒繳|未繳|沒有繳|沒交|未交).{0,3}會費|會費.{0,3}(沒繳|未繳|沒交|欠繳|沒有繳)/.test(s)&&/(參選|候選人|被選為|被選上|當選|選上|登記參選)/.test(s)&&/理事|監事|候選人/.test(s)&&!/投票|表決|停權|除名|通知|出席|合作社|社員|公會|被選舉/.test(s)&&!/^(如果|假如|要是|萬一|假設)/.test(s)&&s.length<=40)s='欠繳會費的人可以參選理事嗎'; /* 沒指明職位的「欠會費的人可以參選嗎」維持巡檢第196輪的會員欠費答案 */
+ /* 3.「理事長換人的時候可以用網路投票嗎」配成會議表決（視訊開會）→ 既有電子投票答案 */
+ if(/(網路投票|線上投票|手機投票|電子投票|電子選票|遠端投票)/.test(s)&&/(理事長|理監事|理事|監事).{0,4}(換人|改選|選舉|重選)|(換人|改選|選舉|重選).{0,4}(理事長|理監事)/.test(s)&&!/合作社|社員|公會|會員代表/.test(s)&&s.length<=30)s='改選可以網路投票嗎';
+ if(/(選票|選舉票|罷免票|投票單)/.test(s)&&/(保存|保管|保留|留存|放多久|留多久|留幾年|存多久|銷毀|丟掉|可以丟|可以燒)/.test(s)&&!/合作社|社員|蓋章|蓋印|印製|怎麼印|作廢|無效|有效/.test(s))s='選票要保存多久';
+ return s;
+}
 function normalizeQuestionP0(q){
- q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(q)));
+ q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(q))));
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(preNormalizeR310(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -1541,7 +1552,7 @@ function normalizeQuestion170(s){
  if(/章程(裡|中|上)?(沒有|沒)寫(會員權利義務|權利義務|任期|宗旨|名稱|會址|任務|經費|會議|組織區域|會員入會|除名)/.test(s)&&/(怎麼辦|怎麼補|可以補)/.test(s))s=s.replace(/(沒有|沒)寫/,'漏寫');
  if(/(忘記|忘了|漏|沒有|沒|少)(了)?在章程(裡|中|上)?寫/.test(s))s=s.replace(/(忘記|忘了|漏|沒有|沒|少)(了)?在章程(裡|中|上)?寫/,'章程$1寫');
  if(/章程(條文|內容|規定)?(和|跟|與)(法律|法規|法令|人團法|人民團體法|法條|法)(的)?(規定)?(不同|不一樣|不一致|不符|不合|衝突|對不上)/.test(s)&&!/(連任|任期|理事|監事|會員|會費|選舉|開會|會議|聽哪個|以哪個|聽誰|以誰|為準|聽哪)/.test(s))s='章程和法律衝突怎麼辦';
- if(/章程(的)?(內容|條文)?(是)?(誰|由誰|哪個人|什麼人)(來)?(決定|訂|訂定|擬|擬定|寫)/.test(s)&&!/(修|改|變更)/.test(s))s='章程由誰訂定';
+ if(/章程(的)?(內容|條文)?(是)?(誰|由誰|哪個人|什麼人)(來)?(決定|訂|訂定|擬|擬定|寫)/.test(s)&&!/(修|改|變更)/.test(s)&&!/發起人.{0,6}(幾|多少)|(幾|多少)個?(發起人|人發起)/.test(s))s='章程由誰訂定'; /* 理解把關第48輪：同時問發起人要幾個，不整句改寫，交給一句兩問拆解 */
  if(/章程/.test(s)&&/附議/.test(s)&&/(修|改|變更)/.test(s))s='開會提案要不要有人附議';
  if(/(理事長|理事|總幹事|負責人|會員)(家|住處|住家)?(搬家|搬了|搬走|搬遷)/.test(s)&&/(會址|地址)/.test(s)&&/(改|跟著|變更|要不要|怎麼|需要)/.test(s))s='協會會址搬家要辦什麼手續';
  if(/會址(不在|不是在|不設在|不位於|不放在)(屏東|本縣|縣內)/.test(s)&&/(可以|可不可以|行不行|能不能|可否|嗎)/.test(s))s='會址可以設在別的縣市嗎';
@@ -1798,7 +1809,7 @@ function normalizeQuestion160(s){
  s=s.replace(/清算人(要|應該|該)?(向|跟|對|報告給|報給)誰(報告|報備|回報|交代|報)?/,'清算完要向誰報告').replace(/清算人(要|應該|該)?報告給誰/,'清算完要向誰報告');
  s=s.replace(/要(辦|舉辦|召集)(哪些|什麼|哪幾種|哪幾個|幾種|哪種)(會議|會)/,'要開哪些會議');
  if(/(協會|社團|團體)/.test(s)&&/要開(哪些|什麼|哪幾種)會/.test(s)&&!/(每年|一年|年度|每一年|固定|定期|多久|幾次|每月|每個月|臨時|緊急|會址|地址|搬|遷|章程|改名|更名|解散|合併|買|賣|借|處分|除名|罷免|補選|會費|貸款|財產|房子|土地|車)/.test(s))s=s.replace(/要開(哪些|什麼|哪幾種)會/,'每年要開$1會');
- if(/借(給|出|人)|借人/.test(s)&&/社區/.test(s)&&/(錢|經費|款|基金|公款)/.test(s))s=/(理事長|理事|會員|監事)/.test(s)?s.replace(/社區(發展)?(協會)?(的)?(錢|經費|款項|基金|公款)/,'協會的錢').replace(/社區(發展)?協會/,'協會'):'協會的錢可以借給別人嗎';
+ if(/借(給|出|人)|借人/.test(s)&&/社區/.test(s)&&/(錢|經費|款|基金|公款)/.test(s)&&!/活動中心|場地|會館|教室|禮堂|空間|廣場|器材|帳篷|桌椅|設備|喜宴|辦桌|收錢|收費|租金|出租/.test(s)) /* 理解把關第48輪：「活動中心借給別人辦喜宴，協會可以收錢嗎」借的是場地，不是協會的錢 */s=/(理事長|理事|會員|監事)/.test(s)?s.replace(/社區(發展)?(協會)?(的)?(錢|經費|款項|基金|公款)/,'協會的錢').replace(/社區(發展)?協會/,'協會'):'協會的錢可以借給別人嗎';
  if(/(協會|社團|團體)/.test(s)&&!/(開會|大會|理事|監事|出席|志工|會議|選|投票|簽到|連署|提案|會員代表|委託)/.test(s)&&/((一定|至少|最少|最低|起碼)要?(?:有|找|找到|湊|湊到)?(幾|多少)(個|位)?人|要(?:有|找|找到|湊|湊到|湊滿)(幾|多少)(個|位)?人|(幾|多少)(個|位)?人(才能|才可以|才算|才行|才能夠)(成立|辦|運作|立案|組))/.test(s)&&!/(簽|同意|通過|決議|領|蓋|批|審|負責|管|投|選|表決|連署|聯名)/.test(s))s=s.replace(/社區(發展)?協會/,'協會').replace(/((一定|至少|最少|最低|起碼)要?(?:有|找|找到|湊|湊到)?(幾|多少)(個|位)?人|要(?:有|找|找到|湊|湊到|湊滿)(幾|多少)(個|位)?人|(幾|多少)(個|位)?人(才能|才可以|才算|才行|才能夠)(成立|辦|運作|立案|組))/,'至少要幾個會員');
  return s;
 }
@@ -2909,6 +2920,7 @@ function chairAbandonsOffice(t){
 }
 function chairOtherGroupPosition(t){
  if(!/(理事長|理事|監事|會長|幹部|總幹事)/.test(t))return null;
+ if(/(合辦|合作辦|共同辦|共同舉辦|一起辦|聯合辦|協辦|合辦活動)/.test(t)&&!/(兼|兼任|擔任|當(理事|監事|理事長|幹部|總幹事)|同時)/.test(t))return null; /* 理解把關第48輪：「社區發展協會跟農會合辦活動，經費可以由協會出嗎」問的是合辦經費，不是兼任 */
  // 同一團體內理事↔監事互兼，交給 supervisorAsDirector
  if(/監事/.test(t)&&/理事/.test(t)&&!/(其他|別的|另一個|另外|兩個|二個|多個|其它|他會|別會)/.test(t))return null;
  if(!/(其他|別的|另一個|另外|兩個|二個|多個|其它|他會|別會)(協會|團體|學會|公會|工會|合作社|幹部|理事|監事|理事長|職務|職位|的|會)/.test(t)&&!(/(同一個人|同一人|同個人|一個人|同時)/.test(t)&&/(協會|老人會|婦女會|學會|促進會|同鄉會|宗親會|團體|社團)(跟|和|與|及|、)[^，,。？?]{1,10}(會|團體|社團)的?(理事長|會長)/.test(t)&&!/(合作社|公會|工會|農會|漁會|家長會|管委會)/.test(t)))return null;
@@ -3844,6 +3856,7 @@ function villageChiefAsChair(t){
  if(/合作社|社員|總幹事|工作人員/.test(t))return null;
  if(/助選|拉票|站台|輔選|背書|名義|競選(活動|總部|經費|文宣)/.test(t))return null;
  if(/(監票|唱票|發票員|計票|記票|選務)/.test(t)&&!/(當|擔任|兼|選)(理事長|理事|監事|會員)/.test(t))return null; /* 理解把關1130-18：請里長來監票，不是問里長能不能當理監事 */ /* 理解把關1130：理事長去參選公職、用協會名義助選，不是在問公職能不能當理事長 */
+ if(/(理事長|理事|監事|幹部|會員|總幹事)[^，,。？?]{0,8}(參選|出來選|去選|要選|想選|競選|登記選|選)(村里長|村長|里長|鄰長|鄉民代表|鎮民代表|市民代表|議員|鄉長|鎮長|市長)/.test(t)&&!/(當|擔任|兼|選)(理事長|理事|監事)/.test(t.replace(/^.{0,12}(理事長|理事|監事)/,'')))return null; /* 理解把關第48輪：「協會理事長可以出來選村長嗎」是理事長參選公職，方向相反，不是村長能不能當理事長 */
  const who=m[0],cd=/社區/.test(t),org=cd?'社區發展協會':'協會';
  const auto=/自動|當然|直接成為|就是理事長|因為.{0,4}身分|一定要|必須|非.{0,2}不可|規定要|才能|才可以/.test(t);
  return{direct:true,category:cd?'社區發展協會':'人民團體會務說明',title:auto?who+'不會自動成為'+org+'的理事長：要入會、經選舉產生':who+'可以當'+org+'的理事長或理監事：人民團體法沒有禁止，但要經過選舉',
@@ -4519,7 +4532,7 @@ function assemblyPrepAndSignIn(t){
   return{direct:true,category:'人民團體會務說明',title:'開會一定要簽到：出席人數就是用簽到或報到的人數計算',
   summary:'要。人民團體的各項會議，要有應出席人員過半數出席才能開；而出席人數就是以簽到或報到的人數計算（人民團體會務輔導辦法第16條）。沒有簽到，就沒辦法證明這次會議有達到法定人數。\n\n幾個提醒：\n• 親自出席和委託出席要分開註記。會議紀錄要載明出缺席狀況（人民團體會務輔導辦法第12條第1項），建議寫明應出席人數、親自出席幾人、委託出席幾人。\n• 選舉時，委託出席和親自出席的人數，也是以簽到簿所列的為準（人民團體選舉罷免辦法第7條）。\n• 簽到簿請和會議紀錄一起保存。法規沒有特別規定簽到簿的保存年限，建議至少留到這一屆任期結束、沒有爭議之後。',
   statutes:[G(16),ER(7)],notes:[],actions:[{label:'下載書表',view:'forms',sub:''}]};
- if(/(大會|會員大會)/.test(t)&&/(準備|議程|手冊|流程|要做什麼|怎麼排|程序)/.test(t)&&!/成立大會|籌備/.test(t)&&!/礦泉水|飲料|茶水|便當|餐盒|點心|水果|零食|伴手禮|紀念品|摸彩|抽獎|幾瓶|幾箱|幾桌|桌椅|麥克風|音響|布條|花籃|盆栽/.test(t)/* 理解把關1201-31：問會場物品數量，不是會前法定準備 */&&!(/手冊|資料/.test(t)&&/(紙本|電子檔|電子版|PDF|pdf|線上|印幾|幾本|不印|不用印|不要印|一定要印|要印嗎|用印的|無紙|彩色|黑白)/.test(t))/* 理解把關1130-9：大會手冊印不印、紙本或電子檔，法規沒有規定，不配大會準備流程 */)
+ if(/(大會|會員大會)/.test(t)&&/(準備|議程|手冊|流程|要做什麼|怎麼排|程序)/.test(t)&&!/成立大會|籌備/.test(t)&&!/礦泉水|飲料|茶水|便當|餐盒|點心|水果|零食|伴手禮|紀念品|摸彩|抽獎|幾瓶|幾箱|幾桌|桌椅|麥克風|音響|布條|花籃|盆栽|印多少|印幾|多少本|幾本|多少份|幾份/.test(t)/* 理解把關第48輪：問手冊印幾本，法規沒有規定 *//* 理解把關1201-31：問會場物品數量，不是會前法定準備 */&&!(/手冊|資料/.test(t)&&/(紙本|電子檔|電子版|PDF|pdf|線上|印幾|幾本|不印|不用印|不要印|一定要印|要印嗎|用印的|無紙|彩色|黑白)/.test(t))/* 理解把關1130-9：大會手冊印不印、紙本或電子檔，法規沒有規定，不配大會準備流程 */)
   return{direct:true,category:'人民團體會務說明',title:'開會員大會前的準備：15日前審定名冊、發通知和議程，並報請縣府派員列席',
   summary:'開大會前，法規要求的準備工作有這些：\n\n1. 開理事會：審定可以出席的會員名冊（寫明姓名、電話、地址和權利受限制的情形），並通過要提大會的議案。名冊要在大會15日前審定，提供會員閱覽（人民團體會務輔導辦法第10條）。\n2. 發開會通知：大會15日前，把會議種類、時間、地點和議程通知每一位應出席的會員（同條；人民團體法第26條）。\n3. 報請縣府派員列席（人民團體法第26條）。\n4. 準備大會資料：上年度的工作報告和決算（決算報告應先送監事會審核，人民團體法第34條）、當年度的工作計畫和預算（社會團體財務處理辦法第11條）；有改選的，另外準備選舉票和選務人員。\n\n常見的議程順序：報告出席人數並宣布開會 → 主席致詞 → 會務和財務報告、監事會監察報告 → 討論提案（決算、預算、章程修改等）→ 選舉（有的話）→ 臨時動議 → 散會。大會手冊通常就是把上面這些資料和會員名冊裝訂在一起。\n\n開完會，會議紀錄要在30日內報縣府備查（人民團體會務輔導辦法第12條）。',
   statutes:[G(10),P(26),P(34),F(11),G(12)],notes:[],actions:[{label:'看會議怎麼開',view:'meet',sub:''},{label:'下載書表',view:'forms',sub:''}]};
@@ -6430,7 +6443,7 @@ function patrol15(t){
   summary:'協會名稱不是想取什麼就取什麼。人民團體法第7條規定，名稱不能有下列情形：\n• 和已經許可的團體名稱相同；\n• 容易讓人誤以為和政府機關（構）、政府捐助的財團法人、營利團體有關；\n• 有歧視性或仇恨性的文字。\n\n名稱重複的話就不能使用，要改取別的名字。送件前如果不確定，建議先洽承辦人員確認；名稱也是章程要載明的第一項事項（人民團體法第12條）。',
   statutes:[P(7),P(12)]});
  /* 章程草案誰擬 */
- if(/章程/.test(t)&&/(草案|草稿|誰.{0,3}(寫|擬|訂|定|編)|怎麼(寫|擬|訂)|要寫什麼|自己寫|範本|範例)/.test(t)&&(FOUND||/草案|草稿/.test(t))&&!/(修改|修正|修訂|變更)/.test(t))
+ if(/章程/.test(t)&&/(草案|草稿|誰.{0,3}(寫|擬|訂|定|編)|怎麼(寫|擬|訂)|要寫什麼|自己寫|範本|範例)/.test(t)&&(FOUND||/草案|草稿/.test(t))&&!/(修改|修正|修訂|變更)/.test(t)&&!/發起人.{0,6}(幾|多少|要幾)|(幾|多少)個?(發起人|人發起)/.test(t))/* 理解把關第48輪：同時問發起人要幾個，交給一句兩問拆解 */
   return Object.assign({},base,{category:'業務辦理',title:'章程草案：由發起人備妥，一起送件申請許可',
   summary:'申請籌組時，要由發起人檢具申請書、章程草案和發起人名冊，向縣府申請許可（人民團體法第8條）。法規沒有規定章程要由誰來起草，實務上就是發起人自行擬好。\n\n章程要載明的事項有：名稱、宗旨、組織區域、會址、任務、組織、會員入會出會與除名、會員權利義務、理事監事名額職權任期與選任解任、會議、經費及會計、章程修改程序等（人民團體法第12條）。\n\n可以到本站「書表下載」找章程範本，照著範本改最不容易漏項。',
   statutes:[P(8),P(12)]});
@@ -11591,7 +11604,7 @@ function patrol141(t){
  if(/(沒有|沒|無|不用|不需要|免)(訂)?(任何)?章程/.test(t)&&/(成立|設立|立案|申請|籌組|組織|可以|行不行|能不能|嗎)/.test(t)&&!/(會員|修改|範本)/.test(t))
   return R('沒有章程可以成立協會嗎：不行，章程是申請許可和立案都要附的文件','不可以。申請組織時，發起人要檢具申請書、章程草案及發起人名冊（人民團體法第8條第1項）；成立大會後30日內，還要檢具章程、會員名冊、選任職員簡歷冊報請立案（第10條第1項）。章程也要載明名稱、宗旨、組織區域、會址、任務等事項（第12條）。',[PA(8),PA(10),PA(12)],[{label:'怎麼成立協會',view:'task',sub:'found'},{label:'聯絡承辦',view:'contact',sub:''}]);
  // (c) 章程可不可以不用縣府範本、自己訂
- if(/(範本|範例|樣本|模板|格式|版本)/.test(t)&&/(不用|不必|不一定|一定要|一定得|必須|可以不|非得|不照|照著|自己(擬|訂|定|寫|設計)|能不能不)/.test(t)&&!/(下載|哪裡|在哪|去哪)/.test(t))
+ if(/(範本|範例|樣本|模板|格式|版本)/.test(t)&&/(不用|不必|不一定|一定要|一定得|必須|可以不|非得|不照|照著|自己(擬|訂|定|寫|設計)|能不能不)/.test(t)&&!/(下載|哪裡|在哪|去哪)/.test(t)&&!/發起人.{0,6}(幾|多少|要幾)|(幾|多少)個?(發起人|人發起)/.test(t))/* 理解把關第48輪：同時問發起人要幾個，交給一句兩問拆解 */
   return R('章程可以不照縣府範本、自己訂嗎：法規沒有規定一定要用範本，但法定要寫的事項不能少','人民團體法只規定章程要載明哪些事項（第12條，共13款），沒有規定一定要用縣府的範本。章程的訂定與變更，要經會員（會員代表）大會出席人數三分之二以上同意（第27條第1款）。\n縣府公告的範本放在本站「書表下載」頁，可以參考。自己擬的章程，建議確定§12 所列事項都有寫，並先請承辦人員看過再送件。',[PA(12),PA(27)],[{label:'前往書表下載',view:'forms',sub:''},{label:'聯絡承辦',view:'contact',sub:''}]);
  // (d) 章程要不要發給會員／會員能不能要求看章程
  if(/(會員|入會)/.test(t)&&/((發|給|送|交|提供|公開|放|張貼|看|查閱|閱覽|索取|要求).{0,6}章程|章程.{0,6}(發|給|送|交|提供|公開|看得到|查閱|閱覽|索取))/.test(t)&&!/(範本|下載|遺失|丟|不見|修改|修正|某|別的|其他協會|別人的|拒絕入會|入會被)/.test(t)&&!/(縣府|承辦|公所)/.test(t)&&!/(解散|清算|剩|賸|財產|分給|分配)/.test(t))

@@ -14,6 +14,7 @@ function route(q,previous){
  if(!base)return null;
  const clear=base.replace(/(?:不是|不問|並非|沒有)(?:一般|普通)?(?:協會|合作社|工會|公會)(?=[，。！？、；,!?;:.]|$)/g,'');
  if(/信合社|信用合作社|工會|公會|公司|學校|戶政|外包|委外|逐筆刪除|遺失|已(?:經)?(?:外洩|遭竊|誤傳)|駭客|通報個資事故|寄錯信箱|寄錯人/.test(clear))return null;
+ if(/解散|清算|撤銷立案|廢止立案/.test(clear)&&/交給|交還|繳回|移交|給誰|交出|交到|要交|送給/.test(clear)&&!/公開|上網|網站|下載|社群|LINE|臉書/.test(clear))return null; /* 理解把關第48輪：解散後名冊交給誰，交給 round-fixes 解散名冊答案 */
  const cooperative=/合作社/.test(clear);
  const association=/協會|社團法人|社會團體|人民團體/.test(clear);
  const standalone=/選舉名冊|會員(?:代表)?名冊|員工名冊|(?:社員)?名簿|通訊錄|簽到(?:表|簿|照|名單|資料)|(?:會員|社員|出席人).{0,12}(?:電話|住址|地址|簽名|完整資料)|全(?:體|員).{0,7}(?:電話|住址|簽名|地址)|開會照片|會議照片|簽名照/.test(clear);
