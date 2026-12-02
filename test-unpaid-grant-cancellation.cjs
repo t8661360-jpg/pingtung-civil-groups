@@ -14,3 +14,13 @@ a.match(route('更正，已撥部分補助，尾款未撥。',p)?.summary||'',/�
 for(const q of ['補助已撥部分，尾款未撥，活動要取消。','補助還沒撥完，活動取消怎麼處理？','換個問題，佳冬鄉有多少學術文化團體？','協會辦完活動，補助已撥，沒有用完如何退？','未撥款但活動照常辦，怎麼核銷？'])a.equal(route(q,p),null,q);
 a.equal(route('高雄市府補助尚未撥，協會活動取消如何結案？').refs.length,0);
 console.log('Unpaid grant cancellations distinguish actual funds, expenses, and later corrections');
+const postponed=["我們是社區協會，只是活動延到下禮拜沒停辦，租金已付、講師可換、補助還沒撥，承辦要先書面確認嗎？","我們屏東的社區協會，縣府補助未撥，活動只往後挪兩天，沒有要取消，租場的定金已經付了，先找哪個人？","屏東縣府補助核准但還沒撥，我們只換上課教室，不是停辦，原通知已發，怎麼補發？","補充一下，縣府核定了還沒撥，活動改到下禮拜不是撤案，講師合約原先已簽，能先延嗎？","縣府補助未撥，活動往後延一週不是取消，公所另核一筆已領，兩位承辦都要問嗎？"];
+for(const q of postponed){
+ const v=route(q);a.match(v?.title||'',/先確認變更/);
+ a.match(v.steps.flat().join(' '),/原補助承辦.*付款證明.*更正/);
+ a.doesNotMatch(v.title,/活動停辦/);
+}
+a.match(route(postponed[4]).steps.flat().join(' '),/縣府與公所的兩筆不要混算.*不自行抵扣/);
+a.equal(route('協會政府補助未撥，活動延期且已把附會員電話名冊轉給非會員，怎麼辦？'),null);
+a.equal(route('高雄的協會補助未撥，研習延期不取消，場地已簽怎麼做？').refs.length,0);
+a.equal(route('會員大會要改期，縣府還沒撥的補助不涉及這次會議。'),null);
