@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const r=require('./association-filing-two-checks').compoundFinanceAccess;
+let a=r('我是一般協會會員，想看去年通過的決算、某個會議決議和我自己的繳費紀錄，能要求整包影印嗎？');
+assert.match(a.summary,/自己的繳費資料可以分別/);
+assert.match(JSON.stringify(a.steps),/受理後15日/);
+a=r('協會監事要抽查去年帳，有向縣府領補助、想看個別單據，簽名能傳群組嗎？');
+assert.match(a.summary,/監事會.*原始憑證/);
+assert.match(JSON.stringify(a.steps),/補助款原核定.*原始支出證明/);
+a=r('我是一般協會的監事，也在普通合作社當社員，要看兩邊決算、名冊和自己的資料，能拿電子檔嗎？');
+assert.match(a.summary,/協會監事會查核、合作社員/);
+assert.match(JSON.stringify(a.steps),/第35至37條/);
+a=r('我是協會會員，監事也在查帳，但我只想看大會決議、決算和自己的繳費資料，能拿電子檔嗎？');
+assert.doesNotMatch(a.summary,/監事會應能/);
+assert.equal(r('不是協會，是普通合作社，我以債權人身分查章程'),null);
+assert.equal(r('我是協會會員，名冊上我的電話寫錯了，我要怎麼改？'),null);
+assert.equal(r('佳冬鄉文化類團體有幾個？'),null);

@@ -51,6 +51,44 @@ function meetingDistribution(input){
  const summary=happened||unknownIncident?'先停止分享、限權保留必要紀錄；不要等查清筆數才止損。會議文件的分送及報送，和個資外流的通知或通報，要分開處理。':record?'不要把原始名冊、簽到或委託附件整批貼上公網。依法分送會議紀錄，不等於允許向社群或無關的人公開個資。':'先讓會員在有權限的管道查資格，不要在可轉傳的群組貼整份名冊。本人資料和全體會員名冊是兩種不同的查閱。';
  return a('會務與個資｜閱覽、分送及資料外流',happened||unknownIncident?'資料疑似外流，先停止分享並查明範圍':'先分清會員查閱、正式備查及公開',summary,steps,refs);
 }
+function compoundFinanceAccess(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>390)return null;
+ const t=raw.replace(/(?:不是|並非)(?:一般|普通)?(?:合作社|協會)(?=[，,。；;、]|$)/g,'');
+ if(/信合社|信用合作社|工會|公會|財團法人|外部稅務查核|政府資訊公開|法院調卷/.test(t))return null;
+ const assoc=/協會|社會團體/.test(t);
+ const coop=/普通合作社|一般合作社|合作社/.test(t);
+ const supervisor=/(?:我是|身為|我當|我在|我擔任)(?:(?!會員|候補)[^，,。；;]){0,13}監事(?=[，,。；;]|$|要|想|也|可)|^(?:本會|協會|社會團體)?(?:的)?監事(?:會)?(?:要|想|擬|可以)?(?:抽查|查核|查帳|審查)/.test(t)&&!/不是監事|不確定.{0,5}監事|候補監事/.test(t);
+ const member=/會員|代表/.test(t);
+ const own=/本人|自己的|我自己的|我自己.{0,8}繳費/.test(t)&&/查|看|紀錄|資料|索取/.test(t);
+ const finance=/帳|決算|預算|財報|財務|收據|簽領|原始憑證|單據|財產|資產/.test(t);
+ const read=/想看|要看|要查|想查|抽查|查核|調閱|查閱|閱覽|影印|總表|原始憑證|只給/.test(t);
+ const documents=/原始憑證|單據|收據|帳冊|財務|簽領|名冊|決議|會議紀錄|整包|全部|群組|電子檔/.test(t);
+ if(!assoc||!finance||!read||!documents||!(supervisor||member&&own))return null;
+ if(coop&&!(supervisor&&/社員/.test(t)&&/兩邊|兩會|各自|也在|都想|兩份/.test(t)))return null;
+ const p=n=>law('個人資料保護法','I0050021',n);
+ const g=n=>law('人民團體會務輔導辦法','D0020094',n);
+ const f=n=>law('社會團體財務處理辦法','D0050097',n);
+ const c=n=>law('合作社法','D0050112',n);
+ const refs=[g(12),f(20),p(5),p(20)];
+ const steps=[];
+ if(supervisor){
+  steps.push(['協會監事會查核：總表不能取代必要憑證','以監事會職權及程序核對年度決算、實際帳冊、補助款原核定、捐物清冊和墊付的原始支出證明。只有總表不一定足以釐清；可書面分項請理事會提供必要的原件供查核，留下查核、缺件或拒絕紀錄，依規提出糾正或向大會及主管機關反映。不等於任何人可自行把整本帳或印鑑帶走。']);
+  refs.push(g(17),f(22));
+ }else{
+  steps.push(['會員先約查會內留存的決議與決算','向協會指定年度、議案與會議，約查依法留存的紀錄，以及已依法公告或可提供的決算資料。會議紀錄查閱與原始收據、第三人資料或整包影印不同；請會方說明能否提供必要摘錄或遮蔽副本，不拿本人權利要求整包資料。']);
+ }
+ if(coop){
+  steps.push(['合作社社員依自己的規定另外請求','合作社章程、社員名簿、社員大會紀錄與第36條法定年度書類，依合作社法第35至37條向該合作社查閱；貸款原件、個別憑證及歷次公文不一律包含。協會監事資格不會讓你在另一個合作社自動有內部稽核權，也不能把查閱理解為一律取得電子副本或任意轉寄。']);
+  refs.push(c(35),c(36),c(37));
+ }
+ if(own){
+  steps.push(['自己的繳費或個人資料走本人申請','向實際保有資料的團體指定自己的紀錄，用正式、安全的方式核對身分，不需把證號貼公開。本人資料的查詢、閱覽及製給複製本原則在受理後15日內作成准駁；必要延長應書面說明。這不代替會務查閱，也不包含別人的紀錄。']);
+  refs.push(p(3),p(10),p(13));
+ }
+ steps.push(['報表、查核資料與對外版本分開','原始憑證依法保留。對一般會員或其他人員，只在該目的及權限範圍提供需要的資料；適合公布的財務資訊可用彙整、摘要或遮蔽，不將簽名、私家電話、帳號、受助者等整批貼群組或轉寄。不以保護個資為由抹除原件或否定依法可查部分。']);
+ return a('會務與財務｜按身分和文件範圍查閱',coop?'協會監事與合作社員的查閱，要分成兩件':'依法查閱，不等於大家都能拿全部附件',coop?'兩個團體和兩種身分要分開。協會監事會查核、合作社員依法閱覽和申請本人資料，各有不同範圍；不能一律要求整套電子檔再轉寄。':supervisor?'監事會應能依必要範圍查核原始憑證，不只是看總表。保留原始帳證，不等於可把簽名或整套帳貼群組。':'會議決議、已通過的決算和你自己的繳費資料可以分別提出查閱；不能只憑本人資料或會員身分要求把原始附件整包影印。',steps,refs);
+}
 function unregisteredPublicRelief(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>360)return null;
@@ -127,7 +165,7 @@ function route(input){
  ];
  return a('協會｜立案後申請法院法人登記','要不要先有會員大會決議，要分章程與法院文件','已立案的協會可以另向法院辦理法人設立登記。先看章程及是否同時修章，不用一律重開成立大會；法院需要的聲請附件和簽章則另外準備。',steps,[p(11),p(12),...(rename?[p(27),p(54)]:[]),m(30),m(46),m(48),court]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief};return;}
-root.verifiedAssociationFilingTwoChecks=input=>unregisteredPublicRelief(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess};return;}
+root.verifiedAssociationFilingTwoChecks=input=>unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
