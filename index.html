@@ -2022,7 +2022,7 @@ async function ask(q){
   const separateQuorum=window.verifiedSeparateQuorum?.(originalAsk,heldSeparateQuorum);
   if(separateQuorum){financeMeetingPlanner=null;meetingSeparateQuorumContext=separateQuorum.meetingSeparateQuorumContext;renderAnswer(originalAsk.replace(/^櫃檯確認成會類型:(cb|cs|aj)$/,(m,k)=>({cb:"普通合作社理事會／監事會",cs:"普通合作社社務會",aj:"一般協會理監事聯席"})[k]),separateQuorum);return;}
   const requestedMeeting=window.verifiedRequestedMeeting?.(originalAsk,heldRequestedMeeting);
-  if(requestedMeeting){financeMeetingPlanner=null;requestedMeetingContext=requestedMeeting.requestedMeetingContext;renderAnswer(originalAsk.replace(/^櫃檯確認臨時召集:(assembly|board|coopboard|coop)$/,(m,k)=>({assembly:"一般協會的會員（代表）大會",board:"一般協會的理事會或監事會",coop:"普通合作社的社員大會",coopboard:"普通合作社的理事會或監事會"})[k]),requestedMeeting);return;}
+  if(requestedMeeting){financeMeetingPlanner=null;requestedMeetingContext=requestedMeeting.requestedMeetingContext;renderAnswer(originalAsk.replace(/^櫃檯確認臨時召集:(assembly|corporate|board|coopboard|coop)$/,(m,k)=>({assembly:"一般協會的會員（代表）大會",corporate:"已在法院完成法人登記",board:"一般協會的理事會或監事會",coop:"普通合作社的社員大會",coopboard:"普通合作社的理事會或監事會"})[k]),requestedMeeting);return;}
   const filingCorrection=window.verifiedFinanceFilingCorrection?.(originalAsk,heldFilingCorrection);
   if(filingCorrection){financeMeetingPlanner=null;filingCorrectionContext=filingCorrection.filingCorrectionContext;renderAnswer(originalAsk.replace(/^櫃檯確認報備團體:(assoc|coop|guild)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社",guild:"工商團體／商業同業公會"})[k]),filingCorrection);return;}
   const budgetApproval=window.verifiedBudgetApproval?.(originalAsk,heldBudgetApproval);
@@ -3584,7 +3584,7 @@ touch();
 <script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>
 <script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261202-count-each-meeting-u41"></script>
-<script src="requested-extraordinary-meeting.js?v=20261202-member-requested-meeting"></script>
+<script src="requested-extraordinary-meeting.js?v=20261202-member-petition-negation"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
 <script src="budget-approval-stages.js?v=20261202-budget-approval-sequence"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48"></script>

@@ -28,3 +28,14 @@ assert.match(JSON.stringify(correction),/監事會由監事會召集人.*主管�
 
 const same=route('補充：不是主席公司地址收件，是雙掛號寄到合作社社址、已拿回執。有人說還是等主管機關指定監事，合作社要先報哪一份，最後開會再報哪一份？',board.requestedMeetingContext);
 assert.equal(same.requestedMeetingContext.group,'coopboard');
+
+const denied=route('我們沒有法人登記，只有縣府立案，不是合作社。理事長一直不開會員大會，會員要連署、調前一次決議，也想撤換理事長，寄給誰、又要等多久？');
+const body=x=>JSON.stringify(x);
+assert.equal(denied.requestedMeetingContext.group,'assembly');
+assert.match(body(denied),/五分之一/);assert.match(body(denied),/30日/);assert.match(body(denied),/雙掛號/);
+assert.match(body(denied),/紀錄另行申請/);assert.match(body(denied),/換負責人不是/);
+const unconfirmed=route('我們不是合作社，是一般協會，而且理事長不開會員大會，會員要怎麼合法連署提議？');
+assert.equal(unconfirmed.choices.length,2);assert.match(body(unconfirmed),/十分之一/);
+assert.equal(route(unconfirmed.choices[1].question,unconfirmed.requestedMeetingContext).requestedMeetingContext.group,'corporate');
+assert.equal(route(unconfirmed.choices[0].question,unconfirmed.requestedMeetingContext).requestedMeetingContext.group,'assembly');
+assert.equal(route('換題，合作社一年開幾次社員大會？',denied.requestedMeetingContext),null);

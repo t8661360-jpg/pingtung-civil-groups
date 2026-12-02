@@ -9,9 +9,10 @@ function route(question,last){
  const coopDeadline=root.verifiedCoopAnnualClosing?.(question,null);if(coopDeadline?.coopDeadlinePriority)return null;
  const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>420)return null;
- const pick=raw.match(/^櫃檯確認臨時召集:(assembly|board|coopboard|coop)$/)?.[1];
+ const pick=raw.match(/^櫃檯確認臨時召集:(assembly|corporate|board|coopboard|coop)$/)?.[1];
  const base=pick?last?.q:raw;if(!base)return null;
- const t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:協會|合作社|會員大會|社員大會|理事會|監事會)(?=[，。！？、；:!?,]|$|而是|是(?:已|在|一般|普通))/g,'');
+ const t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:協會|合作社|會員大會|社員大會|理事會|監事會)(?=[，。！？、；:!?,;]|$|而是|是(?:已|在|一般|普通))/g,'')
+  .replace(/社員(?:這(?:個|兩個)字)?(?:我)?(?:打|寫|講|說)錯(?:了)?[,，、]?(?:其實|正確)?是會員/g,'會員');
  if(/信用合作社|信合社|同業公會|職業公會|商業公會|工會|農會|漁會|商業會|管委會|公司股東|換屆後.{0,9}首(?:次|場)|召集罷免|罷免案/.test(t))return null;
  const registrationDenied=/(?:尚未|還沒|沒有|未|不是)(?:在法院|辦理?|完成|做)?(?:法院)?(?:社團)?法人登記|只有(?:縣府)?立案/.test(t);
  const indeterminate=/(?:不確定|不知道|有人稱|聽說).{0,14}(?:法院|法人登記)/.test(t);
@@ -20,22 +21,32 @@ function route(question,last){
  const isCoop=/合作社|社員大會/.test(t),isAssoc=/協會|社會團體|社團法人/.test(t)||incorporated;
  if(isCoop&&isAssoc)return null;
  const formal=/(?:臨時|要求|請求).{0,10}(?:大會|理事會|監事會|會議)|拒絕.{0,8}(?:開|召集)|不肯.{0,5}(?:開|召集)|召集人拒絕|誰.{0,5}召集/.test(t);
- const petition=/連署|寫信|寄函|簽名|簽[了書]|請求|申請召集|提出.{0,5}書面|收到書面|書面.{0,9}(?:提|開|召集)|寄書面|五分之一|四分之一/.test(t);
+ const petition=/連署|寫信|寄函|簽名|簽[了書]|請求|申請召集|提出.{0,5}書面|收到書面|書面.{0,9}(?:提|開|召集)|寄書面|會員.{0,12}提議|五分之一|四分之一/.test(t);
  const correctedCorporate=incorporated&&!!last?.q&&/^(?:更正|補充|其實|不是)/.test(t)&&/書面|收件|召集|開會|排會|自己開/.test(t);
  const follow=!!last?.q&&!pick&&(!isCoop&&!isAssoc&&!registrationDenied||last.group==='coopboard'&&isCoop&&/回執|雙掛號|書面收到|共同署名/.test(t))&&/^(?:更正|那|所以|如果|補充)/.test(t)&&/通知|收到|收件|回執|雙掛號|連署|簽名|召集|逾期|又過|開會/.test(t)&&!/另問|換題|新題|改選第幾|銀行/.test(t);
   const memberProof=/會員|社員|總會/.test(t)&&/連署|簽名|親簽|書面|簽署/.test(t)&&/議案|目的|理由|召集請求/.test(t);
  const delayProof=/(?:一|1|兩|二|2)個月|[0-9]{1,3}(?:天|日)|逾期/.test(t)&&/理事|董事|收件|送達/.test(t);
  const corporateMemberCue=incorporated&&memberProof&&(delayProof||/法院許可|(?:許可|請求人).{0,8}(?:開會|召集)|仍不召集/.test(t));
+ const membersMeeting=/會員(?:代表)?大會|會員總會|臨時大會/.test(t);
+ const unwilling=/(?:理事長|主席|負責人).{0,17}(?:不(?:肯|願)?(?:開|召集|召開)|沒(?:有)?(?:開|召集|召開)|拖(?:著|延)|不配合)|(?:一直|遲遲|拒絕).{0,6}(?:不開|開會|召集)/.test(t);
+ const ordinaryPetition=(!isCoop&&(isAssoc||registrationDenied)&&membersMeeting&&unwilling&&petition);
  const memberPetition=petition&&/(?:不為|未|沒|不).{0,8}(?:排會|開完|召集|開會|發通知)|自己(?:開|召集)|書面.{0,12}收到|臨時.{0,8}大會/.test(t);
- if(!(formal&&petition||follow||correctedCorporate||incorporated&&memberPetition||corporateMemberCue))return null;
+ if(!(formal&&petition||follow||correctedCorporate||ordinaryPetition||incorporated&&memberPetition||corporateMemberCue))return null;
  const board=!corporateMemberCue&&/臨時(?:理事|監事)會|這次是(?:理事|監事)會|請(?:理事長|監事會召集人).{0,7}開.{0,3}(?:理事|監事)會/.test(t);
- const assembly=/臨時會員|臨時大會/.test(t)&&!isCoop;
+ const assembly=(/臨時會員|臨時大會/.test(t)&&!ordinaryPetition||ordinaryPetition&&registrationDenied)&&!isCoop;
  const group=pick||(isCoop?(board||follow&&last.group==='coopboard'&&!/社員大會/.test(t)?'coopboard':'coop'):board?'board':incorporated?'corporate':assembly?'assembly':follow?last.group:null);
  const supervisory=/臨時監事會|這次是監事會|請監事會召集人/.test(t)||(follow&&last?.sub==='supervisor');
  const steps=[];let summary='',refs=[];
  const N=t.match(/(?:全體(?:有)?|總共|共有|一共|有|團體|協會)([0-9]{1,4})[名個位]?會員/)?.[1],S=t.match(/([0-9]{1,4})[名個位]?(?:人)?(?:想|連署|已簽|已要求|寫信|簽名)/)?.[1];
  const smallN=t.match(/(?:監事|理事)(?:只有|一共|有)([0-9一二兩三四五六七八九]+)人/)?.[1],smallS=t.match(/[，、,]([0-9一二兩三四五六七八九]+)人簽/)?.[1];
- if(!group){summary='先看是哪一種會議。有人連署不表示可以自己發通知：哪個機關能召集、門檻與期限都依會議不同。';}
+ if(!group){summary='先看是哪一種會議。有人連署不表示可以自己發通知：哪個機關能召集、門檻與期限都依會議不同。';
+  if(ordinaryPetition){
+   summary='會員可先整理書面請求和送達證明，但現在不能只憑連署自行發正式通知。是否已在法院辦法人登記，會改變連署門檻和逾期後的程序。';
+   refs=[p(25),p(32),m(15),law('民法','B0000001',51)];
+   steps.push(['僅主管機關立案','會員（代表）五分之一以上可以書面連署請求，理事長收到後三十日內仍未召開完畢，報原主管機關處理，不能由會員逕自召集。'],
+    ['已辦法院法人登記','全體有權社員十分之一以上表明目的、理由向理事提出；收件一個月仍不召集，請求人須先取得法院許可。']);
+  }
+ }
  if(group==='assembly'){
   summary=N&&S&&Number(S)<Math.ceil(Number(N)/5)?'按這組人數，還沒有達到會員連署門檻；可以補足連署人數，或走理事會、監事會的法定途徑，不能自己發通知。':'一般協會原則由理事長召集。會員聯署達門檻，也不能自行發成正式召集通知；理事長收件後30日內沒開完，可報主管機關依法指定一位理事召集。';
   const math=N&&S?'若名冊確認應出席 '+N+' 人，至少需 '+Math.ceil(Number(N)/5)+' 人；'+S+' 人'+(Number(S)>=Math.ceil(Number(N)/5)?'達到人數門檻':'未達門檻')+'，仍須核對簽署資格與送達。':'題意若已達四分之一，超過一般協會的五分之一門檻；仍核對當次具資格人數與有效連署。';
@@ -88,7 +99,15 @@ function route(question,last){
              ['報機關後仍要通知和核出席','依法自行召集時，需就所召集的會議依第46條在七日前書面載明召集事由和提議事項通知社員。還要依第48條核對社員及出席，不以連署直接當成出席或表決。']);
   refs=[c(46),c(47),c(48)];
  }
- return {direct:true,category:'會務｜請求召集臨時會議',title:'先確認由誰召集與期限從哪天算',summary,steps,refs,requestedMeetingContext:{q:base,group,sub:supervisory?'supervisor':null},questionState:{focus:'cross-requested-extraordinary'},...(!group?{choiceHeading:'這次要請求召集哪種會議？',choices:Object.entries(opts).map(([k,label])=>({label,question:'櫃檯確認臨時召集:'+k}))}:{})};
+ if(ordinaryPetition&&/(?:查|閱|調|看|索|影印).{0,9}(?:紀錄|記錄|決議)|(?:紀錄|決議).{0,5}(?:查閱|調閱)/.test(t)){
+  steps.push(['上次紀錄另行申請','向協會指定要查的會議日期、議案或決議。先確認可查範圍及安排；查閱不等於可散發完整簽到簿、他人電話、身分證字號或簽名。']);
+  refs.push(actForDisclosure());
+ }
+ if(ordinaryPetition&&/(?:換|撤換|罷免|改選|撤職).{0,8}(?:理事長|主席|負責人)|(?:理事長|主席|負責人).{0,8}(?:換掉|罷免|撤換)/.test(t)){
+  steps.push(['換負責人不是這份連署本身的效力','請求召集大會和罷免、辭職或換屆是不同程序。先確認要處理的是理事長職務還是理事資格、原選任會議及章程；適用的罷免程序、通知及表決另行核對，不在未通知的議程直接換人。']);
+ }
+ const choiceSet=ordinaryPetition?{assembly:'只有主管機關立案',corporate:'已在法院完成法人登記'}:opts;
+ return {direct:true,category:'會務｜請求召集臨時會議',title:'先確認由誰召集與期限從哪天算',summary,steps,refs,requestedMeetingContext:{q:base,group,sub:supervisory?'supervisor':null},questionState:{focus:'cross-requested-extraordinary'},...(!group?{choiceHeading:ordinaryPetition?'有沒有法院發的法人登記證書？':'這次要請求召集哪種會議？',choices:Object.entries(choiceSet).map(([k,label])=>({label,question:'櫃檯確認臨時召集:'+k}))}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedRequestedMeeting=route;
