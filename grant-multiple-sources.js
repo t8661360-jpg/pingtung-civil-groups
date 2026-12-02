@@ -56,6 +56,8 @@ function route(q){
  const acrossYears=/不同年|跨年|去年.{0,20}今年|今年.{0,20}去年/.test(t);
  const external=away&&!/其實是屏東|因屏東縣府核定|是屏東縣府核定/.test(t);
  const division=/分攤|(?:只|各|分別)報.{0,9}金額|費用分開|分開.{0,10}(?:申請|補助)|各補不[同一]/.test(t);
+ // 第307輪：只問「補助可不可以同時／重複申請好幾個單位」、沒有提到機關、單據、費用或進度時，交給規則層的直接答案（作業要點第11點、第8點）。
+ if(!(countyPair||nationalNamed||away||done||sent||division||marked||acrossYears||distinct||/單據|發票|收據|憑證|核銷|請款|報帳|場租|場地|講師|印刷|保險|耗材|金額|費用|已送|送件/.test(t)))return null;
  const scopes=[];
  if(external)scopes.push(['外縣市：不能直接套屏東規定','要看實際撥款機關與該案規定。若是中央機關另有補助，中央的揭露規範仍要核對；不能拿屏東縣要點直接判斷外縣市的申請。']);
  if(countyPair||local&&!external&&!nationalNamed){
@@ -75,7 +77,7 @@ function route(q){
   {label:'同一筆已向兩邊核銷',question:raw+'；來源確認：同一筆已向兩邊核銷。'}
  ]:null;
  let summary=done?'先把兩邊的核銷金額逐筆對齊，找原機關更正；同一筆支出不能重複請領。':external?'不能直接套用屏東的規定。先分開核對地方與中央的計畫。':countyPair&&same&&!acrossYears?'同年度同一案不能向屏東縣府兩個單位重複申請，即使兩邊報的是不同費用。':distinct?'不同活動不因同一協會同一年就算重複申請，仍須核對兩案是否實質分開。':nationalNamed?'即使把不同費用分開，向中央申請時也要據實揭露同案向另一機關申請的金額與項目。':'先分清補助是哪兩個機關，以及是同一案或兩案；同一筆支出不能在兩邊各報全額。';
- return {direct:true,category:'補助｜多機關申請與分開核銷',title:'補助分兩邊：先分同一案、機關來源和實際支出',summary,steps:[...scopes,['同一張憑證不等於能請領兩次',sameCost],['依目前進度處理',fix+consequences]],refs:[...(local&&!external?[county]:[]),...(nationalNamed||!local&&!external?[national]:[])],questionState:{focus:'compound',domain:'grant-multiple-sources'},...(choices?{choiceHeading:'是哪兩個機關，還是同一筆費用已經核銷？',choices}:{}),...(!external?{actions:[{label:'聯絡承辦',view:'contact',sub:''}]}:{})};
+ return {direct:true,category:'補助｜多機關申請與分開核銷',title:'同一筆支出不能向兩個機關重複請領：先分清是不是同一案、哪些機關補助',summary,steps:[...scopes,['同一張憑證不等於能請領兩次',sameCost],['依目前進度處理',fix+consequences]],refs:[...(local&&!external?[county]:[]),...(nationalNamed||!local&&!external?[national]:[])],questionState:{focus:'compound',domain:'grant-multiple-sources'},...(choices?{choiceHeading:'是哪兩個機關，還是同一筆費用已經核銷？',choices}:{}),...(!external?{actions:[{label:'聯絡承辦',view:'contact',sub:''}]}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,mixedAid};return;}
 root.verifiedGrantMultipleSources=route;

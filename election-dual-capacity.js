@@ -24,7 +24,7 @@ function route(input){
  const taken=/投過|投(?:了|完)|已經?.{0,5}(?:投票|代投)|再投|原票|重複投|投進/.test(q);
  const membership=/協會|人民團體|社會團體|會員大會|會員代表大會|會員身分|團體會員|個人會員/.test(q);
  if(!membership&&!(dual&&proxy))return null;
- if(!(dual&&(/票|參選|候選|出席|簽到|門檻|當選|罷免/.test(q)||proxy))&&!(membership&&proxy&&revoked&&taken))return null;
+ if(!(dual&&(/(?<![發郵支鈔車門股彩傳])票|參選|候選|出席|簽到|門檻|當選|罷免/.test(q)||proxy))&&!(membership&&proxy&&revoked&&taken))return null;
  if(!dual&&/過世|死亡|遺產|公開名冊|下載名冊|罰鍰/.test(q))return null;
  const board=/理事會|監事會|理監事會/.test(q)&&!/不是(?:要開)?理事會|不是問理事會/.test(q);
  const assembly=/會員(?:代表)?大會|大會|會員.{0,8}選舉|改選/.test(q);

@@ -108,7 +108,7 @@ function route(q){
  }
  const want=extend&&!active&&!expired;
  const summary=expired?'原許可已期滿，先停止用原案收款。':active?'還在原期內，可以依法提出日期變更，不是自行延長。':extend?'先不要自行延長募款或改用捐款。是否還在原核准期間，會影響下一步。':'先不要改用捐款。請先分清楚是變更許可上的使用目的，還是只調整原目的下的使用計畫。';
- return {direct:true,category:'公益勸募｜許可變更與款項',title:'公益勸募的日期、用途和款項分開處理',summary,steps:items,refs:[...new Map(ref.map(x=>[x.title,x])).values()],questionState:{focus:'compound'},retainPermitQuestion:!raw.includes('；狀態確認：'),actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(want?{choiceHeading:'目前是否還在原核准的募款期間？',choices:[
+ return {direct:true,category:'公益勸募｜許可變更與款項',title:extend&&!aim&&!remain&&!cash&&!/姓名|不公開|徵信|主動捐|沒有邀募|沒邀募|企業.{0,5}捐物|收據|指定|異議|不同意/.test(t)?(expired?'原勸募許可已期滿：要停止收款，不能自行延長；要再募先洽主管機關':'勸募期間不能自行延長：還在核准期間內要改起迄日期，先經理事會同意、7日前報主管機關許可'):'公益勸募的日期、用途和款項分開處理',summary,steps:items,refs:[...new Map(ref.map(x=>[x.title,x])).values()],questionState:{focus:'compound'},retainPermitQuestion:!raw.includes('；狀態確認：'),actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(want?{choiceHeading:'目前是否還在原核准的募款期間？',choices:[
   {label:'還在原核准期間',question:raw+'；狀態確認：還在原核准期間。'}, {label:'原許可已期滿',question:raw+'；狀態確認：原許可已期滿。'}
  ]}:{})};
 }
