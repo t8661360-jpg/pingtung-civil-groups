@@ -59,3 +59,19 @@ const spoken=r('我們是法院登記的協會，會員大會52位會員到，�
 a.match(spoken.summary,/至少 39 人同意/);a.equal(spoken.charterVoteContext.total,90);
 a.match(r('更正，我們沒有法院法人登記，只有縣府立案。',spoken.charterVoteContext).summary,/至少 35 人同意/);
 a.match(r('我們不是法院登記的協會，只有縣府立案。全體90人，會員大會52位會員到，有38票贊成修章。').summary,/至少 35 人同意/);
+
+const gotCertificate=r('社福協會有法院發的法人證書。會員大會到53人，39票同意修章，全體90人，順便投了搬辦公室，能報核備嗎？銀行是不是等法院寄回證書再改？');
+a.match(gotCertificate.summary,/至少 40 人同意/);a.equal(gotCertificate.charterVoteContext.total,90);
+const courtPrinted=r('一般協會有法院開給的法人登記證書，會員53人出席，39位贊成修正章程；全體90人。能通過嗎？');
+a.match(courtPrinted.summary,/至少 40 人同意/);
+a.match(r('更正，不是法院開的，是縣府立案證書；票數和人數沒變。',courtPrinted.charterVoteContext).summary,/至少 36 人同意/);
+a.equal(r('一般協會沒有法院發的法人證書。會員大會到53人，39票同意修章，全體90人。'),null);
+a.match(r('一般協會只有縣府立案證書。會員大會到53人，39票同意修章，全體90人。').summary,/至少 36 人同意/);
+
+const threshold=r('法院登記的社團法人，開會應到81人，41位出席、31票同意修章，搬會址和銀行改資料，這樣同意票夠嗎？');
+a.match(threshold.summary,/同意比例達門檻/);
+const noMeeting=r('更正，全體還是81人，今天只來40位，仍有31票。',threshold.charterVoteContext);
+a.match(noMeeting.summary,/不能把修章報成已通過/);a.equal(noMeeting.charterVoteContext.attended,40);
+a.match(noMeeting.steps.flat().join(' '),/至少 41 人出席；你說 40 人/);
+const noMeeting2=r('更正，這次只到40位。',threshold.charterVoteContext);
+a.match(noMeeting2.summary,/不能把修章報成已通過/);
