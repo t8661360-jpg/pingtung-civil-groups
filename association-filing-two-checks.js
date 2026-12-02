@@ -198,14 +198,31 @@ const electionHeadcountMOI={title:'內政部常見問答 Q1050｜任期中出缺
 function electionHeadcountBeforeSigning(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>340||/合作社|信合社|工會|公會|財團法人|農會|漁會|管委會|區分所有權|通訊選舉|罷免|解散/.test(t))return null;
- if(!/會員(?:代表)?大會|協會|社會團體|人民團體/.test(t)||!/理事|監事/.test(t))return null;
+ if(!/會員(?:代表)?大會|協會|社會團體|人民團體/.test(t))return null;
+ const tally=t.match(/(?:章程.{0,8})?(?:應選|要選|規定選)([0-9一二三四五六七八九十兩]+)(?:人|席|名|位).{0,20}(?:開票|點票|唱票|計票).{0,5}(?:只有|只剩|才有|僅有)([0-9一二三四五六七八九十兩]+)(?:人|席|名|位)/);
+ const num=n=>{if(/^\d+$/.test(n))return Number(n);const c='一二三四五六七八九',s=n.replace(/兩/g,'二');if(s==='十')return 10;if(s.length===1)return c.indexOf(s)+1;const [a,b,...more]=s.split('十');return more.length||b===undefined||a.length>1||b.length>1?NaN:(a?c.indexOf(a)+1:1)*10+(b?c.indexOf(b)+1:0);};
+ const tallyForm=Boolean(tally&&num(tally[1])>num(tally[2]));
+ if(!/理事|監事/.test(t)&&!tallyForm)return null;
+ if(t==='協會會員大會選理事,如何核對應出席總人數、實際出席數,以及有沒有過半?')
+    return a('協會｜選舉會議出席人數','先用應出席總人數，核對當天實際出席是否過半',
+      '依人民團體選舉罷免辦法第20條，選舉會議的出席要超過應出席總人數的一半。單憑到場人數不能判定是否過半；還要知道應出席總人數。這不是章程理事席次，也不是候選人得票。',
+      [['核對原始紀錄','對照審定的應出席會員（代表）名冊與當日簽到或報到紀錄，另檢查委託是否有效及如何計入。如果已知到場數，只要補應出席總數，不要貼姓名、電話或簽到原件。']],[p(27),e(20)]);
  const z=t.replace(/(?:不是|並非|不問|不是問)(?:出席)?(?:剛好|只有|只到)?(?:一半|50%|五成)/g,'')
-          .replace(/(?:不是|並非)(?:第一次|一開始|剛開票)(?:沒選滿|選不足|未選足)/g,'');
- const signed=(/理事長/.test(z)||/(?:當選(?:的)?人|當選者).{0,10}(?:簽.{0,4}補助|簽約|用印)/.test(z))&&/簽|蓋章|用印|代表權|送件|領款/.test(z);
+          .replace(/(?:不是|並非)(?:第一次|一開始|剛開票)(?:沒選滿|選不足|未選足)/g,'')
+          .replace(/(?:沒有(?:任何人|一個人|人)|沒(?:有)?人|無人)(?:(?:在)?(?:就職|就任|上任|選上|當選)後)?(?:才)?(?:離任|辭(?:職|了|掉)?|出缺)/g,'');
+ const signed=(/理事長/.test(z)||/(?:當選(?:的)?人?|當選者).{0,12}(?:簽.{0,6}補助|簽約|用印)/.test(z))&&/簽|蓋章|用印|代表權|送件|領款/.test(z);
  const halfway=/會員(?:代表)?大會|出席|到場|應到/.test(z)&&/(?:出席|到場|到會|只到|只來|只有|剛好|恰好|正好|沒過|未過).{0,6}(?:一半|半數|五成|50%|50％)/.test(z)&&!/(?:不是|而是|更正.{0,8})(?:出席)?(?:已|有)?過半|(?:出席|實到)超過半/.test(z);
  const vacancy=/(?:現任|原任|任內|任中|就任後|上任後|選後).{0,14}(?:辭|出缺|缺額|離任)|(?:剛|已經|日前|後來)辭(?:職|了|掉)|(?:書面辭職|准辭|喪失資格)/.test(z)&&!/沒有(?:人)?辭職|沒有人離任|無人(?:辭職|離任)/.test(z);
  const incomplete=/(?:只|才|僅)(?:票出|選到|選出|選了|選上|選得|選成|當選|選(?=[0-9零一二三四五六七八九十兩]+(?:人|席|名|位)))|(?:開票|當選|理事|監事).{0,9}(?:選不滿|沒選滿|未選足|沒選足|不到章程|未達章程|票不夠)|候選人.{0,8}(?:不夠|不足)|選出.{0,8}不到章程/.test(z);
- const initial=incomplete&&(/第一次|一開始|剛開票|剛(?:選|改選)|才剛選|選舉當天|選完|改選|章程|應選|沒人辭職|沒有(?:人)?辭職/.test(z))&&!vacancy;
+ const talliedWinners=tallyForm&&/(?:開票|點票|唱票|計票).{0,8}(?:只有|只剩|才有|僅有)[0-9一二三四五六七八九十兩]+(?:人|席|名|位)(?:正式)?當選/.test(z);
+ const initial=(incomplete||talliedWinners)&&(/第一次|一開始|剛開票|剛(?:選|改選)|才剛選|選舉當天|選完|改選|章程|應選|沒人辭職|沒有(?:人)?辭職/.test(z))&&!vacancy;
+ const ambiguous=tallyForm&&!vacancy&&!/(?:[0-9一二三四五六七八九十兩]+(?:人|席|名|位)(?:正式)?當選|當選(?:的|者)?(?:只有|人數)|(?:到場|出席|簽到|報到)(?:人數)?(?:只有|才有))/.test(z);
+ if(ambiguous&&!halfway)return {...a('協會｜選舉點票和到場人數','「點票只有幾位」先分當選人數或出席人數','章程應選幾席、實際當選幾位、當天出席幾人，是三個不同的數字。若是原選舉沒選足，不能只靠候補補滿；若是出席人數，須跟應出席總數比，確認是否過半。'+(signed?'名冊寄出不能證明代表權；還沒核對前先別請有疑義的人代簽。':''),[
+  ['先把兩個數字確認清楚','對照原始開票紀錄和簽到或報到紀錄，不要把候選人數、選票張數、到場人數或當選人數互換。若問的是原選舉，先確認職務類型以及有沒有在就任後才出缺。']
+ ],[p(17),p(27),e(15),e(20),e(17),electionHeadcountMOI]),choiceHeading:'「只有幾位」是指哪一項？',choices:[
+ {label:'指理監事的當選人數',question:'我們協會剛改選，開票當場理監事沒選滿，沒有人辭職。'+(signed?'名冊已寄，能由當選的人代簽新補助嗎？':'要怎麼處理？')},
+ {label:'指開會當天的出席人數',question:'協會會員大會選理事，如何核對應出席總人數、實際出席數，以及有沒有過半？'}
+ ]};
  if(!(halfway&&signed||initial))return null;
  const steps=[];
  if(halfway)steps.push(['先看會員大會當時是否真的過半','依人民團體法第27條，一般會員（代表）大會需要過半數出席。若核對有效出席後確實只有一半，不可把該次集會當成已達門檻。留存原簽到、合法委託、開票及會議紀錄，不要補填不存在的出席。']);
@@ -214,7 +231,7 @@ function electionHeadcountBeforeSigning(input){
  if(signed)steps.push(['已寄件不等於選舉或代表權已確認','先不要以有疑義的新任理事長身分代簽或用印。拿原會議、開票及互選紀錄確認選任效力和代表權；補助快到期，另外按公告確認能否補件及可接受的簽署文件，不自行改人名或簽署日期。']);
  return a('協會｜大會門檻、當選名額與代表權',halfway?'出席一半未過半，先不要把寄件當成選任有效': '剛開票沒選足，不是任期中有人出缺',
   halfway?'若有效出席確實只有一半，還沒達門檻；已送會議紀錄不能補足出席。'+(signed?'先釐清選任及代表權，不直接由新任理事長簽。':''):'不能因為有候補就直接補進去。先核對章程名額、有效票與開票紀錄；初次沒選足，不照搬任內出缺的三分之二門檻。',
-  steps,[p(17),p(27),e(15),...(initial?[e(17),electionHeadcountMOI]:[]),...(signed?[e(12)]:[])]);
+  steps,[p(17),p(27),e(15),...(halfway?[e(20)]:[]),...(initial?[e(17),electionHeadcountMOI]:[]),...(signed?[e(12)]:[])]);
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning};return;}
 root.verifiedAssociationFilingTwoChecks=input=>electionHeadcountBeforeSigning(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
