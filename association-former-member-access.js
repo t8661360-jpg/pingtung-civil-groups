@@ -25,9 +25,10 @@
   const q=raw.replace(fresh,'');
   if(!q||q.length>440||other.test(q.replace(excluded,'')))return null;
   if(/(?:以|從|在)(?:法院|機關|縣府).{0,12}(?:申請|調閱|索取)/.test(q)&&!org.test(q)&&!prior)return null;
+  if(/寄.{0,4}(?:繳費|催繳|帳單|通知)|(?:繳費|催繳)(?:單|通知)|(?:還|又|一直|仍).{0,4}(?:跟我|向我|找我|叫我|要我)?(?:收|繳|催)/.test(q)&&!/查閱|閱覽|查帳|調閱|查看|影本|複製本|本人資料|繳費證明/.test(q))return null; /* 巡檢312：退會後還收到繳費單，是會費還要不要繳，不是查本人資料 */
   if(/退費|退還|退款/.test(q)&&!/查閱|閱覽|查帳|調閱|查看|查會費|影本|複製本|本人資料|繳費證明|看.{0,12}(?:帳|收據|決議)/.test(q))return null;
   const status=current.test(q)?'member':disputed.test(q)?'unclear':exit.test(q)?'former':null;
-  const qualifies=org.test(q)&&!!status&&inspect.test(q)&&records.test(q);
+  const qualifies=(org.test(q)||/退會|退出|前會員|原會員/.test(q))&&!!status&&inspect.test(q)&&records.test(q);
   const follow=!!prior&&/^(?:更正|補充|如果|那|其實|我只|不是|已經)/.test(q)&&inspect.test(q)&&records.test(q);
   if(!qualifies&&!follow)return null;
   const state=status||prior?.status||'unclear';
