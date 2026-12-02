@@ -8,3 +8,14 @@ const c=a(q[4]).choices;assert.equal(c.length,3);
 for (const [i,x] of c.entries())assert.match(a(x.question).title,[/打119/,/打110/,/還沒出車/][i]);
 for(const s of [q[5],v[5],v[6],'有氣喘的長輩在大會突然喘不過氣，沒有接送','志工收到假廠商匯款帳號通知，還沒匯'])assert.equal(a(s),null,s);
 console.log('volunteer transport: active injuries, no injuries, after incident, planning, choices, corrections and controls');
+{
+ const p=require('./volunteer-transport-crash'),a=require('node:assert/strict'),v=["社區巡守隊的隊員出事有沒有保險？","屏東社區巡守隊巡邏途中車禍，請問是民防還是協會志工保險？","巡守是派出所派勤已列名、上星期值班跌傷，要核本職勞保還是問團體保單，哪個窗口先查？","我們是協會自辦志工隊，並非警察編組，在服務時跌傷，團體有保單但不知道是否列名，該找誰？","社區巡守隊現在有人車禍受傷，已報案但是血流不止，先走保險還是119？","協會志工用自己的車接送長輩，還沒出車要查哪些保險？","普通合作社社員想查去年的決算，不會拍原件。","協會會員大會通知已寄，改12月30日但不修章，該怎麼通知？"];
+ const choice=p(v[0]);a.equal(choice.choices.length,2);
+ a.match(p(choice.choices[0].question).title,/警方編組/);
+ a.match(p(choice.choices[1].question).title,/協會自辦/);
+ a.match(p(v[2]).steps.flat().join(' '),/先核本職身分.*不能請領/);
+ a.doesNotMatch(p(v[3]).refs.map(x=>x.title).join(' '),/民防法/);
+ a.match(p(v[4]).summary,/先打119/);
+ a.doesNotMatch(p(v[5]).title,/巡守/);
+ for(const q of v.slice(6))a.equal(p(q),null);
+}

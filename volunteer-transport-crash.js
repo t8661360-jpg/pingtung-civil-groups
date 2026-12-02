@@ -31,7 +31,27 @@ const planning=[
  ['不適合私車接送，就先暫停並問合規替代','先向服務計畫原主管機關、據點或目的事業主管機關詢問適用的接送方式、對象資格及車輛條件；不要因志工無收費就假設適用一切長照或特定接送。'],
  ['若途中真的出事，通報先後分開','人身安全第一：疑似有人受傷先在安全處打119，再請旁人打110。確認人員安全後才通知團體和各保險人；保留事故、排班與後續紀錄。']
 ];
+function patrolCoverage(q){
+ const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>335||/社區場地.{0,8}監視|巡守隊章程|勤務部署|拒絕攔查|武器/.test(s))return null;
+ const pick=s.match(/;確認巡守隊:(警方編組|協會自辦)$/)?.[1];
+ const t=s.replace(/;確認巡守隊:(警方編組|協會自辦)$/,'');
+ if(!/(巡守隊|巡守|守望相助|民防團隊|協會.{0,6}自辦志工隊)/.test(t)||!/(受傷|跌傷|摔傷|跌倒|意外|保險|保單|理賠|出了事|出事|給付|車禍|送醫)/.test(t))return null;
+ const noPolice=/(?:不是|並非|沒有)(?:由)?(?:警方|警察|派出所|分局)(?:的|來)?(?:編組|排班|安排|派勤)/.test(t);
+ const organized=pick==='警方編組'||!noPolice&&/(?:警察|警方|派出所|分局).{0,9}(?:編組|排班|派勤|排的)|已.{0,8}(?:在|參加)民防團隊編組/.test(t);
+ const association=pick==='協會自辦'||!organized&&/(?:協會|社區協會).{0,8}(?:自辦|自組|運用).{0,8}(?:志工隊|志工|巡守)/.test(t);
+ const active=/(?:剛剛|現在|還在現場|剛摔|剛撞).{0,20}(?:受傷|車禍|跌倒|血|昏迷|叫不醒)|現場有人受傷/.test(t)&&!/已就醫|已送醫/.test(t)||/血流不止|叫不醒|呼吸困難/.test(t);
+ const civil={title:'民防法第9條：民防編組人員因訓練、演習或服勤的給付',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0080118&flno=9'};
+ const safety='若人還在現場受傷、有危險或尚未就醫，先打119、交通事故請協助打110，不要等保險確認。';
+ const common=['用實際身分與事故記錄核對','先留服勤或服務排班、受傷時間地點、事故或就醫證明。由承辦確認行程、保單有效期間與是否列名，從正式管道交資料，不在網路貼完整名冊或病歷。不能只靠隊名判定一定有保或會賠。'];
+ const police=['警方編組：先找隊長與轄區警察分局','請協助查編組與勤務單。若確屬民防編組且因正式訓練、演習或服勤受傷，依民防法第9條先核本職身分可請領的相關給付；依法不能請領時，再詢主管機關法定給付。有沒有另買的團體意外險、個人列名和申請方式，按事故日保單另查。'];
+ const own=['協會自辦：找志工運用單位的承辦','如屬志願服務法上的志工，運用單位依第16條應辦意外事故保險。請承辦核志工身分、事故是服務中或行程、投保名冊、保單日期與範圍；事前單純到場或還沒開始服務，也以保單與事實核對，不先保證。'];
+ const summary=organized?'依您說是警方安排巡守，先找隊長或轄區警察分局核對編組與當次勤務。是否另有團體保單，和民防法給付是兩回事。':association?'先找協會這支志工隊的運用承辦核對投保名冊和事故情形。自行組隊不等於民防編組，不先套民防法。':'先確認是警方編組派勤，還是協會自行運用的志工隊。兩種身分的查證窗口和保障依據不同，不能只憑「社區巡守」就保證有保。';
+ const choices=!organized&&!association&&raw.length<270?[['警方編組','是警方編組或分局派勤'],['協會自辦','是協會自行辦的志工隊']].map(([key,label])=>({label,question:raw+'；確認巡守隊:'+key})):[];
+ return {direct:true,category:'巡守與志工｜事故保險及給付',title:active?'先處理人身安全，再查巡守身分與保障':organized?'警方編組巡守受傷：先經隊長、分局查勤務':association?'協會自辦巡守或志工隊：先核運用單位和保單':'巡守隊受傷：按編組或志工運用單位查保障',summary:(active?safety+' ':'')+summary,steps:[...(organized?[police]:association?[own]:[police,own]),common],refs:[...(association?[]:[civil]),...(organized?[]:[volunteers]),...(active?[rescue]:[])],questionState:{focus:'cross-patrol-coverage'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(choices.length?{choiceHeading:'您的巡守隊是哪一種？',choices}:{})};
+}
 function route(q){
+ const patrol=patrolCoverage(q);if(patrol)return patrol;
  const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
  if(!s||s.length>850)return null;
  const pick=s.match(/;櫃檯接送事故確認:(injury|damage|plan)$/)?.[1];
