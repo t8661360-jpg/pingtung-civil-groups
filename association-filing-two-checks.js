@@ -311,7 +311,32 @@ function meetingNoticePhones(input){
   ['依法可查的名冊不等於群組公開','依法辦理受控閱覽或在必要範圍核對，不公開整張個資；若只是核對本人電話，讓各自更新。若已經誤貼或誤傳，先停止分享並查明傳給誰，再依實際情況處理。']],
  [p(26),meetings,pd(5),pd(20)]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning,ordinaryCoopMemberRecords,townshipSubsidyRemainder,meetingNoticePhones};return;}
-root.verifiedAssociationFilingTwoChecks=input=>meetingNoticePhones(input)||electionHeadcountBeforeSigning(input)||townshipSubsidyRemainder(input)||ordinaryCoopMemberRecords(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+function meetingRosterSharedIncident(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>315||/銀行客戶|醫院|財團法人|信用合作社|信合社|普通合作社|商業公會|工會|學校家長|公司員工/.test(t))return null;
+ if(/(?:有人|志工|長輩).{0,5}(?:倒地|倒下|不能呼吸|喘不過氣|受困)|出口.{0,6}(?:被堵|堵住|被擋)|起火|濃煙/.test(t))return null;
+ const org=/協會|人民團體|社會團體|會員(?:代表)?大會|(?:這次|本次|原來)(?:的)?大會/.test(t);
+ const phone=/手機|電話|連絡資料|聯絡資料|聯絡方式|全體號碼/.test(t);
+ const list=/名[冊簿單]|清單|簽到|全體|全員|會員.{0,7}(?:手機|電話|聯絡資料)|號碼/.test(t);
+ const via=/群組|社群|LINE|群裡|群聊|郵件|電子信|附件|連結|轉傳|外傳/i.test(t);
+ const explicit=/(?:已經|已|早已|之前|上次|剛剛|剛才|不小心|誤).{0,12}(?:貼出|貼過|貼到|貼了|傳到|傳出|寄出|寄給|發給|發出|上傳)|(?:轉傳|外傳).{0,9}(?:到外部|給外人|出去|到其他|在網路)|(?:有人|別人)(?:已經|已|就|又)?轉傳|被(?:同事|會員|他人)?轉傳|誤寄|誤傳|誤貼|收到.{0,12}(?:其他會員|全體|別人|不屬於我)/.test(t);
+ const hypothetical=/還沒(?:有)?(?:貼出|發出|寄出|轉傳)|尚未(?:發出|寄出|分享|公開)|只是想(?:貼|附|公開)|預計(?:貼|附)|如果.{0,5}(?:貼出|轉傳|誤寄)/.test(t);
+ const happened=/(?:有人(?:已|剛|已經)?轉傳|已被(?:轉傳|公開)|誤寄給|沒想到被轉傳)/.test(t);
+ if(!org||!(phone&&list||/(?:號碼.{0,8}更正|更正.{0,8}號碼)/.test(t)&&/群組/.test(t))||!via||!explicit||hypothetical&&!happened)return null;
+ const recipient=/我是(?:一般|普通)?會員|我收到|不是我貼|我不是管理員|我看到別人轉/.test(t);
+ const pd=n=>law('個人資料保護法','I0050021',n);
+ const groupLaw={title:'內政部指定合作及人民團體類非公務機關個人資料檔案安全維護管理辦法',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020085'};
+ const steps=[
+  ['先減少擴散、保留最低必要事證',recipient?'不要再轉傳或把名冊截圖送給別人。私下通知團體聯絡人或群組管理員，說明接收時間、群組或寄送範圍，不附完整名冊；讓團體處置並確認是否須回收或撤銷。':'請管理員優先撤下貼文、關閉分享連結或撤銷存取；能安全通知時，請誤收者停止轉傳及依指示刪除或返還。保全日期、接收對象範圍、欄位類型與處置時間，只限有權處理的人查閱，不再流傳原檔。'],
+  ['查明有沒有傳給無權取得的人，再判斷後續通知','由協會負責人或個資窗口核對原本的用途、誰實際能看、是否外傳及影響範圍。受權閱覽、誤加全員與確定外洩不是一樣；確認事故後依適用個資法和團體安全維護規定辦理當事人通知及主管機關通報，不宣稱每案同一天數或門檻。']
+ ];
+ if(/通知|開會|大會|地點/.test(t))steps.push(['開會通知另外處理','停止散布電話名冊後，使用不含私人聯絡資料的版本重發正確會議資訊，依會議類型和實際情況核對日期、送達與是否需個別補通知。不要重發含個資附件。']);
+ if(/更正|號碼寫錯|改(?:手機|電話)|自己的/.test(t))steps.push(['本人資料更正另走私下管道','請當事人向保存資料的協會個別提出更正；核對本人身分即可，不必在群組報新舊電話或貼證件。']);
+ return a('協會｜通知名冊已分享或疑似外傳','先停止分享手機名冊，再查接收範圍及補發乾淨通知',
+  recipient?'先不要再轉傳，私下告知協會或群組管理員，確認誰收到；不要在群組貼完整名冊。':'第一步先停止分享：撤下可控貼文或連結，防止再轉傳，保留最少必要的事證。原開會通知及資料更正分開處理。',
+  steps,[pd(5),pd(11),pd(12),pd(20),groupLaw]);
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning,ordinaryCoopMemberRecords,townshipSubsidyRemainder,meetingNoticePhones,meetingRosterSharedIncident};return;}
+root.verifiedAssociationFilingTwoChecks=input=>meetingRosterSharedIncident(input)||meetingNoticePhones(input)||electionHeadcountBeforeSigning(input)||townshipSubsidyRemainder(input)||ordinaryCoopMemberRecords(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
