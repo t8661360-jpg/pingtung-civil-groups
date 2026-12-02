@@ -194,7 +194,29 @@ function communityLotteryGrants(input){
   central?'不只一般協會；衛福部部分項目包含社區發展協會，能否提案要看申請用途、申請身分與當期公告。'+(county?'屏東縣的公益彩券盈餘補助則要看縣級公告。':''):'單有協會或社區發展協會的身分，還不能判定有沒有適用或目前開放的縣級方案。您看到的是哪份公告，或想申請什麼用途？',
   steps,[...(central?[lotteryNotice,lotteryCriteria]:[]),...(county?[lotteryCounty]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants};return;}
-root.verifiedAssociationFilingTwoChecks=input=>communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+const electionHeadcountMOI={title:'內政部常見問答 Q1050｜任期中出缺與改選員額的區分',source:'https://www.moi.gov.tw/News_toggle3.aspx?PageSize=30&n=174&page=35&sms=9015'};
+function electionHeadcountBeforeSigning(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>340||/合作社|信合社|工會|公會|財團法人|農會|漁會|管委會|區分所有權|通訊選舉|罷免|解散/.test(t))return null;
+ if(!/會員(?:代表)?大會|協會|社會團體|人民團體/.test(t)||!/理事|監事/.test(t))return null;
+ const z=t.replace(/(?:不是|並非|不問|不是問)(?:出席)?(?:剛好|只有|只到)?(?:一半|50%|五成)/g,'')
+          .replace(/(?:不是|並非)(?:第一次|一開始|剛開票)(?:沒選滿|選不足|未選足)/g,'');
+ const signed=(/理事長/.test(z)||/(?:當選(?:的)?人|當選者).{0,10}(?:簽.{0,4}補助|簽約|用印)/.test(z))&&/簽|蓋章|用印|代表權|送件|領款/.test(z);
+ const halfway=/會員(?:代表)?大會|出席|到場|應到/.test(z)&&/(?:出席|到場|到會|只到|只來|只有|剛好|恰好|正好|沒過|未過).{0,6}(?:一半|半數|五成|50%|50％)/.test(z)&&!/(?:不是|而是|更正.{0,8})(?:出席)?(?:已|有)?過半|(?:出席|實到)超過半/.test(z);
+ const vacancy=/(?:現任|原任|任內|任中|就任後|上任後|選後).{0,14}(?:辭|出缺|缺額|離任)|(?:剛|已經|日前|後來)辭(?:職|了|掉)|(?:書面辭職|准辭|喪失資格)/.test(z)&&!/沒有(?:人)?辭職|沒有人離任|無人(?:辭職|離任)/.test(z);
+ const incomplete=/(?:只|才|僅)(?:票出|選到|選出|選了|選上|選得|選成|當選|選(?=[0-9零一二三四五六七八九十兩]+(?:人|席|名|位)))|(?:開票|當選|理事|監事).{0,9}(?:選不滿|沒選滿|未選足|沒選足|不到章程|未達章程|票不夠)|候選人.{0,8}(?:不夠|不足)|選出.{0,8}不到章程/.test(z);
+ const initial=incomplete&&(/第一次|一開始|剛開票|剛(?:選|改選)|才剛選|選舉當天|選完|改選|章程|應選|沒人辭職|沒有(?:人)?辭職/.test(z))&&!vacancy;
+ if(!(halfway&&signed||initial))return null;
+ const steps=[];
+ if(halfway)steps.push(['先看會員大會當時是否真的過半','依人民團體法第27條，一般會員（代表）大會需要過半數出席。若核對有效出席後確實只有一半，不可把該次集會當成已達門檻。留存原簽到、合法委託、開票及會議紀錄，不要補填不存在的出席。']);
+ if(initial)steps.push(['一開始就沒選足，與任內有人出缺不同','理監事按章程名額與選舉規定選出，先核對有效票、排名、開票紀錄，以及有沒有人放棄當選。不要先把候補直接填成正式當選，也不能直接用任期中遞補後三分之二的規則判定已選足。請備章程與原始紀錄，由主管機關確認應如何補正或另行辦理。'],
+ ['任期中真的出缺，才另看第17條','有效就任後出缺，理事或監事由相應候補依序遞補；遞補後若仍未達章程所定名額三分之二，須補選足額。這不是判斷原選舉效力的門檻。']);
+ if(signed)steps.push(['已寄件不等於選舉或代表權已確認','先不要以有疑義的新任理事長身分代簽或用印。拿原會議、開票及互選紀錄確認選任效力和代表權；補助快到期，另外按公告確認能否補件及可接受的簽署文件，不自行改人名或簽署日期。']);
+ return a('協會｜大會門檻、當選名額與代表權',halfway?'出席一半未過半，先不要把寄件當成選任有效': '剛開票沒選足，不是任期中有人出缺',
+  halfway?'若有效出席確實只有一半，還沒達門檻；已送會議紀錄不能補足出席。'+(signed?'先釐清選任及代表權，不直接由新任理事長簽。':''):'不能因為有候補就直接補進去。先核對章程名額、有效票與開票紀錄；初次沒選足，不照搬任內出缺的三分之二門檻。',
+  steps,[p(17),p(27),e(15),...(initial?[e(17),electionHeadcountMOI]:[]),...(signed?[e(12)]:[])]);
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning};return;}
+root.verifiedAssociationFilingTwoChecks=input=>electionHeadcountBeforeSigning(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
