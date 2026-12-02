@@ -3,7 +3,39 @@
 const ref=(title,code,n)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const l=n=>ref('公益勸募條例','D0050138',n), rule=n=>ref('公益勸募許可辦法','D0050147',n);
 const tags={permitted:'已取得公益勸募許可',private:'個別主動捐贈／會員捐贈',unlicensed:'公開募集但沒有許可'};
+const emergencyText={title:'衛福部修正發布：公益勸募許可辦法第2條',source:'https://gazette.nat.gov.tw/EG_FileManager/eguploadpub/eg027165/ch08/type1/gov70/num21/Eg.pdf#page=1'};
+function filingWindow(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>325||/^(?:換|另問|另外問|不問勸募)|政治獻金|選舉募款|宗教活動|香油錢|政府補助|縣府補助|教育補助|合作社|信用合作社|寺廟|違規處罰|已拿到許可.{0,12}(?:延長|改期)|已取得許可.{0,12}(?:延長|改期)/.test(t))return null;
+ const passive=/(?:沒有|不曾|未曾)(?:向外|對外|公開)?(?:發起|呼籲|號召)?(?:勸募|募款|募集)|只(?:是|有).{0,14}(?:主動捐|自願送|自己.{0,5}捐)|主動捐贈.{0,12}(?:沒有|沒有對外)/.test(t);
+ if(passive)return null;
+ const carry=prior?.filing&&/^(?:同樣情況|同樣是|那|補充|我只補充|更正|如果|文件|董事會紀錄|理事會紀錄)/.test(t);
+ const fundraising=/勸募|募款|募捐|對外募|公開募|開放.{0,7}捐款|請大家捐款/.test(t);
+ const filing=/(?:21|二十一)(?:天|日)|先.{0,6}(?:申請|開.{0,4}(?:理事會|董事會)|收錢|收款|收捐|開放捐|募)|(?:申請|許可).{0,12}(?:日|天|文件|紀錄|會議)|文件.{0,8}(?:補|趕不及)|(?:紀錄|文件).{0,9}(?:來不及|還沒|補件|補附|不齊)|申請.{0,9}先|免.{0,4}(?:日|天|申請)|補件/.test(t);
+ if(!filing||!fundraising&&!carry)return null;
+ const ordinary=/(?:不是|並非|不屬|沒有)(?:要|因|為)?(?:緊急)?(?:救災|災害)|(?:一般|定期|年度)(?:的|非緊急)?(?:公益)?(?:勸募|募款|募集)|不屬緊急/.test(t.replace(/(?:不是|並非)(?:一般|定期)(?:公益)?(?:勸募|募款|募集)/g,''));
+ const urgentExplicit=/緊急救災|急著救災|急募救災|災後急募/.test(t);
+ const urgentPossible=/(?:水災|颱風|風災|地震|災後|洪水|救災|災民|震災)/.test(t);
+ const mode=ordinary?'normal':urgentExplicit?'emergency':urgentPossible?'possible':carry?prior.filing:null;
+ if(!mode)return null;
+ const isSchool=/公立學校/.test(t), isAdmin=/行政法人/.test(t), isPrivateSchool=/私立學校|私校/.test(t);
+ const notEntity=/(?:沒有|沒有辦|未辦|未完成|還沒|尚未).{0,8}(?:法人登記|登記為法人)|只有.{0,10}(?:縣府|主管機關)立案|只立案|不是法人/.test(t);
+ const corp=!isSchool&&!isAdmin&&!notEntity&&/公益(?:性)?社團法人|已(?:辦|完成).{0,5}法人登記|財團法人/.test(t);
+ const kind=isPrivateSchool?'non':notEntity?'non':isSchool?'school':isAdmin?'admin':corp?'corp':carry?prior.kind:'unknown';
+ const steps=[], refs=[rule(2),emergencyText,l(5),l(7)];
+ const title=mode==='normal'?'一般公益勸募仍應提前 21 日申請':'緊急救災不受提前 21 日限制，但仍要申請許可';
+ const summary=kind==='non'?'只有立案未完成法人登記的一般協會，不能以自己名義發起公益勸募；私立學校也不屬本條例列的公立學校。可先找依法具資格的勸募團體確認合作方式。':mode==='normal'?'一般公益勸募應在活動開始 21 日前申請許可。只有因緊急救災申請才不受這個提前送件期限；不能只因來不及備件就當成救災。':mode==='possible'?'如果主管機關認定這次確實是緊急救災，申請不受提前 21 日限制；但仍要申請並取得許可，不能先向公眾收錢。':'不用提前 21 日送件，但仍須申請許可，取得許可後才開始對外募款。能補指定文件，不等於能先收款。';
+ if(kind!=='non'){
+  const docs=kind==='school'?'報經該校行政會議同意的會議紀錄或文件':kind==='admin'?'有理（董）事會的行政法人按法人文件辦；未設理（董）事會者，準備監督機關同意的會議紀錄或文件':kind==='corp'?'法人登記證書及理（董）事會同意發起的會議紀錄':'法人備登記證書與理（董）事會同意紀錄；公立學校備行政會議同意文件；未設理（董）事會的行政法人備監督機關同意文件';
+  steps.push(['先準備申請書及應備文件','申請書先載明活動計畫、募得財物使用計畫及經費概算等。第2條第1項第2款：'+docs+'。'+(mode==='normal'?'一般案件須依規定附齊，不套救災五日補附。':'緊急救災僅這一款的文件可自主管機關受理日起 5 日內補附，逾期未補將駁回。先核實活動與資料是否符合，不是所有文件都能後補。')]);
+  steps.push(['哪裡送、多久會有回覆','單一縣市向勸募活動所在地縣市政府申請，跨越直轄市、縣市向中央主管機關（衛福部）申請。'+(mode==='normal'?'一般件自受理之日起 21 日內處理，必要時得延長 14 日，與活動前的申請期限不同。':'緊急救災案件自受理日起 7 日內核復，並非第 7 日就自動許可。是否屬緊急救災必要時由主管機關會商認定。')]);
+ }
+ if(/收據|單據|開立|捐款證明/.test(t)){steps.push(['捐贈收據另辦','依法收受勸募所得須開正式收據，載明許可文號、捐贈人、金額或物品及日期。不能以先開收據代替取得勸募許可。']);refs.push(l(16));}
+ if(/延長|改活動日期|改起迄/.test(t)){steps.push(['延長或改活動日期不是緊急申請','若原活動仍在許可期間，依第3條另核活動上限及事前申請；先取得適用的會議或監督機關同意，於變更前 7 日敘明理由報請許可。未獲許可不要自行延長。']);refs.push(rule(3),l(12));}
+ return {direct:true,guarded:true,category:'公益勸募｜許可申請與緊急救災',title:kind==='non'?'先確認能以哪個團體名義申請':title,summary,steps,refs,fundraisingUseContext:{filing:mode,kind},actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-fundraising-filing-window'}};
+}
 function route(q,prior){
+ const filing=filingWindow(q,prior);if(filing)return filing;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>465)return null;
  const pick=raw.match(/^櫃檯確認捐款來源:(permitted|private|unlicensed)$/)?.[1];

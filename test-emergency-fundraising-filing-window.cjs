@@ -1,0 +1,5 @@
+const assert=require('node:assert/strict');const {route}=require('./fundraising-use-change');const q=["颱風後我們公益社團法人要緊急對外募款，要提前二十一日才可以送嗎？","同樣情況，董事會紀錄還沒出來，能先申請還是能直接開放捐款？","更正，不是緊急救災，是下個月一般公益勸募，也可以免二十一天嗎？","如果只是私人朋友自己把物資捐給協會，沒有向外發起勸募，還要把21天套進去嗎？","另外問，佳冬鄉有多少個學術文化團體？","緊急救災需要馬上辦公益勸募，也要在活動開始二十一天前申請嗎？","我們是公立學校，因緊急救災要跨縣市勸募，行政會議文件來不及，可不可以先申請？","公益性社團法人，地震後要對外募捐，先開理事會嗎，文件趕不及，還要開捐款收據嗎？","我們只有縣府立案，沒有法人登記，能先申請緊急救災勸募嗎？","更正不是救災，已拿到勸募許可，想延長活動一個月，該先送什麼？","只是政府補助沒花完，想改用途，適用公益勸募嗎？"];
+function hit(i,prior){return route(q[i],prior)}
+const a=hit(0);assert.match(a.summary,/不受提前 21 日限制/);const b=hit(1,a.fundraisingUseContext);assert.match(JSON.stringify(b.steps),/5 日內補附.*7 日內核復/);assert.match(hit(2,b.fundraisingUseContext).summary,/一般公益勸募應在活動開始 21 日前/);
+for(const i of [3,4,9,10])assert.notEqual(hit(i,b.fundraisingUseContext)?.questionState?.focus,'cross-fundraising-filing-window');
+assert.match(hit(5).summary,/不用提前 21 日/);assert.match(JSON.stringify(hit(6).steps),/行政會議.*中央主管機關/);assert.match(JSON.stringify(hit(7).steps),/捐贈收據另辦/);assert.match(hit(8).summary,/不能以自己名義發起/);
