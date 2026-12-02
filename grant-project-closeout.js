@@ -48,15 +48,16 @@ function parse(q,prior){
 const countyRules={title:'屏東縣政府對民間團體補助經費作業要點第 7、8、8-1 點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'};
 function unpaidCancellation(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>440||/公益勸募|企業贊助|保險金|貸款|補助爭取|家庭急難|租屋補助|解散|清算/.test(t))return null;
+ const scoped=t.replace(/(?:不是|並非|不等於|沒有要|沒打算|不打算|不會|未|沒|不)(?:協會|團體|本會)?(?:要|辦|真的)?(?:解散|清算|停業|停止業務)(?:處分)?/g,'');
+ if(!t||t.length>440||/公益勸募|企業贊助|保險金|貸款|補助爭取|家庭急難|租屋補助/.test(t)||/解散|清算/.test(scoped))return null;
  const outside=/高雄|臺北|台北|新北|臺中|台中|臺南|台南|桃園|花蓮|臺東|台東|澎湖|臺澎|金門|連江/.test(t);
  const hasGrant=/補助/.test(t);
  const noCancel=/(?:不是|並非|而非|並未|沒(?:有)?(?:要)?|未)(?:真的|要)?(?:停辦|取消|撤案|停課|停(?!止撥))|(?:不|不用|不必)(?:停辦|取消|撤案|停課)/g;
- const operative=t.replace(noCancel,'').replace(/取消費/g,'');
+ const operative=scoped.replace(noCancel,'').replace(/取消費/g,'');
  const ends=/停辦|取消|撤案|不辦了|不能辦|不開課|活動.{0,7}沒辦|沒上課|課程.{0,4}沒辦|活動要停|課程不開|不再辦/.test(operative);
  const locationAlias=/(?:活動|課程|講座|研習).{0,8}(?:改|換)(?:上課)?教室|教室.{0,5}(?:改(?:到|成)?|換(?:到|成)?|移(?:到|往)?).{0,6}(?:隔壁|樓上|樓下|另一間|別間|旁邊)|(?:活動|課程|講座|研習).{0,8}改(?:晚|遲)|(?:改到|換到|搬到|移到)(?:隔壁|樓上|樓下)(?:的)?教室/;
  const announcesChange=/(?:活動|課程|講座|研習).{0,13}(?:延期|延到|推遲|改期|往後(?:挪|延)|延(?:一|兩|幾|半|[0-9]+)[天週個]|換(?:個|一間|到)?教室)|(?:只|僅)(?:是|要)?(?:換|調整|改)[^，。；！？]{0,8}(?:教室|上課日期|活動日期)|(?:活動|課程).{0,12}改到/.test(operative)||locationAlias.test(operative);
- const negative=/未撥(?:款|付)?|尚未撥(?:款|付)?|沒撥|沒有撥|未入帳|未收到.{0,7}補助|沒收到.{0,7}補助|未收補助|沒拿到.{0,5}補助/.test(t);
+ const negative=/未撥(?:款|付)?|尚未撥(?:款|付)?|沒撥|沒有撥|未入帳|未收到.{0,7}補助|沒收到.{0,7}補助|未收補助|沒拿到.{0,5}補助|尚未(?:匯款|匯入|到帳)|還沒(?:有)?(?:匯款|匯入|入帳|到帳|打進來)|從沒(?:匯|撥)|沒(?:有)?匯錢|零(?:元)?入帳|(?:一毛|一塊|分文)(?:都)?(?:沒(?:有)?(?:進來|到帳|領到|收到)|未收到)|完全沒(?:撥款|匯款|入帳)/.test(t);
  const actual=/(?:已經|已|有|先)(?:撥|入帳|收到|領了|領到)(?:了)?(?:第?[一二三123]期|一半|部分|一部分|一些|部分補助|補助款)|(?:部分|一半|第?[一二123]期).{0,5}(?:已|先)(?:到帳|撥|入帳|收到)|(?:已經|已|先)撥(?:款|付)(?=$|[,、;。?!])|尚未撥完|未撥完|還沒撥完|只撥了|其餘未撥|尾款.{0,6}(?:未撥|沒撥)/.test(t);
  const continuing=prior?.unpaidCancellation&&/^(?:那|補充|更正|我更正|其實|剛才|剛剛|如果)/.test(t)&&!/換個問題|另問|換題|再問別的/.test(t)&&/補助|訂金|場地|發票|憑證|收據|尾款|取消費|結案|撤案/.test(t);
  const townshipReceived=/(?:鄉|鎮|市)?公所[^,。！?;、]{0,14}(?:另(?:外)?(?:給|核|撥)|那一?筆|一筆|補助|款)[^,。！?;、]{0,13}(?:已(?:經)?(?:領|到|撥|收|入帳|進來)|先(?:領|收|撥)|領了|款已到|已入帳)|公所另(?:外)?(?:核|給|撥)[^,。！?;、]{0,13}(?:領了|已到|已進來)/.test(t);
@@ -82,18 +83,22 @@ function unpaidCancellation(q,prior){
  }
  if(!(hasGrant&&negative&&ends)&&!(continuing&&(actual||negative||/訂金|取消費|收據|發票/.test(t))))return null;
  if(actual&&!continuing)return null;
- const cost=/訂金|取消費|清潔費|違約金|場地費|付款|先墊|費用/.test(t)||!!prior?.hasCost&&continuing;
+ const cost=/訂金|定金|押金|取消費|清潔費|違約金|場地費|場租|付款|先墊|自付|自墊|費用|印刷|發票|收據/.test(t)||!!prior?.hasCost&&continuing;
+ const transfer=/下一(?:場|期|案|張計畫|份計畫)|下場|另外一場|另一(?:個|場)活動|新(?:的)?活動|新(?:的)?計畫|同一張.{0,5}(?:單據|發票)/.test(t);
+ const attendeeRefund=/報名費.{0,7}(?:退|還)|(?:退|還|誤收).{0,5}報名費/.test(t);
  const recognized=hasGrant&&!outside||continuing&&!outside&&prior?.county!==false;
  const refs=recognized?[countyRules]:[];
  const result={direct:true,category:'活動補助｜停辦與結案',refs,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const steps=[
   ['先通知原核定機關，不把活動當已完成','用核定函文號，說明停辦原因、原活動日期、實際進度及是否已撥。請原承辦確認停辦、撤案或結案方式和須備文件。有領款收據或請款表已交，也一併說明並按指示更正。'],
   ...(cost?[['訂金或取消費另核，不從未收到的補助扣','保留契約、取消往來、付款證明及退款或應付款明細。確有發生不等於一定可用補助核銷，先請原機關按核定條件書面確認；沒有發生的費用不填報，也不把協會自付責任與補助混算。']]:[['沒有真實的支出不做核銷','先確認是否已對外承諾費用或有代墊。沒有發生的不造支出憑證；如有實付或應付，另依原核定條件處理。']]),
+  ...(transfer?[['原單據先留，不自動轉給下一場','把原發票與退款證明留在原案備查。與原核定計畫無關的另一場活動，不直接拿同一張單據核銷。只有核定機關同意變更、且費用確實符合核定用途時，才按書面答覆辦，不重複報支。']]:[]),
+  ...(attendeeRefund?[['報名費不是政府補助','另核對各筆實收與報名公告的退費條件，向受影響的報名人說明退款方式。誤收的款項應核對後退還，留退款及帳務紀錄；不要和未入帳的補助互相扣抵。']]:[]),
   ['只對實際已撥的款項核對餘額',recognized?'適用屏東縣通案要點時，第8點是實際支用及憑證核銷，第8-1點是補助經費有剩餘才繳回。未撥的錢不是已收餘款，不自行請領或扣抵。':'先分辨已收到的金額和未撥款，依原核定機關規定辦結；不要套用其他縣市的作法。']
  ];
  return {...result,title:actual?'已撥部分與還沒撥的尾款要分開':'補助未撥、活動停辦：沒有已收款可繳回',
    summary:actual?'既然已經收到一部分，先對帳：只就已撥款依原機關指示核對應退餘額，沒有收的尾款不繳回。不自行扣掉訂金或用未執行的項目請領。':'若確定還沒收到任何補助，沒有已撥款可繳回。先跟原核定單位辦停辦、撤案或結案，不自行開領款收據請領未執行的補助。',
-   steps,unpaidCancellationContext:{unpaidCancellation:!actual,hasCost:cost,county:recognized}};
+   steps,guarded:true,isSingleUnpaidEvent:!actual&&!dataLeak,unpaidCancellationContext:{unpaidCancellation:!actual,hasCost:cost,county:recognized}};
 }
 function route(q,prior){
  if(prior?.uncertainGrant&&/^(?:確認|補充|更正|不是|其實|沒有)[^。！？]{0,20}(?:沒有政府補助|沒有補助|只用自籌|全是自籌|全額自籌|我們自己出|團體自籌)/.test(String(q??'').normalize('NFKC').replace(/\s/g,''))){

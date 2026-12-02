@@ -1981,6 +1981,8 @@ async function ask(q){
   if(charterAmendmentVote){financeMeetingPlanner=null;renderAnswer(originalAsk,charterAmendmentVote);return;}
   const expenseVoucher=window.verifiedExpenseVoucherCorrection?.(originalAsk);
   if(expenseVoucher){financeMeetingPlanner=null;renderAnswer(originalAsk,expenseVoucher);return;}
+  const singleUnpaid=window.verifiedUnpaidGrantCancellation?.(originalAsk,heldUnpaidGrantCancellation);
+  if(singleUnpaid?.isSingleUnpaidEvent){unpaidGrantCancellationContext=singleUnpaid.unpaidCancellationContext;financeMeetingPlanner=null;renderAnswer(originalAsk,singleUnpaid);return;}
   const plainWindingUp=window.verifiedPlainSpokenWindingUp?.(originalAsk);
   if(plainWindingUp){financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/[;；]清算口語確認:(?:formal|pause)$/,""),plainWindingUp);return;}
   const noticeDelivery=window.verifiedMeetingNoticeDelivery?.(originalAsk,heldDataIncident);
@@ -3358,7 +3360,7 @@ touch();
 <script src="staff-relative-conflicts.js?v=20261202-550"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
 <script src="grant-accrual-assets.js?v=1"></script>
-<script src="grant-project-closeout.js?v=20261201-unpaid-cancellation"></script>
+<script src="grant-project-closeout.js?v=20261202-single-event-not-dissolution"></script>
 <script src="association-shared-office.js?v=20261202-550"></script>
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=20261129b"></script>

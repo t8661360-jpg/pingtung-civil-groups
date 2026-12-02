@@ -46,3 +46,16 @@ a.equal(route('換個問題，佳冬鄉有多少學術文化團體？',follow.un
  a.match(tail('社區發展協會向公所申請補助，結餘款可以留在協會嗎？')?.title||'',/補助有剩/);
  }finally{delete global.verifiedUnpaidGrantCancellation;}
 }
+for(const q of [
+ '協會只取消這個活動，沒有要解散，補助尚未匯款，但已付印刷和場租，收據要留嗎、能不能拿去下一場報？',
+ '縣府原先核准園遊會，因雨停辦、補助一毛都沒進來，還需要繳回嗎？要不要聯絡原承辦？',
+ '我們社區發展協會停辦一場活動，不是協會停業；縣府只寄核定函、沒有匯錢，補助要退嗎？',
+]) {
+ const v=route(q);
+ a.equal(v?.isSingleUnpaidEvent,true,q);
+ a.match(v.summary,/沒有已撥款可繳回/);
+}
+const aSingle=route('協會收到補助核定公文、完全沒撥款，只有活動取消不是協會停止業務，誤收的報名費要怎麼退、場地押金自付、能否把單據換下一張計畫報？');
+a.match(aSingle.steps.flat().join(' '),/原發票與退款證明.*不直接拿同一張單據.*誤收的款項應核對後退還/);
+a.match(route('那場地訂金先付了，發票還需要留嗎？',aSingle.unpaidCancellationContext).steps.flat().join(' '),/保留契約/);
+for(const q of ['協會真的要辦解散，補助未撥，活動取消。','協會有收到一部分補助款，尾款還沒撥，活動取消怎麼辦？','協會活動沒有取消，補助還沒撥，課程照常辦。','活動取消、補助未撥但名冊電話已轉給非會員，怎麼處理？'])a.ok(!route(q)?.isSingleUnpaidEvent,q);
