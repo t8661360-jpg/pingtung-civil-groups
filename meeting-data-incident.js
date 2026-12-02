@@ -4,6 +4,34 @@ const ref=(title,code,n)=>({title:title+'第'+n+'條',source:'https://law.moj.go
 const act=n=>ref('個人資料保護法','I0050021',n), rule=n=>ref('合作及人民團體類個資安全維護管理辦法','D0020085',n);
 const old12={title:'個資法第12條：已施行條文與修正對照',source:'https://www.pdpc.gov.tw/News_Html/100/'};
 const tags={yes:'已經外流／誤寄',no:'尚未送出／仍在規劃'};
+const mailChoices={
+ '未獲授權的人看得到個人信箱':'emails-visible',
+ '確認僅有權限者能看到信箱':'emails-hidden'
+};
+function noticeDelivery(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>425||/信用合作社|銀行客服|帳號被盜|測試郵件設定|登入失敗/.test(t))return null;
+ const picked=mailChoices[t];
+ if(picked&&prior?.mode!=='notice-mail-check')return null;
+ const f=t.match(/(?:^|[,，。;；])(?:更正(?:一下)?|我說錯了|剛才講錯)(?:[:,，： ]+)?(.+)/)?.[1]||t;
+ const noFuture=!/(?:若|如果|假如|假設|萬一|想先).{0,11}(?:交給|給|傳|寄|露出|發給)/.test(f);
+ const photo=/通知(?:的)?(?:照片|截圖|圖檔|相片)|(?:照片|截圖|圖檔|圖片).{0,6}(?:有|附|看得到|列出).{0,8}(?:電話|手機)|(?:通知|公告).{0,8}(?:照片|圖檔|截圖)/.test(f)&&/(?:附了|附有|有|含|列有|看得到|露出)[^,。！？;、]{0,9}(?:全員|會員|社員)?(?:電話|手機|聯絡資料)/.test(f);
+ const sent=noFuture&&/(?:確定|已(?:經)?|誤|不小心|真的).{0,6}(?:交|發|傳|寄|給|轉)(?:給|予|到|至)?[^,。！？;、]{0,7}(?:非會員|外部|陌生人|外人|未授權)|被(?:非會員|外部|外人|陌生人).{0,6}(?:拿到|收到了|看到)/.test(f)&&!/還沒.{0,5}(?:交|送|傳|寄|發)給|(?:尚未|並未|沒有|沒).{0,4}(?:交|傳|寄|發)給(?:非會員|外人|外部)/.test(f);
+ const mail=(/信箱|電郵|電子郵件|電郵地址|電子信箱|email/i.test(f)||prior?.mode==='notice-mail-check'&&/^(?:那|補充|更正|確認)/.test(t))&&/副本|收件(?:人|欄)|群寄|群發|密件|(?:^|[^a-z])(?:cc|bcc)(?:[^a-z]|$)/i.test(f);
+ const meetingDoc=/通知|簽到表|名冊|日期(?:和|跟|與|、)?地點|會議/.test(f)||prior?.mode==='notice-mail-check'&&/^(?:那|補充|更正|確認)/.test(t);
+ const stale=/還沒(?:有)?(?:寄出|發送|傳出)|(?:尚未|未)(?:寄出|發送)|(?:只是|仍是)郵件草稿/.test(f)&&!/(?:已|確定)(?:經)?(?:寄|發|傳)/.test(f);
+ const hides=/(?:全部|所有人|全都|都)(?:放|用|在|列|填)(?:在)?(?:密件副本|BCC)|(?:只有|僅)有權限者可見|確認未(?:露出|外傳)|沒有讓不該看的人看到/i.test(f);
+ const clearExposure=/(?:確定|確認|查到|已經)(?:有|讓|可以)?[^,。！？;、]{0,10}(?:能看|可以看|看得到|看到|露出|可見|列出)|(?:副本|收件欄).{0,12}(?:列出|露出|展示)(?:了)?(?:全部|全體|每個人)|外人.{0,5}(?:確定看|已看到)/.test(f)&&!/可能|不確定|還在查|搞不清楚|查不到/.test(f);
+ const mode=photo&&sent?'photo-sent':picked||(mail&&meetingDoc?(stale?'mail-draft':hides?'emails-hidden':clearExposure?'emails-visible':'notice-mail-check'):null);
+ if(!mode)return null;
+ const names={ 'photo-sent':'含會員電話的通知照片已給外人，先停止轉傳','notice-mail-check':'先查收件人與副本欄，不把信箱問題當成名冊外流','emails-visible':'其他收件人能看見信箱，先停止轉傳、查明影響','emails-hidden':'確認信箱沒給未授權者，不先當成個資外洩','mail-draft':'還沒寄出，先把收件人改用密件或個別寄送'};
+ const text={ 'photo-sent':'先處理已交給非會員、含個人電話的照片；即使未寄出完整名冊，照片中的個資也要單獨處理。能撤的分享先撤，請誤收者不要再轉，並查誰收到、哪些電話可見。','notice-mail-check':'先看原寄件的收件人（To）、副本（Cc）、附件和連結。空白表或只有日期地點的通知，不等於寄出名冊；但若副本欄露出可識別個人的信箱，應另外查誰能見、是否有權見。','emails-visible':'把確認可見的信箱和未傳的名冊分開。請勿再轉寄或群回原信；先核地址能否識別人、可見對象是否有權，再依法處理。','emails-hidden':'如果從寄出起就沒有讓未授權者看到可識別的信箱，附件與連結亦無個資外傳，不能光憑群寄就認定名冊外洩。','mail-draft':'郵件還沒寄，不當成既成外洩。先核對收件對象、附件、連結權限及寄送欄位；寄給多人可採密件副本（Bcc）或個別寄送。'};
+ const steps=[
+  ...(mode==='photo-sent'?[['保留紀錄，先別再傳原照片','記錄何時交付、收件範圍及實際可見欄位，限制原證據的存取。要更正會期，另發無電話的正確通知。']]:[['更正通知與寄件紀錄分開','重發只載必要日期、地點及議程；用密件副本（Bcc）或個別寄送，不在群組貼原信和地址。保留限制存取的寄件及權限紀錄。密件副本只能保護新寄件，不會收回原信。']]),
+  ['通知當事人與機關通報不是一回事','確認違反個資法並造成個資遭受侵害時，依現行第 12 條查明後通知實際受影響的當事人；是否另向機關通報，依團體類型和適用的安全維護規定判斷。不要一律通知全體會員，也不要因為只有地址就不查。']
+ ];
+ return {direct:true,category:'個資｜通知照片與郵件收件欄',title:names[mode],summary:text[mode],steps,refs:[act(2),act(5),old12,rule(8)],dataIncidentContext:{mode,ask:false,q:t},noticeChoiceDisplay:picked?t:null,questionState:{focus:'cross-notice-delivery-privacy'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(mode==='notice-mail-check'?{choiceHeading:'查看原信後，目前能確認哪一種？',choices:Object.keys(mailChoices).map(k=>({label:k,question:k}))}:{})};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>620)return null;
@@ -80,6 +108,7 @@ function route(q,prior){
  const p=pick?prior.q:t;
  return {direct:true,category:'個資｜資料外流與事故處理',title:mode==='policy'?'個資事故：何時通報、何時通知':mode==='no'?'個資尚未外流：先處理權限與查閱範圍':mode==='ask'?'個資可能外流：先確認是否發生事故':'會員資料誤寄或外流，先阻止繼續擴散',summary,steps,refs,dataIncidentContext:{mode,ask:mode==='ask',q:p},questionState:{focus:'cross-data-incident'},...(mode==='ask'?{choiceHeading:'目前確定是哪一種情況？',choices:Object.entries(tags).map(([k,label])=>({label,question:'櫃檯確認名冊事故:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,noticeDelivery};return;}
 root.verifiedMeetingDataIncident=route;
+root.verifiedMeetingNoticeDelivery=noticeDelivery;
 })(typeof window!=='undefined'?window:globalThis);

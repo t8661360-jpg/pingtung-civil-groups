@@ -1980,6 +1980,8 @@ async function ask(q){
   if(expenseVoucher){financeMeetingPlanner=null;renderAnswer(originalAsk,expenseVoucher);return;}
   const plainWindingUp=window.verifiedPlainSpokenWindingUp?.(originalAsk);
   if(plainWindingUp){financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/[;；]清算口語確認:(?:formal|pause)$/,""),plainWindingUp);return;}
+  const noticeDelivery=window.verifiedMeetingNoticeDelivery?.(originalAsk,heldDataIncident);
+  if(noticeDelivery){financeMeetingPlanner=null;dataIncidentContext=noticeDelivery.dataIncidentContext;renderAnswer(originalAsk,noticeDelivery);return;}
   const assemblyReissue=window.verifiedAssociationAssemblyReissue?.(originalAsk,heldRescheduledNotice);
   if(assemblyReissue){financeMeetingPlanner=null;rescheduledNoticeContext=assemblyReissue.noticeContext;renderAnswer(originalAsk,assemblyReissue);return;}
   const filingTwoChecks=window.verifiedAssociationFilingTwoChecks?.(originalAsk);

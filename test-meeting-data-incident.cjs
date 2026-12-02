@@ -34,3 +34,21 @@ console.log('incident timing, notice versus report, pending sharing and controls
  require('node:assert/strict').equal(p(qs[9]),null);
  require('node:assert/strict').notEqual(p('我們協會簽到表還沒送，若另外把含會員電話的通知附件傳給外人，會有問題嗎？')?.questionState.focus,'cross-meeting-notice-privacy');
 }
+{
+ const a=require('node:assert/strict'),r=require('./meeting-data-incident').noticeDelivery;
+ const v=["一般協會的惡劣天氣改期，原來通知照片附了全員電話，確定已交給非會員，先做哪件比較急？","改期通知的照片附了全員電話，確認已交給非會員，原簽到表沒送。協會先做哪件？","更正，我們只寄了不含個資的空白簽到表，確定沒有名冊。不過電子郵件副本列出每個人信箱，要不要把新的收件人改密件、查權限和紀錄？","等一下，我們協會沒寄電話附件，只寄時間地點，但通知副本的信箱可能給大家看到了，要先查哪裡？","那確認了，只有有權限者可見，所有人放在密件副本，還需要跟會員說是外洩嗎？","還沒寄出會員大會通知，日期地點和空白表都在草稿，群寄副本要放哪些信箱？","我們協會的簽到表還沒送，但誤發了含電話的通知附件給非會員。要分別處理哪兩件？","我們剛才說名冊傳錯，更正，其實只把通知轉給外人，電話名冊還在草稿。要不要打給所有會員通報外洩？","協會用紙本通知全員開會，原定12月12日改為12月30日，決算和改選原議程照舊，何時發？","不是協會，是商業同業公會，會員代表尚未派定，新員工拿到票但沒投，該怎麼辦？"];
+ a.equal(r(v[0]).dataIncidentContext.mode,'photo-sent');
+ a.equal(r(v[1]).dataIncidentContext.mode,'photo-sent');
+ a.equal(r(v[2]).dataIncidentContext.mode,'emails-visible');
+ const focus=r(v[3]);a.equal(focus.dataIncidentContext.mode,'notice-mail-check');
+ a.equal(focus.choices.length,2);
+ a.equal(r(v[4],focus.dataIncidentContext).dataIncidentContext.mode,'emails-hidden');
+ for(const [i,state] of [[0,'emails-visible'],[1,'emails-hidden']]){
+  const c=focus.choices[i].question;
+  a.equal(r(c,focus.dataIncidentContext).dataIncidentContext.mode,state);
+  a.equal(r(c),null);
+ }
+ a.equal(r(v[5]).dataIncidentContext.mode,'mail-draft');
+ for(const q of v.slice(6))a.equal(r(q),null);
+ a.equal(r('我們想先把附有電話的通知照片傳給非會員，還沒有傳，可以嗎？'),null);
+}
