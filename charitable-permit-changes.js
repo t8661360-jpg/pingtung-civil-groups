@@ -69,37 +69,45 @@ function explicitPermit(q,t,prior,raw){
  return {direct:true,category:'公益勸募｜地區、方式與用途變更',title:area?'公益勸募改地區須重行申請，不能先收':mode?'改勸募方式，先報准再開始':pick==='purpose'?'改許可書目的須重新申請':pick==='plan'?'同一目的下改使用計畫：7日內報准並通知':'勸募已收款，先分清改用途還是改執行計畫',summary:area?'不能先試收。原許可不能直接拿來對新增縣市募款；變更活動地區要先重行申請。':mode?'不要先照新方式收款。只改核准方式，依法先同意並在變更前報主管機關許可。':pick==='purpose'?'請先與原許可機關核對後重新申請，既有捐款不可先改用。':pick==='plan'?'理（董）事會同意後7日內報主管機關許可，並通知捐贈人或公告；至少給1個月異議期。':'已收的捐款先不要改用：看你要改的是許可書上的使用目的，還是原目的下的財物使用計畫，程序不同。',steps:stages,refs:[f(7),f(3,true),f(6,true),f(19)],questionState:{focus:'cross-charitable-permit-scope'},scopePriority:true,retainPermitQuestion:!pick,...(choices?{choiceHeading:'你要改的是哪一項？',choices}:{})};
 }
 // The activity end date, the permitted geographic area and the spending plan have separate clocks.
+function permittedSiteVisitor(t){
+ if(/詐騙|假冒|釣魚|被騙|個人帳戶|陌生連結|要我輸入密碼/.test(t)||!/(?:公益勸募|公益募款|公開募款|勸募許可)/.test(t)||!/核准|原許可|有許可|已許可/.test(t)||!/攤位|現場|據點/.test(t)||!/高雄人|從高雄(?:來|到)|高雄.{0,4}(?:過來|來到)|外縣市(?:的)?(?:人|民眾|捐款人)|捐款人.{0,5}(?:住|設籍)/.test(t)||!/自己來|到.{0,8}(?:捐|攤位)|現場捐|來捐/.test(t))return null;
+ if(/另.{0,10}(?:設攤|攤位|據點)|擴大.{0,7}(?:地區|範圍)|(?:新增|增加).{0,8}(?:攤位|據點|外縣市|高雄)|改.{0,8}(?:方式|網路)|跨縣市設/.test(t.replace(/不(?:會|再)?(?:新增|增加|改).{0,4}(?:地區|方式)/g,'')))return null;
+ return {direct:true,scopePriority:true,retainPermitQuestion:true,category:'公益勸募｜實際活動地區',title:'捐款人從外縣市來，不等於活動跨縣市',summary:'如果仍在許可期間，沿用核准的屏東現場攤位和方式，捐款人自己從高雄或其他縣市來捐，不會只因捐款人住外縣市就要重行申請。',steps:[['看活動辦在哪裡，不看捐款人戶籍','依條例第7條與許可辦法第3條核對實際活動及原許可；若真的另設高雄實體攤位，活動地區變更須重行申請，跨縣市向衛福部。有意改募款方式時另外核對許可。'],['照原案開收據、入原專戶','依法在原案開收據，記載許可文號、捐贈人、金額或物品、日期，按原案專戶管理，不用把外地捐贈另開成另一案。']],refs:[f(7),f(3,true),f(13),f(16)],questionState:{focus:'cross-charitable-permit-scope'},actions:[counsel]};
+}
 function licensedActivityChange(t,raw,prior){
  if(!t||t.length>345||/一萬元|10000|10,000|現金付款|解散|清算|完整姓名|企業捐物|^(?:換題|換個問題|另問|另外問)|只(?:有|是).{0,10}(?:主動捐|縣府補助|政府補助)|(?:不曾|沒有|沒對外)(?:向外|對外|公開)?(?:發起)?(?:勸募|募款)|財物使用期限|結案報告延期|徵信報告延期|(?:緊急救災|水災急募).{0,12}(?:尚未|未有|沒拿到).{0,4}許可/.test(t))return null;
- const useScope=/(?:公益|公開)(?:勸募|募款)|(?:勸募|募款).{0,9}(?:許可|核准|獲准)|(?:許可|核准|獲准).{0,9}(?:公益勸募|勸募|募款)/;
+ const useScope=/(?:公益|公開)(?:勸募|募款)|(?:勸募|募款).{0,9}(?:許可|核准|獲准)|(?:許可|核准|獲准).{0,9}(?:公益勸募|勸募|募款)|公立學校.{0,6}勸募/;
  const context=!!prior&&useScope.test(prior)&&/^(?:那|同樣|補充|更正|剛才|不是)/.test(t);
  if(!useScope.test(t)&&!context)return null;
  const onlyPlan=/(?:不是|不問|不改|不延長)(?:講|問|要)?(?:活動改期|改期|活動日期|延長活動)|(?:只|僅)(?:是|想|要)?(?:改|調整|變更).{0,8}(?:使用計畫|交通費)/.test(t)&&!/跟|還想|同時/.test(t);
- const date=!onlyPlan&&/(?:延長活動|延後日期|延長.{0,7}(?:日期|活動|募款|勸募)|活動.{0,8}(?:到|延|改|展)|日期.{0,5}(?:延後|延長|變更|改)|想多募|再多募|還想多募|下個月.{0,7}(?:再募|繼續(?:收|募))|(?:改|變更).{0,4}(?:起迄|結束日|日期)|延到下月底|繼續(?:收|募)|想展延|想延期)/.test(t);
+ const date=!onlyPlan&&/(?:延長活動|延後日期|延長.{0,7}(?:日期|活動|募款|勸募)|活動.{0,8}(?:到|延|改|展)|日期.{0,5}(?:延|延期|延後|延長|變更|改)|想多募|再多募|還想多募|下個月.{0,7}(?:再募|繼續(?:收|募))|(?:改|變更).{0,4}(?:起迄|結束日|日期)|延到下月底|繼續(?:收|募)|想展延|想延期)/.test(t);
  const before=/(?:許可|核准)(?:仍|還)(?:在|有效)|還在原核准期間|還沒到期|尚未到期|未屆期|到月底|剩下.{0,6}天|許可還有|許可快到期/.test(t);
  const after=/(?:許可(?:已(?:經)?)?(?:過期|到期|失效|期滿|屆期)|已經過期|已經到期|期限過了|原許可已期滿)/.test(t)&&!/尚未到期|還沒到期|還沒過期|沒到期/.test(t);
  const next=/(?:先募|再募|接著募|繼續收|繼續募|先收).{0,12}(?:再|後|嗎|可|補)|(?:延長|展延|延後|延期).{0,5}(?:勸募|活動|募款)|補申請/.test(t);
- const followUp=context&&/已(?:經)?(?:過期|到期|期滿)|還在原核准期間|還有.{0,6}天|只剩.{0,6}天|要提前.{0,5}(?:天|日)|跟誰說/.test(t)&&!onlyPlan;
- if(!date&&!(after&&next)&&!followUp)return null;
+ const followUp=context&&/已(?:經)?(?:過期|到期|期滿)|還在原核准期間|還有.{0,6}天|只剩.{0,6}天|要提前.{0,5}(?:天|日)|跟誰說|高雄.{0,12}(?:現場|攤位)|(?:另|多)設.{0,12}(?:攤位|據點)/.test(t)&&!onlyPlan;
  const isNear=/(?:只剩|剩下|剩|還有|再過)(?:[1-6一二三四五六])(?:天|日)(?![0-9])|不到(?:7|七)(?:天|日)|少於(?:7|七)(?:天|日)/.test(t);
- const isArea=/改.{0,5}(?:活動地區|募集地區)|換.{0,6}外縣|新增縣市|跨縣市|跨兩縣|擴大.{0,7}(?:地區|範圍)/.test(t)&&!/(?:不改|不跨|不是要跨|不擴大).{0,5}(?:縣市|地區|範圍)/.test(t);
- const approval=/公立學校/.test(t)?'先經校內行政會議同意':/未設.{0,9}(?:董事會|理事會).{0,9}行政法人|行政法人.{0,8}未設/.test(t)?'先取得行政法人的監督機關同意':'先經理（董）事會同意；公立學校、未設理（董）事會的行政法人分別由行政會議、監督機關同意';
+ const isArea=/改.{0,5}(?:活動地區|募集地區)|換.{0,6}外縣|(?:新增|增設|增加|增|另設|多設).{0,12}(?:高雄|外縣|縣市)|在高雄.{0,10}(?:多設|增設|新設).{0,10}(?:攤位|據點)|高雄.{0,8}(?:新設|新增|多設).{0,12}(?:攤位|據點)|跨縣市|跨兩縣|擴大.{0,7}(?:地區|範圍)/.test(t)&&!/(?:不改|不跨|不是要跨|不擴大).{0,5}(?:縣市|地區|範圍)/.test(t);
+ const explicitNewSite=isArea&&/(?:新設|另設|多設|新增|增設).{0,18}(?:攤位|實體點|現場|據點)/.test(t)&&(/原許可|已.{0,4}(?:核准|獲准)|拿到.{0,5}許可/.test(t)||context);
+ if(!date&&!(after&&next)&&!followUp&&!explicitNewSite)return null;
+ const approval=/公立學校/.test(t)?'先經校內行政會議同意':/(?:未設|沒有|未設置).{0,9}(?:董事會|理事會).{0,9}行政法人|行政法人.{0,8}(?:未設|沒有)/.test(t)?'先取得行政法人的監督機關同意':'先經理（董）事會同意；公立學校、未設理（董）事會的行政法人分別由行政會議、監督機關同意';
  const steps=[];
  if(isArea)steps.push(['改許可書上的活動地區，要重行申請','地區變更不是只補日期或方式。活動若跨縣市，依公益勸募條例第7條向衛福部；沒有跨縣市則找勸募活動所在地主管機關。新案同時列明日期、方式與計畫，未經許可不要按新地區收。']);
- if(!after)steps.push(['方式或起迄日期，須於變更前 7 日報請許可',approval+'，備妥原許可、變更前後日期或方式、變更理由及同意紀錄，向原許可機關於變更事實發生 7 日前報請許可。從現場改上網，若不同於核准方式，也要申請；勸募期間最長一年。送件不等於已核准。']);
+ if(!after&&(date||followUp||/方式|改網路|改成網站/.test(t)))steps.push(['方式或起迄日期，須於變更前 7 日報請許可',approval+'，備妥原許可、變更前後日期或方式、變更理由及同意紀錄，向原許可機關於變更事實發生 7 日前報請許可。從現場改上網，若不同於核准方式，也要申請；勸募期間最長一年。送件不等於已核准。']);
  if(after)steps.push(['先停用原許可收款','原許可期滿後不能沿用再收，也不能先募後補。要繼續，先向主管機關確認新案程序並取得許可。若已逾期收了款，依條例第22條，原則上應返還捐贈人，難以返還時先報主管機關認定；別把它當已補准。']);
- if(/換.{0,7}(?:帳戶|專戶)|另.{0,5}(?:帳戶|專戶)|改用.{0,7}(?:帳戶|專戶)/.test(t))steps.push(['專戶不能只換收款連結','勸募專戶按條例第14條及原案備查；先向原許可機關確認更換、備查與揭露步驟，保留原帳戶、往來金流和對帳紀錄，不使用個人帳戶或拿別案專戶收。']);
- if(/使用計畫|交通費|改用途|改(?:所得)?財物|異議|捐款人.{0,5}不同意/.test(t))steps.push(['改許可目的和調整使用計畫，不是同一件事','許可書載明的所得財物使用目的若要變更，依第3條重行申請；目的不變、只改原財物使用計畫，依第6條取得適用同意後 7 日內報請許可，並同時通知捐贈人或公告，給至少 1 個月異議期，期間提出異議者應返還。不要先改支。']);
+ if(/換.{0,7}(?:帳戶|專戶)|另.{0,5}(?:帳戶|專戶)|改用.{0,7}(?:帳戶|專戶)/.test(t))steps.push(['專戶不能只換收款連結','公益勸募條例第13條的活動開始後7日內備查，是初次專戶備查的規定，不直接套在換戶；先向原許可機關確認更換、備查與揭露步驟，保留原帳戶、往來金流和對帳紀錄，不使用個人帳戶或拿別案專戶收。']);
+ if(/使用計畫|支出項目|交通費|改用途|改(?:所得)?財物|異議|捐款人.{0,5}不同意/.test(t))steps.push(['改許可目的和調整使用計畫，不是同一件事','許可書載明的所得財物使用目的若要變更，依第3條重行申請；目的不變、只改原財物使用計畫，依第6條取得適用同意後 7 日內報請許可，並同時通知捐贈人或公告，給至少 1 個月異議期，期間提出異議者應返還。不要先改支。']);
  const summary=after?'原許可已期滿，先停止依原案收款，不能先募再補申請。':isNear?'不要自行展延。若要接續原期間、距變更日已不足 7 日，立即向原許可機關確認；沒取得有效許可，按原日期停募。':isArea?'如果要改活動地區，應重行申請，不可用日期或方式的變更申請代替。':before?'還在原核准期間，可以申請改日期或方式，但不能自己延長：先取得適用的同意，至少在預定變更前 7 日報原許可機關。':'先不要自行展延。日期或方式變更要在變更前 7 日報原許可機關；若原許可已到期，就先停募再確認新案。';
  const choices=!after&&!before&&!isNear&&!context?[{label:'勸募許可還有效',question:raw+' 補充：勸募許可還有效。'},{label:'勸募許可已過期',question:raw+' 補充：勸募許可已過期。'}]:null;
- return {direct:true,scopePriority:true,retainPermitQuestion:!after,category:'公益勸募｜活動日期與方式變更',title:after?'原許可已期滿：先停募，不能事後補准':'改勸募日期或方式：變更前 7 日報請許可',summary,steps,refs:[f(3,true),f(7),f(12),f(22),...(steps.some(x=>x[0].includes('專戶'))?[f(14)]:[]),...(steps.some(x=>x[0].includes('使用計畫'))?[f(6,true)]:[])],actions:[counsel],questionState:{focus:'cross-charitable-permit-scope'},...(choices?{choiceHeading:'原勸募許可現在還有效嗎？',choices}:{})};
+ return {direct:true,scopePriority:true,retainPermitQuestion:!after,category:'公益勸募｜活動日期與方式變更',title:after?'原許可已期滿：先停募，不能事後補准':isArea?'變更勸募活動地區：先重行申請':'改勸募日期或方式：變更前 7 日報請許可',summary,steps,refs:[f(3,true),f(7),f(12),f(22),...(steps.some(x=>x[0].includes('專戶'))?[f(13)]:[]),...(steps.some(x=>x[0].includes('使用計畫'))?[f(6,true)]:[])],actions:[counsel],questionState:{focus:'cross-charitable-permit-scope'},...(choices?{choiceHeading:'原勸募許可現在還有效嗎？',choices}:{})};
 }
 function route(q){
  const raw=String(q??'').trim(), t=norm(raw);
  if(!t||t.length>650||/政治獻金|選舉募款|宗教香油|合作社|商業投資|新法草案/.test(t))return null;
  const corrected=t.split('更新資料:');
  const current=corrected.at(-1),prior=corrected.slice(0,-1).join('');
- const scheduleNear=singlePurposeLatePeriod(current,prior);if(scheduleNear)return {...scheduleNear,scopePriority:true};
+ const visitor=permittedSiteVisitor(current);if(visitor)return visitor;
+ const compoundDeadline=/公立學校|行政法人|使用計畫|支出項目|異議|換專戶|另一個帳戶|(?:新增|增加|增設|增|另設|多設).{0,10}(?:高雄|外縣|縣市)|跨縣市|跨兩縣/.test(current);
+ const scheduleNear=compoundDeadline?null:singlePurposeLatePeriod(current,prior);if(scheduleNear)return {...scheduleNear,scopePriority:true};
  const schedule=licensedActivityChange(current,raw,prior);if(schedule)return schedule;
  const specific=explicitPermit(q,current,prior,raw);if(specific)return specific;
  const liquidation=dissolution(current,raw,prior);if(liquidation)return liquidation;
@@ -140,5 +148,12 @@ function route(q){
  ]}:{})};
 }
 if(typeof module==='object'&&module.exports)module.exports={route,follow};
-else {root.verifiedCharitablePermitChanges=route;root.isCharitablePermitCorrection=follow;}
+else {root.verifiedCharitablePermitChanges=route;root.verifiedFundraisingRegionSafe=(q,prior)=>{
+ const t=norm(q);
+ const visitor=permittedSiteVisitor(t);if(visitor)return {...visitor,fundraisingUseContext:{region:t}};
+ if(prior?.region&&/^(?:更正|補充|那)/.test(t)&&/(?:另|多|新).{0,12}(?:設點|設攤|設一個現場攤位)/.test(t)&&/原許可/.test(t)&&!/協會分會|詐騙|假冒/.test(t)){const area=licensedActivityChange(t.replace(/設點/g,'多設攤位'),String(q),prior.region);if(area)return {...area,fundraisingUseContext:{region:t}};}
+ if(/公益勸募/.test(t)&&/專戶/.test(t)&&/換|改用|第1[34]條/.test(t)&&!/延長|日期|募款方式|詐騙|假冒|私人帳戶|個人帳戶|不能換/.test(t))
+  return {direct:true,category:'公益勸募｜專戶備查與變更',title:'捐款專戶是第13條，不是第14條',summary:'公益勸募條例第13條規範捐款專戶。第14條是禁止強迫勸募。初次專戶備查是活動開始後7日內，不把這個期限直接套到更換帳戶。',steps:[['先確認原案怎麼更換','先向原許可機關核對變更、備查與公開資料的程序。保留原專戶對帳及金流紀錄；未確認前不要自行改用個人帳戶、別案專戶或更換收款公開資訊。']],refs:[f(13),f(14)],questionState:{focus:'cross-charitable-permit-scope'},actions:[counsel]};
+ return null;
+};root.isCharitablePermitCorrection=follow;}
 })(typeof window==='object'?window:globalThis);

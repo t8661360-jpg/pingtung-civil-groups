@@ -35,6 +35,7 @@ function filingWindow(q,prior){
  return {direct:true,guarded:true,category:'公益勸募｜許可申請與緊急救災',title:kind==='non'?'先確認能以哪個團體名義申請':title,summary,steps,refs,fundraisingUseContext:{filing:mode,kind},actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-fundraising-filing-window'}};
 }
 function route(q,prior){
+ const safeRegion=root.verifiedFundraisingRegionSafe?.(q,prior);if(safeRegion)return safeRegion;
  const filing=filingWindow(q,prior);if(filing)return filing;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>465)return null;
