@@ -2001,7 +2001,7 @@ async function ask(q){
   const founderEligibility=window.verifiedFounderEligibility?.(originalAsk,heldFounderEligibility);
   if(founderEligibility){financeMeetingPlanner=null;founderEligibilityContext=founderEligibility.founderEligibilityContext;renderAnswer(originalAsk.replace(/^櫃檯確認加入階段:(found|member|coop)$/,(m,k)=>({found:"要成立協會、核發起人",member:"已立案協會、要入會或投票",coop:"普通合作社、核社員資格"})[k]),founderEligibility);return;}
   const dataIncident=window.verifiedMeetingDataIncident?.(originalAsk,heldDataIncident);
-  if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
+  if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(dataIncident.noticeChoiceDisplay||originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
   const meetingObjection=window.verifiedMeetingObjection?.(originalAsk,heldMeetingObjection);
   if(meetingObjection){financeMeetingPlanner=null;meetingObjectionContext=meetingObjection.meetingObjectionContext;renderAnswer(originalAsk.replace(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/,(m,k)=>({ar:"協會的一般大會決議",ae:"協會的選舉或罷免",cr:"普通合作社的一般大會決議",ce:"普通合作社的現場選舉"})[k]),meetingObjection);return;}
   const fundraisingUse=window.verifiedFundraisingUseChange?.(originalAsk,heldFundraisingUse);

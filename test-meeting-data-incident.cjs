@@ -17,3 +17,20 @@ assert.match(route('更正，不是1000筆，實際有800筆要通知嗎？',p[3
 assert.doesNotMatch(route('一般協會的個資可能外洩800到1200筆，該通知嗎？').steps[1][1],/您提供的/);
 assert.match(route('協會會員資料已誤傳出去，不是1000筆，確認只有800筆，還要通知嗎？').steps[1][1],/800 筆.*未達/);
 console.log('incident timing, notice versus report, pending sharing and controls passed');
+{
+ const p=require('./meeting-data-incident').route;
+ const qs=["我們剛才說名冊傳錯，更正，其實只把通知轉給外人，電話名冊還在草稿。要不要打給所有會員通報外洩？","協會把開會通知寄錯收件人了，但通知只有時間地點，會員電話名冊還沒寄。是否應當通報所有會員？","我們協會的簽到表還沒送，但誤發了含電話的通知附件給非會員。要分別處理哪兩件？","我們是協會，剛查出寄錯的只有寫日期和會址的通知，原電話名冊確定未寄。但群組有個名冊連結、只允許承辦登入，無人點閱。要叫人不要轉、改權限、發更正、通報或保存什麼？","這是協會的名冊連結，把網址貼到外部群組，但不確定外部帳號能不能打開。怎麼辦？","更正，原本以為只寄會議通知，名冊還在草稿，但我們另外把含全員電話的通知附件轉給外人。這要怎麼辦？","更正，只有電話草稿沒送，已發的只有日期和地點，這樣還算資料外流嗎？","協會確認真的誤寄會員名冊到陌生人信箱，約1500筆，怎麼處理？","只是請問依個資法要真的發生外流才通報嗎？我們團體並未寄任何資料。","會員大會通知已發但日期寫錯，名冊沒有提到，怎樣更正會議日期？"];
+ for(const i of [0,1,3,6]){
+  const v=p(qs[i]); require('node:assert/strict').match(v?.title||'',/不等於名冊外洩/);
+ }
+ for(const i of [2,5]){
+  const v=p(qs[i]); require('node:assert/strict').match(v?.title||'',/有個資的附件已外傳/);
+ }
+ const check=p(qs[4]);
+ require('node:assert/strict').equal(check?.choices?.length,2);
+ require('node:assert/strict').equal(p('櫃檯確認名冊事故:no',check.dataIncidentContext).dataIncidentContext.mode,'no');
+ require('node:assert/strict').equal(p('櫃檯確認名冊事故:yes',check.dataIncidentContext).dataIncidentContext.mode,'yes');
+ require('node:assert/strict').equal(p(qs[7]).dataIncidentContext.mode,'yes');
+ require('node:assert/strict').equal(p(qs[9]),null);
+ require('node:assert/strict').notEqual(p('我們協會簽到表還沒送，若另外把含會員電話的通知附件傳給外人，會有問題嗎？')?.questionState.focus,'cross-meeting-notice-privacy');
+}
