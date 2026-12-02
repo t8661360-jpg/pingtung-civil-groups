@@ -18240,6 +18240,50 @@ function cross1201r37(t){
    通訊表決修改章程＋報縣府（原本出選單）、剛入會的會員能不能參選＋報縣府（原本答成名冊閱覽）、清算人理事長不想當（瀏覽器被解散模組蓋掉）、
    社區發展協會勸募要不要先開大會（原本答成會員捐款）；理事長連任一次後隔一屆能否再選、補助款發票抬頭寫錯，法規沒有明文，改用固定用語。
    條文皆對 statutes.json.gz 原文核對：人民團體法§16、§17、§20、§27、§54；人民團體選舉罷免辦法§5；人民團體會務輔導辦法§12；公益勸募條例§5、§7。 */
+/* 交叉巡檢 2026-12-02 第50輪（條文皆核對 statutes.json.gz 原文：人民團體法§17、§31；人民團體會務輔導辦法§11；人民團體選舉罷免辦法§17、§28；導回既有答案者沿用其已核對條文） */
+function cross1202r50(t){
+ if(cross1202r50._busy)return null;
+ const FQ={focus:'cross-1202r50'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const STUMP='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const EX=/(合作社|社員|公會|工會|政黨|基金會)/;
+ const via=(q,re,extra)=>{cross1202r50._busy=true;let a=null;
+  try{a=verifiedRoundAnswer(normalizeQuestion(q),{});}catch(e){a=null}finally{cross1202r50._busy=false}
+  if(a&&a.summary&&re.test(a.title||''))return Object.assign({},a,{direct:true,questionState:FQ},extra?extra(a):{});
+  return null;};
+ /* 1. 監事會可以不設召集人嗎、誰主持：常務監事三人以上應互推召集人（人團§17）；監事會議由召集人（常務監事）召集（輔導辦法§11） */
+ if(/監事會/.test(t)&&/召集人/.test(t)&&/(不設|不用設|不選|沒有設|沒設|可以不要|一定要)/.test(t)&&!EX.test(t)&&!/(理事長|聯席)/.test(t)){
+  return{direct:true,category:'人民團體會務說明',title:'監事會可以不設召集人嗎：常務監事三人以上時一定要互推一人當召集人',
+  summary:'要看常務監事有幾位。人民團體法第17條規定，監事名額在三人以上的，可以互選常務監事；常務監事在三人以上時，「應」互推一人為監事會召集人，這種情形不能不設。\n\n監事會議由監事會召集人（常務監事）召集（人民團體會務輔導辦法第11條第2項）。常務監事只有一、兩位，或監事不到三人沒有選常務監事時，由誰召集、主持，法規沒有明文，請依貴會章程辦理。\n\n監事會開會時由誰擔任主席，法規也沒有規定，同樣看章程；理監事聯席會議則除章程另有規定或會議另有決議外，由理事長及監事會召集人（常務監事）共同主持（同辦法第11條第4項）。'+TAIL,
+  statutes:[P(17),G(11)],notes:[],questionState:FQ,actions:[tel]};
+ }
+ /* 2. 候補遞補後任期怎麼算、是不是重新起算：導回既有「補選或遞補的人，任期怎麼算」答案（補選理事長、要不要大會追認交既有答案） */
+ if(/遞補/.test(t)&&/任期/.test(t)&&/(怎麼算|重新|起算|到什麼時候|多久|幾年|算到)/.test(t)&&!EX.test(t)&&!/(追認|大會|同意|通過|理事長|會長)/.test(t)){
+  const x=via('候補理事遞補的任期怎麼算',/補選或遞補的人，任期/);
+  if(x)return x;
+ }
+ /* 3. 理事（監事）一直不來開會，可以除名嗎＋「不用開大會吧」：瀏覽器被會員大會缺席答案接走 → 導回既有「理事一直沒來開會」答案 */
+ if(/(理事|監事)/.test(t)&&/(不用|不必|不需要|免)開(會員|會員代表)?大會/.test(t)&&/(不來|沒來|不出席|沒出席|缺席|不到場)/.test(t)&&/(除名|開除|解任|拿掉|踢掉|撤換|換掉)/.test(t)&&!EX.test(t)&&!/(罷免|理事長)/.test(t)){
+  const x=via(t.replace(/[，,]?\s*(不用|不必|不需要|免)開(會員|會員代表)?大會吧?/g,''),/(理事一直沒來開會|連續兩次無故缺席)/,a=>({summary:a.summary.replace(/\n\n其他細節請洽[^\n]*$/,'').replace(/\n\n若有疑問[^\n]*$/,'')+'\n\n要不要開會員大會：理事、監事連續二次無故缺席理事會、監事會的，是依法視同辭職，由候補依次遞補（人民團體法第31條），也不用開會員大會；只是平常不常來、還沒到連續二次無故缺席的，法規沒有讓理事會直接把他除名的規定。'+TAIL}));
+  if(x)return x;
+ }
+ /* 4. 會員大會的主席一定要是理事長嗎、可以推選別人嗎：導回既有「會議誰主持」答案（人團§25、輔導辦法§11） */
+ if(/大會/.test(t)&&/主席/.test(t)&&/理事長/.test(t)&&/(一定要|只能|推選|推舉|別人|其他人|別的人|可以由)/.test(t)&&!EX.test(t)&&!/(成立大會|籌備|聯席|主席團|監事|監票|參選|候選|選舉大會|改選)/.test(t)){
+  const x=via('會員大會的主席一定要理事長當嗎',/會議誰主持/);
+  if(x)return x;
+ }
+ /* 5. 理事長被判刑，副理事長可以直接接任嗎：判刑不當然解任（導回既有答案）＋出缺要一個月內補選（選罷§17） */
+ if(/理事長/.test(t)&&/(判刑|有罪|判決|坐牢|入獄|被關)/.test(t)&&/副理事長/.test(t)&&/(接|代理|直接當|直接做|升|遞補|當理事長)/.test(t)&&!EX.test(t)){
+  return{direct:true,category:'理事長與理監事',title:'理事長被判刑，副理事長可以直接接任嗎：不能直接接任，理事長出缺要一個月內補選',
+  summary:'不能直接接任。分兩件事看：\n\n1. 判刑不等於自動卸任：人民團體法對現任理事長、理事沒有「判刑即喪失資格」的規定，要看章程對理監事解任的規定（人民團體法第12條第9款），有疑問請先洽承辦人員。\n\n2. 理事長真的出缺（例如辭職、依章程解任）時：要自出缺之日起一個月內補選；只有理事長所遺任期不足六個月，才可以依章程規定或由常務理事互推一人代理，沒設常務理事的由理事互推（人民團體選舉罷免辦法第17條第2項）。副理事長不是法定職位，法規沒有讓副理事長自動接任理事長的規定；章程寫副理事長可以「代理」的，也只是代理，不是接任。\n\n補選或代理後要不要報縣府、送哪些資料，請洽承辦人員確認。'+TAIL,
+  statutes:[P(12),E(17)],notes:[],questionState:FQ,actions:[tel]};
+ }
+ /* 6. 法規原文查不到依據 → 固定用語（另開 Issue） */
+ const stump=(x)=>({direct:true,category:'其他',title:'抱歉，這個問題難倒小屏了',summary:STUMP+'\n\n'+x+'本站收錄的法規沒有明文，請洽縣府社會處承辦人員，縣府總機 08-7320415。',statutes:[],notes:[],questionState:FQ,actions:[tel]});
+ if(/合作社/.test(t)&&/(勞務|勞力|出力|做工|實物|貨物|土地|房子|設備)/.test(t)&&/(代替|抵|折抵|換|當作|充當).{0,4}(股金|社股|股款)/.test(t))return stump('合作社社員能不能用勞務或實物代替現金繳納股金，');
+ return null;
+}
 /* 交叉巡檢 2026-12-02 第49輪（條文皆核對 statutes.json.gz 原文：社會團體工作人員管理辦法§3、§4；人民團體法§17、§20；商業團體法§23；工業團體法§23；導回既有答案者沿用其已核對條文：社會團體財務處理辦法§4、§11、§12、§13，人民團體選舉罷免辦法§17、§27） */
 function cross1202r49(t){
  if(cross1202r49._busy)return null;
@@ -19120,6 +19164,7 @@ function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=queue1202(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrolSched1202(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r50(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r49(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r48(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r47(norm(q))}catch(e){x=null}
