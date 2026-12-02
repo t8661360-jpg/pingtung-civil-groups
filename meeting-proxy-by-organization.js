@@ -25,6 +25,39 @@ function quant(s){
    ??((/各(?:拿|帶|受託)(?:一|1)(?:張|份)/.test(s))?present:null);
  return {total,present,papers};
 }
+function commercialSeat(raw,previous){
+ const prefix=/^(?:更正|補充|那|如果|所以)/;
+ const t=raw.replace(/(?:不是|並非)(?:職業工會|勞工工會|工會|工業(?:同業)?公會|一般協會)(?=而是|[,，。；;]|$)/g,'');
+ if(!t||t.length>350||/(?:不是|並非)商業(?:同業)?公會|工業(?:同業)?公會|工會|職業公會|一般協會|合作社|股東會|分區預備|理事會|監事會|欠費|停權|修章|解職/.test(t))return null;
+ const continued=previous?.case==='commercial-seat'&&prefix.test(t)&&!/另問|換題|下一個|另一場|不是同一/.test(t);
+ const selected=t==='確認這一席已正式派定新代表'||t==='確認這一席尚未正式派定新代表';
+ const orig=selected&&previous?.case==='commercial-seat';
+ if(selected&&!orig)return null;
+ if(!(orig||continued||aliases.commerce.test(t)))return null;
+ const role=/原(?:會員)?代表|舊(?:會員)?代表|改派|派換|派定|換(?:會員)?代表|更換.{0,4}代表/.test(t);
+ const ballot=/領(?:了|到)?(?:一張|那張)?(?:選)?票|拿(?:了|到)?(?:一張|那張)?(?:選)?票|選票|投票|投下|投入(?:票匭|票箱)|誰.{0,6}(?:能|可(?:以)?|有資格)投|哪.{0,4}能投|簽到.{0,5}算誰|哪(?:一|位)人投|只算誰|(?:還沒|並未|沒有)投/.test(t);
+ const proxy=/委託書|書面委託|代理/.test(t);
+ if(!orig&&!((role||continued)&&(ballot||proxy)))return null;
+ const pending=/還沒(?:有)?(?:正式)?(?:完成|派定|改派|辦好|辦完)|尚未(?:正式)?(?:派定|改派)|沒有(?:正式)?派定|只(?:是|決定|說|想).{0,6}(?:要換|改派|想換)|辦理中/.test(t);
+ const unsure=/不知(?:道)?|不確定|尚無法確認|文件.{0,8}沒看到/.test(t)&&!pending;
+ const confirmed=/(?:已(?:經)?|確定)(?:被)?(?:正式)?(?:派定|改派|派換|更換)|正式(?:完成|辦完).{0,4}(?:派定|改派)|正式改派(?:了|完成)|改派已生效/.test(t);
+ const state=pending?'pending':unsure?'unknown':confirmed?'confirmed':continued||orig?previous?.state||'unknown':'unknown';
+ const withoutNo=t.replace(/(?:還沒|沒有|並未|未|沒)(?:有)?(?:把.{0,4})?(?:正式)?(?:投下去|投了|投票|投出|投入(?:票匭|票箱)?|投)/g,'');
+ const cast=/已(?:經)?[^,;。]{0,9}(?:投下|投入票|投了|投進|投完)|已投(?:票)?(?:了|進|$)|票.{0,5}已(?:經)?投/.test(withoutNo);
+ const issued=/(?:領|拿|發)(?:了|到|過)?(?:一張|那張|一份)?(?:選)?票|(?:領|拿)(?:了|到)?一張.{0,4}(?:沒|未)投/.test(t);
+ const uncast=/(?:還沒|沒有|未|沒)(?:有)?(?:投|投入)|只領(?:票|了票)|只發(?:票|了票)/.test(t);
+ const stage=cast?'cast':issued&&uncast?'unvoted':issued?'issued':(continued||orig)?previous.stage:undefined;
+ // Keep broad count / proxy rules for questions that don't mention this seat's old or new holder or issued ballot.
+ if(!(orig||continued)&&!issued&&!/選票/.test(t)&&/[0-9]+(?:人|位|張|份|席)/.test(t))return null;
+ if(!(orig||continued)&&!/原(?:會員)?代表|舊(?:會員)?代表|新(?:會員)?代表/.test(t)&&!issued)return null;
+ const steps=[
+  ['先核一個席位的派定時間和名冊','帶公司派定文件、送交公會的紀錄及有效代表名冊給會務或選務人員核對。商業團體法第 16 條以新代表正式派定為準；同一席位不因新舊代表都到場而重複算出席或給票。'],
+  ...(stage==='cast'?[['已投不記名票，不自行抽票或重投','立即向主席或選務人員說明並記錄異議，保留派定、簽到、領票及計票紀錄，查清投票當時的資格。不要從票匭猜是哪一張、要求重投或逕認全部選舉無效。']]:stage==='unvoted'||stage==='issued'?[['已領票，先查是否已投入','立刻請選務人員核對領票及簽到。若還沒投且是誤發，不使用或自行轉交該票，由選務人員依規收回、登記和核對是否可發給有權人，避免同席拿兩張。']]:[]),
+  ...(proxy?[['書面代理和正式改派不同','仍有資格的原代表不能親到時，可以書面委託同一公會其他有資格的代表。每人至多代理一人，全場代理不得超過親到人數的一半。原代表已喪失資格時，不以他新出的委託書取代正式派定。']]:[])
+ ];
+ const summary=state==='confirmed'?'新代表已正式派定後，原代表不再有這一席的表決或選舉權；後續簽到、領票和投票以新代表的有效資格核對，不把兩人算兩席。':state==='pending'?'只有打算換人、沒有正式派定，原代表如仍具資格，這席仍由原代表行使；新的人先不能以換任為由簽到或領票。':'先確認公司有沒有正式派定、何時生效；此刻不要把新舊兩人都算進同一席，也先別多發一張票。';
+ return {direct:true,category:'商業同業公會｜改派代表及發票',title:state==='confirmed'?'新代表已派定，同一席不能重複領票':state==='pending'?'尚未正式派定，原代表資格不會因打算改派就消失':'先核對是否正式派定，再決定同席誰可領票',summary,steps,refs:[trade(16),trade(18),...(proxy?[trade(19)]:[]),trade(29),law('人民團體選舉罷免辦法第25條','D0050093',25),law('人民團體選舉罷免辦法第26條','D0050093',26)],meetingProxyByOrgContext:{case:'commercial-seat',state,stage},questionState:{focus:'cross-commercial-guild-seat'},...(state==='unknown'&&!selected?{choiceHeading:'先確認這一席哪一位已正式派定',choices:[{label:'已正式派定新代表',question:'確認這一席已正式派定新代表'},{label:'尚未正式派定新代表',question:'確認這一席尚未正式派定新代表'}]}:{})};
+}
 function commercialGuest(raw,previous){
  if(!raw||raw.length>360||/^(?:另問|換題|換一題|新題|另外問)|[。；;](?:另問|換題|下一個問題|順便問)/.test(raw))return null;
  const t=raw.replace(/(?:不是|並非|不問|與.{0,4}無關)(?:職業工會|勞工工會|工會|工業(?:同業)?公會|職業公會|一般協會|合作社)(?=[,，。；;]|$)/g,'');
@@ -45,7 +78,8 @@ function commercialGuest(raw,previous){
 function proxyRoute(q,previous){
  const raw=normalize(q);
  if(!raw||raw.length>400)return null;
- const guest= commercialGuest(raw,previous);if(guest)return guest;
+ const seat=commercialSeat(raw,previous);if(seat)return seat;
+ const guest=commercialGuest(raw,previous);if(guest)return guest;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
  const selected=raw.match(/^櫃檯確認大會代理:(association|commerce|profession)$/)?.[1];
  const base=selected?previous?.q:raw;

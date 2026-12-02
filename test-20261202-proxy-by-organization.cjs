@@ -34,3 +34,18 @@ for(const q of guestCases){
 const guestCtx=p(guestCases[0]).meetingProxyByOrgContext;
 a.equal(p('那如果我只想說明一下公司的提案、不代投，先跟誰登記？',guestCtx)?.questionState?.focus,'cross-commercial-guild-guest');
 for(const q of ["更正，已正式派定為商業同業公會的會員代表，原代表還能拿選票嗎？","商業同業公會，代表本人不能到會員大會，可書面委託同公會另一位代表嗎？有23個親到，12張委託。","工業同業公會開會員代表大會，非會員代表的公司員工能列席講話嗎？","換題，佳冬鄉有多少學術文化團體？","商業同業公會的候補監事可以列席監事會嗎？"])a.notEqual(p(q,guestCtx)?.questionState?.focus,'cross-commercial-guild-guest',q);
+{
+ const v=["商業同業公會原代表已正式改派，當天他拿了選票但沒投，新代表已到，簽到和投票算誰？","更正，已正式派定為商業同業公會的會員代表，原代表還能拿選票嗎？","商業同業公會，公司只說想換會員代表，還沒正式派定。舊代表領了票還沒投，哪一位能投？","我們商業同業公會更換代表，原代表領了一張還沒投。新的人來了，但不知道文件有沒有完成。先算誰？","那原代表已把不記名票投下去了。可以拿出來重投嗎？","我們不是工會，是商業同業公會。公司決定改派，但沒有正式派定；原代表沒法到，可以寫一張委託書給同公會另一位代表嗎？","工業同業公會的原代表已更換，領票還沒投，應到要算誰？","不是商業同業公會，是一般協會。原會員沒有領票，新會員已到，誰能投？","商業同業公會的會員代表很多，三百多人，是不是可以分區開預備會議？","商業同業公會會員代表從23人親到、12張有效委託，最多幾張？"];
+ for(const [i,state] of [[0,'confirmed'],[1,'confirmed'],[2,'pending'],[3,'unknown'],[5,'pending']]){
+  const a0=p(v[i]);a.equal(a0?.questionState?.focus,'cross-commercial-guild-seat',v[i]);
+  a.equal(a0.meetingProxyByOrgContext.state,state,v[i]);
+ }
+ const r0=p(v[3]);a.equal(r0.choices.length,2);
+ const chosen=p(r0.choices[0].question,r0.meetingProxyByOrgContext);
+ a.equal(chosen.meetingProxyByOrgContext.stage,'unvoted');
+ a.match(txt(chosen),/避免同席拿兩張/);
+ a.match(txt(p(v[4],chosen.meetingProxyByOrgContext)),/不自行抽票或重投/);
+ a.equal(p(r0.choices[1].question,r0.meetingProxyByOrgContext).meetingProxyByOrgContext.state,'pending');
+ for(const q of v.slice(6))a.notEqual(p(q,chosen.meetingProxyByOrgContext)?.questionState?.focus,'cross-commercial-guild-seat');
+}
+a.equal(p('另問，改口是商業同業公會，不是職業工會。原代表已被正式改派，辦理當天他拿了選票但沒投，新代表已到，是不是只能其中一人投？').meetingProxyByOrgContext.state,'confirmed');
