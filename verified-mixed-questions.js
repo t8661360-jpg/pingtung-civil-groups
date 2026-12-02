@@ -518,6 +518,8 @@ function associationRegisteredAddress(q){
  const registered=/登記會址|立案會址|登記地址|立案地址|遷地址|遷址|遷會址|換會址|改會址|搬.{0,7}會址|搬辦公室|會址.{0,4}(?:變更|異動)/.test(t);
  if(!registered||!/改|換|異動|搬|遷|變更/.test(t)||!/怎麼|如何|要不要|需要|要|能|可否|須|嗎|報備|備查|核備/.test(t))return null;
  if(/選舉地點|改期|視訊|原日期|日期不變/.test(t)&&!negatesMeetingVenue(t))return null;
+ /* 巡檢第310輪：問要不要通知會員，交規則層「會址搬家要不要通知會員」 */
+ if(/會員/.test(t)&&/通知|告訴|告知|知會|跟會員(?:說|講)|讓會員知道|寄信/.test(t)&&!/縣府|主管機關|備查|核備/.test(t))return null;
  const newChair=/換理事長|理事長換人|理事長.{0,5}(?:異動|改選|變更)|(?:改選|補選)理事長/.test(t);
  const exact=/完整(?:的)?門牌|章程.{0,10}(?:全址|完整地址)|章程.{0,10}寫(?:了|有)?門牌/.test(t);
  const nationwide=/全國性|全國級|立案主管機關.{0,3}內政部/.test(t);
