@@ -9,6 +9,7 @@ const select=/^櫃檯確認協會決算階段:(unheld|rejected|approved)$/;
 const kinds={unheld:'大會還沒開',rejected:'已開、決算沒通過',approved:'大會已通過、還沒送'};
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
+ try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
  const choice=raw.match(select)?.[1]; if(choice&&!prior?.raw)return null;
  if(choice)return route(prior.raw,null,choice);
  const forced=arguments[2];
