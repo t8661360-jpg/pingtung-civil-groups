@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');
+const {duesVote:q}=require('./association-dues-vote');
+const main=q('另問，我們是商業同業公會不是協會；會員代表的常年會費想從明年多收，理事長說先在理事會拍板跟收錢，等大會再追認，還要改章跟報主管嗎？');
+assert.match(main.summary,/不能先訂新常年會費、先收錢/);
+assert.match(JSON.stringify(main.steps),/資本額.*營業額.*全體至少三分之二出席.*出席代表至少三分之二同意/);
+assert.ok(main.refs.every(x=>x.source.includes('D0050100')));
+const normal=q('那不是調費，是單純依章程收，只要看哪一份金額跟日期？',main.associationDuesVoteContext);
+assert.match(normal.summary,/不必.*再修章.*繳費通知/);
+const exhibit=q('商業同業公會要辦展覽，想加收會費，理事會可先收嗎？');
+assert.match(exhibit.summary,/辦展覽.*應先由會員大會決議/);
+for(const x of ['不是商業同業公會，是一般協會，常年會費想調高可以先收嗎？','換題，我們合作社退股怎麼算？','醫師公會不是同業公會，常年會費想多收？','商業同業公會欠費停權，繳了能不能投票？','信託業商業同業公會常年會費要調漲，縣府要報嗎？','商業同業公會聯合會會費想多收？'])assert.notEqual(q(x,main.associationDuesVoteContext)?.associationDuesVoteContext.kind,'commercial-dues',x);

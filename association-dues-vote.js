@@ -6,9 +6,27 @@ const refs=[p(12),p(14),p(15),p(27),
  {title:'社會團體財務處理辦法第14條：會費繳納',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=14'},
  {title:'內政部：會員未逾期繳費與除名',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256675'},
  {title:'內政部：章程明訂欠費視為退會',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256721'}];
+const com=n=>({title:'商業團體法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno='+n});
+function commercialDues(t,prior){
+ const cleaned=t.replace(/(?:不是|並非|不問)(?:一般)?(?:協會|社會團體|普通合作社|工業同業公會|職業工會)(?=[,:：，。！？；]|$)/g,'');
+ if(/(?:不是|並非|不問)(?:商業同業公會|商業公會)|工業同業公會|職業工會|醫師公會|律師公會|信託業|證券商同業公會|銀行商業同業公會|聯合會|(?:欠|逾期未)繳|欠費|停權|退費|抵費|退會|免收|免繳/.test(cleaned))return null;
+ const explicit=/商業(?:同業)?公會/.test(cleaned);
+ const change=/調(?:漲|整|高|低|費)|提高|漲|多收|改.{0,7}(?:會費|標準|級距)|(?:會費|標準|級距).{0,7}(?:改|調)|追加|加收|新(?:費率|金額)/.test(cleaned);
+ const unchanged=/(?:不是|沒有|不會|沒有要|不打算)(?:真要|要|再)?(?:調費|調漲|調整|加收|改標準)|單純(?:依|照)(?:現行)?章程|原標準|照舊/.test(cleaned);
+ const regular=/會費|費率|繳款金額|按章程收|依章程收/.test(cleaned);
+ const follows=prior?.kind==='commercial-dues'&&/^(?:那|更正|補充|所以|其實)/.test(t)&&!/換題|另外|另問|其他問題|協會|社會團體|合作社|工會/.test(cleaned)&&(regular||unchanged);
+ if(!((explicit&&(regular||unchanged)||follows)&&(change||unchanged||/理事會.{0,10}(?:自行|拍板|決定|先收)|怎麼.{0,8}(?:收|算)|依(?:現行)?章程/.test(cleaned))))return null;
+ const project=!unchanged&&/買|購置|添購|增加|辦|舉辦/.test(cleaned)&&/會所|設備|展覽|展會/.test(cleaned);
+ const summary=unchanged?'只是依現行章程收，不必為照原標準收費再修章。先查最新有效章程、公司或行號適用的等級、以及這一期繳費通知。':project?'不能由理事會先加收再把結果交大會追認。若為買會所、增加設備或辦展覽而加收，應先由會員大會決議；若同時改了常年會費級距或繳法，另按修章程序。':'商業同業公會的理事會可先提案，不能先訂新常年會費、先收錢再讓大會追認。要改章程所定的級距標準或繳費方式，先由會員大會依法修章。';
+ const steps=[['先分正常會費、臨時增收與修章','商業團體法第33條：公司或行號是會員，會員代表到大會行使代表權。常年會費按會員資本額並參照營業額分級，級數標準與繳費方式由章程訂定。依現行章程核出個別會員等級，不等於修改全會收費規則。購置會所、增加設備或辦展覽等要增繳的，應先經會員大會決議。']];
+ if(unchanged){steps.push(['請核對三項資料','用最新有效章程和適用的會員級距核金額；按章程、有效決議與本期繳費通知找繳納期及截止日。若通知金額或日期與章程不一致，先請公會書面說明，不把新額當應繳。']);}
+ else {steps.push(['要改章程：兩道三分之二都要算','依商業團體法第29條，會員代表全體至少三分之二出席，出席代表至少三分之二同意。依公會層級向其主管機關辦理章程異動及需要的會議文件，縣級公會找縣政府；先確認適用報送及新額生效條件再實施，不把大會表決、機關收件和生效當同一件事。']);}
+ return {direct:true,category:'商業同業公會｜常年會費',title:unchanged?'照現行章程收：看級距與本期繳費通知':'要改會費，不是理事會先收再追認',summary,steps,refs:[com(6),com(15),com(21),com(29),com(33)],associationDuesVoteContext:{kind:'commercial-dues'},questionState:{focus:'cross-commercial-dues'}};
+}
 function duesVote(question,previous){
  const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>340)return null;
+ const commercial=commercialDues(raw,previous);if(commercial)return commercial;
  const clean=s=>s.replace(/(?:不是|並非|不問|不涉及|不討論)(?:在問|指|一般|普通|職業|商業|工業|信用)?(?:合作社|信合社|公會|工會|農會|漁會)(?=[，。！？、；]|$)/g,'');
  const t=clean(raw);
  if(/合作社|信合社|公會|工會|農會|漁會|商業會|政黨|公司|會員死亡|法院判決|教師會/.test(t))return null;
