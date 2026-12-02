@@ -9,6 +9,27 @@ const phone={label:'聯絡承辦',view:'contact',sub:''};
 const dated=['快到任期的正常改選','一般協會通常在本屆理監事任期屆滿前一個月內召開會員（代表）大會，選出新理監事；確實有困難，向主管機關申請核准延期，最多三個月。理事長原則上由理事互選：有常務理事時，從常務理事中選；沒有常務理事時，由理事互選。章程若有主管機關依法核准的不同選任方式，先核章程。'];
 const absent=['任期中出缺，先核對是不是只少了理事長','已確認理事長出缺後，通常在出缺起一個月內補選理事長，不用為此重選整屆。剩餘任期不足六個月，得在一個月內依章程或由常務理事互推一人代理；未設常務理事則由理事互推。辭職要先確認是否依法准辭，理事席次是否也出缺要分開看。'];
 const refused=['會員如何促成大會','一般協會的定期會員（代表）大會每年一次。需開臨時大會時，理事過半數或會員（代表）五分之一以上可書面連署，或由監事會函請；用雙掛號寄給理事長，將掛號回執報主管機關備查。理事長收到後應在 30 日內召開；不能依法召開時，持書面與回執向主管機關反映，由主管機關依法指定一位理事召集，不要由連署人直接自行開會。'];
+function rotatingChair(raw){
+ const t=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>220||/信用合作社|合作社|商業公會|公會|工會|農會|漁會|公司|董事長|管委會|基金會|會議罷免|抽籤|猜拳|擲筊/.test(t.replace(/不是理事長或董事長|不是董事長/g,'')))return null;
+ const activityOnly=/(?:不是|並非)(?:在問|當|要當)?理事長|活動.{0,6}主持|主持.{0,6}活動/.test(t)&&/活動.{0,6}主持|主持.{0,6}活動|主持人/.test(t)&&/輪流|輪值|每場|不是理事長/.test(t);
+ if(!activityOnly&&(!/理事長/.test(t)||!/輪流|輪值|輪著|每週換|每月.{0,6}換|排班當/.test(t)))return null;
+ const vac=/(?:已|經).{0,12}准辭|(?:理事長|理事會).{0,5}准辭|辭職.{0,12}(?:准了|通過|核准)|確定出缺|已經出缺/.test(t)&&!/尚未|還沒准|未准/.test(t);
+ const leave=!vac&&/請假|暫時|出國|因故不克|不能出席|還在任|還在/.test(t);
+ const short=vac&&/(?:剩(?:下|餘)?|只剩|任期剩).{0,4}(?:[1-5一二兩三四五])個?月/.test(t);
+ const title=activityOnly?'活動輪流主持，不等於輪流擔任理事長':vac?'理事長已出缺，依任期補選或推代理':leave?'請假不是出缺，不宜排班輪流當理事長':'理事長須依程序選任，不能排班輪流當';
+ const summary=activityOnly?'一般活動的主持可按分工，不會只因活動換主持人就要向縣府辦理事長異動。這和法定會議的召集、主席身分，以及代表團體對外簽署是三件事。':short?'剩餘任期不足六個月，依規定可以推一人代理，但不能排班輪流以理事長名義簽署。':leave?'理事長仍在任，請假不會自動出缺。不能把其他理事輪流排成理事長；需要代理某項會務時，先依章程及合法授權辦理。':vac?'有正式出缺時，依出缺日期和剩餘任期辦補選或推代理，不能由理事私下約好輪流當理事長。':'如果你問的是一般協會，不可以用輪流排班代替選任理事長。臨時代理會務或輪流主持一般活動，不等於換了理事長。';
+ const steps=activityOnly?[
+  ['活動分工和法定會議分開','一般活動可依分工安排主持；會員大會、理事會等法定會議的召集與主持仍要看法規、章程與合法代理程序。主持活動不是使用團體印鑑或代表簽約的授權。'],
+  ['什麼情況要報','只有主持活動、人事分工不改法定章程或名冊，不按理事長變更處理。立案團體負責人等資料確實有異動時，依人民團體法第54條報原主管機關核備。']
+ ]:[
+  ['正式理事長只依法選任','依人民團體法第17條，有常務理事，由理事就常務理事中互選一人；未設常務理事，由理事互選一人。另查有效章程及依法核准的特別選任方式。'],
+  ...(!vac?[['僅請假：先核對代理範圍','先查章程規定由誰代召集、能代多久，以及對外文件是否另有合法授權。不要用請假把對外代表權默認交給各個值班理事；也不要把只是代主持當成理事長換人。']]:[]),
+  ['真正出缺才辦補選或一人代理','依人民團體選舉罷免辦法第17條，原則上出缺日起一個月內補選。所遺任期不足六個月，得在一個月內依章程或由常務理事互推一人代理，沒設常務理事才由理事互推一人。剛好六個月不算不足；先核對出缺何時生效。'],
+  ['可以先查的資料','拿現行章程、原選任紀錄、請假或准辭紀錄，確認要代召集、主持活動或對外簽署哪一件。正式立案名冊異動依第54條報核備；不要先用未確認的理事長名義行文。']
+ ];
+ return {direct:true,guarded:true,category:'協會｜理事長、代理與活動主持',title,summary,steps,refs:[p(17),e(17),e(27),g(13),p(54)],questionState:{focus:'cross-chair-rotation-authority'},actions:[phone]};
+}
 function route(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const selector=/[;；]理事長流程確認:(term|vacancy)$/.exec(raw);
@@ -61,7 +82,7 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedChairPlainLanguage=route;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair};return;}
+root.verifiedChairPlainLanguage=input=>rotatingChair(String(input??''))||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
