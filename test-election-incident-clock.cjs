@@ -9,3 +9,20 @@ assert.match(route(q[5]).summary,/當場向主席/);
 for(const z of q.slice(6))assert.equal(route(z,y.ballotIssueContext),null,z);
 assert.equal(route('普通合作社非會議方式電子投票，選票數不合，想提異議。',y.ballotIssueContext),null);
 console.log('on-site anomalies, objection clocks and related controls passed');
+{
+ const fee=require('./election-incident-clock').associationElectionFee;
+ const eq=require('node:assert/strict');
+ const issue=fee('社區發展協會要改選，可以跟會員收報名費當選舉經費嗎');
+ eq.equal(issue.choices.length,3);
+ eq.match(issue.summary,/如果不繳就不能登記、參選或投票/);
+ const modes=issue.choices.map(x=>fee(x.question));
+ eq.match(modes[0].title,/不要把繳費/);
+ eq.match(modes[1].title,/自願捐款/);
+ eq.match(modes[2].title,/既有預算/);
+ eq.ok(modes.every(x=>x.choices===undefined));
+ eq.match(fee('本協會理監事改選，先交兩千元保證金才能登記，落選轉成捐款，怎麼辦？').summary,/不應/);
+ eq.match(fee('更正：一般協會不是不繳就不能參選，是自願捐選務費。').title,/自願捐款/);
+ eq.equal(fee('不是一般協會，是商業同業公會的理監事改選，候選名單及參選費有不同限制嗎？'),null);
+ eq.equal(fee('一般協會理監事換屆，不問報名費；已入會八個月，能不能參選理事？'),null);
+ eq.equal(fee('協會幫小朋友辦活動收報名費，要誰報名？'),null);
+}

@@ -2,7 +2,36 @@
 'use strict';
 const make=(title,code,n)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const a=n=>make('人民團體選舉罷免辦法','D0050093',n),c=n=>make('合作社選舉罷免辦法','D0050022',n);
+// Candidate fees are a different question from an objection after ballots are issued.
+function associationElectionFee(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>320)return null;
+ const t=raw.replace(/(?:不是|並非)(?:普通|一般)?(?:合作社|協會|社會團體|商業同業公會|職業公會)(?=[，,。；;、]|$)/g,'');
+ if(!/協會|社會團體|人民團體/.test(t)||/合作社|公會|工會|農會|漁會|管委會|村長|里長|公職|議員|股東|選舉結果.{0,8}(?:異議|撤銷)/.test(t))return null;
+ if(!/改選|選任|選舉|選(?:理事|監事|理監事)|參選|候選|選務|印選票/.test(t))return null;
+ const unpaid=/不繳|沒交|不交|沒繳|不給錢|不付/;
+ const donations=/自願捐|自由捐|不捐也(?:能|可)|捐不捐都/;
+ const budget=/只問.{0,8}預算|用(?:既有|原有|已通過的)預算|既有選務預算/;
+ const fee=/報名費|參選費|登記費|保證金|選舉經費|選務費|押金|收.{0,6}當報名費/;
+ if(!(fee.test(t)||donations.test(t)&&/選務|選舉|參選/.test(t))||/(?:不問|不談|不是在問|不是問|不涉及)(?:選舉|參選|改選|報名費|登記費|收費|費用)/.test(t))return null;
+ const deny=t.replace(/(?:不是|並非|不會|沒有)(?:不繳|不交|沒繳)(?:就)?(?:不能|不准|不給)(?:參選|投票|領票|登記)/g,'');
+ const barrier=unpaid.test(deny)&&/(?:不給|不能|不准|不得|不讓|不列|排除).{0,6}(?:參選|投票|登記|領票|名單)/.test(deny)||/(?:交|繳).{0,18}(?:才(?:能|可|准)|方可).{0,6}(?:登記|參選|領票|投票)|(?:落選|得票不足|沒當選).{0,13}(?:充作|算|作為|轉成)捐款/.test(deny);
+ const mode=barrier?'required':budget.test(t)?'budget':donations.test(t)?'voluntary':'clarify';
+ const title={required:'不要把繳費當成參選、登記或投票門檻',voluntary:'自願捐款不等於選舉報名費',budget:'選務支出先看既有預算',clarify:'先分清選舉報名費是不是參選或投票條件'}[mode];
+ const summary={required:'先不要執行這個條件。依法本來具資格的會員，不應因沒繳報名費或保證金就被擋在選舉之外。',voluntary:'不捐也能依原規則參選、投票，才是真的自願。要收受或入帳仍須核對適用規則，不能拿捐款當登記或領票條件。',budget:'先用依法通過且可支應選務的預算，按實際印票、場租等用途留憑證；不用先假定向會員加收報名費。',clarify:'如果不繳就不能登記、參選或投票，先不要這樣辦。若只是要支付選票或場地費，先查已通過的預算；真正自願捐款另外處理。'}[mode];
+ const steps=[
+ ['參考名單不是法定資格','依人民團體法第16條，先保障會員依法參與。採候選人參考名單的選票，選罷辦法第6條有留空白欄供選舉人填寫的規定。內政部就理監事候選保證金個案提醒平等參與，也不宜把落選或票數不足的保證金改列捐款。'],
+ ['把費用、經費來源及既有收款分開','選務預算、真正自願捐款與強制收費不同；先查章程、已通過的預算和支用範圍，保留憑證。若已公告把繳費當資格或已收款，先暫停限制，保存通知及收款紀錄，向原立案主管機關與會務核對如何更正及處理款項，不自行把款改列捐款。']
+ ];
+ const choices=[
+ ['不繳就不能參選或投票','一般協會理監事改選，這筆是選舉報名費，不繳費就不能登記參選或投票，該怎麼辦？'],
+ ['不捐也能參選與投票','一般協會理監事改選，想收自願選務捐款，不捐也能參選及投票，怎麼處理？'],
+ ['只問既有選務預算','一般協會理監事改選，只問既有選務預算怎麼付印選票費，不是要向會員收報名費。']
+ ].map(([label,question])=>({label,question}));
+ return {direct:true,guarded:true,category:'社會團體選務｜費用、捐款與資格',title,summary,steps,refs:[make('人民團體法','D0050091',16),make('人民團體法','D0050091',34),a(6),{title:'內政部台內團字第1050018552號：理監事選舉保證金',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256720'}],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'},...(mode==='clarify'?{choiceHeading:'這筆費用會影響什麼？',choices}:{})};
+}
 function route(input,last){
+ const fee=associationElectionFee(input);if(fee)return fee;
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>520)return null;
  const t=raw.replace(/(?:不是|並非|而非)(?:一般|普通)?(?:協會|社會團體|合作社)(?=$|[，,、。；;]|是)/g,'');
@@ -35,6 +64,6 @@ function route(input,last){
  }
  return {direct:true,guarded:true,category:'會務｜現場選舉異議',title,summary,steps,refs,ballotIssueContext:{group},questionState:{focus:'verified-ballot-issue-clock'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,associationElectionFee};return;}
 root.verifiedBallotIssueClock=route;
 })(typeof window!=='undefined'?window:globalThis);
