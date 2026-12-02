@@ -83,7 +83,9 @@
     if (raw.length < 12 || raw.length > 90) return null;
     const chunks = raw.split(/[?？。；;！!,，]+|另外|還想問|還有(?=.{4})|順便問|再請問|以及(?=.{6})/).map(x => x.trim().replace(/^(那|那麼|請問|想請問|想問|然後|而且|又|再來|也想知道|想知道)/, '')).filter(x => x.length >= 2);
     const parts = []; let bg = '';
-    for (const c of chunks) { if (ASK.test(c) && c.length >= 4) { parts.push({ bg, ask: c }); bg = ''; } else bg += c; }
+    /* 理解把關1202-46：「好幾年沒改選」「十幾年沒開會」是背景描述，不是在問幾年（同 deq39） */
+    const bgYears = c => c.replace(/(十|好|最近|這|(?<![提之以])前|(?<!最)近|過去|已經)幾(年|個月|次|屆)|幾(年|個月)(前|來|了)/g, '');
+    for (const c of chunks) { if (ASK.test(bgYears(c)) && c.length >= 4) { parts.push({ bg, ask: c }); bg = ''; } else bg += c; }
     if (bg && parts.length) parts[parts.length - 1].tail = bg;
     return parts;
   }

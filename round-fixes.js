@@ -701,8 +701,17 @@ function recallIntentU38(t){
  const last=parts[parts.length-1];
  return /(想|要|打算|準備|可以|能不能|可不可以|怎麼)罷免/.test(last)&&!/(理事長|會長|召集人|合作社|社員)/.test(t);
 }
+/* 理解把關 2026-12-02 第46輪：「停他權／停他的權／停他的會員資格」＝停權（原本認不出，被當成團體名稱去查名冊） */
+function normalizeQuestionU46(s){
+ s=String(s||'');
+ s=s.replace(/停(他|她|伊|這個會員|那個會員)的?(會員)?(權利|權|資格)/g,'停權');
+ /* 「A協會的監事可以兼B協會的理事嗎」：兩個不同代號的協會＝另一個協會 */
+ {const m=s.match(/(?:^|[^A-Za-z])([A-Za-z甲乙丙丁])(協會|團體|社團|學會)[^]*?(?:^|[^A-Za-z])([A-Za-z甲乙丙丁])(協會|團體|社團|學會)/);
+  if(m&&m[1].toUpperCase()!==m[3].toUpperCase()){const k=s.lastIndexOf(m[3]+m[4]);s=s.slice(0,k)+'另一個'+m[4]+s.slice(k+2+m[4].length-1);}}
+ return s;
+}
 function normalizeQuestionP0(q){
- q=normalizeQuestionU38(q);
+ q=normalizeQuestionU38(normalizeQuestionU46(q));
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -1572,6 +1581,8 @@ function patrol169(t){
   summary:'人民團體法沒有規定「終身會員、榮譽會員、贊助會員」這一類會員的名稱和定義。法律只規定，章程要載明「會員入會、出會與除名」和「會員之權利與義務」（人民團體法第12條第7、8款）；會員（會員代表）有表決權、選舉權、被選舉權與罷免權，每一會員（會員代表）為一權（第16條）。\n所以每一類會員指的是什麼、要不要繳費、有沒有投票權，都要看您那個協會的章程怎麼訂；章程沒有訂這個類別的，就要請協會說明。'+call,
   statutes:[P(12),P(16)]});
  /* 一人一票是真的嗎（會員大會表決；選舉怎麼投票、代理投票交給既有答案） */
+ if(/(投兩票|兩張票|領兩張|投兩次|可以有兩票|有兩票)/.test(t)&&/(大會|表決|投票)/.test(t)&&/(會員|代表|理事|監事|身分|身份)/.test(t)&&!/(同票|候補|代理|委託|代投|幫.{0,3}投|合作社|社員|股|連記|圈選|罷免)/.test(t)) /* 理解把關1202-46：「理事又是會員代表可以投兩票嗎」＝一人一權 */
+  t='會員大會是一人一票嗎';
  if(/(一人一票|每人一票|一個人一票|一人一權|一會員一票|每(個|位)?(人|會員)(都)?(只|各)?(有)?一票|一人幾票|一個人幾票|每人幾票|一個人有幾票|會員有幾票|票票等值)/.test(t)&&!/(同票|票數一樣|票數相同|得票|候補|代|委託|選舉|連記|圈|理事|監事|代表|罷免|理事會|監事會|股|社員)/.test(t))
   return Object.assign({},base,{title:'會員大會是一人一票嗎：是，每一位會員（會員代表）只有一權',
   summary:'是。人民團體法第16條規定：會員（會員代表）有表決權、選舉權、被選舉權與罷免權，每一會員（會員代表）為一權。也就是會員大會裡每一位會員（會員代表）只有一票，會員之間票數一樣。\n不能親自出席的社會團體會員，可以用書面委託其他會員代理，每一位會員以代理一人為限（第42條）。'+call,
@@ -2080,7 +2091,7 @@ function concurrent(t){
   if(/公會|職業團體/.test(t))return{category:'人民團體會務說明',title:'公會理事、監事不得兼任會務工作人員',summary:'不可以。商業同業公會理事、監事不得兼任該公會的會務工作人員（商業團體法施行細則第22條）；工業同業公會亦同（工業團體法施行細則第25條）。',statutes:[{title:'商業團體法施行細則第22條',source:LAW+'D0050101'},{title:'工業團體法施行細則第25條',source:LAW+'D0050104'}],questionState:{focus:'concurrent',domain:'pro'},notes:[],actions:[]};
   return{category:'人民團體會務說明',title:'協會理事、監事不能兼任總幹事等工作人員',summary:'不可以。社會團體的工作人員不得由選任之職員（理事、監事）擔任（社會團體工作人員管理辦法第4條）；總幹事等工作人員的聘僱要提經理事會通過（第3條）。\n聘免是否要另外報縣府，法規沒有要求；章程如果另有規定，依貴會章程辦理，不確定請洽承辦人確認。理事、監事是無給職，只能依標準酌發出席費或交通費（社會團體財務處理辦法第19條）。',statutes:[SW(4),SW(3),F(19)],questionState:{focus:'concurrent',domain:'social'},notes:['財務人員（會計、出納、財物管理）原則應專任；編制不足時得由其他工作人員兼辦（社會團體財務處理辦法第17條）。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  }
- if(/監事/.test(t)&&/理事/.test(t)&&/兼/.test(t)){
+ if(/監事/.test(t)&&/理事/.test(t)&&/兼/.test(t)&&!/(其他|別的|另一個|另外一個|另外|別個|不同|別間|另一間|兩個|二個|其它)(的)?(協會|團體|社團|社區|學會|公會|會)/.test(t)){ /* 理解把關1202-46：兼任另一個協會的職務不是同一團體理監事互兼 */
   if(/合作社/.test(t))return{direct:true,category:'合作社會務',title:'合作社監事不得兼任理事',summary:'不可以。合作社監事不得兼任理事、事務員或技術員；曾任理事的社員，在責任未解除前不得當選監事（合作社法第40條）。',statutes:[C(40)],questionState:{focus:'concurrent',domain:'coop'},notes:[],actions:[]};
   return {category:'人民團體會務說明',title:'協會理事與監事不能一人兼任：同時當選須當場擇一',summary:'不可以。人民團體選舉罷免辦法第16條明定：會員如一人同時當選理事與監事（或候補理事與候補監事），由當選人當場擇一擔任；當選人不在場或無法擇定時，以得票較多的職位為當選，票數相同抽籤。所以同一人不能同時擔任理事與監事。\n\n理由：理事會執行會務、監事會監察理事會（人民團體法第18條），一人兼任兩者就無人監督。\n\n常見狀況：\n• 改選開票後發現同一人理事、監事都上榜 → 主席當場請本人選一個，另一個職位由次高票遞補為當選。\n• 現任理事任期中想改任監事 → 須先辭理事（經理事會決議解任，人民團體法第23條），再於補選時參選監事。',statutes:[E(16),P(18),P(23)],notes:['公會等職業團體另有理監事不得兼任會務工作人員的限制；合作社則依合作社法第40條，監事不得兼任理事。'],questionState:{focus:'director-supervisor-dual',domain:'social'}};
  }
@@ -2470,6 +2481,7 @@ function delegated(t){
 
 function supervisorAsDirector(t){
  if(/合作社/.test(t))return null;
+ if(/(其他|別的|另一個|另外一個|另外|別個|不同|別間|另一間|兩個|二個|其它)(的)?(協會|團體|社團|社區|學會|公會|會)/.test(t))return null; /* 理解把關1202-46：兼任另一個協會的職務，交給「在不同團體分別當理事、監事」 */
  if(/開會|召開|自己開|會議|否決|推翻|決議|監事會|理事會/.test(t))return null;
  if(!/(監事|監察人)/.test(t)||!/(理事(?!長)|理事長.{0,6}(兼|同時)|兼任|同時當|同時可以當|一人.{0,4}(當|任))/.test(t))return null; /* 理解把關1130第3輪：「監事查理事長的帳」只提到理事長，不是兼任 */
  if(/(被|遭|經)[^，,。？?]{0,4}(罷免|解任|撤免|解職|停權|除名)|(罷免|解任|撤免|解職)(之後|以後|後|完)/.test(t))return null; /* 理解把關 1130-3：問被罷免之後能不能再選，不是問兼任 */
@@ -3440,7 +3452,7 @@ function normalizeQuestionR266(s){
 function patrol266(t){
  t=String(t||'');
  if(!/(入會|加入|成為會員|當會員|入協會)/.test(t))return null;
- if(/合作社|社員|公會|工會|職業團體|律師|醫師|會計師|基金會|寺廟|宮廟|政黨|社區發展|費|理事|監事|發起人|補助|拒絕|不讓|不准|被拒|退會|退出|除名|多久|幾天|名冊|報縣府|備查|轉讓|繼承|過世|死亡|公務員|外國|外籍|外縣|外地|設籍|戶籍|未成年|小孩|(?<!年齡(?:要|上限是|上限|下限是|下限|最少|最多|是)?)幾歲(?!(?:才|就)?(?:可以|能)?(?:入會|加入))|介紹|推薦/.test(t))return null; /* 巡檢306：「入會年齡要幾歲」不排除 */
+ if(/合作社|社員|公會|工會|職業團體|律師|醫師|會計師|基金會|寺廟|宮廟|政黨|社區發展|費|理事|監事|發起人|補助|拒絕|不讓|不准|被拒|退會|退出|除名|多久|幾天|名冊|報縣府|備查|轉讓|繼承|過世|死亡|公務員|外國|外籍|外縣|外地|設籍|戶籍|未成年|小孩|(?<!年齡(?:要|上限是|上限|下限是|下限|最少|最多|是)?|[0-9一二三四五六七八九十])幾歲(?!(?:才|就)?(?:可以|能)?(?:入會|加入))|介紹|推薦/.test(t))return null; /* 理解把關1202-46：「七十幾歲」是講年紀，不是問要幾歲 */ /* 巡檢306：「入會年齡要幾歲」不排除 */
  const act=[{label:'聯絡承辦',view:'contact',sub:''}];
  const TEL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
  const open=/(誰都|任何人|人人|每個人|所有人|隨便|只要想|只要願意|只要有意願|不用資格|沒有資格)/.test(t)&&/(可以|能|行|嗎|吧)/.test(t);
@@ -3453,11 +3465,11 @@ function patrol266(t){
   return{direct:true,category:'人民團體會務說明',title:'有前科的人可以入會嗎：法規對一般會員沒有這項限制，看章程的會員資格；前科限制是針對發起人',
    summary:'人民團體法沒有針對一般會員訂前科限制，會員的入會資格由章程訂定（人民團體法第12條第7款），是否接受入會，由協會依章程審查。\n\n第8條第2項列的幾種情形（例如因犯罪經判處有期徒刑以上之刑確定、尚未執行或執行未畢，但受緩刑宣告者不在此限），規範的是「申請成立協會的發起人」，不是入會的會員。'+TEL,
    statutes:[P(12),P(8)],notes:[],actions:act};
- if(/(年齡|幾歲)/.test(t)&&/(限制|規定|要幾歲|幾歲才|幾歲可以|上下限)/.test(t)&&!/(可以|能|能不能|可不可以|可否|要不要|想)(限制|限定|訂|設|規定)/.test(t)&&!/(年紀大|年長|高齡|太老|老人家|年齡上限|超過.{0,3}歲|幾歲以上|未成年|未滿|小孩|學生|青少年|(?:[0-9]+|[一二三四五六七八九十]+)歲)/.test(t)) /* 巡檢306：只問「入會年齡有沒有限制」，上下限一起答 */
+ if(/(年齡|幾歲)/.test(t)&&/(限制|規定|要幾歲|幾歲才|幾歲可以|上下限)/.test(t)&&!/(可以|能|能不能|可不可以|可否|要不要|想)(限制|限定|訂|設|規定)/.test(t)&&!/(年紀大|年長|高齡|太老|老人家|年齡上限|超過.{0,3}歲|幾歲以上|未成年|未滿|小孩|學生|青少年|(?:[0-9]+|[一二三四五六七八九十]+)幾?歲)/.test(t)) /* 巡檢306：只問「入會年齡有沒有限制」，上下限一起答 */
   return{direct:true,category:'人民團體會務說明',title:'入會有沒有年齡限制：人民團體法沒有訂會員的年齡上限或下限，看協會章程的會員資格',
    summary:'人民團體法沒有訂會員的年齡上限，也沒有訂下限；入會資格由協會章程訂定（人民團體法第12條第7款），章程有訂年齡條件的，就要符合才能入會。\n\n只有申請成立協會的「發起人」，法律規定須為成年（第8條第2項）。未成年的會員要參與決議、對外簽約等事，通常要法定代理人同意，細節請看章程或洽承辦人員。'+TEL,
    statutes:[P(12),P(8)],notes:[],actions:act};
- if(/(年紀大|年長|高齡|太老|老人家|年齡上限|超過.{0,3}歲|幾歲以上|年齡.{0,3}限制|(?:[4-9][0-9]|[四五六七八九]十[一二三四五六七八九]?|[一二]?百)歲)/.test(t))
+ if(/(年紀大|年長|高齡|太老|老人家|年齡上限|超過.{0,3}歲|幾歲以上|年齡.{0,3}限制|(?:[4-9][0-9]|[4-9]0幾|[四五六七八九]十[一二三四五六七八九幾]?|[一二]?百)歲)/.test(t)) /* 理解把關1202-46：「七十幾歲」也是問年紀大 */
   return{direct:true,category:'人民團體會務說明',title:'年紀大可以入會嗎：人民團體法沒有訂會員的年齡上限，看協會章程的會員資格',
    summary:'人民團體法沒有訂會員的年齡上限，入會資格由協會章程訂定（人民團體法第12條第7款）。章程沒有訂年齡限制的，年紀大一樣可以依章程申請入會，由協會依章程審查。\n\n只有申請成立協會的「發起人」，法律規定須為成年（第8條第2項）。'+TEL,
    statutes:[P(12),P(8)],notes:[],actions:act};
@@ -3750,7 +3762,7 @@ function lookupRegistered(t){
  const generic=/(查|找)/.test(t)&&/(一個協會|一個團體|某個|哪裡可以查|哪裡查|去哪查|怎麼查|如何查|可以查到)/.test(t)&&/(協會|團體|理事長|資料|電話|地址)/.test(t);
  if(/(成立|籌組|籌備|發起|設立|新創|創立)/.test(t)&&/找.{0,4}(幾|多少)(個|位)?(人|會員|發起人)/.test(t))return null;
  if(/^(我(想|要))?(查詢?|查一下|查查)(屏東縣?)?(協會|團體|社團|人民團體)(的)?(立案)?(資料|名冊|名單)$/.test(t))t='怎麼查'+t; /* 理解把關1201-28 */
- if(!(/(查|找)/.test(t)&&/(一個協會|一個團體|某個|哪裡可以查|哪裡查|去哪查|怎麼查|如何查|可以查到)/.test(t)&&/(協會|團體|理事長|資料|電話|地址)/.test(t))&&!/(有沒有立案|是否立案|立案了沒|有立案嗎|合不合法|是不是合法|是真的嗎|存不存在|有沒有登記)/.test(t))return null;
+ if(!(/(查|找(?![我他她人]))/.test(t)&&/((?<!另)一個協會|(?<!另)一個團體|某個|哪裡可以查|哪裡查|去哪查|怎麼查|如何查|可以查到)/.test(t)&&/(協會|團體|理事長|資料|電話|地址)/.test(t))&&!/(有沒有立案|是否立案|立案了沒|有立案嗎|合不合法|是不是合法|是真的嗎|存不存在|有沒有登記)/.test(t))return null;
  if(!/(查|協會|團體|公會|社團)/.test(t))return null;
  if(/合作社|社員/.test(t))return null;
  return{direct:true,category:'團體查詢',title:'查協會的資料或有沒有立案：直接輸入團體名稱就能查',
@@ -4266,7 +4278,7 @@ function subsidyDetails(t){
   return{direct:true,category:'補助經費',title:'補助可以付人事費嗎：工作津貼不補助；研習活動的講師鐘點費可以申請',
   summary:'協會工作人員的固定薪水，不能拿縣府這項補助來付。作業要點把「工作津貼」列為不予補助的項目（第5點），獎金和國外旅費也是。\n\n可以申請的，是和協會宗旨有關的研習、參訪、觀摩活動所需的費用，例如講師的鐘點費、撰稿費、場地費、印刷費、交通費、評審費和保險費（第5點）。這些以外的費用，要經縣府核准才算。\n\n所以要分清楚：請外面的講師來上課，鐘點費可以列；但不能把協會自己工作人員的薪水，改名叫「講師費」或「工作費」來核銷。'+tail,
   statutes:[PT_GRANT(5)],notes:['有些專案計畫（例如中央補助的方案）另外有人事費的規定，要看那個計畫自己的規範。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
- if(/(兩個|二個|2個|多個|重複|同時|另外再|其他機關|別的單位|中央|公所|再申請)/.test(t))
+ if(/(兩個|二個|2個|多個|重複|同時|另外再|其他機關|別的單位|中央|公所|再申請)/.test(t)&&!(/公所/.test(t)&&!/(兩個|二個|2個|多個|重複|同時|另外再|其他機關|別的單位|再申請|中央|縣府)/.test(t))) /* 理解把關1202-46：只提到公所（沒講重複、兩個單位），不是問重複申請 */
   return{direct:true,category:'補助經費',title:'同一個活動不能向縣府兩個單位重複申請；跨機關補助要分開列明',
   summary:'要看是向誰申請：\n\n1. 都是屏東縣政府裡面的單位：不可以重複。同一年度的同一個補助案，只能一次向縣府的一個機關或單位提出，不得重複申請（作業要點第11點）。\n\n2. 一個是縣府、一個是中央或其他機關：要看各個補助計畫的規定。可以的話，計畫書和經費表要如實寫出每個機關各補助哪些項目、多少錢；核銷時也要列明各機關補助的項目和金額（作業要點第8點）。\n\n不論哪一種，同一張發票、同一筆支出，都不能向兩個機關重複核銷。'+tail,
   statutes:[PT_GRANT(11),PT_GRANT(8)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -5998,6 +6010,7 @@ function patrol25(t){
  return null;
 }
 function patrol24(t){
+ if(/(沒有?|未|不|忘了|逾期|過期|太久沒|很久沒|好幾年沒)(辦)?(改選|報決算|送決算|開大會|開會員大會)/.test(t)&&/(會不會|會被|被.{0,4}解散|強制解散|廢止)/.test(t))return null; /* 理解把關1202-46：沒改選會不會被解散，是問主管機關的處分，交給 nonCompliance */
  if(!/(解散|清算|廢止立案|廢止許可|不辦了|不想辦|不辦|沒(有)?人.{0,3}(當|接|做)|找不到人當)/.test(t))return null;
  if(/合作社|社員|公會|工會|政黨|基金會|商業|工業|寺廟|宗教|稅|志工|魅力/.test(t))return null;
  const base={direct:true,category:'人民團體會務說明',notes:[],actions:[{label:'看解散流程',view:'task',sub:'dissolve'},{label:'聯絡承辦',view:'contact',sub:''}]};
@@ -6678,7 +6691,7 @@ function patrol9(t){
   return Object.assign({},base,{category:'會議召集',title:'理事長不開會：理事過半數連署可以要求開臨時會，一直不開縣府可以解除職務',
   summary:'理事會：理事過半數書面連署，理事長要在收到後15日內開完臨時理事會；連署要用雙掛號寄給理事長並取得回執，再報縣府備查（人民團體會務輔導辦法第13條）。\n\n會員大會：理事過半數或會員五分之一以上書面連署，理事長要在收到後30日內開完臨時會員大會（輔導辦法第15條）。\n\n理事長無正當理由不召開理事會超過二個會次，縣府應解除職務並另行改選（人民團體法第30條）；逾期不開或連續三次以上開不成，縣府可以指定理事一人召集（輔導辦法第14條、人民團體法第32條）。\n\n'+call,
   statutes:[G(13),G(15),G(14),P(30),P(32)]});
- if(mtg&&/(吵|鬧|搗亂|干擾|秩序|失控|鬧場|打架|起衝突)/.test(t)&&!/鄰居|噪音/.test(t))
+ if(mtg&&/(吵|鬧|搗亂|干擾|秩序|失控|鬧場|打架|起衝突)/.test(t)&&!/鄰居|噪音|停權/.test(t)) /* 理解把關1202-46：鬧事的會員能不能停權，交給停權答案 */
   return Object.assign({},base,{category:'會議進行',title:'開會時有人吵鬧：法規沒有訂處理方式，請依章程由主席處理',
   summary:'人民團體法和會務輔導辦法沒有針對會場秩序的處理方式訂明文，本站查不到依據，不亂講。\n\n建議先查貴會章程或議事規則有沒有規定，由主席依規定處理；現場如果有人身安全的疑慮，請直接報警。事後如果影響到決議，可以洽承辦人員確認。\n\n另外要注意：出席人員可以提出清查人數的動議，清查後不足法定人數，主席要宣布散會（人民團體會務輔導辦法第16條）。'+call,
   statutes:[G(16)]});
@@ -7377,7 +7390,7 @@ function patrol41(t){
   return A('協會的經費來源有哪些：入會費、常年會費、事業費、會員捐款等七類','人民團體法第33條規定，人民團體經費來源有七類：入會費、常年會費、事業費、會員捐款、委託收益、基金及其孳息，以及其他收入。\n其中入會費、常年會費、事業費、會員捐款的繳納數額及方式，要提經會員（會員代表）大會通過，並報主管機關核備後才能實施。社區發展協會的經費來源也適用人民團體法（社區發展工作要點第17點）。',cdp?[P(33),CDP(17)]:[P(33)]);
  if(org&&/(法人登記|法人資格|辦法人|取得法人|變法人|成為法人)/.test(t)&&(/(要不要|一定要|需要|必須|非要|有沒有規定|強制|要嗎|需不需要)/.test(t)||/(不辦|沒辦|沒有|未辦|不登記|沒登記|不去登記).{0,4}法人.{0,6}(可以|能|行|嗎|運作)/.test(t)||/(法人登記).{0,4}(沒有|未|不).{0,4}(可以|能|行|運作)/.test(t))&&!/(註銷|解散|廢止|取消|變更|清算|怎麼|如何|流程|步驟|文件|費用|稅|統編|統一編號|扣繳|開戶|買|土地|房|不動產|財產|貸款|捐|勸募|採購|標案|簽約|租|過戶|名下|銀行)/.test(t))
   return A('協會一定要辦法人登記嗎：不一定，經立案後「得」向法院辦理','不一定。人民團體法第11條寫的是：人民團體經主管機關核准立案後，「得」依法向地方法院辦理法人登記，完成後30日內把登記證書影本送主管機關備查。也就是立案是一件事，要不要再辦法人登記，法條沒有強制。\n不過有些事要有法人身分才行，例如申請公益勸募，勸募團體要是公益性社團法人（公益勸募條例第5條）。要不要辦，可以先看貴會有沒有這類需要。'+tel,[P(11),{title:'公益勸募條例第5條',source:LAW+'D0050138'}]);
- if(org&&/(公所|鄉公所|鎮公所|市公所|區公所)/.test(t)&&/補助/.test(t)&&(/(可以|能|可不可以|能不能|可否|有沒有|有嗎|可領|能領)/.test(t)||/有.{0,8}補助.{0,6}嗎/.test(t))&&/(申請|領|拿|有)/.test(t)&&!/(重複|兩個單位|同時|魅力|社造|核銷|多少|金額|期限|截止)/.test(t))
+ if(org&&/(公所|鄉公所|鎮公所|市公所|區公所)/.test(t)&&/補助/.test(t)&&(/(可以|能|可不可以|能不能|可否|有沒有|有嗎|可領|能領)/.test(t)||/有.{0,8}補助.{0,6}嗎/.test(t))&&/(申請|領|拿|有)/.test(t)&&!/(重複|兩個單位|同時|魅力|社造|核銷|多少|金額|期限|截止|理事會|開會|決議)/.test(t)) /* 理解把關1202-46：問補助要不要先開理事會，交給補助申請文件的答案 */
   return A('可以向公所申請補助嗎：要看補助單位當年度公告的作業要點','能不能申請、補助什麼項目、金額多少、什麼時候截止，要看補助單位當年度公告的補助作業要點。本站沒有收錄各鄉鎮市公所的補助規定，沒辦法替您確認。\n請直接洽所在地公所社會課；縣府社會處的補助項目，請洽縣府總機 08-7320415 轉社會處。申請前記得確認同一個活動有沒有其他單位已補助。',[]);
  if(/(幹事|總幹事|秘書|工作人員|職員|員工|會務人員)/.test(t)&&/(薪|領錢|待遇|給薪|支薪|有給|無給|付錢|工資)/.test(t)&&!/(理事|監事)/.test(t)&&!/(扣繳|扣稅|報稅|所得稅|扣多少|憑單)/.test(t)&&org)
   return A('協會的幹事（工作人員）可以領薪水：由理事會訂薪給基準，提會員大會通過','可以。工作人員是團體聘僱、承辦會務業務的人員（社會團體工作人員管理辦法第2條）。薪給支給基準、福利、保險、資遣、退休等事項，不得違反勞動法令，由理事會視財務狀況訂定，提會員（會員代表）大會通過後實施（同辦法第7條）。\n要注意兩點：工作人員不得由選任的職員（理事、監事）擔任（同辦法第4條）；理事、監事都是無給職（人民團體法第21條）。'+tel,[SW(2),SW(7),SW(4),P(21)]);
@@ -7635,7 +7648,7 @@ function patrol35(t){
    return S('補助款要放在協會帳戶嗎：要，協會的收入要存入金融機構，不得存放個人','要。社會團體的財務收入，要存入銀行、農會、漁會、信用合作社或郵局，不得存放於其他公私企業或個人，並以隨收隨存為原則（社會團體財務處理辦法第16條）。補助款是協會的收入，不要放在理事長或其他個人的帳戶。\n提領存款時，要由團體負責人、秘書長或總幹事及財務人員在領款憑證上共同蓋章（第17條）。',[FF(16),FF(17)]);
   if(/利息|孳息/.test(t))
    return S('補助款存款的利息怎麼處理：協會的利息收入要入帳，要不要繳回補助作業要點查不到明文','社會團體處理財務收支，不得有匿報或虛報情事，並應定期公告（社會團體財務處理辦法第20條），存款利息也是協會財務收入的一部分，要照實入帳。\n補助作業要點只明定「補助經費有剩餘要繳回」（第8點之1），沒有寫補助款的利息要不要一併繳回，請洽承辦人員確認。',[FF(20),PT_GRANT('8之1')]);
-  if(/(先|要不要|需不需要|是否|一定要).{0,6}(開會|理事會|決議|討論|通過)/.test(t)||/(開會|理事會|決議).{0,6}(要不要|需不需要|是否|一定要)/.test(t))
+  if(/(先|要不要|需不需要|是否|一定要).{0,6}(開會|理事會|決議|討論|通過)/.test(t)||!/(公所|鄉公所|鎮公所|市公所)/.test(t)&&/(不用|不必|不需要|免|沒有?)(開|經過?)?(理事會|開會|決議)/.test(t)||/(開會|理事會|決議).{0,6}(要不要|需不需要|是否|一定要)/.test(t))
    return S('申請補助要不要先經理事會決議：補助作業要點沒有列這項申請文件','縣府補助作業要點第6點列的申請文件是四樣：實施計畫、經費概算明細表、申請函和申請單位聲明書，沒有要求附理事會決議。\n不過各處室的專案補助可能另有要求，以當年度的公告為準；協會自己的年度工作計畫、預算要依人民團體法和章程的程序辦理（社會團體財務處理辦法第11條）。',[PT_GRANT(6),FF(11)]);
   if(/(欠|積欠|未繳|沒繳|拖欠|不繳)/.test(t)&&/(會費)/.test(t)&&/(申請|可以|能不能|資格)/.test(t))
    return S('欠繳會費可以申請補助嗎：補助作業要點不予補助的五種情形裡，沒有會費這一項','縣府補助作業要點第5點不予補助的情形只有五種：一年沒有召開會員（代表）大會或董事會、任期屆滿沒有改選、被限期整理、財務資料沒有依規定陳報、立案未滿一年。沒有把「會費沒繳」列進去。\n不過個別補助計畫可能另有資格條件，以當年度公告為準。',[PT_GRANT(5)]);
@@ -14743,7 +14756,7 @@ function cross1127r20(t){
    statutes:[PT(14),PT(12)],notes:[],actions:act,questionState:fl};
  }
  /* 同一人可不可以同時是監事和會員代表 */
- if(/監事/.test(t)&&/會員代表/.test(t)&&/(同時|兼|也是|又是|又當|也當)/.test(t)&&!/(理事長|總幹事|工作人員|會計|出納|委託|代理)/.test(t)){
+ if(/監事/.test(t)&&/會員代表/.test(t)&&/(同時|兼|也是|又是|又當|也當)/.test(t)&&!/(理事長|總幹事|工作人員|會計|出納|委託|代理|兩票|兩張票|投兩次|幾票)/.test(t)){ /* 理解把關1202-46：問有幾票交給一人一權 */
   return{direct:true,category:'選舉與改選',title:'實行會員代表制的協會，監事本來就是從會員代表中選出：可以同時是會員代表和監事',
    summary:'可以。人民團體法第17條規定，理事、監事是「就會員（會員代表）中選舉」；採會員代表制的協會，理事、監事就是從會員代表當中選出來的，所以當選監事的人同時是會員代表，是正常的情形。\n\n要注意的是：同一個人不能同時當理事和監事；同時當選時，要當場擇一擔任（人民團體選舉罷免辦法第16條）。'+tail,
    statutes:[PT(17),EL(16)],notes:[],actions:act,questionState:fl};
@@ -18113,7 +18126,7 @@ function cross1201r34(t){
   }
  }
  /* 2. 理事長可以兼監事會召集人嗎（原本瀏覽器答同時當選擇一、node 答監事會召集） */
- if(/理事長/.test(t)&&/(監事會召集人|常務監事|監事長|監事主席)/.test(t)&&/(兼|同時|也當|又當|兩個都|一起當|擔任)/.test(t)&&!NOT.test(t)&&!/(召開|召集監事會|開會|指定|罷免|辭職|出缺|過世|代理)/.test(t)){
+ if(/理事長/.test(t)&&/(監事會召集人|常務監事|監事長|監事主席)/.test(t)&&/(兼|同時|也當|又當|兩個都|一起當|擔任)/.test(t)&&!NOT.test(t)&&!/(召開|召集監事會|開會|指定|罷免|辭職|出缺|過世|代理)/.test(t)&&!/(其他|別的|另一個|另外|別個|不同|別間|另一間|兩個|二個|其它)(的)?(協會|團體|社團|社區|學會|公會|會)/.test(t)){ /* 理解把關1202-46：另一個協會的職務不是同團體互兼 */
   const a=redo('理事長可以兼監事會召集人嗎',/理事與監事不能一人兼任/);if(a)return a;
  }
  /* 3. 社區或協會跟居民收錢辦旅遊，算不算勸募（原本直接答「要」申請勸募許可） */
