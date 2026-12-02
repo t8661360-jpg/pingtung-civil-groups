@@ -1775,6 +1775,7 @@ let resignationTypeContext=null;
 let venueFeeContext=null;
 let associationJointVoteContext=null;
 let industrialRepresentativeContext=null;
+let verifiedReportWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
@@ -1977,6 +1978,9 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),verifiedReportWasPrevious);
+  verifiedReportWasPrevious=Boolean(reportPeriod);
+  if(reportPeriod){financeMeetingPlanner=null;renderAnswer(originalAsk,reportPeriod);return;}
   const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
   if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk,ballotIssue);return;}
   const charterAmendmentVote=window.verifiedAssociationCharterAmendmentVoteCheck?.(originalAsk,heldCharterVote);
@@ -3458,7 +3462,7 @@ touch();
 <script src="association-dues-grant-and-motion.js?v=1"></script>
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
 <script src="association-roster-election-exceptions.js?v=1"></script>
-<script src="association-finance-meeting-month.js?v=20261202-550"></script>
+<script src="association-finance-meeting-month.js?v=report-period-first-20261202-550"></script>
 <script src="association-minutes-finance.js?v=20261202-550"></script>
 <script src="verified-mixed-questions.js?v=20261202-546-r310"></script>
 <script src="association-wages-and-signing.js?v=1"></script>
