@@ -23,6 +23,8 @@ function route(q,prev){
  const actualMember=/已立案|入會|加入|已是.{0,4}會員|正式會員|監護人.{0,8}同意.{0,8}(?:投票|候補)/.test(t);
  const founding=/發起人|籌組|新成立|成立.{0,10}(?:協會|團體)|要成立|申請成立|湊滿/.test(t);
  const kind=pick||(co?'coop':(as||follow)?actualMember&&!founding||/不是發起人|不是籌組/.test(raw)?'member':founding?'found':follow?prev.kind:'member':null);
+ /* 巡檢306（入會退會）：只問已立案協會能不能入會（外縣市、外國人、未成年），沒提發起、候補、監護、投票時，交給 round-fixes 的直接答案，不用發起人／監護人那套說明 */
+ if(!pick&&!follow&&!co&&kind!=='found'&&!/發起|籌組|成立|設立|候補|監護|法定代理|投票|選舉|表決|三十|30人|湊滿/.test(t))return null;
  const refs=[],steps=[];const add=(h,b,...xs)=>{steps.push([h,b]);for(const x of xs)if(!refs.some(y=>y.source===x.source))refs.push(x);};
  let summary;
  if(!kind){summary='先確認您要核的是成立階段的發起人，還是立案後入會、投票。成年、居留、職務及人數不能把兩個階段混在一起。';}
