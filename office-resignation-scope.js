@@ -92,7 +92,25 @@ function supervisorVacancy(q,prior){
   refs:[records,elect,people,...(privacy?[byCode('個人資料保護法第5、19、20條','I0050021')]:[]),...(bank||finance?[byCode('社會團體財務處理辦法第17、22條','D0050097')]:[])],questionState:{focus:'cross-association-supervisor-vacancy'},
   officeResignationContext:{mode:'supervisor-vacancy',status:state,bank,finance,privacy},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function candidVacancy(q,prior){
+ const t=norm(q);
+ if(!t||t.length>220||excluded.test(t)||/合作社|監事|罷免|銀行|印鑑|解散|候補理事長/.test(t))return null;
+ const ordinary=/理事長.{0,5}(?:還沒|未|沒有|沒|沒有要|不)(?:辭|請辭|離任)/.test(t)&&/普通理事|一般理事|兩(?:個|位)理事|[0-9]位理事/.test(t)&&/說不做|口頭|要辭|想辭/.test(t)&&/候補/.test(t)&&/表決|投票|名單|報備/.test(t);
+ const confirmed=/(?:已辭(?:了)?|辭職).{0,15}(?:依法通過|依法(?:准辭|生效))|理事(?:會|會議).{0,10}(?:已|正式)(?:依法)?(?:准辭|通過)|已(?:依法|正式)?准(?:予)?辭職/.test(t)&&/理事長/.test(t)&&!/還沒(?:准|通過)|尚未決議|沒有通過|依法通過的是理事(?!長)/.test(t);
+ const shortTerm=/剩.{0,3}[一二兩三四五1-5](?:個)?月|不足(?:6|六)個月|不到(?:6|六)個月/.test(t);
+ if(!ordinary&&!(confirmed&&shortTerm&&/候補|代理|補選|互推/.test(t)))return null;
+ const summary=ordinary?'理事長沒辭職，先只看這兩位理事。若他們只是口頭說不做，候補還不能先算出席或投票，也不能先拿候補名單當作職務已異動。':'理事長已經正式出缺、剩不到六個月，可以依章程或依法互推代理；候補理事不能因候補身分自動代理。';
+ const steps=ordinary?[
+  ['先完成普通理事的准辭與遞補','理事書面請辭，由理事會依法決議准辭，並於大會報告。職務確實出缺後，候補理事才依序合法遞補。遞補後未達章程名額三分之二，才依法補選足額。'],
+  ['會費與名冊不要拿來補程序','理事會可先擬案，不得讓未遞補的候補投票；會費數額與繳法按會員大會通過、主管機關核備的有效規定。實際職員名單異動後，另依法在30日內報主管機關核備，不以報名單代替准辭或遞補。']
+ ]:[
+  ['從理事長出缺日起一個月內處理','依選罷辦法第17條，剩不足六個月時得依章程，或由常務理事互推一人代理；沒設常務理事由理事互推。倘採補選或不符代理例外，按該條及團體章程辦。若如您所說已出缺二十天，現在就核生效日和章程辦理，一個月不是一律以30天代替。'],
+  ['不把兩種職缺混算','若書面只辭理事長、仍具理事身分，不會因此出現理事缺額；如果也合法辭掉理事，才是候補按序遞補理事，且遞補生效也不等於自動代理理事長。']
+ ];
+ return {direct:true,category:'協會會務｜辭職與候補',title:ordinary?'先准辭、再遞補；候補不能先投票':'候補不會自動代理已出缺的理事長',summary,steps,refs:[people,elect],officeResignationContext:{org:'assoc',role:ordinary?'director':'chair',status:ordinary?null:'effective'},questionState:{focus:'cross-candid-vacancy'}};
+}
 function route(q,prior){
+ const candid=candidVacancy(q,prior);if(candid)return candid;
  let s=parse(q,prior);if(!s)return null;
  const make=(title,summary,steps,refs)=>({direct:true,category:s.org==='coop'?'合作社會務｜主席與社員資格':'協會會務｜辭職、出缺與投票',title,summary,steps,refs,officeResignationContext:s,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
  const branch=(a,heading,choices)=>({...a,choiceHeading:heading,choices});

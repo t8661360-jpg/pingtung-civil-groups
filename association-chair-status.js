@@ -95,8 +95,9 @@ function route(q,prev){
  wantsDetail&&sign?'能不能代簽，要看有權人授權的範圍；能召集會議不等於能簽公文或合約。':
  status==='absence'?relay+'目前不用補選。會議召集、公文簽署及銀行授權分開確認。':
  months!==undefined&&months<6?'已確認辭職生效、剩不到六個月，可以在出缺後一個月內依法選擇代理，不必直接認定一定要補選。':'已確定出缺才啟動程序。原則從出缺日起一個月內補選；確定所遺任期不足六個月時，才可依規定辦代理。';
+ const alternateLead=status==='vacancy'&&months!==undefined&&months<6&&/候補理事|候補.{0,8}(?:代理|接任)/.test(t)?'不能只因是候補就直接代理理事長。'+summary:summary;
  const offer=status==='unknown'&&!pick;
- return {direct:true,category:'協會會務｜請假、辭任、代理與授權',title,summary,steps,refs:[people,meeting,election,...(status==='vacancy'&&org?[vacancyClock,form]:[])],
+ return {direct:true,category:'協會會務｜請假、辭任、代理與授權',title,summary:alternateLead,steps,refs:[people,meeting,election,...(status==='vacancy'&&org?[vacancyClock,form]:[])],
   questionState:{focus:offer?'cross-chair-status-clarify':'cross-chair-status',domain:'association-chair-status'},chairStatusContext:stage,
   actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(offer?{choiceHeading:'目前能確認哪一種情況？',choices:Object.values(options).map(label=>({label,question:'確認理事長狀態:'+label}))}:{})};
 }
