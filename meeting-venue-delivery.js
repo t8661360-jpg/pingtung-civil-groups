@@ -43,5 +43,5 @@ function route(input,last){
  return {direct:true,title,summary,steps,refs,category:'會務｜會場異動與通知',venueDeliveryContext:{group},questionState:{focus:'verified-venue-delivery'}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedVenueDelivery=route;
+root.verifiedVenueDelivery=function(q,last){return root.verifiedMemberNotice?.(q,last)||route(q,last);};
 })(typeof window!=='undefined'?window:globalThis);

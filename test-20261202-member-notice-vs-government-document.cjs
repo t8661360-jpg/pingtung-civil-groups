@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {route}=require('./association-pickup-and-service');
+const a=route('協會會員大會下星期要選人又改章，通知寄給半數人，其餘人只在群組看到，總共有九成說會來。可以把沒寄的當已送達、現場再加修章、紀錄照寫有效嗎？');
+assert.match(a.summary,/不能.*預計出席人數/);assert.match(JSON.stringify(a.steps),/15 日前.*所有應出席.*臨時動議.*並非|15 日前.*所有應出席.*不因.*臨時動議/);
+assert.doesNotMatch(JSON.stringify(a.refs),/A0030055/);
+const b=route('更正，改成不是選舉也不是修章，是水災急著召集臨時會員大會，開會前一天電話說一下，臨時支援支出能表決嗎、還要書面紀錄和報縣府嗎？');
+assert.match(b.summary,/前一日送達.*不能直接算通知完成/);
+assert.match(JSON.stringify(b.steps),/授權不清.*付款.*閉會後30日/);
+assert.equal(route('普通合作社臨時社員大會書面請求，群組貼通知，還能開嗎？'),null);
+const c=route('我們協會理事長不在，縣府補件公文由總幹事代收，送達了嗎，怎麼算期限？');
+assert.match(c.summary,/簽收/);assert.match(JSON.stringify(c.refs),/A0030055/);
+assert.equal(route('協會一般會員大會怎麼寫會議紀錄？'),null);
