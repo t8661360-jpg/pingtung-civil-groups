@@ -65,6 +65,40 @@ function cooperativeShift(t,prior){
  if(lack)steps.push(['流會及再召集',second?'已流會兩次以上，依第51條理事會得就議案書面請全體社員通信表決，期限至少十日；選舉及有特別規定者另行確認。':'依第48條成會需全體社員過半出席。這次流會不要做成有效決議；依法重新召集，不能第一次就用第51條通信表決。流會兩次以上才另看第51條，書面通信表決期限至少十日。']);
  return {direct:true,category:'合作社會議｜改期、授權及流會',title:lack?'一般合作社未成會，另行召集':'一般合作社社員大會改期：按新日期通知、核對委託',summary,steps,refs:[coopLaw],noticeContext:{type:'coop-assembly'},questionState:{focus:'cross-coop-rescheduled-quorum'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function assemblyReissue(q,prior){
+ const t=normalize(q);
+ if(!t||t.length>275||/^(?:另問|新題|換題|換個問題)|工會|公會|合作社|農會|漁會|股東會|里民大會|成立大會|補助核銷|解散|已宣布流會|確定流會|個資已外流|(?:電話|個資|名冊).{0,12}(?:被轉給|誤寄|外洩|外流)|(?:誤發|誤寄|漏出|誤傳).{0,16}(?:電話|名冊|個資)|(?:電話|信箱).{0,9}給非會員/.test(t))return null;
+ const dateOnly=/^(?:(?:民國|西元)?[0-9]{2,4}年|明年|今年)?[0-9]{1,2}(?:月|[/-])[0-9]{1,2}(?:日|號)?$/.test(numericDays(t));
+ const amendNeg=/(?:不是|並非|沒有要|不會|不|沒)(?:想|要|問|在問|知道要不要|進行)?(?:修章|修(?:正|改)章程|改章程|改章)|章程(?:不|沒|沒有)(?:要)?(?:改|修改|變更|修正)/g;
+ const explicitlyNoAmend=new RegExp(amendNeg.source).test(t);
+ const remaining=t.replace(amendNeg,'');
+ const positiveAmend=/(?:同時|也|還|另|打算|真的|確定|要)(?:會|想|要|拿來)?(?:修章|修(?:正|改)章程|改章程)|真的要修章/.test(remaining);
+ if(positiveAmend||!explicitlyNoAmend&&/修章|改章程|修正章程/.test(remaining))return null;
+ const meeting=/會員(?:[（(]?代表[）)]?)?大會/.test(t)||/協會|社團法人|法人登記|法院.{0,5}(?:登記|立案)|縣府立案|社會團體/.test(t)&&/大會/.test(t)&&!/理事會|監事會|聯席會/.test(t);
+ const prev=prior?.reissue===true&&prior?.type==='assembly';
+ const carry=prev&&(dateOnly||/^(?:那|補充|更正|其實|確定|已定|新日期)/.test(t)&&/日期|改期|通知|補寄|月/.test(t))&&!/沒改期|沒有改期|不需要改期|取消會議|改問|理事會|監事會|聯席會/.test(t);
+ const delay=/改期|延期|延後|延到|改到|改成.{0,8}(?:星期|週|月|日)|延(?:一|兩|二|三|幾|[0-9]+)(?:天|週|周|日)|挪到|順延|改(?:大會|開會|會議)?日期|改日子|改會期|改週/.test(t);
+ const asks=/通知|補寄|補發|重發|先公告|原紙本|領票|更正函|發哪/.test(t);
+ const agenda=/改選|理監事(?:選舉|改選)|決算/.test(t);
+ if(!carry&&!(meeting&&asks&&(delay&&(agenda||explicitlyNoAmend)||explicitlyNoAmend&&/補寄|重發|重新通知/.test(t))))return null;
+ const election=/改選|選舉|補選/.test(remaining.replace(/(?:沒有|並非|沒有要|不是|不)(?:要|問)?(?:改選|選舉|補選)/g,''))||(carry&&!/只(?:問|談)通知|不(?:問|談)改選/.test(t)&&prior.election);
+ const finance=/決算/.test(remaining)||(carry&&!/只(?:問|談)通知|不(?:問|談)決算/.test(t)&&prior.finance);
+ const emergency=/(?:因|確有)緊急事故.{0,9}(?:召集|改開)(?:新的)?臨時(?:會員)?大會/.test(t)&&!/不是臨時|不屬臨時/.test(t);
+ const hasOld=/原(?:通知|本|訂|定|會議)|舊(?:通知|日期|會期)/.test(t);
+ const hasNewDate=/(?:改到|延到|改成|改為|延至|挪到|新(?:的)?(?:開會)?日期(?:確定|是|為)?)[0-9〇零一二兩三四五六七八九十民西今年明]/.test(t);
+ const inferredDate=dateOnly||!hasOld||hasNewDate?dateInfo(t):null;
+ const d=inferredDate||(carry&&!hasOld&&!/改到|改成|新日期.{0,4}(?:未|沒)/.test(t)&&prior.dateLabel?dateInfo(prior.dateLabel):null);
+ const deadline=d?.date&&!d.uncertain?new Date(d.date.valueOf()-(emergency?1:15)*86400000):null;
+ const dateHint=deadline?(d.tentative?'若最後定在 ':'以 ')+d.label+' 開會，'+(emergency?'前一日是 ':'依 15 日倒算，建議 '+(deadline.getUTCFullYear()!==d.date.getUTCFullYear()?'開會年份的前一年':''))+ (deadline.getUTCMonth()+1)+'月'+deadline.getUTCDate()+'日'+(emergency?'送達。':'或更早發出並保留通知證明。'):'如果要算哪天發，只需補新的開會月日，不用再選會議類型。';
+ const steps=[
+  ['先通知原收件人日期已更新，再依新日期發通知','通知實際應出席的會員或代表，列清日期時間、地點與議程，註明原通知已更正，留寄送、收受或可取閱紀錄。不以群組公告代替通知到各應出席人員。若已經把原會期報給主管機關，儘快更新日期並依規報請派員列席。'],
+  ...(election?[['改選列入更新後的正式議程','原通知已列改選，可以隨新會期通知重列原議程；核對選務時程、資格與委託，必要時向主管機關確認。不要只憑舊通知假定程序都符合，也不要把未通知的改選臨時加進去直接投票。']]:[]),
+  ...(finance?[['決算列明議案，通過後再走備查','原案有決算，列入新通知的議程。先依規經監事會審核、再提會員（代表）大會；仍未通過不當成已決議，不拿改期公告代替審議或備查。']]:[])
+ ];
+ const summary='先換成新會期的會員大會通知。只改日期，不會因為已辦社團法人登記就變成修章，不用套修章票數。'+(emergency?'確屬緊急事故另召集臨時大會，才用開會前一日送達。':'一般會員大會依新日期在開會 15 日前通知各應出席會員或代表。')+dateHint;
+ const financeLaw={title:'社會團體財務處理辦法第 11 條：決算審議',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097'};
+ return {direct:true,category:'人民團體會務｜會員大會改期與議程',title:'會員大會改日期：先用新通知，不當成修章',summary,steps,refs:[assoc,guide,moi,...(finance?[financeLaw]:[])],noticeContext:{type:'assembly',reissue:true,active:true,delayed:true,election,finance,dateLabel:d?.label||null},questionState:{focus:'cross-association-assembly-reissue'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
  const raw=String(q??'').trim(),t=normalize(raw);
  const coopAnswer=cooperativeShift(t,prior);if(coopAnswer)return coopAnswer;
@@ -120,6 +154,7 @@ function route(q,prior){
  if(!d&&justChange)steps.push(['只需補新的月日','請提供改定的開會月日；遇2月29日再補年份。不用貼具名通知。']);
  return {direct:true,category:'人民團體會務｜改期通知',title,summary,steps,refs:[assoc,guide,dateRule,...(type==='assembly'&&delayed?[moi]:[]),...(visual?[video]:[])],noticeContext,noticeFollowUp:contextual||dateNeedsConfirmation||!!d?.tentative,questionState:{focus:explicitSingleCorrection?'cross-association-notice-correction':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,assemblyReissue};return;}
 root.verifiedAssociationRescheduledNotice=route;
+root.verifiedAssociationAssemblyReissue=assemblyReissue;
 })(typeof window!=='undefined'?window:globalThis);

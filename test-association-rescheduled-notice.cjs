@@ -62,3 +62,26 @@ assert.match(get('協會定期會員大會暫定2月18日改期，原訂1月20�
 const tentative=get('定期會員大會暫定明年2月18日，但原訂1月20日尚未取消；要發更正通知、報請承辦列席、原委託書想拿到下一次用，怎麼辦？');
 assert(tentative.noticeFollowUp);assert.match(tentative.summary,/如果最後確定以 明年2月18日/);
 assert.match(get('補充，新日期確定是明年2月25日，不是2月18日，沒有改開臨時大會。',tentative.noticeContext).summary,/明年2月25日.*2月10日/);
+{
+ const assert=require('node:assert/strict');
+ const {assemblyReissue:r}=require('./association-rescheduled-notice');
+ const qs=["已向法院登記的協會，大會不是修章，只把日期延後兩天。開會通知已寄，還有理監事改選與去年決算，要先補哪份？","我們是已向法院辦法人登記的協會，只把會員大會挪到下星期，不修章，原通知有改選和決算，該撤換哪一張？","我不是要修章，我們法院已立案的社團想把會員大會延一天，決算與改選都排了，要先公告還是照原紙本？","不是社團法人，縣府立案協會會員大會延期一週、原理監事改選而且有決算，開會通知要重來嗎？","我們已法人登記了，更正，只改大會日期不改章程。理事長說同一批通知有效、章程三分之二要改嗎？","那更正，只問通知是否要補寄，不是要改章程，也沒問改理監事人數。這次就是會員大會。","12月29日","商業同業公會會員代表大會已延期、要改選並審決算，原通知已寄要撤回嗎？","普通合作社社員大會改期，原來已通知，還想審決算，要幾日前重發？","已向法院登記的協會，會員大會真正要修章，出席40人有28票，可以通過嗎？","我們協會的簽到表還沒送，但誤發了含電話的通知附件給非會員。要分別處理哪兩件？"];
+ for(const i of [0,1,2,3,4,5]){
+  const result=r(qs[i]);assert.equal(result?.questionState?.focus,'cross-association-assembly-reissue',qs[i]);
+  assert.match(result.summary,/新會期的會員大會通知.*不用套修章票數.*15 日前/);
+ }
+ const original=r(qs[0]);
+ assert.match(original.steps.flat().join(' '),/改選列入.*決算列明/);
+ const narrowed=r(qs[5],original.noticeContext);
+ assert.equal(narrowed.steps.length,1);
+ const date=r(qs[6],narrowed.noticeContext);assert.match(date.summary,/12月14日/);
+ assert.equal(r(qs[6]),null);
+ for(const q of qs.slice(7))assert.equal(r(q,original.noticeContext),null,q);
+ assert.equal(r('法院已登記協會會員大會要延期，公告還要正式修章兼審決算，通知要改嗎？'),null);
+}
+{
+const p=require('./association-rescheduled-notice').assemblyReissue;
+const a=require('node:assert/strict');
+a.match(p('會員大會原通知寫12月18日，這次只延後兩天，不修章，改選決算都在議程，還沒確定新日期，先通知嗎？').summary,/補新的開會月日/);
+a.match(p('會員大會原通知寫12月18日，改到12月29日，不修章，原有決算已列，通知要重寄嗎？').summary,/12月14日/);
+}
