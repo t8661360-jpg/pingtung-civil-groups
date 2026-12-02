@@ -165,7 +165,36 @@ function route(input){
  ];
  return a('協會｜立案後申請法院法人登記','要不要先有會員大會決議，要分章程與法院文件','已立案的協會可以另向法院辦理法人設立登記。先看章程及是否同時修章，不用一律重開成立大會；法院需要的聲請附件和簽章則另外準備。',steps,[p(11),p(12),...(rename?[p(27),p(54)]:[]),m(30),m(46),m(48),court]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess};return;}
-root.verifiedAssociationFilingTwoChecks=input=>unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+const lotteryNotice={title:'衛福部｜116年度公益彩券回饋金申請公告',source:'https://dep.mohw.gov.tw/DOSAasw/fp-4974-86315-103.html'};
+const lotteryCriteria={title:'衛福部｜116年度申請主軸及補助基準',source:'https://www.mohw.gov.tw/dl-100308-5ee47ef3-73be-43cb-a3cb-bae56670e9c6.html'};
+const lotteryCounty={title:'審計部｜屏東縣公益彩券盈餘分配基金（基金別，非補助公告）',source:'https://auditreport.audit.gov.tw/ServerFile/Download/638887087559498330404a418e064649e0b69832436b96bec1?isPaging=True#page=26'};
+function communityLotteryGrants(input){
+ const raw=String(input??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
+ if(t.length>330||!/協會|社會團體/.test(t)||!/申請|能拿|可拿|能領|資格|補助|經費|誰能送|哪裡送|去哪裡送|兩回事|一樣|不同/.test(t))return null;
+ const z=t.replace(/(?:不是|不是問|不問|不談)(?:衛福部(?:的)?)?(?:公益彩券|公彩)回饋金/g,'')
+          .replace(/(?:不是|不是想|不是要|不想|不要)(?:買|領)(?:公益彩券|彩券|獎)/g,'')
+          .replace(/(?:不是|不是問|不問|不談)(?:屏東(?:縣)?|縣府)(?:的)?(?:公益彩券|公彩)盈餘(?:分配基金)?/g,'');
+ const central=/(?:公益彩券|公彩)(?:的)?回[饋馈]金|衛福部.{0,10}(?:公益彩券|公彩)/.test(z);
+ const county=/(?:屏東(?:縣)?(?:府)?|縣府|縣政府).{0,12}(?:公益彩券|公彩)(?:的)?盈餘|(?:公益彩券|公彩)盈餘分配基金/.test(z)&&/屏東|縣府/.test(z);
+ const vague=!central&&!county&&/(?:公益彩券|公彩)(?:的)?(?:補助|補貼|錢|基金|經費)/.test(z)&&/社區(?:發展)?協會|屏東/.test(z);
+ if(!central&&!county&&!vague||/不是屏東|非屏東|買彩券|中獎|領獎/.test(z)||!central&&/高雄|新北|臺北|台北|臺南|台南|臺中|台中|宜蘭|臺東|台東|金門/.test(z))return null;
+ // Claims on an already-approved award still use the existing finance route, unless eligibility is also explicitly asked.
+ if(/變更用途|核銷|繳回|改匯|改帳戶|停辦|已核定/.test(z)&&!/能不能申請|可不可以申請|可以申請|申請資格|兩回事/.test(z))return null;
+ if(vague)return {...a('協會｜公彩補助','先分清楚是中央方案還是屏東縣方案','兩筆經費的公告、受理窗口和資格不一定一樣。您看到哪一份公告，或想申請什麼用途？',[],[lotteryNotice,lotteryCounty]),choiceHeading:'您問的是哪一個方案？',choices:[
+  {label:'衛福部公益彩券回饋金',question:'協會可以申請衛福部公益彩券回饋金嗎？'},
+  {label:'屏東縣公益彩券盈餘',question:'協會可以申請屏東縣公益彩券盈餘分配基金補助嗎？'}
+ ]};
+ const steps=[];
+ if(central)steps.push(
+  ['依補助項目找申請對象','116年度的部分計畫確實列有依法成立的社區發展協會，例如配合地方政府推動的部分災害救助工作。先找計畫名稱、用途和基準上的申請人，有些項目由地方政府申請、彙辦或核轉，不是每一項都由協會自行送件，也不等於一定獲補助。'],
+  ['116年度這一批申請已截止','這份衛福部公告所列期限是民國115年6月8日（2026年6月8日）。不要把它當成現在還開放；如要新提案，先找當期或另行公告。這份公告的民間地方性計畫透過申辦網提案，另函送地方政府；全國性計畫則函送衛福部，仍依各主軸規定確認申請方式。']);
+ if(county)steps.push(['縣級公益彩券盈餘是另一套預算和公告','請先找屏東縣當年度的補助計畫、公告連結或案名，再核對對象、用途、是否開放、期限以及公告列的受理單位。不能把衛福部這一批的資格、期限或窗口套到縣級基金。']);
+ if(/公開募款|對外募款|公益勸募|捐款名單|去年的補助|以前的補助|改章程|開理事會/.test(z))steps.push(['其他事項分開確認','政府補助資格不等於有權對外募款，也不能視為已同意公布個資或改用上年度核定的補助。若還要確認勸募、舊案用款或章程決議，請分開提供各案的類型或文件名稱，不要貼捐款人資料。']);
+ return a('協會｜公彩補助',central&&county?'衛福部公彩回饋金與屏東縣公彩盈餘，分開看':central?'社區發展協會並未一律排除，要看補助項目':'屏東縣公彩盈餘補助：先找該案公告',
+  central?'不只一般協會；衛福部部分項目包含社區發展協會，能否提案要看申請用途、申請身分與當期公告。'+(county?'屏東縣的公益彩券盈餘補助則要看縣級公告。':''):'單有協會或社區發展協會的身分，還不能判定有沒有適用或目前開放的縣級方案。您看到的是哪份公告，或想申請什麼用途？',
+  steps,[...(central?[lotteryNotice,lotteryCriteria]:[]),...(county?[lotteryCounty]:[])]);
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants};return;}
+root.verifiedAssociationFilingTwoChecks=input=>communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
