@@ -15,6 +15,21 @@ const directGoneBefore=new RegExp('已解散(?:的)?[\\p{Script=Han}]{0,14}'+gro
 const directGoneAfter=new RegExp('(?:'+groupWord+'[，,：:]?(?:中|裡|當中)?(?:有幾|有多少|其中有幾|其中有多少)(?:個|家|間|筆)?已解散|'+groupWord+'[，,：:]?(?:中|裡|當中|其中)?已解散(?:的)?(?:有幾|有多少|總數|數量|各有|共有)|(?:有幾|有多少|多少|幾)(?:個|家|間|筆)?已解散(?:的)?[\\p{Script=Han}]{0,14}'+groupWord+')','u');
 const liveMention=/存續|還在運作|還在營運|是否還在/;
 const notRegion=/不是(?:要查|查|問|只問)?(?:全縣|全部|屏東縣全部)/g;
+// A lookup of public organizations is not a request for the organizations' members.
+const excludedDirectorySubjects=/(?:不是|並非|不要|不想|不用|不必|也不|不)(?:要|拿|找|查|看|索取|問|提供|列|給我|下載|要拿|要查){0,3}(?:全縣(?:的)?|協會(?:的)?|各協會(?:的)?|團體(?:的)?)?(?:會員|社員)(?:的|個人)?(?:名冊|名簿|名單|資料|電話|清冊)?(?=$|[，,。；;!?？！、])/g;
+const excludedCounty=/(?:不是|並非|不要|不想|不用|也不|不)(?:要|想|查|找|看|列|算|查詢){0,3}(?:全縣|全屏東|整個屏東縣)(?=$|[，,。；;!?？！、])/g;
+function publicListClaim(input){
+ let s=norm(input);
+ if(!s||s.length>290)return null;
+ s=s.replace(reset,'').replace(excludedDirectorySubjects,'').replace(excludedCounty,'');
+ if(/會員|社員|個資|電話|手機|地址|聯絡方式|住址|簽到|選票|理監事|負責人|理事長|成立|申請|改選|解散|改名|補助|會費|章程|入會|退會|法院|公司|公所|報名|隱私|上網|張貼|外洩|停權/.test(s))return null;
+ const categories=[['社區發展協會','t',/社區發展協會(?:名冊|清冊|名錄)?/],['學術文化團體','c',/(?:學術文化|學術|文化)(?:相關|類)?(?:團體|協會|學會)/]];
+ const hits=categories.filter(x=>x[2].test(s));
+ if(hits.length!==1||/團體數|社團數|只(?:想|要)?(?:看|查|算|知道)?(?:數量|總數)|先給數量|不用列|不要列/.test(s))return null;
+ if(!/(?:哪些|哪幾個|有哪些|列.{0,9}(?:團體|協會|名單|清冊)|(?:公開|團體)(?:清冊|名簿|名錄|名冊|清單)|(?:找|查|看).{0,18}(?:名冊|清冊|名錄|清單)|名冊.{0,10}(?:入口|更新|在哪|哪裡|連結))/.test(s))return null;
+ if(!/(?:查|找|看|列|哪些|哪幾個|名冊|名錄|清冊|清單)/.test(s))return null;
+ return {s,filter:{name:hits[0][0],key:hits[0][1]}};
+}
 function query(input,towns,cats,prior){
  let raw=norm(input);
  if(prior?.kind==='region'&&prior.waitingForRegion){
@@ -23,6 +38,11 @@ function query(input,towns,cats,prior){
   if(picked)raw=prior.s.replace(/[;；]名冊查詢確認:先選鄉鎮[。.]?$/,'')+'；'+norm(picked);
  }
  if(!raw||raw.length>490)return null;
+ const localList=publicListClaim(raw);
+ if(localList){
+  const region=(towns||[]).filter(town=>{const f=norm(town),b=f.slice(0,-1);return localList.s.includes(f)||b!=='屏東'&&new RegExp(b+'(?!會|里|路|村|街|鄉公所|鎮公所)').test(localList.s);});
+  if(region.length===1&&!/全縣|全屏東|整個屏東縣|比較|及各地/.test(localList.s))return {kind:'public-list',regions:region,filter:localList.filter};
+ }
  let s=raw,resetFound=false;
  for(const m of raw.matchAll(reset)){const tail=raw.slice(m.index+m[0].length);if(tail){s=tail;resetFound=true;}}
  const force=/名冊查詢確認:(全縣|先選鄉鎮)/.exec(s)?.[1];
@@ -136,6 +156,19 @@ function response(input,plan,rows,meta){
   const chosen=/名冊查詢確認:先選鄉鎮/.test(norm(q));
   return out('團體名冊統計｜先確認地區','您要查全屏東縣，還是某一個鄉鎮市？選定後可依同一名冊列出數量和更新日期。',[],chosen?{}:{choiceHeading:'選擇要查的地區範圍',choices:[['查全屏東縣','全縣'],['我想補充鄉鎮市','先選鄉鎮']].map(([label,id])=>({label,question:q+'；名冊查詢確認：'+id+'。'}))});
  }
+ if(plan.kind==='public-list'){
+  const [town]=plan.regions, {key,name}=plan.filter, isCommunity=key==='t';
+  const refs=[{title:isCommunity?'屏東縣社區發展協會（政府資料開放平臺）':'屏東縣人民團體名冊（政府資料開放平臺）',source:'https://data.gov.tw/dataset/'+(isCommunity?'140069':'142753')}];
+  const sourceLine=(meta?.sources||[]).find(x=>typeof x==='string'&&(isCommunity?x.includes('社區發展協會名冊'):x.includes('社會處人民團體名冊匯出')));
+  const actualDate=sourceLine?.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0];
+  const version=String(meta?.updatedAt||'').match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  const date=actualDate?'本站這一類的來源版本：'+actualDate+'。':version?'本站整合版本：'+version+'；未標示這一類的來源日期。':'本站目前未標示可核對的資料日期。';
+  const title=town+'｜'+name+'公開團體名冊';
+  if(!Array.isArray(rows)||!rows.some(x=>x[key]===name))return out(title,'目前無法從本站資料核對，不把缺資料當成零。可用下方官方名冊的鄉鎮欄，只篩選'+town+'。',[],{refs});
+  const names=[...new Set(rows.filter(x=>x.d===town&&x[key]===name&&x.s!=='已解散').map(x=>String(x.n??'').trim()).filter(Boolean))];
+  const summary=names.length?'只查'+town+'。本站這一版有 '+names.length+' 個符合類別、未標為已解散的團體。':'本站這一版沒有找到'+town+'符合的團體，不代表該地現在沒有；可再查官方資料。';
+  return out(title,summary+' '+date+' 這是團體名錄，不是各團體會員名冊。',names.length?[[names.length>12?'符合條件的團體名稱（前12筆）':'符合條件的團體名稱',names.slice(0,12).join('、')]]:[],{refs,notes:['只列團體名稱、不列會員個資；資料可能和官方最新版本不同。']});
+ }
  if(!Array.isArray(rows)||!rows.length)return out('團體名冊統計｜資料暫不可用','目前未能載入名冊，不把無法讀取誤報為零。可稍後再查，或到團體查詢頁確認。');
  const date=/^\d{4}-\d{2}-\d{2}/.exec(String(meta?.updatedAt??''))?.[0]??'';
  const provenance=date?'名冊更新：'+date+'（以下各項均採同一份名冊）。':'名冊沒有提供更新日期，不能當作今天的即時數量。';
@@ -167,6 +200,6 @@ function response(input,plan,rows,meta){
   notes:['依本站名冊的鄉鎮市、類別與登記狀態統計；不代表即時營運狀況。',...(unsupported.size?['這份名冊沒有可核對的類別：'+[...unsupported].join('、')+'，不當成零。']:[])]
  });
 }
-if(typeof module==='object'&&module.exports)module.exports={query,response};
-else root.RegistryCountIntent={query,response};
+if(typeof module==='object'&&module.exports)module.exports={query,response,publicListClaim};
+else root.RegistryCountIntent={query,response,publicListClaim};
 })(typeof window==='object'?window:globalThis);

@@ -7,6 +7,7 @@ const meetings=n=>f('人民團體會務輔導辦法','D0020094',n);
 const coop=n=>f('合作社法','D0050112',n);
 const menu={public:'放在公開網站或社群',members:'受控提供會員／社員查閱',office:'依規定交主管機關'};
 function route(q,previous){
+ if(root.RegistryCountIntent?.publicListClaim(q))return null;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>390)return null;
  const selected=raw.match(/^櫃檯確認名冊用途:(public|members|office)$/)?.[1];

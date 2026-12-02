@@ -40,6 +40,7 @@
    ],refs:[law('人民團體會務輔導辦法第12條：會議紀錄留存與會員查閱','D0020094',12),law('個人資料保護法第5條：特定目的及必要範圍','I0050021',5)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{ordinary:true,memberMinuteVisit:true,minuteKind:target}};
  }
  function route(question,previous){
+  if(root.RegistryCountIntent?.publicListClaim(question))return null;
    const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
    if(!q||q.length>480||reset.test(q)||/^(?:我要報警|緊急求救)/.test(q))return null;
    const minuteVisit=memberMinuteVisit(q,previous);
