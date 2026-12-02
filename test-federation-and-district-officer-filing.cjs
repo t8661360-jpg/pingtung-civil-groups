@@ -1,0 +1,4 @@
+const a=require('node:assert/strict');const {route}=require('./international-club-membership');const q=["我們是已立案的協會，以團體身分想同時加入兩個全國聯合會，該去報縣府嗎？","不是個人要加入好幾個社團，是本會團體入會。除了理事會同意，會員大會也要過嗎？",{"q":"扶輪社的地區總監換人，縣政府需要先核准？還是要控看我們在屏東立的協會理事長有沒有換？","choose":"只有國際區職更換"},{"q":"扶輪社的地區總監換人，縣政府需要先核准？還是要控看我們在屏東立的協會理事長有沒有換？","choose":"地方立案團體負責人也換了"},"如果只有一個國際組織的地區頭銜，沒有改縣內立案團體的負責人，縣府也要收到名冊嗎？","另外問，佳冬鄉現在有多少學術文化團體？","我是個人，能在同一縣市同時加入兩個一般協會嗎？","獅子會可以同時加入兩個獨立授證的獅子會分會嗎？","工會要加入全國工會聯合會，要先報縣府嗎？"];
+const f=route(q[0]);a.match(f.summary,/兩個聯合會/);a.match(JSON.stringify(route(q[1],f.clubMembershipContext).steps),/第54條.*第12條/);
+const d=route(q[2].q);a.equal(d.choices.length,2);a.match(route(d.choices[0].question).summary,/不會只因這個頭銜/);a.match(route(d.choices[1].question).summary,/30日內/);a.match(route(q[4]).summary,/不會只因這個頭銜/);
+for(const i of [5,6,7,8])a.doesNotMatch(route(q[i])?.category??'',/加入聯合會|國際區職/);

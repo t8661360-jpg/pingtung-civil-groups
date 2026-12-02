@@ -6,6 +6,7 @@ const court={title:'司法院｜如何辦理社團法人登記',source:'https://
 const contact={label:'聯絡承辦',view:'contact',sub:''};
 const a=(category,title,summary,steps,refs)=>({direct:true,guarded:true,category,title,summary,steps,refs,actions:[contact],questionState:{focus:'compound'}});
 function route(input){
+ const international=root.verifiedFederationFiling?.(arguments[0]);if(international)return international;
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>390||/信用合作社|信合社|合作社|公會|工會|農會|漁會|財團法人|宗教財團|公司董事|校友基金會/.test(t))return null;
  const assoc=/協會|社會團體|人民團體|甲會|乙會/.test(t);

@@ -6,9 +6,37 @@ const lcindex={title:'Lions Clubs International：現行章程及法律資源',s
 const pt={title:'人民團體法第12、16、17、18、41條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'};
 const civ={title:'民法第52、106條：利害關係與雙方代理',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001'};
 const out=(kind,title,summary,steps,refs,mode)=>({direct:true,category:'人民團體｜分會會籍及代表',title,summary,steps,refs,questionState:{focus:'cross-international-club-membership'},clubMembershipContext:kind?{kind,mode}:null,actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
+const memberRule={title:'人民團體法第12條：組織及會員資格、入會要列入章程',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=12'};
+const groupRule={title:'人民團體法第39條：社會團體可由個人或團體組成',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=39'};
+const filingRule={title:'人民團體法第54條：章程、選任職員及負責人名冊異動',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=54'};
+const recordRule={title:'人民團體會務輔導辦法第12條：大會紀錄報主管機關',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'};
+function federationFiling(raw,t,prior){
+ if(!t||t.length>295||/^(?:換個問題|換題|另外問|另問)|商業同業公會|工業會|職業工會|合作社|農會|工會聯合會|漁會/.test(t))return null;
+ const filing=/核准|核備|報備|備查|縣府|縣政府|主管機關|會員大會.{0,9}(?:要過|要開|決議)|名冊/.test(t);
+ const district=/地區總監|分區主席|區總監|地區頭銜|國際(?:組織|團體).{0,8}區(?:會)?幹部/.test(t)&&/扶輪|Rotary|獅子會|國際(?:組織|團體|社團)|地方立案團體|縣內立案團體/i.test(t);
+ if(filing&&district){
+  const no=/(?:沒(?:有)?|未|不)(?:一併|同時)?(?:改|換|變更|更換).{0,14}(?:負責人|理事長|選任職員|章程)|只是國際組織的地區職務.{0,8}都沒變/.test(t.replace(/有沒有(?:改|換|變更|更換)/g,'未指定是否異動'));
+  const yes=!no&&/(?:也|確實|同步|同時|一併).{0,18}(?:換了|有換|變更|改選|改了|要變更).{0,16}(?:負責人|理事長|選任職員|章程)|縣內立案團體的負責人也換了/.test(t);
+  const result=out(null,'先分國際組織的區職，和臺灣立案團體的職務',yes?'若本縣立案團體的負責人、選任職員或章程確有異動，依人民團體法第54條於異動後30日內報原立案主管機關核備。不是因國際頭銜而要先核准。':no?'如果確定只換國際組織的地區職務，且在臺立案團體的章程、選任職員和負責人名冊都沒異動，第54條的名冊異動核備不會只因這個頭銜而觸發。':'不能只憑「地區總監」四個字判定要不要報。先看是否同時改了臺灣立案團體的負責人、選任職員或章程。',[
+   ['用正式立案資料核對，不用名片判斷','先找立案全名、主管機關、現行章程及原核備名冊，確認這個區職是國際體系內的職務，還是也是立案團體的理事長或其他選任職員。若地方團體確有異動，地方立案向原縣市；全國性立案找原中央主管機關。法院登記事項也有變動者，另向原登記法院核對。'],
+   ['區職的資格和產生方式另查','依國際組織及該區章程核對；第54條只處理立案團體的異動，不能把縣府核備當成國際總會的任命，也不從這一條推定特別許可或備查一律沒有。疑義可帶資料向原立案機關核對。']
+  ],[filingRule,memberRule]);result.category='人民團體｜國際區職與地方立案';
+  if(!yes&&!no){result.choiceHeading='這次也改了臺灣立案團體的職務嗎？';result.choices=[{label:'只有國際區職更換',question:raw+' 補充：沒有變更立案團體的負責人、選任職員或章程。'},{label:'地方立案團體負責人也換了',question:raw+' 補充：縣內立案團體的負責人也換了。'}];}
+  return result;
+ }
+ const continuation=(prior?.kind==='federation'||/不是個人.{0,20}本會團體入會/.test(t))&&/^(?:不是個人|補充|那|更正)/.test(t)&&/團體.{0,5}入會|大會|報縣府|理事會/.test(t);
+ const federation=/全國(?:性)?(?:總會|聯合會)|全國.{0,8}聯合會/.test(t)&&/協會|社會團體|本會|團體會員|團體身分/.test(t)&&/入會|加入|申請.{0,7}會員/.test(t);
+ if(!filing||!(continuation||federation)||/設立|籌組|成立全國|分支機構/.test(t))return null;
+ const r=out('federation','是協會以團體入會，不是個人加入多個協會','先核對兩個聯合會各自的章程是否接受團體會員、有沒有排他或組織區域限制，再看本會章程授權誰作成入會決議。現有一般規定不足以直接判定「一律可同時加入」或「一律須先報縣府」。',[
+  ['分開核對兩會及本會章程','人民團體法第12、39條：社會團體可以由個人或團體組成，但何種團體可入會、是否可重疊入會及權利費用依適用法規與各會章程。不要把個人雙會籍解釋直接套在協會。先拿聯合會立案全名、本會與對方現行章程及入會申請資料。'],
+  ['哪些已知情形會報主管機關','若因此修改本會章程、選任職員簡歷冊或負責人名冊，應按人民團體法第54條於異動後30日內報原立案主管機關。若由會員（代表）大會決議，依會務輔導辦法第12條，大會紀錄另於閉會後30日內報原主管機關備查。這兩個程序都不是「團體一申請入會就必然要先核准」。'],
+  ['缺內規或個案依據，不先做結論','本會章程若已指定理事會或會員大會，按章程與適用規定；不明時把兩會章程、入會議案和會費預算帶給原立案機關核對。不要先替理事長保證可以自行決定。']
+ ],[memberRule,groupRule,filingRule,recordRule],'federation');r.category='人民團體｜協會加入聯合會';return r;
+}
 function route(q,prior){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>440)return null;
+ const localFiling=federationFiling(raw,t,prior);if(localFiling)return localFiling;
  const relation=t.match(/;獅會關係確認:(branch|dual|transfer)$/)?.[1];
  const pick=t.match(/;會籍種類確認:(ki|lions|other)$/)?.[1];
  const b=t.replace(/;獅會關係確認:[a-z]+$/,'').replace(/;會籍種類確認:[a-z]+$/,'').replace(/(?:先)?不問(?:國際)?(?:同濟會|獅子會|Kiwanis|Lions)(?=改問|要問|轉問)/gi,'').replace(/(?:不是|也不是|並非)(?:在問|要問)?(?:國際)?(?:同濟會或獅子會|獅子會或同濟會|同濟會|獅子會|Kiwanis|Lions)(?=[、,;。是而或也])/gi,'');
@@ -89,5 +117,5 @@ function route(q,prior){
  return null;
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedInternationalClubMembership=route;
+root.verifiedInternationalClubMembership=route;root.verifiedFederationFiling=q=>federationFiling(String(q??'').trim(),String(q??'').normalize('NFKC').replace(/\s/g,''),null);
 })(typeof window!=='undefined'?window:globalThis);
