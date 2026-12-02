@@ -51,6 +51,26 @@ function meetingDistribution(input){
  const summary=happened||unknownIncident?'先停止分享、限權保留必要紀錄；不要等查清筆數才止損。會議文件的分送及報送，和個資外流的通知或通報，要分開處理。':record?'不要把原始名冊、簽到或委託附件整批貼上公網。依法分送會議紀錄，不等於允許向社群或無關的人公開個資。':'先讓會員在有權限的管道查資格，不要在可轉傳的群組貼整份名冊。本人資料和全體會員名冊是兩種不同的查閱。';
  return a('會務與個資｜閱覽、分送及資料外流',happened||unknownIncident?'資料疑似外流，先停止分享並查明範圍':'先分清會員查閱、正式備查及公開',summary,steps,refs);
 }
+function existingAssociationCourt(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>240)return null;
+ const t=raw.replace(/(?:不是|並非)(?:還在|尚在|剛開始|只有)?(?:籌組|籌備|一般協會|合作社)(?=[。！？;；,，、]|是|而是|$)/g,'');
+ if(/合作社|工會|公會|農會|漁會|基金會|財團法人|股份有限公司|區分所有權|行政法人|宗教法人|撤銷|解散|變更法人|分支(事務所|機構)|地址|會址/.test(t))return null;
+ const notYet=/(?:還沒|尚未|未獲|未經|沒有|並未)(?:完成|核准)?立案|(?:只拿到|只有|僅有|仍在).{0,12}(?:同意籌組|籌組許可|籌備許可|准籌)|還沒有成立大會|還沒開成立大會/.test(t);
+ const existing=/(?:已(?:經)?|早就)(?:由|在)?(?:縣府|主管機關)?(?:核准|完成|准予|正式)?立案|(?:縣府|主管機關)已(?:經)?(?:完成|核准|准予|正式)?立案|立案證書.{0,7}(?:拿到了?|已拿到|已領到|在手)|(?:已經|已|拿到|領到|有了).{0,6}立案證書|已立案/.test(t);
+ const courtAsk=/(?:法院|地院|地方法院).{0,8}(?:法人|登記)|(?:法人|社團法人)(?:設立|登記)/.test(t);
+ const meeting=/成立大會|再.{0,5}(?:開會|開會員大會|開大會)|是否.{0,5}另開|紀錄.{0,7}(?:可不可以|能不能|可否|能用|可以用)|(?:用|帶).{0,10}成立.{0,3}大會.{0,6}(?:紀錄|記錄)/.test(t);
+ if(notYet&&courtAsk&&meeting&&!existing)return a('協會｜籌組、立案與法人登記','只有籌組許可，還不能先辦法人登記','目前還沒有完成原主管機關立案，不能只拿籌組許可先做法院法人登記。先完成合法成立大會並報立案，再依需要向法院聲請。',
+  [['先完成協會立案','依人民團體法第9、10條依法開成立大會，會後30日內將章程、會員名冊與選任職員簡歷冊報主管機關核准立案。拿到立案證書後，再依第11條向管轄地方法院申請法人登記。']],[p(9),p(10),p(11),court]);
+ if(notYet||!existing||!courtAsk||!meeting||/已(?:經)?(?:完成|辦好|辦妥|辦完|辦理)(?:法院)?(?:社團)?法人登記|已是社團法人/.test(t))return null;
+ const requiresNew=/章程(?:明文|有)?(?:規定|要求|寫明).{0,8}(?:要|應|須|必須)?(?:另外|另行|另作|另經|再開).{0,8}(?:決議|大會|會員會議)/.test(t)&&!/章程.{0,6}(?:沒有|沒寫|未).{0,7}(?:要求|規定|決議)/.test(t);
+ return a('協會｜已立案後辦法院法人登記',requiresNew?'章程要求另作決議，先依章程辦':'已經立案，不必只為法院登記重開成立大會',
+  requiresNew?'你已說章程要求另作決議，不能只拿沒有作成該項決議的舊成立大會紀錄代替。請依章程由有權的會議作成有效決議；這不等於把協會重成立一次。':'你說已完成立案，不是還在籌組。一般協會若章程沒有要求另作決議、也沒有要修章，不必只為法院登記再開一次成立大會。法院是否可用原會議紀錄，要看原紀錄內容和登記處要求。',
+  [['先核章程及舊紀錄','拿原立案證書、現行有效章程與真實會議紀錄核對。章程若要求會員大會決議，或已有修章、職務異動，先依應辦程序處理，再用有效紀錄申請；不把重開成立大會當成固定步驟。'],
+   ['地方法院聲請與立案不同','到主事務所所在地管轄法院，依司法院指引由全體現任理事在聲請書簽名或蓋章並加蓋法人印信。依登記處清單核對章程、立案證明、理監事選任或資格證明、願任同意書、名冊及財產資料，不以一份舊成立大會紀錄當作所有附件。'],
+   ['法院登記後再回原主管機關','法院法人登記完成後，在 30 日內把登記證書影本送原主管機關備查。這是登記後期限，不是要再開成立大會。']],
+  [p(10),p(11),m(30),m(46),m(48),court]);
+}
 function route(input){
  const international=root.verifiedFederationFiling?.(arguments[0]);if(international)return international;
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
@@ -83,7 +103,7 @@ function route(input){
  ];
  return a('協會｜立案後申請法院法人登記','要不要先有會員大會決議，要分章程與法院文件','已立案的協會可以另向法院辦理法人設立登記。先看章程及是否同時修章，不用一律重開成立大會；法院需要的聲請附件和簽章則另外準備。',steps,[p(11),p(12),...(rename?[p(27),p(54)]:[]),m(30),m(46),m(48),court]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution};return;}
-root.verifiedAssociationFilingTwoChecks=input=>meetingDistribution(input)||route(input);
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt};return;}
+root.verifiedAssociationFilingTwoChecks=input=>meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
