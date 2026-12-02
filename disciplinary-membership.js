@@ -8,7 +8,7 @@ function route(q,prev){
  if(!raw||raw.length>425)return null;
  const picked=raw.match(/^櫃檯確認除名團體:(assoc|coop)$/)?.[1];
  const base=picked?prev?.q:raw;if(!base)return null;
- const t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:協會|社會團體|合作社|剛欠費|欠費|欠繳會費|欠會費|自願退會|自動退會)(?=[，。！？、；:!?,]|$|而是)/g,'');
+ const t=base.replace(/(?:不是|並非)(?:剛剛的|原本的|先前的)(?:信用合作社|普通合作社|合作社)(?=[，。！？、；:!?,]|$)/g,'').replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:協會|社會團體|合作社|剛欠費|欠費|欠繳會費|欠會費|自願退會|自動退會)(?=[，。！？、；:!?,]|$|而是)/g,'');
  if(/信用合作社|信合社|商業公會|同業公會|職業公會|工會|勞工公會|農會|漁會|公司股東|政黨|教師會|理事職位|職權解除/.test(t))return null;
  const assoc=/協會|社會團體|社團法人/.test(t), coop=/合作社/.test(t);
  if(assoc&&coop)return null;
@@ -20,6 +20,25 @@ function route(q,prev){
  const misconduct=/刑事判決|判刑|有罪|違(?:反|背).{0,7}(?:章程|會章|法令|決議)|違章程|危害.{0,5}(?:團體|協會)|紀律|鬧事|罵人/.test(t);
  const imposed=/除名|開除.{0,7}(?:會員|社員|他)|(?:理事會|經理|總幹事).{0,9}刪|踢出|取消.{0,5}(?:會籍|會員|社員)/.test(t);
  const premature=hasDues&&noDue&&rights&&(group==='assoc'||(!group&&!coop));
+ const preMeeting=/下週|下周|(?:尚未|還沒|未)開|還沒召開|會前|下次|大會根本沒表決|大會未(?:表決|決議)/.test(t);
+ const corporate=/(?:法院登記(?:為)?社團法人|已(?:經)?(?:辦妥|完成|辦理)?法人登記|本會是社團法人)/.test(t)&&!/未(?:辦|登記)|沒(?:有)?辦/.test(t);
+ const earlyDrop=group==='assoc'&&!corporate&&imposed&&preMeeting&&/沒(?:有)?表決|口頭|先.{0,10}(?:不發|不讓|扣|刪|剔)|不算出席分母/.test(t)&&/除名|開除會員/.test(t);
+ if(earlyDrop){
+  const totalText=t.match(/(\d+|一百)\s*(?:個|位|名)?(?:有效|有資格|應出席的)?會員(?:含|包括|[，、；。,;]|$)/)?.[1]??t.match(/(?:有效|有資格|全體)會員(?:有|共)?(\d+|一百)(?:位|名|人)/)?.[1];
+  const presentText=t.match(/(\d+|五十)(?:個|位|名|人)?(?:已確定|確定會|會|親自|已到場|有效)?出席/)?.[1];
+  const nonmemberProxy=/委託.{0,12}(?:不是|非|並非|沒有(?:入會|會籍))的?會員|委託給不是會員|非會員.{0,8}(?:代投|代理|受託)/.test(t);
+  const total=Number(totalText==='一百'?100:totalText),present=Number(presentText==='五十'?50:presentText);
+  const hasCount=Number.isSafeInteger(total)&&total>0&&Number.isSafeInteger(present)&&present>0&&present<=total;
+  const minimum=hasCount?Math.floor(total/2)+1:null;
+  const count=hasCount?'以您給的'+total+'名有效會員計，至少要'+minimum+'名合法出席。按目前'+present+'位計'+(present<minimum?'仍不足；若到場時也不足，就不能開會表決除名或改選。':'已達成會人數，會議當天仍以實際簽到或報到為準。'):'先用有效會員名冊核對，全體應出席會員須過半數，才可開會；不能先扣掉擬除名的會員來湊門檻。';
+  const steps=[
+   ['先核對會籍和章程','只有理事長同意、口頭告知或打算提案，都不等於已除名。若沒有其他已生效的合法權利限制，仍列在有效會員名冊，選舉也不能只憑待議除名而拒發選票。欠會費應另核章程、繳費期限及限制是否已生效，不當成當然除名。'],
+   ['先算合法出席，再表決',count+(nonmemberProxy?' 委託給非會員親友的那一份，不算代理出席或投票。':' 書面委託須交給其他合格會員，每人最多代理一人。')],
+   ['除名與改選分開辦','合法成會後，依章程核對除名議程和程序。要有違反法令、章程或大會決議且危害團體情節重大，並由出席人數三分之二以上同意；改選另核投票資格與決議生效時點，不回頭改原出席人數或原票。'],
+   ['照實記錄，不用紀錄補足人數','把出席、委託、異議及處理結果按實況記下。會員大會會議紀錄在閉會後三十日內報主管機關備查；不能補寫成早已合法成會。']
+  ];
+  return {direct:true,category:'會籍｜除名與大會成會',title:'先核合法出席，不能為了除名先刪會員',summary:'不能因口頭除名或尚待表決，就先從名冊扣人或不給選票。'+(hasCount?count:''),steps,refs:[p(14),p(27),p(42),source('人民團體會務輔導辦法','D0020094',10),source('人民團體會務輔導辦法','D0020094',12),source('人民團體會務輔導辦法','D0020094',16)],disciplinaryMembershipContext:{q:base,group},preAssemblyExpulsion:true,questionState:{focus:'cross-disciplinary-membership'}};
+ }
  if(!(premature||imposed&&(misconduct||coop&&!hasDues)||next&&!hasDues&&/除名|書面通知|陳述|異議/.test(t)))return null;
  const refs=[],steps=[];let summary='';
  const noticeOnly=next&&/書面通知|陳述|異議/.test(t)&&!imposed&&!premature;

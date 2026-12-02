@@ -15,3 +15,17 @@ assert.equal(ask.choices.length,2);
 for(const c of ask.choices)assert.match(route(c.question,ask.disciplinaryMembershipContext).summary,/不是經理|不能用刪名/);
 for(const q of ['換題：會員本人書面提出退會如何做？','本會章程明定欠費兩年視為退會，已積欠超過兩年，改選名冊可不可以刪名？','商業同業公會會員違反章程，能除名嗎？','普通合作社社員大會要提前幾天通知？','一般協會理事違反章程想解除理事職位，能罷免嗎？'])assert.equal(route(q,ctx),null,q);
 console.log('disciplinary membership tests passed');
+const oral='另外換成縣府立案的一般協會，不是剛剛的信用合作社。一位會員收到口頭說被除名，只有理事長同意，大會根本沒表決。下週大會可不可以先不讓他投、也不算出席分母？他欠會費這點要不要另外查章程？';
+const before=route(oral);
+assert.equal(before?.preAssemblyExpulsion,true);
+assert.match(JSON.stringify(before),/章程、繳費期限.*過半數.*三分之二.*三十日/);
+assert.equal(before.choices,undefined);
+const numbered='補一下：同一個協會的定期會員大會尚未開，這次要先表決除名又要選理監事；有 100 個有效會員含他，50 位已確定出席，另有一張委託給不是會員的家人。他不同意除名，可不可以直接不發選票、先把人從名冊扣掉、用剩下的人表決、再改選、事後再補會議紀錄？';
+const chinese='下週還沒開大會，一般協會有效會員一百人，算上這位擬除名的成員。只有五十位確定會出席；有人委託給不是會員的女兒。先刪掉他再表決除名可以嗎？';
+for(const q of [numbered,chinese]){
+ const a=route(q,before.disciplinaryMembershipContext);
+ assert.match(a.summary,/100名.*51名.*50位.*不足/);
+ assert.match(JSON.stringify(a),/非會員親友.*不算代理.*三分之二.*三十日/);
+}
+assert.notEqual(route('商業同業公會尚未開會，先把被提議除名的會員刪掉嗎？')?.preAssemblyExpulsion,true);
+assert.notEqual(route('協會會員大會昨天選完，有會員當場對選票有異議，後續要幾天內提書面？')?.preAssemblyExpulsion,true);

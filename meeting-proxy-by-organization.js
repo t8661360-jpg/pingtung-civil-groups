@@ -77,6 +77,7 @@ function commercialGuest(raw,previous){
 }
 function proxyRoute(q,previous){
  const raw=normalize(q);
+ if(/除名/.test(raw)&&root.verifiedDisciplinaryMembership?.(raw)?.preAssemblyExpulsion)return null;
  if(!raw||raw.length>400)return null;
  const seat=commercialSeat(raw,previous);if(seat)return seat;
  const guest=commercialGuest(raw,previous);if(guest)return guest;
