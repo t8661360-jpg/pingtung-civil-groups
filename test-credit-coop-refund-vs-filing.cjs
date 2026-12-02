@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const route=require('./credit-cooperative-filing-timelines');
+const q='我們是信合社不是普通合作社。社員股金退還所屬年度決算在三個月前已承認。理事會還沒把資料寄全、說要先抵未到期借款、要暫停會員別項權利、用全年盈虧估股金、問決算備查與退股起算、要把退款清單先傳合作社會員群組，以及已退和未退要怎樣區分？';
+const a=route(q), steps=x=>x.steps.flat().join(' ');
+assert.match(a.summary,/承認相關年度決算後算三個月.*年度書表另在承認後十五日/);
+for(const re of [/決算淨值.*不超過面額/,/不宜整份傳社員群組/,/不能只憑有借款.*整筆/,/是否有社員或代表權利/])assert.match(steps(a),re);
+const next=route('更正，我只問三個月從哪天算，不問報備。',a.creditCoopFilingContext);
+assert.match(next.summary,/相關年度決算後算三個月/);assert.doesNotMatch(next.summary,/十五日/);
+const b=route('在信用合作社退社員，社員代表大會尚未承認當年的決算，理事會已把會議記錄寄給主管機關，可以用寄出日開始算三個月嗎？');
+assert.match(b.summary,/退款的三個月還沒開始算/);
+assert.match(steps(b),/不是從申請、董事會簽收、寄件或主管機關回函起算/);
+const pure=route('信用合作社年度財務書表經大會承認，應向哪個機關備查，幾天內報？');
+assert.match(pure.summary,/十五日內分別報主管機關及中央銀行/);
+assert.doesNotMatch(pure.title,/退股/);
+assert.equal(route('我們是普通合作社，不是信合社，想問退還社股金時可以抵銷嗎？',a.creditCoopFilingContext),null);
+assert.equal(route('換一題，佳冬鄉有哪些文化團體？',a.creditCoopFilingContext),null);
+console.log('Credit cooperative refund and reporting dates kept separate');
