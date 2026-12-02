@@ -18268,6 +18268,57 @@ function cross1201r37(t){
    通訊表決修改章程＋報縣府（原本出選單）、剛入會的會員能不能參選＋報縣府（原本答成名冊閱覽）、清算人理事長不想當（瀏覽器被解散模組蓋掉）、
    社區發展協會勸募要不要先開大會（原本答成會員捐款）；理事長連任一次後隔一屆能否再選、補助款發票抬頭寫錯，法規沒有明文，改用固定用語。
    條文皆對 statutes.json.gz 原文核對：人民團體法§16、§17、§20、§27、§54；人民團體選舉罷免辦法§5；人民團體會務輔導辦法§12；公益勸募條例§5、§7。 */
+/* 交叉巡檢 2026-12-02 第52輪（導回既有已核對答案；新增句子條文皆核對 statutes.json.gz 原文：合作社法§17、§30；商業團體法§28、§31 無非會員代表列席明文） */
+function cross1202r52(t){
+ if(cross1202r52._busy)return null;
+ const FQ={focus:'cross-1202r52'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const STUMP='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const COOP='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112';
+ const via=(q,re,extra)=>{cross1202r52._busy=true;let a=null;
+  try{a=verifiedRoundAnswer(normalizeQuestion(q),{});}catch(e){a=null}finally{cross1202r52._busy=false}
+  if(a&&a.summary&&re.test(a.title||''))return Object.assign({},a,{direct:true,questionState:FQ},extra?extra(a):{});
+  return null;};
+ const KIN=/(哥哥|弟弟|兄弟|姊姊|姐姐|妹妹|姊妹|姐妹|老婆|太太|配偶|老公|先生|爸爸|父親|媽媽|母親|兒子|女兒|父子|母子|夫妻|親戚|親屬|家人|叔叔|舅舅|堂兄|表哥)/;
+ /* 1. 理事長（理事）跟監事（監事會召集人、常務監事）是親屬：既有「親屬可以同時當理事或監事」答案（瀏覽器原答成同一人不能兼任理監事） */
+ if(/(理事長|理事|會長)/.test(t)&&/(監事會召集人|常務監事|監事)/.test(t)&&KIN.test(t)&&!/(會計|出納|總幹事|秘書|工作人員|聘|員工|合作社|社員|公會|工會|兼任|兼|同一人|一個人|帳|審|查核|決算|財務)/.test(t)){
+  const x=via('理監事是親戚可以嗎',/親屬可以同時當理事或監事/);
+  if(x)return x;
+ }
+ /* 2. 合作社理事主席可以由社員（代表）大會直接選嗎、還是理事互選：既有「合作社理事主席怎麼產生」答案（瀏覽器原被社員代表模組接走） */
+ if(/合作社/.test(t)&&/理事主席/.test(t)&&/(選|產生|互選|推選)/.test(t)&&!/(任期|連任|罷免|辭職|出缺|代理|兼|簽|改選)/.test(t)){
+  const x=via('合作社理事主席怎麼選出來的',/合作社理事主席怎麼產生/);
+  if(x)return x;
+ }
+ /* 3. 理事長出國（長期不在）由副理事長代理、要不要報縣府、多久算出缺：原答成出缺補選 → 有問報縣府的導回既有「暫時代理要不要報縣府」答案，否則導回「理事長暫時不能視事」答案 */
+ if(/(理事長|會長)/.test(t)&&/出國/.test(t)&&/副理事長/.test(t)&&/代理/.test(t)&&/(出缺|多久)/.test(t)&&!/(合作社|社員|工會|過世|死亡|判刑|辭職|請辭|監事|印鑑|印章|簽約|大會|開會|召開)/.test(t)){
+  const NOTE='\n\n代理多久就算出缺，本站查到的法規沒有明文；理事長出國不是辭職，出缺要依章程或辭職、解任等程序認定，個案請洽承辦人員確認。';
+  const ex=a=>{const RE=/(\n\n(其他細節請洽|個案怎麼適用)[^\n]*)$/;return{summary:RE.test(a.summary)?a.summary.replace(RE,NOTE+'$1'):a.summary+NOTE+TAIL};};
+  const x=/(報縣府|報主管機關|核備|報備)/.test(t)?via('理事長要出國半年，誰代理，要報縣府嗎',/暫時代理要不要報縣府/,ex):via('理事長出國一年，副理事長代理可以嗎',/理事長暫時不能視事/,ex);
+  if(x)return x;
+ }
+ /* 4. 合作社退社後可以再加入嗎＋股金要不要重繳：既有「出社社員可以再申請入社」答案，補股金（合作社法§17、§30） */
+ if(/合作社/.test(t)&&/(退社|出社)/.test(t)&&/(再加入|再入社|重新加入|重新入社|再申請入社|再回來|想回來|再進來)/.test(t)&&!/(理事|監事)/.test(t)){
+  const x=via('合作社退社的人可以再入社嗎',/出社社員可以再申請入社/,a=>/股金|社股|股款/.test(t)?{summary:a.summary.replace(/\n\n退社時理事職務[^\n]*$/,'')+'\n\n股金：出社時可以依章程請求退還股金的一部或全部（合作社法第30條）；再入社就是重新入社，社員認購社股每人至少一股，第一次所繳股款不得少於所認股款四分之一（第17條），原來的股金不會自動恢復，細節看章程。\n\n其他細節請洽縣府合作社業務承辦人員，縣府總機 08-7320415。',statutes:(a.statutes||[]).concat([{title:'合作社法第17條',source:COOP},{title:'合作社法第30條',source:COOP}])}:{});
+  if(x)return x;
+ }
+ /* 5. 總幹事（工作人員）可以同時是另一個協會的理事長／理事嗎：既有「可以同時擔任其他團體的理監事」答案 */
+ if(/(總幹事|秘書長|工作人員|會計|出納)/.test(t)&&/(另一個|別的|其他|另外一個|別個)(協會|團體|社團)/.test(t)&&/(理事長|理事|監事|會長)/.test(t)&&t.search(/(總幹事|秘書長|工作人員|會計|出納)/)<t.search(/(理事長|理事|監事|會長)/)&&!/(合作社|社員|公會|工會|薪水|領薪|親屬|配偶|太太|老婆|兼)/.test(t)){
+  const x=via('總幹事可以當別的協會理事嗎',/可以同時擔任其他團體/);
+  if(x)return x;
+ }
+ /* 6. 社區發展協會（協會）任期屆滿沒改選，還能申請補助嗎：既有「縣府不予補助五種情形」答案（瀏覽器原被補助申請名義模組接走） */
+ if(/補助/.test(t)&&/(任期)?(屆滿|到期|過了)/.test(t)&&/(沒改選|未改選|沒有改選|還沒改選|沒選)/.test(t)&&/(申請|能拿|可以拿|還能)/.test(t)&&!/(合作社|社員|公會|工會|簽約|契約|核銷)/.test(t)){
+  const x=via('任期屆滿沒有改選可以申請補助嗎',/不予補助/,a=>/社區發展協會/.test(t)?{summary:a.summary+'\n\n以上是屏東縣政府對民間團體補助的規定；社區發展協會向公所或其他機關申請的補助，依各該補助規定辦理，請洽承辦單位確認。'}:{});
+  if(x)return x;
+ }
+ /* 7. 公會會員代表大會，非會員代表的公司員工可以列席發言嗎：商業團體法只有主管機關派員列席（§28）、候補理監事列席理監事會（§31），查無明文 → 固定用語（Issue） */
+ if(/公會/.test(t)&&/(大會|開會)/.test(t)&&/(列席|旁聽|發言)/.test(t)&&/(非會員代表|不是會員代表|員工|職員|同事)/.test(t)&&!/(合作社|社員|工會|委託|代理)/.test(t)){
+  return{direct:true,category:'職業團體',title:'抱歉，這個問題難倒小屏了',summary:STUMP+'\n\n公會開會員代表大會時，不是會員代表的公司員工能不能列席、發言，本站查到的商業團體法、工業團體法條文沒有明文規定，請看公會章程或洽縣府社會處承辦人員，縣府總機 08-7320415。',statutes:[],notes:[],questionState:FQ,actions:[tel]};
+ }
+ return null;
+}
 /* 交叉巡檢 2026-12-02 第51輪（全部導回既有答案，沿用其已核對條文：商業團體法§16、§25；人民團體選舉罷免辦法§17；社會團體工作人員管理辦法§4、§5 等） */
 function cross1202r51(t){
  if(cross1202r51._busy)return null;
@@ -19322,6 +19373,7 @@ function verifiedRoundAnswer(q,ctx){
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol310(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=queue1202(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrolSched1202(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r52(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r51(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r50(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r49(norm(q))}catch(e){x=null}
