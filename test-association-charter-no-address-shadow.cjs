@@ -24,3 +24,15 @@ a.match(r(unsaid.choices[0].question).summary,/同意比例達門檻/);
 a.match(r(unsaid.choices[1].question).summary,/不能把修章報成已通過/);
 a.match(r(unsaid.choices[2].question).summary,/不直接用全體會員大會的門檻換算/);
 a.equal(c1.guarded,undefined,'checked local result should not be sent to AI routing');
+
+const suffix='會員大會全體50人，30人出席，20人同意修章，這樣有過嗎？';
+const current=r('我們不是只有縣府立案，已在法院登記成社團法人。'+suffix);
+a.equal(current.charterVoteContext.status,'member');a.match(current.summary,/至少 23 人同意/);
+a.match(r('已在法院登記成社團法人，不是只有縣府立案。'+suffix).summary,/至少 23 人同意/);
+a.match(r('之前不確定有沒有法院法人登記，剛查過，已完成法院法人登記。'+suffix).summary,/至少 23 人同意/);
+const filedOnly=r('只有縣府立案的一般協會。'+suffix);
+a.match(r('更正：我們不是只有縣府立案，已完成法院法人登記。',filedOnly.charterVoteContext).summary,/至少 23 人同意/);
+a.match(r('更正：不是30人出席，是27人出席。',current.charterVoteContext).summary,/27 人出席，至少 21 人同意/);
+a.match(r('已辦法院法人登記，會員大會全體50人，原本以為30人出席，翻簽到簿才知道是27人出席，20人同意修章，可以報嗎？').summary,/27 人出席，至少 21 人同意/);
+a.match(r('法院已登記的社團法人，會員大會總共87個人，49個人到會，36個人同意修章，能辦嗎？').summary,/49 人出席，至少 37 人同意/);
+a.match(r('只有縣府立案的一般協會，會員大會總共84位、55位到、37位同意改章，要搬到新門牌；收到縣府文件就能改印鑑嗎？').summary,/55 人出席，至少 37 人同意/);

@@ -156,14 +156,31 @@ function combinedCharterConsent(raw){
 // is never treated as "not registered", and a closed topic does not borrow facts.
 const voteOption=/[;；]櫃檯查明修章身分:(filed|member|representative)$/;
 function planCharterIdentity(t,prior,chosen){
- const unknown=/(?:不確定|不知道|不清楚).{0,12}(?:登記|法人)|(?:登記|法人).{0,9}(?:不確定|還在查|還沒查到)|(?:有沒有|是否有)(?:辦過)?(?:法院)?(?:社團)?法人登記/.test(t);
- if(chosen&&unknown)return chosen;
- if(unknown)return 'unknown';
- const filed=/(?:還沒|尚未|未曾|未|沒有)(?:辦(?:理)?|向|去|在|完成){0,4}(?:法院)?(?:社團)?法人登記|(?:尚未|還沒)登記(?:為)?(?:社團)?法人|只(?:有|是)?(?:縣府|內政部|主管機關)?立案|僅立案/.test(t);
+ const unknownRe=/(?:不確定|不知道|不清楚).{0,12}(?:登記|法人)|(?:登記|法人).{0,9}(?:不確定|還在查|還沒查到)|(?:有沒有|是否有)(?:辦過)?(?:法院)?(?:社團)?法人登記/;
+ const filedRe=/(?:還沒|尚未|未曾|未|沒有)(?:辦(?:理)?|向|去|在|完成){0,4}(?:法院)?(?:社團)?法人登記|(?:尚未|還沒)登記(?:為)?(?:社團)?法人|只(?:有|是)?(?:在)?(?:縣府|內政部|主管機關)?立案|僅(?:有)?(?:縣府|主管機關)?立案/;
+ const registeredRe=/(?:已(?:經)?|有)(?:在|向|到|去)?(?:法院)?(?:辦(?:理|了)?|完成|辦好|辦妥)?(?:法院)?(?:社團)?法人登記|(?:已(?:經)?)(?:辦|是|成為|登記(?:為|成))社團法人|(?:我們|本會|協會)是社團法人|法院(?:已|早已)?登記(?:的|為|成)?社團法人|已在法院登記的社團法人/;
+ const negatedFiled=/(?:不是|並非|而非|並不只是|不只是|不只)(?:只(?:有|是)?|僅(?:有)?)?(?:在)?(?:縣府|內政部|主管機關)?立案/g;
+ const narrow=t.replace(negatedFiled,'');
+ const history=/(?:原本|之前|以前|先前|起初).{0,28}(?:不確定|不知道|不清楚|只有|僅有)/.test(narrow);
+ const verified=narrow.split(/剛(?:剛)?(?:查過|查到|確認|核對)|現在(?:確認|查到)|查了才知道|查完確認|目前(?=已|確定)|現在(?=已)/).slice(1).join('');
+ // A clear verification of current status overrides a stated past uncertainty;
+ // a vague "只立案" denial alone never proves someone has a court certificate.
+ if(history&&verified&&!unknownRe.test(verified)){
+  if(filedRe.test(verified))return 'filed';
+  if(registeredRe.test(verified))return 'member';
+ }
+ if(unknownRe.test(narrow))return chosen||'unknown';
+ const filed=filedRe.test(narrow);
+ // Do not let an affirmative-looking substring inside a denial change it.
+ const pos=narrow.replace(/(?:還沒|尚未|未曾|未|沒有|並未)(?:辦(?:理)?|向|去|在|完成){0,4}(?:法院)?(?:社團)?法人登記/g,'');
+ const registered=registeredRe.test(pos);
+ if(filed&&registered)return chosen||'unknown';
  if(filed)return 'filed';
- const registered=/(?:已(?:經)?|有)(?:在|向|到|去)?(?:法院)?(?:辦(?:理|了)?|完成|辦好|辦妥)?(?:法院)?(?:社團)?法人登記|(?:已(?:經)?)(?:辦|是|成為|登記為)社團法人|(?:我們|本會|協會)是社團法人|法院(?:已|早已)?登記(?:的|為)?社團法人|已在法院登記的社團法人/.test(t);
- return registered?'member':prior||'';
+ if(registered)return 'member';
+ if(narrow!==t)return chosen||'unknown';
+ return prior||'';
 }
+
 // Explicit vote data must keep a charter amendment from being routed as an address enquiry.
 function charterAmendmentVoteCheck(q,last){
  const written=root.verifiedAssociationCharterWrittenAfterQuorum?.(q);if(written?.writtenVoteCounts)return written;
@@ -179,7 +196,7 @@ function charterAmendmentVoteCheck(q,last){
  if(!status||status==='unknown'&&!/社團|協會|人民團體|社會團體/.test(t)&&!follow)return null;
  const corp=status==='member';
  const count='(?:\\d{1,6}|[一二兩三四五六七八九十百千零〇]{1,8})';
- const unit='(?:人|位|名|個|票)';
+ const unit='(?:個人|人|位|名|個|票)';
  function value(x){
   if(/^\d+$/.test(x))return Number(x);
   const n={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};
@@ -187,10 +204,22 @@ function charterAmendmentVoteCheck(q,last){
   for(const ch of x){if(ch in u){v+=(d||1)*u[ch];d=0;}else d=n[ch];}
   return v+d;
  }
- const take=(...patterns)=>{for(const p of patterns){const m=t.match(new RegExp(p));if(m)return value(m[1]);}return null;};
+ // Drop only stale counts explicitly paired with a new count of the same
+ // type. Retain total and votes when the resident corrects attendance alone.
+ function takeNewest(role,text){
+  const label='(?:'+role+')';
+  const fact='(?:'+count+unit+'(?:實際|真正|有效)?'+label+'|'+label+'(?:是|有|為|共)?'+count+unit+')';
+  const old='(?:不是|並非|原本(?:以為|記得|說)|剛才(?:以為|說)|先前(?:以為|說))';
+  const next='(?:而是|是|其實(?:是)?|實際(?:是)?|改成|更正為|才知道(?:是)?|才發現(?:是)?)';
+  return text.replace(new RegExp(old+'('+fact+')(?=[、,。;]?[^、,。;]{0,14}'+next+'('+fact+'))','g'),'');
+ }
+ let tally=t;
+ tally=takeNewest('出席|到場|實到|到會|與會',tally);
+ tally=takeNewest('同意|贊成',tally);
+ const take=(...patterns)=>{for(const p of patterns){const m=tally.match(new RegExp(p));if(m)return value(m[1]);}return null;};
  const sep='(?=[、,。;]|$)';
  const total=take('(?:全部|全體(?:會員|社員)?|共有|一共|總數|總共|全會|(?:個人|正式)會員|會員(?:有|共))('+count+')'+unit,'('+count+')'+unit+'(?:有效)?(?:會員|社員)(?!出席|到場|與會|列席)','('+count+')'+unit+'(?:有|中有?)(?='+count+unit+'(?:實際)?(?:出席|到場|到會|來|到(?!期)))')??(follow?last.total:null);
- const attended=take('(?:出席|到場|實到|到會)(?:共|有|是|為|人數)?[：:]?('+count+')'+unit,'(?:[、,;]|^)(?:到|來了?)('+count+')'+unit,'(?:全會|全體|總共|一共|共有)'+count+unit+'(?:中有?)?(?:到|來了?)('+count+')'+unit,'('+count+')'+unit+'(?:有效|實際|有)?(?:出席|到場|到會|來了?|到'+sep+')','(?:[、,;]|^)(?:出席|到場|到會|到)[：:]?('+count+')'+sep)??(follow?last.attended:null);
+ const attended=take('(?:出席|到場|實到|到會)(?:共|有|是|為|人數)?[：:]?('+count+')'+unit,'(?:[、,;]|^)(?:到|來了?)('+count+')'+unit,'(?:全會|全體|總共|一共|共有)'+count+unit+'(?:中有?)?(?:到|來了?)('+count+')'+unit,'('+count+')'+unit+'(?:有效|實際|有)?(?:出席|到場|到會|與會|來了?|到'+sep+')','(?:[、,;]|^)(?:出席|到場|到會|到)[：:]?('+count+')'+sep)??(follow?last.attended:null);
  const yes=take('('+count+')'+unit+'(?:投票|投贊成票|都|才|是|投)?(?:同意|贊成)','(?:同意|贊成)(?:有|僅|只有|票數|者)?[：:]?('+count+')'+unit,'('+count+')票(?:要)?(?:改章程|修章|改章|修改章程)')??(follow?last.yes:null);
  const fraction=t.match(/(?:出席(?:者|的人|會員)?(?:中|裡)?(?:有|只有)?)([二三四五六七八九\d])分之([一二三四五六七八九\d])(?:都|才)?(?:同意|贊成)/);
  const fractionN=fraction?value(fraction[2]):null,fractionD=fraction?value(fraction[1]):null;
