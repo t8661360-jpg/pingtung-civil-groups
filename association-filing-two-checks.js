@@ -233,7 +233,27 @@ function electionHeadcountBeforeSigning(input){
   halfway?'若有效出席確實只有一半，還沒達門檻；已送會議紀錄不能補足出席。'+(signed?'先釐清選任及代表權，不直接由新任理事長簽。':''):'不能因為有候補就直接補進去。先核對章程名額、有效票與開票紀錄；初次沒選足，不照搬任內出缺的三分之二門檻。',
   steps,[p(17),p(27),e(15),...(halfway?[e(20)]:[]),...(initial?[e(17),electionHeadcountMOI]:[]),...(signed?[e(12)]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning};return;}
-root.verifiedAssociationFilingTwoChecks=input=>electionHeadcountBeforeSigning(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+function ordinaryCoopMemberRecords(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>260)return null;
+ const t=raw.replace(/(?:[。,.，；;、！？?!]|^)(?:並非|不是|不涉及|不談|不是要|不問|不想|沒有要|還沒)(?:(?:做|辦|問|要|想|貼|報|公開|查)*)[^。,.，；;、！？?!]{1,28}(?=[。,.，；;、！？?!]|$)/g,'')
+     .replace(/(?:不是|並非)(?:要|想)(?:查看|看|查閱|查|調閱)(?:資產負債表|年度財務報表|大會紀錄|大會決議|去年財報)/g,'');
+ if(/信用合作社|信合社|公會|農會|漁會|社區發展協會|協會|政府資訊公開|法院調卷|社區管理委員會/.test(t))return null;
+ const role=/(?:(?:普通|一般)?合作社(?:的)?社員|(?:普通|一般|本社)(?:的)?社員|(?:我是|身為|我就是)社員|社員本人|社員自己)/.test(t);
+ const read=/想(?:直接|先)?(?:看|查)|要(?:先)?(?:看|查)|可以(?:直接)?(?:看|查)|能(?:看|查)|調閱|閱覽|索取|拒絕|不讓(?:我們|我)?看|社員能不能看|只問.{0,5}(?:資產負債表|社員大會決議)/.test(t);
+ const annual=/資產負債表|收支餘絀表|財產目錄|業務報告|年度(?:財務報表|決算)|去年(?:的)?(?:財報|決算)/.test(t);
+ const minutes=/(?:社員)?大會(?:紀錄|記錄|決議|議決)|社員大會.{0,7}當天.{0,5}決議/.test(t);
+ const other=/監事.{0,7}(?:抽查|查核|查帳|監查)|(?:對外|全部|全體).{0,6}(?:公開|群組|轉傳)|(?:還要|另外要|順便).{0,8}(?:退股|修章|改選|解散|公開名冊|請領補助)|政府補助.{0,9}(?:已撥|核定)|群組有名冊|喪失社員資格|退股錢|股金.{0,6}(?:退|繳)/.test(t);
+ if(!role||!read||!(annual||minutes)||other)return null;
+ const c=n=>law('合作社法','D0050112',n);
+ return a('合作社｜普通社員查閱文件','普通社員可以向合作社查閱法定書類，不必是監事',
+  '可以。普通社員依合作社法第37條可以查閱第35、36條的書類。'+(annual?'資產負債表等法定年度書類在範圍內。':'')+(minutes?'社員大會決議可從該次大會紀錄查閱。':'')+'不必先加入監事會，也不必先退股或重辦入社。',
+  [['先指定年度及會議','向合作社提出要查看的年度、報表名稱或會議日期；若文件尚在審查，請合作社分清目前能看的版本及文件狀態，不把草稿當成已通過決算。法定書類與個別發票、銀行明細或所有原始憑證不同。'],
+   ['查閱不是把名冊或原件貼到群組','核對查閱身分及必要範圍；取得電子副本、拍照、轉寄或對外公開不能一概視為查閱權。請不要在這裡上傳帳本、證件或名冊。'],
+   ...(/拒絕|不讓(?:我們|我)?看/.test(t)?[['若被拒絕','請合作社說明理由，保存書面請求及答覆；若依法可查的書類仍被拒絕，可向合作社的主管機關反映。']]:[])],
+  [c(35),c(36),c(37),law('個人資料保護法','I0050021',5)]);
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning,ordinaryCoopMemberRecords};return;}
+root.verifiedAssociationFilingTwoChecks=input=>electionHeadcountBeforeSigning(input)||ordinaryCoopMemberRecords(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
