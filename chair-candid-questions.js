@@ -9,6 +9,50 @@ const phone={label:'聯絡承辦',view:'contact',sub:''};
 const dated=['快到任期的正常改選','一般協會通常在本屆理監事任期屆滿前一個月內召開會員（代表）大會，選出新理監事；確實有困難，向主管機關申請核准延期，最多三個月。理事長原則上由理事互選：有常務理事時，從常務理事中選；沒有常務理事時，由理事互選。章程若有主管機關依法核准的不同選任方式，先核章程。'];
 const absent=['任期中出缺，先核對是不是只少了理事長','已確認理事長出缺後，通常在出缺起一個月內補選理事長，不用為此重選整屆。剩餘任期不足六個月，得在一個月內依章程或由常務理事互推一人代理；未設常務理事則由理事互推。辭職要先確認是否依法准辭，理事席次是否也出缺要分開看。'];
 const refused=['會員如何促成大會','一般協會的定期會員（代表）大會每年一次。需開臨時大會時，理事過半數或會員（代表）五分之一以上可書面連署，或由監事會函請；用雙掛號寄給理事長，將掛號回執報主管機關備查。理事長收到後應在 30 日內召開；不能依法召開時，持書面與回執向主管機關反映，由主管機關依法指定一位理事召集，不要由連署人直接自行開會。'];
+function conflictingMeetings(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const guildNames={'商業同業公會會員代表大會':'commercial-assembly','商業同業公會理事會':'commercial-board','其他公會會員代表大會':'other-assembly','公會理事會':'other-board','其他公會或還沒確認':'unknown'};
+ const associationNames={'協會理事會':'board','協會會員(代表)大會':'assembly','協會會議還沒確認':'unknown'};
+ const selected=/^兩場會議撞期:([^;]+);([^;]+)$/.exec(raw);
+ const selector=selected&&Object.hasOwn(guildNames,selected[1])&&Object.hasOwn(associationNames,selected[2])?[null,guildNames[selected[1]],null,associationNames[selected[2]]]:null;
+ const option=(label,key,aff)=>({label,question:'兩場會議撞期：'+Object.keys(guildNames).find(k=>guildNames[k]===key)+'；'+Object.keys(associationNames).find(k=>associationNames[k]===aff)});
+ const corrected=raw.replace(/(?:不是|並非)(?:會員代表大會|會員大會|理事會|商業同業公會|工業同業公會|職業工會)(?=[,，。；;]|$)/g,'');
+ const parts=corrected.split(/[，,。;；]/);
+ const dual=/(?:社區發展協會|協會)/.test(corrected)&&/(?:公會|工會)/.test(corrected);
+ const collision=/撞期|撞到|撞在一起|同時間|同時開|同一天同一個時間|兩場.{0,8}同時/.test(corrected);
+ const follow=/補充|更正|說錯|兩場|兩邊|兩個|分別|各自/.test(corrected)&&/委託|請假|出席|缺席|分別.{0,5}處理|紀錄|代打|代替|請人代/.test(corrected);
+ if(!selector&&(!dual||(!collision&&(!follow||!/理事會|會員(?:代表)?大會/.test(corrected)))||raw.length>230))return null;
+ const aff=selector?.[3]|| (parts.some(x=>/協會(?:(?!公會|工會|大會).){0,13}理事會/.test(x))?'board':parts.some(x=>/協會(?:(?!公會|工會|理事會).){0,13}會員(?:代表)?大會/.test(x))?'assembly':'unknown');
+ const guildOrg=selector?(selector[1].startsWith('commercial')?'commercial':'unknown'):/商業同業公會|商業公會/.test(corrected)?'commercial':'unknown';
+ const guildMeet=selector?(selector[1].endsWith('assembly')?'assembly':selector[1].endsWith('board')?'board':'unknown'):
+  parts.some(x=>/(?:公會|工會).{0,10}(?:會員(?:代表)?大會|代表大會)/.test(x))?'assembly':
+  parts.some(x=>/(?:公會|工會).{0,10}理事會/.test(x))||/(?:公會|工會).{0,7}那場是理事會/.test(corrected)?'board':'unknown';
+ const association=aff;
+ const b=n=>l('商業團體法','D0050100',n);
+ const guildAssembly=['商業同業公會會員代表大會','本人不能到時，可書面委託同一公會另一位合格會員代表。每位代表最多代理一人，全場代理數不得超過親自出席人數的一半；不是會員代表的同事或另一個團體的會員，不能因此代出席。'];
+ const guildBoard=['公會理事會','會員代表不會因此取得理事席位。先看你是否以該公會理事身分接到通知；不要把商業同業公會會員代表大會的委託書拿來代替理事出席。'];
+ const associationBoard=['協會理事會','你如果是以理事身分開理事會，要由本人出席，不得委託。不能到就先依團體程序請假、留存紀錄，不可請人代簽到。連續兩次無故缺席才依法視同辭職，不是任何兩次請假都一律算作辭職。'];
+ const associationAssembly=['協會會員（代表）大會','先確認你也是這一場有出席資格的會員或會員代表。不能親到時，可書面委託同一協會另一位有資格的會員或會員代表，每人最多代理一人；協會理事身分不能借給別人。'];
+ const steps=[...(association==='unknown'?[associationBoard,associationAssembly]:[association==='board'?associationBoard:associationAssembly]),
+  ...(guildMeet==='board'?[guildBoard]:guildMeet==='assembly'&&guildOrg==='commercial'?[guildAssembly]:guildOrg==='commercial'?[guildAssembly,guildBoard]:[['公會這場先核對通知','先看公會全名和會議名稱。商業同業公會、工業同業公會及工會可能適用不同規定；只有會員代表身分，不能先當作有理事資格或兩場都可委託。']]),
+  ['今天可以先這樣做','把兩張通知的會議名稱和你的身分各自對一下，分別提早告知承辦人。確認可委託才交正確的書面委託，不能委託的就依程序請假；各場分別記錄實際出席、合法代理或缺席，不要代簽。']];
+ let choices=[],choiceHeading='';
+ if(!selector&&guildOrg==='unknown'&&guildMeet!=='board'&&!/工業同業公會|職業工會|工會/.test(corrected)){
+   choiceHeading='公會這一場的通知寫的是哪一種？';
+   choices=[option('商業同業公會會員代表大會','commercial-assembly',aff),option('公會理事會','other-board',aff),option('其他公會或還不確定','unknown',aff)];
+ }else if(!selector&&guildOrg==='commercial'&&guildMeet==='unknown'){
+   choiceHeading='商業同業公會這一場是哪種會議？';
+   choices=[option('公會會員代表大會','commercial-assembly',aff),option('公會理事會','commercial-board',aff)];
+ }else if(association==='unknown'&&(!selector||selector[1]!=='unknown')){
+   const key=guildOrg==='commercial'?(guildMeet==='board'?'commercial-board':'commercial-assembly'):(guildMeet==='board'?'other-board':'other-assembly');
+   if(guildMeet!=='unknown'){
+    choiceHeading='協會這一場的通知寫的是哪一種？';
+    choices=[option('協會理事會',key,'board'),option('協會會員（代表）大會',key,'assembly')];
+
+   }
+ }
+ return {direct:true,guarded:true,category:'協會與公會｜兩場會議撞期',title:'不必先選哪邊優先，先分哪場可以委託',summary:'沒有通用規則規定一定要先去哪一場。兩個團體、兩種身分要分開看；理事會與會員（代表）大會的出席及委託規定不同。',steps,choices,choiceHeading,refs:[p(31),p(42),...(guildOrg==='commercial'?[b(19)]:[])],questionState:{focus:'dual-meetings-attendance'},actions:[phone]};
+}
 function rotatingChair(raw){
  const t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>220||/信用合作社|合作社|商業公會|公會|工會|農會|漁會|公司|董事長|管委會|基金會|會議罷免|抽籤|猜拳|擲筊/.test(t.replace(/不是理事長或董事長|不是董事長/g,'')))return null;
@@ -82,7 +126,7 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair};return;}
-root.verifiedChairPlainLanguage=input=>rotatingChair(String(input??''))||route(input);
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings};return;}
+root.verifiedChairPlainLanguage=input=>conflictingMeetings(input)||rotatingChair(String(input??''))||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
