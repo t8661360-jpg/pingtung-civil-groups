@@ -24,3 +24,25 @@ a.match(route(postponed[4]).steps.flat().join(' '),/縣府與公所的兩筆不�
 a.equal(route('協會政府補助未撥，活動延期且已把附會員電話名冊轉給非會員，怎麼辦？'),null);
 a.equal(route('高雄的協會補助未撥，研習延期不取消，場地已簽怎麼做？').refs.length,0);
 a.equal(route('會員大會要改期，縣府還沒撥的補助不涉及這次會議。'),null);
+const two=["不是縣府還沒核，是縣府核了錢還沒下來。公所那一筆已領，活動教室改隔壁，租金訂了，先通知誰？","社區發展協會活動改教室、租金先付、縣府錢沒下來，公所另外給的一筆已到，怎麼分開對？","公所補助已領一筆，縣府只核還沒撥，協會只是教室改隔壁、當天時間不變，場地與講師都先付，新通知已發到群，剩下差額要先問誰？","活動日期沒變只換教室，公所款已到、縣府還沒下來、講師已簽、場租押金可轉，縣府跟公所要通知哪一邊？","公所只是代轉報，縣府已核定沒撥，活動換教室，手上沒有另外一筆補助，該問誰？","協會核定活動還沒開始，補助款未撥，想取消，還要先繳回或核銷嗎？","社區協會補助沒撥，活動改期且已把電話名冊轉給非會員，該先做什麼？","我們是協會，只有會員大會日期改到下個月，不是在問活動補助。要重新發通知嗎？","公所給的那筆錢已領，但縣府的款還沒進來；協會換到隔壁教室，再問一下場租大概可以列哪一筆？","不是上課，是會員大會要改日期，沒有補助款或講師費的問題。先發新通知嗎？"];
+for(const i of [0,1,2,3,8]){
+ const v=route(two[i]);a.equal(v?.questionState?.focus,'cross-grant-reschedule-two-sources',two[i]);
+ a.match(v.summary,/找該公所承辦.*縣府原窗口/);
+ a.match(v.steps.flat().join(' '),/不重複申報同一筆支出/);
+}
+a.match(route(two[0]).steps.flat().join(' '),/縣府已核未撥/);
+a.match(route(two[1]).steps.flat().join(' '),/先分有無核定/);
+a.match(route(two[4]).steps.flat().join(' '),/公所僅代轉報不另外算一筆/);
+a.match(route(two[5]).title,/活動停辦/);
+for(const i of [6,7,9])a.equal(route(two[i]),null,two[i]);
+const follow=route('那公所那一筆已到，場租押金轉新教室，這筆就可以先請領嗎？',route(two[3]).unpaidCancellationContext);
+a.equal(follow.questionState.focus,'cross-grant-reschedule-two-sources');
+a.match(follow.steps.flat().join(' '),/不先拿原單據請領/);
+a.equal(route('換個問題，佳冬鄉有多少學術文化團體？',follow.unpaidCancellationContext),null);
+{
+ const {townshipSubsidyRemainder:tail}=require('./association-filing-two-checks');
+ try{global.verifiedUnpaidGrantCancellation=route;
+ a.equal(tail(two[2]),null);
+ a.match(tail('社區發展協會向公所申請補助，結餘款可以留在協會嗎？')?.title||'',/補助有剩/);
+ }finally{delete global.verifiedUnpaidGrantCancellation;}
+}

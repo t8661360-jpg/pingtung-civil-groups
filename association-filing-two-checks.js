@@ -268,6 +268,8 @@ function ordinaryCoopMemberRecords(input){
 }
 const townshipSubsidyRules={title:'屏東縣政府對民間團體補助經費作業要點第6、8、8之一及11點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'};
 function townshipSubsidyRemainder(input){
+ // Known two-source event changes need amendment steps before generic remainder guidance.
+ if(root.verifiedUnpaidGrantCancellation?.(input)?.questionState?.focus==='cross-grant-reschedule-two-sources')return null;
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>290||/政府採購|投標|得標|活動標案|低收入戶|急難救助|買彩券|信用合作社/.test(raw))return null;
  const t=raw.replace(/(?:不是|不問|不談)(?:要)?(?:公開募款|公益勸募|對外募款)/g,'');
