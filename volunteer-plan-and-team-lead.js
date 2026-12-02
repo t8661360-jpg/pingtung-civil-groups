@@ -13,6 +13,7 @@ const cleanTitle=x=>x.replace(/(?:不要|不是)(?:問|說|談)?(?:志工)?隊�
 function route(q){
  const raw=String(q??'').trim(),t=clean(raw),z=t.replace(negTypes,'');
  if(!t||t.length>720||/^新題/.test(t)||!/志工|志願服務/.test(z)||/童軍|政治獻金|義消|義交|巡守隊隊長|私人帳戶|私戶|股金|社股|勞基法|調解|薪資|加班/.test(z))return null;
+ if(t.replace(/[。，,.!！、]/g,'').length<=6&&!/[?？嗎呢]|怎|如何|可以|能不能|幾|什麼|甚麼|哪|誰|是否|要不要|多久|多少|一定要|需不需要|有沒有|會不會|算不算|沒|不|未|忘|漏/.test(t))return null; /* 第308輪：只輸入關鍵字（志工備案、志願服務計畫）時讓關鍵字選單處理 */
  const kind=z.match(sel)?.[1];
  const main=kind?z.split(/志工分流確認:/)[0]:z;
  const leadIntent=(lead.test(cleanTitle(main))&&leadAsk.test(main))||/隊員.{0,9}選完.{0,13}撤掉/.test(main);
@@ -23,6 +24,8 @@ function route(q){
  if(planIntent&&!leadIntent&&!/計[畫劃]|備案|備查|函報|名冊/.test(main)&&/(?:招|召)募?.{0,2}志工/.test(main))return null; /* r273：單純問怎麼招募志工，交給 round-fixes 的招募志工答案（含計畫、備案、公告、訓練、保險） */
  if(planIntent&&!leadIntent&&/(?:要不要|需不需要|需要|要|得|應)報(?:嗎|縣府|給)?|報(?:嗎|縣府|給縣府)/.test(main)&&!/不報|沒報|還沒報|未報|名冊|沒有.{0,3}(?:計[畫劃])/.test(main))return null; /* r273：只問志願服務計畫要不要報，交給 round-fixes 的備案答案 */
  if(planIntent&&!leadIntent&&/(?:要不要|需不需要|需要|一定要|要|得|應)(?:先)?(?:備案|送(?:縣府|縣政府|主管機關)?|交(?:給)?(?:縣府|縣政府))(?:嗎|呢)?$/.test(main.replace(/[？?。！!]/g,''))&&!content.test(main)&&main.length<=24&&!/不備|沒|未|忘|漏|名冊|章程|祥和|公所|醫院|補助|隊長|寫/.test(main))return null; /* r297：只問志願服務計畫要不要備案、要不要送縣府，交給 round-fixes 的備案答案（含第7條第4項免事前備案） */
+ if(planIntent&&!leadIntent&&/(?:章程|宗旨)/.test(main)&&/(?:備案|報備)/.test(main)&&main.length<=30&&!/不備|沒備案|沒有備案|未備案|忘|漏|名冊|祥和|公所|醫院|補助|隊長|已經|會費|月費|私|帳戶|只寫|只有|僅|期間|年/.test(main))return null; /* 第308輪：短問「章程宗旨跟計畫一樣還要備案嗎」交給 round-fixes 的第7條第4項直接答案 */
+ if(planIntent&&!leadIntent&&/(?:備案|備查|函報)/.test(main)&&/(?:要不要|需不需要|一定要|要先|還要|還需要|必須|找誰|向誰|跟誰|給誰|哪裡|準備|帶什麼|什麼資料|哪些資料|文件|怎麼報|兩年|二年)/.test(main)&&!content.test(main)&&!/不備|沒|未|忘|漏|名冊|祥和|公所|醫院|補助|隊長|已經|相符|不符|一致|期間|服務隊|志工隊/.test(main))return null; /* 第308輪：一般的備案問法（要不要先跟縣府備案、找誰備案、準備什麼資料），交給 round-fixes 的備案答案（志願服務法§7） */
  const govt=/公所自己的|公所(?:自己|直接).{0,5}(?:用|運用|志工)|(?:鄉|鎮|市|區)公所.{0,8}(?:主辦|自己|運用)|(?:各級)?政府機關.{0,8}(?:自己|運用|主辦)|公立學校|公立機構/.test(main);
  const hospital=/醫院志工隊|醫院.{0,9}(?:主辦|自己|運用)/.test(main);
  const xiang=kind==='祥和隊'||!kind&&/祥和/.test(main)&&!(hospital||govt);
