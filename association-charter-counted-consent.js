@@ -125,6 +125,41 @@ function route(q,last){
  return {direct:true,category:'協會｜修章表決與書面同意',title:status==='representative'?'社團法人代表制修章：先確認適用門檻':status==='filed'?'只有立案：修章應由大會表決':status==='member'?'社團法人修章：分開算會議與書面同意':'先確認法院法人登記，再算修章門檻',
  summary,steps,refs,questionState:{focus:'cross-association-charter-counted-consent'},charterConsentContext:{status,total},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(!status?{choiceHeading:'你們是哪一種情況？',choices:[['filed','只有主管機關立案'],['member','已辦法院登記，採全體會員大會'],['representative','已辦法院登記，採會員代表大會']].map(([value,label])=>({label,question:(match?t:clean)+'；櫃檯修章身分確認:'+value}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,charterMeetingRatio};return;}
-root.verifiedAssociationCharterCountedConsent=route;root.verifiedAssociationCharterMeetingRatio=charterMeetingRatio;
+
+// Explicit vote data must keep a charter amendment from being routed as an address enquiry.
+function charterAmendmentVoteCheck(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>340||/合作社|公會|工會|農會|漁會|財團法人|管委會|代表(?:制|大會)|解散|罷免|股東/.test(t)||!/會員大會|會員總會|會議出席/.test(t)||!/修章|改章程|變更章程|章程變更|修(?:改|正|訂)章程/.test(t))return null;
+ if(/(?:不是|不用|不問|不想|不打算)(?:要)?(?:修章|改章程)|會後補票|視訊|線上|直播|書面|連署|聯署/.test(t))return null;
+ const filed=/(?:還沒|尚未|未曾|未|沒有)(?:辦(?:理)?|向|去|在|完成){0,4}(?:法院)?(?:社團)?法人登記|(?:尚未|還沒)登記(?:為)?(?:社團)?法人|只(?:有|是)?(?:縣府|內政部|主管機關)?立案|僅立案/.test(t);
+ const corp=!filed&&/(?:已(?:經)?|有)(?:在|向|到|去)?(?:法院)?(?:辦(?:理)?|完成|辦好|辦妥)?(?:法院)?(?:社團)?法人登記|(?:已(?:經)?)(?:辦|是|成為|登記為)社團法人|(?:我們|本會|協會)是社團法人/.test(t)&&!/(?:不確定|不知道|不清楚).{0,12}(?:登記|法人)/.test(t);
+ if(!filed&&!corp)return null;
+ const count='(?:\\d{1,6}|[一二兩三四五六七八九十百千零〇]{1,8})';
+ const unit='(?:人|位|名|個|票)';
+ function value(x){
+  if(/^\d+$/.test(x))return Number(x);
+  const n={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};
+  let v=0,d=0;if(!/[十百千]/.test(x))return Number([...x].map(c=>n[c]).join(''));
+  for(const ch of x){if(ch in u){v+=(d||1)*u[ch];d=0;}else d=n[ch];}
+  return v+d;
+ }
+ const take=(...patterns)=>{for(const p of patterns){const m=t.match(new RegExp(p));if(m)return value(m[1]);}return null;};
+ const total=take('(?:全部|全體(?:會員|社員)?|共有|一共|總數|會員(?:有|共))('+count+')'+unit,'('+count+')'+unit+'(?:有效)?(?:會員|社員)','('+count+')'+unit+'(?:有|中有?)(?='+count+unit+'(?:實際)?(?:出席|到場|到會|來))');
+ const attended=take('('+count+')'+unit+'(?:有效|實際|有)?(?:出席|到場|到會|來了?)','(?:出席|到場|實到)(?:共|有|是|為|人數)?('+count+')'+unit);
+ const yes=take('('+count+')'+unit+'(?:投票|投贊成票|都|才|是|投)?(?:同意|贊成)','(?:同意|贊成)(?:有|僅|只有|票數|者)?('+count+')'+unit);
+ const fraction=t.match(/(?:出席(?:者|的人|會員)?(?:中|裡)?(?:有|只有)?)([二三四五六七八九\d])分之([一二三四五六七八九\d])(?:都|才)?(?:同意|贊成)/);
+ const fractionN=fraction?value(fraction[2]):null,fractionD=fraction?value(fraction[1]):null;
+ const minYes=attended===null?null:Math.ceil(attended*(corp?3/4:2/3)), minPresent=total===null?null:Math.floor(total/2)+1;
+ if(yes===null&&!fraction||attended===null&&!fraction||/大概|約莫|約有|只是估|不確定.{0,12}(?:出席|同意|贊成)/.test(t))return null;
+ const invalid=total===0||attended===0||yes!==null&&attended!==null&&yes>attended||total!==null&&attended!==null&&attended>total||fraction&&(fractionN>fractionD||fractionD<=0);
+ const lowAttendance=minPresent!==null&&attended!==null&&attended<minPresent;
+ const lowYes=yes!==null&&minYes!==null?yes<minYes:fraction?(corp?fractionN*4<fractionD*3:fractionN*3<fractionD*2):false;
+ const lawName=corp?'民法第53條':'人民團體法第27條', rule=corp?'出席會員四分之三以上同意':'出席會員三分之二以上同意';
+ const received=invalid?'你提供的出席與同意數字不相容，先核對簽到和表決紀錄。':lowAttendance||lowYes?'這組出席或同意沒有達標，不能把修章報成已通過。'+(minYes!==null&&yes!==null&&lowYes?' '+attended+' 人出席，至少 '+minYes+' 人同意，你提供 '+yes+' 人。':''):'依你提供的數字，'+(lowAttendance?'出席不足。':'同意比例達門檻。')+(minPresent===null||attended===null?'還需確認全體與有效出席數是否過半。':'仍要確認召集、章程與實際票數無誤。');
+ const steps=[['核對會員大會門檻',lawName+'：全體有表決權會員過半數出席，'+rule+'。'+(minPresent!==null&&attended!==null?'全體 '+total+' 人至少 '+minPresent+' 人出席；你說 '+attended+' 人。':'')],...(corp?[['法人的書面同意是另一條路','民法第53條另允許全體會員三分之二以上書面同意；不能把該分母或額外簽名加進本次會議票數。']]:[]),...(/會費|入會費/.test(t)?[['會費和修章分開看','會費若寫在此次未通過的章程條款，先不按新條款收取。若另有獨立會費議案，核有效章程、該議案的合法決議與主管機關核備，不用這次修章票數代替。']]:[]),['會議紀錄仍須照實','記下出席和票數，不把未通過的修章案送成已通過。章程已依法變更時，再按人民團體法第54條辦理；已有法院登記者另核主管機關許可及法院變更登記。']];
+ return {direct:true,guarded:true,category:'協會｜修章表決',title:'章程是否通過：按登記身分、有效出席及同意人數計算',summary:received,steps,refs:[corp?c:p(27),p(54),...(/會費/.test(t)?[p(33)]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-charter-vote-checked'}};
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={route,charterMeetingRatio,charterAmendmentVoteCheck};return;}
+root.verifiedAssociationCharterAmendmentVoteCheck=charterAmendmentVoteCheck;root.verifiedAssociationCharterCountedConsent=route;root.verifiedAssociationCharterMeetingRatio=charterMeetingRatio;
 })(typeof window!=='undefined'?window:globalThis);
