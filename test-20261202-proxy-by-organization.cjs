@@ -25,3 +25,12 @@ for(const [i,k] of ['association','commerce','profession'].entries()){
 a.doesNotMatch(txt(p('一般協會跟商業同業公會各有50位應到，協會23人親到、商業同業公會30人親到，各拿12張書面委託，兩個要改章、如何表決？')),/若實際有效出席 \d/);
 for(const q of ['協會會員原本委託人家投票，自己後來趕到但對方已投票，還能再拿一張嗎？','那另問普通合作社，不是協會，社員大會可以請外人代出席嗎？','協會的章程沒寫改會址，會員大會可不可以先開在別處？','我們是職業工會，開大會可以出委託書嗎？'])a.equal(p(q,mix.meetingProxyByOrgContext),null,q);
 console.log('委託代理分流、數字、索引、接續及反例通過');
+const guestCases=["商業同業公會的會員代表大會開會，非會員代表的公司員工可以列席發言嗎？","公司派我跟著去商業公會的會員代表大會，我沒被指派成代表，但董事叫我代他投票，也想把我們公司的情況說明一下，要怎麼辦？","公司有派其他人當商業同業公會會員代表，我是該公司員工，只想坐一旁聽、被問到再說明，沒有要代理投票。要問誰？","不是工會，是商業同業公會。我是公司員工不是會員代表，會前可否請秘書處安排座位、上台說明、留在會場、還能投票嗎？"];
+for(const q of guestCases){
+ const r=p(q);a.equal(r?.questionState?.focus,'cross-commercial-guild-guest',q);
+ a.match(txt(r),/章程.*未被派為會員代表.*不能代投/s);
+ a.match(txt(r),/原代表喪失原資格/);
+}
+const guestCtx=p(guestCases[0]).meetingProxyByOrgContext;
+a.equal(p('那如果我只想說明一下公司的提案、不代投，先跟誰登記？',guestCtx)?.questionState?.focus,'cross-commercial-guild-guest');
+for(const q of ["更正，已正式派定為商業同業公會的會員代表，原代表還能拿選票嗎？","商業同業公會，代表本人不能到會員大會，可書面委託同公會另一位代表嗎？有23個親到，12張委託。","工業同業公會開會員代表大會，非會員代表的公司員工能列席講話嗎？","換題，佳冬鄉有多少學術文化團體？","商業同業公會的候補監事可以列席監事會嗎？"])a.notEqual(p(q,guestCtx)?.questionState?.focus,'cross-commercial-guild-guest',q);

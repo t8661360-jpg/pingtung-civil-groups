@@ -25,9 +25,27 @@ function quant(s){
    ??((/各(?:拿|帶|受託)(?:一|1)(?:張|份)/.test(s))?present:null);
  return {total,present,papers};
 }
+function commercialGuest(raw,previous){
+ if(!raw||raw.length>360||/^(?:另問|換題|換一題|新題|另外問)|[。；;](?:另問|換題|下一個問題|順便問)/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非|不問|與.{0,4}無關)(?:職業工會|勞工工會|工會|工業(?:同業)?公會|職業公會|一般協會|合作社)(?=[,，。；;]|$)/g,'');
+ if(/工會|工業(?:同業)?公會|職業公會|合作社|農會|漁會|股東會|跨(?:公會|團體)|監事會(?:開會|列席)|理事會(?:開會|列席)/.test(t))return null;
+ const explicit=aliases.commerce.test(t)&&(/(?:會員(?:代表)?大會|公會.{0,4}(?:大會|開會)|(?:其他人|別人).{0,20}會員代表)/.test(t)||/會前|會場/.test(t)&&/投票/.test(t)&&/秘書處|安排座位/.test(t)&&!/理事會|監事會/.test(t));
+ const employee=/(?:公司派我|員工|現任職員|公司職員|公司同事|內勤|同事|職員)/.test(t);
+ const notRep=/(?:非|不是|不算|還不是|並非|未(?:正式)?(?:指派|派定|選派|指定)(?:成|為)?|沒(?:有)?(?:被)?(?:正式)?(?:指派|派定|選派|指定)(?:成|為)?)(?:該(?:會|公會)的?)?(?:會員)?代表|(?:沒|沒有|未)(?:被)?(?:正式)?(?:指派|派定|選派|指定)成?代表|(?:別人|其他人)(?:當|做|為).{0,8}會員代表/.test(t);
+ const guest=/列席|旁聽|一旁聽|坐.{0,3}聽|發言|開口說明|解釋提案|上台說明|能進場|讓進|進得去|說明(?:一下|提案|議案)|情況說明/.test(t);
+ const follow=previous?.case==='commercial-guest'&&/^(?:那|所以|更正|補充|如果|還是)/.test(t)&&!/(?:改問|另一個|另一場|資料|報稅|補助|簽到表)/.test(t)&&!(/已(?:正式)?(?:指派|派定|改派)|已經.{0,5}正式代表/.test(t))&&/列席|旁聽|發言|代投|改派|委託|說明|講一下|入場/.test(t);
+ if(!(explicit&&employee&&notRep&&guest)&&!follow)return null;
+ const steps=[
+  ['列席和發言先分開問公會秘書處','先確認章程、議事規則與這場會議的安排：能不能以來賓身分列席、可在哪些議程發言、是否需事前申請或經主席同意。商業團體法沒有明定未派任員工能列席或發言；能進場也不等於可以發言。若未開放，可請正式代表轉述，或先問是否接受書面意見。'],
+  ['沒有代表資格，不能代投或算進代表出席','即使被准許列席，仍不是會員代表，不算出席門檻，不能表決或領票代投。正式代表不能到，才由該代表以書面委託同一公會的其他會員代表，不是請同公司非代表的同事代投。'],
+  ['需要代表權，才走公司正式改派','公司可依商業團體法第 16 條另行派定符合資格的人；新代表派定後，原代表喪失原資格。會前向公會確認應交文件、代表名冊及選務作業，不把口頭交代或來賓登記當成改派。']
+ ];
+ return {direct:true,category:'商業同業公會｜列席、發言及代理',title:'員工未被派為會員代表：先問能否列席或發言，不代投',summary:'先問公會秘書處兩件事：您能不能旁聽，以及能不能在指定議題上說明。這兩件事按章程、議事規則和本次安排確認，不是當然權利；未被派為會員代表，就算能列席也不能代投或算進代表出席。',steps,refs:[trade(11),trade(16),trade(18),trade(19),trade(29)],meetingProxyByOrgContext:{case:'commercial-guest'},questionState:{focus:'cross-commercial-guild-guest'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function proxyRoute(q,previous){
  const raw=normalize(q);
  if(!raw||raw.length>400)return null;
+ const guest= commercialGuest(raw,previous);if(guest)return guest;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
  const selected=raw.match(/^櫃檯確認大會代理:(association|commerce|profession)$/)?.[1];
  const base=selected?previous?.q:raw;
