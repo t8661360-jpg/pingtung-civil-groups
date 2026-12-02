@@ -145,6 +145,8 @@
     /* 理解把關1130-15：後半問的是農會、漁會、公司的職務（「還可以兼農會總幹事嗎」），拿本櫃檯的答案（理監事不能兼本會總幹事）來配就是配錯 → 這一半當成答不出來 */
     let oos15 = false;
     if (B) { try { const pn15 = NFK(parts[1].ask); for (const o of OOS3) if (o.ask.test(pn15) && !(o.skip && o.skip.test(pn15)) && !o.ans.test(textOf(B))) { B = null; oos15 = true; break; } } catch (e) {} }
+    /* 理解把關第50輪：後半問「網路斷掉、斷線怎麼算」，配到的答案完全沒談到斷線（只講一般出席門檻）→ 這一半當成答不出來 */
+    if (B && /(網路|網絡|訊號|連線|視訊).{0,4}(斷|中斷|不穩|掛掉|當掉)|斷線|斷訊|掉線|當機|離線/.test(NFK(parts[1].ask || '')) && !/斷線|斷訊|中斷|離線|掉線|網路(不穩|斷)/.test(textOf(B))) B = null;
     const tA = A && A.title, tB = B && B.title, W = a.title;
     const covRate = (ans, other) => { const wt = textOf(ans); const tg = [...grams(String(other.title).split(/[:：]/)[0])]; return tg.length ? tg.filter(g => wt.includes(g)).length / tg.length : 0; };
     const covers = (ans, other) => { const wt = textOf(ans); const cov = covRate(ans, other);
@@ -240,7 +242,9 @@
             return merge([X, Y], { category: X.category === Y.category ? X.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
               summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', X) + '\n\n' + block('二', Y), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : K.actions) || [] }); } } catch (e) {}
       }
-      if (!fileMiss39 && !qtyMiss48 && (!tp.length || tp.some(x => at.has(x)))) return null;
+      /* 理解把關第50輪：另一半問「網路斷掉、斷線算不算出席」，原答案完全沒談到斷線 → 明講這一半沒把握（「理事會可以用視訊開嗎，如果有人網路斷掉算出席嗎」原本只答視訊） */
+      const netMiss50 = /(網路|網絡|訊號|連線|視訊).{0,4}(斷|中斷|不穩|掛掉|當掉)|斷線|斷訊|掉線|當機|離線/.test(NFK(miss)) && !/斷線|斷訊|中斷|離線|掉線|網路(不穩|斷)/.test(textOf(a));
+      if (!fileMiss39 && !qtyMiss48 && !netMiss50 && (!tp.length || tp.some(x => at.has(x)))) return null;
       const shown = A ? parts[0].ask : parts[1].ask, lost = A ? parts[1].ask : parts[0].ask;
       return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown + '」的部分；「' + lost + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
     }
@@ -250,6 +254,12 @@
       const ask2 = parts[1].ask || '';
       if (ask2.length <= 14 && /(薪水|薪資|待遇|酬勞|工資|月薪|領多少)/.test(NFK(ask2)) && !/(薪|酬|給職|公費|待遇|工資|報酬|津貼)/.test(textOf(a)))
         return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+    }
+    /* 理解把關第50輪：只有一半配得到答案，另一半問「網路斷掉、斷線算不算出席」而整句答案完全沒談到斷線 → 明講這一半沒把握 */
+    if ((A || B) && !(A && B) && !a.unanswered && a.summary && !/難倒小屏|您是不是要問|想先確認/.test(W || '')) {
+      const lost50 = A ? parts[1].ask : parts[0].ask, shown50 = A ? parts[0].ask : parts[1].ask;
+      if (/(網路|網絡|訊號|連線|視訊).{0,4}(斷|中斷|不穩|掛掉|當掉)|斷線|斷訊|掉線|當機|離線/.test(NFK(lost50)) && !/斷線|斷訊|中斷|離線|掉線|網路(不穩|斷)/.test(textOf(a)))
+        return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + shown50 + '」的部分；「' + lost50 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
     }
     return null;
   }
@@ -1539,9 +1549,18 @@
     if (ask2.length > 14 || !/(薪水|薪資|待遇|酬勞|工資|月薪|領多少)/.test(NFK(ask2)) || /(薪|酬|給職|公費|待遇|工資|報酬|津貼)/.test(textOf(a))) return null;
     return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
   }
+  /* 理解把關第50輪：交叉巡檢規則免檢，但一句問兩件事、後半問「網路斷掉／斷線算不算出席」，而答案完全沒談斷線 → 明講後半沒把握
+     （「理事會可以用視訊開嗎，如果有人網路斷掉算出席嗎」原本只答視訊） */
+  function netHalf50(q, a) {
+    if (!a || a.guarded || !a.summary || a.unanswered) return null;
+    const parts = splitAsk(q); if (!parts || parts.length !== 2) return null;
+    const ask2 = (parts[1].bg || '') + (parts[1].ask || '');
+    if (ask2.length > 24 || !/(網路|網絡|訊號|連線|視訊).{0,4}(斷|中斷|不穩|掛掉|當掉)|斷線|斷訊|掉線|當機|離線/.test(NFK(ask2)) || /斷線|斷訊|中斷|離線|掉線|網路(不穩|斷)/.test(textOf(a))) return null;
+    return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+  }
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
-    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} return null; }
+    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} return null; }
     try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
     try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) { let c2 = null; try { c2 = termAndRenew30(q, c); } catch (e) {} return c2 || c; } } catch (e) {}

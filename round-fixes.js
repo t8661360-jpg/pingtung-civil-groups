@@ -744,8 +744,21 @@ function normalizeQuestionU49(s){
   if(m&&/(章程|解散|罷免|除名|決議|表決|議案)/.test(s.slice(0,m.index)))s=(m[1]==='改選'?'理監事選舉':m[1])+'也要'+m[4]+'嗎';}
  return s;
 }
+/* 理解把關 2026-12-02 第50輪：
+   1.「協會預算是誰在編的」「年度預算誰負責編列」難倒小屏 → 既有「年度預算：會計年度開始前由理事會編好」
+   2.「錢不夠可以借嗎」「經費不足可以去借錢嗎」：問的是協會向外借錢，不是把錢借給別人 → 既有「協會可以向銀行貸款嗎」 */
+function normalizeQuestionU50(s){
+ s=String(s||'');
+ if(/預算/.test(s)&&/(是?誰在?(編|編列|編製|編造|做|負責編)|由誰(負責)?(編列|編製|編造|做)|誰負責(編|做))/.test(s)&&!/決算|合作社|社員|補助|計畫書|追加|超支|不夠|政府|縣府|公所/.test(s)&&s.length<=24)s='協會的預算由誰編';
+ if(/(錢不夠|不夠錢|經費不足|經費不夠|資金不足|缺錢|沒錢|錢不足)/.test(s)&&/(可以|能不能|可不可以|能否)?(先去|去|先)?(借|貸)(錢|款)?(嗎|呢|嘛)?[？?]?$/.test(s)&&!/(嗎|呢|還是|要不要|怎麼|多少|誰)/.test(s.split(/[，,；;？?]/).slice(0,-1).join(''))&&!/借給|借錢給|貸給|借出|合作社|社員|理事長|理事|監事|會員|個人|預算|追加|超支/.test(s.replace(/(理事會|會員大會|大會)(通過|決議|同意)/g,''))&&s.length<=30)s=s.replace(/(可以|能不能|可不可以|能否)?(先去|去|先)?(借|貸)(錢|款)?(嗎|呢|嘛)?[？?]?$/,'可以向銀行借款嗎');
+ /* 「理事長可以把我（人、他）趕出協會／除名嗎」＝理事長能不能自己除名 */
+ if(/^(請問)?(我們)?(協會的?)?(理事長|會長)(說了算)?(自己)?(可以|能|能不能|可不可以)(自己)?(把|將)(我|人|他|她|會員|這個會員)(趕出協會|趕出去|踢出協會|踢出去|踢掉|除名|開除)(嗎|呢)?[？?]?$/.test(s))s='理事長可以自己把會員除名嗎';
+ /* 台語「錢無夠，敢會使去銀行借」＝錢不夠，可以去銀行借嗎 */
+ if(/(錢|經費)(無夠|毋夠|袂夠)/.test(s)&&/借|貸/.test(s)&&!/借給|借錢給|貸給|合作社|社員/.test(s))s='協會錢不夠可以向銀行借款嗎';
+ return s;
+}
 function normalizeQuestionP0(q){
- q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(normalizeQuestionU49(q)))));
+ q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(normalizeQuestionU49(normalizeQuestionU50(q))))));
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(preNormalizeR310(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -2311,6 +2324,8 @@ function lendToChair(t){
  if(!/(借|貸|借給|貸給|貸與|挪用|預支)/.test(t))return null;
  if(!/(理事長|理事|監事|會員|個人|私人|別人|他人|外人|其他團體|友會|朋友|另一個協會|別的協會|其他協會|別個協會|另一個團體|別的團體)/.test(t))return null;
  if(/合作社|社員/.test(t))return null;
+ /* 第50輪：「錢不夠可以借嗎」是協會向外借錢，不是把錢借給人（拆題時補上的「理事」不是借款對象） */
+ if(/(錢不夠|不夠錢|經費不足|經費不夠|資金不足|缺錢|沒錢|向銀行|跟銀行)/.test(t)&&!/(借給|借錢給|貸給|貸與|借出|挪用|預支)/.test(t))return null;
  return{direct:true,category:'人民團體財務',title:'協會的錢可不可以借給理事長、會員或別人：本站查不到明文，不建議，請先洽承辦',
  summary:'本站查到的社會團體財務處理辦法，沒有「協會的錢可以借給個人」或「不可以借」的明文條文，所以不能直接告訴您可以或不可以；建議不要借，有個案請先洽承辦人員。\n\n能確定的規定有：\n1. 經費收入都要掣給正式收據、留存根；提用存款時，要由負責人、秘書長（總幹事）和財務人員在領款憑證上共同蓋章（社會團體財務處理辦法第17條）。\n2. 財務收支不能匿報或虛報，並且要定期公告（同辦法第20條）。\n3. 財務查核由監事會負責，主管機關也可以視需要抽查（同辦法第22條）。\n\n也就是說，錢的進出一定要有憑證、有共同蓋章，也會被監事會查核。協會的錢要用在章程載明的任務上，借出去的款項如果收不回來，帳上就會出問題。\n如果您的協會已經遇到款項被借用的情況，請先洽承辦人員：縣府總機 08-7320415。',statutes:[F(17),F(20),F(22)],questionState:{focus:'lend-to-chair',domain:'social'},notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
@@ -2496,7 +2511,7 @@ function bankChairChange(t){
 }
 function eventFee(t){
  if(!/(報名費|活動費|門票|收費|課程費|材料費)/.test(t)||!/(活動|課程|辦|收)/.test(t))return null;
- if(/合作社/.test(t))return null;
+ if(/合作社|代收|代繳|代付|代墊/.test(t))return null; /* 第50輪：代收代付不是協會自己辦活動收費 */
  return{category:'人民團體財務',title:'可以收活動報名費，但要開收據並列入帳務',summary:'可以。人民團體經費來源包括事業費及其他收入（人民團體法第33條），辦理活動向參加者收取報名費、材料費屬於這類收入。\n處理時要注意：收入要開正式收據並留存根（社會團體財務處理辦法第17條）；存入協會帳戶、列入年度決算，不得匿報或虛報（第16、20條）。是否涉及營業稅等稅務問題，依活動性質由國稅局個案認定（免付費電話 0800-000-321）。',statutes:[P(33),F(17),F(20)],questionState:{focus:'event-fee',domain:'social'},notes:['如果是向不特定大眾募集款項，屬公益勸募，另須申請許可。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function newChairTodo(t){
@@ -3080,7 +3095,7 @@ function orgAcquireEquipment(t){
 function sellGoodsAllowed(t){
  if(!/(賣|販賣|販售|銷售|義賣|做生意|營業|經營|開店|擺攤|收費|營利|(可以|能|可不可以|能不能|能否|可否).{0,6}賺錢|賺錢嗎)/.test(t)||/(分給|分紅|分配|賺的錢|賺到的錢|賺來的錢|怎麼處理|怎麼辦|入帳|賺了)/.test(t))return null;
  if(!/(團體|協會|學會|促進會|可以|可不可以|能不能|能否|行不行|嗎)/.test(t))return null;
- if(/合作社|社員|稅|發票|捐款|捐贈|募資|群募|眾籌|勸募|募款|回饋品|回禮/.test(t))return null;
+ if(/合作社|社員|稅|發票|捐款|捐贈|募資|群募|眾籌|勸募|募款|回饋品|回禮|代收|代繳|代付|代墊/.test(t))return null; /* 第50輪：代收代付不是協會自己收費營業 */
  return{category:'人民團體會務說明',title:'協會可以賣商品或收費嗎：可以，但須與宗旨有關、盈餘不建議分配，且銷售所得要課稅',summary:'可以，有三個界線：\n\n1. 要跟宗旨有關：社會團體是以公益為目的的團體（人民團體法第39條）；免稅條件之一是「不經營與創設目的無關之業務」（免納所得稅適用標準第2條第4款）。例如環保協會賣環保袋、文化協會賣出版品、辦收費課程，屬「事業費」或「其他收入」（人民團體法第33條第3、7款）；若去做與宗旨無關的買賣，會失去免稅資格，情節重大者主管機關得依人民團體法第58條處理。\n\n2. 盈餘不建議分給會員或理監事：免稅標準第2條第2款要求，除為創設目的而從事活動所支付的必要費用外，不得以任何方式對捐贈人或與捐贈人有關係之人給予變相盈餘分配；理監事為無給職（人民團體法第21條）。法規沒有明文可不可以分配結餘，請洽承辦人員，賺到的錢建議用在會務與宗旨活動。\n\n3. 收入進帳、所得課稅：所有收入應掣給正式收據、存入金融機構，不得坐抵（財務處理辦法第16、17條）；銷售貨物或勞務的所得原則上要課所得稅（免稅標準第3條），持續性銷售是否須辦稅籍登記、開發票，請洽國稅局 0800-000-321。\n\n實務建議：先在理事會通過該項業務計畫與收費標準，列入年度工作計畫與預算報縣府備查（財務處理辦法第11條）。',statutes:[P(39),TX(2),P(33),P(58),P(21),F(16),F(17),TX(3),F(11)],notes:['公益勸募（對外募款）另受公益勸募條例規範，與販售商品不同。'],questionState:{focus:'sell-goods',domain:'social'}};
 }
 function staffActingChair(t){
@@ -5280,7 +5295,7 @@ function financePatrol(t){
   return Object.assign({},base,{title:'收入和支出要不要分科目：帳要依會計事項分別記載，科目名稱和格式依辦法附件',
   summary:'要分開記。社會團體要依會計憑證，把會計事項登載在會計帳簿；會計事項指資產、負債、基金暨餘絀、收入及支出發生增減變化的事項（社會團體財務處理辦法第5條）。收入和支出各有收入傳票、支出傳票（第9條）。\n年度決算的會計報告要包含收支決算表、資產負債表、財產目錄和基金收支表（第12條）；格式依辦法附件一，年度決算總收入在新臺幣三百萬元以下的，可以用附件二的簡化格式。\n至於細部的科目名稱，辦法本文沒有列出，要看附件的格式，本站沒有收錄附件內容，請洽承辦人員確認。',
   statutes:[F(5),F(9),F(12)]});
- if(/(預算|經費)/.test(t)&&/(超支|不夠用|不夠花|不足|追加|增加預算|加預算|變更預算|修改預算|更改預算|改預算|調整預算|修正預算|預算外|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改|預算.{0,25}(錢|經費)(又|已經|真的)?不夠|預算.{0,25}(通過|過了).{0,20}(可以|能|想|要)(直接|自己)?改|預算.{0,25}(通過|過了).{0,20}(增加|多|額外|新增).{0,4}(一筆|一些|筆)?(支出|開銷|花費)|預算.{0,25}(通過|過了).{0,20}支出一筆|(通過|過了)(年度)?預算.{0,20}(額外|增加|多|新增).{0,4}支出)/.test(t)&&!/(補助|核銷|活動費|報名費)/.test(t))
+ if(/(預算|經費)/.test(t)&&!(/(向銀行|跟銀行).{0,2}(借|貸)|借款|貸款|借錢|舉債/.test(t)&&!/預算/.test(t))&&/(超支|不夠用|不夠花|不足|追加|增加預算|加預算|變更預算|修改預算|更改預算|改預算|調整預算|修正預算|預算外|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改|預算.{0,25}(錢|經費)(又|已經|真的)?不夠|預算.{0,25}(通過|過了).{0,20}(可以|能|想|要)(直接|自己)?改|預算.{0,25}(通過|過了).{0,20}(增加|多|額外|新增).{0,4}(一筆|一些|筆)?(支出|開銷|花費)|預算.{0,25}(通過|過了).{0,20}支出一筆|(通過|過了)(年度)?預算.{0,20}(額外|增加|多|新增).{0,4}支出)/.test(t)&&!/(補助|核銷|活動費|報名費)/.test(t))
   return Object.assign({},base,{title:(/(預算要修改|改預算|修改預算|更改預算|變更預算|調整預算|修正預算|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改)/.test(t)&&!/(超支|不夠|不足|追加|增加|加預算|預算外)/.test(t))?'預算中途可以修改嗎：法規沒有明定修改程序，先提理事會審議，細節請看章程或洽承辦':'預算不夠或超支：法規沒有明定追加預算的程序，先提理事會審議，細節請看章程或洽承辦',
   summary:'社會團體財務處理辦法只規定預算的編造與通過程序（第11條），沒有明文規定年度中途「追加預算」或「超支」要怎麼辦。\n可以確定的是：協會的經費收支情形，每次理事會都要提出審議，並送監事會監察（人民團體會務輔導辦法第17條），所以要增加支出或已經超支，應該先提理事會討論，不能由理事長自行決定。\n是否還要另外提會員大會通過或追認，要看您協會章程有沒有規定；章程沒寫的話，請洽承辦人員確認。',
   statutes:[F(11),G(17)]});
@@ -6540,7 +6555,7 @@ function patrol13(t){
  const O=n=>({title:'社會團體財務處理辦法第'+n+'條',source:LAW+'D0050097'});
  const chair=/理事長|會長/.test(t);
  /* 理事長有什麼權力、可不可以一個人決定 */
- if(chair&&/(權力|權限|職權|權責|職責|說了算|一個人(決定|作主)|自己(決定|作主)|一人(決定|作主)|獨自決定|獨斷|工作是什麼|做什麼|負責什麼)/.test(t)&&!/(花錢|經費|預算|借|薪|罷免|辭|出缺|選|任期|簽|印章|圖記|不經|沒經|未經|代理|請假|交接|移交|新舊任|新任|接任|就任|當選|卸任|離職|換|報|備查|變更|登記)/.test(t))
+ if(chair&&/(權力|權限|職權|權責|職責|說了算|一個人(決定|作主)|自己(決定|作主)|一人(決定|作主)|獨自決定|獨斷|工作是什麼|做什麼|負責什麼)/.test(t)&&!/總幹事|工作人員|秘書|會計人員|專職|聘|僱|雇|請人|踢出|踢掉|除名|開除|趕出|退會/.test(t)&&!/(花錢|經費|預算|借|薪|罷免|辭|出缺|選|任期|簽|印章|圖記|不經|沒經|未經|代理|請假|交接|移交|新舊任|新任|接任|就任|當選|卸任|離職|換|報|備查|變更|登記)/.test(t))
   return Object.assign({},base,{category:'理事長與理監事',title:'理事長的權限看章程，重大事項不是理事長一個人說了算',
   summary:'人民團體法沒有逐項列出理事長的權限，要看協會經核備的章程怎麼寫。\n\n不過法律明定：理事會、監事會要依會員大會的決議和章程執行職務（人民團體法第18條）；經費收支和工作執行情形，每次理事會都要提出來審議（人民團體會務輔導辦法第17條）。所以重大事項、經費收支，不是理事長一個人可以決定的，要經過理事會或會員大會。\n\n理事長是由理事（有設常務理事的由常務理事）選出來的（人民團體法第17條第2項）。想知道自己協會理事長具體能決定什麼，請翻章程的「職權」條文，不清楚可洽承辦人員。',
   statutes:[P(18),P(17),G(17)]});
@@ -6944,7 +6959,7 @@ function patrol55(t){
  const board=/(理事會|監事會|理監事|理事長)/.test(t);
  // 1 會員代理出席／代投
  const absent71=/大會.{0,6}(不能|沒辦法|沒空|有事|無法|不方便|不克).{0,4}(親自)?(去|出席|參加|到場|到)/.test(t)&&/(怎麼辦|怎麼處理|如何|怎麼做|可以嗎)/.test(t); /* 待確認 V-27：「會員大會不能親自去怎麼辦」＝書面委託（人民團體法第42條） */
- if(!/(理事會|監事會|理監事)/.test(t)&&!/(代替|接替|頂替|替代).{0,6}(當會員|做會員|成為會員|會籍|會員資格)/.test(t)&&(absent71||/(不能|沒辦法|沒空|有事|無法|不方便|不克).{0,8}(去|出席|參加|到場|到).{0,6}(大會|開會)/.test(t)||/(代投|代為投票|代理投票|幫.{0,6}代|找人代|請人代|代理出席|委託出席)/.test(t)||(/(大會|會員|投票)/.test(t)&&/(最多|可以|能不能|能).{0,4}代(?!表)(理)?.{0,3}(幾|多少|兩|二|三|[0-9])/.test(t)))&&(absent71||/(代(?!表)|委託)/.test(t))&&/(大會|開會|投票|代投|會員)/.test(t)&&!/(三分之一|比例)/.test(t)){
+ if(!/(理事會|監事會|理監事)/.test(t)&&!/(代替|接替|頂替|替代).{0,6}(當會員|做會員|成為會員|會籍|會員資格)/.test(t)&&(absent71||/(不能|沒辦法|沒空|有事|無法|不方便|不克).{0,8}(去|出席|參加|到場|到).{0,6}(大會|開會)/.test(t)||/(代投|代為投票|代理投票|幫.{0,6}代|找人代|請人代|代理出席|委託出席)/.test(t)||(/(大會|會員|投票)/.test(t)&&/(最多|可以|能不能|能).{0,4}代(?!表)(理)?.{0,3}(幾|多少|兩|二|三|[0-9])/.test(t)))&&(absent71||/(代(?!表)|委託)/.test(t))&&/(大會|開會|投票|代投|會員)/.test(t)&&!/(三分之一|比例)/.test(t)&&!/代(收|繳|墊|購|買|辦|付|管|扣|轉|領)/.test(t)){ /* 第50輪：「幫會員代收費用」不是代理出席 */
   const many=/(幾|多少|兩|二個|三個|[0-9]|最多|一個人)/.test(t)&&/(代|收)/.test(t);
   return A(many?'會員大會：每位會員最多只能代理一人':'會員大會不能親自去：可以書面委託其他會員代理，但一人只能代理一人',
    (many?'一個人最多只能代理一位會員，不能同時代兩個以上的人。':'可以。')+'社會團體的會員（會員代表）不能親自出席會員（會員代表）大會時，得以書面委託其他會員（會員代表）代理，每一會員（會員代表）以代理一人為限（人民團體法第42條）。\n理事、監事開理事會、監事會就不行，要親自出席，不能委託別人（第31條）。\n公會等職業團體另有委託人數的限制（第38條），不是本題的社會團體適用的規定。',[P2(42),P2(31)]);
@@ -12933,7 +12948,7 @@ function normalizeQuestion215(s){
   s='忘了記帳';
  else if(/(會費|常年會費|會員費)/.test(s)&&/(收|繳).{0,2}(得)?(太少|很少|不夠|不足|太低|太少了|不太夠)|(太少|不夠|不足|短少|短缺)/.test(s)&&!/(不繳|欠|沒繳|未繳|退|減|免|調|漲|降|多少|開收據|稅|借|墊|自掏腰包|自己出錢)/.test(s)&&/(怎麼|如何|辦|嗎)/.test(s))
   s='經費不足怎麼辦';
- else if(/(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&/(辦|做|舉辦|舉行|推|搞|推動).{0,4}(活動|事情|業務|會務|課程|旅遊)|(活動|業務|會務).{0,4}(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&!/預算.{0,30}(追加|理事會)|(追加|理事會).{0,30}預算/.test(s)&&!/(墊|還我|欠我|還給我|自己先出|先出錢|自掏腰包|沒錢還|補助|申請|募款|勸募|捐|贊助|稅|公所|縣府|文化局|社會處|收錢|收費|加收|向會員|跟會員|攤|分攤|會員出|會員繳)/.test(s)&&/(怎麼|如何|辦|嗎)/.test(s))
+ else if(/(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&/(辦|做|舉辦|舉行|推|搞|推動).{0,4}(活動|事情|業務|會務|課程|旅遊)|(活動|業務|會務).{0,4}(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&!/預算.{0,30}(追加|理事會)|(追加|理事會).{0,30}預算/.test(s)&&!/(墊|還我|欠我|還給我|自己先出|先出錢|自掏腰包|沒錢還|補助|申請|募款|勸募|捐|贊助|稅|公所|縣府|文化局|社會處|收錢|收費|加收|向會員|跟會員|攤|分攤|會員出|會員繳|借款|貸款|向銀行|跟銀行)/.test(s)&&/(怎麼|如何|辦|嗎)/.test(s))
   s='經費不足怎麼辦';
  if(/(協會|團體|社團|本會)/.test(s)&&/(放款|借錢給|借款給|把錢借給|錢借給|借出去|借出|貸款給)/.test(s)&&!/(向|跟).{0,3}(銀行|理事|會員|別人)借/.test(s)&&!/(理事長|會員)/.test(s)&&!/(借|貸)(錢|款)?給(協會|團體|社團|本會|會裡)/.test(s))
   s='協會可以借錢給理事長嗎';
