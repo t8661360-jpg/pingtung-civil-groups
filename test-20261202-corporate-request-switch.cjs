@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {route}=require('./requested-extraordinary-meeting');
+const initial=route('我們普通合作社的社員已經超過四分之一，書面叫理事會開臨時社員大會，但十一天沒發通知，可以自己開嗎？');
+assert.equal(initial.requestedMeetingContext.group,'coop');
+const corrected=route('更正，沒有四分之一，是三成，而且不是合作社，是已在法院登記的社團法人；理事收到書面二十天未排會，我們現在能自己開嗎？',initial.requestedMeetingContext);
+assert.equal(corrected.requestedMeetingContext.group,'corporate');assert.match(corrected.summary,/20 天.*還沒滿一個月.*不能自行/);
+assert.match(JSON.stringify(corrected.steps),/30%.*已達人數/);assert.doesNotMatch(JSON.stringify(corrected.refs),/D0050112/);
+const oral=route('已在法院登記的社團法人，理事收件20天還沒排會，有三成書面請求，能自己開嗎？');
+assert.equal(oral.requestedMeetingContext.group,'corporate');assert.match(oral.summary,/20 天/);
+const follow=route('那過了一個月還是沒收到通知，現在要向誰申請召集？',corrected.requestedMeetingContext);
+assert.equal(follow.requestedMeetingContext.group,'corporate');assert.match(follow.summary,/原請求人聲請法院許可/);
+const assoc=route('更正是沒有法院法人登記、只有縣府立案的協會，25人連署請求開臨時會員大會，該向誰要求召集？',corrected.requestedMeetingContext);
+assert.equal(assoc.requestedMeetingContext.group,'assembly');assert.match(assoc.summary,/30日/);
+assert.equal(route('換題，普通合作社書面請求召集臨時社員大會，四分之一簽名，10天未發通知，能自行嗎？',corrected.requestedMeetingContext).requestedMeetingContext.group,'coop');
+assert.equal(route('已辦社團法人登記的協會，監事過半數書面簽名請開臨時監事會，逾十五天還沒開怎麼辦？',corrected.requestedMeetingContext).requestedMeetingContext.group,'board');
+assert.equal(route('另問，銀行帳戶需要換嗎？',corrected.requestedMeetingContext),null);
