@@ -22,9 +22,28 @@ function num(x){
 function first(t,patterns){for(const x of patterns){const n=num(t.match(new RegExp(x.replaceAll('@','('+nums+')')))?.[1]);if(n!==null)return n;}return null;}
 const log=['把票數與程序寫進紀錄','分列應出席、簽到／依法清查後在場人數、同意、反對、空白或棄權，必要時記離席和回席、清查或異議處理。未成會或未通過不能寫成已決議通過。若票數、人數對不上，先核對原始紀錄，不替個案宣告有效。'];
 const rec=['人確實離席，和只不投票，要分開','先確認是否為表決前實際離席、是否有正式清查及其結果。人民團體會務輔導辦法第16條規定，先按簽到或報到；清查動議通過後才重點在場人數，不足即宣布散會。若為利害關係，先揭露與記明迴避、離席和回席，核對章程及該案規定；不要只因沒有投票就自行減分母。'];
+function commercialBoardTie(s){
+ const t=s.replace(/(?:不是|並非|不問)(?:要|在)?(?:一般協會|社會團體|買不動產|購置不動產|處分財產|選理事長|選理監事|選舉)(?=[，,。；;：:！？]|$)/g,'');
+ if(!/商業(?:同業)?公會/.test(t)||/(?:不是|並非)商業(?:同業)?公會|工業同業公會|職業工會|醫師公會|聯合會|改選|補選|罷免|選理事|選舉|抽籤|購置不動產|買不動產|財產處分|辭職|理監事聯席/.test(t)||!/理事會|理事.{0,12}(?:到場|在場|出席)/.test(t)||!/主席|理事長/.test(t)||!/再投|加投|多投|補投|第二票|兩次|兩票|算雙|算兩|決定票/.test(t))return null;
+ const count=first(t,['(?:在場(?:有)?|出席(?:有)?|只剩|剩下|實到)@(?:個|位|名|人)','@(?:個|位|名|人)(?:理事)?(?:在場|出席|到場)']);
+ const all=first(t,['(?:全體|總共|共有|應到)@(?:個|位|名|人)(?:理事)?','理事(?:總共|一共|共有|共|有)@(?:個|位|名|人)']);
+ const pair=t.match(new RegExp('('+nums+')(?:票)?(?:同意|贊成)[，,、]?('+nums+')(?:票)?(?:反對|不同意)'))||t.match(new RegExp('('+nums+')(?:票)?(?:比|對|:)('+nums+')(?:票)?'));
+ const y=num(pair?.[1]),n=num(pair?.[2]);
+ if(y!==null&&n!==null&&y!==n)return null;
+ if(!(y>0&&y===n)&&!/同票|平手|可否同數|贊成.{0,10}(?:一樣|一半)/.test(t))return null;
+ const already=/(?:已|已經|本來|原先|原本|先|自己).{0,5}(?:投過|有投票|投過票|投了|投同意|投贊成|投反對|投一票|投票)|那票算(?:兩|二)次/.test(t);
+ const lease=/租(?:場地|教室|用|空間)|承租|場地.{0,6}租/.test(t);
+ const tally=count!==null&&count>0&&y!==null&&n!==null&&y+n>count?'票數和在場人數對不上，先核原始表決紀錄。':count!==null&&count>0?count+' 位理事為合法出席時，至少要 '+(Math.floor(count/2)+1)+' 票同意；'+(y!==null?y+' 票贊成、'+n+' 票反對，並未過半。':'平手不算過半。'):'贊成與反對平手，不算出席理事過半數同意。';
+ const summary=(already?'主席已經投過，不能再把同一人的票算一次。':'不能以主席身分自動加一張票。')+tally;
+ const steps=[['先過出席門檻，再算同意票','依商業團體法第32條，理事會須有全體理事過半數出席，一般議案須出席理事過半數同意。'+(all&&count!==null&&count<=Math.floor(all/2)?'依您提供的全體 '+all+' 人及到場 '+count+' 人，連成會也未過半。':'仍請核在任與有效出席人數；若表決前有人離開，先核有效出席及紀錄，不把簽到人或列席者當成當場有效選票。')],
+ ['主席不是兩個投票人','按會議規則核其在第一次是否投票。若尚未投票，先查有效章程及議事規則，仍須達法律門檻；不能以主席身分投第二次。'+(lease?'這裡是租用，不是購置不動產；先按章程和預算授權核可承租與簽約的人，未經有效決議或授權，不以本次平票當作可簽約。':'')],log];
+ return {direct:true,category:'商業同業公會｜理事會表決',title:'理事會平票不算通過，主席不能算兩票',summary,steps,refs:[ref('商業團體法第21、32條','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'),ref('商業團體法施行細則第29條','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=29')],questionState:{focus:'cross-commerce-board-tie'}};
+}
 function route(query){
  const raw=String(query??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
- if(!s||s.length>900||/工會|公會|銀行|信合社|信用合作社|基金會|農會|漁會|管委會|股東會|政黨|選舉|改選|補選|罷免|互選|抽籤|不動產|提款|重點核銷/.test(s))return null;
+ if(!s||s.length>900)return null;
+ const commercial=commercialBoardTie(s);if(commercial)return commercial;
+ if(/工會|公會|銀行|信合社|信用合作社|基金會|農會|漁會|管委會|股東會|政黨|選舉|改選|補選|罷免|互選|抽籤|不動產|提款|重點核銷/.test(s))return null;
  const picked=s.match(/;櫃檯議案票數確認:(assembly|board|monitor|cooperative)$/)?.[1];
  const t=s.replace(/(?:不是|並非)(?:一般(?:協會|合作社)的?)?(?:會員代表大會|會員大會|社員大會|理監事聯席會|理事會|監事會|修章|要修章|改章程)/g,'');
  const amend=/修章|修改章程|改章程|訂定章程|章程(?:修改|變更|案)?(?:要|能|有沒有|可以)(?:通)?過/.test(t);
