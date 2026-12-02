@@ -266,7 +266,32 @@ function ordinaryCoopMemberRecords(input){
    ...(/拒絕|不讓(?:我們|我)?看/.test(t)?[['若被拒絕','請合作社說明理由，保存書面請求及答覆；若依法可查的書類仍被拒絕，可向合作社的主管機關反映。']]:[])],
   [c(35),c(36),c(37),law('個人資料保護法','I0050021',5)]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning,ordinaryCoopMemberRecords};return;}
-root.verifiedAssociationFilingTwoChecks=input=>electionHeadcountBeforeSigning(input)||ordinaryCoopMemberRecords(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+const townshipSubsidyRules={title:'屏東縣政府對民間團體補助經費作業要點第6、8、8之一點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'};
+function townshipSubsidyRemainder(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>290||/政府採購|投標|得標|活動標案|低收入戶|急難救助|買彩券|信用合作社/.test(raw))return null;
+ const t=raw.replace(/(?:不是|不問|不談)(?:要)?(?:公開募款|公益勸募|對外募款)/g,'');
+ if(!/公所/.test(t)||/公益彩券回饋金|衛福部|內政部|文化部|公益勸募|公開募款/.test(t))return null;
+ const subsidy=/補助|計畫.{0,5}結束|核定函|公所自有案|公所自己的案/.test(t);
+ const remaining=/結餘|餘款|餘額|剩下|剩餘|剩款|(?:做完|辦完|結案|結束).{0,8}剩|沒用完|花不完|留在|留給|繳回|退回|挪.{0,4}(?:明年|隔年|下一場)|留.{0,4}(?:明年|隔年|下次|下一場)/.test(t);
+ if(!subsidy||!remaining||/申請期|何時開始受理/.test(t)&&!/已核定|辦完|結案|計畫結束/.test(t))return null;
+ if(/並非屏東|不是屏東|(?:高雄|臺北|台北|新北|臺南|台南|臺中|台中|臺東|台東|宜蘭|嘉義|花蓮|彰化|雲林|金門)(?:(?:縣|市)?政府|縣府|市府|的公所)/.test(t))return null;
+ const county=/核定函.{0,8}(?:是|由)?(?:屏東縣政府|縣政府|縣府)(?:發|出的|開|核)|(?:屏東縣政府|縣政府|縣府).{0,7}(?:核定|核准|核給)[^。?!；;]{0,14}(?:補助|公所|公文|發文)|公所.{0,7}(?:轉送|代收|代送|轉報).{0,8}(?:就)?(?:縣政府|縣府)/.test(t);
+ const town=/公所(?:自己的案|自有案|本身(?:核|發)|自行(?:核|補助)|自己(?:核|發)|直接核定)|核定函.{0,8}公所(?:發|開|核)/.test(t);
+ const hypotheticalTown=county&&/(?:若是|如果是|假如是|萬一是|另外若是).{0,7}公所.{0,5}(?:核|發|案)/.test(t);
+ const noMoney=/沒(?:有)?撥(?:款|下來)|尚未撥|還沒(?:撥|收到)|還未撥|沒入帳|未領款/.test(t);
+ const steps=[];
+ if(!town||county)steps.push(['如果是縣府核定、公所代收或轉報','如適用《屏東縣政府對民間團體補助經費作業要點》，第6點容許經公所依程序陳報，核定機關仍看核定函。依第8之一點，已撥補助款有剩餘應繳回，不得自行留到下一次或明年。依第8點就實際支出核銷，按原核定函與原核定機關指定方式核對應繳金額與管道。']);
+ if(!county||town||hypotheticalTown)steps.push(['如果是公所自行核定的另一筆補助','看這筆公所的當年度公告、原核定函及實際撥款，找發函公所的原補助承辦確認核銷、可認列項目、是否及如何繳回。沒有那份規定，不能保證可留用，也不能硬套縣府第8之一點或猜金額門檻。']);
+ steps.push(['核銷與付款按實務階段辦',noMoney?'您說尚未撥款，不等於手上已經有款要退。先保留憑證，按原核定條件確認是按實支核付、減撥、取消或變更，不把計畫概算當實際支出。':'先把撥款、核定科目與實際支出及憑證對起來；已結案後，不把下一場或下一年度的費用列入這一筆。若只是要改用途或跨年，先問原核定機關有無程序，不先花餘款。']);
+ const overview=county?'縣府核定、公所轉送不等於公所核定。如適用屏東縣要點，已撥的補助經費有結餘應繳回，不自行移作下一場。':town?'公所自行核定，請照該公所公告及原核定函，不先假定可以跨年或留用。':'先看核定函的發文機關。若是縣府核定且適用縣府要點，已撥款有剩要繳回；若是公所自行核定，查該公所補助公告與核定條件。';
+ const info=a('屏東補助｜公所轉報與結餘','補助有剩先看誰發核定函，不自行留用',overview,steps,[townshipSubsidyRules]);
+ return (!town&&!county)?{...info,choiceHeading:'核定函是哪個機關發的？',choices:[
+  {label:'縣府核定，公所轉送',question:'我們協會公所代收轉送的補助，核定函是縣府發的，結餘款要怎麼辦？'},
+  {label:'公所自己核定',question:'我們協會補助是公所自行核定，結餘款要怎麼辦？'}
+ ]}:info;
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning,ordinaryCoopMemberRecords,townshipSubsidyRemainder};return;}
+root.verifiedAssociationFilingTwoChecks=input=>electionHeadcountBeforeSigning(input)||townshipSubsidyRemainder(input)||ordinaryCoopMemberRecords(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
