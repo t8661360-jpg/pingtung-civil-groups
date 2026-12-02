@@ -4,9 +4,34 @@ const law=n=>({title:'個人資料保護法第'+n+'條',source:'https://law.moj.
 const impl={title:'個人資料保護法施行細則第19條：更正適當釋明',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050022&flno=19'};
 const keep={title:'社會團體財務處理辦法第21條：會計憑證保存',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=21'};
 const report={title:'內政部指定合作及人民團體類非公務機關個資事故通報',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020085'};
-function route(input,last){
+const coopAct=n=>({title:'合作社法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno='+n});
+function ownCoopShares(q,last,priorIncident){
+ const follow=/^(?:那|更正|補充|所以|如果|我說錯)/.test(q);
+ if(/^(?:換題|換一題|換個問題|另問)|信用合作社|信合社|(?:不是|並非)(?:一般|普通)?合作社|(?<!不是)(?:協會|社會團體|公會)/.test(q))return null;
+ const stated=/合作社|社員/.test(q);
+ if(!stated&&!(follow&&(last?.coopShares||priorIncident?.coopIncident)))return null;
+ const clauses=q.split(/[,，。；;！？!?]|不過|但是|然而/).filter(Boolean);
+ const noSent=/(?:沒(?:有)?|尚未|未曾|並未)(?:把[^,，。；;]{1,12})?(?:寄出|發出|傳出|傳出去|誤傳|寄錯|公開|外洩|外流|貼出)/;
+ if(clauses.some(c=>!noSent.test(c)&&/(?:已經|已|誤|被|不小心|真的|確定|有).{0,14}(?:傳錯|誤傳|寄錯|誤寄|外洩|外流|傳出去|貼到|公開群|被下載)|(?:外人|未授權者).{0,8}(?:收到|取得|下載|看見)|(?:撤回|刪文).{0,8}(?:連結|群組)/.test(c)))return null;
+ if(priorIncident?.coopIncident&&!stated&&!clauses.some(c=>noSent.test(c))&&!last?.coopShares)return null;
+ const unrelated=clauses.some(c=>!/(?:不是(?:要)?查|也不(?:要|查)|不要(?:看|查|抄)?|沒有要查|免附)/.test(c)&&/退還|領回|退股|退社|出社|清算|增資|抵銷|債權人|監事.{0,6}(?:查|審核)|原始憑證|整本|名冊全本/.test(c.replace(/(?:不想|不打算|沒有要|不需要|不是要|不考慮|不會|不必|不辦|不)(?:申請)?(?:退社|退股|出社)/g,'')));
+ if(unrelated)return null;
+ const ownShare=/(?:自己|本人|我的|我本人).{0,19}(?:股金|股款|社股|股數|繳款|幾股|繳了哪些款)|(?:股金|股款|社股|股數|名簿).{0,16}(?:自己的|我自己|本人|漏登我)|我(?:去年|到底|個人|以前)?繳(?:了)?(?:多少|幾筆).{0,8}(?:股金|股款|社股)?/.test(q);
+ const proof=!!last?.coopShares&&follow&&/收據|匯款|證明/.test(q)&&/不見|遺失|沒有|補|怎麼/.test(q);
+ if(!proof&&(!ownShare||!/(?:核對|確認|查|看|漏登|少記|更正|補正|有沒有記對|少一筆|填表)/.test(q)))return null;
+ const corrected=clauses.some(c=>noSent.test(c));
+ return {direct:true,guarded:true,title:'查自己的社股和已繳股款，不用先退社',category:'合作社｜本人股款查閱與更正',
+ summary:proof?'收據不見，仍可先請合作社按你的身分、繳款時間與金額核對；有轉帳或扣款紀錄可作為協助核對的資料。':'請向合作社查閱社員名簿中你自己的認股日期、股數、已繳金額和繳款日期。有漏登就提出更正，不必申請退社或申請退還股金。'+(corrected?' 依你更正的情況，沒有把資料送出，不按已外洩處理。':''),
+ steps:[['先請合作社核對你自己的紀錄','透過合作社的正式管道核對身分，註明想查的年度及欄位；有原收據或轉帳紀錄可出示，沒有也可以提供約略日期與金額請合作社先查。是否有固定表單，向該社確認。不要在公開群組貼證件或完整銀行資料。'],
+ ['金額或筆數不對就另提出更正','說明哪筆、何時繳付及差異，請合作社核對名簿與帳務紀錄後補登或更正；留存收件紀錄，不要求直接重寫應予保存的原始憑證。'],
+ ['自查與更正有不同的處理期限','如依個資法正式提出本人資料請求，查閱或提供複製本應於15日內作成准駁；更正或補充為30日。必要時可以依法延長並書面說明。']],
+ refs:[coopAct(35),coopAct(37),law(3),law(10),law(11),law(13)],subjectAccessContext:{own:true,coopShares:true},questionState:{focus:'verified-own-coop-shares'}};
+}
+function route(input,last,priorIncident,priorMeetingIncident){
  const q=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>420)return null;
+ const heldCoop=priorIncident?.coopIncident||priorIncident?.type==='coop'||(/(?:合作社|社員)/.test(priorMeetingIncident?.q||'')&&!/協會|信用合作社|信合社/.test(priorMeetingIncident?.q||''));
+ const shares=ownCoopShares(q,last,heldCoop?{coopIncident:true}:null);if(shares)return shares;
  if(/(?:不是|不要|並非)(?:要)?(?:看|查閱|刪|刪除|更正)(?:我|他|本人)(?:自己|的)?(?:個人資料|個資|資料)/.test(q))return null;
  if(/已.{0,7}(?:外洩|外流|寄錯|誤寄|誤傳|傳給陌生人)|(?:誤寄|外洩|寄錯|外流|轉傳給外部)(?:給|到|了)|遭外洩|遭外流|被駭|資料被偷|[0-9]{3,}筆.{0,8}(?:廠商|誤寄|外洩)/.test(q))return null;
  const assoc=/協會|社會團體/.test(q),coop=/合作社|社員/.test(q),guild=/公會/.test(q);

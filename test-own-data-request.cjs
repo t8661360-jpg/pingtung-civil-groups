@@ -11,3 +11,20 @@ assert.equal(route('協會昨日外洩了會員資料，他想要他自己的申
 const b=route('協會收到會員請求想刪去他自己的入會收據');
 assert.match(b.steps[1][1],/10 年/);
 console.log('own-data response clocks, narrowing and false-incident checks passed');
+
+{
+ const {route: shares}=require('./own-data-request.js');
+ const incident={type:'coop',coopIncident:true};
+ const original=shares('合作社的社員想確認自己去年繳了多少股金，不想退社，也不要別人的住址或資料，要填表嗎？');
+ assert.match(original.summary,/認股日期.*已繳金額.*繳款日期/);
+ assert.match(original.steps[2][1],/15日.*30日/);
+ assert.match(shares('更正，完全沒有傳出去；不是查別人的，也不打算退社，只想核對我繳了多少股款，少一筆要怎麼辦？',null,incident).summary,/不按已外洩處理/);
+ assert.match(shares('那如果收據不見了，怎麼補證明？',original.subjectAccessContext).summary,/收據不見/);
+ for(const text of [
+  '一般合作社監事需要查補助，已把有社員簽名及帳戶的憑證傳錯到公開群，我還想查自己的股金，應該先怎麼做？',
+  '一般合作社要退社，怎麼查自己繳的股金跟領回？',
+  '合作社社員要查我的股金，也要抄整本社員住址。',
+  '信用合作社社員想查自己的股金。',
+  '換個問題，查佳冬鄉文化團體。'
+ ])assert.ok(!shares(text,original.subjectAccessContext,incident)?.subjectAccessContext?.coopShares,text);
+}
