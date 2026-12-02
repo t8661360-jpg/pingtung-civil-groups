@@ -18,7 +18,7 @@ function answer(question){
  const raw=String(question??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
  if(!s||s.length>900)return null;
  const pick=s.match(/[；;]櫃檯人流確認:(crush|blocked|plan)$/)?.[1];
- const crowd=/人群|人潮|人擠人|推擠|踩踏|往前擠|越擠越多|擠進門|排隊.{0,8}(?:擠|動線)|入場上限|出入口被擋/.test(s);
+ const crowd=/(?<!個)人群(?!組|聊)|人潮|人擠人|推擠|踩踏|往前擠|越擠越多|擠進門|排隊.{0,8}(?:擠|動線)|入場上限|出入口被擋/.test(s);
  const obstruction=/(?:出口|出入口|疏散通道|逃生門|逃生通道).{0,14}(?:擋|堵|堆|佔|占|封住|不通)/.test(s);
  const harm=/(?:有人|小孩|長輩|民眾|志工)倒(?:了|下|地)|有人跌倒|(?:好幾|多|兩個)人跌倒|喘不過氣|不能呼吸|被擠傷|失去意識|被壓住|有人受困/.test(s);
  const danger=/人群.{0,8}往前擠|越擠越多|剛發生|現在.{0,10}人(?:群|擠|潮)|活動進行中|還在放人|跌倒|踩踏/.test(s);

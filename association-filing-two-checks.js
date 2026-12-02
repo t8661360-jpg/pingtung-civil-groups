@@ -291,7 +291,27 @@ function townshipSubsidyRemainder(input){
   {label:'公所自己核定',question:'我們協會補助是公所自行核定，結餘款要怎麼辦？'}
  ]}:info;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning,ordinaryCoopMemberRecords,townshipSubsidyRemainder};return;}
-root.verifiedAssociationFilingTwoChecks=input=>electionHeadcountBeforeSigning(input)||townshipSubsidyRemainder(input)||ordinaryCoopMemberRecords(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+function meetingNoticePhones(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>270||/合作社|工會|公會|公司|消防演練/.test(t))return null;
+ if(/(?:已經|剛才|現在).{0,9}(?:跌倒|受困|喘不過氣)|出口.{0,9}(?:堵住|被擋)|(?:人潮|人群)(?:已經|正在|還在|往前)?(?:推擠|擠壓|往前擠)|有人(?:倒下|失去意識|不能呼吸)|起火|濃煙/.test(t))return null;
+ const z=t.replace(/(?:並非|不是|不想|不打算|不要)(?:要)?(?:貼|附|公開|發一?張)(?:一整頁|整份)?(?:手機|電話|聯絡)?名冊/g,'');
+ const org=/協會|社會團體|人民團體|會員(?:代表)?大會/.test(z);
+ const announcement=/(?:開會|大會|理事會|監事會|會議).{0,7}通知|通知.{0,10}(?:開會|大會|會員)|(?:開會|會議).{0,8}(?:告知|發訊息)/.test(z);
+ const platform=/群組|群聊|LINE群|會員群|通訊群|社群/i.test(z);
+ const phone=/手機|電話|聯絡(?:電話|名單|資料|方式)/.test(z);
+ const disclosure=/(?:貼|附|公布|分享|附上|傳|給大家看).{0,20}(?:名冊|名單|清單|電話|手機)|(?:名冊|名單|清單|電話|手機).{0,13}(?:貼|公布|給大家|群組)/.test(z);
+ if(!org||!announcement||!platform||!phone||!disclosure)return null;
+ if(/誤寄|誤貼|已經.{0,8}(?:發出|貼出|貼了|傳出)|外洩|被轉傳/.test(z))return null;
+ const pd=n=>law('個人資料保護法','I0050021',n);
+ const meetings=law('人民團體會務輔導辦法','D0020094',11);
+ return a('協會｜開會通知與個人電話','群組可以只發開會資訊，不需要貼全體會員電話',
+ '發通知時，不要附整份會員手機、電話名冊或簽到原件。只發會議種類、時間、地點及議程；要核對電話，請各會員私下向會方確認自己的資料。',
+ [['發通知與查名冊是兩件事','群組可輔助傳達，但不要把貼文當成所有應出席者都收到。對未在群組或未能確認收到的人，用團體適用的正式方式個別通知並保留送達紀錄。一般會員（代表）大會通常於15日前通知；理事會、監事會或聯席會議通常於7日前通知，各有緊急例外。'],
+  ['依法可查的名冊不等於群組公開','依法辦理受控閱覽或在必要範圍核對，不公開整張個資；若只是核對本人電話，讓各自更新。若已經誤貼或誤傳，先停止分享並查明傳給誰，再依實際情況處理。']],
+ [p(26),meetings,pd(5),pd(20)]);
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief,compoundFinanceAccess,communityLotteryGrants,electionHeadcountBeforeSigning,ordinaryCoopMemberRecords,townshipSubsidyRemainder,meetingNoticePhones};return;}
+root.verifiedAssociationFilingTwoChecks=input=>meetingNoticePhones(input)||electionHeadcountBeforeSigning(input)||townshipSubsidyRemainder(input)||ordinaryCoopMemberRecords(input)||communityLotteryGrants(input)||unregisteredPublicRelief(input)||compoundFinanceAccess(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
