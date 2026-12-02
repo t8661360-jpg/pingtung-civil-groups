@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const r=require('./chair-candid-questions').electionMonitorPay;
+let a=r('監票員要給酬勞嗎');
+assert.match(a.summary,/一般協會改選/);
+assert.match(a.summary,/沒有規定監票員一定要領酬勞/);
+a=r('一般協會會員大會改選，找非會員幫忙當監票員，可以發酬勞或交通費嗎、誰要同意、能不能用補助款？');
+assert.match(JSON.stringify(a.steps),/第8條.*非會員/);
+assert.match(JSON.stringify(a.steps),/有權核決.*真實憑證/);
+assert.match(JSON.stringify(a.steps),/未核准選務費/);
+assert.match(r('不是問監票員資格，只問協會改選的監票員可以拿報酬嗎？').summary,/沒有統一金額/);
+assert.equal(r('職業工會監票員要給酬勞嗎？'),null);
+assert.equal(r('候選人可以當監票員嗎？'),null);
+assert.equal(r('佳冬鄉有幾個文化類團體？'),null);

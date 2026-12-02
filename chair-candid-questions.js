@@ -9,6 +9,23 @@ const phone={label:'聯絡承辦',view:'contact',sub:''};
 const dated=['快到任期的正常改選','一般協會通常在本屆理監事任期屆滿前一個月內召開會員（代表）大會，選出新理監事；確實有困難，向主管機關申請核准延期，最多三個月。理事長原則上由理事互選：有常務理事時，從常務理事中選；沒有常務理事時，由理事互選。章程若有主管機關依法核准的不同選任方式，先核章程。'];
 const absent=['任期中出缺，先核對是不是只少了理事長','已確認理事長出缺後，通常在出缺起一個月內補選理事長，不用為此重選整屆。剩餘任期不足六個月，得在一個月內依章程或由常務理事互推一人代理；未設常務理事則由理事互推。辭職要先確認是否依法准辭，理事席次是否也出缺要分開看。'];
 const refused=['會員如何促成大會','一般協會的定期會員（代表）大會每年一次。需開臨時大會時，理事過半數或會員（代表）五分之一以上可書面連署，或由監事會函請；用雙掛號寄給理事長，將掛號回執報主管機關備查。理事長收到後應在 30 日內召開；不能依法召開時，持書面與回執向主管機關反映，由主管機關依法指定一位理事召集，不要由連署人直接自行開會。'];
+function electionMonitorPay(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>260||/選務中心|選委會|議員|村里長|立委|總統|公司|管委會|合作社|公會|工會|農會|漁會|職業團體|工業會/.test(t.replace(/(?:不是|並非)(?:商業同業)?公會/g,'')))return null;
+ if(!/監票(?:員|人)?|發票員|唱票(?:員|人)?|記票員/.test(t)||!/酬[勞金]|津貼|車馬費|交通費|費用|工讀費|出席費|薪水|給錢|領錢|領費|發費|補助款|報帳|核銷|報酬/.test(t))return null;
+ const explicit=/協會|社會團體|人民團體/.test(t);
+ const qualification=/非會員|不是會員|外人|候選人|同時當|兼.{0,5}監票|監票.{0,8}兼|誰.{0,6}當/.test(t);
+ const subsidy=/補助|政府的錢|縣府給的/.test(t);
+ const f=n=>l('社會團體財務處理辦法','D0050097',n);
+ const pth={title:'屏東縣政府對民間團體補助經費作業要點（官方公示）',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454'};
+ const steps=[
+  ['監票工作與酬勞是兩件事','人民團體選舉罷免辦法第8條要求辦理選舉時確定監票、發票、唱票及記票等人員，但沒有規定監票員必須領費或一律不能領，也沒有訂全縣統一金額。監票是會議選務，不等於擔任理事或監事。'],
+  ...(qualification?[['人選先核團體的選務安排','第8條沒有對一般協會的非會員監票資格另訂一律的限制；先看本會章程、合法選務規則及會議安排。不要把幫忙監票當成享有會員投票權；為避免爭議，宜由沒有直接利害關係、能獨立監票的人擔任。']]:[]),
+  ['若要支出，先確認誰可核決及用哪筆經費','用本會自籌款，也要先核對章程、事前核准的預算、用途及有權核決的程序；沒有核定不要只憑口頭承諾發放。交通費是否實支實付、能否另發酬勞，按你們適用的規則，並保留核決與真實憑證，不把同一筆重複列支。'],
+  ...(subsidy?[['補助款不能直接拿來發','先對照核定函、計畫、支出項目與核銷規定；未核准選務費、交通費或未把這場活動列在補助範圍，不要先用補助款付再要求核銷。若適用屏東縣通案要點，會員（代表）大會等例行會務一般不列為該通案補助，另有專案以實際核定為準。']]:[])
+ ];
+ return {direct:true,guarded:true,category:'協會選務｜監票與費用',title:'監票員不一定要給酬勞，先看合法預算和用途',summary:(explicit?'':'如果你問的是一般協會改選，')+'法規沒有規定監票員一定要領酬勞，也沒有統一金額。要不要支給，要先核對本會的核決、預算和經費來源。',steps,refs:[e(8),f(11),f(15),f(20),...(subsidy?[pth]:[])],questionState:{focus:'verified-election-monitor-pay'},actions:[phone]};
+}
 function conflictingMeetings(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const guildNames={'商業同業公會會員代表大會':'commercial-assembly','商業同業公會理事會':'commercial-board','其他公會會員代表大會':'other-assembly','公會理事會':'other-board','其他公會或還沒確認':'unknown'};
@@ -126,7 +143,7 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings};return;}
-root.verifiedChairPlainLanguage=input=>conflictingMeetings(input)||rotatingChair(String(input??''))||route(input);
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay};return;}
+root.verifiedChairPlainLanguage=input=>electionMonitorPay(input)||conflictingMeetings(input)||rotatingChair(String(input??''))||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
