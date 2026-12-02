@@ -16,6 +16,8 @@ function route(q){
  if(t.replace(/[。，,.!！、]/g,'').length<=6&&!/[?？嗎呢]|怎|如何|可以|能不能|幾|什麼|甚麼|哪|誰|是否|要不要|多久|多少|一定要|需不需要|有沒有|會不會|算不算|沒|不|未|忘|漏/.test(t))return null; /* 第308輪：只輸入關鍵字（志工備案、志願服務計畫）時讓關鍵字選單處理 */
  const kind=z.match(sel)?.[1];
  const main=kind?z.split(/志工分流確認:/)[0]:z;
+ const uncertain=/(?:不確定|不清楚|不知道|還沒確認).{0,18}(?:相符|一樣|一致|符合)/.test(main);
+ const colloquialMismatch=/(?:章程(?:的)?(?:存立)?目的|章程|服務計[畫劃]|計畫)(?:跟|和|與|及)?[^。；;？?]{0,21}(?:不一樣|不相同|對不上|不是同一回事|目的不同)/.test(main);
  const leadIntent=(lead.test(cleanTitle(main))&&leadAsk.test(main))||/隊員.{0,9}選完.{0,13}撤掉/.test(main);
  const planIntent=plan.test(main)||/志工/.test(main)&&/(?:尚未|還沒|沒)(?:有)?報.{0,3}計[畫劃]|(?:募|召|招)到.{0,4}志工/.test(main);
  if(!leadIntent&&!planIntent)return null;
@@ -24,16 +26,16 @@ function route(q){
  if(planIntent&&!leadIntent&&!/計[畫劃]|備案|備查|函報|名冊/.test(main)&&/(?:招|召)募?.{0,2}志工/.test(main))return null; /* r273：單純問怎麼招募志工，交給 round-fixes 的招募志工答案（含計畫、備案、公告、訓練、保險） */
  if(planIntent&&!leadIntent&&/(?:要不要|需不需要|需要|要|得|應)報(?:嗎|縣府|給)?|報(?:嗎|縣府|給縣府)/.test(main)&&!/不報|沒報|還沒報|未報|名冊|沒有.{0,3}(?:計[畫劃])/.test(main))return null; /* r273：只問志願服務計畫要不要報，交給 round-fixes 的備案答案 */
  if(planIntent&&!leadIntent&&/(?:要不要|需不需要|需要|一定要|要|得|應)(?:先)?(?:備案|送(?:縣府|縣政府|主管機關)?|交(?:給)?(?:縣府|縣政府))(?:嗎|呢)?$/.test(main.replace(/[？?。！!]/g,''))&&!content.test(main)&&main.length<=24&&!/不備|沒|未|忘|漏|名冊|章程|祥和|公所|醫院|補助|隊長|寫/.test(main))return null; /* r297：只問志願服務計畫要不要備案、要不要送縣府，交給 round-fixes 的備案答案（含第7條第4項免事前備案） */
- if(planIntent&&!leadIntent&&/(?:章程|宗旨)/.test(main)&&/(?:備案|報備)/.test(main)&&main.length<=30&&!/不備|沒備案|沒有備案|未備案|忘|漏|名冊|祥和|公所|醫院|補助|隊長|已經|會費|月費|私|帳戶|只寫|只有|僅|期間|年/.test(main))return null; /* 第308輪：短問「章程宗旨跟計畫一樣還要備案嗎」交給 round-fixes 的第7條第4項直接答案 */
- if(planIntent&&!leadIntent&&/(?:備案|備查|函報)/.test(main)&&/(?:要不要|需不需要|一定要|要先|還要|還需要|必須|找誰|向誰|跟誰|給誰|哪裡|準備|帶什麼|什麼資料|哪些資料|文件|怎麼報|兩年|二年)/.test(main)&&!content.test(main)&&!/不備|沒|未|忘|漏|名冊|祥和|公所|醫院|補助|隊長|已經|相符|不符|一致|期間|服務隊|志工隊/.test(main))return null; /* 第308輪：一般的備案問法（要不要先跟縣府備案、找誰備案、準備什麼資料），交給 round-fixes 的備案答案（志願服務法§7） */
+ if(planIntent&&!leadIntent&&/(?:章程|宗旨)/.test(main)&&/(?:備案|報備)/.test(main)&&main.length<=30&&!colloquialMismatch&&!uncertain&&!/不備|沒備案|沒有備案|未備案|忘|漏|名冊|祥和|公所|醫院|補助|隊長|已經|會費|月費|私|帳戶|只寫|只有|僅|期間|年/.test(main))return null; /* 第308輪：短問「章程宗旨跟計畫一樣還要備案嗎」交給 round-fixes 的第7條第4項直接答案 */
+ if(planIntent&&!leadIntent&&/(?:備案|備查|函報)/.test(main)&&/(?:要不要|需不需要|一定要|要先|還要|還需要|必須|找誰|向誰|跟誰|給誰|哪裡|準備|帶什麼|什麼資料|哪些資料|文件|怎麼報|兩年|二年)/.test(main)&&!colloquialMismatch&&!uncertain&&!content.test(main)&&!/不備|沒|未|忘|漏|名冊|祥和|公所|醫院|補助|隊長|已經|相符|不符|一致|期間|服務隊|志工隊/.test(main))return null; /* 第308輪：一般的備案問法（要不要先跟縣府備案、找誰備案、準備什麼資料），交給 round-fixes 的備案答案（志願服務法§7） */
  const govt=/公所自己的|公所(?:自己|直接).{0,5}(?:用|運用|志工)|(?:鄉|鎮|市|區)公所.{0,8}(?:主辦|自己|運用)|(?:各級)?政府機關.{0,8}(?:自己|運用|主辦)|公立學校|公立機構/.test(main);
  const hospital=/醫院志工隊|醫院.{0,9}(?:主辦|自己|運用)/.test(main);
  const xiang=kind==='祥和隊'||!kind&&/祥和/.test(main)&&!(hospital||govt);
  const assoc=/協會|社會團體/.test(main);
  const teamUnclear=!kind&&leadIntent&&/不確定|不清楚|不知道/.test(main)&&/祥和|公所|誰是|運用單位/.test(main);
- const notFit=/不相符|不符合|不一致|不符章程|章程.{0,14}(?:只有|只寫|僅有|只做).{0,8}(?:文化|體育|運動)/.test(main);
- const fit=!notFit&&/已符章程|(?:章程|計畫|服務|目的).{0,18}(?:相符|一致|符合|一樣)|也有寫.{0,9}(?:送餐|志願服務)/.test(main);
- const asksFile=/備案|備查|函報|沒報計[畫劃]|還沒報|年底|年度|不報|補助/.test(main);
+ const notFit=!uncertain&&(colloquialMismatch||/不相符|不符合|不一致|不符章程|章程.{0,14}(?:只有|只寫|僅有|只做).{0,8}(?:文化|體育|運動)/.test(main));
+ const fit=!uncertain&&!notFit&&/已符章程|(?:章程|計畫|服務|目的).{0,18}(?:相符|一致|符合|一樣)|也有寫.{0,9}(?:送餐|志願服務)/.test(main);
+ const asksFile=/備案|備查|函報|沒報計[畫劃]|還沒報|年底|年度|不報|補助|先.{0,4}(?:用|運用).{0,5}志工.{0,10}(?:再補|補件)|補件/.test(main);
  const asksForm=content.test(main);
  const noPlan=/沒有.{0,4}(?:服務)?計[畫劃].{0,14}(?:可以|能|用)|沒有志工服務計畫可以用/.test(main);
  const noFile=/不備案|沒有備案|未備案|沒備案|不備查|沒(?:有)?報備|未報備|忘了報備|忘記報備|忘了備案|忘記備案|漏備案|沒報(?!名)/.test(main); /* 第276輪補口語 */
@@ -74,7 +76,7 @@ function route(q){
  noFile?'如果依法應備案或備查卻沒辦，志願服務法第7條第5項規定不予經費補助；先確認問的是志願服務計畫備案，還是附設隊伍要不要另辦團體立案；兩者不同。':
  planOnly?'志願服務計畫至少要列七項：召募、訓練、管理、運用、輔導、考核與服務項目。':
  exemption?'符合免事前備案的條件，不必在運用前申請，但仍要依法制定計畫，並在年度結束後兩個月內函報。':
- mismatch?'計畫若與章程目的不符，依第7條應在運用前備案。已開始時先如實確認正式補正方式；持續兩年以上，於每個年度結束後兩個月內函報。':
+ mismatch?'計畫若與章程目的不符，依第7條第3項，須在開始運用志工前向主管機關及計畫目的事業主管機關備案，不要先用再補。若已開始，據實向兩機關確認補正方式。':
  '適用志願服務法，要依「志願服務計畫」運用志工。是否須事前備案，要看運用單位與章程目的；免事前並不是免計畫。';
  const opts=teamUnclear?[['協會自己的志工隊','協會隊'],['祥和志工方案','祥和隊'],['公所或其他政府機關','機關隊'],['其他或不確定','其他']]:askMatch?[['計畫確實符合章程目的','相符'],['計畫與章程目的不同','不符'],['還不確定是否相符','待確認']]:null;
  return {direct:true,title:leadIntent?'先看誰在運用志工，再判斷隊長資格與任免':noPlan&&!asksFile&&!didOperate&&!asksForm?'沒有志願服務計畫不可以運用志工：要先擬計畫':planOnly?'志願服務計畫要寫哪些內容？':noFile&&/(?:會怎樣|怎樣|怎麼樣|有罰|被罰|罰|後果|影響|怎麼辦)/.test(main)?'志願服務計畫沒有備案或備查會怎樣、會被罰嗎：法條寫的是不予經費補助，並列為考核參據':'有志願服務計畫，才按計畫運用志工',category:leadIntent?'志願服務｜隊長與運用單位':'志願服務｜計畫與備案',summary,steps,refs:[src,...(leadIntent&&assoc?[p]:[])],questionState:{focus:opts?'clarify':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(opts?{choiceHeading:teamUnclear?'是哪一種志工隊？':'志願服務計畫跟章程目的相符嗎？',choices:opts.map(([label,key])=>({label,question:raw+'；志工分流確認：'+key+'。'}))}:{})};
