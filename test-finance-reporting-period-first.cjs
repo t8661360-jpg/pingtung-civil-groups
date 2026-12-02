@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {reportingPeriodFirst:r}=require('./association-finance-meeting-month.js');
+const now=new Date('2026-12-03T08:00:00+08:00');
+const get=(q,b)=>r(q,now,b);
+const format=q=>[q?.summary,...(q?.steps??[])].flat().join(' ');
+const simple='如果5月開會員大會，收支報告是做到幾月？';
+assert.match(format(get(simple)),/1月1日至12月31日/);
+assert.match(format(get(simple)),/例如帳已結到4月30日/);
+assert.match(format(get('協會的收支表寫到幾號？')),/不必先選開會日期/);
+assert.match(format(get('一般協會116年5月開大會，去年的收支報表是民國哪一年起到哪一天？')),/民國115年/);
+assert.match(format(get('不是問哪一天開會，我問一般協會五月開會員大會，去年的決算算到哪天、要哪時候編好，散會後會議紀錄多久內送？')),/3月31日.*閉會後30日/);
+const later='我不是要去年，我想報今年一月到四月底的收支，這樣可以嗎？';
+assert.equal(get(later),null);
+assert.match(format(get(later,true)),/如果是會內報告.*1月1日至4月30日/);
+for(const q of ['商業同業公會5月開大會，收支報表期間？','普通合作社5月開社員大會，收支報表期間？','一般協會5月開會員大會，收支報表期間和開會通知何時寄？','我們一般協會決算還沒通過，報備何時算期限？','今年大會要補報兩年前的決算，做到幾月？'])assert.equal(get(q,true),null,q);
+console.log('Verified reporting period, ROC year, limited follow-up and classification boundaries.');
