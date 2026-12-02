@@ -1,8 +1,8 @@
 (function(root){
 'use strict';
 const ref=(n,law='社會團體財務處理辦法',p='D0050097')=>({title:law+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
-const meal=/生日|壽宴|壽星|慶生|蛋糕|生日禮|聚餐|餐敘|吃飯|餐點|餐食|便當|午餐|晚餐|餐飲|餐費|桌菜|尾牙/;
-const money=/公款|費用|會費|核銷|憑證|收據|發票|經費|預算|團體.{0,4}錢|協會.{0,4}錢|補助|自籌|出錢|報帳|用錢|誰審|核帳|準備金/;
+const meal=/生日|壽宴|壽星|慶生|蛋糕|生日禮|聚餐|餐敘|吃飯|餐點|餐食|便當|午餐|晚餐|餐飲|餐費|桌菜|尾牙|春酒|餐會|辦桌/;
+const money=/公款|費用|會費|核銷|憑證|收據|發票|經費|預算|團體.{0,4}錢|協會.{0,4}錢|補助|自籌|出錢|報帳|用錢|誰審|核帳|準備金|(?:剩下|剩餘|剩)的錢|結餘/;
 const pick=/^櫃檯確認支出來源:(self|grant|unsure)$/;
 const labels={self:'會費或自籌款',grant:'政府補助款',unsure:'還不確定來源'};
 function route(q,prior){
@@ -14,7 +14,8 @@ function route(q,prior){
  if(/(?:合作社|工會|農會|漁會|財團法人|公司行號|公會|政黨|宗教祭祀|煙酒交易|採購招標|賄選|買票|選票交換)/.test(t))return null;
  if(/收據/.test(t)&&/(收餐費|收費|收報名費|收活動費|收材料費|跟.{0,6}收|向.{0,6}收)/.test(t)&&!/(付|支出|報帳|核銷|請客)/.test(t))return null; /* 交叉巡檢第48輪：協會向參加者收費要不要開收據，交 round-fixes 直接回答 */
  const follow=!!prior&&!/^(?:另案|另問|換題|換一題|新題|重問)/.test(t)&&/^(?:那|如果|更正|其實|補充|再問)/.test(t)&&money.test(t);
- const role=/理事長|理監事|理事監事|監事|志工表揚|協會|社會團體/.test(t);
+ const role=/理事長|理監事|理事監事|監事|志工表揚|協會|社會團體|會費|(?:剩下|剩餘|剩)的錢|結餘/.test(t); /* 第309輪：「會費可以拿來聚餐嗎」「剩餘的錢可以拿去聚餐花掉嗎」沒寫協會也是同一件事（原本落到不相關選單） */
+ if(/解散|清算/.test(t))return null; /* 第309輪：解散後的剩餘財產交 round-fixes（民法第44條） */
  if(!chosen&&!follow&&!(role&&meal.test(t)&&money.test(t)))return null;
  if(!meal.test(t)&&!follow&&!chosen)return null;
  const privateParty=/個人.{0,5}(?:生日|慶生)|(?:理事長|主委|會長|主席).{0,5}(?:生日|慶生)|私人(?:請客|慶生)/.test(t);

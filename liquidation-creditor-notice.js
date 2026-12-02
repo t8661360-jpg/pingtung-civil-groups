@@ -7,7 +7,8 @@ function subject(q){
  if((!/清算|解散/.test(t)&&!claim)||!/登報|公告|公示|報紙|刊登|通知.{0,5}債權人|債權人.{0,5}通知|催告|報明債權/.test(t)&&!claim)return null;
  if(/信用合作社|計程車|儲蓄互助社|財團法人|祭祀公業|政黨|工會|公會|管委會|公司|破產|訴訟|公告.*登記生效/.test(t))return null;
  if(/合作社/.test(t))return 'coop';
- return /協會|社團|人民團體|人民組織|法人|清算人|債權/.test(t)?'association':null;
+ /* 第309輪：「解散要不要公告」「解散公告要登報幾天」沒寫協會也是協會解散（原本落到 round-fixes 較舊的「查不到明文」答案，兩則口徑不一） */
+ return /協會|社團|人民團體|人民組織|法人|清算人|債權|解散|清算/.test(t)?'association':null;
 }
 function courtRegistrationNotice(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
