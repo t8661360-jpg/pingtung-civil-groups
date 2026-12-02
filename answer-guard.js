@@ -425,6 +425,9 @@
       /* 理解把關第41輪：「如果會員欠繳會費，但是他想參選理事，可以嗎」：條件句的主題（會費）和最後一句的職務（理事）都在答案標題裡，答案就是在答這件事 → 不擋 */
       if (last && viaShort15 && /參選|選|當|擔任|做/.test(NFK(last))) { const T41 = NFK(a.title), tc41 = topicsIn(raw.slice(m.index, m.index + m[0].length)).filter(g => !/^(理事|監事|理事長|會員大會)$/.test(g.name)), tl41 = topicsIn(last).filter(g => /^(理事|監事|理事長)$/.test(g.name));
         if (tc41.length && tl41.length && tc41.every(g => g.re.test(T41)) && tl41.every(g => g.re.test(T41))) return null; }
+      /* 理解把關第47輪：「如果大會已經通過預算，但是後來要追加，可以只開理事會嗎」：條件句的主題（預算）和最後一句的主題（理事會）都在答案標題裡，答案就是在答這件事 → 不擋 */
+      if (last) { const T47 = NFK(a.title), li47 = tail.lastIndexOf(last), tc47 = topicsIn(raw.slice(m.index, m.index + m[0].length) + (li47 > 0 ? tail.slice(0, li47) : '')).filter(g => !/^(會員大會|理事|監事|通知)$/.test(g.name)), tl47 = topicsIn(last);
+        if (tc47.length && tl47.length && tc47.every(g => g.re.test(T47)) && tl47.every(g => g.re.test(T47))) return null; }
       if (last && rate3(last, at) < 0.5) return menu2(q, [...similar(last, 3), ...similar(q, 6)], '');
     }
     return null;
@@ -445,7 +448,9 @@
   const DETAILS5 = [
     { ask: /統編|統一編號/, ans: /統編|統一編號/ },
     { ask: /((每|一)年|年度|例行|定期|一年到頭).{0,14}(送|報|繳交|交).{0,10}(哪些|那些|什麼|甚麼|啥)|(哪些|什麼|甚麼).{0,8}((每|一)年|年度).{0,6}(送|報)/, ans: /每年|每一年|年度/ },
-    { ask: /(理事長|理事|監事|位子|位置|職位|職務|席次).{0,10}(讓給|讓位|讓渡|轉讓|頂讓|傳給|傳位)|(讓給|讓渡|轉讓給|傳給).{0,8}(當|做|接)?.{0,4}(理事長|理事|監事)/, ans: /讓給|讓位|轉讓|讓渡|遞補|互選|辭職/ }
+    { ask: /(理事長|理事|監事|位子|位置|職位|職務|席次).{0,10}(讓給|讓位|讓渡|轉讓|頂讓|傳給|傳位)|(讓給|讓渡|轉讓給|傳給).{0,8}(當|做|接)?.{0,4}(理事長|理事|監事)/, ans: /讓給|讓位|轉讓|讓渡|遞補|互選|辭職/ },
+    /* 理解把關第47輪：解散、撤銷立案、停止運作後「招牌、牌子要不要拆」：答案沒有同時談到解散後的招牌 → 選單（原本配成會址要不要掛牌、協會怎麼解散） */
+    { ask: /(解散|撤銷|廢止|註銷|停止運作|不運作|沒運作|收掉|結束).{0,14}(招牌|牌子|掛牌|看板|匾額)|(招牌|牌子|掛牌|看板|匾額).{0,10}(解散|撤銷|廢止|收掉)/, ans: /(解散|撤銷|廢止)[^。\n]{0,40}(招牌|牌子|掛牌)|(招牌|牌子|掛牌)[^。\n]{0,40}(解散|撤銷|廢止)/ }
   ];
   const coversType5 = (n, at) => TYPES.find(x => x[0] === n)[1].test(n === '協會' ? at.replace(/社區發展協會|社區協會/g, '＿') : at);
   function understandingGuard5(q, a) {

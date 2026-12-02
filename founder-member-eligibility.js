@@ -24,6 +24,8 @@ function route(q,prev){
  const founding=/發起人|籌組|新成立|成立.{0,10}(?:協會|團體)|要成立|申請成立|湊滿/.test(t);
  const kind=pick||(co?'coop':(as||follow)?actualMember&&!founding||/不是發起人|不是籌組/.test(raw)?'member':founding?'found':follow?prev.kind:'member':null);
  /* 巡檢306（入會退會）：只問已立案協會能不能入會（外縣市、外國人、未成年），沒提發起、候補、監護、投票時，交給 round-fixes 的直接答案，不用發起人／監護人那套說明 */
+ /* 理解把關第47輪：只問戶籍剛遷入、住不夠久的會員能不能投票（沒提未成年、外籍、發起），這套說明談的是未成年與監護同意，不對題 → 讓出 */
+ if(!pick&&!follow&&kind==='member'&&/戶籍|遷入|遷來|搬來|搬進|住.{0,3}(?:不到|未滿|不滿|沒滿)/.test(t)&&!/未滿.{0,4}(?:歲|成年)|歲|未成年|青少年|國中生|學生|監護|法定代理|居留|外籍|外國|發起|籌組|候補/.test(t))return null;
  if(!pick&&!follow&&!co&&kind!=='found'&&!/發起|籌組|成立|設立|候補|監護|法定代理|投票|選舉|表決|三十|30人|湊滿/.test(t))return null;
  const refs=[],steps=[];const add=(h,b,...xs)=>{steps.push([h,b]);for(const x of xs)if(!refs.some(y=>y.source===x.source))refs.push(x);};
  let summary;

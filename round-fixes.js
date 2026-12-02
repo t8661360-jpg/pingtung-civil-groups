@@ -206,7 +206,7 @@ function normalizeQuestionU7(s){
  return s;
 }
 function fixTyposU1(q){
- return String(q||'').replace(/圖[計紀既](?=.{0,10}(?:弄丟|不見|遺失|掉了|丟了|丟掉|找不到|被偷|壞|破|磨損|重刻|補刻|補發|換新|刻|保管|蓋|印模|怎麼辦))/g,'圖記') /* 理解把關1130-20：圖記常見錯字 */.replace(/理是長|裡事長|里事長|理市長|李事長/g,'理事長').replace(/理事張(?=要|說|不|可以|辭|被|是|想|的|已|還|把|都|也|一直|任期|兼|跟|在|，|,|？|\?|$)/g,'理事長').replace(/理監是|理間事|裡監事/g,'理監事').replace(/常務監是/g,'常務監事').replace(/監是會|鑑事會/g,'監事會').replace(/理是會|裡事會|里事會/g,'理事會').replace(/總幹是|總幹士|總幹市/g,'總幹事').replace(/會原大會|會圓大會|會員大匯/g,'會員大會').replace(/改撰|改癬/g,'改選').replace(/會廢/g,'會費').replace(/辭值|詞職|辭直/g,'辭職');
+ return String(q||'').replace(/圖[計紀既](?=.{0,10}(?:弄丟|不見|遺失|掉了|丟了|丟掉|找不到|被偷|壞|破|磨損|重刻|補刻|補發|換新|刻|保管|蓋|印模|怎麼辦))/g,'圖記') /* 理解把關1130-20：圖記常見錯字 */.replace(/理是長|裡事長|里事長|理市長|李事長/g,'理事長').replace(/理事張(?=要|說|不|可以|辭|被|是|想|的|已|還|把|都|也|一直|任期|兼|跟|在|，|,|？|\?|$)/g,'理事長').replace(/理監是|理間事|裡監事/g,'理監事').replace(/常務監是/g,'常務監事').replace(/監是會|鑑事會/g,'監事會').replace(/理是會|裡事會|里事會/g,'理事會').replace(/總幹是|總幹士|總幹市/g,'總幹事').replace(/會原大會|會圓大會|會員大匯/g,'會員大會').replace(/改撰|改癬/g,'改選').replace(/會廢(?![止除棄掉置])/g,'會費') /* 理解把關第47輪：「協會廢止立案」不是會費錯字 */.replace(/辭值|詞職|辭直/g,'辭職');
 }
 /* 第221輪（根源）：入會退會口語——
    「不想繼續／再當會員」＝不想當會員（退會）；「退了會」＝退會後；終身、永久、榮譽、贊助會員問退會＝一般會員退會 */
@@ -710,8 +710,19 @@ function normalizeQuestionU46(s){
   if(m&&m[1].toUpperCase()!==m[3].toUpperCase()){const k=s.lastIndexOf(m[3]+m[4]);s=s.slice(0,k)+'另一個'+m[4]+s.slice(k+2+m[4].length-1);}}
  return s;
 }
+/* 理解把關 2026-12-02 第47輪：
+   1.「預算書做好了，再來呢／接下來要幹嘛」＝做好了要送哪裡（原本難倒小屏）
+   2.「捐東西／捐物資給協會可以列舉扣除嗎」＝捐款能不能抵稅（原本被當成團體名稱查名冊，或答成協會所得稅） */
+function normalizeQuestionU47(s){
+ s=String(s||'');
+ s=s.replace(/(預算書?|決算書?|預算表|決算表|收支決算表?|工作計畫書?|工作報告書?)(已經|都)?(做好|寫好|弄好|編好|完成|編列好|做完|寫完)了?[，,、\s]*(那)?(再來|接下來|然後|下一步|之後)(呢|要做什麼|要幹嘛|要幹麻|要怎麼做|要怎麼辦|怎麼辦|要送哪|送哪裡)?[？?]?$/,'$1做好了要送哪裡');
+ /* 3.「監事長的任期跟縣議員一樣嗎」：拿公職比較，問的是理監事任期多久（原本配成理事長連任幾次） */
+ s=s.replace(/^(.{0,12}?)(理事|監事長|監事|常務監事|常務理事|監事會召集人)的?任期(跟|和|與|同)(縣議員|議員|立委|立法委員|村長|里長|鄉長|鎮長|市長|縣長|總統|鄉民代表|代表會主席|民意代表)(的)?(任期)?(一樣|相同|一樣長|差不多)(嗎|嘛|麼|呢)?[？?]?$/,'$1$2的任期多久');
+ if(/捐/.test(s)&&!/合作社|社員|志工|會費/.test(s))s=s.replace(/捐(東西|物資|物品|實物|白米|米|衣服|食物|禮品|器材|設備)(給|到)?/g,'捐贈$1給').replace(/(列舉扣除|列舉|扣除額)/g,'抵稅');
+ return s;
+}
 function normalizeQuestionP0(q){
- q=normalizeQuestionU38(normalizeQuestionU46(q));
+ q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(q)));
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(fixTyposU1(q))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -3998,6 +4009,7 @@ function chairTermLimit(t){
 function assemblyQuorum(t){
  if(!/(會員大會|大會|會員代表大會)/.test(t))return null;
  if(!/(多少人|幾個人|幾人|過半|出席人數|才能開|才算|門檻|最少|至少|幾分之|同意|通過|表決)/.test(t))return null;
+ if(/預算/.test(t)&&/(追加|超支|不夠|不足|額外|多.{0,3}支出|增加.{0,6}支出)/.test(t)&&!/(多少人|幾個人|幾人|過半|出席人數|門檻|幾分之)/.test(t))return null; /* 理解把關第47輪：預算通過後追加支出，交給追加預算答案 */
  if(/合作社|社員|委託|代理|人數不夠|人數不足|沒過半|未過半|流會|通知|幾天|罷免|除名|解散|章程|方式|舉手|投票|記名|唱名|點名表決|表決.{0,6}點名|起立|鼓掌|口頭表決|用.{1,4}表決|怎麼表決|如何表決|怎樣表決|表決的方式|視訊|通訊|成立大會|籌備|準備|議程|手冊|理事會通過|哪些事|土地|房子|不動產|連署|要求|買|購置|添購|採購|動產|設備|補助|核銷|結案/.test(t))return null; /* 理解把關1201-43：補助結案要不要大會通過，不答出席門檻；理解把關U34：買設備、買車要誰通過，交給知識庫「協會買設備等動產」 */
  return{direct:true,category:'人民團體會務說明',title:'會員大會要會員過半數出席才能開；一般事項出席過半同意，重大事項要三分之二',
  summary:'會員大會要有全體會員（會員代表）過半數出席，才能作成決議（人民團體法第27條）。例如會員30人，至少要16人；會員100人，至少要51人。出席人數是以簽到或報到的人數計算（人民團體會務輔導辦法第16條），會員可以書面委託其他會員代理出席，每人以代理一人為限（人民團體法第42條）；辦理選舉或罷免時，委託出席人數和親自出席人數都以簽到簿所列為準（人民團體選舉罷免辦法第7條第2項）。計算「過半數」的基準是全體會員，請假、因公或生病不能來的人不能先扣掉（內政部97年3月6日台內社字第0970038254號函）。\n\n表決的門檻分兩種（人民團體法第27條）：\n• 一般事項：出席人數過半數或較多數同意。\n• 重大事項：出席人數三分之二以上同意。包括章程的訂定和變更、會員的除名、理事和監事的罷免、財產的處分、團體的解散，以及其他和會員權利義務有關的重大事項。\n\n出席不到半數就不能表決或選舉，要重新召集。',
@@ -4030,6 +4042,7 @@ function boardResolution(t){
  if(!/(理事會|監事會|理監事會|理監事聯席|理監事)/.test(t))return null;
  if(!/(決議|通過|同意|表決|幾個人.{0,6}(開|出席)|出席.{0,4}(幾|多少|過半)|才能開|一起開|聯席|合開|開(?:理事|監事|理監事)(?:聯席)?會(?:議)?(?:最少|至少)?(?:要|需要|得)?(?:有)?(?:幾個人|幾人|多少人|幾位)|成會)/.test(t))return null;
  if(/合作社|社員|委託|代理|不執行|撤銷|無效|紀錄|通知|幾天|罷免|總幹事|解聘|聘|討論|審|財務|財報|月|議程|議題|方式|舉手|投票|記名|視訊|否決|推翻|多少錢|金額|花錢|以上|會費|年費|買|購置|添購|採購|購買|補助|核銷|結案/.test(t)||/[一二兩三四五六七八九十\d]+(人|名|位)/.test(t))return null; /* 理解把關1201-43：補助核銷要理事會通過嗎，不答理事會出席門檻 */ /* 理解把關U34：買東西要誰通過，不是問理事會表決門檻 */
+ if(/預算/.test(t)&&/(追加|增加.{0,6}(支出|預算|經費)|多.{0,3}支出|額外.{0,3}支出|不夠|不足|超支|流用|挪用|修改|更改|改預算|變更)/.test(t)&&!/(出席|成會|幾個人|幾人|過半|聯席)/.test(t))return null; /* 理解把關第47輪：「預算通過了，要增加一筆支出，理事會可以決定嗎」問的是追加預算，不是理事會決議門檻 */
  /* 理解把關1201-23：「理事會多久開一次，監事會也要一起開嗎」主要在問開會頻率，交給開會頻率的答案，不答「可以開聯席會議」 */
  if(/(多久|多常|幾個月|一年)[^，,。？?]{0,4}(開|召開)(一次|幾次)?/.test(t)&&!/(聯席|合開|合併開)/.test(t)&&!/(決議|表決|出席|成會)/.test(t))return null;
  const joint=/(一起開|聯席|合開|合併開)/.test(t);
@@ -5239,7 +5252,7 @@ function financePatrol(t){
   return Object.assign({},base,{title:'收入和支出要不要分科目：帳要依會計事項分別記載，科目名稱和格式依辦法附件',
   summary:'要分開記。社會團體要依會計憑證，把會計事項登載在會計帳簿；會計事項指資產、負債、基金暨餘絀、收入及支出發生增減變化的事項（社會團體財務處理辦法第5條）。收入和支出各有收入傳票、支出傳票（第9條）。\n年度決算的會計報告要包含收支決算表、資產負債表、財產目錄和基金收支表（第12條）；格式依辦法附件一，年度決算總收入在新臺幣三百萬元以下的，可以用附件二的簡化格式。\n至於細部的科目名稱，辦法本文沒有列出，要看附件的格式，本站沒有收錄附件內容，請洽承辦人員確認。',
   statutes:[F(5),F(9),F(12)]});
- if(/(預算|經費)/.test(t)&&/(超支|不夠用|不夠花|不足|追加|增加預算|加預算|變更預算|修改預算|更改預算|改預算|調整預算|修正預算|預算外|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改|預算.{0,25}(錢|經費)(又|已經|真的)?不夠|預算.{0,25}(通過|過了).{0,20}(可以|能|想|要)(直接|自己)?改)/.test(t)&&!/(補助|核銷|活動費|報名費)/.test(t))
+ if(/(預算|經費)/.test(t)&&/(超支|不夠用|不夠花|不足|追加|增加預算|加預算|變更預算|修改預算|更改預算|改預算|調整預算|修正預算|預算外|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改|預算.{0,25}(錢|經費)(又|已經|真的)?不夠|預算.{0,25}(通過|過了).{0,20}(可以|能|想|要)(直接|自己)?改|預算.{0,25}(通過|過了).{0,20}(增加|多|額外|新增).{0,4}(一筆|一些|筆)?(支出|開銷|花費)|預算.{0,25}(通過|過了).{0,20}支出一筆|(通過|過了)(年度)?預算.{0,20}(額外|增加|多|新增).{0,4}支出)/.test(t)&&!/(補助|核銷|活動費|報名費)/.test(t))
   return Object.assign({},base,{title:(/(預算要修改|改預算|修改預算|更改預算|變更預算|調整預算|修正預算|預算.{0,5}(修改|更改|變更|調整|修正)|預算中途.{0,3}改)/.test(t)&&!/(超支|不夠|不足|追加|增加|加預算|預算外)/.test(t))?'預算中途可以修改嗎：法規沒有明定修改程序，先提理事會審議，細節請看章程或洽承辦':'預算不夠或超支：法規沒有明定追加預算的程序，先提理事會審議，細節請看章程或洽承辦',
   summary:'社會團體財務處理辦法只規定預算的編造與通過程序（第11條），沒有明文規定年度中途「追加預算」或「超支」要怎麼辦。\n可以確定的是：協會的經費收支情形，每次理事會都要提出審議，並送監事會監察（人民團體會務輔導辦法第17條），所以要增加支出或已經超支，應該先提理事會討論，不能由理事長自行決定。\n是否還要另外提會員大會通過或追認，要看您協會章程有沒有規定；章程沒寫的話，請洽承辦人員確認。',
   statutes:[F(11),G(17)]});
@@ -11686,7 +11699,7 @@ function patrol144(t){
  if(/(會址|地址|辦公室|會所)/.test(t)&&/(共用|共同使用|合用|共享|共租|借用.{0,8}(協會|社團|團體|學會)|借.{0,4}(協會|社團|團體|學會)的|(跟|和|與|同).{0,6}(別的|其他|另一個|兩個|二個)?(協會|社團|團體|學會).{0,6}(共用|合用|共同|一起))/.test(t)&&!/(志工|租金|費用|稅|補助|活動|文件|同意書|證明)/.test(t))
   return R('會址可以跟別的協會共用嗎：法規沒有禁止，但會址異動要經理事會決議再報縣府備查','可以。人民團體法沒有禁止兩個以上的團體共用同一個地址或辦公室；法規有限制的是名稱：在同一組織區域內，可以組織二個以上同級同類的團體，但名稱不能與已許可團體相同、不能讓人誤認與政府機關或營利團體有關、也不能有歧視性或仇恨性文字（人民團體法第7條）。\n\n要注意的是：\n• 會址是章程要載明的事項（人民團體法第12條第4款）；會址要設在主管機關所在地區，要設在其他地區須報經核准（第6條）。\n• 新設或異動會址，要先經理事會決議通過，再報縣府備查（人民團體會務輔導辦法第8條）。\n• 兩個團體怎麼分攤場地、費用、保管資料，法規沒有規定，請雙方自行約定清楚。',[PA(7),PA(12),PA(6),PG(8)]);
  // (b) 會址要不要掛牌／招牌
- if(/(掛牌|掛招牌|招牌|牌子|看板|標示|匾額|掛名|掛.{0,3}牌)/.test(t)&&/(協會|會址|辦公室|會所|門口|會務|本會|社團|團體)/.test(t)&&!/(志工|廣告|活動|宣傳)/.test(t)&&!/(車|機車|貨車|遊覽車|車牌|胸前|身上|衣服|背心|脖子|名牌|識別證)/.test(t))
+ if(/(掛牌|掛招牌|招牌|牌子|看板|標示|匾額|掛名|掛.{0,3}牌)/.test(t)&&/(協會|會址|辦公室|會所|門口|會務|本會|社團|團體)/.test(t)&&!/(志工|廣告|活動|宣傳|解散|撤銷|廢止|註銷|停止運作|結束)/.test(t)&&!/(車|機車|貨車|遊覽車|車牌|胸前|身上|衣服|背心|脖子|名牌|識別證)/.test(t))
   return R('協會會址要不要掛牌或招牌：法規沒有規定','本站查到的人民團體法和人民團體會務輔導辦法，都沒有規定協會的會址一定要掛牌、掛招牌或做標示。\n\n法規有規定的是：會址是章程要載明的事項（人民團體法第12條第4款），立案證書上要記載會址所在地（人民團體會務輔導辦法第3條第1項第3款），會址的設置或異動要先經理事會決議通過，再報縣府備查（第8條）。\n\n要不要掛牌，由協會自己決定；如果會址是租來或借來的，掛牌要不要事先向屋主說明，是協會和屋主之間的約定。',[PA(12),PG(3),PG(8)]);
  // (c) 章程沒規定的事誰決定
  if(CH&&/(沒有規定|沒規定|沒寫|沒訂|沒有寫|沒有訂|沒載明|沒提到|沒有提到|沒寫到|未規定|未訂|未載明)/.test(t)&&/(誰|怎麼決定|怎麼辦|怎麼處理|說了算|決定|由誰|誰來)/.test(t)&&!/(會費|任期|名額|理事|監事|會址|名稱|宗旨|解散|財產|應載明|必須|一定)/.test(t))
@@ -12436,7 +12449,7 @@ function patrol197(t){
    '不可以因為補助款不能核銷就不提繳。協會如果聘僱了適用勞動基準法的員工，協會就是雇主，雇主要為員工按月提繳退休金，儲存到勞保局設立的個人專戶（勞工退休金條例第6條），雇主負擔的提繳金額，不得低於勞工每月工資的百分之六（第14條）。\n\n補助款能核銷哪些項目，是補助單位的規定；如果補助款不能支應，這筆錢就要由協會自己的經費或其他收入負擔。補助單位的核銷範圍，請洽補助的承辦人員確認。'+callC,
    [{title:'勞工退休金條例第6條',source:LAW+'N0030020'},{title:'勞工退休金條例第14條',source:LAW+'N0030020'}]);
  /* 1 預算、決算要不要經會員大會通過（原被「會員大會人數」搶答） */
- if(/(決算|預算|會計報告|財務報告|財報)/.test(t)&&/(會員大會|會員代表大會|大會)/.test(t)&&/(通過|要不要|需不需要|要經|要過|要給|同意|表決|一定要)/.test(t)&&!/(人數|過半|出席|多少|幾個|幾人|幾分之|三分之|委託|代表人數|票|時間|什麼時候|何時|期限|多久|沒通過|不通過|沒過|未通過|否決|不過關|花錢|先花|先用|先支|沒(有)?(開|召開|辦)(過)?(會員)?大會|尚未|怎麼辦)/.test(t)&&!/(通過|過了|過).{0,14}(不夠|不足|超支|追加|修改|更改|變更|調整|直接改|可以改|能改|要改|想改)/.test(t)) /* 理解把關1201-26：預算通過後錢不夠想改，是問預算修改 */
+ if(/(決算|預算|會計報告|財務報告|財報)/.test(t)&&/(會員大會|會員代表大會|大會)/.test(t)&&/(通過|要不要|需不需要|要經|要過|要給|同意|表決|一定要)/.test(t)&&!/(追加|超支|不夠用|(增加|多|額外|新增).{0,4}(一筆|一些)?(支出|開銷|花費)|支出一筆|人數|過半|出席|多少|幾個|幾人|幾分之|三分之|委託|代表人數|票|時間|什麼時候|何時|期限|多久|沒通過|不通過|沒過|未通過|否決|不過關|花錢|先花|先用|先支|沒(有)?(開|召開|辦)(過)?(會員)?大會|尚未|怎麼辦)/.test(t)&&!/(通過|過了|過).{0,14}(不夠|不足|超支|追加|修改|更改|變更|調整|直接改|可以改|能改|要改|想改)/.test(t)) /* 理解把關1201-26：預算通過後錢不夠想改，是問預算修改 */
   return R('預算和決算都要提會員大會通過：決算要先送監事會審核，通過後報縣府',
    '要。協會每年要編造預算和決算報告，提經會員（會員代表）大會通過，再報主管機關（縣府）核備；其中決算報告要先送監事會審核，並把審核結果一併提報大會（人民團體法第34條）。\n\n社會團體財務處理辦法第11條也寫明：年度工作計畫、收支預算表要在會計年度開始前由理事會編造；上年度工作報告、會計報告要在會計年度終了後3個月內編造，連同當年度計畫和預算，提大會通過後報縣府備查。因故沒辦法如期開大會的，可以先經理事會及監事會（或理監事聯席會議）通過，事後提報大會追認，再報縣府備查。',
    [P(34),F(11)]);
@@ -12891,7 +12904,7 @@ function normalizeQuestion215(s){
   s='忘了記帳';
  else if(/(會費|常年會費|會員費)/.test(s)&&/(收|繳).{0,2}(得)?(太少|很少|不夠|不足|太低|太少了|不太夠)|(太少|不夠|不足|短少|短缺)/.test(s)&&!/(不繳|欠|沒繳|未繳|退|減|免|調|漲|降|多少|開收據|稅|借|墊|自掏腰包|自己出錢)/.test(s)&&/(怎麼|如何|辦|嗎)/.test(s))
   s='經費不足怎麼辦';
- else if(/(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&/(辦|做|舉辦|舉行|推|搞|推動).{0,4}(活動|事情|業務|會務|課程|旅遊)|(活動|業務|會務).{0,4}(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&!/(墊|還我|欠我|還給我|自己先出|先出錢|自掏腰包|沒錢還|補助|申請|募款|勸募|捐|贊助|稅|公所|縣府|文化局|社會處|收錢|收費|加收|向會員|跟會員|攤|分攤|會員出|會員繳)/.test(s)&&/(怎麼|如何|辦|嗎)/.test(s))
+ else if(/(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&/(辦|做|舉辦|舉行|推|搞|推動).{0,4}(活動|事情|業務|會務|課程|旅遊)|(活動|業務|會務).{0,4}(沒錢|沒有錢|缺錢|沒經費|沒有經費|經費不夠|經費不足|錢不夠)/.test(s)&&!/預算.{0,30}(追加|理事會)|(追加|理事會).{0,30}預算/.test(s)&&!/(墊|還我|欠我|還給我|自己先出|先出錢|自掏腰包|沒錢還|補助|申請|募款|勸募|捐|贊助|稅|公所|縣府|文化局|社會處|收錢|收費|加收|向會員|跟會員|攤|分攤|會員出|會員繳)/.test(s)&&/(怎麼|如何|辦|嗎)/.test(s))
   s='經費不足怎麼辦';
  if(/(協會|團體|社團|本會)/.test(s)&&/(放款|借錢給|借款給|把錢借給|錢借給|借出去|借出|貸款給)/.test(s)&&!/(向|跟).{0,3}(銀行|理事|會員|別人)借/.test(s)&&!/(理事長|會員)/.test(s)&&!/(借|貸)(錢|款)?給(協會|團體|社團|本會|會裡)/.test(s))
   s='協會可以借錢給理事長嗎';
