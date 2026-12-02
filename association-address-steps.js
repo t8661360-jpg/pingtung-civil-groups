@@ -7,7 +7,45 @@ const court={title:'司法院：法人變更登記聲請書',source:'https://www
 const tax={title:'財政部：非營利機關團體統一編號的變更',source:'https://www.etax.nat.gov.tw/etwmain/attachments/DpRWVRj?dl=%E9%9D%9E%E7%87%9F%E5%88%A9%E4%BA%8B%E6%A5%AD%E5%85%AC%E7%A4%BA%E8%B3%87%E8%A8%8A%E6%8F%90%E4%BE%9B%E6%9F%A5%E8%A9%A2%E7%96%91%E7%BE%A9%E8%A7%A3%E7%AD%94QA%28%E5%90%AB%E8%AB%AE%E8%A9%A2%E7%AA%97%E5%8F%A3%29.pdf'};
 const labels={assoc:'一般立案協會，未辦法院法人登記',legal:'已辦法院法人登記的協會',cooperative:'普通合作社'};
 const key=/^櫃檯確認會址團體:(assoc|legal|cooperative)$/;
+const venueKey=/^櫃檯確認會場和會址:(event|formal)$/;
+function explicitMeetingSite(q,prev){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const picked=raw.match(venueKey)?.[1];
+ const carry=picked||/^(?:更正|補充|剛剛說錯)/.test(raw)&&!/(?:新的一題|換一題|另外一題)/.test(raw);
+ const old=carry?prev?.siteContext:null;
+ const explicitlyAssoc=/(?:一般)?協會|社會團體|社團法人/.test(raw);
+ if(raw.length>330||/(?:合作社|社員大會|農會|漁會|工會|商業同業公會|工業同業公會|公司)/.test(raw)||!(explicitlyAssoc||old))return null;
+ if(/補助|核銷|保險|罷免|選舉|改選|網路直播|視訊|出席.{0,6}(?:票|表決)|\d+(?:票|人贊成|人同意)|統編|印鑑|逾期|漏報/.test(raw))return null;
+ const text=raw.replace(/(?:不是|並非|不只是)(?:只有|只是|只)?(?:借|租|換)(?:個|一個)?(?:臨時)?(?:場地|會場|地方)/g,'');
+ const board=/理事會|監事會|理監事會/.test(text)&&!/(?:不問|不是問)(?:理事會|監事會)|(?:先|經)理事會決議/.test(text);
+ const assembly=/會員(?:代表)?大會|會員總會/.test(text)&&!/(?:不問|不是問)會員(?:代表)?大會/.test(text);
+ const kind=board?'board':assembly?'assembly':old?.kind||null;
+ const ctx={siteContext:{kind}};
+ const unconfirmed=/(?:不確定|不知道|還沒查明).{0,16}(?:登記會址|正式會址|會址|主事務所).{0,10}(?:搬|改|變|換|動)/.test(text);
+ const noMove=/(?:沒有|並未|不是|不會|不用|沒)\s*(?:要)?(?:遷址|搬址|搬(?:了)?(?:登記|正式)?會址|(?:搬|變更)(?:正式|登記)?地址)|(?:正式會址|法人地址|登記會址|登記地址|原會址|原(?:本的)?地址|會址)(?:和法人地址|完全|都|也|並)?(?:仍在原址|沒變|未變|沒搬|不變|沒改|沒動|沒有變更)/.test(text);
+ const meetingPlace=/((?:只(?:是)?|臨時|這次|這回|下次).{0,13})?(?:借用|只借|借|租|換到|改到|改在).{0,18}(?:場地|會場|地方|教室|中心|禮堂|學校|場館|開會)|(?:換|改)(?:了|這次|同一天)?(?:場地|會場|會議地點)|(?:場地|會場).{0,7}(?:不能用|臨時不用)/.test(text);
+ const didMove=/(?:真的|確實|正式|已(?:經)?|也要)(?:也|一起)?(?:遷址|搬家|搬(?:了|到)?|換(?:了)?|變更|異動).{0,5}(?:會址|登記地址|登記會址|正式地址|主事務所)|(?:正式|登記|立案)(?:地址|會址).{0,8}(?:真的|確定|確實|已經)(?:也)?(?:換|搬|要移|變更)/.test(text);
+ const base={direct:true,category:'協會會務｜會場與正式會址',associationAddressContext:ctx,questionState:{focus:'compound'}};
+ const guide=law('人民團體會務輔導辦法','D0020094',kind==='board'?11:10);
+ if(picked==='event'||noMove&&meetingPlace&&!unconfirmed&&!didMove){
+  const when=kind==='assembly'?'會員（會員代表）大會原則在會議十五日前通知各應出席人員（人民團體法第26條、會務輔導辦法第10條）。':kind==='board'?'理事會、監事會原則在七日前通知應出席人員（人民團體會務輔導辦法第11條）。':'會員大會和理、監事會的通知期限不同；請按原會議種類核對。';
+  return {...base,title:'只換這次開會地點，不用變更正式會址',summary:'如果團體登記會址未改，只是到別處開這一次會，不用因此向主管機關辦會址異動。若有法院法人登記，也不必只因這次換會場就變更法院地址。',steps:[
+   ['開會通知寫實際會場',when+'把會議種類、時間、實際地點和議程寫清楚。'],
+   ['已寄舊地址就更正通知','把更正送給所有應出席者、保留送達紀錄，並核對是否需更正原報請主管機關列席的資料。若已來不及按期通知，先問原承辦是否須改期；不要把同一天換會場當成可免通知或當然屬緊急例外。']],refs:kind?[office,guide,...(kind==='assembly'?[assoc(26)]:[])]:[office,assoc(26),guide,law('人民團體會務輔導辦法','D0020094',11)]};
+ }
+ if(picked==='formal'||didMove&&!noMove&&!unconfirmed){
+  if(!picked&&!/(?:原縣|同一(?:縣|主管)|沒改章程|章程.{0,9}(?:不變|沒變|不必改|沒改|不改))/.test(text))return null;
+  return {...base,title:'登記會址確實搬了：先理事會決議，再向主管機關備查',summary:'不是只換開會場地。正式會址確實異動，應先經理事會決議通過，再向原立案主管機關備查（人民團體會務輔導辦法第8條）。',steps:[
+   ['把新會址和使用依據記清楚','理事會決議寫明新址，向主管機關確認所需會址使用證明；跨出原立案組織區域時，另確認主管機關及應辦程序。'],
+   ['確認章程與法人登記','同一主管轄區且章程文字沒有變，單純會址異動不必只為此修章。若章程寫了舊門牌而必須改，另行修章。已在法院登記的社團法人，如同時變更登記主事務所，另向管轄法院辦理。']],refs:[office,assoc(27),assoc(54),civil(29),civil(31)]};
+ }
+ if(unconfirmed&&kind){
+  return {...base,title:'先分清楚：只換會場，還是登記會址也搬了？',summary:'只換開會地點，辦的是通知；正式會址也要搬，才有理事會決議與主管機關備查。先核對本次是暫借場地，還是團體登記地址真的要更新。',refs:[office,guide],choiceHeading:'這次有沒有更動團體的登記地址？',choices:[{label:'只換開會場地',question:'櫃檯確認會場和會址:event'},{label:'會址也正式搬遷',question:'櫃檯確認會場和會址:formal'}]};
+ }
+ return null;
+}
 function route(q,prev){
+ const focused=explicitMeetingSite(q,prev);if(focused)return focused;
  const detailedMove=root.verifiedAssociationOfficeMoveDetails;
  if(detailedMove&&(prev?.officeMove||/章程.{0,18}(?:門牌|地址|會址)/.test(String(q)))) {
   const d=detailedMove(q,prev?.officeMove);
@@ -21,7 +59,7 @@ function route(q,prev){
  if(!t||t.length>330||/信用合作社|農會|漁會|工會|公司遷址|商業同業公會|一般商業登記|稅籍遷入營業|門牌整編|門牌改編|門牌錯|地政士/.test(t))return null;
  t=t.replace(/(?:不是|並非)(?:普通|一般)?(?:合作社|社區發展協會|社區協會|一般協會|協會)/g,'');
  const loc=/會址|原址|新址|(?:法人|立案|正式|登記)地址|遷址|搬址|辦公室|主事務所/.test(t);
- const temporary=/(?:只是|只(?:是)?|臨時).{0,12}(?:借|換|租|到).{0,14}(?:開|辦).{0,10}(?:大會|會議)|(?:只|臨時).{0,6}借.{0,15}(?:場地|教室|中心|開會|開.{0,5}大會)/.test(t);
+ const temporary= !/(?:不是|並非)只(?:是)?(?:借|租|換)/.test(t)&&/(?:只是|只(?:是)?|臨時).{0,12}(?:借|換|租|到).{0,14}(?:開|辦).{0,10}(?:大會|會議)|(?:只|臨時).{0,6}借.{0,15}(?:場地|教室|中心|開會|開.{0,5}大會)/.test(t);
  const noMove=/(?:會址|法人地址|正式地址|立案地址).{0,9}(?:沒搬|不變|沒改|沒動|沒有變更)|(?:沒有|沒)搬(?:正式)?會址/.test(t);
  if(temporary&&noMove&&!/合作社|社員大會/.test(t))return {direct:true,category:'協會會務｜正式會址與單次會場',title:'借別處開一次會，不是變更正式會址',summary:'如果正式會址和法人地址都沒有搬，只在別處開這一次會，不必因此辦會址、法院法人或扣繳統編的地址變更。',steps:[['把正確會場通知會員','依該次會議的種類和適用期限，通知實際地址、時間與議程。已送出的通知寫舊場地時，請依法確認如何重新通知，不用原地址讓民眾找錯；照實記入會議紀錄。']],refs:[office,assoc(26)],questionState:{focus:'compound'}};
  const move=/遷址|搬址|搬(?:了|去|走|到|家|辦公室|會址|正式)|(?:會址|主事務所|法人地址|立案地址|正式地址).{0,11}(?:異動|變更|搬|同一天動|換了|移到)|(?:變更|更換|異動|調整|要換|搬).{0,7}(?:會址|主事務所|立案地址)|原址.{0,15}(?:要|已|準備)搬/.test(t);
