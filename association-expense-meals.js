@@ -12,6 +12,7 @@ function route(q,prior){
  const chosen=arguments[2];
  const t=raw.replace(/(?:不是|不問|並非)(?:合作社|工會|商業公會|個人請客|選後.{0,8}吃飯)/g,'');
  if(/(?:合作社|工會|農會|漁會|財團法人|公司行號|公會|政黨|宗教祭祀|煙酒交易|採購招標|賄選|買票|選票交換)/.test(t))return null;
+ if(/收據/.test(t)&&/(收餐費|收費|收報名費|收活動費|收材料費|跟.{0,6}收|向.{0,6}收)/.test(t)&&!/(付|支出|報帳|核銷|請客)/.test(t))return null; /* 交叉巡檢第48輪：協會向參加者收費要不要開收據，交 round-fixes 直接回答 */
  const follow=!!prior&&!/^(?:另案|另問|換題|換一題|新題|重問)/.test(t)&&/^(?:那|如果|更正|其實|補充|再問)/.test(t)&&money.test(t);
  const role=/理事長|理監事|理事監事|監事|志工表揚|協會|社會團體/.test(t);
  if(!chosen&&!follow&&!(role&&meal.test(t)&&money.test(t)))return null;

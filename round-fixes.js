@@ -279,7 +279,7 @@ function normalizeQuestionR227(s){
 function normalizeQuestionR228(s){
  s=String(s||'');
  if(/合作社|社員|工會|公會|公司|政黨|基金會|農會|漁會/.test(s))return s;
- if(/(總幹事|秘書長|工作人員|會計|出納|幹事|職員)/.test(s)&&/(聘|請|任用|僱用|雇用|找)?.{0,4}(要|需要|須|得|必須).{0,4}(經過|經|給)?.{0,2}理事會.{0,3}(同意|通過|決議|核准|批准)/.test(s)&&!/(薪|待遇|解聘|解僱|資遣|開除|辭退|離職|投票|表決|列席|出席)/.test(s))
+ if(/(總幹事|秘書長|工作人員|會計|出納|幹事|職員)/.test(s)&&/(聘|請|任用|僱用|雇用|找)?.{0,4}(要|需要|須|得|必須).{0,4}(經過|經|給)?.{0,2}理事會.{0,3}(同意|通過|決議|核准|批准)/.test(s)&&!/(薪|待遇|解聘|解僱|資遣|開除|辭退|離職|投票|表決|列席|出席)/.test(s)&&!/(理事長|會長).{0,2}的?(太太|老婆|配偶|先生|丈夫|老公|兒子|女兒|媳婦|女婿|親戚|親屬)/.test(s))
   return '聘總幹事要理事會通過嗎';
  if(/志工/.test(s)&&/(工作人員|總幹事|秘書長|幹事|職員)/.test(s)&&/(擔任|當|來做|來當|兼|代替|取代|由)/.test(s)&&!/(保險|誤餐|交通|稅|補助|時數|證|會計|出納|管錢|財務)/.test(s))
   return '志工可以當總幹事嗎';
@@ -18208,6 +18208,36 @@ function cross1201r37(t){
    通訊表決修改章程＋報縣府（原本出選單）、剛入會的會員能不能參選＋報縣府（原本答成名冊閱覽）、清算人理事長不想當（瀏覽器被解散模組蓋掉）、
    社區發展協會勸募要不要先開大會（原本答成會員捐款）；理事長連任一次後隔一屆能否再選、補助款發票抬頭寫錯，法規沒有明文，改用固定用語。
    條文皆對 statutes.json.gz 原文核對：人民團體法§16、§17、§20、§27、§54；人民團體選舉罷免辦法§5；人民團體會務輔導辦法§12；公益勸募條例§5、§7。 */
+/* 交叉巡檢 2026-12-02 第48輪（條文皆核對 statutes.json.gz 原文：人民團體法§29、§31；人民團體會務輔導辦法§16；社會團體財務處理辦法§17） */
+function cross1202r48(t){
+ const FQ={focus:'cross-1202r48'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const STUMP='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const EX=/(合作社|社員|公會|工會|政黨|基金會)/;
+ const W=n=>({title:'社會團體工作人員管理辦法第'+n+'條',source:LAW+'D0050096'});
+ /* 2. 理事會（監事會）出席不到過半數＋事後補簽：導回既有「出席沒過半數」答案（人民團體法§29），補一句補簽不算出席（會務輔導辦法§16、人民團體法§31） */
+ if(/(理事會|監事會|理監事會)/.test(t)&&/(沒有|沒|未|不足|不到|不滿|少於).{0,3}(過半|半數|一半)/.test(t)&&/補簽/.test(t)&&!EX.test(t)&&!/(會員大會|會員代表大會|大會)/.test(t)&&!cross1202r48._busy){
+  cross1202r48._busy=true;let a=null;
+  try{a=verifiedRoundAnswer(normalizeQuestion('理事會出席沒過半做的決議有效嗎，要不要重開'),{});}catch(e){a=null}finally{cross1202r48._busy=false}
+  if(a&&a.summary&&/出席沒過半數/.test(a.title||'')){
+   const st=(a.statutes||[]).slice();[G(16),P(31)].forEach(x=>{if(!st.some(y=>y.title===x.title))st.push(x)});
+   return Object.assign({},a,{direct:true,questionState:FQ,statutes:st,
+    summary:a.summary.replace(/\n\n其他細節請洽[^\n]*$/,'')+'\n\n事後補簽也不行：出席人數是以開會時簽到或報到的人數計算（人民團體會務輔導辦法第16條第1項），理事、監事要親自出席、不能委託別人（人民團體法第31條）；會後才補簽名的人，開會當時並沒有出席，不能用補簽來湊足人數。'});
+  }
+ }
+ /* 3. 協會（社區發展協會、關懷據點）向參加的人收費，要不要開收據：要（社會團體財務處理辦法§17） */
+ if(/收據/.test(t)&&/(收費|收餐費|餐費|收錢|報名費|收取|收的錢|收入|活動費|材料費|收.{0,2}費)/.test(t)&&/(協會|社區|據點|團體)/.test(t)&&/(要不要|要開|需要|需不需要|嗎|一定要|必須)/.test(t)&&!EX.test(t)&&!/(捐|抵稅|扣抵|補助|核銷|抬頭|勸募|發票|遺失|寫錯|格式|統編|統一編號|會費)/.test(t)){
+  return{direct:true,category:'人民團體財務',title:'協會收費要開收據嗎：要，經費收入都要開正式收據並留存根',
+  summary:'要。社會團體的經費收入，都應該開給正式收據，並留存根備查（社會團體財務處理辦法第17條）；向參加的人收的餐費、報名費等，都是協會的收入。\n\n收到的錢要存入協會名義的帳戶，不要放在個人身上或個人帳戶（同辦法第16條）。\n\n如果這項服務有政府補助（例如關懷據點計畫），收費和核銷的方式還要依補助的核定函和計畫規定辦理。'+TAIL,
+  statutes:[{title:'社會團體財務處理辦法第17條',source:LAW+'D0050097'},{title:'社會團體財務處理辦法第16條',source:LAW+'D0050097'}],notes:[],questionState:FQ,actions:[tel]};
+ }
+ /* 4. 法規原文查不到依據 → 固定用語（另開 Issue）：未成年會員當理監事、協會加入全國性聯合會、國際社團地區總監要不要縣府核准 */
+ const stump=(x)=>({direct:true,category:'其他',title:'抱歉，這個問題難倒小屏了',summary:STUMP+'\n\n'+x+'本站收錄的法規沒有明文，請洽縣府社會處承辦人員，縣府總機 08-7320415。',statutes:[],notes:[],questionState:FQ,actions:[tel]});
+ if(/(協會|團體|我們).{0,8}(加入|參加|成為).{0,10}(聯合會|總會|全國性)/.test(t)&&!EX.test(t)&&!/(個人|我可以|會員可以|同一個人)/.test(t))return stump('協會以團體身分加入全國性聯合會或總會、要不要報縣府，');
+ if(/(扶輪|獅子會|同濟會|青商會|國際性)/.test(t)&&/總監/.test(t))return stump('國際性社團的地區總監怎麼產生、要不要經縣府核准，');
+ return null;
+}
 /* 交叉巡檢 2026-12-02 第47輪（條文皆核對 statutes.json.gz 原文：人民團體法§17、§34、§58；民法§56；人民團體選舉罷免辦法§6、§17、§27） */
 function cross1202r47(t){
  if(cross1202r47._busy)return null;
@@ -18272,7 +18302,7 @@ function cross1202r46(t){
   statutes:[P(25),P(27),P(58)],notes:[],questionState:FQ,actions:[tel]};
  }
  /* 3. 理事、監事兼任會計等工作人員，理事長（理事會）同意可以嗎：導回既有答案（工作人員管理辦法§4），補一句同意也不行 */
- if(/(理事|監事)/.test(t)&&/(兼|當|擔任|做)/.test(t)&&/(會計|出納|總幹事|幹事|秘書|工作人員)/.test(t)&&/(理事長|理事會|大家|會員大會).{0,4}(同意|答應|說好)/.test(t)&&!/(合作社|社員|公會|薪|聘|通過)/.test(t)){
+ if(/(理事|監事)/.test(t)&&/(兼|當|擔任|做)/.test(t)&&/(會計|出納|總幹事|幹事|秘書|工作人員)/.test(t)&&/(理事長|理事會|大家|會員大會).{0,4}(同意|答應|說好)/.test(t)&&!/(合作社|社員|公會|薪|聘|通過)/.test(t)&&!/(理事長|會長).{0,2}的?(太太|老婆|配偶|先生|丈夫|老公|兒子|女兒|媳婦|女婿|親戚|親屬|弟弟|哥哥|姊姊|姐姐|妹妹)/.test(t)){
   const a=reuse('監事可以兼任會計嗎',a=>/兼任工作人員/.test(a.title||''));
   if(a)return Object.assign({},a,{direct:true,questionState:FQ,title:'理事、監事可以兼任會計等工作人員嗎：不可以，理事長同意也不行',
    summary:'不可以，理事長或理事會同意也不行，這是法規的限制。\n\n'+a.summary.replace(/^不可以。\s*/,'')});
@@ -18309,7 +18339,7 @@ function cross1201r45(t){
   if(a)return Object.assign({},a,{direct:true,questionState:FQ});
  }
  /* 3. 未成年（未滿十八歲）會員能不能當理事、監事：沿用既有答案（人民團體法§8、§16、§17＋內政部函釋），設 direct 讓瀏覽器不被一般「會員可以被選為理事」搶走 */
- if(/(未滿十八|未滿18|未成年|不滿十八|不滿18|十七歲|17歲|十六歲|16歲|高中生|國中生)/.test(t)&&/(理事|監事|理事長)/.test(t)&&/(擔任|當|選|可以|能不能|嗎)/.test(t)&&!/(合作社|社員|公會)/.test(t)){
+ if(/(未滿十八|未滿18|未成年|不滿十八|不滿18|未滿二十|未滿20|不滿二十|不滿20|十七歲|17歲|十六歲|16歲|高中生|國中生)/.test(t)&&/(理事|監事|理事長)/.test(t)&&/(擔任|當|選|可以|能不能|嗎)/.test(t)&&!/(合作社|社員|公會)/.test(t)){
   const a=reuse('未成年可以當理事嗎',a=>/未成年人/.test(a.title||''));
   if(a)return Object.assign({},a,{direct:true,questionState:FQ});
  }
@@ -18992,6 +19022,7 @@ function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=queue1202(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrolSched1202(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r48(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r47(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r46(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1201r45(norm(q))}catch(e){x=null}
