@@ -9,3 +9,12 @@ assert.match(JSON.stringify(no.steps),/出席者三分之二以上同意.*重新
 assert.doesNotMatch(JSON.stringify(no.steps),/全體社員三分之二以上書面同意/);
 assert.match(route('修改章程時不到一半，會後可補簽嗎？只有主管機關立案。').summary,/重新通知/);
 for(const q of ['合作社社員大會修章，可用書面補票嗎？','管委會修正章程現場沒過半，要書面補票嗎？','協會修改章程需要幾票？','有會員沒出席，可以補發開會通知嗎？'])assert.equal(route(q),null,q);
+const unsure=route('我們會員開會投修章，來了六十位，四十個人說好，還有會員問能不能用簽好的書面補票，這樣夠嗎？');
+assert.match(unsure.summary,/60 位出席、40 位同意.*40 票.*45 票.*還要確認應出席總數/);
+assert.doesNotMatch(unsure.title,/未達開會人數/);
+const result=unsure.choices.map(c=>route(c.question));
+for(const r of result)assert.match(r.summary,/60 位出席、40 位同意/);
+assert.match(result[0].summary,/45 票.*同意票數不足/);
+assert.match(result[1].summary,/40 票.*同意票數達門檻/);
+const concrete=route('已辦法院法人登記的協會，總數100人，60出席、40同意修章，會後用書面補幾票能過嗎？');
+assert.match(concrete.summary,/45 票.*不足.*應出席 100 位至少需 51 位/);

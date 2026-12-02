@@ -154,6 +154,7 @@ function combinedCharterConsent(raw){
 
 // Explicit vote data must keep a charter amendment from being routed as an address enquiry.
 function charterAmendmentVoteCheck(q){
+ const written=root.verifiedAssociationCharterWrittenAfterQuorum?.(q);if(written?.writtenVoteCounts)return written;
  const combined=combinedCharterConsent(q);if(combined)return combined;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>340||/合作社|公會|工會|農會|漁會|財團法人|管委會|代表(?:制|大會)|解散|罷免|股東/.test(t)||!/會員大會|會員總會|會議出席/.test(t)||!/修章|改章程|變更章程|章程變更|修(?:改|正|訂)章程/.test(t))return null;
