@@ -52,3 +52,12 @@ console.log('incident timing, notice versus report, pending sharing and controls
  for(const q of v.slice(6))a.equal(r(q),null);
  a.equal(r('我們想先把附有電話的通知照片傳給非會員，還沒有傳，可以嗎？'),null);
 }
+{
+ const fn=require('./meeting-data-incident.js').route,a=require('node:assert/strict');
+ const handoff=fn('換題，不是社區協會，是普通合作社更換會務委外廠商。前廠商保留社員名冊、姓名電話、分紅紀錄及監事會議照片，前約已終止 but 無外流證據；會員想查自己的、債權人來查章程/年度決算、新廠商要把整庫放客服、小組有人提議寄縣府和社群。要先處理什麼、怎麼限權、留哪些紀錄、是不是已確定外洩？');
+ a.match(handoff.summary,/沒有外流證據.*不先判定.*返還.*新廠商/);
+ a.match(JSON.stringify(handoff.steps),/不為了客服把整份名冊.*債權人.*第37條.*本人/);
+ a.match(fn('更正，同一個普通合作社，不只是廠商還保有，社員名冊已確認寄到不相干的廠商；前約已結束，怎麼止損並通知？').title,/已確認寄給無權/);
+ a.match(fn('普通合作社聘新客服廠商，還只是想把整份社員名單上雲端，這樣算已經外洩嗎？').summary,/不能判定已發生外洩.*不要先上傳整份/);
+ a.match(fn('一般協會是寄出只載日期地點的通知，電話名冊仍在草稿沒有寄，怎麼處理？').title,/不等於名冊外洩/);
+}
