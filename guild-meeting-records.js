@@ -145,6 +145,74 @@ function numeral(x){
  if(!x.includes('十'))return x.length===1&&digit(x)>=0?digit(x):null;
  const [a,b]=x.split('十');const aa=a?digit(a):1,bb=b?digit(b):0;return aa>=0&&bb>=0?aa*10+bb:null;
 }
+function industrialAssemblyAgenda(t,prior,follow){
+ const own=/工業(?:同業)?公會|工業會|工業總會/.test(t);
+ const blocked=/商業(?:同業)?公會|職業(?:同業)?公會|合作社|協會|工會|農會|漁會/.test(t)||/不是工業|不確定.{0,8}工業/.test(t);
+ if(blocked||/委託|代理|雙重代表/.test(t)||!own&&!(follow&&prior?.assembly))return null;
+ const kind=industryType.test(t)?'guild':/工業會|工業總會/.test(t)?'federation':prior?.kind||'guild';
+ const assembly=/會員(?:代表)?大會|會員代表|全體代表/.test(t);
+ if(!assembly&&/理事會|監事會|聯席/.test(t))return null;
+ const positive=t.replace(/(?:不是|不問|沒有要|不打算)(?:要)?(?:改章程|修章|買會館|賣會館|加收展覽費|改選理事長|處分會員)/g,'');
+ const has=(re)=>re.test(positive);
+ const f={
+  charter:has(/章程.{0,7}(?:修|改|變更)|(?:修正|修訂|修改|更改|變更|改)章程|修章/)&&!has(/(?:不問|不改|不修|沒有要改|不是要改)(?:章程|修章)/),
+  member:has(/處分.{0,12}(?:會員|代表)|(?:欠費|欠繳|會員|代表).{0,10}(?:處分|除名|停權)|除名|停權/),
+  officer:has(/罷免.{0,6}(?:理事|監事)|(?:理事|監事).{0,6}(?:解職|罷免|撤免)/),
+  liquidation:has(/清算/), property:has(/(?:買|購|售|賣|處分|轉讓|抵押).{0,8}(?:會所|會館|不動產|房地|土地)|(?:會所|會館|不動產).{0,8}(?:出售|購置|移轉|抵押)/),
+  extra:has(/(?:加收|另收|增收|籌|收).{0,9}(?:展覽|設備費|會館費)|(?:展覽|設備).{0,8}(?:加收|加費|怎麼收)/),
+  dues:has(/(?:調高|調整|提高|增加|改定).{0,8}(?:常年)?會費/),
+  election:has(/換.{0,4}理事長|(?:改選|選).{0,6}理事長|理事長.{0,5}(?:改選|怎麼選)/),
+  staff:has(/(?:撤免|解任|任免|開除|換).{0,9}(?:會務人員|工作人員|總幹事)|(?:會務人員|工作人員|總幹事).{0,7}(?:解任|任免|撤免)/),
+  records:record.test(t)};
+ const newAgenda=Object.entries(f).some(([key,value])=>key!=='records'&&value);
+ const flags=newAgenda?f:follow&&prior?.assembly?{...prior.flags,records:f.records||prior.flags.records}:null;
+ if(!flags||!Object.values(flags).some(Boolean)||!assembly&&!has(/票|出席|贊成|同意|門檻|表決|贊同/)&&!follow)return null;
+ const count='([0-9]{1,6}|[零〇一二兩三四五六七八九十百千]{1,8})', u='(?:位|名|人|個|席|票)?';
+ const parse=v=>{
+  if(!v)return null;if(/^[0-9]+$/.test(v))return Number(v);
+  const d=c=>'零一二三四五六七八九'.indexOf(c==='兩'?'二':c==='〇'?'零':c);
+  const rank={'十':10,'百':100,'千':1000};
+  let n=0,p=null,last=Infinity;
+  for(const c of v){if(c in rank){if(rank[c]>=last||p===0)return null;last=rank[c];n+=(p??1)*rank[c];p=null;}else {if(p!==null&&p!==0)return null;p=d(c);}}
+  return n+(p??0);
+ };
+ const pick=(...patterns)=>{for(const p of patterns){const v=parse(t.match(new RegExp(p))?.[1]);if(v!==null)return v;}return null;};
+ const total=pick('(?:全體(?:會員代表|代表)?|總共(?:會員代表|代表)?|會員代表總數|會員代表)(?:有|共)?'+count+u,count+u+'(?:會員代表|代表)');
+ const present=pick('(?:實到|到場|出席)(?:人數|共|有|是)?'+count+u,count+u+'(?:親自出席|出席|到場|來了?|到了?)');
+ const yes=pick(count+u+'(?:投票|都|投)?(?:同意|贊成)','(?:同意|贊成)(?:票數|有|共)?'+count+u);
+ const keep=follow&&prior?.assembly&&!/另一場|下次|重開|改問/.test(t);
+ const a=total??(keep?prior.total:null), b=present??(keep?prior.present:null), c=yes??(keep?prior.yes:null);
+ const sources=[chooseLaw('工業團體法第29條：大會兩種法定門檻','D0050103',29)];
+ const steps=[];
+ const special=flags.charter||flags.member||flags.officer||flags.liquidation;
+ const hasCounts=[a,b,c].every(Number.isInteger)&&a>0&&b>0&&b<=a&&c>=0&&c<=b&&!/大概|約有|不確定.{0,6}(?:出席|同意|贊成)/.test(t);
+ const ordP=hasCounts?Math.floor(a/2)+1:null,ordY=hasCounts?Math.floor(b/2)+1:null,specP=hasCounts?Math.ceil(a*2/3):null,specY=hasCounts?Math.ceil(b*2/3):null;
+ let summary='不能用一組同意票把不同議案全部算通過。先分一般議案、特別決議與須另外辦理的程序。';
+ if(hasCounts){
+  const out='全體 '+a+' 位，實到 '+b+' 位，'+c+' 票同意。';
+  if(special&&b<specP)summary=out+'特別決議至少 '+specP+' 位代表出席，這場未達門檻，同意票再多也不能通過特別議案。';
+  else if(special&&c<specY)summary=out+'特別決議至少需 '+specY+' 票同意，本案同意票不足。';
+  else if(special)summary=out+'達到特別決議的人數門檻，但仍須核對每項議案的召集、公告與實際表決，不能用一項結果套到其他案。';
+  else summary=out+(b<ordP||c<ordY?'未達一般議案的出席或同意門檻。':'達到一般議案的人數門檻，但仍須確認適用程序與各案實際票數。');
+  steps.push(['一般議案與特別決議分開算','第29條一般議案至少 '+ordP+' 位出席，按 '+b+' 位有效出席至少 '+ordY+' 票同意；這組人數'+(b<ordP||c<ordY?'不足。':'達一般門檻，不代表未個別表決的議案已通過。')+' 特別決議至少 '+specP+' 位出席；出席門檻先過，再算出席者三分之二的同意。']);
+ }else steps.push(['先查實際出席及各案票數','依第29條，一般案須全體代表過半出席、出席代表過半同意；修章、會員及代表處分、理監事解職、清算決議及選派清算人，須全體代表三分之二以上出席、出席代表三分之二以上同意。請核對全體、有效出席、該案贊成三個數字。']);
+ if(special)steps.push(['這些是特別決議事項',[flags.charter?'修改章程':null,flags.member?'會員或代表處分':null,flags.officer?'理監事解職':null,flags.liquidation?'清算與清算人選派':null].filter(Boolean).join('、')+'。請按每一案各自核票，並記錄原議程及結果。']);
+ if(kind==='federation')sources.push(chooseLaw('工業團體法第58條：工業會準用第二章規定','D0050103',58));
+ if(flags.member){
+  steps.push(['欠會費不等於可以直接除名','依第60條先核對欠費期間及先前處理：滿三個月勸告；滿六個月且勸告後未履行，警告；滿九個月且警告後仍未履行，才到停權程序。停權不是直接除名；會員處分另核大會決議，不自行刪名改表決分母。']);
+  sources.push(chooseLaw('工業團體法第60條：欠費處分','D0050103',60));
+ }
+ if(flags.property){steps.push(['買賣會館另有大會決議和備查','依工商團體財務處理辦法第16條，不動產購置、出售、移轉或設定權利，須經會員（代表）大會通過後才辦，並報主管機關備查。不硬套一般協會或商業同業公會的條文，也不要把修章票當成會館決議。']);sources.push(chooseLaw('工商團體財務處理辦法第16條：不動產','D0050106',16));}
+ if(flags.extra||flags.dues){
+  steps.push(['常年會費、設備／展覽加費與事業費分開',kind==='federation'?'工業會先依第55條，按團體會員、混合會員或僅有工廠會員核對會費；僅有工廠會員時依第33條第1、2款。若屬依法須核准的設備或展覽加費，不以本次票數代替核准；不要把不同費目混成一筆。':'依第33條，常年會費依章程；費率改到章程要先合法修章。購置會所、設備或展覽而酌增費用，要經主管機關核准；事業費另按第36條辦大會決議與核准，不因一般案達票就直接收。']);
+  sources.push(chooseLaw(kind==='federation'?'工業團體法第55條：工業會會費':'工業團體法第33條：工業同業公會會費','D0050103',kind==='federation'?55:33));
+  if(kind==='guild')sources.push(chooseLaw('工業團體法第36條：事業費','D0050103',36));
+ }
+ if(flags.election){steps.push(['理事長不是大會用同一票選出','會員代表在大會選理事、監事；理事依規定從常務理事中選理事長，未置常務理事時從理事中選。已在任者如涉及罷免或解職，要另按適用程序。']);sources.push(chooseLaw(kind==='federation'?'工業團體法第57條：工業會選任':'工業團體法第20條：工業同業公會選任','D0050103',kind==='federation'?57:20));}
+ if(flags.staff){steps.push(['會務工作人員不是理監事','依法由理事長提報理事會通過任免並報主管機關核備，另核章程及用人規定。不能把工作人員任免算作大會的理監事解職票。']);sources.push(chooseLaw('工業團體法第26條：會務工作人員','D0050103',26));}
+ if(flags.records){steps.push(['紀錄照實分項，不把沒通過寫成通過','工業團體法施行細則第30條明列工業同業公會會員大會會後七日內分送會員，同時報團體與目的事業主管機關。'+(kind==='federation'?'證書載為工業會者，按準用規定向兩主管窗口確認報送。':'')+'各案照實記出席、程序及票數，不用報送代替核准。']);sources.push(chooseLaw('工業團體法施行細則第30條：會後七日','D0050104',30));}
+ return {direct:true,category:'工業團體｜大會議案與票數',title:'工業團體會員大會：各議案分開算',summary,steps,refs:sources,industrialVoteContext:{assembly:true,kind,flags,total:a,present:b,yes:c},questionState:{focus:'industrial-assembly-agenda'}};
+}
 function industryBoardVotes(q,prior){
  const raw=norm(q);if(!raw||raw.length>390)return null;
  const reset=/^(?:換題|換一題|換新題|換個問題|新題|新問題)[,，:：]*/;
@@ -153,6 +221,10 @@ function industryBoardVotes(q,prior){
  const t=raw.replace(reset,'')
     .replace(/(?:不是|並非|不問|不談)(?:一般|全體|普通|正式)?(?:會員代表大會|會員大會|商業(?:同業)?公會|社會團體|協會|理事會|監事會)/g,'')
     .replace(denJoint,'');
+ const assemblyFollow=!!prior?.assembly&&!fresh&&/^(?:補充|更正|剛才|剛剛|那|其實)/.test(t);
+ const assemblyAgenda=industrialAssemblyAgenda(t,prior,assemblyFollow);
+ if(assemblyAgenda)return assemblyAgenda;
+
  if(/合作社|商業(?:同業)?公會|職業公會|工會|農會|漁會|社區發展協會/.test(t))return null;
  const intent=/辭職|寄.{0,8}(?:票|表決)|(?:表決|選)票.{0,6}寄|代(?:投|簽|表決)|委託|門檻|(?:成會|表決|出席|同意|贊成|可開|人數|合算|夠不夠)/.test(t);
  const explicit=industryType.test(t);
