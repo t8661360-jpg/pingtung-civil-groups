@@ -1,0 +1,16 @@
+const assert=require('node:assert/strict');
+const {moveDetails: answer}=require('./association-shared-office');
+const tooFew='本會已立案不是法院法人，100名會員60到39票同意，章程有舊會址。可以請縣府把新地址和章程一起列備查嗎？';
+const one=answer(tooFew);
+assert.equal(one.officeMoveContext.status,'no');
+assert.match(one.summary,/至少要 40 票同意，39 票不夠/);
+assert.match(answer(tooFew.replace('39票','40票')).summary,/40 票達門檻/);
+const handed='一般協會只在縣府立案，章程寫完整門牌，現在同縣遷正式會址。全體90名、50名出席、34票同意，理事會也有決議。縣府收件後會變更法院證書嗎？房東書面同意是否還要附、銀行地址與印鑑、原章程留存，以及統編要重辦嗎？';
+const two=answer(handed);
+assert.match(two.summary,/至少需 34 票同意；34 票達門檻.*縣府收件不等於修章已經核備/);
+assert.match(two.steps.flat().join(' '),/使用同意.*這次不用去法院變更.*原版章程.*留存印鑑異動/);
+assert.match(answer(handed.replace('只在縣府立案','原本只有縣府立案，現在已辦法院法人登記')).summary,/至少要 38 票同意，34 票不夠/);
+assert.doesNotMatch(answer(handed+'另外有會員的書面同意。').summary,/34 票達門檻/);
+assert.equal(answer('普通合作社也要搬主事務所和改章程，100會員60到40同意。'),null);
+assert.equal(answer('我們協會不是搬正式會址，只換大會教室，這樣可以嗎？'),null);
+console.log('Filed association address and member charter thresholds passed');

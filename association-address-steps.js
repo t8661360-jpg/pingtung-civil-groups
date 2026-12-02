@@ -9,7 +9,7 @@ const labels={assoc:'一般立案協會，未辦法院法人登記',legal:'已�
 const key=/^櫃檯確認會址團體:(assoc|legal|cooperative)$/;
 function route(q,prev){
  const detailedMove=root.verifiedAssociationOfficeMoveDetails;
- if(detailedMove&&(prev?.officeMove||/章程.{0,18}(?:門牌|地址)/.test(String(q)))) {
+ if(detailedMove&&(prev?.officeMove||/章程.{0,18}(?:門牌|地址|會址)/.test(String(q)))) {
   const d=detailedMove(q,prev?.officeMove);
   if(d&&(d.exactMoveVote||d.officeMoveContext?.kind==='formal'&&d.officeMoveContext.charter==='county'||prev?.officeMove&&d.officeMoveContext?.status==='no')){
    return {...d,associationAddressContext:{officeMove:d.officeMoveContext}};
