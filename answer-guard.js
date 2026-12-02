@@ -124,7 +124,13 @@
     const bareType5 = !!bare5 && diffType && !bare5.replace(new RegExp(TYPES.find(x => x[0] === ty2[0])[1].source, 'g'), '');
     if (bareType5) p2 = p1.replace(new RegExp(TYPES.find(x => x[0] === ty1[0])[1].source), bare5);
     else if (/呢$/.test(p2) && p2.length < 12) { const k = p1.search(/怎麼|如何|可以|可不可以|能不能|幾|多久|多少|誰|要不要|需不需要|有沒有|會不會/); const subj = p2.replace(/呢$/, ''); if (k < 2 || subj.length < 2) return null; p2 = subj + p1.slice(k); }
-    if (/^.{0,8}(也|一樣|同樣)/.test(p2) && p2.length < 14 && !diffType) return null; // 「監事會也可以嗎」這種承接問法，照原本整句回答
+    /* 理解把關1202-51：前半問會議（大會、理事會）能不能用通訊、書面、視訊方式表決，後半「選舉也可以嗎」換成選舉 → 這是兩件事：
+       議案表決和理監事選舉的規定不同，後半改成「選舉可以用（同一方式）嗎」，兩半分開回答（「會員大會可以用通訊投票嗎，選舉也可以嗎」原本只答通訊選舉） */
+    let elect51 = false;
+    { const m51 = String(parts[1].ask || '').match(/^(那|那麼)?(選舉|改選|選理監事|選理事|選監事|理監事選舉|理監事改選|選理事長)(也|是不是也|也是|是否也|一樣)?(可以|能|行|適用|可行)?(嗎|呢)?$/);
+      const k51 = p1.search(/(可以|可不可以|能不能|能否|能)(用|採|改用|採用)?(通訊|書面|視訊|線上|網路|LINE|line|郵寄|傳真|電子)/i);
+      if (m51 && k51 >= 2 && /(會員大會|會員代表大會|大會|理事會|監事會|開會|議案|表決)/.test(p1) && !/(選舉|改選|選理|選監|罷免)/.test(p1)) { p2 = m51[2] + p1.slice(k51); elect51 = true; } }
+    if (!elect51 && /^.{0,8}(也|一樣|同樣)/.test(p2) && p2.length < 14 && !diffType) return null; // 「監事會也可以嗎」這種承接問法，照原本整句回答
     if (/^(如果|假如|要是|萬一)/.test(p1) && !/嗎|呢/.test(parts[0].ask)) return null; // 條件句照原本整句回答
     /* 理解把關1130-12：後半是「如果…可以嗎／有效嗎」這種條件（沒有自己的主題）→ 是前半問題的但書，不是第二個問題，照原本整句回答 */
     const COND12 = /^(但是|可是|不過|但)?(如果|假如|要是|萬一|假設|若是|若)[^，,。？?]{1,14}?(還|也|就|這樣|那)?(可以|可不可以|行|有效|算數|算|合法|能|沒關係|有關係|有影響)(嗎|呢)?$/;
@@ -141,6 +147,7 @@
     const tries = [vid18, chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
     /* 理解把關1201-39：「前半開頭＋後半」其實就是整句，配回前半同一則答案不算後半有答（「辦表演要繳稅嗎？要報縣府嗎」） */
     const hp39 = h && !/^[他她它]/.test(p2) ? h + p2 : '';
+    if (elect51) tries.unshift(withType(p2, p1)); /* 理解把關1202-51：後半已改寫成「選舉可以用（同一方式）嗎」，先用它找答案，不補前半的職稱 */
     let B = null; for (const c2 of tries) { if (!c2) continue; B = resolvePart(c2); if (B && c2 === hp39 && A && B.title === A.title && !tries.slice(0, -1).includes(c2)) { B = null; continue; } if (B) { p2 = c2; break; } }
     /* 理解把關1130-15：後半問的是農會、漁會、公司的職務（「還可以兼農會總幹事嗎」），拿本櫃檯的答案（理監事不能兼本會總幹事）來配就是配錯 → 這一半當成答不出來 */
     let oos15 = false;
@@ -170,6 +177,9 @@
     const block = (n, x) => '第' + n + '個問題：' + x.title + '\n' + x.summary;
     const merge = (list, base) => { const seen = new Set(); const st = list.flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
       return { ...base, direct: true, guarded: true, statutes: st, refs: list.flatMap(x => x.refs || []), notes: [...new Set(list.flatMap(x => x.notes || []))], questionState: { focus: 'compound' } }; };
+    if (elect51 && A && B && tA !== tB && !/(選舉|改選)/.test(String(tA)) && /(選舉|改選)/.test(String(tB)))
+      return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
+        summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', A) + '\n\n' + block('二', B), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : A.actions) || [] });
     if (A && B && tA !== tB) {
       const isKB = typeof KB !== 'undefined' && KB.some(e => e.title === W);
       if (a.unanswered || isKB || W === tA || W === tB) {

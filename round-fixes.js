@@ -748,6 +748,14 @@ function normalizeQuestionU49(s){
 /* 理解把關 2026-12-02 第50輪：
    1.「協會預算是誰在編的」「年度預算誰負責編列」難倒小屏 → 既有「年度預算：會計年度開始前由理事會編好」
    2.「錢不夠可以借嗎」「經費不足可以去借錢嗎」：問的是協會向外借錢，不是把錢借給別人 → 既有「協會可以向銀行貸款嗎」 */
+/* 理解把關 2026-12-02 第51輪：「選監事（理事、理監事）可以用書面表決嗎」是選舉方式，書面表決＝書面投票 */
+function normalizeQuestionU51(s){
+ s=String(s||'');
+ if(/選(理監事|理事|監事)|選舉|改選/.test(s)&&!/(會員大會|理事會|監事會|大會|議案|章程|解散).{0,8}(書面|通訊)(表決|同意)/.test(s))s=s.replace(/(書面|通訊)(表決|同意)/g,'$1投票').replace(/^(協會的?)?(改選|理監事改選|選舉|理監事選舉)(可以|能不能|可不可以|能)(用|採)?書面投票(嗎|呢)?[？?]?$/,'$1$2$3$4通訊投票$5');
+ /* 「新任理事長選出來（改選後、換人）要報縣府嗎／多久要報」問的是報備，不是怎麼選、什麼時候選 */
+ if(/(理事長|會長)/.test(s)&&/(選出來?|選完|選好|產生|當選|新任|新的|改選後|改選完|換人|換了)/.test(s)&&/報(給)?(縣府|縣政府|主管機關|社會處)|送(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(s)&&!/(怎麼選|如何選|誰選|怎麼產生|如何產生|由誰選|合作社|社員|農會|漁會|補選|出缺|過世|辭職|罷免|法院|國稅|銀行|紀錄|名冊|簡歷|哪些|什麼資料|什麼文件|公會|工業|商業|證書|證明|罰|逾期|大會|忘記|忘了|沒報|漏報|怎麼辦|另一|別的|其他|另外|兼)/.test(s)&&!/[，,？?；;。]/.test(s.replace(/[？?]+$/,''))&&s.length<=26)s='理事長換人要報縣府嗎';
+ return s;
+}
 function normalizeQuestionU50(s){
  s=String(s||'');
  if(/預算/.test(s)&&/(是?誰在?(編|編列|編製|編造|做|負責編)|由誰(負責)?(編列|編製|編造|做)|誰負責(編|做))/.test(s)&&!/決算|合作社|社員|補助|計畫書|追加|超支|不夠|政府|縣府|公所/.test(s)&&s.length<=24)s='協會的預算由誰編';
@@ -759,7 +767,7 @@ function normalizeQuestionU50(s){
  return s;
 }
 function normalizeQuestionP0(q){
- q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(normalizeQuestionU49(normalizeQuestionU50(q))))));
+ q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(normalizeQuestionU49(normalizeQuestionU50(normalizeQuestionU51(q)))))));
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(preNormalizeR310(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -2619,7 +2627,7 @@ function meetingSigninDuration(t){
 function meetingVotingMethod(t){
  if(!(/表決|舉手|決議/.test(t)&&!/投票/.test(t))||!/(可以|可不|允|行|方式)/.test(t))return null;
  if(!/表決|舉手/.test(t)&&!/(方式|方法|怎麼決議|如何決議|鼓掌|口頭|起立|無異議)/.test(t))return null; // 只有「決議」兩個字（大會可以決議延長任期嗎）不是在問表決方式
- if(/改選|投票|線上|通訊/.test(t))return null;  // 這些由其他規則處理
+ if(/改選|投票|線上|通訊|選舉|選(理監事|理事|監事)/.test(t))return null;  // 這些由其他規則處理（1202-51：選監事用書面表決是選舉，不是理事會決議）
  return {title:'理事會決議表決方式：法規沒有規定一定要舉手，舉手是常見做法',summary:'理事會的決議，要有理事過半數出席，出席人數過半數或較多數同意（人民團體法第29條）。表決用舉手、起立或投票，本站查到的條文沒有規定，舉手是常見的實務做法，不是法規強制，請看章程或議事規則。\n\n會議紀錄要載明開會日期、出缺席狀況和會議決議等事項（人民團體會務輔導辦法第12條）。',statutes:[P(29),G(12)]};
 }
 
@@ -2769,6 +2777,7 @@ function delegateElectionProcess(t){
 
 // 14-8 代表大會召開規則
 function delegateAssemblyRules(t){
+ if(/(視訊|線上|網路|遠端|通訊|書面|LINE|line)/i.test(t)&&/(開|召開|表決|投票|出席)/.test(t))return null; /* 理解把關1202-51：「會員代表大會可以線上開嗎」問的是視訊開會，交給視訊規則 */
  if(/(代表大會|代表.{0,2}大會|會員代表大會)/.test(t)&&/(召開|開|怎麼|規則|須知)/.test(t))
   return{title:'會員代表大會：比照會員大會規則，需提前通知',summary:'人民團體法把會員大會和會員代表大會寫在一起，稱「會員（會員代表）大會」，由理事長召集（第25條）。要在開會十五日前，把會議種類、時間、地點及議程通知應出席人員（會務輔導辦法第10條）。大會紀錄要記載開會日期、出缺席狀況、會議決議，閉會後三十日內報縣府備查（會務輔導辦法第12條）。',statutes:[P(25),G(10),G(12)]};
  return null;
@@ -3028,6 +3037,7 @@ function p2DelegateSystem(t){
  if(/(委託|代理|代為|代替|代投|找人代|請人代)/.test(t))return null;
  if(!/(什麼時候|何時|幾人|多少人|超過|才能|可以|要不要|該不該|怎麼算|比例|分配|改回|改成|採用|改採)/.test(t))return null;
  if(/資格|誰可以當|條件|是什麼|什麼意思|差在哪|差別/.test(t))return null;
+ if(/(視訊|線上|網路|遠端|通訊|書面|LINE|line)/i.test(t)&&/(開|召開|表決|投票|出席)/.test(t)&&!/(選代表|代表.{0,2}選舉|選出.{0,2}代表)/.test(t))return null; /* 理解把關1202-51：「會員代表大會可以視訊開嗎」問的是開會方式，不是代表制門檻 */
  if(/(農會|漁會|工會|水利會)/.test(t)&&/(同時|兼|也是|兩個|兩邊)/.test(t))return null; /* 理解把關1201-34：跨團體兼任不是問代表制門檻 */
  return{category:'人民團體會務說明',title:'會員代表制：會員超過 300 人「得」分區選代表，非強制；劃分與名額報縣府核備',summary:'門檻（人民團體法第28條）\n• 會員（會員代表）人數超過三百人者，得劃分地區，依各區會員人數比例選出代表，合開代表大會行使會員大會職權。\n• 是「得」不是「應」：超過 300 人可以繼續開全體會員大會；法條寫的是「超過三百人者」才可劃分地區選代表。\n\n名額怎麼算\n• 法規只要求「依會員人數比例」，具體比例（例如每 10 人選 1 名）由章程訂定（人民團體法第12條第9款：章程應載明會員代表之名額、職權、任期及選任與解任）。\n• 地區劃分與各區應選名額之分配，應報縣府核備（第28條第2項）。\n• 會員代表權利之行使與會員同，每一代表一權（第13、16條）。\n\n改採或改回\n• 兩個方向都是修改章程：須會員（會員代表）大會出席三分之二以上同意（第27條），30 日內報核備（第54條）。從代表制改回全體制時，由現任代表大會決議。',statutes:[P(28),P(12),P(13),P(16),P(27),P(54)],notes:['另一種會員代表是「會員單位推派」或「下級團體選派」（第13條），常見於聯合會與公會，與分區代表不同。'],questionState:{focus:'delegate-system',domain:'social'}};
 }
@@ -3667,6 +3677,7 @@ function queue228(t){
  if(!/(理事長|會長)/.test(t))return null;
  if(!/(什麼時候|甚麼時候|何時|哪時|幾時|多久|幾天內|幾天後|哪一天).{0,4}(選|產生|互選|開理事會)|(選|產生).{0,3}(理事長|會長).{0,3}(什麼時候|何時|多久)/.test(t))return null;
  if(/(合作社|社員|農會|漁會|工會|政黨|補選|出缺|辭職|辭了|過世|走了|死了|不在了|不做了|不幹了|離開|卸任|下台|罷免|連任|任期|改選前|到期|新的|接任|遞補)/.test(t))return null;
+ if(/報(給)?(縣府|縣政府|主管機關|社會處)|送(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(t)&&!/(什麼時候|甚麼時候|何時|哪時|幾時).{0,4}(選|產生|互選|開理事會)|成立/.test(t))return null; /* 理解把關1202-51：「改選後新任理事長多久要報縣府」問的是報備期限，不是理事長什麼時候選 */
  const found=/(成立|剛成立|新成立|籌備|成立大會)/.test(t);
  const ER=n=>({title:'人民團體選舉罷免辦法第'+n+'條',source:LAW+'D0050093'});
  let summary='理事長是在大會選出理事、監事之後，由理事在第一次理事會互選產生：設有常務理事的，從常務理事中選一人當理事長；沒有設常務理事的，直接由理事互選（人民團體法第17條）。\n\n第一次理事會的時間：理事、監事選出後，應於大會閉會之第七日起至十五日內召開'+(found?'；還在許可設立中、剛開完成立大會的協會，由籌備會召集人召集':'；改選時由原任理事長召集，剛成立（許可設立中）的協會由籌備會召集人召集')+'。無法在這段期間內召開，可以報請主管機關核准延長（人民團體選舉罷免辦法第12條第1項）。\n\n如果想在大會當天接著開理事會選理事長，要在通知會員（會員代表）大會時一併通知（同條第2項）。';
@@ -3738,6 +3749,7 @@ function chairElectionMethod(t){
  if(!/(理事長|會長)/.test(t))return null;
  if(!/(怎麼選|如何選|誰選|怎麼產生|如何產生|由誰選|選出來|怎麼當|直選|會員選|大會選|指定|欽點|內定|交棒給|傳給)/.test(t))return null;
  if(/合作社|社員|連任|補選|出缺|辭職|過世/.test(t))return null;
+ if(/報(給)?(縣府|縣政府|主管機關|社會處)|送(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(t)&&!/(怎麼選|如何選|誰選|怎麼產生|如何產生|由誰選)/.test(t))return null; /* 理解把關1202-51：「新任理事長選出來要報縣府嗎」問的是報備，不是怎麼選 */
  return{direct:true,category:'人民團體會務說明',title:'理事長由理事互選產生：有常務理事的，從常務理事中選一人',
  summary:'理事長不是會員大會直接選的，而是分兩步：\n\n1. 會員大會先選出理事、監事。\n2. 理事再開理事會：設有常務理事的，先由理事互選常務理事，再從常務理事中選一人當理事長；沒有設常務理事的，直接由理事互選理事長（人民團體法第17條）。\n\n選舉理事長的理事會，要在大會閉會後第7日起到15日內召開，由原任理事長召集；也可以在大會當天接著開，但要在大會的開會通知裡一併通知（人民團體選舉罷免辦法第12條）。\n\n社會團體的職稱與選任、解任方式，也可以在章程另定，但必須經主管機關核准（人民團體法第41條）；想改成理事長由會員直選，不能只修改章程就直接實施，要先洽承辦人員。',
  statutes:[P(17),ER(12),P(41)],notes:['理事長的連任以一次為限（人民團體法第20條）。'],actions:[{label:'看改選流程',view:'meet',sub:'m-elect'}]};
@@ -4053,6 +4065,7 @@ function assemblyQuorum(t){
  if(!/(多少人|幾個人|幾人|過半|出席人數|才能開|才算|門檻|最少|至少|幾分之|同意|通過|表決)/.test(t))return null;
  if(/預算/.test(t)&&/(追加|超支|不夠|不足|額外|多.{0,3}支出|增加.{0,6}支出)/.test(t)&&!/(多少人|幾個人|幾人|過半|出席人數|門檻|幾分之)/.test(t))return null;
  if(/座談會|座談|說明會|聯誼會/.test(t)&&/(表決|決議|通過|算數|有效)/.test(t))return null; /* 待確認處理 V-30：出席不足改座談會，交 pending1202 */ /* 理解把關第47輪：預算通過後追加支出，交給追加預算答案 */
+ if(/(書面|線上|網路|LINE|line|群組|電子|傳真|郵寄)(表決|投票|同意|開|決議)/.test(t))return null; /* 理解把關1202-51：「會員大會可以書面表決嗎，那選舉呢」問的是表決方式，不是出席門檻 */
  if(/合作社|社員|委託|代理|人數不夠|人數不足|沒過半|未過半|流會|通知|幾天|罷免|除名|解散|章程|方式|舉手|投票|記名|唱名|點名表決|表決.{0,6}點名|起立|鼓掌|口頭表決|用.{1,4}表決|怎麼表決|如何表決|怎樣表決|表決的方式|視訊|通訊|成立大會|籌備|準備|議程|手冊|理事會通過|哪些事|土地|房子|不動產|連署|要求|買|購置|添購|採購|動產|設備|補助|核銷|結案/.test(t))return null; /* 理解把關1201-43：補助結案要不要大會通過，不答出席門檻；理解把關U34：買設備、買車要誰通過，交給知識庫「協會買設備等動產」 */
  return{direct:true,category:'人民團體會務說明',title:'會員大會要會員過半數出席才能開；一般事項出席過半同意，重大事項要三分之二',
  summary:'會員大會要有全體會員（會員代表）過半數出席，才能作成決議（人民團體法第27條）。例如會員30人，至少要16人；會員100人，至少要51人。出席人數是以簽到或報到的人數計算（人民團體會務輔導辦法第16條），會員可以書面委託其他會員代理出席，每人以代理一人為限（人民團體法第42條）；辦理選舉或罷免時，委託出席人數和親自出席人數都以簽到簿所列為準（人民團體選舉罷免辦法第7條第2項）。計算「過半數」的基準是全體會員，請假、因公或生病不能來的人不能先扣掉（內政部97年3月6日台內社字第0970038254號函）。\n\n表決的門檻分兩種（人民團體法第27條）：\n• 一般事項：出席人數過半數或較多數同意。\n• 重大事項：出席人數三分之二以上同意。包括章程的訂定和變更、會員的除名、理事和監事的罷免、財產的處分、團體的解散，以及其他和會員權利義務有關的重大事項。\n\n出席不到半數就不能表決或選舉，要重新召集。',
