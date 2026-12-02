@@ -124,13 +124,18 @@ function rotatingChair(raw){
 }
 function route(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
- try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
+ let vr0=null;
+ try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;vr0=vr;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
  const selector=/[;；]理事長流程確認:(term|vacancy)$/.exec(raw);
  const t=raw.replace(/[;；]理事長流程確認:(?:term|vacancy)$/,'').replace(/(?:^|[，,。;；])(?:前面說錯|我剛說錯|更正)?[，,]?(?:不是|並非)(?:在問|要問)?(?:一般|普通)?(?:協會|合作社|社會團體)(?=$|[，,。;；])/g,'');
+ /* 理解u49：已有核對過的具體直接答案（例：理事長換人要報什麼、要不要換印章、想換掉＝罷免、過世補選），就讓給它；只有單純問「理事長任期到了／要換人怎麼選」才由本模組先分屆期或出缺 */
+ if(!selector&&!vr0){try{const nq=typeof root.normalizeQuestion==='function'?root.normalizeQuestion(raw):'';if(nq&&nq!==raw)vr0=root.verifiedRoundAnswer(nq,{});}catch(e){}}
+ if(!selector&&vr0&&vr0.title&&!/^(?:我們|本會)?(?:的)?(?:協會)?(?:的)?理事長(?:任期)?(?:到了|滿了|快到了|快滿了|屆滿了?)?[，,]?(?:要換人了?|要改選了?)?[，,]?(?:要|該)?(?:怎麼|如何)(?:改選|選|辦|換|處理|做|進行)(?:呢|嗎)?[？?]?$/.test(t))return null;
  if(!t||t.length>285||/信用合作社|信合社|商業同業公會|工業會|公會|工會|農會|漁會|公司|校友基金會|財團法人|銀行|印鑑|契約|帳戶|罷免|網路投票|通訊選舉|生病|請假|解散/.test(t))return null;
  if(/不交|不移交|沒交接|沒有交接|不肯交|拒交|拒絕移交|扣著|扣住|不還|存摺/.test(t))return null; // 交叉r46：舊理事長不交存摺是移交問題，交給移交答案
  if(/會址|會所|辦公室地址/.test(t))return null;
  if(/電子投票|電子選票|電子選舉|線上投票|網路投票|選務|監票|唱票|計票|投票所|投開票/.test(t))return null; // 理解u48：「理事長說今年改選要用電子投票」「改選時理事長可以當選務主任嗎」問的是投票方式、選務分工，不是理事長換人流程
+ if(/(?:補報|還沒報|沒報|未報|晚報|才報|才要報|報縣府|報備|備查|核備)/.test(t)&&/(?:罰|處分|會怎樣|會怎麼樣|後果|期限|多久)/.test(t))return null; // 理解u49：改選後還沒報、補報會不會被罰，是報備期限題，交給「改選後30日內報縣府」
  if(/證書|證明書/.test(t))return null; // 理解u45：「改選完要報縣府嗎？理事長證書怎麼申請」是當選證明書與報備，不是理事長換人流程
  if(/LINE|line|Line|群組|臉書|粉專|粉絲專頁|社群/.test(t)&&/管理員|管理者|管理權|版主|群主/.test(t))return null; // 待處理佇列1202 #258：LINE群組管理員不是改選流程題，交給 round-fixes queue1202
  if(/(?:沒|不|未|還沒|遲遲沒|一直沒|都不|都沒)(?:有)?(?:辦|去|要)?改選|逾期(?:未|沒)?改選|繼續(?:蓋章|發文|做|當|執行|用印|簽)/.test(t))return null; // 理解u44：任期到了卻沒改選，是逾期未改選題，交給既有答案

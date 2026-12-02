@@ -732,8 +732,20 @@ function normalizeQuestionU48(s){
  if(/(選票|選舉票|罷免票|投票單)/.test(s)&&/(保存|保管|保留|留存|放多久|留多久|留幾年|存多久|銷毀|丟掉|可以丟|可以燒)/.test(s)&&!/合作社|社員|蓋章|蓋印|印製|怎麼印|作廢|無效|有效/.test(s))s='選票要保存多久';
  return s;
 }
+/* 理解把關 2026-12-02 第49輪：
+   1. 台語「會費三冬無納，猶算會員無」＝會費三年沒繳，還算會員嗎（原本答成會費怎麼收）
+   2. 「修改章程要三分之二，那選舉也要三分之二嗎」：前半是背景，後半才是問題（原本只答修改章程） */
+function normalizeQuestionU49(s){
+ s=String(s||'');
+ if(/會費|會錢/.test(s)&&/無(納|繳|交)|(猶|閣)(算|是)/.test(s)){
+  s=s.replace(/([一二兩三四五六七八九十幾\d]+)冬/g,'$1年').replace(/無(納|繳|交)/g,'沒繳').replace(/(猶|閣)(算|是)/g,'還$2').replace(/(還算|還是)(會員)無([？?]?)$/,'$1$2嗎');
+ }
+ {const m=s.match(/[，,]\s*(?:那|那麼|那這樣)?(選舉|選理監事|選理事|選監事|改選|選理事長)(也|是不是也|是否也|是不是)(要|需要)(三分之二|2\/3|過半數?|半數|四分之三)(以上)?(同意|的票)?(嗎|呢)?[？?]?$/);
+  if(m&&/(章程|解散|罷免|除名|決議|表決|議案)/.test(s.slice(0,m.index)))s=(m[1]==='改選'?'理監事選舉':m[1])+'也要'+m[4]+'嗎';}
+ return s;
+}
 function normalizeQuestionP0(q){
- q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(q))));
+ q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(normalizeQuestionU49(q)))));
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(preNormalizeR310(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -2512,6 +2524,7 @@ function supervisorAsDirector(t){
 }
 function electionReportDeadline(t){
  if(!/改選|選舉|當選|改選後/.test(t)||!/(多久|要報|要送|報縣府|期限)/.test(t))return null;
+ if(/(罰|處分|會怎樣|會怎麼樣|後果)/.test(t)&&/(逾期|超過|晚報|太晚|來不及|沒報|未報|過了期限|補報|才報|才要報|個月了)/.test(t)&&!/(合作社|公會|工會)/.test(t))return null; /* 理解把關1202-49：逾期才報會不會被罰，交給「改選後30日內報縣府；逾期沒有罰鍰條文」 */
  if(/(提前|提早|早點|早一點)(改選|選舉|選)|任期(還沒|未|沒)(到|滿|屆)/.test(t)&&!/(選完|改選後|改選完|當選後)/.test(t))return null; /* 理解把關1201-40：問能不能提前改選，交給提前改選規則 */
  return{category:'人民團體會務說明',title:'改選後報縣府期限：大會紀錄 30 日內',summary:'改選大會召開後，會員（會員代表）大會紀錄應於閉會後三十日內報請主管機關備查（人民團體會務輔導辦法第12條）。另外，選任職員簡歷冊或負責人名冊有異動，要在30日內報請主管機關核備（人民團體法第54條）。至於還要附哪些書表，請參考書表下載的「改選」書表，或洽承辦人員確認。',statutes:[G(12),P(54)],questionState:{focus:'election-report-deadline',domain:'social'},notes:['改選應在任期屆滿前一個月內完成（人民團體選舉罷免辦法第21條）。'],actions:[{label:'下載改選書表',view:'forms',sub:'改選'}]};
 }
@@ -10821,7 +10834,7 @@ function patrol124(t){
  if(!/(理事長|理事(?!會)|監事(?!會)|理監事|會長|幹部)/.test(t)&&/(免繳|免交|免收|不用繳|不用交|免會費|會費.{0,4}(可以|能|可不可以|能不能)免|不收.{0,8}會費|會費.{0,3}不收|停收|暫停收|減免|打折|折扣|減半|半價|優惠|減收|少收|哪些.{0,6}(免|不用|不必))/.test(t)&&!/(退|分期|調漲|調降|調整)/.test(t))
   return R('會費可以減免或打折嗎：法規沒有規定哪些會員可以免繳，要看章程和大會通過的標準','人民團體法和社會團體財務處理辦法沒有規定哪些會員可以免繳或打折，也沒有禁止。\n\n入會費、常年會費的繳納數額及方式，要提經會員（會員代表）大會通過，並報請主管機關核備後才能實施（人民團體法第33條第2項）；標準及繳納方式要訂入章程（社會團體財務處理辦法第14條）。所以長者、學生、榮譽會員等要不要減免，看章程怎麼訂或大會怎麼通過，不是理事長或理事會一個人決定。',[PT(33),FN(14),PT(12)]);
  /* 六、預繳、一次繳多年 */
- if(!/(退會|退出|離會|除名|出會)/.test(t)&&/(預繳|先繳(?!清|完|齊)|先交(?!清|完|齊)|預先繳|多繳|一次.{0,3}(繳|交|付).{0,6}(年|完|清|齊)|一次繳|一次付清|一次繳清|繳好幾年|繳三年|繳五年|繳兩年|繳多年)/.test(t))
+ if(!/(退會|退出|離會|除名|出會|沒繳|沒交|欠繳|欠費|欠會費|未繳|未交|不繳)/.test(t)&&/(預繳|先繳(?!清|完|齊)|先交(?!清|完|齊)|預先繳|多繳|一次.{0,3}(繳|交|付).{0,6}(年|完|清|齊)|一次繳|一次付清|一次繳清|繳好幾年|繳三年|繳五年|繳兩年|繳多年)/.test(t))
   return R('會費可以一次繳好幾年嗎：法規沒有規定，要看章程和大會通過的繳納方式','人民團體法和社會團體財務處理辦法沒有規定會費可不可以預繳、一次繳幾年，也沒有禁止。這屬於「繳納方式」，要提經會員（會員代表）大會通過並報縣府核備（人民團體法第33條第2項），並訂入章程（社會團體財務處理辦法第14條）。\n\n如果預繳之後會員退會，要不要退費，辦法規定由理事會訂定退費原則，提經會員大會通過後實施（社會團體財務處理辦法第14條）。章程沒寫預繳的，建議先洽承辦人員確認。',[PT(33),FN(14)]);
  /* 七、繳費方式（匯款、轉帳、現金、線上） */
  if(/(匯款|轉帳|現金|線上|刷卡|ATM|郵政劃撥|劃撥|行動支付|街口|LINE ?Pay)/i.test(t)&&(/(繳|交|付)/.test(t)||!/收/.test(t))&&!/(提款|領|支出|貸款|借)/.test(t))
@@ -12940,7 +12953,7 @@ function normalizeQuestion214(s){
   s='理事缺額要補選還是候補';
  else if(/(理事長|會長)/.test(s)&&/(缺位|缺人|空缺|位子空|位置空)/.test(s)&&!/(代理|代行|暫代|請假|出國)/.test(s)&&/(怎麼|如何|要不要|嗎)/.test(s))
   s='理事長死掉了要補選嗎';
- else if(/(改選|換屆|選舉)/.test(s)&&/(晚了|遲了|逾期|超過|過了|延誤|拖延|拖到|沒按時|沒準時)/.test(s)&&/(罰|處罰|怎樣|怎麼樣|後果|會怎麼)/.test(s)&&!/(延期|延長|申請|送件|報縣府|報備|核備|備查|報請|第一次理事會|第一次監事會)/.test(s))
+ else if(/(改選|換屆|選舉)/.test(s)&&/(晚了|遲了|逾期|超過|過了|延誤|拖延|拖到|沒按時|沒準時)/.test(s)&&/(罰|處罰|怎樣|怎麼樣|後果|會怎麼)/.test(s)&&!/(延期|延長|申請|送件|報縣府|報備|核備|備查|報請|才報|補報|沒報|未報|晚報|第一次理事會|第一次監事會)/.test(s))
   s='理事任期屆滿沒改選會怎樣';
  else if(/(改選|選舉)/.test(s)&&/(名冊|名單|文件|資料|紀錄)/.test(s)&&/(給|送|報|交|附|繳).{0,3}(縣府|縣政府|主管機關|社會處|承辦)/.test(s)&&/(嗎|要不要|需不需要)/.test(s)&&!/(什麼|哪些)/.test(s)&&!/(理監事|理事|監事|負責人|職員)(名冊|簡歷冊)/.test(s))
   s='改選名單要附什麼資料給縣府';
@@ -13070,7 +13083,7 @@ function patrol210(t){
   summary:'人民團體選舉罷免辦法沒有規定候選人一定要到場才能當選。辦法裡有處理「當選人未在場」的情形：例如票數相同抽籤時，當選人未在場，由主席或主持人代為抽定（第15條第1項）；一人同時當選理事和監事，當選人未在場，以得票較多的職位為當選（第16條）。\n\n另外，第12條第3項提到：依法令或章程規定，理事、監事的當選不限於出席的會員（會員代表）。所以理事、監事當選是否限於出席的會員，要先看協會章程怎麼寫。\n\n要不要先徵得本人同意、被選上後也可以在就任前書面放棄當選（第15條第2項），細節請洽縣府社會處承辦人員，縣府總機 08-7320415。',
   statutes:[E(15),E(16),E(12)]});
  /* 選舉要不要過半才當選、最高票就當選嗎 */
- if(/(選舉|選理事|選監事|理監事|候選人|當選|得票|開票|投票)/.test(t)&&/(過半|沒過半|不過半|半數|一半|最高票|最多票|得票最多|得票最高|票數最高|票最多)/.test(t)&&!/(同票|票數相同|票數一樣|平手|決議|議案|提案|罷免|出席|章程|解散|除名|修改|財產|通過率)/.test(t)){
+ if(/(選舉|選理事|選監事|理監事|候選人|當選|得票|開票|投票)/.test(t)&&(/(過半|沒過半|不過半|半數|一半|最高票|最多票|得票最多|得票最高|票數最高|票最多)/.test(t)||/(選舉|選理事|選監事|選理監事).{0,8}(三分之二|2\/3|四分之三|3\/4)/.test(t)||/(怎麼|怎樣|如何)(算|才算)?當選|當選(怎麼|要怎麼|如何)算/.test(t))&&!/(同票|票數相同|票數一樣|平手|決議|議案|提案|罷免|出席|章程|解散|除名|修改|財產|通過率)/.test(t)){
   if(/(理事長|會長|常務)/.test(t))
    return Object.assign({},base,{title:'理事長不是由會員直接投票選出：由理事就常務理事中選一人，沒設常務理事的由理事互選',
    summary:'理事長是由理事，就常務理事中選舉一人；沒有設常務理事的，由理事互選（人民團體法第17條第2項）。所以不是靠會員大會的得票數自動當理事長。\n\n只選一個人的時候，用無記名單記法投票（人民團體選舉罷免辦法第4條），當選名次依得票多少排序，票數相同用抽籤決定（第15條第1項）。',
@@ -16550,7 +16563,7 @@ function cross1130r12(t){
   return mk('會議召集','會員代表可以書面委託其他會員代表出席，每人只能代理一人；公會另有三分之一上限','可以。會員（會員代表）不能親自出席會員（會員代表）大會時，得以書面委託其他會員（會員代表）代理，每一會員（會員代表）以代理一人為限（社會團體：人民團體法第42條）。\n\n如果是商業、工業同業公會或自由職業公會等職業團體，除了每人以代理一人為限，委託出席的人數也不得超過該次會議親自出席人數的三分之一（人民團體法第38條）。\n\n委託要用書面，委託書格式和其他細節依貴會章程。',[S('人民團體法第42條','D0050091'),S('人民團體法第38條','D0050091')]);
  }
  /* 3. 改選後多久報縣府、逾期會不會被罰（第二部分原本答成監事失職） */
- if(/(改選|選完|新任|異動|換屆)/.test(t)&&/(報縣府|報備|核備|備查|報社會處|送縣府|報主管機關)/.test(t)&&/(逾期|超過|晚報|太晚|來不及|沒報|未報|過了期限)/.test(t)&&/(罰|處分|會怎樣|會怎麼樣|後果)/.test(t)&&!/(合作社|公會|工會|補助|財務|決算|預算|工作計畫|改選前|選前)/.test(t)){
+ if(/(改選|選完|新任|異動|換屆)/.test(t)&&/(報縣府|報備|核備|備查|報社會處|送縣府|報主管機關|補報|才報|晚報|還沒報|沒報|未報)/.test(t)&&/(逾期|超過|晚報|太晚|來不及|沒報|未報|過了期限|補報|才報|才要報|個月了)/.test(t)&&/(罰|處分|會怎樣|會怎麼樣|後果)/.test(t)&&!/(合作社|公會|工會|補助|財務|決算|預算|工作計畫|改選前|選前)/.test(t)){
   return mk('選舉與改選','改選後30日內報縣府；逾期沒有罰鍰條文，但縣府可以警告、限期改善','先講期限：改選是在會員（會員代表）大會完成的，大會紀錄要在閉會後三十日內報請主管機關備查（人民團體會務輔導辦法第12條第2項）；選任職員簡歷冊或負責人名冊有異動，也要在三十日內報請主管機關核備（人民團體法第54條）。\n\n再講逾期：本站查到的法規，沒有「逾期報備就罰錢」的條文。但人民團體有違反法令、章程的情事，主管機關得予警告、撤銷其決議、停止其業務之一部或全部，並限期令其改善；屆期未改善或情節重大的，可以撤免職員、限期整理、廢止許可或解散（人民團體法第58條）。已經逾期的，請儘快補送，並電洽承辦人員。',[S('人民團體會務輔導辦法第12條','D0020094'),S('人民團體法第54條','D0050091'),S('人民團體法第58條','D0050091')]);
  }
  /* 4. 合作社監事可以兼經理嗎（合作社法第40條未列經理） */
