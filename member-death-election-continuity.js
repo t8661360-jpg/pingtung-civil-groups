@@ -43,13 +43,50 @@ function route(q){
  if(hasElect){
   const timing=linkedCorporate||memberCompare?('若辦理理監事或會員代表之選舉、罷免，依選舉罷免辦法第5條，要在會議十五日前審定身分並造具名冊；若只是一般議事，仍按章程確認合法代表。'+(lateRoster?'你提到已臨時改派或名冊是舊的，先保留原名冊及改派證明、請協會選務與原主管機關核對。不能保證新代表這次可投，也不能拿原代表名義發票。':'')):'先核對死亡時點、原名冊與選務資格。若在會員大會前已出會，不再把其列為有效會員或計入應出席人數分母。保留原名冊和更正依據，不把原人名直接換成家屬；若早已投票或正在爭議，不自行回填或改票，先核對主管機關。';
   steps.push(['名冊與選票：區分正式改派和舊名義',timing]);refs.push(e(5),e(6),p(27));}
+ const statusText=t.replace(/(?:不是|並非|沒有|根本沒)(?:已經|已)?(?:過世|去世|身故|死亡|往生|逝世)/g,'');
+ if(!rootDeath.test(statusText))return null;
+ const pending=/傳聞|聽說|還沒確認|未證實|失聯|不知道.{0,8}(?:過世|死亡)|尚未確認/.test(t);
+ const listCount=t.match(/名冊(?:原有|本來有|上有|有)?(\d+|一百)(?:人|名|位|個(?:合格)?會員)/)?.[1];
+ const attendance=t.match(/(?:到場(?:有|的是)?|出席(?:有|的是)?|親自到場(?:有)?|到(?=\d|五十))(\d+|五十)(?:人|名|位)/)?.[1]??t.match(/(\d+|五十)(?:人|名|位)(?:合格|親自|有效|已)?出席/)?.[1];
+ const priorList=/含(?:這|該|這位|過世|死亡|已身故)|包含(?:一位|這位|該名|過世)|(?:算上|也算了)(?:他|死者|過世會員)/.test(t);
+ const oneMember=!/(?:[2-9二兩三四五六七八九]|多)(?:名|人|位|個).{0,7}(?:會員)?.{0,3}(?:死亡|過世|去世)/.test(t);
+ const unknownRepresentative=/會員代表.{0,5}(?:過世|去世|身故|死亡)/.test(t)&&!explicitPerson;
+ const personalCount=!unknownRepresentative&&knownPerson&&!memberCompare&&!linkedCorporate&&hadOrg&&hasElect&&/(?:定期|下次|本週|這週|週末|還沒開|才要開|開會前|會前)/.test(t)&&/(?:會員(?:代表)?|定期)大會/.test(t)&&!!listCount&&!!attendance&&(priorList||pending)&&oneMember;
+ let explicitQuorum='';
+ const corporateAssembly=linkedCorporate&&hadOrg&&hasElect&&!!listCount&&!!attendance&&priorList;
+ if(corporateAssembly){
+  const total=Number(listCount==='一百'?100:listCount), present=Number(attendance==='五十'?50:attendance);
+  if(Number.isSafeInteger(total)&&total>0&&Number.isSafeInteger(present)&&present<=total){
+   explicitQuorum='過世的是代表，不是公司這個會員出會。公司仍具會員資格時，分母不先減；'+total+'名會員至少需'+(Math.floor(total/2)+1)+'名合法出席。舊代表名義的委託不要逕算，先向會務核對公司重新指派及授權。';
+   steps.push(['公司未出會：保留原分母',explicitQuorum+' 目前說的'+present+'名以實際核對的合法出席為準。']);
+  }
+ }
+ if(personalCount){
+  const total=Number(listCount==='一百'?100:listCount), present=Number(attendance==='五十'?50:attendance), clean=total-1;
+  if(Number.isSafeInteger(total)&&total>1&&Number.isSafeInteger(present)&&present<=total){
+   if(pending){
+    steps[0]=['先核實身分，不因傳聞更動名冊','未確認是否已死亡，不先扣除會籍、不逕換成家屬。如後續核實為會前死亡，再按人民團體法第15條更正；家屬若非會員，不能靠該委託出席。'];
+    steps[1]=['未核實不要先調低分母','原名冊若有'+total+'位有效會員，至少需'+(Math.floor(total/2)+1)+'名合法出席。目前不以傳聞下修。'];
+   }else{
+    const minimum=Math.floor(clean/2)+1;
+    explicitQuorum='如果僅這一人在會前已確認過世，且其他名冊人員仍有效，把'+total+'改為'+clean+'人。過半至少'+minimum+'人；'+present+'名合格出席'+(present>=minimum?'達門檻':'未達門檻')+'，不另加死亡者的舊委託。';
+    steps.push(['先核對名冊再算成會',explicitQuorum+' 實際以依法更正的名冊與當場有效簽到為準。']);
+   }
+   if(/決算|去年帳|改選|表決|紀錄|群組|死亡文件|死亡證明/.test(t)){
+    steps.push(['成會且依規通知、列入議程，再各自辦理','選舉及決算應依各自程序。決算先送監事會審核，再交大會；若當天未達成會條件則不作決議。按實況記錄更正後的出席及結果，會後三十日內把大會紀錄報主管機關備查。']);
+    steps.push(['死亡文件只供有權人核對','保留更正依據，僅依需要供會務人員、選務或主管機關核對，勿把完整死亡證明、戶籍資料和健在家人個資貼群。']);
+    refs.push(p(34),law('人民團體會務輔導辦法','D0020094',12),law('個人資料保護法','I0050021',5));
+   }
+   refs.push({title:'內政部：會員代表死亡後原委託書失效',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256750'});
+  }
+ }
  if(fees){steps.push(['會費與墊款：一筆可能是債務，一筆可能是債權','先依章程、會費決議和繳款紀錄，確認過世前是否已發生會費債務；不要把後來會費算給家屬。墊款應核對支出是否經授權、收據與金流，辨別確實的墊款債權和捐贈。財產上的權利義務依法進遺產，繼承人就其債務以所得遺產為限清償，不能因親屬身分逕要求代付，也不能拿錢換會籍或選票。']);refs.push(law('民法','B0000001',1148));}
  if(vacancy){
   steps.push(['一般席次空缺：候補遞補後再計人數', (noAlternate?'你提到候補已用完或無候補可用時，直接用仍在任人數核對章程名額。':'先由候補理事、候補監事在各自職別依序遞補。')+'依人民團體法第23條與選舉罷免辦法第17條，未達章定三分之二才須補選足額。例如章定9席剩6席，六席正好達到，不需因這一條補到9席，也不須全面改選。']);
   if(notChair)steps.push(['只空出一般理事，不重選在任的理事長','理事長仍在任時，普通理事出缺不等於理事長出缺；不因此重選理事長。']);
   else steps.push(['是否另補理事長？看原職是否確有出缺',(knownChair?'既然理事長職務也出缺，這和理事席次要分開辦。':'如果只是普通理事過世，理事長仍在任，就不因此重選；若理事長也出缺才有下一步。')+' 原則自出缺日起一個月內補選。所遺任期不足六個月才可依章程或由常務理事互推代理；未設常務理事時由理事互推。'+(halfYear?'剛好六個月不是「不足」，不能直接適用這個代理例外。':'')+' 由誰投票要查章程：一般社會團體可依人民團體法第41條另訂選任；章程未另定才按第17條的通常程序，不當然在會員大會直接選。']);
   refs.push(p(17),p(23),p(41),e(17),charter);}
- const summary=linkedCorporate?'公司才是會員，家屬不會繼承原代表的權利。先查公司是否正式改派，再確認這場會議的名冊與選務期限。':notChair?'一般理事去世不等於理事長出缺。先核對候補及剩餘席次；過世者的票與職位不能交給家屬。':knownChair?'理事席次、理事長補選、會員名冊要分別處理；不能由家屬繼承職務或選票。':memberCompare?'要先分清過世者是個人會員，還是公司指派的代表；原本的選票不能直接交給家屬。':'協會個人會員過世即出會。家屬不能用舊委託書代投；若有會費、墊款或職位出缺，要分開處理。';
+ const summary=personalCount&&pending?'只有傳聞時先核實，不先扣會員或調低出席門檻。':explicitQuorum?explicitQuorum:linkedCorporate?'公司才是會員，家屬不會繼承原代表的權利。先查公司是否正式改派，再確認這場會議的名冊與選務期限。':notChair?'一般理事去世不等於理事長出缺。先核對候補及剩餘席次；過世者的票與職位不能交給家屬。':knownChair?'理事席次、理事長補選、會員名冊要分別處理；不能由家屬繼承職務或選票。':memberCompare?'要先分清過世者是個人會員，還是公司指派的代表；原本的選票不能直接交給家屬。':'協會個人會員過世即出會。家屬不能用舊委託書代投；若有會費、墊款或職位出缺，要分開處理。';
  const choices=memberCompare?[
   {label:'過世的是個人會員',question:raw+'；身分確認：個人會員。'},
   {label:'過世的是團體會員指派代表',question:raw+'；身分確認：團體會員指派代表。'}
@@ -57,7 +94,7 @@ function route(q){
   {label:'只缺一般理事',question:raw+'；職位確認：只缺一般理事。'},
   {label:'理事長也出缺',question:raw+'；職位確認：理事長也出缺。'}
  ]:null;
- return {direct:true,category:'協會｜會員死亡、選票與職務出缺',title:linkedCorporate?'公司團體會員的代表過世：改派、名冊和投票資格分開查':'協會會員過世：會籍、選票與出缺職務分開處理',summary,steps,refs,questionState:{focus:'compound',domain:'member-death-election'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(choices?{choiceHeading:memberCompare?'過世者在協會裡原本是什麼身分？':'去世者是否也擔任理事長？',choices}:{})};
+ return {direct:true,category:'協會｜會員死亡、選票與職務出缺',title:linkedCorporate?'公司團體會員的代表過世：改派、名冊和投票資格分開查':'協會會員過世：會籍、選票與出缺職務分開處理',summary,steps,refs,memberDeathCount:personalCount||corporateAssembly,guarded:personalCount||corporateAssembly,questionState:{focus:'compound',domain:'member-death-election'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(choices?{choiceHeading:memberCompare?'過世者在協會裡原本是什麼身分？':'去世者是否也擔任理事長？',choices}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedMemberDeathElectionContinuity=route;

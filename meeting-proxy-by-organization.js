@@ -77,6 +77,7 @@ function commercialGuest(raw,previous){
 }
 function proxyRoute(q,previous){
  const raw=normalize(q);
+ if(/過世|去世|身故|死亡|往生|逝世/.test(raw)){const death=root.verifiedMemberDeathElectionContinuity?.(q);if(death?.memberDeathCount)return death;}
  if(/除名/.test(raw)&&root.verifiedDisciplinaryMembership?.(raw)?.preAssemblyExpulsion)return null;
  if(!raw||raw.length>400)return null;
  const seat=commercialSeat(raw,previous);if(seat)return seat;

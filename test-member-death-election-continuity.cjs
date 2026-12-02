@@ -19,3 +19,15 @@ for(const [q,terms] of [[person,['死亡即出會','公司才是會員']],[chair
  for(const [i,x] of a.choices.entries()){assert.ok(x.question.startsWith(q));const b=route(x.question);assert.ok(!b.choices);assert.ok(digest(b).includes(terms[i]));}
 }
 for(const q of ['一般合作社社員過世，子女未必有入社資格，股金怎麼繼承？','商業同業公會團體會員代表過世，可以改派嗎？','理事長今天請假，理事誰補代理？','人民團體法第15條','協會解散清算，公司有兩筆補助怎麼處理？'])assert.equal(route(q),null,q);
+{
+ const cases=[
+ ['縣府立案的一般協會，不是合作社。兩夫妻都是會員，先生過世。週末定期大會要改選與審決算，名冊100人含過世會員、到場50名合格會員，家屬拿舊委託，死亡文件要發在群組嗎？',/100改為99.*50人.*達門檻/],
+ ['一般協會本週才要開會員大會改選。名冊有一百人包含一位已過世個人會員，到場五十名合格會員，舊委託要不要算？',/100改為99.*50人.*達門檻/],
+ ['一般協會還沒開會員大會，其中一人只是傳聞過世，名冊有100人，50人出席。可以先把他扣掉嗎？',/先核實.*不先扣/],
+ ['一般協會的團體會員是一家公司，指派的代表過世。原名冊100個會員含這家公司，到50名合法會員，舊委託書跟出席分母怎麼辦？',/公司仍具會員資格.*分母不先減.*51/]
+ ];
+ const check=require('node:assert/strict');
+ const result=require('./member-death-election-continuity.js').route;
+ for(const [q,re] of cases){const a=result(q);check.equal(a?.memberDeathCount,true);check.match(a.summary,re);}
+ check.equal(result('一般協會會員不是過世，週末開會員大會，名冊有100人，50人出席。能扣掉嗎？'),null);
+}
