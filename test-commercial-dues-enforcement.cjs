@@ -1,0 +1,17 @@
+'use strict';
+const assert=require('node:assert/strict');
+const r=require('./chair-candid-questions').commercialDuesEnforcement;
+let z=r('我們公司只收到公會催五個月的常年會費，對方說不能代會員去開會、還要解除現任理事；會員和代表各會怎麼處理，申訴向誰？');
+assert.match(z.summary,/不是被催了多久/);
+assert.match(JSON.stringify(z.steps),/三個月.*六個月.*九個月.*仍未履行/);
+z=r('商業同業公會的會員欠繳會費5個月，公會要停權並解除理事職務，可以嗎？');
+assert.match(z.summary,/欠繳 5 個月.*尚未達停權/);
+z=r('我們是商業同業公會，公司欠繳會費九個月，但沒收到警告，現在要停權嗎？');
+assert.match(z.summary,/欠繳 9 個月.*並未依法警告/);
+assert.match(r('更正，不是一般協會，是商業同業公會，欠繳會費已經九個月、警告之後仍未付，會不會被停權？').summary,/警告後仍未繳.*可進入停權處理/);
+z=r('那商業同業公會的會費已補繳，我能自動回去當被解職的監事嗎？');
+assert.match(z.summary,/不.*自動/);
+assert.equal(r('更正，不是商業同業公會，是一般協會，欠會費可以直接除名嗎？'),null);
+assert.equal(r('職業工會欠繳會費九個月要停權嗎？'),null);
+assert.equal(r('商業同業公會常年會費怎麼計算？'),null);
+assert.equal(r('換一題，佳冬鄉文化類團體有幾個？'),null);
