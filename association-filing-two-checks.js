@@ -5,6 +5,52 @@ const p=n=>law('人民團體法','D0050091',n), e=n=>law('人民團體選舉罷�
 const court={title:'司法院｜如何辦理社團法人登記',source:'https://www.judicial.gov.tw/tw/cp-1358-2734-9a89f-1.html'};
 const contact={label:'聯絡承辦',view:'contact',sub:''};
 const a=(category,title,summary,steps,refs)=>({direct:true,guarded:true,category,title,summary,steps,refs,actions:[contact],questionState:{focus:'compound'}});
+function meetingDistribution(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>350||/信用合作社|信合社|警政機關|醫療院所|長照|法院調卷/.test(t))return null;
+ const aOrg=/協會|社會團體|人民團體|會員大會/.test(t.replace(/(?:不是|並非)(?:一般)?(?:協會|社會團體|人民團體)/g,''));
+ const commercial=/商業同業公會|商業公會/.test(t.replace(/(?:不是|並非)商業(?:同業)?公會/g,''));
+ const guild=/(?:公會|工會)/.test(t);
+ const record=/會議紀錄|會議記錄|大會紀錄|大會記錄|會後.{0,8}(?:紀錄|記錄)|分送會員/.test(t);
+ const sensitive=/名[冊簿單]|住址|地址|聯[絡繫]|電話|簽[到名]|委託書|投票選誰|發言內容/.test(t);
+ const view=/閱覽|查閱|查看|確認.{0,7}(?:出席|資格)|看.{0,6}(?:資料|聯絡方式)|給會員看/.test(t);
+ const share=/上公網|放公網|公開|公眾|群組|社群|網路|給外部|給外面|給外人|對外/.test(t);
+ const happened=/誤.{0,8}(?:寄|傳|送|貼|給)|不小心.{0,8}(?:寄|傳|送|貼|給)|已經.{0,12}(?:給了?|送給|寄給|傳給).{0,8}(?:外部|外面|外人|未授權)|疑似.{0,10}(?:給到外面|寄給外人)/.test(t)&&!/還沒傳出去|尚未寄出|尚未公開|還沒真的寄/.test(t);
+ const unknownIncident=!record&&sensitive&&/名冊|名單/.test(t)&&/疑似給到外面|已經把資料送給外人/.test(t)&&/還不知道|不知道|不確定/.test(t);
+ if(!unknownIncident&&!(sensitive&&(record&&(share||happened)&&(guild||aOrg)||aOrg&&/名[冊簿單]/.test(t)&&share&&view)))return null;
+ const p=n=>law('個人資料保護法','I0050021',n);
+ const r=n=>law('內政部指定合作及人民團體類非公務機關個人資料檔案安全維護管理辦法','D0020085',n);
+ const b=n=>law('商業團體法','D0050100',n);
+ const g=n=>law('人民團體會務輔導辦法','D0020094',n);
+ const own=/本人|自己的|自己.{0,5}資料|看我/.test(t);
+ const steps=[];
+ const refs=[p(5),p(20)];
+ if(happened||unknownIncident){
+  steps.push(['如果已有人拿到，不能只刪檔就結案','關閉分享或收回連結，從安全管道請誤收的人停止利用和轉寄、確認返還或刪除。限權記下發現時間、資料欄位、可能的收件或存取範圍與採取措施；先處理，不等筆數查清。若尚不確定是否真的外流，先查先前的存取或送達範圍，不假設一定發生或沒發生。'],['通知當事人與向機關通報是兩件事','若違反個資法致個人資料遭侵害，按已施行的第12條查明後妥適通知，說明事件、處置和聯絡方式。先確認資料持有者與其適用規定；若適用內政部合作及人民團體類安維辦法，受影響達一千筆，應自發現起72小時內書面通報其主管機關。筆數不明先清點並聯繫適用的主管機關，不能等處置完才起算，也不能把一千筆當成所有單位的通報門檻。']);
+  refs.push({title:'個資法第12條現行及未施行對照',source:'https://www.pdpc.gov.tw/News_Html/100/'},r(2),r(8));
+ }
+ if(record){
+  if(commercial){
+   steps.push(['商業同業公會：會後15日內辦理正式分送與備查','會議紀錄分送各會員，並分別報團體主管機關與目的事業主管機關備查；縣級公會的團體主管機關是縣政府，另查所屬行業的目的事業主管機關。按合法送件需要選資料與附件，不是將全部附件公開。']);
+   refs.push(b(6),b(29),b(31));
+  }else if(guild){
+   steps.push(['還要核對公會的正式種類','商業、工業、專業公會與工會的紀錄去向或期限可能不同。先看立案證書的正式全名；不確定前不要把商業同業公會的十五日一律套用。']);
+  }else{
+   steps.push(['協會大會紀錄與附件分開處理','一般協會會員（代表）大會會議紀錄在閉會後30日內報原主管機關備查。會員依適用規定或章程閱覽，不把報送主管機關、會內閱覽及公網公開視為同一件。']);
+   refs.push(g(12));
+  }
+  steps.push(['紀錄不必夾帶所有原始個資','需要向會員交代的議案、決議與依法必要的資訊，和原始名冊、電話住址、簽到簽名、委託明細分開。依法需要的附件走正式安全管道給有權收件者；可公開的決議摘要另做遮蔽，不公布個別無記名投票選誰。']);
+ }else if(!unknownIncident){
+  steps.push(['供會員閱覽，不等於把完整名冊傳進群組','為大會或選舉核對資格，依規備妥名冊並安排受控閱覽，核對實際會員身分，限制權限及保存。不因群組目前都是會員，就任意散布可轉傳或下載的完整聯絡資料；依法確有不能省的欄位，保留在適當的閱覽或官方送件版本。']);
+  refs.push(g(10));
+ }
+ if(own){
+  steps.push(['只看自己的資料，另向保有資料的團體申請','用團體提供的正式、安全管道驗證申請人身分，不要在公開頁貼證號或名冊。查詢、閱覽或製給本人資料複製本，原則於受理後15日內作成准駁；必要延長須書面說明，不能藉此把別人的資料一併交付。']);
+  refs.push(p(3),p(10),p(13));
+ }
+ const summary=happened||unknownIncident?'先停止分享、限權保留必要紀錄；不要等查清筆數才止損。會議文件的分送及報送，和個資外流的通知或通報，要分開處理。':record?'不要把原始名冊、簽到或委託附件整批貼上公網。依法分送會議紀錄，不等於允許向社群或無關的人公開個資。':'先讓會員在有權限的管道查資格，不要在可轉傳的群組貼整份名冊。本人資料和全體會員名冊是兩種不同的查閱。';
+ return a('會務與個資｜閱覽、分送及資料外流',happened||unknownIncident?'資料疑似外流，先停止分享並查明範圍':'先分清會員查閱、正式備查及公開',summary,steps,refs);
+}
 function route(input){
  const international=root.verifiedFederationFiling?.(arguments[0]);if(international)return international;
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
@@ -37,7 +83,7 @@ function route(input){
  ];
  return a('協會｜立案後申請法院法人登記','要不要先有會員大會決議，要分章程與法院文件','已立案的協會可以另向法院辦理法人設立登記。先看章程及是否同時修章，不用一律重開成立大會；法院需要的聲請附件和簽章則另外準備。',steps,[p(11),p(12),...(rename?[p(27),p(54)]:[]),m(30),m(46),m(48),court]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedAssociationFilingTwoChecks=route;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution};return;}
+root.verifiedAssociationFilingTwoChecks=input=>meetingDistribution(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
