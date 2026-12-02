@@ -158,7 +158,7 @@ const voteOption=/[;；]櫃檯查明修章身分:(filed|member|representative)$/
 function planCharterIdentity(t,prior,chosen){
  const unknownRe=/(?:不確定|不知道|不清楚).{0,12}(?:登記|法人)|(?:登記|法人).{0,9}(?:不確定|還在查|還沒查到)|(?:有沒有|是否有)(?:辦過)?(?:法院)?(?:社團)?法人登記/;
  const filedRe=/(?:還沒|尚未|未曾|未|沒有)(?:辦(?:理)?|向|去|在|完成){0,4}(?:法院)?(?:社團)?法人登記|(?:尚未|還沒)登記(?:為)?(?:社團)?法人|只(?:有|是)?(?:在)?(?:縣府|內政部|主管機關)?立案|僅(?:有)?(?:縣府|主管機關)?立案/;
- const registeredRe=/(?:已(?:經)?|有)(?:在|向|到|去)?(?:法院)?(?:辦(?:理|了)?|完成|辦好|辦妥)?(?:法院)?(?:社團)?法人登記|(?:已(?:經)?)(?:辦|是|成為|登記(?:為|成))社團法人|(?:我們|本會|協會)是社團法人|法院(?:已|早已)?登記(?:的|為|成)?社團法人|已在法院登記的社團法人|已(?:經)?辦(?:理|妥)?法院社團法人(?=[、,。;]|$)/;
+ const registeredRe=/(?:已(?:經)?|有)(?:在|向|到|去)?(?:法院)?(?:辦(?:理|了)?|完成|辦好|辦妥)?(?:法院)?(?:社團)?法人登記|(?:已(?:經)?)(?:辦|是|成為|登記(?:為|成))社團法人|(?:我們|本會|協會)是社團法人|法院(?:已|早已)?登記(?:的|為|成)?社團法人|已在法院登記的社團法人|已(?:經)?辦(?:理|妥)?法院社團法人(?=[、,。;]|$)|法院(?:已|早已)?登記的(?:一般)?(?:協會|社會團體)/;
  const negatedFiled=/(?:不是|並非|而非|並不只是|不只是|不只)(?:只(?:有|是)?|僅(?:有)?)?(?:在)?(?:縣府|內政部|主管機關)?立案/g;
  const narrow=t.replace(negatedFiled,'');
  const history=/(?:原本|之前|以前|先前|起初).{0,28}(?:不確定|不知道|不清楚|只有|僅有)/.test(narrow);
@@ -173,7 +173,8 @@ function planCharterIdentity(t,prior,chosen){
  const filed=filedRe.test(narrow);
  // Do not let an affirmative-looking substring inside a denial change it.
  const pos=narrow.replace(/(?:還沒|尚未|未曾|未|沒有|並未)(?:辦(?:理)?|向|去|在|完成){0,4}(?:法院)?(?:社團)?法人登記/g,'');
- const registered=registeredRe.test(pos);
+ const asserted=pos.replace(/(?:不是|並非|而非|非)(?:在)?法院(?:已|早已)?登記的(?:一般)?(?:協會|社會團體)/g,'');
+ const registered=registeredRe.test(asserted);
  if(filed&&registered)return chosen||'unknown';
  if(filed)return 'filed';
  if(registered)return 'member';

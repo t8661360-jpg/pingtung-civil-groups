@@ -54,3 +54,8 @@ a.equal(r('法院已登記的社團法人，理事會45人出席、33票同意�
 
 a.match(r('補充，是41票同意。',repeated.charterVoteContext).summary,/不能直接用這組數字判定/);
 a.match(r('更正，已剔除無效委託，57人出席、39票同意。',repeated.charterVoteContext).summary,/57 人出席，至少 38 人同意/);
+
+const spoken=r('我們是法院登記的協會，會員大會52位會員到，有38票贊成修章，全體90人，這樣已通過嗎？');
+a.match(spoken.summary,/至少 39 人同意/);a.equal(spoken.charterVoteContext.total,90);
+a.match(r('更正，我們沒有法院法人登記，只有縣府立案。',spoken.charterVoteContext).summary,/至少 35 人同意/);
+a.match(r('我們不是法院登記的協會，只有縣府立案。全體90人，會員大會52位會員到，有38票贊成修章。').summary,/至少 35 人同意/);
