@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const r=require('./plain-spoken-winding-up').route;
+const a=r('協會散掉了，還能不能先把剩下的錢拿去辦春酒，不打算再開會？');
+assert.match(a.summary,/不要先拿剩下的錢辦春酒/);
+assert.equal(a.choices.length,2);
+assert.match(JSON.stringify(r(a.choices[0].question).steps),/先清債/);
+assert.match(JSON.stringify(r(a.choices[1].question).steps),/團體還在/);
+const b=r('更正，只是停辦一年沒有解散，也還沒通知債權人，設備可不可以暫時借隔壁協會？');
+assert.match(b.summary,/暫停活動不等於解散/);
+assert.match(JSON.stringify(b.steps),/核定函.*保管/);
+assert.doesNotMatch(JSON.stringify(b.steps),/已辦法院法人登記/);
+assert.equal(r('普通合作社解散後，剩下的錢可以辦聚餐嗎？'),null);
+assert.equal(r('我們協會仍照常運作，想用今年預算辦餐會，經費怎麼核決？'),null);
