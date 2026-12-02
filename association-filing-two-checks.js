@@ -51,6 +51,30 @@ function meetingDistribution(input){
  const summary=happened||unknownIncident?'先停止分享、限權保留必要紀錄；不要等查清筆數才止損。會議文件的分送及報送，和個資外流的通知或通報，要分開處理。':record?'不要把原始名冊、簽到或委託附件整批貼上公網。依法分送會議紀錄，不等於允許向社群或無關的人公開個資。':'先讓會員在有權限的管道查資格，不要在可轉傳的群組貼整份名冊。本人資料和全體會員名冊是兩種不同的查閱。';
  return a('會務與個資｜閱覽、分送及資料外流',happened||unknownIncident?'資料疑似外流，先停止分享並查明範圍':'先分清會員查閱、正式備查及公開',summary,steps,refs);
 }
+function unregisteredPublicRelief(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>360)return null;
+ const t=raw.replace(/(?:不是|並非)(?:一般|普通)?(?:合作社|工會|公會)(?=[，,、。；;]|$)/g,'');
+ if(/合作社|信用合作社|漁會|農會|工會|公會|公立學校|財團法人|行政法人|已(?:經)?(?:取得|獲得)募款許可/.test(t))return null;
+ const assoc=/協會|地方社團|社會團體/.test(t);
+ const noCorp=/只(?:有|是|辦了?)?(?:縣府|縣政府|地方主管機關)?立案|(?:尚未|沒有|未|沒|還沒)(?:經|辦(?:理)?|做|向)?(?:向|在)?(?:法院)?(?:社團)?法人(?:登記|資格)|(?:沒|未|還沒)(?:辦|做)法院.{0,5}登記|不是公益性社團法人/.test(t);
+ const corp=/已(?:經)?(?:辦|有|完成|辦好|為|取得)(?:法院|社團)?法人登記|我們(?:是|為)公益性社團法人/.test(t);
+ const publicAsk=/(?:臉書|社群|網路|網站|LINE|FB|線上).{0,24}(?:貼|放|發|叫|請|邀|號召|連結).{0,18}(?:捐|募)|公開.{0,8}(?:向|號召|募|收款)|向(?:社會大眾|不特定.{0,4}人|民眾|網友).{0,12}(?:捐|募)|不特定.{0,6}(?:捐款|捐物|募款)/i.test(t);
+ const noPublic=/(?:並非|不是|沒有|不會|不打算|不想)(?:要)?(?:再)?(?:公開|對外)(?:勸募|募款|募集|號召)|只(?:是|有)?收(?:自發|主動)捐/.test(t);
+ const relief=/救災|災民|災區|災害|賑災|急難|地震|風災|水災/.test(t);
+ const onlyLink=/(?:轉貼|轉發|分享).{0,9}(?:合法|經許可|有許可|政府).{0,18}(?:捐款|募款|勸募)/.test(t)&&/(?:不用|不經|不走)自己的帳戶|不碰款|不代收/.test(t)&&!/代收後|轉入本會|先匯給我/.test(t);
+ if(onlyLink&&relief)return a('公益勸募｜分享合法捐款資訊','只分享官方捐款資訊，不經你們的帳戶','可以提供民眾核對過的官方捐款資訊，讓捐款人直接使用該機關或適格團體公告的捐款管道。不要代收、換成自己帳號或讓人以為是本會獲准募款。',
+ [['先驗證再分享','確認公告來源、許可範圍與有效日期，以及帳號是原官方管道。只分享官方連結；若要用對方名義合作、代收或改用途，先確認適法性與權限，不把轉貼當成許可。']],
+ [law('公益勸募條例','D0050138',5),law('公益勸募條例','D0050138',7)]);
+ if(!assoc||!noCorp||corp||!publicAsk||!relief||noPublic)return null;
+ const c=n=>law('公益勸募條例','D0050138',n);
+ const r=n=>law('公益勸募許可辦法','D0050147',n);
+ return a('公益勸募｜未辦法院法人登記的協會','只有縣府立案，不要先以本會名義公開募款',
+ '你說協會還沒辦法院法人登記。只有一般協會立案，不是公益勸募條例第5條的公益性社團法人；即使為了救災，也不要先在臉書、群組或網頁公開貼匯款連結向不特定人募款，不能用舊帳戶或事後補件代替。',
+ [['要做公開募款，先找適格團體及許可','可使用政府或已依法核准募款的適格團體所公布的官方捐款管道，是否合作另按實際授權與控管。若適格團體自行申請，一般應於預定開始21日前申請；緊急救災可用許可辦法的例外時程，但仍須取得許可。只在一縣市辦活動向當地主管機關，實際跨縣市辦活動向中央主管機關，並依規開設適用的捐款專戶，不沿用一般會費帳戶當作已報備。'],
+  ['已有被動捐贈與志工採買另行處理','自己送來而未向不特定人號召的捐贈，不等於已許可公開募款；把受贈、志工代墊採買與許可勸募收入分開。依實際收到的款物、用途與憑證入帳，按團體身分確認收據、決算和備查，不把特定勸募活動的期限照套所有被動受贈。核銷保留原憑證，不用整份具名領取者名冊當公開徵信；依法須揭露範圍與有權機關申報另行確認。']],
+ [c(5),c(6),c(7),c(13),r(2),law('社會團體財務處理辦法','D0050097',17),law('個人資料保護法','I0050021',5)]);
+}
 function existingAssociationCourt(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>240)return null;
@@ -103,7 +127,7 @@ function route(input){
  ];
  return a('協會｜立案後申請法院法人登記','要不要先有會員大會決議，要分章程與法院文件','已立案的協會可以另向法院辦理法人設立登記。先看章程及是否同時修章，不用一律重開成立大會；法院需要的聲請附件和簽章則另外準備。',steps,[p(11),p(12),...(rename?[p(27),p(54)]:[]),m(30),m(46),m(48),court]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt};return;}
-root.verifiedAssociationFilingTwoChecks=input=>meetingDistribution(input)||existingAssociationCourt(input)||route(input);
+if(typeof module!=='undefined'&&module.exports){module.exports={route,meetingDistribution,existingAssociationCourt,unregisteredPublicRelief};return;}
+root.verifiedAssociationFilingTwoChecks=input=>unregisteredPublicRelief(input)||meetingDistribution(input)||existingAssociationCourt(input)||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
