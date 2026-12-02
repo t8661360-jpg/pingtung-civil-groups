@@ -18,15 +18,21 @@ const notRegion=/不是(?:要查|查|問|只問)?(?:全縣|全部|屏東縣全�
 // A lookup of public organizations is not a request for the organizations' members.
 const excludedDirectorySubjects=/(?:不是|並非|不要|不想|不用|不必|也不|不)(?:要|拿|找|查|看|索取|問|提供|列|給我|下載|要拿|要查){0,3}(?:全縣(?:的)?|協會(?:的)?|各協會(?:的)?|團體(?:的)?)?(?:會員|社員)(?:的|個人)?(?:名冊|名簿|名單|資料|電話|清冊)?(?=$|[，,。；;!?？！、])/g;
 const excludedCounty=/(?:不是|並非|不要|不想|不用|也不|不)(?:要|想|查|找|看|列|算|查詢){0,3}(?:全縣|全屏東|整個屏東縣)(?=$|[，,。；;!?？！、])/g;
+// Recognize lists of fields explicitly excluded from a public organization lookup.
+const privateMemberField='(?:(?:協會|合作社|各團體)(?:的)?(?:內部(?:的)?)?|內部(?:的)?|私人(?:的)?|個人(?:的)?)?(?:會員|社員)(?:的|個人)?(?:姓名|名冊|名簿|名單|清冊|清單|資料|個資|電話|地址|住址|手機)?';
+const privateFields='(?:'+privateMemberField+'|(?:私人|個人|內部)(?:的)?(?:姓名|名冊|資料|個資|電話|手機|住址|地址)|姓名|電話|手機|住址|地址|聯絡資料|個資|全縣(?:的)?|整個屏東(?:縣)?|屏東全縣|全屏東(?:縣)?)';
+const excludeFields='(?:'+privateFields+')(?:[、,，]|或(?:是)?|與|及|和)(?:'+privateFields+')';
+const negativeFields=new RegExp('(?:^|[、,，。?!？！;；:：])(?:也)?(?:並非要|沒有問|沒有要|不需要|不想|不用|不必|不含|不擴到|不要|勿|不|未)(?:要|看|找|查|問|拿|列|放|提供|查詢|顯示|包含|包括|展示){0,3}(?:任何|任何的|全體|全部|一切)?(?:'+excludeFields+'|'+privateFields+')(?:(?:[、,，]|或(?:是)?|與|及|和)(?:'+privateFields+'))*(?=$|[、,，。?!？！;；:：])','g');
+const suffixNegativeFields=new RegExp('(?:^|[、,，。?!？！;；:：])(?:任何|全體|全部)?(?:'+excludeFields+'|'+privateFields+')(?:(?:[、,，]|或(?:是)?|與|及|和)(?:'+privateFields+'))*(?:都不(?:要|用|必)|不(?:要|用)(?:列|放|提供))(?=$|[、,，。?!？！;；:：])','g');
 function publicListClaim(input){
  let s=norm(input);
  if(!s||s.length>290)return null;
- s=s.replace(reset,'').replace(excludedDirectorySubjects,'').replace(excludedCounty,'');
+ s=s.replace(reset,'').replace(negativeFields,'，').replace(suffixNegativeFields,'，').replace(excludedDirectorySubjects,'').replace(excludedCounty,'');
  if(/會員|社員|個資|電話|手機|地址|聯絡方式|住址|簽到|選票|理監事|負責人|理事長|成立|申請|改選|解散|改名|補助|會費|章程|入會|退會|法院|公司|公所|報名|隱私|上網|張貼|外洩|停權/.test(s))return null;
  const categories=[['社區發展協會','t',/社區發展協會(?:名冊|清冊|名錄)?/],['學術文化團體','c',/(?:學術文化|學術|文化)(?:相關|類)?(?:團體|協會|學會)/]];
  const hits=categories.filter(x=>x[2].test(s));
  if(hits.length!==1||/團體數|社團數|只(?:想|要)?(?:看|查|算|知道)?(?:數量|總數)|先給數量|不用列|不要列/.test(s))return null;
- if(!/(?:哪些|哪幾個|有哪些|列.{0,9}(?:團體|協會|名單|清冊)|(?:公開|團體)(?:清冊|名簿|名錄|名冊|清單)|(?:找|查|看).{0,18}(?:名冊|清冊|名錄|清單)|名冊.{0,10}(?:入口|更新|在哪|哪裡|連結))/.test(s))return null;
+ if(!/(?:哪些|哪幾個|有哪些|列.{0,9}(?:團體|協會|名單|清冊)|(?:公開|團體)(?:清冊|名簿|名錄|名冊|清單)|(?:找|查|看).{0,18}(?:名冊|清冊|名錄|清單)|名冊.{0,10}(?:入口|更新|在哪|哪裡|連結)|(?:找|查).{0,18}公開(?:的)?(?:社區發展協會|(?:學術文化|文化)(?:相關|類)?團體))/.test(s))return null;
  if(!/(?:查|找|看|列|哪些|哪幾個|名冊|名錄|清冊|清單)/.test(s))return null;
  return {s,filter:{name:hits[0][0],key:hits[0][1]}};
 }
