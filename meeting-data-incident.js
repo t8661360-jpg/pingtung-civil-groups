@@ -61,10 +61,39 @@ function vendorExit(raw){
  }
  return {direct:true,guarded:true,category:'個資｜終止委託與會籍查閱',title:ended?'先關閉舊廠商權限，不把留存直接當成外洩':'只是規劃上傳，不等於已外洩',summary:ended?'還沒有外流證據，不先判定已外洩。立即收回不需要的權限，按契約與法令確認哪些資料應返還、刪除或依法保全；新廠商只拿工作所需。':'如果只是還沒做的規劃，不能判定已發生外洩。不要先上傳整份社員名單；先確認合法用途、必要欄位與受託管道及存取權限。',steps:ended?steps:steps.slice(1),refs,actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'}};
 }
+// For a still-pending disclosure decision, do not jump to an already-public incident.
+function plannedEventShare(raw){
+ const correction=raw.match(/(?:^|[，,。;；])(?:更正(?:一下)?|補充|說錯了|剛才講錯)[：:,，]?(.+)/)?.[1];
+ const t=correction||raw;
+ if(/信用合作社|信合社|病歷|醫療證明|國民身分證影本|新聞採訪|網路霸凌/.test(t))return null;
+ const parts=t.split(/[，,。；;！？!?]|但是|可是|不過|然而|但(?=昨|今|剛|確定|已|有|另)/).filter(Boolean);
+ const neg=/(?:尚未|還沒(?:有)?|並未|未曾|從未|沒有|沒|不曾|並沒有).{0,15}?(?:貼出去|貼照片|貼上(?:網|社群)|寄出|送出|傳出|外流|外洩|公開|上傳|對外開放)|(?:沒(?:有)?|尚未|未)[把將].{0,12}(?:貼|寄|送|傳|公開|上傳)|(?:不是|並非)(?:說|指)?(?:已經|已)?(?:有|發生)?(?:個資)?(?:外流|外洩|公開)|(?:還沒(?:有)?|沒有|尚未)(?:任何|發生)?(?:個資)?事故|(?:只有|只在|只)(?:放在|放|存在|保存在|留在)(?:自己|內部|電腦)|(?:通知|照片|名冊|分享).{0,5}(?:只是草稿|尚在草稿|未曾送出)/;
+ const noEvent=parts.some(x=>neg.test(x));
+ if(!noEvent||/不確定|不知道|聽說|疑似|可能(?:已|有|外)|看不出來/.test(t))return null;
+ const confirmed=parts.some(x=>{
+  const clean=x.replace(neg,'');
+  return /(?:確定|實際|確實|剛才|剛剛|昨天|先前|之前|曾|已(?:經)?).{0,14}(?:寄到|寄給|寄出|傳給|傳出|貼了|貼上|貼在|貼出|公開|上傳|轉傳|外流|外洩)|誤寄(?:給|到)|寄錯(?:人|地址|信箱)|未授權者.{0,5}(?:可|能).{0,5}(?:閱覽|存取|開啟|下載)/.test(clean);
+ });
+ if(confirmed||!/(?:可以|能否|能不能|可否|要不要|需要嗎|是否|怎樣|如何|怎麼|想先|想請|打算|只問|要先|先寄|請問)/.test(t))return null;
+ if(!/公開|對外|貼出|貼上|轉發|上傳|傳給|交給|先傳|只寄|先寄|對方看|個人帳號|給.{0,8}(?:場館|場地|贊助|廠商|業者)/.test(t))return null;
+ const photo=/照片|合照|特寫|肖像|影像|影片/.test(t)&&/小孩|孩子|家長|兒童|學童|兒少|未成年|志工|贊助(?:者|商)|學員|參加者|活動|報名/.test(t);
+ const roster=/(?:志工|全部|整本|整份|全體|家長|會員|社員|學員|參加者).{0,14}(?:名單|名冊|名簿|聯絡資料|電話|住址)|電話名冊|聯絡名單|簽到表/.test(t)&&/場地|場館|廠商|志工|活動|贊助(?:者|商)|私人|公開網站|社群|家長/.test(t);
+ if(!photo&&!roster)return null;
+ const personal=/私人|個人.{0,4}(?:帳號|臉書)|自己的帳號|志工.{0,10}(?:想|要|想先|可以|先|傳|貼|上傳)/.test(t);
+ const summary=(photo?'先不要上傳或把可辨識的照片傳給他人。報名時同意活動聯絡，不等於同意公開照片、提供給贊助方或讓志工在私人帳號貼出。':'不宜把全體聯絡名冊直接交給場館、廠商或貼上網。先看接收人是否真的需要個別資料，再核對可提供的依據與最少範圍。')+'依你說的資料尚未對外送出或公開，目前是事前確認，不是已發生的外洩。';
+ const steps=[];
+ if(photo){
+  steps.push(['用照片前，先確認目的、對象及權限','先核對原先告知的目的、實際接收人和用途。如果要另作成果、宣傳或提供贊助者，先確認是否有適用的合法依據；要用同意作依據，先說明用途與分享範圍，確認取得有效同意並留存紀錄。兒少照片應核對是否須由法定代理人同意。']);
+  steps.push(['家長不同意的人，不放入可辨識的畫面','可選已就該用途同意、而且沒有其他未同意者可被辨識的照片；也可用活動物品或確實無法辨識個人的畫面。'+(personal?'不要由志工拿原檔在私人帳號上傳；另由主辦單位核對適用的發布範圍。':'先由主辦單位篩選，不要先把整批原檔寄出去。')]);
+ }
+ if(roster)steps.push(['名冊優先以人數、分組或單一聯絡人代替','場館、贊助方或受託者若只需場地安排，用人數、分組或主辦聯絡人即可。確實有合法且必要的個別欄位才以指定安全管道提供，限制用途、權限和保存時間；不要貼個人電話或完整名冊到公開網站或群組。']);
+ return {direct:true,guarded:true,category:'活動資料｜先核對再分享',title:photo?'尚未傳出的活動照片，先確認能不能分享':'尚未提供名冊，先核對必要欄位',summary,steps,refs:[act(5),act(8),act(19),act(20)],dataIncidentContext:{mode:'no',ask:false,q:raw},questionState:{focus:'planned-event-data-share'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>620)return null;
  const exit=vendorExit(raw);if(exit)return exit;
+ const planned=plannedEventShare(raw);if(planned)return planned;
  const pick=raw.match(/^櫃檯確認名冊事故:(yes|no)$/)?.[1];
  if(pick&&!prior?.ask)return null;
  const t=pick?prior?.q??'':raw;
