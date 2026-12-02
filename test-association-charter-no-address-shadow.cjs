@@ -36,3 +36,21 @@ a.match(r('更正：不是30人出席，是27人出席。',current.charterVoteCo
 a.match(r('已辦法院法人登記，會員大會全體50人，原本以為30人出席，翻簽到簿才知道是27人出席，20人同意修章，可以報嗎？').summary,/27 人出席，至少 21 人同意/);
 a.match(r('法院已登記的社團法人，會員大會總共87個人，49個人到會，36個人同意修章，能辦嗎？').summary,/49 人出席，至少 37 人同意/);
 a.match(r('只有縣府立案的一般協會，會員大會總共84位、55位到、37位同意改章，要搬到新門牌；收到縣府文件就能改印鑑嗎？').summary,/55 人出席，至少 37 人同意/);
+
+const colloquial=r('法院已登記的社團法人，章程修正有52位會員到，38票同意，這樣可以嗎？');
+a.match(colloquial.summary,/至少 39 人同意/);a.equal(colloquial.charterVoteContext.total,null);
+const addressPlain=r('協會已辦法院社團法人，不是合作社。全部72名，48人到、35票贊成改章程。舊章程載的是門牌，這次又想遷址、把法院登記和銀行資料一起換，這樣過了嗎，會議紀錄先寫什麼，後面去哪辦？');
+a.match(addressPlain.summary,/至少 36 人同意/);a.equal(addressPlain.charterVoteContext.address,true);
+const filedReverse=r('我們是只有縣府立案的協會，章程修正有52位會員到，38票同意。');
+a.match(filedReverse.summary,/至少 35 人同意/);a.equal(filedReverse.charterVoteContext.status,'filed');
+a.match(r('更正，這次是39票同意。',colloquial.charterVoteContext).summary,/同意比例達門檻/);
+const repeated=r('我們協會沒有法院法人登記，會員大會58人出席，其中兩份委託同一個人拿，40票同意修章。過了嗎？');
+a.match(repeated.summary,/不能直接用這組數字判定/);a.match(repeated.steps.flat().join(' '),/無效委託是否已算進贊成票/);
+a.equal(r('合作社有52位社員到，38票同意章程修正。'),null);
+a.equal(r('法院已登記的社團法人，借場地，有52位會員到，38票同意，沒有要改章程。'),null);
+
+a.match(r('法院已登記的社團法人，改章程，45人出席、33票同意，夠嗎？').summary,/至少 34 人同意/);
+a.equal(r('法院已登記的社團法人，理事會45人出席、33票同意修章。'),null);
+
+a.match(r('補充，是41票同意。',repeated.charterVoteContext).summary,/不能直接用這組數字判定/);
+a.match(r('更正，已剔除無效委託，57人出席、39票同意。',repeated.charterVoteContext).summary,/57 人出席，至少 38 人同意/);
