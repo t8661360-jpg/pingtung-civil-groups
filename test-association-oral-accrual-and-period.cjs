@@ -1,0 +1,17 @@
+const a=require('node:assert/strict');
+const {reportingPeriodFirst:r}=require('./association-finance-meeting-month.js');
+const f=x=>[x?.summary,...(x?.steps??[])].flat().join(' ');
+const mixed='一般協會會計一直說今年收的錢就算今年，去年12月應收、今年1月收到，現在4月底還沒結，五月把哪期給會員看、上年度何時編好、會後哪份多久報？';
+let s=f(r(mixed));
+a.match(s,/去年收入及期末應收款/);
+a.match(s,/1月1日至12月31日/);
+a.match(s,/4月底尚未結帳，不假設已結至4月30日/);
+a.match(s,/3月31日.*閉會後30日/);
+a.doesNotMatch(s,/帳已結到4月30日|總幹事/);
+s=f(r('一般協會想知道會後哪份多久報；去年12月已應收，今年1月才收到，上年度何時編好？'));
+a.match(s,/去年收入及期末應收款.*閉會後30日/);
+a.match(f(r('更正，不是要開會問日期，我只問年度會計報告是民國115年度哪一天到哪一天？')),/民國115年1月1日至12月31日/);
+a.match(f(r('社會團體2026年度財務報表的起訖？')),/2026年1月1日至12月31日/);
+a.equal(r('合作社的民國115年度會計報告是哪一天到哪一天？'),null);
+a.equal(r('不是民國115年度，是民國114年度的會計報告起訖？'),null);
+a.equal(r('協會新聘總幹事做會計，有什麼資格限制？'),null);
