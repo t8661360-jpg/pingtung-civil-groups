@@ -330,7 +330,24 @@ function explicitLedgerPeriod(q,now){
  return {direct:true,guarded:true,category:'一般協會｜收支報表期間',title:dual?'依實際結帳日分開填年度與期中兩份':'先按實際結帳日填期中收支',summary,steps,refs:[refs[0],refs[1],...extraRefs],questionState:{focus:'cross-finance-reporting-period'}};
 }
 
+function explicitAnnualSteps(q,wasReport){
+ const t=clean(q);
+ if(t.length>240||/合作社|社員|公會|工會|國際性|基金會|補助|核銷|改選|罷免|選舉|修章|除名|逾期|補報|解散|監事會紀錄|理事會紀錄|臨時大會|延期|改期/.test(t))return null;
+ const linked=wasReport&&/^(?:更正|補充|不是|我只問|那|只問)/.test(t)&&!/另問|換題|換個問題/.test(t);
+ if(!linked&&!/協會|社會團體/.test(t))return null;
+ if(!/(?:去年|上年度|上一年度|上年).{0,12}(?:決算|收支|年度表|從一月|是從一月|從1月)|(?:決算|收支).{0,7}(?:去年|上年度)/.test(t))return null;
+ if(!/(?:理事會.{0,14}編|(?:何時|幾月|哪時).{0,10}編造|編造.{0,10}(?:期限|幾月))/.test(t))return null;
+ if(!/(?:大會|會議)(?:的)?(?:記錄|紀錄).{0,14}(?:送|備查|報)|(?:報|送).{0,8}(?:大會|會議)(?:的)?(?:記錄|紀錄)/.test(t))return null;
+ const strip=t.replace(/(?:不是|先不|不|不要)問(?:今年(?:的)?)?期中(?:收支|表|報表)?/g,'');
+ if(/期中|跨年|預收|應收|收款權利/.test(strip))return null;
+ const hasAssembly=/會員(?:[（(]?代表[）)]?)?大會|大會紀錄|大會記錄/.test(t);
+ return {direct:true,guarded:true,category:'一般協會｜年度決算與會議紀錄',title:'年度區間、編造、會議紀錄分開算',
+ summary:'一般曆年制協會的上年度決算是去年1月1日至12月31日。理事會應在年度終了後三個月內編造上年度工作報告及會計報告，通常是次年3月31日前。',
+ steps:[['編造不等於送件','年度決算經監事會審核，再經會員（代表）大會通過，報主管機關備查。若無法如期開會員大會，依財務處理辦法第11條的例外，先由理事會及監事會或理監事聯席會議通過，事後由大會追認，再報備查。'],['會議紀錄的期限另外算',(hasAssembly?'會員（代表）大會會議紀錄':'如果指會員（代表）大會的會議紀錄，')+'應於閉會後30日內報主管機關備查，不從編好決算那天起算。理事會、監事會的紀錄原則自行留存，依法須核辦的決議另辦。']],
+ refs:[refs[0],refs[1],refs[3],law('人民團體會務輔導辦法','D0020094',12)],questionState:{focus:'cross-finance-reporting-period'}};
+}
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
+ const annualSteps=explicitAnnualSteps(q,wasReport);if(annualSteps)return annualSteps;
  const explicit=explicitLedgerPeriod(q,now);if(explicit)return explicit;
  const t=clean(q).replace(/(?:不是要|不問|先不問|不是在問|不是問)(?:算|查|看)?[^,，。;；!?！？]{0,20}(?:通知|通知日|哪一天開會|開會那一天)[^,，。;；!?！？]{0,8}(?=[,，。;；!?！？]|$)/g,'');
  if(t&&t.length<=320){const stated=statedInterimPeriod(t,wasReport);if(stated)return stated;}
