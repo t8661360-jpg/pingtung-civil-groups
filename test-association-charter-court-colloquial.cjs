@@ -1,0 +1,5 @@
+const t=require('node:test'),a=require('node:assert/strict'),r=require('./association-charter-counted-consent.js').explicitCharterMultiTally;
+const show=(q)=>JSON.stringify(r(q));
+t('court corporation 61/100 and 45 votes in mixed and natural turns',()=>{for(const q of ['換一題，不是普通協會，是法院登記的社團法人，要修章。100個社員有61人到、45票同意，出席過嗎、同意夠嗎、事後補兩張書面行嗎、如果全部採書面要幾張、變更向誰報、會議紀錄何時報、代理有爭議先核對哪份資料？','法院登記的社團法人協會要修章。100個社員有61人到，45個人點頭，可以當通過嗎？','法人協會有在地方法院登記，不是只有縣府立案；100人名冊、有效出席61、同意票45，修章差幾票？']){const x=show(q);a.match(x,/至少 46 人同意/);a.match(x,/至少需 67 份有效書面同意/);}});
+t('filed only with turnout below quorum, or meeting reaching ordinary two-thirds',()=>{a.match(show('一般協會還未到法院登記，要改章程，合法會員100人、現場43人，能開會表決嗎？要多少人先到？'),/至少要 51 人有效出席/);a.match(show('更正，不是已辦法院法人登記，是只有縣府立案的普通協會；全體100、有效出席61、同意45，修章可過嗎，至少要幾票？'),/至少 41 人同意/);});
+t('outside routes: nonassociation, representatives, and proposed proxy additions',()=>{for(const q of ['工業同業公會修章全體100人、現場61人、45票同意','法院登記的社團法人會員代表大會修章，全體100人、現場61人、45票同意','法院登記的社團法人修章，全體100人、現場61人加2張委託、45票同意'])a.equal(r(q),null);});
