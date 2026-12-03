@@ -85,7 +85,32 @@ function reserveRoute(q,prior){
   ['財務決議與備查','保留公積金、股金、既有虧損、用途及大會決議，依第36條處理監事會審核與社員大會承認的年度書類，承認後一個月內書面報主管機關備查。不能由會計入帳反推以前就可以動用。']
  ],[coop],'general');
 }
+const paidOffsetSource={title:'合作社法第18條：社股款項不能用來互抵債務',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=18'};
+function paidOffsetRoute(q,prior){
+ const raw=norm(q);
+ if(!raw||raw.length>170||/農會|漁會|工會|公會|基金會|合併|解散|清算|除名|公告|選舉|大會|個資|繼承|死亡|債權讓與|質押|已退社|應付退股款|減少每股|減資/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非|不屬於)(?:一家|一間)?(?:信用合作社|信合社)/g,'');
+ if(cType.test(t)||/保險合作社|聯合社/.test(t))return null;
+ const general=readType(t)==='general'||/普通合作社/.test(t);
+ const active=prior?.paidOffset===true&&!/另問|換題|換一題|換個問題|獨立問題/.test(t);
+ const correction=active&&/^(?:更正|補充|不是|我問|那)/.test(t)&&/退社|出社|退股/.test(t)&&/還沒(?:正式|辦好)?退社|尚未退社|(?:我)?還是社員|退社還沒生效/.test(t);
+ if(!correction&&(!general||/未繳|還沒繳|欠繳|不問.{0,7}(?:抵|扣|沖)|只問.{0,7}退股|退社|退股/.test(t)))return null;
+ if(!correction){
+  const paid=/(?:已(?:經)?繳(?:過)?|繳過|實繳)(?:納)?(?:的)?(?:社股|股金|股款|股份)/.test(t);
+  const offset=/抵(?:銷|消|欠|掉|債|帳|款)|扣(?:款|債|掉)|(?:直接|裡|裏)扣|沖(?:欠|帳|債)|相抵/.test(t);
+  const obligation=/欠(?:合作社|社裡|社內|(?:一筆)?錢|款)|借款|貸款|債務|沒還清/.test(t);
+  if(!paid||!offset||!obligation)return null;
+ }
+ const base={direct:true,category:'一般合作社｜股金與退社',coopStockContext:{type:'general',mode:'exit',paidOffset:true},paidOffsetPriority:true,questionState:{focus:'cooperative-paid-share-offset'}};
+ if(correction)return {...base,title:'先確認退社生效，再辦退股',summary:'你現在還是社員，不能只因提出申請就當成已正式退社、立即領錢。一般合作社自願退社原則在年度終了生效。',
+  steps:[['先交書面請求','依合作社法第27條，原則於年度終了三個月前提出書面請求；章程可以延到六個月，法人社員可延到一年。請查章程、合作社的營業年度末日，並留收件紀錄。'],['退股另外計算','依第30條，出社後可依章程請求退還一部或全部股金，原則看該營業年度終了時的財產狀況；有特別章程適用時另核。不能保證現在領、全額領或拿股金直接抵債。']],
+  refs:[coop,paidOffsetSource]};
+ return {...base,title:'已繳股金不能直接拿來抵這筆欠款',summary:'不可以。一般合作社社員已繳的股金，不得直接抵銷自己欠合作社或其他社員的債務。',
+  steps:[['把股金和欠款分開核對','請社方提供股金、借款或其他欠款的個別明細，按原約定處理欠款，不自行認為股金可扣到結清。'],['有退股款時另核對','已繳股金跟正式出社後另行成立的退股請求不是同一筆。要先核對出社是否生效、章程及書面結算，不直接判定退股款一定能或不能抵銷。']],
+  refs:[paidOffsetSource]};
+}
 function route(q,prior){
+ const paid=paidOffsetRoute(q,prior);if(paid)return paid;
  const funds=reserveRoute(q,prior);if(funds)return funds;
  const s=parse(q,prior);if(!s)return null;
  if(s.mode==='close')return null;
