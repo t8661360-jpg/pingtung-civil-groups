@@ -47,6 +47,23 @@ function directPeriodAndMinutes(t,prior) {
  refs:[ref(10,'社會團體財務處理辦法第10條：會計年度'),ref(11,'社會團體財務處理辦法第11條：編造及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),...(includeMinutes?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
  annualAccountsContext:{raw:t,stage:'unknown',directPeriod:true},questionState:{focus:'compound'}};
 }
+function annualOrInterimTerms(t){
+ const annual=/(?:去年|上一年度|上年度|前一年度|前一年)(?:的)?(?:收支|決算|年度帳|會計報告|財報|帳|那(?:一)?欄)|年度收支(?:的)?涵蓋期間/.test(t);
+ const current=t.match(/(?:今年|本年度|本年)(?:的|已經完成結帳的)?(?:從)?(?:一|1)(?:月)?(?:至|到|~|-)(1[012]|[1-9]|十二|十一|十|[一二三四五六七八九])(?:個)?月份?(?:底|末)?/)??t.match(/(?:今年|本年度|本年)(?:的)?(?:頭|前)(1[012]|[1-9]|十二|十一|十|[一二三四五六七八九])個月/);
+ const interim=!!current&&/收支|期中|結帳|已結|已對完|帳/.test(t);
+ const askPeriod=/可(?:以|否).{0,5}(?:另列|另做)|還能.{0,5}(?:另列|另做)|另外列|另(?:列|做)行不行|從何日|從哪|做到哪|到哪(?:天|一[日期天])|到哪一天|两个期間|兩個期間|涵蓋期間|決算是到|另表|不問.{0,8}送件/.test(t);
+ if(!annual||!interim||!askPeriod||!/大會|期中|會議(?:紀錄|記錄)|年度收支(?:的)?涵蓋期間/.test(t))return null;
+ if(/工會|合作社|公會|代表制|(?:未|沒|不曾)結帳|多個年度|跨年度設立|非曆年|核銷|補助|清算|罷免|財產處分|改選|查帳|調帳|年費|會計師|(?:要|可否|能否).{0,6}(?:把|當作|視為).{0,9}(?:已通過|已送)/.test(t))return null;
+ const months={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};
+ const m=months[current[1]]??Number(current[1]);
+ const endings=[31,28,31,30,31,30,31,31,30,31,30,31];
+ const date=m===2?'2月底':m+'月'+endings[m-1]+'日';
+ const mins=/紀錄|記錄/.test(t)&&/大會|會議/.test(t)&&!/理監事聯席|理事會.{0,8}紀錄|監事會.{0,8}紀錄/.test(t);
+ return {direct:true,category:'一般協會｜年度與期中收支',title:'去年決算與今年已結帳的收支，分兩張表',summary:'上年度決算列1月1日至12月31日。今年期中另外列；若帳已結到'+date+'，可列今年1月1日至'+date+'，不併入去年決算。'+(mins?'會員大會紀錄另於實際閉會後30日內報備。':''),
+  steps:[['正式年度決算與期中報告不互相替代','理事會於會計年度終了後三個月內編上年度工作及會計報告，決算先送監事會審核，經會員（代表）大會通過後報原主管機關備查。三個月是編製，不是所有資料統一送件。'],...(mins?[['會議紀錄與兩份報表分開','會員（代表）大會紀錄應於該場實際閉會後30日內報主管機關備查，按實況記載決議。']]:[])],
+  refs:[ref(10,'社會團體財務處理辦法第10條：會計年度'),ref(11,'社會團體財務處理辦法第11條：編造及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),...(mins?[ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094')]:[])],
+  annualAccountsContext:{raw:t,stage:'unknown',directPeriod:true},questionState:{focus:'compound'}};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
@@ -57,6 +74,7 @@ function route(q,prior){
  const t=assertion||raw.replace(negative,'');
  if(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)|合作社|工會|公會|工商團體|家長會|農會|漁會|基金會|財團法人|社區發展協會|補助|核銷|清算|會計師簽證|籌備會|剛成立|新成立|首次|第一次|財產處分|帳冊遺失|監事會.*自己送|獎金|紅利|分紅|酬勞|薪水|薪資|發給理監事|發錢給/.test(t))return null; /* 第301輪：「決算有結餘可以發年終獎金給理監事嗎」問的是理監事無給職，不是決算程序 */
  const follow=!!prior&&!/^(?:重問|另問|另案|新題|換題|換一題|換個問題)/.test(t)&&/^(?:那|如果|更正|補充|後來|再問|其實|不是)/.test(t)&&process.test(t);
+ if(!forced&&(follow||scopes.test(t))){const exact=annualOrInterimTerms(t);if(exact)return exact;}
  if(!follow&&!forced&&!((assertion||scopes.test(t))&&account.test(t)&&process.test(t)))return null;
  const standalone=directPeriodAndMinutes(t,follow?prior:null);
  if(standalone&&!forced)return standalone;
@@ -81,12 +99,13 @@ function route(q,prior){
  if(stage==='unheld'||stage==='unknown')steps.push(['確實未能如期開大會：先依法通過，後來還要追認','可先由理事會及監事會分別正式通過，或由依法成會的理監事聯席會議通過。看過、群組答覆或主席口頭說好不等於通過。事後提會員（代表）大會追認，追認後才報主管機關備查，不是只交理監事審核資料就算完成。']);
  if(stage==='rejected'||stage==='unknown')steps.push(['已開但沒有通過：不能用例外繞過結果','若大會已開，但只討論、否決或未正式表決，按實況留紀錄、補全或修正決算後依法再提大會。不能把理監事先審、向會員公告或主管機關收件當作已通過。']);
  if(stage==='approved'||stage==='unknown')steps.push(['已通過而漏送：先核原決議再補送','若原大會確實合法通過、文件可查，據實用原決議和書表向原立案主管機關補送，不因漏送就必須重開，不倒填日期；決算內容若有實質變動或決議有爭議，另循審核及大會程序。']);
- if(assertion&&/會議紀錄|會議記錄/.test(t)&&/會員(?:代表)?大會/.test(t))steps.push(['大會紀錄另有期限','實際開完的會員（代表）大會紀錄，應在閉會後30日內報主管機關備查。不把這個期限當決算通過時點或尚未開會的起算。']);
+ const minutesOwn=/(?:會議|大會)(?:的)?(?:紀錄|記錄)/.test(t)&&/會員(?:代表)?大會/.test(t)&&!/理事會.{0,6}(?:紀錄|記錄)|監事會.{0,6}(?:紀錄|記錄)|聯席會.{0,6}(?:紀錄|記錄)/.test(t);
+ if(minutesOwn)steps.push(['大會紀錄另有期限','實際開完的會員（代表）大會紀錄，應在閉會後30日內報主管機關備查。不把這個期限當決算通過時點或尚未開會的起算。']);
  if(/查核|資料|調帳|憑證/.test(t))steps.push(['監事查核不是備查或公開','監事會定期查核財務，必要時可開臨時監事會。會員可依法查閱會議紀錄；請依章程、必要範圍及適用規定處理其它資料，不能把監事調閱權或縣府備查當成公開全部明細。']);
  const title=stage==='unheld'?'一般協會年度決算：大會沒如期開，先審再追認與備查':stage==='rejected'?'一般協會年度決算：已開不通過，不能當成大會沒開':stage==='approved'?'一般協會年度決算：已通過而未送，按原決議補報備查':'一般協會年度決算：三個月是編表，先分大會狀況';
  const summary=stage==='unheld'?'不能只靠理監事看過就報決算。一般協會的三個月是理事會編前一年度報告的期限；確實未能如期開會，可先完成兩會正式通過，之後由大會追認再報備。':stage==='rejected'?'已開大會但決算沒通過，不能把理監事先審當成大會通過，也不能直接按已通過送備查。先據實記錄，再修正並提大會。':stage==='approved'?'大會已合法通過但漏送，原決議與文件無誤時先據實補報備查，不必只為漏送就重開大會。':'先確定的是：三個月是理事會編表期限，不是一般協會一律三個月內送件。還要分大會沒開、開了沒過，或通過但還沒送。';
  const pick=stage==='unknown'&&!forced;
- return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(assertion&&/會議(?:紀錄|記錄)/.test(t)?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
+ return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(minutesOwn?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
 if(typeof module==='object'&&module.exports){module.exports=route;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
