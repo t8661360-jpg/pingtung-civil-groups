@@ -17,5 +17,5 @@ assert.match(f('更正，只有31人有效出席。',spoken.associationSpecialTa
 assert.match(f('換成新題，社會團體修章出席由42人更正到41人，要重算多少票才夠？',spoken.associationSpecialTallyContext).summary,/有效出席41人.*至少28票.*請只補應到人數、正式贊成票數/);
 assert.equal(f('新題，只來31人有效出席',spoken.associationSpecialTallyContext),null);
 const htm=fs.readFileSync('index.html','utf8');
-assert.match(htm,/association-special-resolution-tally\.js\?v=20261130-special-tally-spoken/);
+assert.match(htm,/association-special-resolution-tally\.js\?v=20261203-expulsion-attendance/);
 assert.ok(htm.indexOf('const associationSpecialTally=')<htm.indexOf('const budgetAssemblyVote='));
