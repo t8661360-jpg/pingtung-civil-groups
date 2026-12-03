@@ -19,14 +19,31 @@ function filingKind(q){
  const precise=t.match(new RegExp('(?:原開會日期|開會日期|會議日期|開會日)(?:是|為|：|:)?('+dates.source+')'))?.[1];
  const candidates=[...new Set(t.match(new RegExp(dates.source,'g'))||[])];
  const date=precise||(candidates.length===1&&!/發文日期|來文日期|收文日期/.test(t)?candidates[0]:''); const d=date?('，開會日期為'+date):'';
- const choices=[...Object.values(labels).map(label=>({label,question:'一般協會補件的會議紀錄，已確認是'+label+d+'，現在要先交什麼？'})),
- {label:'仍不確定是哪一場',question:'一般協會要補會議紀錄，通知仍看不出會議種類或場次，我要先交什麼？'}];
+ const corporate=/法院(?:已)?登記(?:辦妥|完成)?(?:的)?協會|(?:已辦|辦妥|有|完成)(?:法院)?法人登記/.test(t)&&!/尚未|沒有法院登記|不確定是不是法人/.test(t);
+ const group=corporate?'法院登記的協會':'一般協會';
+ const choices=[...Object.values(labels).map(label=>({label,question:group+'補件的會議紀錄，已確認是'+label+d+'，現在要先交什麼？'})),
+ {label:'仍不確定是哪一場',question:group+'要補會議紀錄，通知仍看不出會議種類或場次'+d+'，我要先交什麼？'}];
  const end=/通知仍看不出會議種類或場次/.test(t);
  if(end||unknown&&!explicit)return {...status,title:'補會議紀錄前，先確認是哪一種會議',summary:'先不要猜是哪一份紀錄，也不要把不同會議的資料全送出。先看來文與附件；如果不清楚，就請原發文承辦確認。'+(date?'已提供「'+date+'」，先保留這個日期。':'') ,steps:[essentials,askIssuer],refs,...(!end?{choiceHeading:'縣府通知要補哪一種？',choices}:{})};
  const types=[...(/會員(?:[（(]?代表[）)]?)?大會|會員代表會議/.test(t)?['assembly']:[]),...(/理監事聯席/.test(t)?['joint']:[]),...(/理事會/.test(t)?['board']:[]),...(/監事會/.test(t)?['supervisor']:[])];
  if(types.length!==1)return null;
  const k=types[0];
  return {...status,title:'確認是'+labels[k]+'，再對照補件通知',summary:(date?'先以您提到的「'+date+'」核對這一場，確認它是原開會日期而不是來文日期。':'還需要知道這一場的開會日期。您可以只補充日期，例如「一般協會要補監事會會議紀錄，開會日期是115年6月10日」。')+(k==='assembly'?' 大會紀錄與縣府來文要求一併核對。':' 這類紀錄通常自行留存，但來文已要求時應按個案確認。'),steps:[essentials,k==='assembly'?assembly:boards,askIssuer],refs};
+}
+function selected(q,previous){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ // Handle only the text emitted by the meeting-type controls, before generic remedies.
+ const group='(?:一般協會|法院登記的協會)';
+ const selectedType='(?:會員\\(代表\\)大會|理事會|監事會|理監事聯席會議)';
+ const supplied='(?:,開會日期為'+dates.source+')?';
+ const exactly=new RegExp('^'+group+'(?:補件的會議紀錄,已確認是'+selectedType+supplied+',現在要先交什麼[?]|要補會議紀錄,通知仍看不出會議種類或場次'+supplied+',我要先交什麼[?])$');
+ if(exactly.test(t)){
+  const r=filingKind(q);
+  return r&&!dates.test(t)&&/已確認是/.test(t)?{...r,minutesFilingSelectionContext:t}:r;
+ }
+ if(!previous||!exactly.test(previous)||!/已確認是/.test(previous)||dates.test(previous))return null;
+ const answer=t.match(new RegExp('^(?:(?:原)?開會(?:日期|日)?(?:是|為|:)?|那場是|日期是)?('+dates.source+')[。!?]?$'))?.[1];
+ return answer?filingKind(previous.replace(',現在要先交什麼?',',開會日期為'+answer+',現在要先交什麼?')):null;
 }
 function retention(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
@@ -42,7 +59,8 @@ function retention(q){
    ['要改成電子檔，先不要把原件丟掉','掃描可作備份，但不能只因掃描就認定能銷毀紙本。先檢查章程、主管機關或補助規定，以及是否還有核銷、查核、異議或訴訟；保持文件完整可查。已報備的會員大會紀錄和團體應自行保存的紀錄，也不是二選一。']],
   refs:[refs[0],{title:'社會團體財務處理辦法第21條：會計檔案保存規則',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=21'}],questionState:{focus:'meeting-record-retention'},actions:[]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={filingKind,retention};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={filingKind,retention,selected};return;}
 root.verifiedAssociationMinutesFilingKind=filingKind;
+root.verifiedAssociationMinutesFilingSelection=selected;
 root.verifiedAssociationMinutesRetention=retention;
 })(typeof window!=='undefined'?window:globalThis);
