@@ -2006,6 +2006,8 @@ async function ask(q){
   if(associationDualFiling){financeMeetingPlanner=null;associationDisclosureRecordContext=associationDualFiling.associationDisclosureRecordContext;renderAnswer(originalAsk,associationDualFiling);return;}
   const plainMemberMinute=window.verifiedPlainMemberMinuteRequest?.(originalAsk,heldAssociationDisclosureRecord);
   if(plainMemberMinute){financeMeetingPlanner=null;associationDisclosureRecordContext=plainMemberMinute.associationDisclosureRecordContext;renderAnswer(originalAsk,plainMemberMinute);return;}
+  const registryMeeting=window.verifiedRegistryMeeting?.(originalAsk);
+  if(registryMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registryMeeting);return;}
   const venueOrDate=window.verifiedAssociationAssemblyVenueOrDate?.(originalAsk,heldRescheduledNotice);
   if(venueOrDate){financeMeetingPlanner=null;rescheduledNoticeContext=venueOrDate.noticeContext;renderAnswer(originalAsk,venueOrDate);return;}
   const socialPlainProxy=window.verifiedSocialPlainProxy?.(originalAsk);
@@ -3485,7 +3487,7 @@ touch();
 <script src="association-activity-lease.js?v=20261202-550"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
 <script src="volunteer-transport-crash.js?v=20261129b"></script>
-<script src="association-court-representation.js?v=20261202-550"></script>
+<script src="association-court-representation.js?v=20261202-550-governance-context"></script>
 <script src="community-association-continuity.js?v=1"></script>
 <script src="cooperative-charter-membership.js?v=20261202-550"></script>
 <script src="cooperative-meeting-ballots.js?v=20261130-representative-minimum"></script>
