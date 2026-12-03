@@ -62,20 +62,25 @@ function guildClosingStage(q,prior){
  if(pick&&!prior?.guildRaw)return null;
  const t=(pick?prior.guildRaw:fresh).replace(/(?:不是|不問|並非)(?:要問)?(?:商業(?:同業)?公會|工業(?:同業)?公會|一般社會團體|一般協會|職業工會)(?=$|[,，。;；]|而是)/g,'');
  if(/合作社|農會|漁會|工會|職業公會|補助|募款|投票|罷免|個人資料|所得稅|章程修改|虛報|造假/.test(t))return null;
- const commercial=/商業(?:同業)?公會|商業團體/.test(t);
- const industrial=/工業(?:同業)?公會|工業會|工業團體/.test(t);
+ const continuation=raw===fresh&&/^(?:更正|補充|不是|並不是|那)/.test(raw)&&/大會|表決|否決|追認/.test(t)&&/決算|審核|否決|追認/.test(t);
+ const inferred=continuation&&prior?.guildClosingKind&&!/協會|社會團體|公會|工商團體|工業會/.test(t)?prior.guildClosingKind:null;
+ const commercial=/商業(?:同業)?公會|商業團體/.test(t)||inferred==='commercial';
+ const industrial=/工業(?:同業)?公會|工業會|工業團體/.test(t)||inferred==='industrial';
  const socialType=/一般(?:協會|社會團體)|社會團體/.test(t);
+ const generic=!commercial&&!industrial&&(/工商(?:業)?(?:公會|團體)/.test(t)||inferred==='business');
  const competing=[commercial,industrial,socialType].filter(Boolean).length>=2;
  const spokenUncertainty=/不確定|不知道|不清楚|搞不懂|搞不清楚|分不清|分不出|還沒確認|可能|究竟|到底|二者|兩邊|這兩種|三種|還是|或者|二選一|怎麼分/;
  const unclear=!pick&&competing&&spokenUncertainty.test(t);
- if(!(pick||commercial||industrial||unclear))return null;
- if(!/決算|去年.{0,5}(?:表|帳|收支)|年度.{0,7}(?:財報|報表|會計)|收支報表|年度.{0,4}結算/.test(t))return null;
+ if(!(pick||commercial||industrial||generic&&!socialType||unclear))return null;
+ if(!inferred&&!/決算|去年.{0,5}(?:表|帳|收支)|年度.{0,7}(?:財報|報表|會計)|收支報表|年度.{0,4}結算/.test(t))return null;
  const refused=/(?:大會|會議).{0,13}(?:沒同意|不同意|未通過|沒有通過|不通過|沒通過|沒過|否決|沒表決|沒有表決|還沒編|沒編決算)|(?:開完|結束後).{0,18}(?:沒編|未編|沒過)|(?:開了|有開|開過).{0,12}(?:決算|報表).{0,6}(?:沒同意|沒通過|未通過|否決|沒表決)/.test(t);
- const delayed=/(?:未能|還沒|尚未|沒辦法|來不及|無法|沒)(?:及時|如期|按時)?(?:開|召開)(?:成)?(?:會員(?:代表)?|代表)?大會|大會.{0,8}(?:還沒開|未能及時召開|沒開成|沒開|延後|延至|延到|延期)|改期到六月/.test(t.replace(/(?:不是|並非)(?:說|指)?(?:大會)?(?:還)?沒開/g,''));
+ const negatedDelay=t.replace(/(?:不是|並非|並不是)(?:說|指)?(?:大會)?(?:還沒(?:法|辦法)?開|還未開|未開|沒開|來不及開|延後|延期)/g,'');
+ const delayed=/(?:未能|還沒|尚未|沒辦法|來不及|無法|沒)(?:及時|如期|按時)?(?:開|召開)(?:成)?(?:會員(?:代表)?|代表)?大會|大會[^，。；]{0,8}(?:還沒開|未能及時召開|沒開成|沒開|來不及開|沒法開|沒辦法開|開不了|無法(?:如期|按時|及時)?開|延後|延至|延到|延期)|改期到六月/.test(negatedDelay);
+ const actuallyRefused=refused||/(?:開了|有開|開過|已開|已經開)[^。；]{0,26}(?:表決)?否決/.test(t);
  const asksMinutes=/紀錄|記錄/.test(t);
  const asksPeriod=/填到|做到|算到|起訖|到哪天|會計年度|收支區間/.test(t);
- const asksDeadline=/何時|什麼時候|幾月底|多久|最遲|最晚|月底|期限/.test(t);
- if(!unclear&&!pick&&!refused&&!delayed&&!asksMinutes&&!asksPeriod&&!asksDeadline)return null;
+ const asksDeadline=/何時|什麼時候|幾月底|幾月前|多久|最遲|最晚|月底|期限/.test(t);
+ if(!unclear&&!pick&&!actuallyRefused&&!delayed&&!asksMinutes&&!asksPeriod&&!asksDeadline)return null;
  const result=(title,summary,steps,refs,extra={})=>({direct:true,category:'年度決算與會議紀錄',title,summary,steps,refs,questionState:{focus:'compound'},...extra});
  if(unclear)return result('先確認立案種類，再分別算期限',
   '一般曆年制協會和工商團體的年度收支都以 1 月 1 日至 12 月 31 日為一期；會中另列今年的實際收支時，按已完成結帳的期間填。兩種團體的報備和紀錄期限不同，請先核對證書上的團體類型。',[],[businessClock,social],{
@@ -83,16 +88,16 @@ function guildClosingStage(q,prior){
   choices:[...(commercial?[{label:'商業同業公會',question:'公會決算類型:commercial'}]:[]),...(industrial?[{label:'工業同業公會',question:'公會決算類型:industrial'}]:[]),...(socialType?[{label:'一般社會團體',question:'公會決算類型:social'}]:[])]
  });
  const s=pick?.[1]==='social', c=pick?pick[1]==='commercial':commercial&&!industrial;
- const phase=refused&&!delayed?'refused':delayed&&!refused?'delayed':'normal';
+ const phase=actuallyRefused&&!delayed?'refused':delayed&&!actuallyRefused?'delayed':'normal';
  const workflow='理事會在會計年度終了後三個月內編造。以曆年制計，是次年三月底前編好。先由監事會審核，再提會員（代表）大會。';
  const follow=s?'一般協會的決算不是一律五月底報備。大會通過後才報主管機關備查。':'工商團體在會員（代表）大會通過後，應於五月底前向原主管機關備查；三月底是編造期限。';
- const special=phase==='refused'?'大會已開但決算未通過（或還沒編好），不能把理監事自行審核當成會員大會決議，也不能套「大會未能及時召開」的例外。先據實保留紀錄，補編或修正、監事審核後再依法提大會。已接近或超過期限時，向原主管機關如實確認補正方式，不倒填。':phase==='delayed'?(s?'一般協會因故不能如期開大會，可先經理事會及監事會，或理監事聯席會議通過，事後由大會追認再報備。':'大會因故不能及時開，工商團體應先向原主管機關如實報明尚未開會、延後原因及已完成程序，不能報成大會已通過；事後再提大會追認。'):null;
- const minutes=s?'會員（代表）大會紀錄於閉會後30日內報原主管機關，仍要自行留存供會員查閱。':c?'商業同業公會的會員大會、理事會及監事會紀錄，各在會議後15日內分送各會員並報主管機關及目的事業主管機關備查，不只寄出席代表。這和五月底的決算備查不同。':'工業團體的紀錄分送與報備須另核對其適用規定，不能直接套商業同業公會的規則。';
+ const special=phase==='refused'?'大會已開但決算未通過（或還沒編好），不能把理監事自行審核當成會員大會決議，也不能套「大會未能及時召開」的例外。先據實保留紀錄，補編或修正、監事審核後再依法提大會。已接近或超過期限時，向原主管機關如實確認補正方式，不倒填。':phase==='delayed'?(s?'一般協會因故不能如期開大會，可先經理事會及監事會，或理監事聯席會議通過，事後由大會追認再報備。':'若大會確因故不能及時開，仍先完成監事會（或監事）審核及審核意見書；應先向原主管機關如實報明尚未開會、延後原因及已完成程序，不把它填成大會已通過。決算的通常備查期限是五月底；事後再提會員（代表）大會追認。'):null;
+ const minutes=s?'會員（代表）大會紀錄於閉會後30日內報原主管機關，仍要自行留存供會員查閱。':c?'商業同業公會的會員大會、理事會及監事會紀錄，各在會議後15日內分送各會員並報主管機關及目的事業主管機關備查，不只寄出席代表。這和五月底的決算備查不同。':industrial?'工業團體的紀錄分送與報備須另核對其適用規定，不能直接套商業同業公會的規則。':'若未確定公會類型，會議紀錄規定要另外查，不能直接套商業同業公會的規則。';
  const steps=[['帳目期間','年度決算以該會計年度 1 月 1 日至 12 月 31 日為準，不因今年開會月份改變。今年期中收支另列，不取代去年決算。'],['編造和備查',workflow+follow]];
  if(/預算/.test(t))steps.push(['預算和去年決算是兩件事',s?'一般社會團體由理事會在會計年度開始前編造當年度工作計畫及收支預算，再提會員（代表）大會通過後備查。':'工商團體的新年度預算在年度開始前二個月由理事會編造，送監事審核、提會員（代表）大會通過，於年度開始前備查。大會若不能及時開，先報主管機關，事後提大會追認。']);
  if(special)steps.push(['先看大會實際進度',special]);
- if(asksMinutes||pick||refused)steps.push(['會議紀錄另算',minutes]);
- return result(phase==='refused'?'大會已開未通過，與延後召開不同':phase==='delayed'?'大會來不及開，分清先報與事後追認':'先編好決算，再分開看備查和會議紀錄',special||workflow+follow,steps,s?[social,people,ref('人民團體會務輔導辦法第12條','D0020094')]:[businessClock,...(c?[commercialMinutes]:[])]);
+ if(asksMinutes||pick||actuallyRefused)steps.push(['會議紀錄另算',minutes]);
+ return result(phase==='refused'?'大會已開未通過，與延後召開不同':phase==='delayed'?'大會來不及開，分清先報與事後追認':'先編好決算，再分開看備查和會議紀錄',special||workflow+follow,steps,s?[social,people,ref('人民團體會務輔導辦法第12條','D0020094')]:[businessClock,...(c?[commercialMinutes]:[])],s?{}:{annualFinanceContext:{guildClosingKind:c?'commercial':industrial?'industrial':'business'}});
 }
 const coopLaw=ref('合作社法第36、46條','D0050112');
 const coopAuditLaw=ref('合作社監事監查規則第6條之1、第6條之2','D0050122');
