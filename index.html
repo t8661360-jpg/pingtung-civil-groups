@@ -1607,6 +1607,7 @@ let resignationTermContext=null;
 let decisionSupervisionContext=null;
 let bookkeeperReportingContext=null;
 let cooperativeAssemblyCalendarContext=null;
+let priorPlannedRecall=null;
 let cooperativeRegistryAccountsContext=null;
 let creditCoopFilingContext=null;
 let meetingRecordsScopeContext=null;
@@ -1849,6 +1850,7 @@ async function ask(q){
   const heldCoopStock=coopStockContext;coopStockContext=null;
   const heldNoticeReview=noticeReviewContext;noticeReviewContext=null;
   const heldMeetingRecordsScope=meetingRecordsScopeContext;meetingRecordsScopeContext=null;
+  const heldPlannedRecall=priorPlannedRecall;priorPlannedRecall=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
   const heldCreditCoopFiling=creditCoopFilingContext;creditCoopFilingContext=null;
@@ -1984,6 +1986,8 @@ async function ask(q){
     const answer=coopCalendarFollowHandler?.(originalAsk,heldCooperativeAssemblyCalendar);
     if(answer){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社會期:(regular|extraordinary)$/,(m,k)=>k==="regular"?"確認：例行社員大會":"確認：另召臨時社員大會"),answer);return;}
   }
+  const plannedRecall=window.verifiedPlannedAssociationRecall?.(originalAsk,heldPlannedRecall);
+  if(plannedRecall){financeMeetingPlanner=null;priorPlannedRecall=plannedRecall.plannedRecallContext;renderAnswer(originalAsk,plannedRecall);return;}
   const associationDualFiling=window.verifiedAssociationDualFiling?.(originalAsk,heldAssociationDisclosureRecord);
   if(associationDualFiling){financeMeetingPlanner=null;associationDisclosureRecordContext=associationDualFiling.associationDisclosureRecordContext;renderAnswer(originalAsk,associationDualFiling);return;}
   const plainMemberMinute=window.verifiedPlainMemberMinuteRequest?.(originalAsk,heldAssociationDisclosureRecord);
@@ -3533,7 +3537,7 @@ touch();
 <script src="association-term-deposit-authority.js?v=20261127-term-deposit"></script>
 <script src="association-director-eligibility-bank-change.js?v=20261127-bank-director"></script>
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
-<script src="association-recall-address-agenda.js?v=20261203-officer-recall-votes"></script>
+<script src="association-recall-address-agenda.js?v=20261203-officer-recall-votes-planned"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
 <script src="association-notice-dispatch-delivery.js?v=20261201-handbook-notice"></script>
 <script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
