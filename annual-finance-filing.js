@@ -65,7 +65,9 @@ function guildClosingStage(q,prior){
  const commercial=/商業(?:同業)?公會|商業團體/.test(t);
  const industrial=/工業(?:同業)?公會|工業會|工業團體/.test(t);
  const socialType=/一般(?:協會|社會團體)|社會團體/.test(t);
- const unclear=!pick&&(commercial||industrial)&&socialType&&/不確定|不知道|可能|二者|兩邊|這兩種/.test(t);
+ const competing=[commercial,industrial,socialType].filter(Boolean).length>=2;
+ const spokenUncertainty=/不確定|不知道|不清楚|搞不懂|搞不清楚|分不清|分不出|還沒確認|可能|究竟|到底|二者|兩邊|這兩種|三種|還是|或者|二選一|怎麼分/;
+ const unclear=!pick&&competing&&spokenUncertainty.test(t);
  if(!(pick||commercial||industrial||unclear))return null;
  if(!/決算|去年.{0,5}(?:表|帳|收支)|年度.{0,7}(?:財報|報表|會計)|收支報表|年度.{0,4}結算/.test(t))return null;
  const refused=/(?:大會|會議).{0,13}(?:沒同意|不同意|未通過|沒有通過|不通過|沒通過|沒過|否決|沒表決|沒有表決|還沒編|沒編決算)|(?:開完|結束後).{0,18}(?:沒編|未編|沒過)|(?:開了|有開|開過).{0,12}(?:決算|報表).{0,6}(?:沒同意|沒通過|未通過|否決|沒表決)/.test(t);
@@ -78,7 +80,7 @@ function guildClosingStage(q,prior){
  if(unclear)return result('先確認立案種類，再分別算期限',
   '一般曆年制協會和工商團體的年度收支都以 1 月 1 日至 12 月 31 日為一期；會中另列今年的實際收支時，按已完成結帳的期間填。兩種團體的報備和紀錄期限不同，請先核對證書上的團體類型。',[],[businessClock,social],{
   guarded:true,annualFinanceContext:{guildRaw:t},choiceHeading:'立案證書上是哪一種？',
-  choices:[...(commercial?[{label:'商業同業公會',question:'公會決算類型:commercial'}]:[]),...(industrial?[{label:'工業同業公會',question:'公會決算類型:industrial'}]:[]),{label:'一般社會團體',question:'公會決算類型:social'}]
+  choices:[...(commercial?[{label:'商業同業公會',question:'公會決算類型:commercial'}]:[]),...(industrial?[{label:'工業同業公會',question:'公會決算類型:industrial'}]:[]),...(socialType?[{label:'一般社會團體',question:'公會決算類型:social'}]:[])]
  });
  const s=pick?.[1]==='social', c=pick?pick[1]==='commercial':commercial&&!industrial;
  const phase=refused&&!delayed?'refused':delayed&&!refused?'delayed':'normal';
