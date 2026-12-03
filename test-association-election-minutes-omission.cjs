@@ -1,0 +1,4 @@
+const t=require('node:test'),a=require('node:assert/strict'),r=require('./association-minutes-filing-kind.js').electionOmission;
+t('election actually performed differs from backfilling a vote',()=>{for(const q of ['我們是一般協會，不是公會。開完會員大會才發現紀錄漏寫已完成的理監事改選，能補嗎，跟沒投票只是想補成有投有什麼不同？','普通協會的會員大會有投票選理監事，但漏寫在會議紀錄，能補記嗎？當天票、清冊和原本的紀錄還要不要留？','協會不是沒選，是當天有合法選舉結果但會議紀錄漏了一段。我要怎樣補正才不變成事後補投，會後三十天還一樣嗎？']){const x=r(q);a.match(x.summary,/可以按原始資料據實補正/);a.match(JSON.stringify(x.steps),/閉會後30日/);}});
+t('missing election never becomes earlier election through group voting',()=>{const x=r('更正，當天根本沒投票，現在把群組投票結果填入那天的紀錄當作已改選，可以嗎？');a.match(x.summary,/不能把事後群組投票寫成當天已改選/);});
+t('unrelated, formal notice, and other organization stay on original routes',()=>{for(const q of ['商業同業公會的選舉紀錄漏寫可以補登嗎？','一般協會在會員大會依法要選舉，投票門檻？','縣府的公文問一般協會的改選紀錄需要補正嗎？','普通合作社不是協會，選舉後紀錄漏寫怎麼補正？'])a.equal(r(q),null);});

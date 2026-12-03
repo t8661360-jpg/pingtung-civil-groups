@@ -68,9 +68,29 @@ function retention(q){
    ['要改成電子檔，先不要把原件丟掉','掃描可作備份，但不能只因掃描就認定能銷毀紙本。先檢查章程、主管機關或補助規定，以及是否還有核銷、查核、異議或訴訟；保持文件完整可查。已報備的會員大會紀錄和團體應自行保存的紀錄，也不是二選一。']],
   refs:[refs[0],{title:'社會團體財務處理辦法第21條：會計檔案保存規則',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=21'}],questionState:{focus:'meeting-record-retention'},actions:[]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={filingKind,retention,selected,officialLetter};return;}
+function electionOmission(q){
+ const raw=String(q??'').normalize('NFKC').replace(/s/g,'');
+ const t=raw.replace(/(?:不是|並非|不是在問)(?:商業(?:同業)?|工業(?:同業)?|職業)?公會(?=[,，。;；]|$)/g,'');
+ if(!t||t.length>195||/合作社|信合社|信用社|公會|工會|基金會|農會|漁會|公司|管委會|董事會|社區發展協會|親屬|刑事|偽造文書|公文|來函|補助|罷免|重計|開錯票|同票/.test(t))return null;
+ if(!/紀錄|記錄/.test(t)||!/改選|選舉|投票|開完票|當選/.test(t)||!/漏.{0,10}(?:寫|記|段|記載)|沒.{0,7}(?:寫|記|把.{0,5}寫上)|補記|補成|補字|補登|補正|另作更正|填入|寫成|寫進/.test(t))return null;
+ const ordinary=/一般協會|普通協會|協會|社會團體|人民團體/.test(t)&&!/不是(?:一般|普通)?協會|不是(?:社會|人民)團體/.test(t);
+ const reset=/^(?:換題|換一題|換個問題|新題)/.test(t);
+ const originalVote=/(?<!沒)有.{0,5}(?:合法)?(?:選舉結果|投票|進行選舉|完成改選|開完票)|[已確]實(?:有)?(?:投票|選舉|改選|選完)|已(?:經)?完成.{0,8}(?:理監事)?改選|當選名單|合法改選已經做完|不是沒選/.test(t);
+ const notVoted=/根本沒(?:有)?(?:投票|選舉|改選|選)|沒有(?:投票|選舉|改選)|沒投票|沒有進行.{0,3}(?:改選|選舉)|當天沒選|事後.{0,8}(?:補投|投票)|群組.{0,8}(?:補投|投票)|群組先投/.test(t.replace(/不是.{0,5}(?:事後投票|沒投票|沒選)/g,''));
+ if(!ordinary&&(reset||!notVoted||!/當天|那天|當作|冒|寫成/.test(t)))return null;
+ const summary=notVoted&&!originalVote?'當天沒有投票，就不能把事後群組投票寫成當天已改選。':'已依法完成選舉而紀錄漏寫，可以按原始資料據實補正；如果當天沒有投票，就不能事後投票再填成當天已改選。';
+ return {direct:true,category:'協會會務｜改選紀錄補正',title:(ordinary?'一般協會：':'')+'更正已做的選舉紀錄，不是事後補投',summary,
+ steps:[
+ ['若當天確實選完，按原資料補正','先核對當時的簽到和選務資料、開票結果及當選名單。保留原版、選務資料與更正版本，記下實際更正日期、原因及更正處；不要倒填，也不要拆動依法封存的票件。已送出的，向原受理主管機關說明並核對補送方式。'],
+ ['若當天根本沒有選，依法另辦','不得以群組補投、補寫或補簽當作先前已有決議。依適用選舉規定安排合法召集及選務；通訊等方式僅在符合法定例外時適用。'],
+ ['大會紀錄仍從實際閉會後起算','若是一般協會會員（代表）大會，原則閉會後30日內報主管機關備查；整理、更正或有人後來補簽不重新起算。已逾期照實核對補正，不改原會議日期。']],
+ refs:[refs[0],{title:'人民團體選舉罷免辦法第3、26條：選舉方式與選務資料',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093'}],
+ actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={filingKind,retention,selected,officialLetter,electionOmission};return;}
 root.verifiedAssociationMinutesFilingKind=filingKind;
 root.verifiedAssociationMinutesFilingSelection=selected;
 root.verifiedOfficialMinutesSupplementLetter=officialLetter;
+root.verifiedAssociationElectionMinutesOmission=electionOmission;
 root.verifiedAssociationMinutesRetention=retention;
 })(typeof window!=='undefined'?window:globalThis);
