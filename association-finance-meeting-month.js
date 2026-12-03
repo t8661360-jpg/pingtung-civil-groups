@@ -296,7 +296,42 @@ function statedInterimPeriod(text,wasReport){
  summary:(only?'':'去年決算填去年1月1日至12月31日；')+(open?(end?'今年期中表不能把尚未結帳的'+end+'當成固定截止日。':'今年期中表先填到最近確實已結帳的日期，不以開會月份推定結帳日。'):'今年期中收支若已確實結帳至'+end+'，填今年1月1日至'+end+'。'),steps,refs:[law('社會團體財務處理辦法','D0050097',2),refs[0],refs[1]],questionState:{focus:'cross-finance-reporting-period'}};
 }
 
+
+function explicitLedgerPeriod(q,now){
+ const t=clean(q).replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:信用合作社|合作社|公會)(?=$|[，,。；;、:?!]|而是)/g,'');
+ if(!t||t.length>260||!/(?:一般|普通)協會|我們(?:是|這個|的)?協會|本會|一般社會團體|^協會/.test(t))return null;
+ if(/合作社|信用|公會|工會|財團法人|基金會|公司|國際性|核銷|補助|預算|應收|預收|勸募|所得稅|農曆|逾期補報|不確定|(?:19|20)\d{2}年|民國\d{2,3}年|上上年度/.test(t))return null;
+ if(/(?:帳|月底|月末|收支).{0,8}(?:尚|還|仍)?(?:沒|未)(?:結帳|關帳|結|關)|(?:假如|如果|假設|若).{0,8}(?:結到|關帳|已結)/.test(t))return null;
+ const narrow=/(?:期中|本年|今年).{0,16}(?:表|收支|起訖|起迄)|(?:今年|本年).{0,8}那(?:本|份)|(?:去年|上年度).{0,16}(?:期中|今年)/.test(t);
+ const want=/起[迄訖]|填(?:什麼|哪一天|哪天|到|怎麼)|從哪.{0,10}到|哪天到哪天|怎麼(?:寫|填|列)|兩份.{0,8}日期|日期怎麼|起算/.test(t);
+ const extra=/通知|寄信|審核.{0,8}幾天|投票|選舉|除名|修章|備查.{0,5}件/.test(t);
+ if(!narrow||!want||extra)return null;
+ const patterns=[
+  String.raw`(?:已經|已|帳(?:已|確實))(?:結帳到|關帳到|結到|結至)(${monthToken})月(?:(底|末)|(${dayToken})[日號])`,
+  String.raw`(${monthToken})月(?:(底|末)|(${dayToken})[日號])(?:的)?(?:帳|帳務|收支)?(?:已經|已)(?:關帳|關|結帳|結好|結清|結算)`,
+  String.raw`(?:今年|本年|當年)(?:的)?(?:1|一)(?:月)?(?:到|至)(${monthToken})月(?:的)?(?:已經|已)(?:結帳|關帳|結好)`
+ ];
+ const found=[];
+ for(const p of patterns)for(const f of t.matchAll(new RegExp(p,'g'))){
+  const m=dateNumber(f[1]),year=Number(taipeiCalendar.format(now)),d=f[3]?dateNumber(f[3]):days(year,m);
+  if(m>=1&&m<=12&&d>=1&&d<=days(year,m))found.push({m,d});
+ }
+ const ends=[...new Map(found.map(x=>[x.m+'-'+x.d,x])).values()];
+ if(ends.length!==1)return null;
+ const annualOnly=/(?:不是|不問|不要|先不問)(?:要|想|在|問|算|做)?(?:今年|本年)?(?:的)?期中(?:收支|報表)?/.test(t);
+ if(annualOnly)return null;
+ const noAnnual=/(?:不是|並非|不要|先不要|不問)(?:要|在|問|算|報|做)*(?:上(?:一)?年度|去年|正式|年度)?(?:的)?(?:決算|年度報表)/.test(t);
+ const dual=!noAnnual&&/(?:去年|上年度|上一年)(?:的)?(?:全年|整年|決算|年報|年度報表|那本|那份|年度收支)|年度(?:決算|報表).{0,8}(?:另外|分開|一起)|(?:兩份|兩張).{0,5}收支/.test(t);
+ const end=ends[0].m+'月'+ends[0].d+'日';
+ const summary=(dual?'一般曆年制協會的上年度決算：去年1月1日至12月31日。':'')+'你說帳已結到'+end+'，今年期中收支填今年1月1日至'+end+'。即使大會改期，也不把期中表的截止日改成開會日。';
+ const steps=[['期間與報備不要混算','這是表內的帳務期間，不是向主管機關送件的日期。期中表可供會內了解今年實際收支，不能代替正式年度決算。']];
+ const extraRefs=[];
+ if(/(?:會議|大會)(?:的)?(?:紀錄|記錄).{0,7}(?:多久|報|送)/.test(t)){steps.push(['另答大會紀錄','一般協會會員（代表）大會會議紀錄另於閉會後30日內報原主管機關備查。']);extraRefs.push(law('人民團體會務輔導辦法','D0020094',12));}
+ return {direct:true,guarded:true,category:'一般協會｜收支報表期間',title:dual?'依實際結帳日分開填年度與期中兩份':'先按實際結帳日填期中收支',summary,steps,refs:[refs[0],refs[1],...extraRefs],questionState:{focus:'cross-finance-reporting-period'}};
+}
+
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
+ const explicit=explicitLedgerPeriod(q,now);if(explicit)return explicit;
  const t=clean(q).replace(/(?:不是要|不問|先不問|不是在問|不是問)(?:算|查|看)?[^,，。;；!?！？]{0,20}(?:通知|通知日|哪一天開會|開會那一天)[^,，。;；!?！？]{0,8}(?=[,，。;；!?！？]|$)/g,'');
  if(t&&t.length<=320){const stated=statedInterimPeriod(t,wasReport);if(stated)return stated;}
  if(!t||t.length>320||/合作社|社員|公會|工會|商業團體|農會|漁會|財團法人|基金會|國際性|成立大會|補助|核銷|勸募|報稅|所得稅|解散|通知|遭駁|沒過|未通過|還沒通過|未召開|沒開|逾期|異議|追認|補送|預算/.test(t))return null;
