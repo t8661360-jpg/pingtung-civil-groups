@@ -1,1 +1,26 @@
-Y29uc3QgdGVzdD1yZXF1aXJlKCdub2RlOnRlc3QnKSxhPXJlcXVpcmUoJ25vZGU6YXNzZXJ0L3N0cmljdCcpOwpjb25zdCB7b2ZmaWNpYWxMZXR0ZXIsc2VsZWN0ZWR9PXJlcXVpcmUoJy4vYXNzb2NpYXRpb24tbWludXRlcy1maWxpbmcta2luZC5qcycpOwpjb25zdCBleGFtcGxlcz1bCiAn5oiR5YCR5piv5LiA6Iis5Y2U5pyD77yM57ij5bqc5L6G5paH6KaB6KOc5Y2U5pyD5pyD6K2w57SA6YyE77yM5Y+q5pyJ55m85paH5pel5pyfMTE15bm0NuaciDEw5pel44CB5LiN55+l6YGT5pyD6K2w5piv5ZOq56iu5Lmf5rKS5pyJ5pyD5pyf44CCJywKICfkuIDoiKzljZTmnIPmlLbliLDnuKPlupzlhazmlofopoHoo5zmnIPorbDntIDpjITvvIzmlLbmlofml6UxMTXlubQ25pyIMTLml6XvvIzpgJrnn6XmspLoqqrmmK/lk6rkuIDloLTmnIPorbDvvIzopoHoo5zlk6rku73vvJ8nLAogJ+azlemZoueZu+iomOeahOWNlOacg+aUtuWIsOekvuacg+iZleS+huaWh+imgeijnOacg+itsOe0gOmMhO+8jOWPqueci+WIsOWFrOaWh+aXpeacnzExNS82LzEw77yM5LiN5riF5qWa5piv5ZOq5LiA56iu5pyD6K2w44CCJwpdOwp0ZXN0KCdsZXR0ZXIgaXNzdWUgb3IgcmVjZWlwdCBpcyBuZXZlciBhIG1lZXRpbmcgZGF0ZScsKCk9PnsKIGZvcihjb25zdCBxIG9mIGV4YW1wbGVzKXsKICBjb25zdCByPW9mZmljaWFsTGV0dGVyKHEpO2EuZXF1YWwocj8uY2hvaWNlcz8ubGVuZ3RoLDUscSk7CiAgYS5tYXRjaChyLnN1bW1hcnksL+S4jeaYr+mWi+acg+aXpS8pOwogIGZvcihjb25zdCBjIG9mIHIuY2hvaWNlcylhLmRvZXNOb3RNYXRjaChjLnF1ZXN0aW9uLC/ml6XmnJ/ngrovKTsKICBjb25zdCBib2FyZD1zZWxlY3RlZChyLmNob2ljZXNbMV0ucXVlc3Rpb24pO2EubWF0Y2goYm9hcmQuc3VtbWFyeSwv6YKE6ZyA6KaB55+l6YGT6YCZ5LiA5aC055qE6ZaL5pyD5pel5pyfLyk7CiAgYS5tYXRjaChzZWxlY3RlZCgn6ZaL5pyD5pel5pyf5pivMTE15bm0NeaciDfml6UnLGJvYXJkLm1pbnV0ZXNGaWxpbmdTZWxlY3Rpb25Db250ZXh0KS5zdW1tYXJ5LC8xMTXlubQ15pyIN+aXpS8pOwogfQp9KTsKdGVzdCgna2VlcCBhIHNlcGFyYXRlbHkgbGFiZWxsZWQgYWN0dWFsIG1lZXRpbmcgZGF0ZSBhbmQgaWdub3JlIGxldHRlciBkYXRlJywoKT0+ewogY29uc3Qgcj1vZmZpY2lhbExldHRlcihleGFtcGxlc1swXS5yZXBsYWNlKCfkuZ/mspLmnInmnIPmnJ8nLCfkvYbplovmnIPml6XmnJ/mmK8xMTXlubQ15pyIN+aXpScpKTsKIGEubWF0Y2goci5zdW1tYXJ5LC8xMTXlubQ15pyIN+aXpS8pO2EuZG9lc05vdE1hdGNoKHIuY2hvaWNlc1swXS5xdWVzdGlvbiwvMTE15bm0NuaciDEw5pelLyk7CiBhLm1hdGNoKHNlbGVjdGVkKHIuY2hvaWNlc1swXS5xdWVzdGlvbikuc3VtbWFyeSwvMTE15bm0NeaciDfml6UvKTsKfSk7CnRlc3QoJ2RvIG5vdCBpbnRlcmNlcHQgZmluYWwgcmVtZWRpZXMsIHB1YmxpYyBwZXJzb25hbCByZWNvcmRzIG9yIHVucmVsYXRlZCBmaWxpbmdzJywoKT0+ewogZm9yKGNvbnN0IGV4dHJhIG9mIFsn77yM5bey6KKr5q2j5byP6aeB5Zue6KaB6Ki06aGY5ZeO77yfJywn77yM6YKE5oOz5YWs6ZaL5YW35ZCN57C95Yiw6KGoJywn77yM5Y+m5aSW5oOz5ZWP5Y675bm055qE5rG6566X5pyf6ZmQJywn77yM5L6G5paH5Y+v6IO95piv6KmQ6aiZJ10pYS5lcXVhbChvZmZpY2lhbExldHRlcihleGFtcGxlc1swXStleHRyYSksbnVsbCk7CiBhLmVxdWFsKG9mZmljaWFsTGV0dGVyKGV4YW1wbGVzWzBdLnJlcGxhY2VBbGwoJ+WNlOacgycsJ+WVhualreWFrOacgycpKSxudWxsKTsKIGEuZXF1YWwob2ZmaWNpYWxMZXR0ZXIoJ+S4gOiIrOWNlOacg+aUtuWIsOmAmuefpe+8jOmWi+acg+aXpeacnzExNeW5tDXmnIg35pel77yM6KaB5oCO6bq85Y+s6ZaL5pyD5ZOh5aSn5pyD77yfJyksbnVsbCk7Cn0pOwo=
+const test=require('node:test'),a=require('node:assert/strict');
+const {officialLetter,selected}=require('./association-minutes-filing-kind.js');
+const examples=[
+ '我們是一般協會，縣府來文要補協會會議紀錄，只有發文日期115年6月10日、不知道會議是哪種也沒有會期。',
+ '一般協會收到縣府公文要補會議紀錄，收文日115年6月12日，通知沒說是哪一場會議，要補哪份？',
+ '法院登記的協會收到社會處來文要補會議紀錄，只看到公文日期115/6/10，不清楚是哪一種會議。'
+];
+test('letter issue or receipt is never a meeting date',()=>{
+ for(const q of examples){
+  const r=officialLetter(q);a.equal(r?.choices?.length,5,q);
+  a.match(r.summary,/不是開會日/);
+  for(const c of r.choices)a.doesNotMatch(c.question,/日期為/);
+  const board=selected(r.choices[1].question);a.match(board.summary,/還需要知道這一場的開會日期/);
+  a.match(selected('開會日期是115年5月7日',board.minutesFilingSelectionContext).summary,/115年5月7日/);
+ }
+});
+test('keep a separately labelled actual meeting date and ignore letter date',()=>{
+ const r=officialLetter(examples[0].replace('也沒有會期','但開會日期是115年5月7日'));
+ a.match(r.summary,/115年5月7日/);a.doesNotMatch(r.choices[0].question,/115年6月10日/);
+ a.match(selected(r.choices[0].question).summary,/115年5月7日/);
+});
+test('do not intercept final remedies, public personal records or unrelated filings',()=>{
+ for(const extra of ['，已被正式駁回要訴願嗎？','，還想公開具名簽到表','，另外想問去年的決算期限','，來文可能是詐騙'])a.equal(officialLetter(examples[0]+extra),null);
+ a.equal(officialLetter(examples[0].replaceAll('協會','商業公會')),null);
+ a.equal(officialLetter('一般協會收到通知，開會日期115年5月7日，要怎麼召開會員大會？'),null);
+});
