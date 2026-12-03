@@ -1992,6 +1992,8 @@ async function ask(q){
   if(guildRepAndRecords){financeMeetingPlanner=null;guildRecordsContext=guildRepAndRecords.guildRecordsContext;renderAnswer(originalAsk,guildRepAndRecords);return;}
   const currentGuildClosing=window.verifiedGuildClosingStage?.(originalAsk,heldAnnualFinance);
   if(currentGuildClosing){financeMeetingPlanner=null;annualFinanceContext=currentGuildClosing.annualFinanceContext||null;renderAnswer(originalAsk.replace(/^公會決算類型[:：](?:commercial|industrial|social)$/i,"團體類型已確認"),currentGuildClosing);return;}
+  const oralPropertySequence=window.verifiedOralPropertySequence?.(originalAsk,heldPropertySecurity);
+  if(oralPropertySequence){financeMeetingPlanner=null;propertySecurityContext=oralPropertySequence.propertySecurityContext;renderAnswer(originalAsk,oralPropertySequence);return;}
   const plainSpecialProxy=window.verifiedPlainSpecialProxy?.(originalAsk,heldAssociationSpecialTally);
   if(plainSpecialProxy){financeMeetingPlanner=null;associationSpecialTallyContext=plainSpecialProxy.associationSpecialTallyContext;renderAnswer(originalAsk,plainSpecialProxy);return;}
   const plainAssemblyQuorum=window.verifiedPlainAssemblyQuorum?.(originalAsk,heldAssociationSpecialTally);
@@ -3420,7 +3422,7 @@ touch();
 <script src="association-external-audits.js?v=1"></script>
 <script src="cooperative-concurrent-offices.js?v=20261201-coop-director-review"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
-<script src="property-security-triage.js?v=20261203-property-vote-disposition"></script>
+<script src="property-security-triage.js?v=20261203-property-vote-disposition-oral-proxy"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
 <script src="cooperative-contract-representation.js?v=1"></script>
 <script src="contract-signing-authority.js?v=20261130-cross-r4"></script>
