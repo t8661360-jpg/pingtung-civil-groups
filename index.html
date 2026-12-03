@@ -2007,8 +2007,14 @@ async function ask(q){
   const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
   if(recordRole){financeMeetingPlanner=null;recordAccessRoleContext=recordRole.recordAccessRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱身分:[a-z]+$/,'確認查閱身分'),recordRole);return;}
   // Explicit corrections and the two safe choices belong to the earlier calendar answer.
+  const rejectsCoopFinance=Boolean(window.correctedAssociationFinance?.(originalAsk));
   const coopCalendarFollowHandler=window.verifiedCooperativeAssemblyCalendar;
-  if(heldCooperativeAssemblyCalendar&&/^(?:櫃檯確認合作社會期:|那換成|不用改期|更正|補充)/.test(originalAsk)){
+  const confirmedCoopFinance=window.correctedCooperativeFinance?.(originalAsk);
+  if(confirmedCoopFinance){
+    const answer=coopCalendarFollowHandler?.(confirmedCoopFinance,null);
+    if(answer){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk,answer);return;}
+  }
+  if(!rejectsCoopFinance&&heldCooperativeAssemblyCalendar&&/^(?:櫃檯確認合作社會期:|那換成|不用改期|更正|補充)/.test(originalAsk)){
     const answer=coopCalendarFollowHandler?.(originalAsk,heldCooperativeAssemblyCalendar);
     if(answer){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社會期:(regular|extraordinary)$/,(m,k)=>k==="regular"?"確認：例行社員大會":"確認：另召臨時社員大會"),answer);return;}
   }
@@ -2146,7 +2152,7 @@ async function ask(q){
   if(creditCoopFiling){financeMeetingPlanner=null;creditCoopFilingContext=creditCoopFiling.creditCoopFilingContext;renderAnswer(q,creditCoopFiling);return;}
   const cooperativeRegistryAccounts=window.verifiedCooperativeRegistryAccounts?.(q,heldCooperativeRegistryAccounts);
   if(cooperativeRegistryAccounts){financeMeetingPlanner=null;cooperativeRegistryAccountsContext=cooperativeRegistryAccounts.cooperativeRegistryAccountsContext;renderAnswer(q,cooperativeRegistryAccounts);return;}
-  const cooperativeAssemblyCalendar=window.verifiedCooperativeAssemblyCalendar?.(originalAsk,heldCooperativeAssemblyCalendar);
+  const cooperativeAssemblyCalendar=rejectsCoopFinance?null:window.verifiedCooperativeAssemblyCalendar?.(originalAsk,heldCooperativeAssemblyCalendar);
   if(cooperativeAssemblyCalendar){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=cooperativeAssemblyCalendar.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社會期:(regular|extraordinary)$/,(m,k)=>k==="regular"?"確認：例行社員大會":"確認：另召臨時社員大會"),cooperativeAssemblyCalendar);return;}
   const bookkeeperReporting=window.verifiedBookkeeperGuildReporting?.(q,heldBookkeeperReporting);
   if(bookkeeperReporting){financeMeetingPlanner=null;bookkeeperReportingContext=bookkeeperReporting.bookkeeperReportingContext;renderAnswer(q,bookkeeperReporting);return;}
@@ -2208,7 +2214,7 @@ async function ask(q){
   if(attendanceDispute){financeMeetingPlanner=null;attendanceDisputeContext=attendanceDispute.attendanceDisputeContext;renderAnswer(q,attendanceDispute);return;}
   const coopFinanceAccess=window.verifiedCoopFinanceAccess?.(q,heldCoopClosing);
   if(coopFinanceAccess){financeMeetingPlanner=null;coopClosingContext=coopFinanceAccess.coopClosingContext||null;renderAnswer(q.replace(/^合作社報表查閱類型確認:(ordinary|credit)$/,(m,k)=>k==="ordinary"?"一般合作社":"信用合作社"),coopFinanceAccess);return;}
-  const coopClosing=window.verifiedCoopAnnualClosing?.(q,heldCoopClosing);
+  const coopClosing=rejectsCoopFinance?null:window.verifiedCoopAnnualClosing?.(q,heldCoopClosing);
   if(coopClosing){financeMeetingPlanner=null;coopClosingContext=coopClosing.coopClosingContext;renderAnswer(q,coopClosing);return;}
   const industrialRepresentative=window.verifiedIndustrialRepresentative?.(q,heldIndustrialRepresentative);
   if(industrialRepresentative){financeMeetingPlanner=null;industrialRepresentativeContext=industrialRepresentative.industrialRepresentativeContext;renderAnswer(q,industrialRepresentative);return;}
@@ -3395,7 +3401,7 @@ touch();
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7"></script>
-<script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral-20261203-interim-minutes"></script>
+<script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral-20261204-annual-confirm-association-not-coop"></script>
 <script src="association-expense-meals.js?v=20261202-expense-meals-r309"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
