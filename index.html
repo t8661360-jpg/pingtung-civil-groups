@@ -1992,6 +1992,8 @@ async function ask(q){
   if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
   const charterExactMixed=window.verifiedAssociationCharterExactMixedTally?.(originalAsk,heldCharterVote);
   if(charterExactMixed){financeMeetingPlanner=null;charterVoteContext=charterExactMixed.charterVoteContext;renderAnswer(originalAsk,charterExactMixed);return;}
+  const assemblyNoticeOrg=window.verifiedAssemblyNoticeOrganization?.(originalAsk);
+  if(assemblyNoticeOrg){financeMeetingPlanner=null;renderAnswer(originalAsk,assemblyNoticeOrg);return;}
   const urgentBoardReceipt=window.verifiedBoardNoticeReceipt?.(originalAsk,heldNoticeReview);
   if(urgentBoardReceipt){financeMeetingPlanner=null;noticeReviewContext=urgentBoardReceipt.noticeReviewContext;renderAnswer(originalAsk,urgentBoardReceipt);return;}
   const coopWrittenProxy=window.verifiedCoopOrdinaryAssemblyProxy?.(originalAsk,heldMeetingProxyByOrg);
@@ -3572,7 +3574,7 @@ touch();
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
 <script src="association-recall-address-agenda.js?v=20261203-officer-recall-votes-planned"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
-<script src="association-notice-dispatch-delivery.js?v=20261201-handbook-notice-20261203-urgent-board-receipt"></script>
+<script src="association-notice-dispatch-delivery.js?v=20261201-handbook-notice-20261203-urgent-board-receipt-assembly-org"></script>
 <script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
