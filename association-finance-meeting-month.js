@@ -426,10 +426,22 @@ function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false)
   const userApril=/(?:到|至|列在|寫到|算到|截止)?.{0,7}(?:四月底|4月底|四月三十|4月30)/.test(t);
   return {direct:true,category:'一般協會｜期中收支',title:'今年的期中收支可另列',summary:userApril?'如果是會內報告，而且帳已結到4月30日，可以列當年度1月1日至4月30日。':'如果只是報告今年實際收支，可以從1月1日列到最近已完成結帳的日期。',steps:['這不是固定的法定截止日，也不能取代上年度決算。若是補助核銷或主管機關指定的報表，應使用該案要求的期間。'],refs:[...refs],questionState:{focus:'cross-finance-reporting-period'}};
  }
+ // Use stated reconciled dates, never a meeting date or a later unclosed month.
+ const closedMonths=new Set(), unconfirmedMonths=new Set();
+ for(const phrase of t.split(/[,，、。;；!?！？]/)){
+  const m=phrase.match(new RegExp('^(?:(?:一般|普通)協會|社會團體)?(?:(?:今年|本年(?:度)?)的?)?(?:[帳账](?:務|目)?(?:已經|已|只|剛)?(?:結帳|關帳|結)|(?:已經|已)?(?:結帳|關帳))(?:做到|到|至)('+monthToken+')月底(?:為止|截止|止)?$'));
+  if(m){const value=dateNumber(m[1]);if(value>=1&&value<=12)closedMonths.add(value);}
+  const no=phrase.match(new RegExp('('+monthToken+')月底(?:仍|都)?(?:還沒|還沒有|尚未|未|沒有|沒)(?:完成)?(?:結帳|關帳|結)'));
+  if(no)unconfirmedMonths.add(dateNumber(no[1]));
+ }
+ const candidateMonth=closedMonths.size===1?[...closedMonths][0]:null;
+ const cutoffConflict=closedMonths.size>1||(candidateMonth!==null&&unconfirmedMonths.has(candidateMonth));
+ const knownMonth=!cutoffConflict?candidateMonth:null;
+ const knownCut=knownMonth?(knownMonth===2&&!f?.y?'2月底':knownMonth+'月'+days(f?.y??2000,knownMonth)+'日'):null;
  const aprilOpen=/(?:4月|四月)(?:底)?(?:都)?(?:還|尚|沒|未)(?:沒|未)?(?:結帳|結|關帳)/.test(t);
- const cut=!aprilOpen&&(annualVsCurrent&&/四月底|4月底|四月|4月/.test(t)?'4月30日':f?.m>1?(f.m===3&&!f.y?'2月底':(f.m-1)+'月'+days(f.y??2000,f.m-1)+'日'):null);
+ const cut=!cutoffConflict&&!aprilOpen&&(annualVsCurrent&&/四月底|4月底|四月|4月/.test(t)?'4月30日':f?.m>1?(f.m===3&&!f.y?'2月底':(f.m-1)+'月'+days(f.y??2000,f.m-1)+'日'):null);
  const a=[['填報表的期間：不以開會日切帳','正式年度決算填該決算年度的1月1日至12月31日。'+(label?'例如'+(f?.y?fmt(f.y):'今年')+label+'的大會，若是審上一年度決算，填'+previous+'1月1日至12月31日，不填到當年'+label+'。':'例行大會常審上一年度，但若補審其他年度，仍填實際報表所屬年度。')],
- ['如果要在會中報告今年實際收支','今年的期中收支另列。'+(aprilOpen?'如果4月底尚未結帳，不假設已結至4月30日。 ':'')+(cut?'例如帳已結到'+cut+'，期中表可列'+current+'1月1日至'+cut+'。':'列到最近確實完成結帳的日子。')+' 這是報告範例，不是固定的法定截止日，也不取代上年度決算。'],
+ ['如果要在會中報告今年實際收支','今年的期中收支另列。'+(aprilOpen?'如果4月底尚未結帳，不假設已結至4月30日。 ':'')+(cutoffConflict?'你提供的結帳日期互相牴觸，先釐清最後確實完成結帳的日期，不自行套用開會月份。':knownCut?'按你已確認的結帳情形，今年期中表可列1月1日至'+knownCut+'。':cut?'例如帳已結到'+cut+'，期中表可列'+current+'1月1日至'+cut+'。':'列到最近確實完成結帳的日子。')+' 這是報告範例，不是固定的法定截止日，也不取代上年度決算。'],
  ['什麼時候編好、送出','一般採曆年制的社會團體，理事會在會計年度終了後3個月內（通常次年3月31日前）編上年度工作報告和會計報告。年度決算經監事會審核，再由會員（代表）大會通過，才報主管機關備查。另有大會會議紀錄應於閉會後30日內報備；不是把3月底當成所有文件的送件期限。']];
  return {direct:true,category:'一般協會｜收支報表期間與報備',title:'報表期間、編製期限和報備分開看',summary:(accrual?accrual.head+' ':'')+(scoped?'':'如果你問的是一般曆年制協會：')+(annualVsCurrent?'去年決算做到去年12月31日，不延到今年；今年的實際收支要另列，不能和去年決算填在同一張。只問報表期間，不必先選開會日期。':'正式年度決算填該決算年度1月1日至12月31日；今年的實際收支另列期中表。只問報表期間，不必先選開會日期。'),steps:accrual?[...accrual.lines,...a]:a,refs:[...(accrual?[accrual.ref]:[]),...refs,law('人民團體會務輔導辦法','D0020094',12)],questionState:{focus:'cross-finance-reporting-period'}};
 }
