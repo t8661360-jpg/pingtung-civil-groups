@@ -1,0 +1,13 @@
+const a=require('node:assert/strict'),{reportingPeriodFirst:f}=require('./association-finance-meeting-month.js');
+const n=new Date('2026-12-03T08:00:00+08:00');
+const ask=(q,prior=false)=>f(q,n,prior);
+const flat=r=>[r?.summary,...(r?.steps??[])].flat().join(' ');
+a.match(flat(ask('一般協會五月要開會員大會，去年決算算到去年底，還是今年四月底？')),/去年12月31日.*不延到今年.*另列/);
+a.match(flat(ask('不是要你算開會日期，我們一般協會，五月會員大會去年決算是算到去年年底還是今年四月底？三月底前編完還是要交？散會後會議紀錄何時送？')),/12月31日.*3月31日.*閉會後30日/);
+a.match(flat(ask('我們一般協會明年五月大會，去年1月到今年4月都算同一張嗎？今年支出另列嗎、監事審還是理事先做、決算什麼時候送？')),/不能和去年決算填在同一張/);
+a.match(flat(ask('我們協會五月才開大會，去年決算要做到十二月底還是把今年一到四月都加進去？')),/去年12月31日.*另列/);
+a.doesNotMatch(flat(ask('不是要你算開會日期，我們一般協會，五月會員大會去年決算是算到去年年底還是今年四月底？')),/4月的大會/);
+const follow='我要更正，剛才不是問年度決算，是今年開會前實際花多少，做到四月底就好了嗎？';
+a.match(flat(ask(follow,true)),/如果是會內報告.*帳已結到4月30日/);a.equal(ask(follow),null);
+for(const s of ['商業同業公會，去年決算算到去年底還是今年四月底？','一般協會補助核銷做到今年四月底？','一般協會去年12月還是今年4月開大會，通知日期何時？'])a.equal(ask(s,true),null,s);
+console.log('Annual vs interim explicitly dated alternatives, context-aware correction and scope verified.');
