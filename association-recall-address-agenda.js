@@ -17,6 +17,32 @@ function cooperative(t){
  ['主管機關命令解除與社內處理不同','合作社法第43條另有主管機關在必要時得命令解除職權的程序。若實際辦法是正式罷免，另核對合作社選舉罷免辦法的提案、送達及投票程序；不要用一般人民團體的程序取代。']
  ],refs:[coopLaw,coopRules],questionState:{focus:'compound'}};
 }
+
+const tradeRecall={title:'商業團體法第66條：理事、監事職務罷免',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno=66'};
+function numeric(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(t.length>380||/(?:不是要|並非要|沒有要|不打算)罷免/.test(t)||!/會員|大會/.test(t)||!/罷免.{0,7}(?:理事(?!長)|監事)|(?:解除|解職).{0,8}(?:理事(?!長)|監事)|(?:理事(?!長)|監事).{0,10}(?:罷免|解職)/.test(t))return null;
+ const v=t.replace(/(?:不是|而非|並非)(?:一般協會|商業同業公會|理事長)/g,'');
+ if(/信用合作社|合作社|職業工會|工業同業公會|除名|改章程|修章|章程表決|場地|會址|停權|有爭議的委託|離席|部份無效|沒確認資格|監事會法定人數/.test(v))return null;
+ if(/罷免.{0,3}理事長|理事長.{0,3}被罷免/.test(v)&&!/罷免.{0,8}(?:的)?理事身分|罷免.{0,5}監事/.test(v))return null;
+ const trade=/商業同業公會|商業公會/.test(v);
+ if(trade&&/一般協會/.test(v)||!trade&&!/一般協會|社會團體/.test(v))return null;
+ const n=r=>{const z=v.match(r)?.[1];return z==null?null:Number(z);};
+ const total=n(/(?:總共|共有|全體|應到|合格會員(?:代表)?共)(\d{1,5})(?:人|位|名|個)/)??n(/(\d{1,5})(?:人|位|名|個)(?:合格)?會員(?:代表)?/);
+ const count=n(/(?:實到|出席|到場|來了|只有|來)(\d{1,5})(?:人|位|名|個|到|出席)/)??n(/(\d{1,5})(?:人|位|名|個)(?:出席|到場|有來)/);
+ const yes=n(/(\d{1,5})(?:人|票)(?:同意|贊成|贊同)/)??n(/(?:同意|贊成)(\d{1,5})(?:人|票)/);
+ if(![total,count,yes].every(Number.isInteger)||total<1||count<1||count>total||yes>count)return null;
+ const required=trade?Math.ceil(total*2/3):Math.floor(total/2)+1;
+ const votes=Math.ceil(count*2/3);
+ const adequate=count>=required&&yes>=votes;
+ return {direct:true,guarded:true,category:trade?'商業同業公會｜理監事罷免':'一般協會｜理監事罷免',title:trade?'商業同業公會罷免理事或監事：出席與同意都要達標':'一般協會罷免理事或監事：大會票數怎麼算',
+ summary:'若題述人數與票數均有效，應到'+total+'人，至少'+required+'人出席；實到'+count+'人，'+(count<required?'出席不足，'+yes+'票不能讓本案通過。':'至少'+votes+'票同意；實際'+yes+'票，'+(adequate?'人數與票數達門檻，仍要核對正式程序。':'票數不足，不能當作已罷免。')),
+ steps:[
+  ['先核對罷免事由、提案及出席',trade?'商業團體法第66條適用於理監事執行職務違背該法或營私舞弊，由會員代表至少十分之一（按題述至少'+Math.ceil(total/10)+'人）提出；全體代表至少三分之二出席，出席至少三分之二同意，並由主管機關依法處理。不是公司改派代表。':'依人民團體法第22、27條，原則由會員（代表）大會依法處理，應有全體會員（代表）過半數出席、出席者三分之二以上同意。另要核對正式罷免案、書面簽署、答辯和投票程序。'],
+  ['原紀錄要保留，不用群組補票',adequate?'保留實際提案、出缺席、表決與原始紀錄；按正式程序確認結果、生效與後續報送，不用群組投票替代會議。':'由團體依法保存原提案、出席、表決與會議紀錄。不能用群組補投，不把本次寫成通過、不憑本次票數更改職員名冊或宣布解除。'],
+  ['罷免理事與卸任理事長不是先斬後奏','若理事資格確實依法喪失，另核原選任方式、章程、有效日期與職務資格，再處理理事長職務及登錄；在沒有有效結果之前，不自行宣布卸任或變更代表、印鑑。']
+ ],refs:trade?[tradeRecall,elections]:[groups,elections,scopes],questionState:{focus:'compound'}};
+}
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const coop=cooperative(t);if(coop)return coop;
@@ -31,6 +57,7 @@ function route(q){
  const cases=[{label:'登記會址真的搬了',question:'一般協會登記會址已搬遷，章程也許要改；要提罷免理事案，如何分開辦？'},{label:'會址沒變，只改會議場地',question:'一般協會登記會址沒變，只換大會場地；章程違反和罷免理事案怎麼分開辦？'}];
  return {direct:true,category:'人民團體｜罷免議案與會址／場地',title:'罷免理事與會址異動，分開處理',summary:base+(same?'登記會址沒變，不用因為場地變更辦會址備查，但應更正開會通知。':moved?'會址搬遷須另作決議與備查，開會通知也要有正確場地。':'舊地址可能是真搬家、也可能只是開會地點不同，先分清這兩個情況。'),steps:[proposal,deliberation,...(otherMember?[expulse]:[]),...(same?[]:[mov]),venue],refs:[groups,elections,scopes],questionState:{focus:'compound'},...(!same&&!moved?{choiceHeading:'您指的是哪種地址異動？',choices:otherMember?cases.map(c=>({...c,question:c.question+'另外，另一位會員可能也要除名，怎麼辦？'})):cases}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,numeric};return;}
 root.verifiedAssociationRecallAddressAgenda=route;
+root.verifiedOfficerRecallVote=numeric;
 })(typeof window!=='undefined'?window:globalThis);

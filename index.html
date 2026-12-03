@@ -2076,6 +2076,8 @@ async function ask(q){
   if(communityFarmRole){financeMeetingPlanner=null;communityFarmRoleContext=communityFarmRole.communityFarmRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認社區職務:(unpaid|paid|unknown)$/,(m,k)=>({unpaid:"無給，只核實報銷",paid:"是有給職務",unknown:"不確定這筆錢的性質"})[k]),communityFarmRole);return;}
   const laborUnionMeeting=window.verifiedLaborUnionMeetingRules?.(originalAsk,heldLaborUnionMeeting);
   if(laborUnionMeeting){financeMeetingPlanner=null;laborUnionMeetingContext=laborUnionMeeting.laborUnionMeetingContext||null;renderAnswer(originalAsk.replace(/^櫃檯確認工會會議:(assembly|board)$/,(m,k)=>k==="assembly"?"會員／會員代表大會":"理事會／監事會"),laborUnionMeeting);return;}
+  const numericOfficerRecall=window.verifiedOfficerRecallVote?.(originalAsk);
+  if(numericOfficerRecall){financeMeetingPlanner=null;renderAnswer(originalAsk,numericOfficerRecall);return;}
   const commercialRepresentativeTally=window.verifiedCommercialRepresentativeTally?.(originalAsk,heldCommercialRepresentativeTally);
   if(commercialRepresentativeTally){financeMeetingPlanner=null;commercialRepresentativeTallyContext=commercialRepresentativeTally.commercialRepresentativeTallyContext;renderAnswer(originalAsk.replace(/^櫃檯確認商業代表:(new|old|unsure)$/,(m,k)=>({new:"已正式派定",old:"尚未派定",unsure:"還不清楚"})[k]),commercialRepresentativeTally);return;}
   const expenseMeals=window.verifiedAssociationExpenseMeals?.(originalAsk,heldExpenseMeals);
@@ -3515,7 +3517,7 @@ touch();
 <script src="association-term-deposit-authority.js?v=20261127-term-deposit"></script>
 <script src="association-director-eligibility-bank-change.js?v=20261127-bank-director"></script>
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
-<script src="association-recall-address-agenda.js?v=20261127-recall-address"></script>
+<script src="association-recall-address-agenda.js?v=20261203-officer-recall-votes"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
 <script src="association-notice-dispatch-delivery.js?v=20261201-handbook-notice"></script>
 <script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
