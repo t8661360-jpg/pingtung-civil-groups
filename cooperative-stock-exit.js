@@ -94,10 +94,12 @@ function paidOffsetRoute(q,prior){
  const general=readType(t)==='general'||/普通合作社/.test(t);
  const active=prior?.paidOffset===true&&!/另問|換題|換一題|換個問題|獨立問題/.test(t);
  const correction=active&&/^(?:更正|補充|不是|我問|那)/.test(t)&&/退社|出社|退股/.test(t)&&/還沒(?:正式|辦好)?退社|尚未退社|(?:我)?還是社員|退社還沒生效/.test(t);
- if(!correction&&(!general||/未繳|還沒繳|欠繳|不問.{0,7}(?:抵|扣|沖)|只問.{0,7}退股|退社|退股/.test(t)))return null;
+ // Preserve both intents only when retirement is an explicit future comparison.
+ const compare=/(?:如果|假如|假設|要是|若)(?:真的|之後|後來|將來|改成|改為|改|先|再|我|現在|正式){0,5}(?:退社|出社).{0,24}(?:同一|一樣|相同|不同|另辦|另算|就能|就可以|是不是|有何差別|嗎)/.test(t);
+ if(!correction&&(!general||/未繳|還沒繳|欠繳|不問.{0,7}(?:抵|扣|沖)|只問.{0,7}退股|已(?:經)?(?:正式)?出社|已(?:經)?(?:正式)?退股/.test(t)||!compare&&/退社|退股|出社/.test(t)))return null;
  if(!correction){
   const paid=/(?:已(?:經)?繳(?:過)?|繳過|實繳)(?:納)?(?:的)?(?:社股|股金|股款|股份)/.test(t);
-  const offset=/抵(?:銷|消|欠|掉|債|帳|款)|扣(?:款|債|掉)|(?:直接|裡|裏)扣|沖(?:欠|帳|債)|相抵/.test(t);
+  const offset=/抵(?:銷|消|欠|掉|債|帳|款)|扣(?:款|債|掉|借款|貸款|欠款)|(?:直接|裡|裏|拿來)扣|沖(?:欠|帳|債)|相抵/.test(t);
   const obligation=/欠(?:合作社|社裡|社內|(?:一筆)?錢|款)|借款|貸款|債務|沒還清/.test(t);
   if(!paid||!offset||!obligation)return null;
  }
@@ -107,7 +109,11 @@ function paidOffsetRoute(q,prior){
   refs:[coop,paidOffsetSource]};
  return {...base,title:'已繳股金不能直接拿來抵這筆欠款',summary:'不可以。一般合作社社員已繳的股金，不得直接抵銷自己欠合作社或其他社員的債務。',
   steps:[['把股金和欠款分開核對','請社方提供股金、借款或其他欠款的個別明細，按原約定處理欠款，不自行認為股金可扣到結清。'],['有退股款時另核對','已繳股金跟正式出社後另行成立的退股請求不是同一筆。要先核對出社是否生效、章程及書面結算，不直接判定退股款一定能或不能抵銷。']],
-  refs:[paidOffsetSource]};
+  refs:[paidOffsetSource,...(compare?[coop]:[])],
+  ...(compare?{summary:'已繳股金不能直接抵銷欠合作社或其他社員的借款。先向原合作社索取股金和借款的分開明細。正式退社後請領退股款，是另一件事。',steps:[
+   ['還是社員時','依合作社法第18條，已繳的股金不能用來抵這筆欠款。請向原合作社的會計或社務窗口索取書面股金及借款明細，分開記帳。'],
+   ['如果改成自願退社','依第27條，一般在年度終了時生效，通常需提前三個月書面提出；章程得延為六個月，法人社員可延為一年。依第30條，出社後才按章程及年度終了財產狀況核算股金，章程另有規定從其規定。已成立的退股請求能否和另一筆債款抵銷，要核對書面結算、契約與雙方債權，不從這句話先判定。']
+  ]}:{})};
 }
 function route(q,prior){
  const paid=paidOffsetRoute(q,prior);if(paid)return paid;
