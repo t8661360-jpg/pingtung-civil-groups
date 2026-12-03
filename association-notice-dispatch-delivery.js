@@ -64,7 +64,29 @@ function route(q){
  const summary=isUrgent?usual+' 如果只是今天寄信、明天要開，不能僅憑寄出就算符合緊急例外。':usual+(example?' 內政部以12月15日開大會為例，說明應在12月1日前通知會員；保險起見建議在11月30日或更早發出，並保存證明。':' 使用電子郵件前先核對章程或大會決議；已知有人未收到，先確認退信、收件地址與通知紀錄再決定是否補送或改期。');
  return {direct:true,category:'人民團體會務｜開會通知時點',title:'一般會議發送通知，和緊急例外送達要分開',summary,steps:[paper,read,urgent,...(assembly?[admin]:[])],refs:example?[...refs,faq]:refs,questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice};return;}
-root.verifiedAssociationNoticeDispatch=route;
+function boardNoticeReceipt(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>350||/工會|公會|合作社|社員大會|管理委員會|理監事聯席|監事會|會員大會|法院|公文|行政處分|開罰|代收|改選|罷免|解散|補助款/.test(t))return null;
+ const meeting=/一般協會|普通協會|社會團體/.test(t)&&/理事會/.test(t)&&!/不是(?:臨時)?理事會/.test(t);
+ const follow=prior?.mode==='board-notice-receipt'&&/^(?:補充|更正|同一場|前題)/.test(t)&&!/換題|另一場|另問|下一個|不是理事會/.test(t);
+ const present=/通知|收件|寄出|送達/.test(t);
+ const urgentMention=/緊急事故|緊急例外|緊急臨時/.test(t);
+ const knownMissing=/(?:還|仍)?(?:沒(?:有)?|未)(?:真正|實際)?收到|還沒送到|未送達|只(?:是|有)?.{0,6}(?:按寄出|寄出|寄送)/.test(t);
+ const noUrgent=/(?:沒有|並非|不是|無|不構成)緊急(?:事故)?/.test(t);
+ const positiveUrgent=urgentMention&&!noUrgent&&/(?:確實|確有|有|真的是)緊急事故/.test(t);
+ if(!present||!(meeting||follow)||!(urgentMention||knownMissing&&follow))return null;
+ if(/撤銷|決議無效|現場補投|本人出席|委託票/.test(t))return null;
+ const late=!noUrgent&&(knownMissing&&urgentMention||follow&&(knownMissing||urgentMention));
+ const summary=late?'緊急例外看開會前一日確實送達，不只看寄出。如果到前一日仍有人沒有收到，不能當成已符合例外。':positiveUrgent?'你說有緊急事故，還要確認通知最晚在開會前一日已送達；只寄出不夠。':'這場是一般協會理事會。沒有緊急事故時，照開會七日前通知，不因是臨時會或改期就縮短。';
+ const steps=[
+  ['平常通知要到應出席的理事','原則在開會七日前，通知各應出席的理事，寫明會議種類、時間、地點和議程。由有權召集人依程序辦理。'],
+  ['緊急不等於來不及','確有緊急事故而召集臨時理事會，通知才可在開會前一日確實送達。剛寄出、退信或明確未收到，不等於送達。若仍是會前一日，可儘速依章程選擇可證明的方式個別補送。無法在適用期限通知並舉證時，先另定合規會期，不把原通知視為完成。']
+ ];
+ if(/紀錄|記錄|流會|沒開成/.test(t))steps.push(['若沒開成，仍保留實際紀錄','留下原通知、新通知、實際發送及送達證明、到場及未開成原因；不補作不存在的出席或決議。']);
+ if(/核銷|報銷|費用/.test(t))steps.push(['費用有實支再處理','先保留實際費用與契約證明，按章程、核定條件及機關口徑確認可否核銷；不把沒有發生的開會費用列支。']);
+ return {direct:true,category:'一般協會｜理事會通知送達',title:late?'緊急理事會須在會前一日送達':'先分正常七日與緊急送達',summary,steps,refs:[refs[1]],noticeReviewContext:{mode:'board-notice-receipt'},questionState:{focus:'compound'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt};return;}
+root.verifiedBoardNoticeReceipt=boardNoticeReceipt;root.verifiedAssociationNoticeDispatch=route;
 root.verifiedHandbookNotice=handbookNotice;
 })(typeof window!=='undefined'?window:globalThis);
