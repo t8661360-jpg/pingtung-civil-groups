@@ -292,6 +292,27 @@ function industryBoardVotes(q,prior){
  return {direct:true,category:'工業同業公會｜出席與議決',title,summary,steps,refs:industryQuorumSources,industrialVoteContext:{board,main,present,resign:resignKnown,yes},questionState:{focus:'compound'}};
 }
 
-if(typeof module==='object'&&module.exports)module.exports={route,industryBoardVotes,correctedRecords,uncertainRecordScope,industrialJointRecords};
-else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedUncertainGuildRecordScope=uncertainRecordScope;root.verifiedIndustrialJointRecords=industrialJointRecords;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
+// Answer this paired intent before the general classifier separates the guilds.
+function representationAndRecords(q,prior){
+ const raw=norm(q);
+ if(!raw||raw.length>390||/^(?:新題|換題|換個問題|另問)/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非|不屬於|不是問|不問)(?:屬於|一般)?(?:商業(?:同業)?公會|工業(?:同業)?公會|工業會|一般協會|協會|合作社)(?=$|[，,。；;、：:?!？！]|而是|是)/g,'');
+ const c=commerceType.test(t),i=industryType.test(t);
+ const minutes=record.test(t), representative=/改派|續派|換(?:會員)?代表|換人|新(?:員工|代表)|舊代表|原代表/.test(t);
+ const timing=/一個月|(?:20|二十)[天日]|(?:沒|未|沒有|未曾|逾期不)(?:寫|聲明|申報|回|說|辦)|逾期|多久前|期限|到期/.test(t);
+ const follow=!!prior?.representationAndRecords&&/^(?:更正|確認|其實|不是|補充|那)/.test(raw)&&minutes&&/(?:7|七|15|十五)[天日]|重新派|沒(?:有)?寫|沒回/.test(t);
+ if(c===i||/工會|合作社|聯合會|自由職業公會|選票重算|申請入會|辭職|罷免|改選|解散|修章|改章程|會費|代理上限/.test(t)||!minutes||!(representative&&timing||follow))return null;
+ const absence=/(?:沒|未)(?:有|曾)?(?:寫|回|聲明|申報|說)|逾期不(?:聲明|回覆)/.test(t);
+ const days=c?'十五日':'七日';
+ const result=c?'如已依法通知、原代表資格沒有消失，逾期沒有書面聲明是否改派，視為續派。':'如已依法通知、屆期沒有書面聲明，視為放棄續派或改派的權利，不是原代表自動續任。';
+ const steps=[
+  ['會前：書面通知、回覆及確認名冊','公會應在大會一個月前書面通知所屬會員；會員應在大會二十日前書面聲明'+(c?'是否改派':'是否續派或改派')+'。保留通知、回覆與收件日期，並核對本次有效名冊。'+result],
+  ['有改派時核對代表資格','代表須成年，且為'+(c?'會員公司或行號':'該會員工廠')+'的負責人、經理人或現任職員。新進員工若已到職並符合資格，可按書面程序改派；尚未到職或代表資格／通知有爭議，先由公會查證，不逕發選票、算出席或套用舊代理。'],
+  ['會後：紀錄不是只寄出席者','會員大會、理事會或監事會的紀錄在各場會後'+days+'內分送各會員，並報團體主管機關及目的事業主管機關。不把各會員和當天出席的代表混為一談。']
+ ];
+ if(/電話|個資|公開|群組/.test(t))steps.push(['報送及分送不等於公開個資','只按法定對象及必要範圍提供。沒有另有合法依據，不把整張名冊或電話貼到群組。']);
+ return {direct:true,category:'公會會務｜代表續派與紀錄',title:(c?'商業':'工業')+'同業公會：先核對代表，再分開算紀錄期限',summary:(absence||follow?result+' ':'')+'會議紀錄在會後'+days+'內分送各會員並報兩類主管機關。',steps,refs:[c?commerce:industry,c?commerceRules:industryRules,...(/電話|個資|公開|群組/.test(t)?[ref('個人資料保護法第5、19、20條','I0050021')]:[])],guildRecordsContext:{representationAndRecords:true,orgs:[c?'c':'i']},questionState:{focus:'guild-representation-and-records'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,representationAndRecords,industryBoardVotes,correctedRecords,uncertainRecordScope,industrialJointRecords};
+else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRepresentationAndRecords=representationAndRecords;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedUncertainGuildRecordScope=uncertainRecordScope;root.verifiedIndustrialJointRecords=industrialJointRecords;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
 })(typeof window==='object'?window:globalThis);
