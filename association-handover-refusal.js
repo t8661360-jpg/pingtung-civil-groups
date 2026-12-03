@@ -108,6 +108,33 @@ function route(q){
   actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:choices.length?'clarify':'compound'},
   ...(choices.length?{choices,choiceHeading:'這次是整屆改選，還是任期中換人？'}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;return;}
+// A specific full-term handover must be recognized before generic meeting, banking or resignation cards.
+function fullTransition(q){
+ const raw=String(q??'').trim(),t=norm(raw);
+ if(!t||t.length>225||/公會|工會|基金會|管委會|合作社|農會|漁會|信合社|借款|提款|網銀|銀行|私人帳戶|個資|補助|核銷|財產處分|股金|解散|會址|預算|換屆選票/.test(t))return null;
+ if(/交接團體:其他團體/.test(t))return {direct:true,category:'交接｜團體分流',title:'其他團體的交接須核對適用規定',summary:'請補充團體類型，例如合作社或公會；先保全清冊、圖記及交接紀錄，不把一般協會的15日一律套用。',steps:[],refs:[],questionState:{focus:'clarify'}};
+ const clean=t.replace(/(?:不是|並非|不是說)理事長(?:自己|單獨|一個人)?(?:辭職|請辭|辭)(?=[，、；,;。]|而是|是)/g,'');
+ if(/不是(?:整屆|全屆|整批|換屆)|任期[中內]|中途換|屆中|只換理事長|尚未改選|還沒改選|不改選|延期改選|總辭/.test(clean))return null;
+ if(!/換屆|(?:整屆|全屆)(?:改選|換人|換屆)|(?:理監事|理事.{0,3}監事)(?:都|整批|全體|全部)?(?:換下一屆|換屆|整屆改選)/.test(clean))return null;
+ if(!/交接|移交|監交|點交|簽收|(?:還沒交|未交|扣著|不交).{0,8}(?:圖記|團體章|證書|帳簿)/.test(clean))return null;
+ const before=/還沒(?:正式)?(?:就任|上任)|尚未(?:正式)?(?:就任|上任)|未就任/.test(clean);
+ const day=clean.match(/(?:就任|上任)(?:之後|後)?(?:已經|已|才|剛|第)?([0-9]{1,3}|十六|十七|十八|十九|十五|五|八|二十)(?:個)?[天日]/)?.[1];
+ const n=day?({'十六':16,'十七':17,'十八':18,'十九':19,'十五':15,'五':5,'八':8,'二十':20}[day]??Number(day)):null;
+ const overdue=!before&&(n!==null&&n>15||/已逾期|已過十五[日天]|超過(?:15|十五)[日天]/.test(clean));
+ const stillOpen=/還沒交|沒交|不肯交|不交|沒移交|未完成|扣著|扣住|未交|缺件|拒交/.test(clean);
+ const chart=/圖記|團體章|舊章|證書/.test(clean);
+ const known=/協會|社會團體|人民團體|社團法人/.test(clean)&&!/不是.{0,4}(?:協會|社會團體|人民團體|社團法人)/.test(clean);
+ if(!known&&raw.length>160)return null;
+ let summary=(known?'整屆改選的交接':'如果是一般協會整屆改選')+'，從新任理事長就任起15日內完成，由新任理事長和新任監交人會同接收。舊監事不能單憑原職代簽。';
+ if(before)summary+='既然新理事長尚未就任，這15日還沒開始算；現在可以先備妥並清點清冊。';
+ if(overdue&&stillOpen&&chart)summary+='已逾期且仍沒完成時，不要繼續使用原備查圖記；向原主管機關辦理。';
+ const steps=[officialHandover,['有人拒交或有缺件時','列出清冊、應交與實收、缺件、書面點交通知、日期及拒交／未到情形；保留原件，不要把未完成寫成已點交。先由新任理事長會同新任監交人核對，仍無法處理就洽原主管機關。不要傳出帳號或會員名冊。']];
+ if(overdue&&stillOpen)steps.push(late);
+ return {direct:true,category:'協會會務｜整屆改選交接',title:'整屆改選：從新任理事長就任起計算交接',summary,steps,
+  refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
+  ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.fullTransition=fullTransition;return;}
 root.verifiedAssociationHandoverRefusal=route;
+root.verifiedAssociationFullTransition=fullTransition;
 })(typeof window!=='undefined'?window:globalThis);
