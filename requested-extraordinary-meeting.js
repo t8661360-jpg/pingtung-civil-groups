@@ -138,7 +138,32 @@ function plainAssociationMemberRequest(q){
  if(filed)return ans;
  return {...ans,summary:'如果你們是只有主管機關立案的協會，會員（代表）可由五分之一以上聯名提出書面請求。理事長實際收到後30日內沒開完，才能據這個逾期請主管機關依程序處理；是否已向法院辦法人登記會改變程序。',refs:[...ans.refs,law('民法','B0000001',51)],requestedMeetingContext:{q:base,group:null},choiceHeading:'你們有法院發的法人登記證書嗎？',choices:[{label:'只有主管機關立案',question:'櫃檯確認臨時召集:assembly'},{label:'已在法院完成法人登記',question:'櫃檯確認臨時召集:corporate'}]};
 }
+function explicitAssnBoardReceipt(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>520||!/(?:一般|普通)(?:協會|社會團體)|(?:我們|本會)(?:是)?協會|^協會(?:目前|在任|有|十|10)/.test(q))return null;
+ if(/合作社|公會|工會|農會|漁會|罷免|改選|解散|理監事聯席|監事會|罷免/.test(q))return null;
+ const t=q.replace(/(?:不是|不問|並非)(?:要開|在問|問|說)?(?:臨時)?會員(?:代表)?大會(?=$|[，,。；;、：:]|而?是|要的是)/g,'');
+ if(/會員(?:代表)?大會|會員總會/.test(t)||!/(?:理事會|理事的會)/.test(t))return null;
+ if(!/理事.{0,12}(?:書面|連署|聯名|合寫|寫信)|(?:理事長|主席).{0,14}(?:書面|連署)|書面(?:連署|請求)/.test(t)||!/(?:開完|召開完畢|多久|幾[天日]|截止|逾期|何時|哪天)/.test(t))return null;
+ if(!/(?:理事長|主席)|(?:實際)?(?:已)?(?:簽收|收件|收到)|信.{0,8}收/.test(t))return null;
+ const digits=x=>x==='十'?10:x==null?null:num(x);
+ const all=digits(t.match(/(?:在任|現任|應到|全體)(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)?理事|(?:(?:有|共)(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)理事)|(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)(?:現任|在任)?理事/)?.slice(1).find(Boolean)??t.match(/理事會[，,：:]?(\d{1,4})(?:位|席|名)有\d{1,4}(?:位|名|個)(?:寫信|連署|聯名)/)?.[1]);
+ const signed=digits(t.match(/(\d{1,4}|[一二兩三四五六七八九十])(?:位|人|名|個|票)(?:理事)?(?:有|已|正式|一起|共同){0,5}(?:書面|連署|聯名|合寫|寫信|簽)/)?.[1]);
+ const known=Number.isInteger(all)&&all>0&&Number.isInteger(signed)&&signed>0&&signed<=all;
+ const threshold=known?Math.floor(all/2)+1:null;
+ const tally=known?'在任 '+all+' 人的過半數至少 '+threshold+' 人，'+signed+' 人'+(signed>=threshold?'達':'不足')+'人數門檻；仍須核對有效書面與送達。':'先核對書面連署者超過具資格的在任理事半數。';
+ const insufficient=known&&signed<threshold;
+ const steps=[
+  ['由理事長收件及召集','書面連署以雙掛號交寄理事長，取得回執後報主管機關備查。若召集人不能親自召集，按章程由代理人於同一期限辦完；不是代理理事出席。'],
+  ['會前通知與收件期限分開','理事會原則會前7日通知會議種類、時間、地點及議程；緊急事故依法召集臨時會議且前一日送達者例外。有效連署自實際收件後十五日內開完，不從投郵日算。'],
+  ['連續三次不成會或逾法定期限','主管機關可依會務輔導辦法第14條及人民團體法第32條指定一名理事召集。保留通知、簽到、流會紀錄、章程、有效連署及回執；連署人不能只憑連署自行接手。']
+ ];
+ if(/代理|出席分母|應到|不能.{0,4}來|代簽/.test(t))steps.push(['只算有資格的出席者','理事須親自出席，不用委託補人數。以本次依法應出席的在任理事為分母、過半數出席才成會；不能把連署者當已出席。']);
+ if(/紀錄|記錄|散會|閉會|[三3]十?日.{0,7}(?:送|報)|30天/.test(t))steps.push(['理事會紀錄不是一律三十日送','寫明開會日期、出缺席情形及決議，閉會後自行留存供會員（代表）查閱；依法須核辦的決議另附文件辦理，不套會員大會閉會後30日報紀錄。']);
+ return {direct:true,guarded:true,category:'一般協會｜請求臨時理事會',title:'理事會：實收有效連署後十五日內開完',summary:insufficient?tally+'不從這份連署起算。':'理事長實收有效連署後15日內要把臨時理事會開完。'+tally,steps,refs:[m(11),m(12),m(13),m(14),m(16),p(31),p(32)],requestedMeetingContext:{q,group:'board',sub:'director'},questionState:{focus:'cross-requested-extraordinary'}};
+}
 function explicitAssociationPetitionClock(q,last){
+ const exactBoard=explicitAssnBoardReceipt(q);if(exactBoard)return exactBoard;
  const plain=plainAssociationMemberRequest(q);if(plain)return plain;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const carry=last?.clock===true&&last.group==='assembly'&&/^(?:同樣這件事|補充(?:一下)?|更正|所以|那)/.test(t)&&/五分之一|連署|簽收|收件|(?:30|三十)天|發通知|開完/.test(t)&&!/換題|換個|另外|理事會|監事會|合作社|依法登記|法院|法人登記|代表大會/.test(t);
