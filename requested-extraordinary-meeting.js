@@ -20,6 +20,10 @@ function route(question,last){
  const incorporated=!registrationDenied&&!indeterminate&&(corporatePlain||/(?:已經?|完成|有|辦過|已在法院)(?:辦理?|在法院|完成)?(?:法院)?(?:社團)?法人登記|(?:已經?|已在法院)登記(?:的|為)?社團法人|已(?:是|成立)(?:法院)?社團法人/.test(t));
  const isCoop=/合作社|社員大會/.test(t),isAssoc=/協會|社會團體|社團法人/.test(t)||incorporated;
  if(isCoop&&isAssoc)return null;
+ const switchedBoard=raw.match(/(?:不是|並非|不問)(?:要開|問|指的是|要問)?(?:臨時)?(?:會員(?:代表)?|社員)大會[,，、；;]?(?:而?是|改成|改問|指的是)(?:要開|要問)?(?:臨時)?(理事|監事)會/);
+ const explicitBoardOffice=t.match(/(?:要開|要召開|要召集|加開|要求開|請求開)(?:一場)?(?:臨時)?(理事|監事)會/)?.[1];
+ const eligibleBoardSwitch=!!switchedBoard&&(isAssoc||isCoop||['assembly','corporate','board','coop','coopboard'].includes(last?.group));
+ const boardOffice=eligibleBoardSwitch?switchedBoard[1]:/(?:會員(?:代表)?|社員)大會/.test(t)?null:explicitBoardOffice;
  const formal=/(?:臨時|要求|請求).{0,10}(?:大會|理事會|監事會|會議)|拒絕.{0,8}(?:開|召集)|不肯.{0,5}(?:開|召集)|召集人拒絕|誰.{0,5}召集/.test(t);
  const petition=/連署|寫信|寄函|簽名|簽[了書]|請求|申請召集|提出.{0,5}書面|收到書面|書面.{0,9}(?:提|開|召集)|寄書面|會員.{0,12}提議|五分之一|四分之一/.test(t);
  const correctedCorporate=incorporated&&!!last?.q&&/^(?:更正|補充|其實|不是)/.test(t)&&/書面|收件|召集|開會|排會|自己開/.test(t);
@@ -31,11 +35,13 @@ function route(question,last){
  const unwilling=/(?:理事長|主席|負責人).{0,17}(?:不(?:肯|願)?(?:開|召集|召開)|沒(?:有)?(?:開|召集|召開)|拖(?:著|延)|不配合)|(?:一直|遲遲|拒絕).{0,6}(?:不開|開會|召集)/.test(t);
  const ordinaryPetition=(!isCoop&&(isAssoc||registrationDenied)&&membersMeeting&&unwilling&&petition);
  const memberPetition=petition&&/(?:不為|未|沒|不).{0,8}(?:排會|開完|召集|開會|發通知)|自己(?:開|召集)|書面.{0,12}收到|臨時.{0,8}大會/.test(t);
- if(!(formal&&petition||follow||correctedCorporate||ordinaryPetition||incorporated&&memberPetition||corporateMemberCue))return null;
- const board=!corporateMemberCue&&/臨時(?:理事|監事)會|這次是(?:理事|監事)會|請(?:理事長|監事會召集人).{0,7}開.{0,3}(?:理事|監事)會/.test(t);
+ if(!(formal&&petition||follow||correctedCorporate||ordinaryPetition||incorporated&&memberPetition||corporateMemberCue||boardOffice&&petition&&(isAssoc||isCoop||eligibleBoardSwitch)))return null;
+ const board=!corporateMemberCue&&(!!boardOffice||/臨時(?:理事|監事)會|這次是(?:理事|監事)會|請(?:理事長|監事會召集人).{0,7}開.{0,3}(?:理事|監事)會/.test(t));
  const assembly=(/臨時會員|臨時大會/.test(t)&&!ordinaryPetition||ordinaryPetition&&registrationDenied)&&!isCoop;
- const group=pick||(isCoop?(board||follow&&last.group==='coopboard'&&!/社員大會/.test(t)?'coopboard':'coop'):board?'board':incorporated?'corporate':assembly?'assembly':follow?last.group:null);
- const supervisory=/臨時監事會|這次是監事會|請監事會召集人/.test(t)||(follow&&last?.sub==='supervisor');
+ const correctedCoop=eligibleBoardSwitch&&!isAssoc&&!isCoop&&['coop','coopboard'].includes(last?.group);
+ const group=pick||((isCoop||correctedCoop)?(board||follow&&last.group==='coopboard'&&!/社員大會/.test(t)?'coopboard':'coop'):board?'board':incorporated?'corporate':assembly?'assembly':follow?last.group:null);
+ const supervisory=boardOffice?boardOffice==='監事':/臨時監事會|這次是監事會|請監事會召集人/.test(t)||(follow&&last?.sub==='supervisor');
+ const director=!supervisory&&(boardOffice==='理事'||/理事會/.test(t)||follow&&last?.sub==='director');
  const steps=[];let summary='',refs=[];
  const N=t.match(/(?:全體(?:有)?|總共|共有|一共|有|團體|協會)([0-9]{1,4})[名個位]?會員/)?.[1],S=t.match(/([0-9]{1,4})[名個位]?(?:人)?(?:想|連署|已簽|已要求|寫信|簽名)/)?.[1];
  const smallN=t.match(/(?:監事|理事)(?:只有|一共|有)([0-9一二兩三四五六七八九]+)人/)?.[1],smallS=t.match(/[，、,]([0-9一二兩三四五六七八九]+)人簽/)?.[1];
@@ -78,11 +84,11 @@ function route(question,last){
   refs=[law('民法','B0000001',51),...(/修章|改章程/.test(t)?[law('民法','B0000001',53)]:[]),...(/簽到|名冊|紀錄|記錄/.test(t)?[actForDisclosure(),m(12)]:[])];
  }
  if(group==='board'){
-  summary=(supervisory?'臨時監事會由監事會召集人':/理事會/.test(t)?'臨時理事會由理事長':'臨時理事會或監事會由各該召集人')+'於收到過半數書面連署後15日內開完，不用會員大會的30日。';
+  summary=(supervisory?'臨時監事會由監事會召集人':director?'臨時理事會由理事長':'臨時理事會或監事會由各該召集人')+'於收到過半數書面連署後15日內開完，不用會員大會的30日。';
   const mth=smallN&&smallS&&num(smallN)>0&&num(smallS)>=0?'若在任有權者確為 '+num(smallN)+' 人，要至少 '+(Math.floor(num(smallN)/2)+1)+' 人；'+num(smallS)+' 人'+(num(smallS)>num(smallN)/2?'符合':'未達')+'過半數。':'';
   steps.push(['各自過半，不混算理監事','臨時理事會由理事過半數連署，臨時監事會由監事過半數連署。'+mth],
              ['從召集人實際收件後起算','雙掛號交寄書面連署、取得回執後報主管機關備查；從理事長或監事會召集人實際收到後算15日內召開完畢。正式開會通知原則7日前，緊急臨時會議有前一日送達的例外。'],
-             ['召集人未依法召集先走章程與指定','不能親自召集時照章程代理程序；不能依法召開時，由主管機關依人民團體法第32條視情況指定理事或監事一人召集。']);
+             ['召集人未依法召集先走章程與指定','不能親自召集時照章程代理程序；不能依法召開時，由主管機關依人民團體法第32條視情況指定'+(supervisory?'監事':director?'理事':'理事或監事')+'一人召集。']);
   refs=[m(11),m(13),m(14),p(32)];
  }
  if(group==='coopboard'){
@@ -107,7 +113,7 @@ function route(question,last){
   steps.push(['換負責人不是這份連署本身的效力','請求召集大會和罷免、辭職或換屆是不同程序。先確認要處理的是理事長職務還是理事資格、原選任會議及章程；適用的罷免程序、通知及表決另行核對，不在未通知的議程直接換人。']);
  }
  const choiceSet=ordinaryPetition?{assembly:'只有主管機關立案',corporate:'已在法院完成法人登記'}:opts;
- return {direct:true,category:'會務｜請求召集臨時會議',title:'先確認由誰召集與期限從哪天算',summary,steps,refs,requestedMeetingContext:{q:base,group,sub:supervisory?'supervisor':null},questionState:{focus:'cross-requested-extraordinary'},...(!group?{choiceHeading:ordinaryPetition?'有沒有法院發的法人登記證書？':'這次要請求召集哪種會議？',choices:Object.entries(choiceSet).map(([k,label])=>({label,question:'櫃檯確認臨時召集:'+k}))}:{})};
+ return {direct:true,category:'會務｜請求召集臨時會議',title:'先確認由誰召集與期限從哪天算',summary,steps,refs,requestedMeetingContext:{q:base,group,sub:supervisory?'supervisor':director?'director':null},questionState:{focus:'cross-requested-extraordinary'},...(!group?{choiceHeading:ordinaryPetition?'有沒有法院發的法人登記證書？':'這次要請求召集哪種會議？',choices:Object.entries(choiceSet).map(([k,label])=>({label,question:'櫃檯確認臨時召集:'+k}))}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedRequestedMeeting=route;
