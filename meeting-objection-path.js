@@ -31,12 +31,13 @@ function corporateRemedy(input){
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>560)return null;
+ const intent=raw.replace(/(?:並非|不是|不)(?:要)?(?:問|談|討論|處理|提起|申請|請求)?(?:撤銷(?:大會)?決議|撤銷)(?:這件事)?(?=$|[，,。；;、:：]|而是)/g,'');
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;if(vr&&vr.direct&&(vr.questionState&&vr.questionState.focus==='patrol-313-charter-objection'||/^大會沒通過章程修改案/.test(vr.title||'')))return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案；巡檢313：會員不同意修改章程、大會沒通過章程修改案，也讓給規則層直接答案 */
  // A proposed expulsion before the assembly is not an objection to a completed decision.
  if(/除名/.test(raw)&&root.verifiedDisciplinaryMembership?.(raw)?.preAssemblyExpulsion)return null;
  const pick=raw.match(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/)?.[1];
  if(pick&&(!prev?.q||!prev.choices?.includes(pick)))return null;
- const t=(pick?prev.q:raw).replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|合作社|信用合作社|章程案?|修章|選理事(?:長)?|選社員代表|選舉|罷免)(?=[，。！？、；:!?,]|$|是|而是)/g,'');
+ const t=(pick?prev.q:intent).replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|合作社|信用合作社|章程案?|修章|選理事(?:長)?|選社員代表|選舉|罷免)(?=[，。！？、；:!?,]|$|是|而是)/g,'');
  if(!t||/信用合作社|信合社|漁會|農會|商業公會|同業公會|工會|管委會|股東會|法院判決上訴/.test(t))return null;
  if(/(?:縣府|縣政府|主管機關|社會處).{0,4}(?:不同意|不核備|不准|退件|駁回|不核准)/.test(t)&&!/異議|撤銷|不服.{0,4}決議|選舉|罷免/.test(t))return null; // r305：縣府不同意章程修改，是核備問題，不是會員對決議提異議
  const newQ=/^(?:換題|另問|新題|另外)/.test(t);
