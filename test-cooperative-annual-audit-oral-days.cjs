@@ -1,0 +1,17 @@
+const a=require('node:assert/strict'), route=require('./cooperative-assembly-calendar.js');
+const question='普通合作社，不是協會。一般社員大會七天後，今天才送年度報告給監事，監事哪天要還給理事會、已寄社員通知夠不夠、到會那天能不能先承認再報？';
+const orig=route(question),flat=r=>[r.summary,...r.steps].flat().join(' ');
+a.match(orig.summary,/7日後開例行社員大會，未滿會前10日/);
+a.match(flat(orig),/會前3日.*送回理事會/);
+a.match(flat(orig),/正式承認後一個月/);
+a.equal(orig.cooperativeAssemblyCalendarContext.type,'regular');
+const alt=route('一般合作社例行社員大會8天後，今天才送監事年度報表，已寄出通知可以照開嗎？');
+a.match(alt.summary,/8日後開例行社員大會，未滿會前10日/);
+const corr=route('更正，是確實依法另外召集的臨時社員大會，十天這條還一樣嗎？',orig.cooperativeAssemblyCalendarContext);
+a.equal(corr.cooperativeAssemblyCalendarContext.type,'extraordinary');
+a.match(corr.summary,/例外，不硬套會前10日.*不等於監事審核、召集通知或承認後報備都免除/);
+const unsure=route('如果一般合作社社員大會只提到監事會看過資料，但不知道是年度例行會議或依法另召臨時會，會前十日、三日和承認後一個月都一樣嗎？');
+a.equal(unsure.cooperativeAssemblyCalendarContext.type,'unspecified');
+a.match(flat(unsure),/會前3日/);
+a.equal(route('換題，我問的是信用合作社，不是普通合作社，社員代表大會通過決算後退股從什麼時候算？',corr.cooperativeAssemblyCalendarContext),null);
+a.equal(route('另問一般協會會員大會要提前幾日寄通知？',corr.cooperativeAssemblyCalendarContext),null);
