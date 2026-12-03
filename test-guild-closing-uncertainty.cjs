@@ -1,0 +1,11 @@
+const a=require('node:assert/strict'),{guildClosingStage:f}=require('./annual-finance-filing.js');
+const q='換一題，我不清楚是一般協會、商業同業公會還是工業同業公會。去年的決算、今年期中、明年預算、三月底、五月底、監事意見、會員同意、紀錄寄哪裡、延期、沒通過怎麼分？';
+const r=f(q);a.deepEqual(r.choices.map(c=>c.label),['商業同業公會','工業同業公會','一般社會團體']);a.doesNotMatch(r.summary,/五月底/);
+const flat=r=>[r.summary,...r.steps].flat().join(' ');
+a.match(flat(f(r.choices[0].question,r.annualFinanceContext)),/會議後15日/);
+a.match(flat(f(r.choices[1].question,r.annualFinanceContext)),/不能直接套商業同業公會的規則/);
+a.match(flat(f(r.choices[2].question,r.annualFinanceContext)),/閉會後30日/);
+const f2=f('商業同業公會跟工業同業公會的決算到底哪一種要在五月底報？');a.equal(f2.choices.length,2);
+const f3=f('更正，不是一般協會，是商業同業公會，去年決算最晚什麼時候報？');a.equal(f3.choices,undefined);a.match(f3.summary,/五月底/);
+a.equal(f('換題，我們是一般合作社，年終決算什麼時候報？'),null);
+console.log('Verified informal uncertainty, three distinct follow-ups, and confirmed-entity controls.');
