@@ -7,6 +7,32 @@ const process=/大會|理監事|監事會|報備|備查|縣府|補送|補報|三
 const negative=/(?:不是|並非|不問)(?:工會|信用合作社|(?:商業|工業)(?:同業)?公會|合作社)(?!的會議)/g;
 const select=/^櫃檯確認協會決算階段:(unheld|rejected|approved)$/;
 const kinds={unheld:'大會還沒開',rejected:'已開、決算沒通過',approved:'大會已通過、還沒送'};
+function directPeriodAndMinutes(t,prior) {
+ const clean=t.replace(/(?:不是|並非|不問|不談)(?:要)?(?:報|問|看|談)?(?:整(?:個|年)?|本|今年的?)?(?:整)?年度(?:的)?預算(?=[,、;。！？!?]|而是|只問)/g,'')
+  .replace(/(?:不是|並非|不問)(?:要)?(?:問)?勸募(?=[,、;。！？!?]|$)/g,'');
+ if(/理事會.{0,10}(?:紀錄|記錄)|監事會.{0,10}(?:紀錄|記錄)|理監事聯席.{0,10}(?:紀錄|記錄)|募款|勸募|(?:年度|整年|今年)預算|解散|罷免|改選|裁罰|視訊|臨時動議/.test(clean))return null;
+ const annual=/(?:去年|上一年度|上年度|前一年度)(?:的)?(?:收支|決算|年度帳|會計報告|財報)|年度決算/.test(clean);
+ const minutes=/(?:會議|大會)(?:的)?(?:紀錄|記錄)|(?:閉會|散會|開完)(?:後)?[^,。！？!?]{0,10}(?:紀錄|記錄)/.test(clean);
+ const afterTheMeeting=/大會|會員(?:代表)?會議/.test(clean);
+ const interim=/(?:今年|本年度|本年)(?:的)?[^,。！？!?；;]{0,16}(?:收支|期中|結帳|進度帳|實際支出)|期中(?:表|收支|帳)/.test(clean);
+ const cutoff=interim?clean.match(/(?:今年|本年度|本年)(?:的)?(?:從)?(?:1|一)(?:月)?(?:到|至|~|-)(1[012]|[1-9]|十二|十一|十|[一二三四五六七八九])月(?:底|末)?/)?.[1]??clean.match(/(?:今年|本年度|本年)(?:的)?(?:到|至|截至|前)?(1[012]|[1-9]|十二|十一|十|[一二三四五六七八九])月(?:(?:底|末)(?=結|報|的|收支|帳|可|要|$|[,。！？!?])|(?=結帳|帳|的收支|收支))/)?.[1]:null;
+ const calendar={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};
+ const number=cutoff?(calendar[cutoff]??Number(cutoff)):null;
+ const md=number?[31,28,31,30,31,30,31,31,30,31,30,31][number-1]:null;
+ const date=md?(number===2?'今年1月1日至2月底':'今年1月1日至'+number+'月'+md+'日'):null;
+ const askedBack=!!prior?.directPeriod&&/^(?:那|補充|更正|如果)/.test(clean)&&/(?:紀錄|記錄|期限|先審)/.test(clean);
+ const suitable=(annual&&((minutes&&afterTheMeeting)||interim))||askedBack;
+ if(!suitable||/追認|不能如期|沒通過|沒開成|漏送|已通過.*(?:沒送|未送)|(?:補送|補報)|監事(?:還沒|沒有|未)審/.test(clean))return null;
+ const dateLine='期中收支要另外列，只到實際結帳日。'+(date?'如果帳已結到該月底，可列'+date+'；':'')+'沒有結帳的月份不要先填，也不能取代上年度決算。';
+ const steps=[];
+ if(annual&&interim)steps.push(['兩份表各填哪段','上年度決算列該年度1月1日至12月31日，不跟著大會日期切帳。'+dateLine]);
+ if(annual||/監事先審|決算先/.test(clean))steps.push(['決算先給誰','年度報告由理事會在年度終了後三個月內編製。決算先送監事會審核，連同審核結果提會員（代表）大會通過，再報主管機關備查。']);
+ const includeMinutes=minutes&&afterTheMeeting||askedBack&&/(?:紀錄|記錄|期限)/.test(clean);
+ if(includeMinutes)steps.push(['大會紀錄的報備期限','會員（代表）大會的會議紀錄，要在閉會後30日內報主管機關備查。這是大會紀錄的期限，不是報表的收支期間，也不是一律月底或三月底送件。']);
+ return {direct:true,category:'一般協會｜收支報表與大會紀錄',title:'報表日期、決算審核和會議紀錄分開',summary:annual&&interim?'上年度決算和今年期中收支分開列。'+(includeMinutes?'大會紀錄另外在閉會後30日內報備。':'不用把今年的數字併進上年度。'):(!annual&&includeMinutes?'大會紀錄在閉會後30日內報備。':'決算先給監事會審，再提大會。'+(includeMinutes?'大會紀錄在閉會後30日內報備。':'')),steps,
+ refs:[ref(10,'社會團體財務處理辦法第10條：會計年度'),ref(11,'社會團體財務處理辦法第11條：編造及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),...(includeMinutes?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
+ annualAccountsContext:{raw:t,stage:'unknown',directPeriod:true},questionState:{focus:'compound'}};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
@@ -17,6 +43,8 @@ function route(q,prior){
  if(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)|合作社|工會|公會|工商團體|家長會|農會|漁會|基金會|財團法人|社區發展協會|補助|核銷|清算|會計師簽證|籌備會|剛成立|新成立|首次|第一次|財產處分|帳冊遺失|監事會.*自己送|獎金|紅利|分紅|酬勞|薪水|薪資|發給理監事|發錢給/.test(t))return null; /* 第301輪：「決算有結餘可以發年終獎金給理監事嗎」問的是理監事無給職，不是決算程序 */
  const follow=!!prior&&!/^(?:重問|另問|另案|新題|換題|換一題|換個問題)/.test(t)&&/^(?:那|如果|更正|補充|後來|再問|其實|不是)/.test(t)&&process.test(t);
  if(!follow&&!forced&&!(scopes.test(t)&&account.test(t)&&process.test(t)))return null;
+ const standalone=directPeriodAndMinutes(t,follow?prior:null);
+ if(standalone&&!forced)return standalone;
  const clean=t.replace(/(?:不是|並非)(?:大會)?還沒開(?:大會)?/g,'');
  const ambiguous=/不知道|不清楚|還沒確認|不確定/.test(clean)&&/有沒有|是否|還是|大會/.test(clean);
  const rejection=/(?:沒有|沒|未|不)(?:正式)?通過|沒有表決|沒表決|否決|表決沒過/.test(clean);
