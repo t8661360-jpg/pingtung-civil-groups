@@ -2296,7 +2296,7 @@ async function ask(q){
   const vacancySeats=window.verifiedBoardVacancySeats?.(q,heldBoardSeat);
   if(vacancySeats){financeMeetingPlanner=null;boardSeatContext=vacancySeats.boardSeatContext||null;renderAnswer(q.replace(/[;；]櫃檯缺額職位:[a-z]+$/i,""),vacancySeats);return;}
   const propertySecurity=window.verifiedPropertySecurityTriage?.(q,heldPropertySecurity);
-  if(propertySecurity){financeMeetingPlanner=null;propertySecurityContext=propertySecurity.propertySecurityContext;renderAnswer(q.replace(/[;；](?:授信人確認:(?:inside|outside)|櫃檯確認不動產授權:(?:yes|no))$/i,""),propertySecurity);return;}
+  if(propertySecurity){financeMeetingPlanner=null;propertySecurityContext=propertySecurity.propertySecurityContext;renderAnswer(q.replace(/[;；](?:授信人確認:(?:inside|outside)|櫃檯確認不動產授權:(?:yes|no)|櫃檯確認財產事項:(?:sell|borrow))$/i,""),propertySecurity);return;}
   const recordAccess=window.verifiedRecordAccessTriage?.(q,heldGovRecords);
   if(recordAccess?.questionState?.explicitGovRecords||recordAccess?.questionState?.explicitCoopRecords||recordAccess?.questionState?.explicitOfficerFiling){financeMeetingPlanner=null;govRecordsContext=recordAccess.govRecordsContext;renderAnswer(q.replace(/[；;](?:櫃檯確認資料來源:(?:coopaudit|coopmember)|櫃檯確認信合社資料:(?:public|audit))$/i,""),recordAccess);return;}
   const charterMeetingRatio=window.verifiedAssociationCharterMeetingRatio?.(q,heldCharterConsent);
@@ -3412,7 +3412,7 @@ touch();
 <script src="association-external-audits.js?v=1"></script>
 <script src="cooperative-concurrent-offices.js?v=20261201-coop-director-review"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
-<script src="property-security-triage.js?v=20261130-property-disposition"></script>
+<script src="property-security-triage.js?v=20261203-property-vote-disposition"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
 <script src="cooperative-contract-representation.js?v=1"></script>
 <script src="contract-signing-authority.js?v=20261130-cross-r4"></script>
