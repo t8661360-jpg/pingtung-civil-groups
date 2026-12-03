@@ -169,6 +169,24 @@
    if(/決算|查帳|審帳|賬|帳|代簽|會計/.test(t))step.push(['未成會不要用他人代簽補程序','年度決算須經合法的監事會審核，按程序提大會。監事會若未合法成會，不能冒作監事同意或以理事長代簽；要依法重新召集。內部查核與把名冊對外提供是不同事情，不自行擴散。']);
    return {direct:true,category:'一般協會｜理監事出席',title:'一般協會'+label+'：不得委託出席或代投',boardAttendanceContext:board&&!joint?(continuation?previous:input):null,summary:board?'理事或監事要親自出席。缺席者的委託書或寄來的票，不能當成出席或拿來補足人數。':'若這是理事會或監事會，不能把委託書算成出席；只有會員大會另有書面代理規定。',steps:step,refs,questionState:{focus:'compound'}};
  }
+ function socialPlainProxy(question){
+   const raw=normal(question), t=raw.replace(/(?:不是|並非|不問)(?:商業(?:同業)?公會|工業(?:同業)?公會|職業公會|(?:會員(?:代表)?大會|大會|理事會|監事會))(?=[,，。；;?!！？]|而是|是|$)/g,'');
+   if(!t||t.length>128||!/協會|社會團體/.test(t)||/合作社|工會|公會|農會|漁會|公司|法人登記|基金會|股東|改期|離席|流會|除名|罷免|改選|修章|解散|預算|決算|投訴|當選|聯席|理監事會|視訊|不知道是|不確定是/.test(t))return null;
+   const assembly=/會員(?:代表)?大會|協會(?:的)?大會|大會(?:有|中|上)/.test(t),board=/理事會|監事會/.test(t);
+   if(assembly&&board)return null;
+   if(board&&/代簽(?:到|名)|代投|請.{0,12}代理|代(?:替)?出席/.test(t)&&/算.{0,4}(?:出席|到場)|列入人數|計(?:入)?出席/.test(t)){
+    const name=/監事會/.test(t)?'監事會':'理事會';
+    return {direct:true,category:'一般協會｜理監事出席',title:name+'不能代簽或代投',summary:'不算出席。一般協會的'+name+'要由本人出席，不能用別人代簽到、代投或拿委託書補人數。',
+     steps:[['如實記錄','核對本場應出席、本人實際出席與未出席的人數，不能事後補簽成到場。依人民團體會務輔導辦法第12條，會議紀錄依法留存，記錄出缺席與實際決議。']],
+     refs:[{title:'人民團體法第31條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=31'},{title:'人民團體會務輔導辦法第12條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}],questionState:{focus:'social-plain-proxy'}};
+   }
+   if(!assembly)return null;
+   const two=/(?:一(?:個)?人|有人|一(?:位|名)(?:會員|代表|受託人)|同(?:一(?:個)?)?人|有個人).{0,14}(?:(?:兩|二|2|三|3)(?:張|份)(?:書面)?(?:委託|代理)|(?:替|代|代表)(?:兩|二|2|三|3)(?:個|位|名)?(?:沒來的人|會員|人))/.test(t);
+   const counting=/出席|到場|人頭|(?:可以|可否|能否|能不能)加[二兩2]|都(?:可以|能|算)|代表.{0,9}(?:可以|能|算)/.test(t);
+   if(!two||!counting)return null;
+   return {direct:true,category:'一般協會｜大會代理',title:'同一位會員最多代理一人',summary:'不能把兩份都算進出席。同一位合格會員（或會員代表），在一般協會的會員大會最多代理一人，不能替兩個人同時算進去。',
+    steps:[['先查有效書面，不按張數加人','依人民團體法第42條，要由不能出席的會員（代表）書面委託同一團體的其他合格會員（代表）。請先核對身分及書面，再分別記錄親到和有效代理；哪一份有效還要核實，不能把每張都算進去。']],refs:[sources.social],questionState:{focus:'social-plain-proxy'}};
+ }
  function protectLegacy(answer){
    return function(q,ctx){
      const prior=answer.call(this,q,ctx);
@@ -176,9 +194,10 @@
      return route(q)||route('會員代表可以委託別的代表出席嗎，限幾個');
    };
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.protectLegacy=protectLegacy;module.exports.verifiedAssociationNegation=verifiedAssociationNegation;}
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.protectLegacy=protectLegacy;module.exports.socialPlainProxy=socialPlainProxy;module.exports.verifiedAssociationNegation=verifiedAssociationNegation;}
  else {
    root.verifiedRepresentativeProxyCap=route;
+   root.verifiedSocialPlainProxy=socialPlainProxy;
    root.verifiedAssociationNegation=verifiedAssociationNegation;
    if(typeof root.verifiedRoundAnswer==='function')root.verifiedRoundAnswer=protectLegacy(root.verifiedRoundAnswer);
  }
