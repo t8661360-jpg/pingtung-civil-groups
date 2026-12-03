@@ -1990,6 +1990,8 @@ async function ask(q){
   if(timelyCoopNotice?.timelyCoopPetitionNotice||timelyCoopNotice?.coopPetitionDeadlineFollow){financeMeetingPlanner=null;coopPetitionContext=timelyCoopNotice.coopPetitionContext;renderAnswer(originalAsk,timelyCoopNotice);return;}
   const voucherFiling=window.verifiedCoopFinanceAccess?.(originalAsk,heldCoopClosing);
   if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
+  const charterExactMixed=window.verifiedAssociationCharterExactMixedTally?.(originalAsk,heldCharterVote);
+  if(charterExactMixed){financeMeetingPlanner=null;charterVoteContext=charterExactMixed.charterVoteContext;renderAnswer(originalAsk,charterExactMixed);return;}
   const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
   if(recordRole){financeMeetingPlanner=null;recordAccessRoleContext=recordRole.recordAccessRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱身分:[a-z]+$/,'確認查閱身分'),recordRole);return;}
   // Explicit corrections and the two safe choices belong to the earlier calendar answer.
@@ -3614,7 +3616,7 @@ touch();
 <script src="association-withdrawal-election.js?v=20261127-coop-fees"></script>
 <script src="association-charter-address.js?v=1"></script>
 <script src="association-charter-applicability.js?v=1"></script>
-<script src="association-charter-counted-consent.js?v=20261203-member-confirm-registration-before-written-vote-colloquial"></script>
+<script src="association-charter-counted-consent.js?v=20261203-member-confirm-registration-before-written-vote-colloquial-mixed-exact-tally"></script>
 <script src="association-liquidation-dues.js?v=20261127-liquidation-dues"></script>
 <script src="association-dissolution-subsidized-assets.js?v=20261201-association-equipment-return"></script>
 <script src="association-dissolution-financial-notice.js?v=1"></script>

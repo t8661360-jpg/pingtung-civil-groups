@@ -361,6 +361,34 @@ function charterAmendmentVoteCheck(q,last){
  return {direct:true,category:'協會｜修章表決',title:'章程是否通過：按登記身分、有效出席及同意人數計算',summary:received,steps,charterVoteContext:{status,total,attended,yes,address,repeatedProxy},refs:[corp?c:p(27),p(54),...(repeatedProxy?[p(42)]:[]),...(/會費/.test(t)?[p(33)]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-charter-vote-checked'}};
 }
 
-if(typeof module!=='undefined'&&module.exports){module.exports={route,charterMeetingRatio,planCharterIdentity,charterAmendmentVoteCheck};return;}
-root.verifiedAssociationCharterAmendmentVoteCheck=charterAmendmentVoteCheck;root.verifiedAssociationCharterCountedConsent=route;root.verifiedAssociationCharterMeetingRatio=charterMeetingRatio;
+// Keep a clear exact tally even when the resident asks about filing or late votes.
+function explicitCharterMultiTally(q,last){
+ const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>300||!/修章|改.{0,4}章程|章程.{0,4}(?:修改|修正|變更)/.test(t)||
+  !/補票|書面同意|LINE|群組|縣府|報備|報送|新章程|變更怎麼報/.test(t))return null;
+ if(/合作社|公會|工會|基金會|農會|漁會|管委會|股東|會員代表|代表大會|視訊|代理|委託|除名|罷免|解散|財產|約莫|大概|約有|不確定|不知道|不清楚|是否有登記|不是要修章|沒有要修章/.test(t))return null;
+ const filed=/(?:只是|只有|僅有|只在)(?:縣府|主管機關|內政部)立案|(?:未|尚未|沒有|沒|還沒)(?:辦(?:理)?|在)?法院(?:法人)?登記/.test(t);
+ const corp=/法院(?:已)?登記的(?:普通|一般)?協會|法院法人協會|有法院(?:發的)?(?:法人)?(?:登記)?證書|已(?:在|辦妥|完成)(?:法院)?(?:社團)?法人登記/.test(t);
+ if(!filed&&!corp)return null;
+ if(!/協會|社團|社會團體|人民團體/.test(t)&&!(filed&&/^更正/.test(t)&&last?.exactCharterTally))return null;
+ const qty='(\\d{1,6}|[一二兩三四五六七八九十百千零〇]{1,8})',person='(?:個人|人|位|名|個)';
+ const read=(arr)=>{for(const p of arr){const m=t.match(new RegExp(p));if(m)return m[1];}return null;};
+ const total=read(['(?:會員總數|全體(?:有表決權)?(?:會員)?|會員(?:有|共)?|有資格的|應到)[:：是共]?'+qty+'(?:'+person+')?','(?:還是|仍為|仍是)'+qty+person]);
+ const attended=read(['(?:現場|到場|出席|實到|來了?)[:：是共]?'+qty+person,qty+'(?:'+person+')?(?:實際|有效)?(?:到場|出席|實到)']);
+ const yes=read(['(?:贊成|同意)(?:票數)?[:：是共]?'+qty+'(?:票|'+person+')',qty+'(?:票|'+person+')(?:同意|贊成|說好)','(?:到場|出席|實到)'+qty+'票']);
+ if([total,attended,yes].some(x=>!x))return null;
+ const canonical=(filed?'一般協會，只有縣府立案，沒有在法院辦法人登記':'一般協會，已在法院辦妥法人登記')+'，會員大會修章，全部'+total+'人，出席'+attended+'人，贊成'+yes+'票。；櫃檯查明修章身分:'+(filed?'filed':'member');
+ const a=charterAmendmentVoteCheck(canonical,null),v=a?.charterVoteContext;
+ if(!v||!['filed','member'].includes(v.status)||![v.total,v.attended,v.yes].every(Number.isInteger))return null;
+ const bad=v.total<1||v.attended<1||v.attended>v.total||v.yes>v.attended;
+ const qualified=!bad&&v.attended>=Math.floor(v.total/2)+1&&v.yes>=Math.ceil(v.attended*(filed?2/3:3/4));
+ const summary=bad?a.summary:a.summary+(qualified?'':'不要把會後LINE留言或後補同意加進這次票數。');
+ const steps=a.steps.slice();
+ if(!bad&&!filed)steps.push(['書面同意另走程序，不加回本次票數','若另循民法第53條全體會員書面同意路徑，全體 '+v.total+' 位至少需 '+Math.ceil(v.total*2/3)+' 份有效書面同意，要核對同一修正案與資格。不能把群組留言逕認為合格書面。']);
+ steps.push(['會議紀錄與合法章程變更分開送','大會紀錄在閉會後30日內送主管機關備查，照實寫結果，不把未過的章程報成已變更。章程依法變更，另依人民團體法第54條於30日內向主管機關核備。'+(filed?'只是行政立案，這項修章不另外做法院法人變更登記。':'受許可設立者另核主管機關許可；涉及法人登記事項，再依原登記法院的程序辦理。')]);
+ return {...a,summary,steps,refs:[...a.refs,law('人民團體會務輔導辦法第12條：大會紀錄','D0020094',12)],charterVoteContext:{...v,exactCharterTally:true},exactCharterTally:true};
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={route,charterMeetingRatio,planCharterIdentity,charterAmendmentVoteCheck,explicitCharterMultiTally};return;}
+root.verifiedAssociationCharterExactMixedTally=explicitCharterMultiTally;root.verifiedAssociationCharterAmendmentVoteCheck=charterAmendmentVoteCheck;root.verifiedAssociationCharterCountedConsent=route;root.verifiedAssociationCharterMeetingRatio=charterMeetingRatio;
 })(typeof window!=='undefined'?window:globalThis);
