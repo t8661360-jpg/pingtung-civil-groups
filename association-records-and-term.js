@@ -3,6 +3,32 @@
 const ref=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const p=n=>ref('人民團體法','D0050091',n),g=n=>ref('人民團體會務輔導辦法','D0020094',n),e=n=>ref('人民團體選舉罷免辦法','D0050093',n);
 const common={direct:true,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+function dualFiling(question,previous){
+ const t=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>285||/合作社|社員大會|工會|公會|工業會|農會|漁會|基金會|股東|管委會|成立大會|銀行開戶|罷免|遞補|補選|撤銷|選票|出席不足|法院訴訟|會址.{0,8}(?:搬|變更|異動)|公開.{0,7}名冊|實際未召開/.test(t.replace(/(?:不是|並非)(?:商業(?:同業)?|工業|職業)?公會|(?:不是|並非)(?:要)?解散/g,'')))return null;
+ if(/(?:已)?解散|清算/.test(t.replace(/(?:不是|並非)(?:要)?(?:協會)?解散/g,'')))return null;
+ const reset=/^(?:換題|換一題|換個問題|新題|新問題|另問)/.test(t);
+ const carry=!reset&&previous?.dualFiling&&/^(?:更正|補充|那|所以|如果)/.test(t)&&/理事長|負責人|法院|銀行|印鑑|章程沒改/.test(t);
+ const org=/協會|社會團體|人民團體|社團法人/.test(t);
+ const assembly=/(?:會員(?:[（(]?代表[）)]?)?|全體會員)大會|(?:年度|定期)?大會(?:紀錄|已(?:經)?(?:閉會|散會|開完|結束)|閉會|散會|開完|結束)/.test(t);
+ const closed=/散會|閉會|結束|已開完|確實開過|開完|選(?:出|了)?理事/.test(t);
+ const changed=/(?:推選|互推|互選|選定|選出|選任|選了|選新|改選|換|新).{0,8}(?:理事長|負責人)|(?:理事長|負責人).{0,10}(?:異動|名冊|換人|才定|變更)/.test(t);
+ const record=/大會紀[錄录]|大會記錄|會議紀[錄录]|兩份|兩個時點|分兩次|各自/.test(t);
+ const filing=/報|送|函|備查|核備|登記|起算|哪天算|何時|多久|期限|逾期|日子|誰收|各由誰|一起算/.test(t);
+ if(!(org&&assembly&&closed&&changed&&record&&filing)&&!carry)return null;
+ const legalCue=/已.{0,10}(?:法院|依法人|依民法).{0,8}登記|已(?:向法院)?辦過法院法人登記|已經是社團法人|法院(?:已|也)?登記|已登記.{0,5}社團法人|登記為社團法人|民法登記的社團法人|是社團法人|不是只有縣府立案/.test(t);
+ const notCorp=/(?:只有|僅|只是)(?:主管機關|縣府)立案|沒(?:有)?(?:辦|向法院辦)?(?:法院)?法人登記|未辦(?:法院)?法人登記|尚未辦法人登記/.test(t.replace(/(?:不是|並非)(?:只有|僅|只是)(?:主管機關|縣府)立案/g,''));
+ const legal=legalCue&&!notCorp?true:notCorp?false:carry?previous.legal:null;
+ const bank=/銀行|印鑑|帳戶|留印/.test(t);
+ const docs=[
+ ['第一份：會員大會紀錄，從實際閉會開始','向原立案主管機關備查。依會務輔導辦法第12條，會員（代表）大會紀錄於實際閉會後30日內報送；若月初才另開理事會，不把兩場的期限一起往後算。'],
+ ['第二份：負責人名冊，從實際異動開始','依人民團體法第54條，負責人名冊或選任職員簡歷冊有異動，自實際異動日起30日內報原立案主管機關核備。先用章程及實際互選、就任紀錄確認生效日；若新理事長在另一天才依法選定並生效，從該異動日算，不從大會閉會或縣府回函算。兩份可否併送依主管機關受理方式，但不能因此延後任何一份的期限。']
+ ];
+ if(legal===true||legal===null)docs.push(['另有法院法人登記，核對應變更的法院項目',legal===true?'已經辦過法院法人登記，若登記中的代表人或其他應登記事項有變更，另向原登記法院辦變更登記，不用重新成立。依其最新書表核對主管機關核備公文、選任紀錄及印鑑等附件的要求；不要為等法院或銀行而延後主管機關的報送。':'若已辦法院法人登記，登記的代表人變更須另向原登記法院辦理，不等於主管機關已核備；僅行政立案者，不因此向法院做法人變更。']);
+ if(bank)docs.push(['銀行印鑑另確認，不代替報備','請帳戶的往來銀行核對實際換印鑑、負責人、經手人授權所需文件。未確定的銀行文件不要一律說必須等或不必等縣府回函；先依期限報送主管機關，並保留交接紀錄。']);
+ const ci={title:'民法第31條：登記事項變更',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=31'};
+ return {direct:true,guarded:true,category:'一般協會｜大會紀錄及負責人異動',title:'大會閉會與負責人異動，是兩個起算日',summary:'兩份都向原立案主管機關辦理，但期限各自算：大會紀錄從實際閉會後30日內備查；負責人名冊從實際異動日起30日內核備。不能用後選出理事長的日期一併延後。',steps:docs,refs:[g(12),p(54),...(legal!==false?[ci]:[])],associationDisclosureRecordContext:{dualFiling:true,legal},questionState:{focus:'verified-association-dual-filing'}};
+}
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>235||!/協會|社會團體|人民團體/.test(t)||/合作社|社員大會|公會|工會|農會|漁會|股東|管委會|公司|基金會|學校家長會/.test(t))return null;
@@ -28,6 +54,7 @@ function route(q){
  if(!date||!/理事長/.test(t)||!/第一次理事會|第一次理監事會|首屆理事會|第1次理事會|會員(?:代表)?大會|閉會/.test(t)||/銀行|用印|帳戶|補選|出缺|國際性|直接選舉|罷免|停權|延期未改選|逾期未改選|兩屆.{0,6}重疊/.test(t))return null;
  return {...common,category:'一般協會｜當選、就任與任期',title:'大會選出理監事，本屆任期原則從第一次理事會開始',summary:'一般協會的會員（代表）大會選出理事、監事，不等於當天已由新理事長就任。依選罷辦法第28條，本屆理事、監事任期原則從本屆第一次理事會召開日開始，不是先前的大會日期。',steps:[['誰當理事長，核對實際互選與就任紀錄','一般協會依人民團體法第17條由理事依法互選理事長。另依第41條經核准有特殊制度的社會團體，按核准章程辦理。先核對第一次理事會實際召開、理事長互選及就任紀錄，不把選出理監事、互選理事長和證書送件日當成同一件事。兩場合法開在同一天，日期才可能相同。'],['第一次會議何時開，是另一個期限','選罷辦法第12條原則上在大會閉會第7日至第15日召開；要在大會當日召開，須在大會通知一併通知，當選不限於出席者時還要核對全體當選人同意的例外。另有國際性社會團體依法核准另訂起算日等例外，不能硬套。'],['交接看新任理事長就任日','依會務輔導辦法第18條，由新任理事長就任後會同監交人於15日內完成接收；這不是一律自會員大會或縣府報送日算。']],refs:[p(17),p(41),e(12),e(28),g(18),{title:'內政部：理監事任期起算日相關函釋',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256713'}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,dualFiling};return;}
 root.verifiedAssociationRecordsAndTerm=route;
+root.verifiedAssociationDualFiling=dualFiling;
 })(typeof window!=='undefined'?window:globalThis);
