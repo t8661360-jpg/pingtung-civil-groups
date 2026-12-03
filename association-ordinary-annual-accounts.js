@@ -5,6 +5,20 @@ const scopes=/(?:一般|普通|本會|我們).{0,5}(?:協會|社會團體)|協�
 const account=/決算|會計報告|年度帳|年度報表|年終|去年.{0,9}(?:帳|財報)|關帳|結帳|(?:編|審)(?:表|帳)/;
 const process=/大會|理監事|監事會|報備|備查|縣府|補送|補報|三(?:個)?月|3(?:個)?月|截止|核備/;
 const negative=/(?:不是|並非|不問)(?:工會|信用合作社|(?:商業|工業)(?:同業)?公會|合作社)(?!的會議)/g;
+// Positive association identity plus a separately negated cooperative, not a comparison.
+const rejectedCoop=/(?:不是|並非|不問|非屬)(?:要問|在問|問的是)?(?:普通|一般|信用)?(?:合作社|社員組織)(?=[，,。；;！？!?、]|而是|是|$)/g;
+function correctedAssociationFinance(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const t=q.replace(rejectedCoop,'');
+ if(t===q||/合作社|信合社|社員大會|工會|公會|基金會|財團法人/.test(t)||!/(?:一般協會|普通協會|協會|社會團體|社團法人)/.test(t)||!account.test(t)||!process.test(t))return null;
+ return t;
+}
+function correctedCooperativeFinance(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const t=q.replace(/(?:不是|並非|不問)(?:要問|在問|問的是)?(?:一般|普通)?(?:已登記的?|有法人登記的?)?(?:協會|社團法人|社會團體)(?=[，,。；;！？!?、]|而是|是|$)/g,'');
+ if(t===q||/協會|社團法人|社會團體|信用合作社|信合社|公會|工會/.test(t)||!/合作社/.test(t)||!/社員(?:代表)?大會/.test(t)||!account.test(t)||!/報備|備查|送監事|通知|何時|多久/.test(t))return null;
+ return t;
+}
 const select=/^櫃檯確認協會決算階段:(unheld|rejected|approved)$/;
 const kinds={unheld:'大會還沒開',rejected:'已開、決算沒通過',approved:'大會已通過、還沒送'};
 function directPeriodAndMinutes(t,prior) {
@@ -22,7 +36,7 @@ function directPeriodAndMinutes(t,prior) {
  const date=md?(number===2?'今年1月1日至2月底':'今年1月1日至'+number+'月'+md+'日'):null;
  const askedBack=!!prior?.directPeriod&&/^(?:那|補充|更正|如果)/.test(clean)&&/(?:紀錄|記錄|期限|先審)/.test(clean);
  const suitable=(annual&&((minutes&&afterTheMeeting)||interim))||askedBack;
- if(!suitable||/追認|不能如期|沒通過|沒開成|漏送|已通過.*(?:沒送|未送)|(?:補送|補報)|監事(?:還沒|沒有|未)審/.test(clean))return null;
+ if(!suitable||/追認|不能如期|沒通過|(?:大會|決算)沒過|沒開成|漏送|已通過.*(?:沒送|未送)|(?:補送|補報)|監事(?:還沒|沒有|未)審/.test(clean))return null;
  const dateLine='期中收支要另外列，只到實際結帳日。'+(date?'如果帳已結到該月底，可列'+date+'；':'')+'沒有結帳的月份不要先填，也不能取代上年度決算。';
  const steps=[];
  if(annual&&interim)steps.push(['兩份表各填哪段','上年度決算列該年度1月1日至12月31日，不跟著大會日期切帳。'+dateLine]);
@@ -39,16 +53,17 @@ function route(q,prior){
  const choice=raw.match(select)?.[1]; if(choice&&!prior?.raw)return null;
  if(choice)return route(prior.raw,null,choice);
  const forced=arguments[2];
- const t=raw.replace(negative,'');
+ const assertion=correctedAssociationFinance(raw);
+ const t=assertion||raw.replace(negative,'');
  if(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)|合作社|工會|公會|工商團體|家長會|農會|漁會|基金會|財團法人|社區發展協會|補助|核銷|清算|會計師簽證|籌備會|剛成立|新成立|首次|第一次|財產處分|帳冊遺失|監事會.*自己送|獎金|紅利|分紅|酬勞|薪水|薪資|發給理監事|發錢給/.test(t))return null; /* 第301輪：「決算有結餘可以發年終獎金給理監事嗎」問的是理監事無給職，不是決算程序 */
  const follow=!!prior&&!/^(?:重問|另問|另案|新題|換題|換一題|換個問題)/.test(t)&&/^(?:那|如果|更正|補充|後來|再問|其實|不是)/.test(t)&&process.test(t);
- if(!follow&&!forced&&!(scopes.test(t)&&account.test(t)&&process.test(t)))return null;
+ if(!follow&&!forced&&!((assertion||scopes.test(t))&&account.test(t)&&process.test(t)))return null;
  const standalone=directPeriodAndMinutes(t,follow?prior:null);
  if(standalone&&!forced)return standalone;
  const clean=t.replace(/(?:不是|並非)(?:大會)?還沒開(?:大會)?/g,'');
  const ambiguous=/不知道|不清楚|還沒確認|不確定/.test(clean)&&/有沒有|是否|還是|大會/.test(clean);
- const rejection=/(?:沒有|沒|未|不)(?:正式)?通過|沒有表決|沒表決|否決|表決沒過/.test(clean);
- const hasMeeting=/(?:開了|已開|確實開|已召開|後來才開|當天|表決|會上)/.test(clean);
+ const rejection=/(?:沒有|沒|未|不)(?:正式)?通過|沒有表決|沒表決|否決|表決沒過|(?:大會|決算)(?:沒|未)過/.test(clean);
+ const hasMeeting=/(?:開了|已開|確實開|已召開|後來才開|當天|表決|會上|大會(?:沒|未)過)/.test(clean);
  const laterActual=/(?:後來|今天|現在|終於|本次).{0,6}(?:已|已經|確實|正式|已依法)?(?:舉行|召開|開了|開完)(?:會員(?:代表)?大會|大會)?[^，,。；;]{0,18}(?:已|已經|正式|依法)(?:通過|承認)/.test(clean);
  const unheld=/(?:沒有|尚無|還沒有|尚未有|根本沒|還沒)(?:這(?:次|場)的?|今年的?)?(?:會員(?:代表)?大會|大會)(?!紀錄|報告|議程|通知|出席|的紀錄|的通知)|(?:大會|開會).{0,15}(?:沒辦法|來不及|還沒開|尚未(?:召)?開|還未(?:召)?開|沒法開|開不了|沒開|不能如期)|(?:沒有|沒法|無法|不能|還沒|尚未|未能|來不及).{0,5}(?:開|辦|召開).{0,5}(?:會員大會|大會)|因故未能如期/.test(clean)&&!laterActual;
  // A question containing “已經通過” is not itself evidence of an approved vote.
@@ -66,12 +81,13 @@ function route(q,prior){
  if(stage==='unheld'||stage==='unknown')steps.push(['確實未能如期開大會：先依法通過，後來還要追認','可先由理事會及監事會分別正式通過，或由依法成會的理監事聯席會議通過。看過、群組答覆或主席口頭說好不等於通過。事後提會員（代表）大會追認，追認後才報主管機關備查，不是只交理監事審核資料就算完成。']);
  if(stage==='rejected'||stage==='unknown')steps.push(['已開但沒有通過：不能用例外繞過結果','若大會已開，但只討論、否決或未正式表決，按實況留紀錄、補全或修正決算後依法再提大會。不能把理監事先審、向會員公告或主管機關收件當作已通過。']);
  if(stage==='approved'||stage==='unknown')steps.push(['已通過而漏送：先核原決議再補送','若原大會確實合法通過、文件可查，據實用原決議和書表向原立案主管機關補送，不因漏送就必須重開，不倒填日期；決算內容若有實質變動或決議有爭議，另循審核及大會程序。']);
+ if(assertion&&/會議紀錄|會議記錄/.test(t)&&/會員(?:代表)?大會/.test(t))steps.push(['大會紀錄另有期限','實際開完的會員（代表）大會紀錄，應在閉會後30日內報主管機關備查。不把這個期限當決算通過時點或尚未開會的起算。']);
  if(/查核|資料|調帳|憑證/.test(t))steps.push(['監事查核不是備查或公開','監事會定期查核財務，必要時可開臨時監事會。會員可依法查閱會議紀錄；請依章程、必要範圍及適用規定處理其它資料，不能把監事調閱權或縣府備查當成公開全部明細。']);
  const title=stage==='unheld'?'一般協會年度決算：大會沒如期開，先審再追認與備查':stage==='rejected'?'一般協會年度決算：已開不通過，不能當成大會沒開':stage==='approved'?'一般協會年度決算：已通過而未送，按原決議補報備查':'一般協會年度決算：三個月是編表，先分大會狀況';
  const summary=stage==='unheld'?'不能只靠理監事看過就報決算。一般協會的三個月是理事會編前一年度報告的期限；確實未能如期開會，可先完成兩會正式通過，之後由大會追認再報備。':stage==='rejected'?'已開大會但決算沒通過，不能把理監事先審當成大會通過，也不能直接按已通過送備查。先據實記錄，再修正並提大會。':stage==='approved'?'大會已合法通過但漏送，原決議與文件無誤時先據實補報備查，不必只為漏送就重開大會。':'先確定的是：三個月是理事會編表期限，不是一般協會一律三個月內送件。還要分大會沒開、開了沒過，或通過但還沒送。';
  const pick=stage==='unknown'&&!forced;
- return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度')],
+ return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(assertion&&/會議(?:紀錄|記錄)/.test(t)?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedOrdinaryAnnualAccounts=route;
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
 })(typeof window==='object'?window:globalThis);
