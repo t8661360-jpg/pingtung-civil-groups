@@ -119,13 +119,15 @@ function applyMeetingDateCorrection(prior,q){
  return [reason?.[0],q,sameAssembly?limited?.[0]:null].filter(Boolean).join('；');
 }
 function route(q,year=localYear()){
- const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非|不問)(?:要問|問的是)?(?:普通|一般)?(?:信用合作社|合作社社員(?:代表)?大會|合作社|社員(?:代表)?大會)(?=[,，;；。!?！？、]|$)/g,'');
  const revised=t&&t.length<=360?(sameYearPlan(t,year)||onlyRoutineBoardNotice(t)):null;if(revised)return revised;
- if(!t||t.length>270||!/協會|社會團體|人民團體/.test(t)||!/大會/.test(t)||!/延期|延後|改期|挪到|改到|延到|改成.{0,12}月|新(?:會議|日期)(?:是|在|為)|延至/.test(t)||/合作社|社員|公會|工會|農會|漁會|公司|股東|管委會|財團法人|選票|罷免|除名|改選|監事會|成立大會|不動產/.test(t))return null;
+ if(!t||t.length>270||!/協會|社會團體|人民團體|(?:一般|普通)社團/.test(t)||!/大會/.test(t)||!/延期|延後|改期|改日期|改了日期|改天(?:再)?開|挪到|改到|延到|改成.{0,12}月|新(?:會議|日期)(?:是|在|為)|延至/.test(t)||/合作社|社員|公會|工會|農會|漁會|公司|股東|管委會|財團法人|選票|罷免|除名|改選|監事會|成立大會|不動產/.test(t))return null;
  const proxy=/委託書|代理人|委託出席/.test(t),roster=/名冊|代表.{0,7}(?:換|異動|變更)|重審/.test(t);
  const crossYear=/跨年|今年.{0,26}(?:明年|次年|下年)|(?:明年|次年|下年).{0,25}今年|年底.{0,10}(?:明年|次年|下年)|明年.{0,25}原定年底/.test(t);
- if(!proxy||(!crossYear&&!roster&&!/照用|有效|能用|還能用|沿用|重簽|只限|撤回|取消委託/.test(t)))return null;
- const limited=/委託書.{0,12}(?:寫|限|載明|註明).{0,11}(?:原(?:來|本|訂)?日期|當天|當日|指定日期)|只(?:限|適用).{0,8}(?:原(?:來|本|訂)?日期|原(?:來|本)?那(?:一)?天|原日|當天|當日)|(?:已經?|已書面|已)(?:取消委託|終止委託|撤回委託|取消代理)/.test(t);
+ if(!proxy||(!crossYear&&!roster&&!/照用|有效|能用|還能用|沿用|重簽|只限|撤回|取消委託|舊(?:的)?日期|舊委託|原定日期|還能算|怎麼辦/.test(t)))return null;
+ const limited=/(?:只限|僅限|限)(?:用於|適用於|在)?(?:原定日期|舊日期)(?:那張|的)?委託書|委託書.{0,12}(?:寫|限|載明|註明).{0,11}(?:原(?:來|本|訂|定)?日期|當天|當日|指定日期)|只(?:限|適用).{0,8}(?:原(?:來|本|訂|定)?日期|之前那(?:一)?天|舊日期|原(?:來|本)?那(?:一)?天|原日|當天|當日)|(?:已經?|已書面|已)(?:取消委託|終止委託|撤回委託|取消代理)/.test(t);
+ const explicitAssociationPostponedProxy=/會員(?:代表)?大會|(?:一般|普通)協會.{0,10}大會|協會.{0,6}大會/.test(t)&&/(?:改日期|改了日期|改期|延期|改天(?:再)?開)/.test(t)&&/(?:原定日期|舊(?:的)?日期|原日期|之前那(?:一)?天|只限|舊委託)/.test(t);
  const changed=/代表.{0,10}(?:已經換|已換|換人|異動|被改派|改派了)|另(?:一位|位)代表.{0,6}換人/.test(t)&&!/代表.{0,8}(?:一個都沒換|一個也沒換|沒有變更|沒換|不變|未異動|都沒變)/.test(t);
  const stays=/代表.{0,8}(?:一個都沒換|一個也沒換|沒有變更|沒換|不變|未異動|都沒變)|名冊(?:也)?(?:都)?(?:沒變|未異動)/.test(t);
  const proxyStep=['先看原委託書的限制，再判斷能否沿用',limited?'委託書已寫只限原會議日期，或委託已終止，就不能用原件在新日期代理。仍要委託時，請依規定另作書面委託。':'內政部函釋說明，原委託書不因大會延期就自動失效；但若委託書限定原日期或另設限制、委託人已終止，或任一方已不具資格，就不能視為當然仍有效。依人民團體法第42條，社會團體會員（代表）可書面委託其他具資格者，每位只得代理一人。'];
@@ -137,7 +139,7 @@ function route(q,year=localYear()){
  let items=[...(crossYear?[yearStep]:[]),...(next?[['用新日期倒推，不用舊日期','新會議是'+dateLabel(next.v)+'。往前推15個日曆日的基準是'+dateLabel(new Date(next.v.getTime()-15*86400000))+'；建議提前通知並保留通知紀錄。這不是從舊的開會日期或原通知日計算。']]:[]),proxyStep,...(!crossYear||roster?[rosterStep]:[]),reminder];
  if(crossYear&&wantsDate&&!next)items.push(['只需補新開會的確切日期','你已提供的會議種類與其他條件不用再說一次；請接著輸入新日期。如果已經說了月份，可以只補日期，例如「15日」。']);
  const summary=(crossYear?'如果今年原定這場定期大會沒開，明年開不算今年已開。':'')+(limited?'原委託書明定只限原日期或委託已終止，就不能直接在新會期使用。':'大會改期本身不使所有原委託書失效；先看是否限定原日期、已終止，並核對雙方資格。')+(changed?' 另一位代表若已依法更換，要另審定新代表資格。':' 大會通知仍要依新日期處理。');
- return {direct:true,category:'協會會務｜大會延期、委託與名冊',title:crossYear?'協會大會延到明年：今年會務、新通知和原委託分開看':'大會延期：委託書、代表名冊和新通知分開看',summary,steps:items,refs:[...(crossYear?[p(25),yearFaq]:[]),moi,p(26),p(42),g(10)],questionState:{focus:'compound'},followNewDate:crossYear&&wantsDate&&!next,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ return {direct:true,explicitAssociationPostponedProxy,category:'協會會務｜大會延期、委託與名冊',title:crossYear?'協會大會延到明年：今年會務、新通知和原委託分開看':'大會延期：委託書、代表名冊和新通知分開看',summary,steps:items,refs:[...(crossYear?[p(25),yearFaq]:[]),moi,p(26),p(42),g(10)],questionState:{focus:'compound'},followNewDate:crossYear&&wantsDate&&!next,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,isDateReply,isMeetingDateCorrection,applyMeetingDateCorrection};return;}
 root.verifiedAssociationPostponedProxy=route;
