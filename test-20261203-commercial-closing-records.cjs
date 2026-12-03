@@ -26,3 +26,10 @@ test('not yet approved: general registration and certified accounts are not inte
  a.equal(r('一般協會決算還沒經會員大會通過，可不可以當成已經報備？'),null);
  a.equal(r('商業同業公會明年預算還沒經會員大會通過，報表可不可以先送出？'),null);
 });
+
+test('oral not voted at the actual assembly must be distinguished from submitted minutes',()=>{
+ const q='我們是商業同業公會不是一般協會，年度決算尚未在會員代表大會表決，監事意見書還沒完成，五月底過了，會議紀錄已送。可不可以用五月底舊報表當已備查、等補資料，財務報表和會議紀錄單信要一起補嗎？';
+ const x=r(q);a.match(x.summary,/不能.*正式決算已備查/);a.match(text(x),/會議紀錄已送，不能取代年度決算備查/);
+ const y=r('商業同業公會，決算不是還沒在會員大會表決，是已經通過，請問五月底備查期限。');
+ a.doesNotMatch(y?.title??'',/還沒經大會通過/);
+});
