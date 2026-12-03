@@ -1992,6 +1992,8 @@ async function ask(q){
   if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
   const charterExactMixed=window.verifiedAssociationCharterExactMixedTally?.(originalAsk,heldCharterVote);
   if(charterExactMixed){financeMeetingPlanner=null;charterVoteContext=charterExactMixed.charterVoteContext;renderAnswer(originalAsk,charterExactMixed);return;}
+  const coopWrittenProxy=window.verifiedCoopOrdinaryAssemblyProxy?.(originalAsk,heldMeetingProxyByOrg);
+  if(coopWrittenProxy){financeMeetingPlanner=null;meetingProxyByOrgContext=coopWrittenProxy.meetingProxyByOrgContext;renderAnswer(originalAsk,coopWrittenProxy);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
@@ -3657,7 +3659,7 @@ touch();
 <script src="budget-approval-stages.js?v=20261202-budget-approval-sequence"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261202-separate-assembly-calendar"></script>
-<script src="meeting-proxy-by-organization.js?v=20261203-commercial-director-no-proxy-and-minutes"></script>
+<script src="meeting-proxy-by-organization.js?v=20261203-commercial-director-no-proxy-and-minutes-coop-written-correction"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority-u42"></script>
