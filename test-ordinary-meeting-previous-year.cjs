@@ -1,0 +1,14 @@
+const a=require('node:assert/strict'),{reportingPeriodFirst:r}=require('./association-finance-meeting-month.js');
+const n=new Date('2026-12-03T08:00:00+08:00'),q=(s,linked)=>r(s,n,linked);
+const initial='我們不是合作社，是一般協會。116年5月才開會員大會，上一年度的收支是民國哪一年、從哪一天到哪一天？那5月開完才要送會議紀錄嗎？';
+a.match(q(initial).summary,/民國115年1月1日至12月31日/);
+a.match(q(initial).steps.flat().join(),/閉會後30日/);
+a.match(q('一般協會上一年度的收支從哪天到哪天？民國116年五月開會員大會。').summary,/民國115年/);
+a.match(q('不是合作社，是普通協會；2027年5月開會員大會，上一年度收支是哪一年？').summary,/2026年/);
+const follow='不對，是115年5月開。去年的呢？';
+a.match(q(follow,true).summary,/民國114年1月1日至12月31日/);
+a.equal(q(follow,false),null);
+for(const s of ['我們是普通合作社，116年5月開社員大會，上一年度的收支是民國哪一年？','一般協會116年5月開會員大會，上一年度的收支是民國哪一年？還要問補助核銷。','換個問題，不對，是115年5月開。去年的呢？','更正，是115年5月開，去年的呢？但這是合作社。'])a.equal(q(s,true),null,s);
+const unrelated='一般協會116年5月開工。會員大會要審上一年度的收支從哪天到哪天？';
+a.doesNotMatch(q(unrelated)?.summary??'',/民國115年/);
+a.equal(q('不對，是115年5月開工。去年的呢？',true),null);
