@@ -1,0 +1,11 @@
+const a=require('node:assert/strict'),{guildClosingStage:f}=require('./annual-finance-filing.js');
+const t=r=>[r?.summary,...(r?.steps??[])].flat().join(' ');
+a.match(t(f('我們商業同業公會今年開完會員代表大會才發現去年沒編決算，三月底要編嗎、監事現在先審可以嗎、會議紀錄要多久寄？')),/不能把理監事自行審核當成會員大會決議.*15日內分送各會員/s);
+a.match(t(f('更正，不是開完，是大會還沒開而且要延到六月，商業同業公會去年報表算到哪天、要在三月底編完嗎、五月底前要怎麼做、後續誰審、沒開會先報的內容可以寫什麼？')),/尚未開會.*追認/);
+a.match(t(f('商業公會會議開了但決算沒通過，怎麼辦，紀錄多久送？')),/不能套.*15日內/s);
+let r=f('換一題。證書不確定是商業同業公會還是一般社會團體，問去年決算和紀錄要何時報？');a.equal(r.choices.length,2);
+a.match(t(f(r.choices[0].question,r.annualFinanceContext)),/五月底.*15日內/s);
+a.match(t(f(r.choices[1].question,r.annualFinanceContext)),/不是一律五月底.*閉會後30日內/s);
+a.equal(f('公會決算類型:commercial'),null);
+for(const q of ['商業同業公會預算如何備查？','合作社決算五月底要送嗎？','商業同業公會會員紀錄多久交？','商業同業公會今年補助要核銷，去年決算可合併嗎？'])a.equal(f(q),null,q);
+console.log('Verified two entity branches, real meeting timeline, separate deadlines and non-affected scopes.');
