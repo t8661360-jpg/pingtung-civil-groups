@@ -346,7 +346,28 @@ function explicitAnnualSteps(q,wasReport){
  steps:[['編造不等於送件','年度決算經監事會審核，再經會員（代表）大會通過，報主管機關備查。若無法如期開會員大會，依財務處理辦法第11條的例外，先由理事會及監事會或理監事聯席會議通過，事後由大會追認，再報備查。'],['會議紀錄的期限另外算',(hasAssembly?'會員（代表）大會會議紀錄':'如果指會員（代表）大會的會議紀錄，')+'應於閉會後30日內報主管機關備查，不從編好決算那天起算。理事會、監事會的紀錄原則自行留存，依法須核辦的決議另辦。']],
  refs:[refs[0],refs[1],refs[3],law('人民團體會務輔導辦法','D0020094',12)],questionState:{focus:'cross-finance-reporting-period'}};
 }
+// A stated calendar year attached to an ordinary association's assembly is not the reporting year.
+function ordinaryMeetingPreviousYear(q,now,wasReport){
+ const t=clean(q).replace(/(?:我們|我們家|本會)?不是(?:普通)?合作社[,，、]?(?:我們)?(?:而)?是(?:一般|普通)協會(?=[,，、。；;！!？?]|$)/,'一般協會');
+ if(t.length>145||/合作社|社員|公會|工會|基金會|法人|農會|漁會|跨年|發票|補助|補報|補送|逾期|未過|沒過|未通過|沒通過|期中|上上年|前年|改期|臨時|開會通知|選舉|改選|倒填|另問|換題|換個問題/.test(t))return null;
+ const correction=wasReport&&/^(?:不對|更正|我剛(?:說錯|講錯))[,，。；;]?(?:應該)?是?(?:民國)?\d{2,4}年/.test(t)&&/去年的呢|(?:去年|上(?:一)?年度)(?:的)?(?:收支|決算|報表|帳)/.test(t);
+ const fromAssembly=/(?:一般|普通)協會|社會團體/.test(t)&&meetingType(t)==='assembly'&&
+ /(?:去年|上(?:一)?年度)(?:的)?(?:收支|決算|報表|帳)/.test(t)&&/(?:哪一?年|哪一天|哪天|起訖|起迄|哪一段|哪段)/.test(t);
+ if(!correction&&!fromAssembly)return null;
+ const assemblyLabel='(?:會員(?:[（(]?代表[）)]?)?大會|大會)';
+ const datedAssembly=new RegExp(String.raw`(?:民國)?\d{2,4}年`+monthDay+'(?=(?:才|就|預計|要|會|已經)?(?:開|召開|舉行)'+assemblyLabel+')','g');
+ const dateCorrection=new RegExp(String.raw`(?:民國)?\d{2,4}年`+monthDay+String.raw`(?=(?:才|就|預計|要|會|已經)?(?:開(?:會|會員大會|大會)?|召開(?:會員大會|大會)|舉行(?:會員大會|大會))(?=[,，。；;！？!?]|$))`,'g');
+ const dates=[...t.matchAll(correction?dateCorrection:datedAssembly)];
+ if(dates.length!==1||[...t.matchAll(/\d{2,4}年/g)].length!==1||lunarDate.test(t))return null;
+ const d=dateOf(dates[0][0],now);if(!d?.y)return null;
+ const roc=/^(?:民國)?\d{2,3}年/.test(dates[0][0]);
+ const year=roc?'民國'+(d.y-1912)+'年':(d.y-1)+'年';
+ const steps=[['編製和送件分開','年度終了後三個月內由理事會編製上年度工作報告及會計報告；決算先經監事會審核，再提會員（代表）大會通過後報主管機關備查。']];
+ if(/會議紀錄|會議記錄|議事錄/.test(t))steps.push(['大會紀錄另外送','會員（代表）大會會議紀錄應於閉會後30日內報主管機關備查。']);
+ return {direct:true,guarded:true,category:'一般協會｜年度決算期間',title:'上年度決算不跟著開會日切帳',summary:(correction?'按你更正後的開會年份，':'若這場大會要審的是上年度決算，')+'報表填'+year+'1月1日至12月31日，不填到這場大會的開會日。',steps,refs:[refs[0],refs[1],refs[3],law('人民團體會務輔導辦法','D0020094',12)],questionState:{focus:'cross-finance-reporting-period'}};
+}
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
+ const priorYear=ordinaryMeetingPreviousYear(q,now,wasReport);if(priorYear)return priorYear;
  const annualSteps=explicitAnnualSteps(q,wasReport);if(annualSteps)return annualSteps;
  const explicit=explicitLedgerPeriod(q,now);if(explicit)return explicit;
  const t=clean(q).replace(/(?:不是要|不問|先不問|不是在問|不是問)(?:算|查|看)?[^,，。;；!?！？]{0,20}(?:通知|通知日|哪一天開會|開會那一天)[^,，。;；!?！？]{0,8}(?=[,，。;；!?！？]|$)/g,'');
