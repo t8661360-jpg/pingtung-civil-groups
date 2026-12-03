@@ -1,0 +1,11 @@
+const a=require('node:assert/strict'),f=require('./association-joint-final-accounts.js').talliedAccounts, print=r=>[r.summary,...r.steps].flat().join(' ');
+const one=f('一般協會開理監事聯席會，理事9人到5、監事3人只來1，去年決算能通過嗎？可以合計6人或用委託補嗎？');
+a.match(one.summary,/聯席不成會，不能通過決算/);
+a.match(print(one),/理事應到9人，至少5人.*監事應到3人，至少2人.*不能用書面代理/);
+const two=f('補充，監事改成實到2人，其他都跟前面一樣，至少要各多少票才可以？',one.jointVoteContext);
+a.match(two.summary,/兩邊出席都過半/);
+a.match(print(two),/至少理事3票、監事2票/);
+const separate=f('更正，不是聯席，是同日分開開理事會和監事會，仍是理事9人來5、監事3人只來1，各能不能先過決算、幾天前通知、紀錄要合一嗎？',two.jointVoteContext);
+a.match(separate.summary,/理事會出席達標；監事會出席不足/);
+a.match(print(separate),/7日前.*兩場會議分別記載/);
+for(const q of ['換題，我們是商業同業公會，理事5人到3、監事5人到2的理監事聯席，可以加在一起嗎？','換題，我們是合作社，社務會理事5到3監事5到2，決算可以過嗎？','一般協會想開會員大會，應到92實到46，能不能通過去年決算？','一般協會的聯席會議，今年有7人來，財報可不可以直接通過？'])a.equal(f(q,two.jointVoteContext),null,q);

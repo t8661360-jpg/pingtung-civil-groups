@@ -2034,6 +2034,8 @@ async function ask(q){
   if(fundraisingUse){financeMeetingPlanner=null;fundraisingUseContext=fundraisingUse.fundraisingUseContext;renderAnswer(originalAsk.replace(/^櫃檯確認捐款來源:(permitted|private|unlicensed)$/,(m,k)=>({permitted:"已取得公益勸募許可",private:"個別主動捐贈／會員捐贈",unlicensed:"公開募集但沒有許可"})[k]),fundraisingUse);return;}
   const firstElectionBoard=window.verifiedFirstElectionBoard?.(originalAsk,heldFirstElectionBoard);
   if(firstElectionBoard){financeMeetingPlanner=null;firstElectionBoardContext=firstElectionBoard.firstElectionBoardContext;renderAnswer(originalAsk.replace(/^櫃檯確認改選首會:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),firstElectionBoard);return;}
+  const associationTalliedAccounts=window.verifiedAssociationTalliedAccounts?.(originalAsk,heldJointVote);
+  if(associationTalliedAccounts){financeMeetingPlanner=null;associationJointVoteContext=associationTalliedAccounts.jointVoteContext;renderAnswer(originalAsk,associationTalliedAccounts);return;}
   const separateQuorum=window.verifiedSeparateQuorum?.(originalAsk,heldSeparateQuorum);
   if(separateQuorum){financeMeetingPlanner=null;meetingSeparateQuorumContext=separateQuorum.meetingSeparateQuorumContext;renderAnswer(originalAsk.replace(/^櫃檯確認成會類型:(cb|cs|aj)$/,(m,k)=>({cb:"普通合作社理事會／監事會",cs:"普通合作社社務會",aj:"一般協會理監事聯席"})[k]),separateQuorum);return;}
   const requestedMeeting=window.verifiedRequestedMeeting?.(originalAsk,heldRequestedMeeting);
@@ -3316,7 +3318,7 @@ touch();
 <script src="association-fee-charter.js?v=20261202-550"></script>
 <script src="association-sponsor-ballot.js?v=20261127-sponsor"></script>
 <script src="association-finance-inventory-download.js?v=20261129-statement-scope"></script>
-<script src="association-joint-final-accounts.js?v=20261127-joint-audit"></script>
+<script src="association-joint-final-accounts.js?v=20261203-board-counted-final-accounts"></script>
 <script src="association-filing-before-assembly.js?v=20261127-filing-order"></script>
 <script src="association-year-end-dues-agenda.js?v=20261127-year-end"></script>
 <script src="association-fee-timing.js?v=1"></script>
