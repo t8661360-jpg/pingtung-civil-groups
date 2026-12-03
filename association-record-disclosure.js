@@ -109,10 +109,31 @@
      ['會方仍不安排，留書面與回覆','可書面向協會說明要看的紀錄及希望的核對方式；如果只給函號或一直拒絕現任會員依法查閱，可保留回覆向原主管機關反映。']
    ],refs:[law('人民團體會務輔導辦法第12條：會議紀錄留存與查閱','D0020094',12),law('個人資料保護法第5條：核身與資料必要範圍','I0050021',5),law('政府資訊公開法第9條：申請政府資訊的資格','I0020026',9)],actions:[{label:'聯絡承辦',view:'contact',sub:''}],associationDisclosureRecordContext:{ordinary:true,memberFileAccess:true,memberMinuteVisit:true,minuteKind:meeting},questionState:{focus:'cross-association-meeting-member-access'}};
  }
+ function associationVoucherAudit(q,previous){
+  const cleaned=q.replace(/(?:不是|並非)(?:問|要問|屬於)?(?:的)?(?:商業(?:同業)?公會|職業公會|普通合作社|合作社|工業會)/g,'');
+  if(specialized.test(cleaned)||/^(?:換題|換個問題|新問題|另問)|(?:我是|改成|更正).{0,6}(?:一般會員|前會員)|不是監事|兼任|兼做|兼管|自己經手|(?:更正|刪除)(?:我|本人)的|稅務查核|政府資訊公開|主管機關抽查|已經.{0,12}(?:誤傳|外流)|個資外洩/.test(cleaned))return null;
+  const org=/協會|社會團體|社團法人/.test(cleaned);
+  const role=/監事(?:會)?(?:想|要|正在|在|能|可|受託|依職權)|(?:是|身為|擔任)(?:本會|該會)?監事|監事會.{0,12}(?:查核|核帳|核對)/.test(cleaned);
+  const audit=/(?:對|核|查)(?:去年的?|這筆|這一筆|年度|決算|收支|歷年|本會|協會的?){0,2}(?:帳|款|支出|原始|憑證|單據)|查核|審核|查(?:支付|付款)憑證|看(?:付款|支付|原始)憑證/.test(cleaned);
+  const records=/憑證|單據|收據|帳號|存摺|轉帳|傳票|支出明細|原件/.test(cleaned);
+  const follow=!!previous?.voucherAudit&&/^(?:那|所以|補充|如果|不過|只)/.test(cleaned)&&records&&/帳號|遮|群組|原件|副本/.test(cleaned);
+  if(!(org&&role&&audit&&records)&&!follow)return null;
+  return {direct:true,guarded:true,category:'一般協會｜監事查帳及憑證保護',title:'監事會可查必要憑證，不要把整份原件傳會員群組',
+   summary:'可以依監事會的財務查核程序核對必要的付款或原始憑證。這不等於可以把整份未遮蔽資料傳到會員群組；對會員說明時，優先用彙整數字或有依據且限於必要範圍的遮蔽副本。',
+   steps:[
+    ['查核時先列明要核對的款項','依監事會程序請會方安排查核，核對支出傳票、原始憑證與付款紀錄。把核對範圍、差異和查核結果記在紀錄裡。是監事會依法查核，不是個別監事可以自行把整套原件攜出或轉傳。'],
+    ['只在副本遮蔽，原件完整保留','提供副本前先確認有無依據及對象；與說明無關的銀行帳號、簽名與聯絡資料，可整欄遮掉。保留足以說明事項的日期、項目、金額。輸出後再開一次，確認遮住的內容不能靠移除圖層或複製文字還原，不要改動原始憑證。'],
+    ['會員查閱會議紀錄是另一條路','會員若要核對大會通過了什麼，可向協會申請依法留存的會議紀錄；這與監事會核對原始付款憑證不同。不要用群組轉傳代替依法查閱。']
+   ],
+   refs:[law('社會團體財務處理辦法第22條：監事會查核','D0050097',22),law('社會團體財務處理辦法第21條：帳證保存','D0050097',21),law('人民團體會務輔導辦法第12條：會員查閱會議紀錄','D0020094',12),law('個人資料保護法第5條：必要範圍','I0050021',5),law('個人資料保護法第20條：非公務機關利用個資','I0050021',20)],
+   associationDisclosureRecordContext:{voucherAudit:true},questionState:{focus:'association-voucher-audit'}};
+ }
  const auditPick=/^櫃檯確認查帳身分:(member|supervisor)$/;
  function financeAuditAccess(question,previous){
   const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
   if(!q||q.length>330)return null;
+  const voucherAudit=associationVoucherAudit(q,previous);
+  if(voucherAudit)return voucherAudit;
   const selection=q.match(auditPick)?.[1], previousQuestion=previous?.auditAccessQuestion;
   const t=(selection?previousQuestion||'':q).replace(/(?:不是|並非|與其無關的)(?:本縣)?(?:勞工|職業|商業(?:同業)?|一般)?(?:工會|合作社|公會)/g,'').replace(/不是(?:一般|普通|社區(?:發展)?)協會/g,'');
   if(!t||memberOpposite.test(t.replace(/不是監事|不問會員大會/g,''))||/工會|(?:工業|商業|職業)(?:同業)?公會|合作社|信合社|基金會|農會|漁會|稅務查核|勞資調解|報案|地政|未成年|醫療|行政救濟|查自己的個資|政府資訊公開|法院調查/.test(t))return null;
