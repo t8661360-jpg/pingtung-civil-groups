@@ -190,6 +190,35 @@ function proxyRoute(q,previous){
 function make(title,summary,steps,refs,context,ask){
  return {direct:true,category:'會務｜委託出席與改章',title,summary,steps,refs,meetingProxyByOrgContext:context,questionState:{focus:'cross-meeting-proxy-by-org'},...(ask?{choiceHeading:ask,choices:Object.entries(labels).map(([k,label])=>({label,question:'櫃檯確認大會代理:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialDirectorMeeting};return;}
-root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;
+function coopOrdinaryAssemblyProxy(question,last){
+ const raw=normalize(question);
+ if(!raw||raw.length>440)return null;
+ const t=raw.replace(/(?:不是|並非)(?:一般|普通)?協會(?=[,，。；;]|$)/g,'');
+ if(/信用合作社|信合社|協會|公會|會員大會|社員代表|監事會|社務會|改選|罷免|除名|解散|合併|修章|變更章程|兩張都|多張|不確定委託|委託.{0,5}效力不明/.test(t))return null;
+ const explicit=/普通合作社|一般合作社/.test(t)&&/社員大會/.test(t);
+ const follow=!explicit&&last?.case==='coop-ordinary-proxy'&&/^(?:補充|更正|同一場|那剛剛)/.test(t)&&!/換題|另問|另一場|下一場|改成(?:普通|一般)|下一個/.test(t)&&/(?:並|也|其實|根本)?(?:沒有|沒|無)(?:正式)?書面(?:委託|授權)?|不是書面|只是口頭|沒有委託書/.test(t)&&!/(?:實到|出席).{0,4}(?:變成|改成)|(?:從|原本)\d+.{0,7}(?:改|成)\d+/.test(t);
+ if(!explicit&&!follow)return null;
+ const n=(re)=>{const q=t.match(re)?.[1];return q==null?null:q==='一'?1:Number(q);};
+ const total=follow?last.total:n(/(?:全體|共有|共|有)?(\d{1,5})(?:位|名|個)社員(?=(?:[,。;、]|[、,。]|[0-9]|中|裡))/);
+ const onsite=n(/(\d{1,5})(?:人|位|名)(?:在場|現場簽到|到場簽到|親自出席|實際到場)/)??n(/(?:實到|現場(?:有)?|親到|到場)(?:還是|仍是|共)?(\d{1,5})(?:位|人|名)/)??(follow?last.onsite:null);
+ const confirmedProxy=n(/(?:另(?:有|加|外)?|再加|加上?)([一1])(?:人|張|份)(?:由在場社員持有的)?(?:合法|有效)(?:書面)?委託(?:書)?/);
+ const noPaper=/(?:並|也|其實|根本)?(?:沒有|沒|無)(?:正式)?書面(?:委託|授權)?|不是書面|只是口頭|沒有委託書/.test(t);
+ if(!Number.isInteger(total)||!Number.isInteger(onsite)||total<1||onsite<0||onsite>total||!noPaper&&confirmedProxy!==1||noPaper&&confirmedProxy===1)return null;
+ if(!follow&&!/成會|可(?:不可以|以)?開|能(?:不|否)?開|過半|表決|決議/.test(t))return null;
+ const proxy=noPaper?0:confirmedProxy;
+ if(onsite+proxy>total||proxy>onsite)return null;
+ const votes=n(/(?:同意(?:數|票)?(?:有)?|贊成(?:票)?(?:有)?)(\d{1,5})(?:張|票|人)?/)??n(/(\d{1,5})(?:張|票|人|位)(?:同意|贊成)/);
+ const implicitVotes=votes===null?n(/(?:[、,]|^)(\d{1,5})票(?:能否通過|過嗎|夠不夠|能過嗎)/):null;
+ const affirmative=votes??implicitVotes;
+ const attended=onsite+proxy, quorum=Math.floor(total/2)+1, enough=attended>=quorum, threshold=Math.floor(attended/2)+1;
+ if(affirmative!==null&&affirmative>attended&&enough)return null;
+ let summary='依你提供的數字，'+total+' 位社員至少要 '+quorum+' 位有效出席。這場 '+onsite+' 人親到'+(proxy?'，加上 1 份合格且未重複計算的代理，合計 '+attended+' 人':'，沒有可計入的書面代理')+'，'+(enough?'可以成會。':'不足，不能成會，也不能把沒有成立的表決當成決議。');
+ if(enough&&affirmative!==null)summary+='一般議案至少 '+threshold+' 票同意；'+(implicitVotes===null?'':'若你說的是同意票，')+affirmative+' 票'+(affirmative>=threshold?'達門檻。':'未過半。');
+ const steps=[['委託要書面，一人最多代一人','不能出席的社員可書面委託另一位社員。同一位受託人最多代理一人；不要把本人與代理重複計算。'+(noPaper?'這場只有口頭委託，不能拿來補成會人數，也不能用事後補交倒算出席。':'')]];
+ if(/通信|流會/.test(t))steps.push(['改用通信表決需符合條件','一次流會不能直接改通信表決。社員大會流會二次以上時，理事會才得依規定把議案用書面通知全體社員，表決期間至少十日。']);
+ if(/通知|下(?:週|星期)|再開|重開/.test(t))steps.push(['理事會另召社員大會','依法於會前七日，以書面載明召集事由和提議事項通知社員。']);
+ return {direct:true,category:'普通合作社｜社員大會出席與委託',title:enough?'先算成會，再算普通議案同意票':'沒有書面代理，不能補足這場出席',summary,steps,refs:[46,48,50,51].map(x=>law('合作社法第'+x+'條','D0050112',x)),meetingProxyByOrgContext:{case:'coop-ordinary-proxy',total,onsite},questionState:{focus:'cross-meeting-proxy-by-org'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialDirectorMeeting,coopOrdinaryAssemblyProxy};return;}
+root.verifiedCoopOrdinaryAssemblyProxy=coopOrdinaryAssemblyProxy;root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;
 })(typeof window!=='undefined'?window:globalThis);
