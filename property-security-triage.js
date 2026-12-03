@@ -16,13 +16,24 @@ function propertyVote(t,prior,raw){
  if(!type||/理事長私人|個人名下|借名|合作社|工會|農會|訴訟|清算|政府資訊公開/.test(word))return null;
  if(!/房子|會所|會館|不動產|廠房|土地|房屋|會議室|場地/.test(word)&&!carried)return null;
  const transaction=word.replace(/(?:不是要?|並非要?|不打算|沒有要|不)(?:賣掉|出售|賣房|賣|抵押|借人家(?:的)?|借用)/g,'');
- const sale=fixed==='sell'||/賣掉|出售|賣房|處分土地/.test(transaction);
+ const sale=fixed==='sell'||/賣掉|出售|賣房|處分土地|賣(?:協會|本會)(?:本來|原本)?(?:持有|所有)的(?:會館|會所|房地|土地)/.test(transaction);
  const mortgage=/抵押|設定他項權利/.test(transaction);
  const borrowing=fixed==='borrow'||/(?:借用|借一下|借人家的|借別人的)[^，。]{0,10}(?:場地|會議室)/.test(transaction);
  const n=(p)=>{const x=word.match(p)?.[1];return x==null?null:Number(x);};
  const eligible=n(/(?:應到|全體|總共|共有|總數(?:是|為)?)(\d{1,5})(?:個|位|名|人)/)??n(/(\d{1,5})(?:個|位|名)會員代表/);
  const present=n(/(?:實到|實際到|來了|來|出席(?:人數(?:為|是)?|有)?|到場(?:的有)?)(\d{1,5})(?:個|位|名|人)/)??n(/(\d{1,5})(?:人|個|位)(?:到場|出席|有來)/);
  const yes=n(/(\d{1,5})(?:人|票)(?:同意|贊成|贊同)/)??n(/(?:同意|贊成)(?:票數|的有)?(\d{1,5})(?:人|票)/);
+ const provenSingle=/(?:兩|二|2)(?:張|份)(?:委託書?)?(?:由)?同一(?:位|名)?(?:受託人|會員|人)(?:拿|受託|代理)?[，,、]?(?:且|但|其中|只|僅)(?:只|僅)?(?:確認)?(?:一|1)(?:張|份)(?:已|確認)?有效/;
+ if(type==='association'&&sale&&!mortgage&&provenSingle.test(word)&&!/未確認|其餘|還有.{0,5}份|法院登記|社團法人/.test(word)){
+  const U='([零〇一二兩三四五六七八九十百0-9]{1,6})', map={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100};
+  const get=k=>{const x=word.match(new RegExp(k))?.[1];if(!x)return null;if(/^\d+$/.test(x))return +x;let n=0,v=0;for(const c of x){const z=map[c];if(z>=10){n+=(v||1)*z;v=0;}else v=z;}return n+v;};
+  const T=get('(?:有效名冊|名冊|應到)(?:有|是|共)?'+U), A=get('(?:親到|親自到場)(?:有|是)?'+U)??get(U+'(?:位|人|個)?親到'), Y=get('(?:同意|贊成)(?:有|是)?'+U+'票')??get(U+'(?:票|人)(?:贊成|同意)');
+  if(T>0&&A!==null&&Y!==null&&A+1<=T&&Y<=A+1){
+   const at=A+1, min=Math.floor(T/2)+1, need=Math.ceil(at*2/3);
+   const summary='本人到'+A+'人，加一份確認有效委託，共'+at+'人。名冊'+T+'人至少需要'+min+'人。'+(at<min?'這場未達成會門檻，不可把這次票當成通過。':'若其餘出席均有效，數字上成會。出售案至少需要'+need+'票同意；實得'+Y+'票。'+(Y<need?'還差'+(need-Y)+'票，不能當成通過。':'達數字門檻，仍須核對通知、章程及議事程序。'));
+   return {...fn('一般協會賣會館：有效代理與同意票分開算',summary,[['同一人只代一人','先在紀錄載明有效代理、實際出席與本案同意數，不能事後補票。']], [auth.vote,auth.land,law('人民團體法第42條：書面代理','D0050091',42)],{kind:'property-vote',type,oralOwned:true}),guarded:true};
+  }
+ }
  const valid=[eligible,present,yes].every(Number.isInteger)&&eligible>0&&present>0&&present<=eligible&&yes<=present&&!/委託|代理|停權|中途離席|利害關係|無效票|住家地址個資/.test(word);
  const keep={kind:'property-vote',type};
  const answer=(title,summary,steps,refs)=>({...fn(title,summary,steps,refs,keep),guarded:true});
@@ -46,7 +57,7 @@ function propertyVote(t,prior,raw){
   ],trade?[guildVote,tradeLaw]:[auth.vote,auth.land]);
  }
  if(mortgage&&!sale&&type==='industry')return answer('工業同業公會拿自有房地抵押：先經會員大會','設定抵押不是單純借場地，也不是購置。理監事口頭同意不夠，不能先設定再補大會。',[['大會通過後再辦並備查','把標的與擔保條件列入會員（代表）大會議案，依法通過後才能處理，並報團體主管機關備查。特殊購置例外不適用於抵押。'],['紀錄和地政文件分開留','會議紀錄如實寫出席、票數與決議；另外核對簽署權、書面設定及地政登記。實際附件與主管機關依公會層級確認。']],[tradeLaw,auth.registration]);
- if(mortgage&&!sale&&type==='association'&&carried)return answer('改成設定抵押，原出售票不能沿用','不能照舊簽。即使同一個房地，原來表決出售的票不能當作已同意設定抵押。',[['抵押要另外列議案','原則先取得會員（代表）大會對本次抵押的有效決議；特殊需要也要先有針對本案的大會授權及合法理監事決議，不能先做再補。'],['紀錄分開，地政另外辦','留下本次標的、抵押條件、出席與本案的表決紀錄，不抄用出售票數。另核對書面設定、授權及地政登記。']],[auth.land,auth.registration]);
+ if(mortgage&&!sale&&type==='association'&&carried)return answer('改成設定抵押，原出售票不能沿用','不能照舊簽。即使同一個房地，原來表決出售的票不能當作已同意設定抵押。',[['抵押要另外列議案','原則先取得會員（代表）大會對本次抵押的有效決議；特殊需要也要先有針對本案的大會授權及合法理監事決議，不能先做再補。'],['紀錄分開，地政另外辦','留下本次標的、抵押條件、出席與本案的表決紀錄，不抄用出售票數。另核對書面設定、授權及地政登記。'],...(/補助/.test(word)?[grant]:[])],[auth.land,auth.registration,...(/補助/.test(word)?[auth.grant]:[])]);
  return null;
 }
 function propertyDeal(t,prior,raw){
@@ -161,4 +172,10 @@ function route(q,prior){
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedPropertySecurityTriage=route;
+root.verifiedOralPropertySequence=(q,prior)=>{
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>210||/除名|修章|預算|清算|信用合作社|要我把|公開|個資/.test(t))return null;
+ const r=propertyVote(t,prior,String(q??''));
+ return r?.propertySecurityContext?.oralOwned||(prior?.oralOwned&&/^(?:更正|不是|補充|那)/.test(t)&&r?.title==='改成設定抵押，原出售票不能沿用')?r:null;
+};
 })(typeof window!=='undefined'?window:globalThis);

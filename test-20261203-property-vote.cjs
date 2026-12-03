@@ -30,3 +30,14 @@ test('uncertain transaction yields distinct branches, ordinary borrowing with no
  const unresolved=route(bad+'，有幾票是代理還未確定。');
  a.doesNotMatch(unresolved?.summary??'',/現在25票/);
 });
+
+test('spoken sale recount plus correction to collateral never carries earlier votes',()=>{
+ const q='不是借場地，是要賣協會本來持有的會館，名冊七十，親到三十五、另有兩張同一人受託且一張確認有效、同意二十三票；這樣可辦嗎？';
+ const first=route(q);a.match(first?.summary,/共36人.*至少需要24票.*還差1票/);
+ const other=route('一般協會要賣本會所有的會所，應到70，35人親到，有2份由同一位會員代理，但只確認1份有效，23票贊成，有過嗎？');
+ a.match(other?.summary,/共36人.*24票.*還差1票/);
+ const follow=route('更正不是賣，是先拿會館向銀行設定抵押，縣府補助買的，還能沿用前案那批票嗎？',first.propertySecurityContext);
+ a.match(follow.summary,/原來表決出售的票不能當作已同意設定抵押/);
+ a.match(follow.steps.flat().join(' '),/原補助機關/);
+ a.equal(route('不是賣，是把會館抵押，前案那批票還能用嗎？'),null);
+});
