@@ -171,9 +171,24 @@
  }
  function socialPlainProxy(question,previous){
    const raw=normal(question), t=raw.replace(/(?:不是|並非|不問)(?:商業(?:同業)?公會|工業(?:同業)?公會|職業公會|(?:會員(?:代表)?大會|大會|理事會|監事會))(?=[,，。；;?!！？]|而是|是|$)/g,'');
-   const directSocial=/協會|社會團體/.test(t);
-   const sameSocial=!reset.test(raw)&&typeof previous==='string'&&/協會|社會團體/.test(previous)&&/^(?:是|我是說|更正|補充|那|剛才|剛剛)/.test(raw);
-   if(!t||t.length>128||!(directSocial||sameSocial)||/合作社|工會|公會|農會|漁會|公司|法人登記|基金會|股東|改期|離席|流會|除名|罷免|改選|修章|解散|預算|決算|投訴|當選|聯席|理監事會|視訊|不知道是|不確定是/.test(t))return null;
+   const directSocial=/協會|社會團體|(?:一般|普通)社團/.test(t);
+   const sameSocial=!reset.test(raw)&&typeof previous==='string'&&/協會|社會團體|(?:一般|普通)社團/.test(previous)&&/^(?:是|我是說|更正|補充|那|剛才|剛剛)/.test(raw);
+   if(!t||t.length>128||!(directSocial||sameSocial)||/合作社|工會|公會|農會|漁會|公司|法人登記|基金會|股東|改期|離席|流會|除名|罷免|改選|修章|解散|預算|決算|投訴|當選|聯席|理監事會|視訊/.test(t))return null;
+   const uncertainKind=/(?:還)?(?:不清楚|不知道|不確定|沒說)(?:是|要開|會議類型|這次開)?[^,，;；。！？?!]{0,12}(?:哪(?:一|種|個)?(?:種)?(?:會議|會)|大會|理事會|監事會)|會議(?:類型|種類)(?:還|仍)?(?:不清楚|不確定|未知|不知道)|(?:還|仍)(?:不清楚|不知道|不確定)(?:會議(?:類型|種類)|是哪一場|是哪個會)/.test(t);
+   const askDelegate=/委託(?:書)?|書面代理|代簽到|(?:替|代).{0,5}(?:出席|開會|簽到|投票|代投)|拜託.{0,13}(?:替|代)/.test(t);
+   const sourcesBoard={title:'人民團體法第31條：理事、監事應親自出席',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=31'};
+   if(uncertainKind&&askDelegate&&!/(?:[二兩三四五六七八九十2-9]|[1-9][0-9]+)(?:份|張)(?:書面)?(?:委託|代理)/.test(t)){
+    return {direct:true,category:'一般協會｜出席與書面代理',title:'先分開的是會員大會、理事會還是監事會',summary:'如果是會員（代表）大會，不能出席的會員可書面委託同團體的其他合格會員，一人最多代理一人。如果是理事會或監事會，理事或監事須本人出席，不能找人代簽到或代投。',
+     choiceHeading:'請確認你要參加哪一種會議？',choices:[
+      {label:'會員（代表）大會',question:'確認，一般協會的會員大會，我不能出席，可以書面委託其他合格會員嗎？'},
+      {label:'理事會',question:'確認，一般協會的理事會，不能親到能請同事替我簽到、代投嗎？'},
+      {label:'監事會',question:'確認，一般協會的監事會，不能親到能請同事替我簽到、代投嗎？'}
+     ],refs:[sources.social,sourcesBoard],boardAttendanceContext:directSocial?raw:previous,questionState:{focus:'social-plain-proxy'}};
+   }
+   if(/^(?:確認)[,，]?一般協會的會員大會/.test(raw)&&askDelegate){
+    return {direct:true,category:'一般協會｜大會書面代理',title:'會員大會可使用符合規定的書面代理',summary:'如果你是已確認有資格的會員，可以書面委託同一團體另一位合格會員代為出席，每位受託人最多代理一人。請用這場會議的書面，在簽到時核對，不把實到和代理重複計算。',refs:[sources.social],questionState:{focus:'social-plain-proxy'}};
+   }
+   if(uncertainKind)return null;
    const assembly=/會員(?:代表)?大會|協會(?:的)?大會|大會(?:有|中|上)/.test(t),board=/理事會|監事會/.test(t);
    if(assembly&&board)return null;
    const agency=/代簽(?:到|名)|代投|請.{0,12}代理|代(?:替)?出席|替.{0,5}(?:開會|出席|投票|投)|(?:其他|別的|另一位)(?:理事|監事).{0,9}(?:投票|開會|簽到)/.test(t);
