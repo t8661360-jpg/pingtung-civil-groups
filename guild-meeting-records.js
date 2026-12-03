@@ -213,6 +213,55 @@ function industrialAssemblyAgenda(t,prior,follow){
  if(flags.records){steps.push(['紀錄照實分項，不把沒通過寫成通過','工業團體法施行細則第30條明列工業同業公會會員大會會後七日內分送會員，同時報團體與目的事業主管機關。'+(kind==='federation'?'證書載為工業會者，按準用規定向兩主管窗口確認報送。':'')+'各案照實記出席、程序及票數，不用報送代替核准。']);sources.push(chooseLaw('工業團體法施行細則第30條：會後七日','D0050104',30));}
  return {direct:true,category:'工業團體｜大會議案與票數',title:'工業團體會員大會：各議案分開算',summary,steps,refs:sources,industrialVoteContext:{assembly:true,kind,flags,total:a,present:b,yes:c},questionState:{focus:'industrial-assembly-agenda'}};
 }
+function industrialProxyAssembly(t,prior,follow){
+ const normalized=t.replace(/^(?:再換個問題|另問|另題)[,：:]?/,'');
+ const own=/工業(?:同業)?公會/.test(normalized);
+ const same=!!prior?.proxyAssembly&&follow&&!/(?:另一場|下次|重開|重新開|換題|另問|另題)/.test(t);
+ if(!own&&!same||/不是工業|商業(?:同業)?公會|職業(?:同業)?公會|合作社|協會|工會|理事會|監事會|聯席|罷免|選票|選舉|雙重代表|兩家工廠|抵押|不動產/.test(normalized))return null;
+ const proxy=/委託|代理/.test(normalized);
+ const charter=/修章|改章程|修訂章程|修改章程|修正章程/.test(normalized.replace(/(?:不問|不是|不是要|沒有要)(?:修章|改章程|修訂章程|修改章程|修正章程)/g,''));
+ const ordinary=/普通(?:議案|案|工作報告)|一般(?:議案|案)|工作報告|一般事項|普通事項/.test(normalized);
+ const records=/紀錄|記錄|分送|幾天要寄/.test(normalized);
+ if(!(proxy||same)||!(charter||ordinary||same&&!/^(?:另案|新題)/.test(normalized)))return null;
+ const unit='(?:位|名|人|個|席)?', V=num+unit;
+ const read=(...rs)=>{for(const r of rs){const found=normalized.match(new RegExp(r));if(found){const n=numeral(found[1]);if(Number.isInteger(n))return n;}}return null;};
+ const total=read('(?:名冊(?:是|有|共)?|(?:全體|總共)(?:代表)?(?:有|共|是)?|代表總數(?:有|是)?|有)'+V+'(?:位|名|人|個)?(?:會員)?代表','(?:名冊(?:是|有|共)?|(?:有效|應出席)(?:全體|會員)?代表(?:有|共|是)?)'+V,V+'(?:會員)?代表');
+ const personal=read(V+'(?:親自(?:來|出席|到)|本人(?:到|出席)|位?親到)', '(?:親自(?:來|出席|到)|實到)'+V);
+ const suspended=read(V+'(?:是|由|為)?(?:受)?停權會員(?:所)?派');
+ const nomProxy=read(num+'(?:張|份|人|位)(?:書面)?(?:不同代表的)?(?:(?:已確定|已確認|確定)?有效的?|合格的?)?(?:委託|代理)');
+ const votes=read('(?:贊成|同意|投)'+num+'票',num+'(?:票)?(?:贊成|同意)',num+'票(?:過|算過)');
+ const ordinaryVotes=ordinary&&charter?read('(?:普通|一般)(?:案|議案|事項)(?:投|贊成|同意)?'+num+'票'):votes;
+ const charterVotes=ordinary&&charter?read('修章(?:案)?(?:投|贊成|同意)'+num+'票','修章(?:案)?'+num+'票(?:贊成|同意)'):votes;
+ const previous=same?prior:{};
+ const a=total??previous.roster??null, b=personal??previous.personal??null;
+ let s=suspended??(total===null?(previous.suspended??null):null);
+ const alreadyAdjusted=/(?:已(?:經)?扣(?:除|掉)|已排除|扣完後|有效(?:全體|應出席)?代表|未含|不含).{0,14}(?:停權|代表)|扣掉停權後/.test(normalized);
+ if(alreadyAdjusted)s=0;
+ const vPre=num+'(?:張|份|人|位)(?:書面)?(?:不同代表的)?(?:已確定|已確認|確定)?(?:有效|合格)(?:的)?(?:委託|代理)';
+ const vPost=num+'(?:張|份|人|位)(?:書面)?(?:委託|代理)(?:皆|均|都|已核|確認|已確認)?(?:有效|合格)';
+ const validProxy=read(vPre,vPost);
+ let p=validProxy??nomProxy??previous.proxyCount??null;
+ const proof=validProxy!==null||nomProxy===null&&previous.proof===true;
+ const oneInvalid=normalized.match(new RegExp(num+'(?:張|份)(?:其實|後來|被查出)?(?:不合格|無效)'));
+ if(same&&proof&&oneInvalid&&validProxy===null&&p!==null)p-=numeral(oneInvalid[1]);
+ if(a===null||b===null||a<1||b>a||p===null||p<0)return null;
+ const limit=Math.floor(b/2), eligible=a-(s??0), verified=proof&&p<=limit&&eligible>=b+p&&!/不確定|待查|未確認|還沒確認|重複代理|同一人拿/.test(normalized);
+ if(eligible<1||eligible<b||/大約|大概|大致/.test(normalized)||s===null&&/停權.{0,8}(?:代表|會員)(?:數|人數)?/.test(normalized))return null;
+ const statedPresent=read('(?:有效出席|算入委託後出席)(?:有|共|是)?'+V);
+ if(verified&&statedPresent!==null&&statedPresent!==b+p)return null;
+ const present=verified?b+p:null, ordinaryMin=Math.floor(eligible/2)+1, charterMin=Math.ceil(2*eligible/3);
+ const dy=present===null?null:Math.floor(present/2)+1, sy=present===null?null:Math.ceil(2*present/3);
+ const ordinaryAsked=ordinary||same&&!charter&&previous.ordinary, charterAsked=charter||same&&!ordinary&&previous.charter;
+ const source=(title,code,n)=>chooseLaw(title,code,n);
+ const refs=[source('工業團體法第19條：代理限制','D0050103',19),source('工業團體法第29條：一般與修章門檻','D0050103',29)];
+ const steps=[['先核對全體代表與有效代理',(s>0?'名冊 '+a+' 位，扣除受停權處分會員所派的 '+s+' 位，法定分母 '+eligible+' 位。':'以題述 '+eligible+' 位全體應出席代表為基準。')+'每位親自出席代表至多代理一人，代理總數不得超過親自出席人數的一半；'+b+' 位本人到，代理總上限 '+limit+' 位。'+(verified?'本題 '+p+' 份已核有效，合計 '+present+' 位出席。':'目前不能把 '+p+' 張委託全數算有效；'+(p>limit?'已超過代理總量上限，':'')+'只需再確認實際有效、符合一人一份限制的委託數。')]];
+ if(s>0)refs.push(source('工業團體法施行細則第34條：出席分母','D0050104',34));
+ if(ordinaryAsked)steps.push(['普通議案','至少 '+ordinaryMin+' 位出席。'+(verified?(present<ordinaryMin?'這次出席不足，不能表決通過。':'按 '+present+' 位出席，至少 '+dy+' 票同意。'+(ordinaryVotes!==null?(ordinaryVotes<=present?'題述 '+ordinaryVotes+' 票'+(ordinaryVotes>=dy?'達人數門檻。':'未達同意門檻。'):'同意票大於有效出席，先核對計票。'):'各案同意票分開算。')):'確定有效出席後，再以出席者過半數算同意票。')]);
+ if(charterAsked)steps.push(['修章是特別決議','至少 '+charterMin+' 位出席。'+(verified?(present<charterMin?'現在只有 '+present+' 位，出席不足；同意票再多也不能通過修章。':'按 '+present+' 位出席，至少 '+sy+' 票同意。'+(charterVotes!==null?(charterVotes<=present?'題述 '+charterVotes+' 票'+(charterVotes>=sy?'達人數門檻。':'未達同意門檻。'):'同意票大於有效出席，先核對計票。'):'請看修章案自己的同意票。')):'確定有效出席達門檻後，還要出席代表三分之二以上同意。')]);
+ if(records||same&&previous.records){steps.push(['會議紀錄另辦','會後 7 日內分送各會員，不只寄出席者，同時報團體主管機關和目的事業主管機關。紀錄據實分載各案出席及表決結果，不用會後群組補票取代當時表決。']);refs.push(source('工業團體法施行細則第30條：會議紀錄','D0050104',30));}
+ const summary=verified?'這場有效出席 '+present+' 位。'+(ordinaryAsked?'普通案出席門檻 '+ordinaryMin+' 位。':'')+(charterAsked?'修章出席門檻 '+charterMin+' 位，'+(present<charterMin?'這次未達。':'這次達到出席門檻，還要看同意票。'):''):'先不要把委託張數當成有效出席。已知 '+b+' 位親自到場，委託上限 '+limit+' 位。';
+ return {direct:true,category:'工業同業公會｜大會與代理',title:'有效代理、出席與同意票分開算',summary,steps,refs,questionState:{focus:'industrial-proxy-assembly'},industrialVoteContext:{assembly:true,proxyAssembly:true,ordinary:ordinaryAsked,charter:charterAsked,records:records||previous.records,roster:a,suspended:s,personal:b,proxyCount:p,proof:verified}};
+}
 function industryBoardVotes(q,prior){
  const raw=norm(q);if(!raw||raw.length>390)return null;
  const reset=/^(?:換題|換一題|換新題|換個問題|新題|新問題)[,，:：]*/;
@@ -222,7 +271,9 @@ function industryBoardVotes(q,prior){
     .replace(/(?:不是|並非|不問|不談)(?:一般|全體|普通|正式)?(?:會員代表大會|會員大會|商業(?:同業)?公會|社會團體|協會|理事會|監事會)/g,'')
     .replace(denJoint,'');
  const assemblyFollow=!!prior?.assembly&&!fresh&&/^(?:補充|更正|剛才|剛剛|那|其實)/.test(t);
- const assemblyAgenda=industrialAssemblyAgenda(t,prior,assemblyFollow);
+ const proxyAssembly=industrialProxyAssembly(t,prior,assemblyFollow);
+ if(proxyAssembly)return proxyAssembly;
+ const assemblyAgenda=industrialAssemblyAgenda(t,prior?.proxyAssembly?null:prior,assemblyFollow&&!prior?.proxyAssembly);
  if(assemblyAgenda)return assemblyAgenda;
 
  if(/合作社|商業(?:同業)?公會|職業公會|工會|農會|漁會|社區發展協會/.test(t))return null;
