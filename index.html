@@ -1978,6 +1978,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const venueOrDate=window.verifiedAssociationAssemblyVenueOrDate?.(originalAsk,heldRescheduledNotice);
+  if(venueOrDate){financeMeetingPlanner=null;rescheduledNoticeContext=venueOrDate.noticeContext;renderAnswer(originalAsk,venueOrDate);return;}
   const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),verifiedReportWasPrevious,verifiedAccrualWasPrevious);
   verifiedReportWasPrevious=reportPeriod?.questionState?.focus==="cross-finance-reporting-period";
   verifiedAccrualWasPrevious=reportPeriod?.questionState?.focus==="association-accrual-year";
@@ -3417,7 +3419,7 @@ touch();
 <script src="guild-liquidation-residue.js?v=1"></script>
 <script src="association-term-convocation.js?v=20261201-reelection-pending"></script>
 <script src="volunteer-plan-and-team-lead.js?v=20261202-546-r308"></script>
-<script src="association-rescheduled-notice.js?v=20261202-550"></script>
+<script src="association-rescheduled-notice.js?v=20261203-venue-or-date"></script>
 <script src="meeting-notice-calendar.js?v=20261201-corrected-kind"></script>
 <script src="youth-volunteer-work-triage.js?v=2"></script>
 <script src="pingtung-public-event-safety.js?v=1"></script>
