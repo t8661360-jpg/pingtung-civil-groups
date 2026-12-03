@@ -134,13 +134,14 @@
   const assoc=/協會|社會團體/.test(q);
   const follow=!!prior?.plainMinute&&/^(?:不是|更正|那|補充|如果|我只想|改問)/.test(q);
   if(!assoc&&!follow)return null;
-  const member=/我是.{0,12}會員|(?:我會員|現任會員|在籍會員|正式會員|會員(?:代表)?)(?:只想|只要|想|可|能|向|到|去|查)|(?:一般)?協會的?會員|我只是現任會員/.test(q);
+  const member=/我是.{0,12}會員|(?:我會員|現任會員|在籍會員|正式會員|會員(?:代表)?)(?:只想|只要|想|可|能|向|到|去|查)|(?:一般)?協會的?會員|我只是現任會員|身為(?:本會|協會)?會員|(?:(?:我|本人)(?:一般|普通)?協會)?(?:還|仍|尚)在籍/.test(q);
   const decisionsHere=/(?:決議|會議紀錄|會議記錄|會議結果|表決結果|投完章程|已表決的)/.test(q);
   const see=/(?:想|只|要|能|可以|先|讓|不讓|不給|去).{0,11}(?:查|看|閱)|怎麼約|如何約|先閱|給我看|給會員看/.test(q);
   const issue=/函號|收件號|回函|回公文|備查|30天|三十天|三十日|核身|留影本|不讓|不給|沒有紀錄可看|只公布|只有表決結果/.test(q);
-  if(!(decisionsHere&&see&&issue&&(member||follow)))return null;
   const yes=q.replace(/(?:而)?(?:不是|並非|不查|不問|不是要看)(?:要|在問)?(?:理監事聯席(?:會議)?|理事會|監事會|(?:臨時|定期)?(?:會員(?:代表)?)?大會)(?:紀錄)?/g,'');
   const k=yes.match(/理監事聯席(?:會議)?|監事會|理事會|(?:臨時|定期)?(?:會員(?:代表)?)?大會/)?.[0];
+  const plainRead=Boolean(k&&/(?:看|查|閱|翻).{0,9}(?:決議|會議(?:紀錄|記錄))/.test(yes)&&!/(?:誰能|誰可|公開|補簽|補製|改選|發通知|通知期限|會費|活動|選舉|表決門檻|重新表決|主席權限|幾個人)/.test(yes));
+  if(!(decisionsHere&&(see||plainRead)&&(issue||plainRead)&&(member||follow)))return null;
   const rawKind=k||(follow?prior.plainMinuteKind:null);
   const kind=rawKind&&/大會/.test(rawKind)&&!rawKind.includes('會員')?rawKind.replace('大會','會員大會'):rawKind;
   const assembly=kind&&kind.includes('大會'),title=kind||'相關會議';
