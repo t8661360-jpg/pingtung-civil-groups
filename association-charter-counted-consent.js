@@ -194,7 +194,63 @@ function planCharterIdentity(t,prior,chosen){
 }
 
 // Explicit vote data must keep a charter amendment from being routed as an address enquiry.
+// The meeting headcount and signatures on the written resolution are different facts.
+function charterProxyAndWritten(raw,last){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>340||/合作社|公會|工會|股東|財團法人|會員代表(?:制|大會)|理事會|監事會|視訊|改選|解散|除名|會址|會費|罷免|(?:不是|不問|不想)(?:要)?(?:修章|改章程)/.test(t))return null;
+ const prior=last?.charterProxyFacts;
+ const same=prior&&/^更正[,、:：]?(?:同一場(?:大會)?|剛才那場(?:大會)?|這一場大會)[,、:：]/.test(t)&&!/另開|另問|換題|重開/.test(t)&&!/[0-9０-９]|(?:[一二兩三四五六七八九十百千]+)(?:張|份|票|名|人|位)/.test(t);
+ const identity=t.replace(/(?:已(?:經)?)(?:取得|拿到)法院(?:社團)?法人登記(?=[,、;。]|$)|(?:後來|現在|早已)在法院(?:有)?登記成(?:社團)?法人/g,'已在法院完成法人登記');
+ const status=planCharterIdentity(identity,null,null);
+ if(status!=='member'&&status!=='filed')return null;
+ const nums='(\\d{1,5}|[〇零一二兩三四五六七八九十百千]{1,7})';
+ const number=(...clauses)=>{
+   for(const x of clauses){
+     const m=t.match(new RegExp(x.replace('@',nums)));
+     if(!m)continue;
+     if(/^\d+$/.test(m[1]))return +m[1];
+     const v={〇:0,零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};
+     if(!/[十百千]/.test(m[1]))return Number([...m[1]].map(y=>v[y]).join(''));
+     let n=0,pending=null;for(const y of m[1]){if(u[y]){n+=(pending??1)*u[y];pending=null;}else pending=v[y];}return n+(pending??0);
+   }
+   return null;
+ };
+ if(!same&&(!org.test(t)||!edit.test(t)||!/委託/.test(t)||!/同意書|協議書|另用書面|書面同意|書面和大會/.test(t)))return null;
+ const total=number('(?:名冊(?:共|上有)?|應到|應出席|會員總數|全體(?:會員)?|共有|總共)@(?:位|名|人|[、,;]|(?=親到|實到|親自))','@(?:位|名|人)?(?:正式)?會員(?=[、,;。])')??(same?prior.total:null);
+ const present=number('(?:親自到場|親自到|親自出席|親到|親身到場|實到|本人到場)(?:有|共|為|是)?@(?:位|名|人|[、,;。]|(?=另|加))')??(same?prior.present:null);
+ const yes=number('(?:修章(?:案)?|改章程)(?:只有|只拿到|拿到|獲得|才有|有|得|[:：])?@票','(?:贊成|同意)(?:有|才|只有|票數)?@票','@票(?:贊成|同意)')??(same?prior.yes:null);
+ const signed=number('@(?:份|張)(?:有效)?(?:書面)?(?:同意書|修章同意|協議書)','(?:有效)?書面同意(?:有|共)?@(?:人|位|份)')??(same?prior.signed:null);
+ const indicated=number('@(?:張|份)(?:已確認|已核對|有效|合法|合格|沒重複|沒有重複|未重複|書面){0,4}(?:的)?委託(?:書)?');
+ if(!total||present===null||yes===null||!same&&indicated===null)return null;
+ const proxySegment=t.match(/[^,、;。！？?]*委託[^,、;。！？?]*/)?.[0]??'';
+ const verified=!/(?:但|只是|而且|不過)(?:這些?|兩份|兩張|那份)?(?:委託(?:書)?)?(?:有效性|效力|合格性|是否有效|是否合格|是否合法)(?:仍|還|也)?(?:不確定|不清楚|未核對|尚未確認|待確認)/.test(t)&&/(?:有效|合法|合格|已確認|已核對)/.test(proxySegment)&&!/未(?:確認|核對)|尚未|可疑|待(?:確認|核對)|不知道|不確定|不一定|不是有效|非有效|不合格|(?<!沒|不|無|未)重複|同一人/.test(proxySegment)&&
+   (indicated===1||/不同(?:人|會員|的會員)|各由一位|各由不同|各一名|分別由/.test(proxySegment));
+ const proxy=same?prior.proxy:verified?indicated:null;
+ const corp=status==='member',threshold=Math.floor(total/2)+1,neededWritten=Math.ceil(total*2/3);
+ const n=proxy===null?null:present+proxy,need=n===null?null:Math.ceil(n*(corp?3/4:2/3));
+ const valid=n!==null&&n<=total&&present<=total&&proxy<=present&&yes<=n;
+ let summary;
+ if(present>total||n!==null&&!valid)summary='提供的人數或票數不相容，先核對名冊、本人出席、代理與票數，不認定通過。';
+ else if(n===null)summary='本人到場 '+present+' 人；先核對開會當時哪些委託有效，每位受託會員至多代理一人。全體 '+total+' 人至少 '+threshold+' 人有效出席，暫不能用 '+yes+' 票判定修章通過。';
+ else if(n<threshold)summary='有效出席 '+n+' 人，未達至少 '+threshold+' 人，這次不能決議修章，即使有 '+yes+' 票也不能報成通過。';
+ else summary='有效出席 '+n+' 人（本人 '+present+' 人、有效委託 '+proxy+' 人），達 '+threshold+' 人的出席門檻。修章至少 '+need+' 票，'+yes+' 票'+(yes>=need?'達同意票門檻；仍需核對召集、章程及表決紀錄。':'不足，不能報成已通過。');
+ const refs=[p(42),p(54),corp?c:p(27)];
+ const steps=[
+   ['會中投票和事後補票不能混算','只能據實記錄當時合法的出席和票數，不能把同意書加進原票數，也不能事後在群組補大會票。'],
+   corp?['書面同意是另一條路','全體 '+total+' 人至少要 '+neededWritten+' 人就同一版修正內容有效書面同意。'+(signed!==null?'你提到 '+signed+' 份，'+(signed>total?'份數超過會員人數，先查有無重複或不具資格。':signed<neededWritten?'即使都有效也不足。':'數量上達門檻，仍須核對身分、內容與文件效力。'):'')+' 不能把現場的 '+yes+' 票加進這個書面數。']:
+   ['僅主管機關立案','依法由會員大會表決，不用民法第53條的書面方式代替。'],
+   ['先核實通過，再辦章程異動','未達門檻先不要送為通過。依法變更後，於30日內報原主管機關核備。'+(corp?'原經許可設立者，另依民法第53條確認原主管機關的變更許可，再依原登記法院規定辦變更登記。':'未在法院登記，不用辦法院章程變更登記。')]
+ ];
+ if(/手機|電話|名冊.{0,8}(?:寄|貼|公開|傳)|群組.{0,8}名冊/.test(t)){
+   steps.push(['不要直接寄出含手機的完整名冊','如只為通知決議，可寄不含聯絡資料的摘要；確有核對名冊必要時，先確認法定依據、特定目的與必要範圍，並只提供給有權閱覽者。']);
+   refs.push(law('個人資料保護法第20條','I0050021',20));
+ }
+ return {direct:true,category:'協會｜修章、委託與書面同意',title:'修章分開算：大會有效出席、同意票與書面同意',summary,steps,refs,charterVoteContext:{charterProxyFacts:{total,present,yes,signed,proxy}},questionState:{focus:'cross-association-charter-vote-checked'}};
+}
+
 function charterAmendmentVoteCheck(q,last){
+ const separate=charterProxyAndWritten(q,last);if(separate)return separate;
+ if(last?.charterProxyFacts)last=null;
  const written=root.verifiedAssociationCharterWrittenAfterQuorum?.(q);if(written?.writtenVoteCounts)return written;
  const combined=combinedCharterConsent(q);if(combined)return combined;
  const normalized=String(q??'').normalize('NFKC').replace(/\s/g,'');
