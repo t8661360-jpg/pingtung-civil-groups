@@ -119,7 +119,27 @@ function route(question,last){
  const choiceSet=ordinaryPetition?{assembly:'只有主管機關立案',corporate:'已在法院完成法人登記'}:opts;
  return {direct:true,category:'會務｜請求召集臨時會議',title:'先確認由誰召集與期限從哪天算',summary,steps,refs,requestedMeetingContext:{q:base,group,sub:supervisory?'supervisor':director?'director':null},questionState:{focus:'cross-requested-extraordinary'},...(!group?{choiceHeading:ordinaryPetition?'有沒有法院發的法人登記證書？':'這次要請求召集哪種會議？',choices:Object.entries(choiceSet).map(([k,label])=>({label,question:'櫃檯確認臨時召集:'+k}))}:{})};
 }
+// Keep an explicitly named association when a resident says that it is not a cooperative.
+function plainAssociationMemberRequest(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>225)return null;
+ const t=raw.replace(/(?:不是|並非|我們不是)(?:一般或普通|普通|一般)?(?:商業同業公會|商業公會|商業會|公會|信用合作社|合作社)(?:或(?:信用)?合作社)?(?:喔|哦|啦|呢)?(?=[,，、;；。.!！?？]|$|[,，、]?(?:而)?是)/g,'');
+ if(!/(?:一般|普通)(?:協會|社會團體|社團)|我們(?:是)?協會/.test(t)||!/會員(?:代表)?大會|會員.{0,8}(?:想|要|希望)(?:臨時)?開會|(?:讓|請)會員開大會/.test(t))return null;
+ if(/合作社|社員|公會|工會|商業會|農會|漁會|理監事聯席|罷免|改選|書面表決|完成法人登記|已登記的|法人社團|法院已登記|已在法院|法院登記的|已開完|散會|閉會|會議紀錄|開會通知改期|不想開但已通知/.test(t))return null;
+ const request=/連署|寫信.{0,6}(?:請|要求)|一起寫|紙本.{0,4}送|會員.{0,8}(?:請開會|請求|想臨時開會|想開大會)|多少人.{0,12}(?:書面|寫|簽)/.test(t);
+ const dispatch=/送(?:到|給|哪)|寄(?:到|給|哪)|給理事長|他還不開|等多久|過多久|超過多久|找縣府|找主管機關|找誰|該去哪|去哪裡/.test(t);
+ if(!request||!dispatch)return null;
+ const filed=/(?:只有|僅|只)(?:在)?(?:縣府|主管機關)?立案|(?:未|還沒|沒|沒有)辦(?:法院)?(?:社團)?法人登記|沒有(?:在)?法院(?:辦)?(?:法人)?登記/.test(t);
+ const base='一般協會臨時會員大會，會員要書面連署請求理事長召集、用雙掛號寄並保存送達證明；超過多久沒開完可找原主管機關？';
+ const out=route(base,{q:base,group:'assembly'});
+ const resolved=route('櫃檯確認臨時召集:assembly',{q:base,group:'assembly'});
+ const ans=resolved??out;
+ if(!ans)return null;
+ if(filed)return ans;
+ return {...ans,summary:'如果你們是只有主管機關立案的協會，會員（代表）可由五分之一以上聯名提出書面請求。理事長實際收到後30日內沒開完，才能據這個逾期請主管機關依程序處理；是否已向法院辦法人登記會改變程序。',refs:[...ans.refs,law('民法','B0000001',51)],requestedMeetingContext:{q:base,group:null},choiceHeading:'你們有法院發的法人登記證書嗎？',choices:[{label:'只有主管機關立案',question:'櫃檯確認臨時召集:assembly'},{label:'已在法院完成法人登記',question:'櫃檯確認臨時召集:corporate'}]};
+}
 function explicitAssociationPetitionClock(q,last){
+ const plain=plainAssociationMemberRequest(q);if(plain)return plain;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const carry=last?.clock===true&&last.group==='assembly'&&/^(?:同樣這件事|補充(?:一下)?|更正|所以|那)/.test(t)&&/五分之一|連署|簽收|收件|(?:30|三十)天|發通知|開完/.test(t)&&!/換題|換個|另外|理事會|監事會|合作社|依法登記|法院|法人登記|代表大會/.test(t);
  if(!t||t.length>275||!carry&&!/一般協會|普通協會|我們協會|本會.{0,8}立案|(?:只有|只是)縣府立案/.test(t))return null;
@@ -154,7 +174,7 @@ function explicitAssociationPetitionClock(q,last){
  if(!board&&!filed)steps.push(['已辦法院法人登記要另分','如果已完成法院法人登記，會員請求召集另涉及民法第51條的一個月與聲請法院許可；不要直接用一般行政立案的30日處理。']);
  return {direct:true,category:'會務｜書面請求與會期',title:board?'臨時理事會的15日是開完，不是寄通知':'臨時會員大會的30日是開完，不是寄通知',summary,steps,refs:board?[m(11),m(13),m(14),p(32)]:[p(25),p(26),p(32),m(15),...(!filed?[law('民法','B0000001',51)]:[])],requestedMeetingContext:{clock:true,group:board?'board':'assembly',all,signed,filed},questionState:{focus:'cross-requested-extraordinary'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock,plainAssociationMemberRequest};return;}
 root.verifiedRequestedMeeting=route;
 root.verifiedAssociationPetitionClock=explicitAssociationPetitionClock;
 })(typeof window!=='undefined'?window:globalThis);
