@@ -99,13 +99,15 @@ function guildClosingStage(q,prior){
  const spokenUncertainty=/不確定|不知道|不清楚|搞不懂|搞不清楚|分不清|分不出|還沒確認|可能|究竟|到底|二者|兩邊|這兩種|三種|還是|或者|二選一|怎麼分/;
  const unclear=!pick&&competing&&spokenUncertainty.test(t);
  if(!(pick||commercial||industrial||generic&&!socialType||unclear))return null;
- const pending=/(?:還沒|尚未|未曾|未)經(?:會員(?:[（(]代表[）)]|代表)?|代表)?大會(?:(?:審議|決議)(?:通過)?|通過|表決|追認|同意)|(?:會員)?大會[^，。；]{0,8}(?:尚未|還沒)(?:審過|審議|表決|追認)/.test(t);
+ const livePendingText=t.replace(/(?:不是|並非|不是說)(?:還沒|尚未|未曾)[^，。；;]{0,28}(?=[，。；;]|$)/g,'');
+ const pending=/(?:還沒|尚未|未曾|未)經(?:會員(?:[（(]代表[）)]|代表)?|代表)?大會(?:(?:審議|決議)(?:通過)?|通過|表決|追認|同意)|(?:會員)?大會[^，。；]{0,8}(?:尚未|還沒)(?:審過|審議|表決|追認)|(?:尚未|還沒|未曾)(?:在|於)(?:會員(?:[（(]代表[）)]|代表)?|代表)?大會(?:表決|審議|通過|追認)/.test(livePendingText);
  if((commercial||industrial)&&!competing&&pending&&/決算|財報|報表|會計報告/.test(t)&&(!/預算/.test(t)||/決算/.test(t))&&/報備|備查|送(?:件|出|了)|報(?:主管機關|縣府)|期限|月底/.test(t)&&!/還沒開|尚未開|沒能開|延期|來不及開|未能及時/.test(t)){
   return {direct:true,guarded:true,category:'工商團體｜年度決算與備查',title:'還沒經大會通過，不算正式決算已備查',
    summary:'如果你指的是年度決算，不能把尚未經會員（代表）大會通過的報表當成正式決算已備查。先讓監事會或監事完成審核及意見書，再提大會；一般程序是通過後於五月底前向主管機關備查。',
    steps:[['三月底編製、五月底備查','年度終了後三個月內是理事會編製期限（用曆年制就是隔年三月底）；五月底前則是一般決算備查期限。'],
-    ['只在大會確因故未能及時召開時走例外','符合例外時，依規定先報原主管機關，之後提大會追認；已先報不代表大會已通過。若大會已開但沒通過，不以這個例外當作已通過。接近或超過期限，向原主管機關如實確認補送，不倒填。']],
-   refs:[businessClock],annualFinanceContext:{guildClosingKind:commercial?'commercial':'industrial'},questionState:{focus:'compound'}};
+    ['只在大會確因故未能及時召開時走例外','符合例外時，依規定先報原主管機關，之後提大會追認；已先報不代表大會已通過。若大會已開但沒通過，不以這個例外當作已通過。接近或超過期限，向原主管機關如實確認補送，不倒填。'],
+    ...(/紀錄|記錄/.test(t)&&commercial?[['會議紀錄和年度決算是兩件事','商業同業公會各場會議紀錄原則於會後15日內分送各會員並報主管機關和目的事業主管機關。會議紀錄已送，不能取代年度決算備查；補件時帶原收件資訊，按原主管機關指示確認要不要另附相關紀錄，不假設一律重送。']]:[])],
+   refs:[businessClock,...(/紀錄|記錄/.test(t)&&commercial?[commercialMinutes]:[])],annualFinanceContext:{guildClosingKind:commercial?'commercial':'industrial'},questionState:{focus:'compound'}};
  }
  if(!inferred&&!/決算|去年.{0,5}(?:表|帳|收支)|年度.{0,7}(?:財報|報表|會計)|收支報表|年度.{0,4}結算/.test(t))return null;
  const refused=/(?:大會|會議).{0,13}(?:沒同意|不同意|未通過|沒有通過|不通過|沒通過|沒過|否決|沒表決|沒有表決|還沒編|沒編決算)|(?:開完|結束後).{0,18}(?:沒編|未編|沒過)|(?:開了|有開|開過).{0,12}(?:決算|報表).{0,6}(?:沒同意|沒通過|未通過|否決|沒表決)/.test(t);
