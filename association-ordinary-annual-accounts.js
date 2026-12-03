@@ -21,13 +21,20 @@ function route(q,prior){
  const ambiguous=/不知道|不清楚|還沒確認|不確定/.test(clean)&&/有沒有|是否|還是|大會/.test(clean);
  const rejection=/(?:沒有|沒|未|不)(?:正式)?通過|沒有表決|沒表決|否決|表決沒過/.test(clean);
  const hasMeeting=/(?:開了|已開|確實開|已召開|後來才開|當天|表決|會上)/.test(clean);
- const approved=/已(?:經)?(?:讓會員)?(?:正式)?(?:通過|承認)|大會.{0,18}(?:正式)?通過了|後來.{0,8}(?:通過|承認)了|(?:過了|點頭了)/.test(clean)&&!rejection;
- const unheld=/(?:大會|開會).{0,15}(?:沒辦法|來不及|還沒開|沒法開|開不了|沒開|不能如期)|(?:沒有|沒法|無法|不能|還沒|尚未|未能|來不及).{0,5}(?:開|辦|召開).{0,5}(?:會員大會|大會)|因故未能如期/.test(clean);
+ const laterActual=/(?:後來|今天|現在|終於|本次).{0,6}(?:已|已經|確實|正式|已依法)?(?:舉行|召開|開了|開完)(?:會員(?:代表)?大會|大會)?[^，,。；;]{0,18}(?:已|已經|正式|依法)(?:通過|承認)/.test(clean);
+ const unheld=/(?:沒有|尚無|還沒有|尚未有|根本沒|還沒)(?:這(?:次|場)的?|今年的?)?(?:會員(?:代表)?大會|大會)(?!紀錄|報告|議程|通知|出席|的紀錄|的通知)|(?:大會|開會).{0,15}(?:沒辦法|來不及|還沒開|沒法開|開不了|沒開|不能如期)|(?:沒有|沒法|無法|不能|還沒|尚未|未能|來不及).{0,5}(?:開|辦|召開).{0,5}(?:會員大會|大會)|因故未能如期/.test(clean)&&!laterActual;
+ // A question containing “已經通過” is not itself evidence of an approved vote.
+ const factual=clean.replace(/(?:可不可以|可否|可以|能先|能不能|能否|是否|要不要|只能|想先|當成|當作|寫成|算是|算成)(?:先|把|報|填|寫|當|作|算|記|成|為|證明|把它|是){0,8}(?:已(?:經)?(?:正式)?(?:通過|承認)|通過了|承認了)/g,'');
+ const approved=!unheld&&!rejection&&/已(?:經)?(?:讓會員)?(?:正式)?(?:通過|承認)|大會.{0,18}(?:正式)?通過了|後來.{0,8}(?:通過|承認)了|(?:過了|點頭了)/.test(factual);
  const years=/三(?:個)?月|3(?:個)?月|關帳|去年|年終|年度/.test(clean);
  const challenge=/看完|看過|先審|理監事|追認|沒送|先送|先.{0,5}報|沒報|補(?:報|送)|不用.{0,4}大會/.test(clean);
  if(!follow&&!forced&&!unheld&&!approved&&!((rejection||ambiguous)&&hasMeeting)&&!challenge&&!years)return null;
  const stage=forced||(ambiguous?'unknown':approved?'approved':rejection&&hasMeeting?'rejected':unheld?'unheld':follow?prior.stage:'unknown');
  const steps=[['理事會先編、監事會再審','一般社會團體的理事會應於年度終了後三個月內編前一年度工作報告及會計報告；當年度工作計畫、收支預算是在會計年度開始前編。三個月指編製，不是一律三個月內報縣府。決算先送監事會審核，連同審核結果提會員（代表）大會。']];
+ if(/(?:115|116)年|去年.{0,12}(?:到哪|到幾|哪天)|會計年度|四月底|4月底/.test(t)){
+  const year=t.match(/(?:民國)?(11[56])年(?:度)?(?:整年|全年)/)?.[1];
+  steps.push(['年度與期中分開','一般曆年制團體的年度決算列'+(year?'民國'+year+'年':'該年度')+'1月1日至12月31日。期中資料只列本年度實際完成結帳的期間，不拿今年4月底取代上一年度決算。']);
+ }
  if(stage==='unheld'||stage==='unknown')steps.push(['確實未能如期開大會：先依法通過，後來還要追認','可先由理事會及監事會分別正式通過，或由依法成會的理監事聯席會議通過。看過、群組答覆或主席口頭說好不等於通過。事後提會員（代表）大會追認，追認後才報主管機關備查，不是只交理監事審核資料就算完成。']);
  if(stage==='rejected'||stage==='unknown')steps.push(['已開但沒有通過：不能用例外繞過結果','若大會已開，但只討論、否決或未正式表決，按實況留紀錄、補全或修正決算後依法再提大會。不能把理監事先審、向會員公告或主管機關收件當作已通過。']);
  if(stage==='approved'||stage==='unknown')steps.push(['已通過而漏送：先核原決議再補送','若原大會確實合法通過、文件可查，據實用原決議和書表向原立案主管機關補送，不因漏送就必須重開，不倒填日期；決算內容若有實質變動或決議有爭議，另循審核及大會程序。']);
@@ -35,7 +42,7 @@ function route(q,prior){
  const title=stage==='unheld'?'一般協會年度決算：大會沒如期開，先審再追認與備查':stage==='rejected'?'一般協會年度決算：已開不通過，不能當成大會沒開':stage==='approved'?'一般協會年度決算：已通過而未送，按原決議補報備查':'一般協會年度決算：三個月是編表，先分大會狀況';
  const summary=stage==='unheld'?'不能只靠理監事看過就報決算。一般協會的三個月是理事會編前一年度報告的期限；確實未能如期開會，可先完成兩會正式通過，之後由大會追認再報備。':stage==='rejected'?'已開大會但決算沒通過，不能把理監事先審當成大會通過，也不能直接按已通過送備查。先據實記錄，再修正並提大會。':stage==='approved'?'大會已合法通過但漏送，原決議與文件無誤時先據實補報備查，不必只為漏送就重開大會。':'先確定的是：三個月是理事會編表期限，不是一般協會一律三個月內送件。還要分大會沒開、開了沒過，或通過但還沒送。';
  const pick=stage==='unknown'&&!forced;
- return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核')],
+ return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度')],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedOrdinaryAnnualAccounts=route;
