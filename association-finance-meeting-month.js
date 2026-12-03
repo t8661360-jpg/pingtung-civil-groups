@@ -232,10 +232,41 @@ function associationAccrual(t){
   ref:law('社會團體財務處理辦法','D0050097',3)
  };
 }
+// A year/month mentioned as meeting context is not itself the informational intent.
+function oralReportPeriod(t,now,wasReport,wasAccrual){
+ const scoped=/一般協會|普通協會|一般社會團體/.test(t)||((wasReport||wasAccrual)&&/^(?:更正|不是|那|我們|換個講法)/.test(t)&&!/換題|新題|另問|另一個問題/.test(t));
+ if(!scoped||/改選|罷免|除名|修章|投票|流會|改期|延期|不如期|臨時大會|補報|補審|補件|兩年前|上上年度|結算更正|記錯|不必開大會/.test(t))return null;
+ const annual=/(?:去年|上一年|上年度|上個年度|前一年度).{0,12}(?:年度報表|正式的收支|收支|會計報告|財報|決算)|(?:去年的?活動款).{0,22}(?:去年的|去年|上年度|一到十二月)/.test(t);
+ const fromTo=/從(?:哪一天|哪天|哪時|幾月|幾號)(?:到|算到|開始)|(?:做到|算到|列到|寫到)(?:12月|十二月|年底|今年.{0,6}月|哪天|哪個月|幾月)|一到十二月|幾月到幾月/.test(t);
+ const march=/三月底|3月底|3月31[日號]/.test(t)&&/編|送|報備|縣府/.test(t);
+ const both=/今年.{0,12}(?:截至|到|前|期中|[一二三四五六七八九十0-9]+月底)?.{0,9}收支|決算.{0,9}跟今年(?:期中|實際)|放一起|合在一起|今年期中/.test(t);
+ const accrued=/去年.{0,18}(?:收入|活動|款).{0,13}(?:今年|隔年|次年).{0,6}(?:收到|拿到)|今年.{0,6}(?:才)?(?:拿到|收到).{0,10}去年.{0,10}(?:款|收入|活動)/.test(t);
+ const prepaid=/(?:今年|本年).{0,7}(?:先拿到|先收到|先收).{0,8}(?:明年|次年).{0,7}(?:場租|租金)/.test(t);
+ const minutes=/(?:會|會議)紀錄|送紀錄|紀錄要不要|紀錄要/.test(t);
+ if(accrued&&!minutes&&!prepaid)return null;
+ if(!(annual&&(fromTo||march||both||accrued&&minutes||prepaid)||prepaid&&(wasReport||wasAccrual)&&/分開|去年決算/.test(t)))return null;
+ const candidates=uniqueDates(linkedDates(t,now).map.assembly??[]);
+ const oralMeeting=new RegExp(String.raw`(?:民國)?\d{2,4}年`+monthDay+String.raw`(?=[^,;。?!]{0,12}(?:開|召開|舉行)[^,;。?!]{0,12}大會)`,'g');
+ const stated=uniqueDates([...t.matchAll(oralMeeting)].map(m=>dateOf(m[0],now)).filter(Boolean));
+ const ym=candidates.length===1?candidates[0]:candidates.length===0&&stated.length===1?stated[0]:null;
+ const useROC=/民國\d{2,3}年|(?:^|[^\d])\d{2,3}年/.test(t);
+ const year=ym?.y?(useROC?'民國'+(ym.y-1912)+'年':(ym.y-1)+'年'):'該決算年度';
+ const thisYear=ym?.y?(useROC?'民國'+(ym.y-1911)+'年':ym.y+'年'):'當年度';
+ const currentMonth=t.match(/(?:今年|本年|本年度)(?:截至|到|至)?([一二三四五六七八九十]{1,2}|\d{1,2})月底/)?.[1];
+ const month=currentMonth?dateNumber(currentMonth):null;
+ const example=month>=1&&month<=12?'例如題述帳已結到'+month+'月底，可另列'+thisYear+'1月1日至'+month+'月底。':'實際期中收支另外列到最近已結帳日，不假設某月已結帳。';
+ const steps=[['先分兩張表','正式年度決算是完整會計年度，不延伸到下一年。'+example+' 期中表不能取代上年度決算。'],
+  ['三月底不是通用送件期限','理事會於會計年度終了後三個月內（曆年制通常是次年3月31日前）編造上年度工作及會計報告。年度決算先由監事會審核，再提會員（代表）大會通過，才報主管機關備查。']];
+ if(prepaid)steps.push(['先收款不等於已賺取','若今年先收到明年才提供場地使用的租金，與去年的決算分開；按契約及提供使用的時點核對預收款，尚未賺取的不要先當今年已實現收入。']);
+ else if(accrued)steps.push(...associationAccrual(t)?.lines??[[ '收到的日期不是唯一依據','如果去年已確定有收款權利，年度決算按權責列去年收入及期末應收款，今年收款沖銷，不重列。若受領權今年才成立，不倒列入去年。先核對契約、履約與請款條件。']]);
+ if(minutes)steps.push(['會議紀錄是另一件','會員（代表）大會會議紀錄於閉會後30日內報主管機關備查，不等款項撥入才算。']);
+ return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:'年度決算和今年實際收支分開',summary:'年度決算填'+year+'1月1日至12月31日；今年實際收支另做期中表。只問報表期間，不用先決定開哪種會或開會日期。',steps,refs:[law('社會團體財務處理辦法','D0050097',4),law('社會團體財務處理辦法','D0050097',3),refs[1],refs[3],...(minutes?[law('人民團體會務輔導辦法','D0020094',12)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
+}
 // Period and reporting questions do not need a precise meeting date.
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
  const t=clean(q).replace(/(?:不是要|不問|先不問|不是在問|不是問)(?:算|查|看)?[^,，。;；!?！？]{0,20}(?:通知|通知日|哪一天開會|開會那一天)[^,，。;；!?！？]{0,8}(?=[,，。;；!?！？]|$)/g,'');
  if(!t||t.length>320||/合作社|社員|公會|工會|商業團體|農會|漁會|財團法人|基金會|國際性|成立大會|補助|核銷|勸募|報稅|所得稅|解散|通知|遭駁|沒過|未通過|還沒通過|未召開|沒開|逾期|異議|追認|補送|預算/.test(t))return null;
+ const oral=oralReportPeriod(t,now,wasReport,wasAccrual);if(oral)return oral;
  if(wasAccrual&&/^(?:更正|其實|不是去年)/.test(t)&&/(?:收款權利|收入的?權利|請款權利)/.test(t)&&/(?:今年|本年)(?:才|方)(?:真正)?成立/.test(t)){
   return {direct:true,category:'一般協會｜跨年收支認列',title:'今年才成立的收款權利，不倒列去年',summary:'若核對合約、驗收或其他依據後，確認收款權利今年才成立，就不列入去年決算；不能只看收款日。',steps:['只有去年已經成立、今年才收款的收入，決算時才回到去年認列。'],refs:[law('社會團體財務處理辦法','D0050097',3)],questionState:{focus:'association-accrual-year'}};
  }
