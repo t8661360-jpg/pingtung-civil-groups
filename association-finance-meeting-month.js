@@ -266,6 +266,18 @@ function oralReportPeriod(t,now,wasReport,wasAccrual){
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
  const t=clean(q).replace(/(?:不是要|不問|先不問|不是在問|不是問)(?:算|查|看)?[^,，。;；!?！？]{0,20}(?:通知|通知日|哪一天開會|開會那一天)[^,，。;；!?！？]{0,8}(?=[,，。;；!?！？]|$)/g,'');
  if(!t||t.length>320||/合作社|社員|公會|工會|商業團體|農會|漁會|財團法人|基金會|國際性|成立大會|補助|核銷|勸募|報稅|所得稅|解散|通知|遭駁|沒過|未通過|還沒通過|未召開|沒開|逾期|異議|追認|補送|預算/.test(t))return null;
+ const exactCut=t.match(new RegExp(String.raw`(?:帳(?:務)?(?:只|剛|已|已經|目前|目前只){0,2}(?:結|結帳|關帳)(?:到|至)|(?:結帳|關帳)(?:結)?(?:到|至))(${monthToken})月(?:(底)|(${dayToken})(?:日|號)?)(?=[,，。;；？！!?]|$)`));
+ const interimIntent=/期中收支|今年.{0,6}實際收支/.test(t);
+ const asksHow=/要怎麼填|怎樣填|怎麼列|填到|做到|寫到|期中收支.{0,8}起訖/.test(t);
+ const sole=!/(?:和|及|跟|另問|兩張|兩份).{0,12}(?:去年|上年度|決算|年度報告)|跨年|預收|應收|補(?:列|辦)|還沒結|沒關帳|不確定|尚未結/.test(t);
+ if(exactCut&&interimIntent&&asksHow&&sole){
+  const m=dateNumber(exactCut[1]), d=exactCut[3]?dateNumber(exactCut[3]):null;
+  if(m>=1&&m<=12&&(exactCut[2]||d>=1&&d<=days(2000,m))){
+   const end=m+'月'+(exactCut[2]?'底':d+'日');
+   const qualifier=/一般協會|普通協會|社會團體/.test(t)?'':'如果是採曆年制的協會，';
+   return {direct:true,guarded:true,category:'會議資料｜期中收支期間',title:'期中表填到最後已結帳日',summary:qualifier+'已結帳到'+end+'，這份期中收支可列當年度1月1日至'+end+'。不用填到今天或開會當天。',steps:['尚未結帳的收入與支出不要當成已結帳數填入。期中收支另列，不取代正式年度決算，也不是法定送件期限。'],refs:[refs[0],refs[1]],questionState:{focus:'cross-finance-reporting-period'}};
+  }
+ }
  const oral=oralReportPeriod(t,now,wasReport,wasAccrual);if(oral)return oral;
  if(wasAccrual&&/^(?:更正|其實|不是去年)/.test(t)&&/(?:收款權利|收入的?權利|請款權利)/.test(t)&&/(?:今年|本年)(?:才|方)(?:真正)?成立/.test(t)){
   return {direct:true,category:'一般協會｜跨年收支認列',title:'今年才成立的收款權利，不倒列去年',summary:'若核對合約、驗收或其他依據後，確認收款權利今年才成立，就不列入去年決算；不能只看收款日。',steps:['只有去年已經成立、今年才收款的收入，決算時才回到去年認列。'],refs:[law('社會團體財務處理辦法','D0050097',3)],questionState:{focus:'association-accrual-year'}};
