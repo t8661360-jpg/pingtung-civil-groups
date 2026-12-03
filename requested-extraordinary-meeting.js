@@ -5,6 +5,7 @@ const p=n=>law('人民團體法','D0050091',n), m=n=>law('人民團體會務輔�
 const actForDisclosure=()=>law('個人資料保護法','I0050021',5);
 const opts={assembly:'一般協會的會員（代表）大會',board:'一般協會的理事會或監事會',coop:'普通合作社的社員大會',coopboard:'普通合作社的理事會或監事會'};
 const num=s=>/^\d+$/.test(s??'')?Number(s):s==='兩'?2:'零一二三四五六七八九'.indexOf(s);
+function petitionEvidenceForRefusal(t){return /書面|連署|簽名|簽[了書]|(?:誰|要怎麼).{0,8}召集/.test(t);}
 function route(question,last){
  const coopDeadline=root.verifiedCoopAnnualClosing?.(question,null);if(coopDeadline?.coopDeadlinePriority)return null;
  const raw=String(question??'').normalize('NFKC').replace(/\s/g,'');
@@ -22,8 +23,11 @@ function route(question,last){
  if(isCoop&&isAssoc)return null;
  const switchedBoard=raw.match(/(?:不是|並非|不問)(?:要開|問|指的是|要問)?(?:臨時)?(?:會員(?:代表)?|社員)大會[,，、；;]?(?:而?是|改成|改問|指的是)(?:要開|要問)?(?:臨時)?(理事|監事)會/);
  const explicitBoardOffice=t.match(/(?:要開|要召開|要召集|加開|要求開|請求開)(?:一場)?(?:臨時)?(理事|監事)會/)?.[1];
+ // “不肯開理事會” is affirmative evidence of the meeting being requested, not a negation of its type.
+ const delayedOffice=t.match(/(?:不肯|不願|不願意|拒絕|一直不|遲遲不)(?:再|去)?(?:開|召開|召集)(?:一場)?(?:臨時)?(理事|監事)會/)?.[1];
+ const refusedOffice=(isAssoc||isCoop)&&petitionEvidenceForRefusal(t)&&!/(?:會員(?:代表)?|社員)大會|理監事聯席|(?:理事會.{0,12}監事會|監事會.{0,12}理事會)/.test(t)?delayedOffice:null;
  const eligibleBoardSwitch=!!switchedBoard&&(isAssoc||isCoop||['assembly','corporate','board','coop','coopboard'].includes(last?.group));
- const boardOffice=eligibleBoardSwitch?switchedBoard[1]:/(?:會員(?:代表)?|社員)大會/.test(t)?null:explicitBoardOffice;
+ const boardOffice=eligibleBoardSwitch?switchedBoard[1]:/(?:會員(?:代表)?|社員)大會/.test(t)?null:(explicitBoardOffice||refusedOffice);
  const formal=/(?:臨時|要求|請求).{0,10}(?:大會|理事會|監事會|會議)|拒絕.{0,8}(?:開|召集)|不肯.{0,5}(?:開|召集)|召集人拒絕|誰.{0,5}召集/.test(t);
  const petition=/連署|寫信|寄函|簽名|簽[了書]|請求|申請召集|提出.{0,5}書面|收到書面|書面.{0,9}(?:提|開|召集)|寄書面|會員.{0,12}提議|五分之一|四分之一/.test(t);
  const correctedCorporate=incorporated&&!!last?.q&&/^(?:更正|補充|其實|不是)/.test(t)&&/書面|收件|召集|開會|排會|自己開/.test(t);
@@ -87,7 +91,7 @@ function route(question,last){
   summary=(supervisory?'臨時監事會由監事會召集人':director?'臨時理事會由理事長':'臨時理事會或監事會由各該召集人')+'於收到過半數書面連署後15日內開完，不用會員大會的30日。';
   const mth=smallN&&smallS&&num(smallN)>0&&num(smallS)>=0?'若在任有權者確為 '+num(smallN)+' 人，要至少 '+(Math.floor(num(smallN)/2)+1)+' 人；'+num(smallS)+' 人'+(num(smallS)>num(smallN)/2?'符合':'未達')+'過半數。':'';
   steps.push(['各自過半，不混算理監事','臨時理事會由理事過半數連署，臨時監事會由監事過半數連署。'+mth],
-             ['從召集人實際收件後起算','雙掛號交寄書面連署、取得回執後報主管機關備查；從理事長或監事會召集人實際收到後算15日內召開完畢。正式開會通知原則7日前，緊急臨時會議有前一日送達的例外。'],
+             ['從召集人實際收件後起算','把書面連署用雙掛號寄給'+(supervisory?'監事會召集人':director?'理事長':'相應的召集人')+'，保留連署書、郵件回執和實際簽收日期，再報主管機關備查。從召集人實際收到後算15日內召開完畢，不是從投郵日，也不只是在15日內發出通知。正式開會通知原則7日前；緊急臨時會議有前一日送達的例外。'],
              ['召集人未依法召集先走章程與指定','不能親自召集時照章程代理程序；不能依法召開時，由主管機關依人民團體法第32條視情況指定'+(supervisory?'監事':director?'理事':'理事或監事')+'一人召集。']);
   refs=[m(11),m(13),m(14),p(32)];
  }
