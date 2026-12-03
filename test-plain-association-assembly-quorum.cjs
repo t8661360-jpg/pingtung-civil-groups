@@ -1,3 +1,4 @@
+const test=require('node:test');
 const a=require('node:assert/strict'),{plainAssemblyQuorum:r}=require('./association-special-resolution-tally.js');
 const first=r('我是一般協會，有92個會員，44個親自到，另有兩張有效書面委託但都同一人拿。會員大會足夠開始嗎，決算是不是可以寫通過？');
 a.match(first.summary,/沒有過半.*47人.*最多出席45人/);
@@ -10,3 +11,11 @@ a.equal(r('一般協會100會員，50人親到、1張有效委託，修章要幾
 
 const maybe=r('我們協會96個具有投票權的會員，47位親自到場，兩份書面委託還沒核對；有人說先開始開大會，萬一兩張都是同一人，會怎樣？');
 a.match(maybe.summary,/若兩份都由同一位.*最多出席48人.*若是分由不同/);
+
+test('missing proxy acknowledgment does not let exactly half an assembly vote',()=>{
+ const x=r('一般協會開大會前發現應到一百名、五十個本人，委託書還沒拿到，可以照原議程先表決人事嗎？');
+ a.match(x.summary,/不能成會.*應到100人，至少要51人.*有效出席50人/);
+ const y=r('更正不是五十，是五十一人親到都核過，我說的是臨時要修章，33票，能不能先過後補議程？',x.associationSpecialTallyContext);
+ a.match(y.summary,/51位核實親到.*34票.*33票還差1票.*不能事後補議程/);
+ a.equal(r('合作社社員大會應到一百名、五十個本人，委託書還沒拿到，可以先表決？'),null);
+});
