@@ -1,0 +1,10 @@
+const a=require('node:assert/strict'), t=require('node:test'), f=require('./association-recall-address-agenda.js').planned;
+const first='我們一般協會的理事是會員大會選的、上任八個月，想提罷免。要幾人連署、找哪一場表決、通過要多少票？';
+const fix='更正，不是罷免理事，是理事會選的理事長，上任八個月、理事有九人；仍是會員來連署嗎，誰開會、幾人出席、幾票通過、能把會員大會一起當作那場嗎？';
+const wide='換題，一般協會理事上任一年，由80名有權會員選出，16人已有秘密連署；大會有50個有效出席、32票同意。請分別回答可以提出嗎、應先查資格嗎、誰審連署、答辯有幾天、哪個會議投票、成會門檻、三分之二票數、未通過如何記、能把所有連署簽名和電話公開嗎、可否下周再提同一案？';
+const s=x=>JSON.stringify(x);
+t('planned proposal is not election objection',()=>{const r=f(first);a.match(s(r),/三分之一原選舉人.*會員（代表）大會/);a.match(s(r),/已滿六個月/);});
+t('correct to board-elected chair and preserve association within same conversation',()=>{const r=f(fix,f(first).plannedRecallContext);a.match(s(r),/指定其他理事、監事召集/);a.match(s(r),/至少 3 人簽署/);a.match(s(r),/至少 5 人出席.*至少 4 票.*至少 6 票/);});
+t('separate deficient signatures, votes and lawful reuse rules',()=>{const r=f(wide);a.match(s(r),/至少要 27 人簽署；16 人不足/);a.match(s(r),/至少 41 人出席/);a.match(s(r),/至少 34 票同意.*32 票不足/);a.match(s(r),/同任期、同人、同職務、同理由/);a.match(s(r),/不等於可把所有電話/);});
+t('not eligible until six months',()=>{a.match(f('一般協會理事才就任四個月，要發起罷免，怎麼連署？').summary,/未滿六個月/);});
+t('boundaries: not actual-result challenge, other organization or unrelated fresh turn',()=>{const ctx=f(first).plannedRecallContext;for(const q of ['另問，理事長要罷免還是要先連署？','一般協會，罷免結果宣布後才發現程序有錯，我想提出書面異議，要找誰、幾天內？','我們商業同業公會要罷免理事，會員代表怎麼連署？','不是要罷免，我只是問一般協會理事何時換屆'])a.equal(f(q,ctx),null);});
