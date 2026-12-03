@@ -27,7 +27,11 @@
   if(/(?:以|從|在)(?:法院|機關|縣府).{0,12}(?:申請|調閱|索取)/.test(q)&&!org.test(q)&&!prior)return null;
   if(/寄.{0,4}(?:繳費|催繳|帳單|通知)|(?:繳費|催繳)(?:單|通知)|(?:還|又|一直|仍).{0,4}(?:跟我|向我|找我|叫我|要我)?(?:收|繳|催)/.test(q)&&!/查閱|閱覽|查帳|調閱|查看|影本|複製本|本人資料|繳費證明/.test(q))return null; /* 巡檢312：退會後還收到繳費單，是會費還要不要繳，不是查本人資料 */
   if(/退費|退還|退款/.test(q)&&!/查閱|閱覽|查帳|調閱|查看|查會費|影本|複製本|本人資料|繳費證明|看.{0,12}(?:帳|收據|決議)/.test(q))return null;
-  const status=current.test(q)?'member':disputed.test(q)?'unclear':exit.test(q)?'former':null;
+  // A rejected departure is not an affirmative former-member signal.
+  const scope=q.replace(/(?:不是|並非|並不是|還沒有|還沒|尚未|並未|沒有)(?:真的|已經|已|早就|正式)?(?:退會|退出協會|被除名|不再是會員|前會員)/g,'');
+  const retained=/(?:目前|現在|到現在|我)(?:都)?(?:還是|仍是|仍然是|還算是|依然是)(?:本會|這個協會的|協會的|正式)?會員|尚未退會|還沒退會/.test(q);
+  const disputedSpeech=/(?:不確定|不知道|有人說|協會說).{0,12}(?:會員資格|會籍|退會|還是會員|被除名)|(?:不是|難道).{0,7}退會(?:了)?嗎/.test(q);
+  const status=(disputedSpeech||disputed.test(q))?'unclear':exit.test(scope)?'former':(retained||current.test(q)||scope!==q)?'member':null;
   const qualifies=(org.test(q)||/退會|退出|前會員|原會員/.test(q))&&!!status&&inspect.test(q)&&records.test(q);
   const follow=!!prior&&/^(?:更正|補充|如果|那|其實|我只|不是|已經)/.test(q)&&inspect.test(q)&&records.test(q);
   if(!qualifies&&!follow)return null;
