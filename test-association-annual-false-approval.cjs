@@ -1,0 +1,12 @@
+const a=require('node:assert/strict'),r=require('./association-ordinary-annual-accounts');
+const mixed='一般協會說理事會試算過今年度決算，但沒有監事查核也沒有會員大會，能先報已經通過嗎，會計年度要用115年整年還是今年4月底、原始憑證能不能在群組貼、會員能否只查自己那筆繳費？';
+let x=r(mixed);
+a.equal(x.annualAccountsContext.stage,'unheld');
+a.match(x.summary,/不能只靠/);
+a.match(JSON.stringify(x.steps),/民國115年1月1日至12月31日.*期中資料/);
+a.match(JSON.stringify(x.steps),/追認後才報/);
+a.doesNotMatch(x.summary,/大會已合法通過/);
+a.notEqual(r('我們一般協會的年度決算，大會情況未知，能不能寫成已經通過先報縣府？').annualAccountsContext.stage,'approved');
+a.equal(r('一般協會會員大會已正式通過年度決算，但沒有送縣府備查，怎麼補報？').annualAccountsContext.stage,'approved');
+a.equal(r('一般協會大會已開，決算沒有正式通過，能先備查嗎？').annualAccountsContext.stage,'rejected');
+a.equal(r('普通合作社社員大會沒開，能不能先報已經通過？'),null);
