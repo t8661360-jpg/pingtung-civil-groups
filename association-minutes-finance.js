@@ -49,6 +49,12 @@ function period(k,date){
  msg+=' 理事會審議經費收支，監事會監察；同一天各自開會，不會因此各有一個固定月結期間，也不等於已經大會通過年度決算。';
  return ['期中表要寫實際結帳期間',msg];
 }
+function completedAssemblyAlias(t){
+ return /(?:一般協會|普通協會|社會團體|協會)/.test(t)
+   &&/(?:會員(?:代表)?大會|大會)(?:已經|已|剛|剛剛|都)?(?:開完(?:了)?|結束(?:了)?|散會(?:了)?|閉會(?:了)?)[^。!?]{0,18}(?:紀錄|記錄|紀要)/.test(t)
+   &&/報備|備查|送縣府|報(?:給|請)?主管機關/.test(t)
+   &&!/理事會|監事會|理監事|不(?:是|問)|沒開完|沒開成|流會|沒開|保存|留存|幾年|補送|逾期|補寫|補正|決議是否合法|決算|改選/.test(t);
+}
 function route(q,dateOf){
  const raw=String(q??'').trim(),t=norms(raw);
  if(!t||t.length>310||/信用合作社|信合社|合作社|農會|漁會|公會|工會|基金會|管委會|家長會|財團法人|國際性|公司|股東會|退社|補助|更正抬頭|法院|發文補件|來文|罷免|除名/.test(t))return null;
@@ -58,7 +64,7 @@ function route(q,dateOf){
  const financing=interim&&(record||/多久|哪天|哪一天|幾月|截|期間|怎麼寫|今年的帳|一樣|區別|年度決算|要審/.test(t))&&/理事會|監事會|大會|開會|會議/.test(t);
  if(!record&&!financing)return null;
  if(!/協會|社會團體|人民團體|理事會|監事會|理監事聯席|會員(?:代表)?大會/.test(t))return null;
- const k=kind(t);
+ const k=kind(t)||(record&&completedAssemblyAlias(t)?'assembly':null);
  if(!k&&!(record||financing))return null;
  const includeAnnual=financing&&/年度決算|年度會計報告|下年.{0,10}決算|年終決算|明年.{0,9}決算|年度帳/.test(t)
      &&!/只問.{0,16}期中|只想知道.{0,15}期中/.test(t);
@@ -70,5 +76,6 @@ function route(q,dateOf){
  return {direct:true,category:'協會會務｜期中報表與會議紀錄',title:financing?'這次的期中收支，和年度決算分開處理':k&&k!=='assembly'?'理監事會議紀錄，不套大會的30日報備':'大會與理監事會的紀錄，報備規則不同',summary,steps,refs:[...(record?[refs.filing]:[]),...(financing?[refs.oversight,refs.year]:[]),...(includeAnnual?[refs.reports,refs.audit]:[])],questionState:{focus:'compound'},...(choices.length?{choiceHeading:'這一次要問哪一種會議？',choices}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route:(q)=>route(q,require('./association-finance-meeting-month.js').dateOf),kind};return;}
+root.verifiedCompletedAssemblyFiling=q=>completedAssemblyAlias(norms(q))?route(q,root.associationFinanceDateOf):null;
 root.verifiedAssociationMinutesFinance=q=>route(q,root.associationFinanceDateOf);
 })(typeof window!=='undefined'?window:globalThis);
