@@ -2124,6 +2124,8 @@ async function ask(q){
   if(associationDuesVote){financeMeetingPlanner=null;associationDuesVoteContext=associationDuesVote.associationDuesVoteContext;renderAnswer(originalAsk,associationDuesVote);return;}
   const associationPropertyTax=window.verifiedAssociationPropertyTax?.(originalAsk,heldAssociationPropertyTax);
   if(associationPropertyTax){financeMeetingPlanner=null;associationPropertyTaxContext=associationPropertyTax.associationPropertyTaxContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會用房:(office|lease|borrow)$/,(m,k)=>({office:"協會自有，只供辦公",lease:"協會自有，出租或混合使用",borrow:"私人所有，借給協會"})[k]),associationPropertyTax);return;}
+  const associationFullTransition=window.verifiedAssociationFullTransition?.(originalAsk);
+  if(associationFullTransition){financeMeetingPlanner=null;renderAnswer(originalAsk,associationFullTransition);return;}
   const associationQuorumRecount=window.verifiedAssociationLiveQuorumRecount?.(originalAsk,heldAssociationQuorumRecount);
   if(associationQuorumRecount){financeMeetingPlanner=null;associationQuorumRecountContext=associationQuorumRecount.associationQuorumRecount;renderAnswer(originalAsk.replace(/^櫃檯確認清點狀態:(confirmed|pending|notPassed)$/,(m,k)=>({confirmed:"已表決通過清點",pending:"有人提議，還沒表決",notPassed:"動議沒通過或沒提出"})[k]),associationQuorumRecount);return;}
   const financeAuditAccess=window.verifiedAssociationFinanceAuditAccess?.(originalAsk,heldAssociationDisclosureRecord);
@@ -3422,7 +3424,7 @@ touch();
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261201-quorum-oral"></script>
 <script src="mail-election-organization.js?v=20261202-550"></script>
-<script src="association-handover-refusal.js?v=2"></script>
+<script src="association-handover-refusal.js?v=2-20261204-full-term-scope"></script>
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261130-count-bases"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=20261130-grant-balance-cross1202r53"></script>
