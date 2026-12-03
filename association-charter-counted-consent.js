@@ -248,7 +248,45 @@ function charterProxyAndWritten(raw,last){
  return {direct:true,category:'協會｜修章、委託與書面同意',title:'修章分開算：大會有效出席、同意票與書面同意',summary,steps,refs,charterVoteContext:{charterProxyFacts:{total,present,yes,signed,proxy}},questionState:{focus:'cross-association-charter-vote-checked'}};
 }
 
+// With an unverified court registration, share the conditional arithmetic
+// before asking one question. Never combine the votes with a separate written tally.
+function charterUnknownStatus(raw,last){
+ const norm=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const selected=norm.match(voteOption)?.[1],t=norm.replace(voteOption,'');
+ const prior=last?.unknownCharterCounts;
+ if(!t||t.length>300||/公會|合作社|工會|董事會|理事會|監事會|視訊|股東|財團法人|除名|罷免|解散|委託|(?:不是|不問|不想)(?:要)?(?:修章|改章程)/.test(t))return null;
+ const same=prior&&/^(?:更正|補充|查到了|我查到了|剛查到|剛確認)[,、。:]/.test(t)&&!/另開|另問|換題|重開|另外|[0-9]|(?:[一二兩三四五六七八九十百千]+)(?:張|份|票|名|人|位)/.test(t)&&/同一場|剛才那場|同一份章程|剛才的協會/.test(t);
+ const uncertain=/(?:不確定|不知道|不清楚|忘了).{0,10}(?:法院|法人)(?:登記|證書)|(?:法院|法人)(?:登記|證書).{0,6}(?:不確定|待確認|還沒查到)/.test(t);
+ const found=same?planCharterIdentity(t,null,null):null;
+ const status=same?found:selected||'unknown';
+ if(same&&(!['filed','member'].includes(found)||found==='member'&&!/全體會員大會/.test(t)))return null;
+ if(!same&&(!org.test(t)||!uncertain||!/(?:修章|改章程|修改章程|這份章程|章程.{0,6}(?:變更|修改|修正))/.test(t)||!/書面同意|同意書|同意.{0,4}書面|連署|書面簽名/.test(t)))return null;
+ const qty=(...patterns)=>{for(const pattern of patterns){const m=t.match(pattern);if(m)return Number(m[1]);}return null;};
+ const total=same?prior.total:qty(/(?:全體(?:會員|社員)?|應到|應出席|會員總數|總共|共有)(?:是|共|有)?(\d{1,6})(?:人|位|名|[,。;、]|$)/,/(\d{1,6})(?:個|位|名|人)?(?:有表決權)?會員(?=[,、;。]|$)/);
+ const counted=same?prior.counted:qty(/(?:出席|到場|實到)(?:有|共|是|為)?(\d{1,6})(?:人|位|名|[,。;、]|$)/,/(\d{1,6})(?:人|位|名)(?:有效)?出席/);
+ const yes=same?prior.yes:qty(/(?:贊成|同意)(?:票數|有|共|是)?(\d{1,6})(?:票|人|位|名|[,。;、]|$)/,/(\d{1,6})(?:票|人|位|名)(?:會員)?(?:贊成|同意)/);
+ const signed=same?prior.signed:qty(/書面同意(?:有|共)?(\d{1,6})(?:份|張|人|位)/,/(\d{1,6})(?:份|張)(?:正式|有效)?(?:書面)?(?:同意書|連署)/);
+ if(!total||counted===null||yes===null||signed===null)return null;
+ const baseRefs=[p(27),c,p(54),moi];
+ const answer={direct:true,category:'協會｜查明登記前先算修章票',title:'修章票先分開算，再確認法院登記',questionState:{focus:'cross-association-charter-vote-checked'},refs:baseRefs,actions:[{label:'聯絡承辦',view:'contact',sub:''}],charterVoteContext:{unknownCharterCounts:{total,counted,yes,signed}}};
+ if(counted>total||yes>counted||signed>total)return {...answer,summary:'票數或份數與名冊人數不符，請先核對是否重複、有無表決權及是否為同一案，不先判定通過。',steps:[]};
+ const qu=Math.floor(total/2)+1,f=Math.ceil(counted*2/3),m=Math.ceil(counted*3/4),w=Math.ceil(total*2/3);
+ const quorum='全體 '+total+' 人至少 '+qu+' 人出席。若 '+counted+' 人都是有效出席，'+(counted>=qu?'已達出席門檻。':'未達出席門檻，本次大會不能決議修章。');
+ const countText=n=>'至少 '+n+' 票同意。你說 '+yes+' 票，'+(counted<qu?'不論票數，都不能補足出席。':yes<n?'票數不足。':'票數達門檻，仍須核對召集、表決程序及章程。');
+ const written=['已登記法人另有獨立書面方式','全體 '+total+' 人至少 '+w+' 人對同一版修章有效書面同意；'+signed+' 份'+(signed<w?'即使全部有效仍不足。':'數量上達門檻，仍要核對資格及同意書效力。')+' 不把書面同意或事後留言加進大會的 '+yes+' 票。'];
+ const filed=['只有主管機關立案','開會修章依人民團體法第27條，採出席者三分之二。'+countText(f)+' 這類協會不用民法第53條的書面程序，也不須辦法院章程變更登記。'];
+ const member=['已登記、採全體會員大會','依民法第53條，開會修章採出席者四分之三。'+countText(m)];
+ const steps=status==='filed'?[filed]:status==='member'?[member,written]:status==='representative'?[
+  ['已登記且採會員代表制','不要把全體會員同意門檻直接換成代表席次。請向原主管機關與法院核對適用規定及通知、表決、書面文件。'],
+  ['不補舊票','會後另收的同意不補進原大會表決。']
+ ]:[filed,member,written];
+ steps.push(['先確認依法通過，再辦章程異動',status==='filed'?'章程依法異動後30日內報原主管機關核備；未通過照實記錄。':'先向原主管機關確認核備及適用的變更許可；已在法院登記者，再依原法院規定辦變更登記。不把未通過的決議當成已通過送件。']);
+ return {...answer,summary:status==='representative'?'你已確認是會員代表制，不能直接用全體會員大會的算式判定。':quorum+(status==='unknown'?' 不把兩種票加在一起；修章門檻要看有沒有法院登記。':''),steps,...(status==='representative'?{refs:[...baseRefs,reps]}:{}),...(status==='unknown'?{choiceHeading:'你們的法院登記和大會是哪一種？',choices:[['filed','只有主管機關立案'],['member','已辦法院登記，採全體會員大會'],['representative','已辦法院登記，採會員代表大會']].map(([i,label])=>({label,question:t+'；櫃檯查明修章身分:'+i}))}:{})};
+}
+
 function charterAmendmentVoteCheck(q,last){
+ const unknownStatus=charterUnknownStatus(q,last);if(unknownStatus)return unknownStatus;
+ if(last?.unknownCharterCounts)last=null;
  const separate=charterProxyAndWritten(q,last);if(separate)return separate;
  if(last?.charterProxyFacts)last=null;
  const written=root.verifiedAssociationCharterWrittenAfterQuorum?.(q);if(written?.writtenVoteCounts)return written;

@@ -1,0 +1,11 @@
+const {test}=require('node:test'),a=require('node:assert/strict');
+const {charterAmendmentVoteCheck:f}=require('./association-charter-counted-consent.js');
+const main='我們是一般協會，但不知道有沒有法院登記。全體會員100，出席52、贊成38，保留所有會員的書面同意44份，這份章程要等法院嗎、手上票可不可以加、門檻怎麼看？';
+const alternate='我們協會上次修章出席41人、28位同意、應到80，手邊還有20份同意書，忘了有沒有拿法院證書，票能不能合計？';
+const text=x=>x.steps.flat().join(' ');
+test('conditionals have different denominators and never mix',()=>{const r=f(main);a.match(r.summary,/51 人出席.*52 人都是有效出席.*不把兩種票加在一起/);a.match(text(r),/35 票.*38 票.*達門檻.*39 票.*38 票.*不足.*67 人.*44 份.*不足/);a.equal(r.choices.length,3);});
+test('natural order variation and numbers',()=>{const r=f(alternate);a.match(text(r),/28 票.*達門檻.*31 票.*不足.*54 人.*20 份.*不足/);});
+test('click paths preserve known facts but never invent representative thresholds',()=>{const r=f(main);const [one,two,three]=r.choices.map(x=>f(x.question));a.match(text(one),/35 票.*不用民法第53條的書面程序/);a.doesNotMatch(text(one),/39 票|67 人/);a.match(text(two),/39 票.*67 人.*44 份/);a.doesNotMatch(text(two),/35 票/);a.match(text(three),/不要把全體會員同意門檻直接換成代表席次/);a.doesNotMatch(text(three),/39 票|67 人/);});
+test('explicit same event follow-up can resolve status; independent topic cannot inherit counts',()=>{const state=f(main).charterVoteContext, r=f('補充，剛才那場，已在法院辦理法人登記，採全體會員大會。',state);a.match(text(r),/39 票.*67 人/);a.equal(f('更正，另問商業同業公會。',state),null);});
+test('if attendance is only half, sufficient votes alone are not enough',()=>{const r=f(main.replace('出席52','出席50').replace('贊成38','贊成40'));a.match(r.summary,/不能決議/);a.match(text(r),/不能補足出席/);});
+test('invalid and mixed types do not assert approval',()=>{const r=f(main.replace('贊成38','贊成53'));a.match(r.summary,/不符/);a.equal(r.choices,undefined);a.equal(f(main.replace('一般協會','職業公會')),null);});
