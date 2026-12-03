@@ -1978,6 +1978,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const associationDualFiling=window.verifiedAssociationDualFiling?.(originalAsk,heldAssociationDisclosureRecord);
+  if(associationDualFiling){financeMeetingPlanner=null;associationDisclosureRecordContext=associationDualFiling.associationDisclosureRecordContext;renderAnswer(originalAsk,associationDualFiling);return;}
   const plainMemberMinute=window.verifiedPlainMemberMinuteRequest?.(originalAsk,heldAssociationDisclosureRecord);
   if(plainMemberMinute){financeMeetingPlanner=null;associationDisclosureRecordContext=plainMemberMinute.associationDisclosureRecordContext;renderAnswer(originalAsk,plainMemberMinute);return;}
   const venueOrDate=window.verifiedAssociationAssemblyVenueOrDate?.(originalAsk,heldRescheduledNotice);
@@ -3412,7 +3414,7 @@ touch();
 <script src="association-legal-property.js?v=20261203-filing-is-not-court-registration"></script>
 <script src="community-multiple-membership.js?v=20261202-546-u43"></script>
 <script src="director-absence-clarification.js?v=1"></script>
-<script src="association-records-and-term.js?v=2"></script>
+<script src="association-records-and-term.js?v=20261203-dual-filing"></script>
 <script src="association-external-audits.js?v=1"></script>
 <script src="cooperative-concurrent-offices.js?v=20261201-coop-director-review"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
