@@ -191,7 +191,10 @@
    if(uncertainKind)return null;
    const assembly=/會員(?:代表)?大會|協會(?:的)?大會|大會(?:有|中|上)/.test(t),board=/理事會|監事會/.test(t);
    if(assembly&&board)return null;
-   const agency=/代簽(?:到|名)|代投|請.{0,12}代理|代(?:替)?出席|替.{0,5}(?:開會|出席|投票|投)|(?:其他|別的|另一位)(?:理事|監事).{0,9}(?:投票|開會|簽到)/.test(t);
+   const oralDelegate=/(?:叫|找|請|託)(?:一位|一個|其他|別的|另一位)?(?:會員|理事|監事|同事|其他人|別人|別位|朋友|家人).{0,9}(?:代開|代理|頂替|坐.{0,3}席次)|頂替出席|代開(?:會)?[，、,。；;]|代簽(?:會議)?紀錄/.test(t);
+   const askedVenue=/會議(?:能|可|要|想).{0,10}(?:外地|外縣市|國外)|(?:能否|可否|可以|能不能).{0,8}(?:在外地|在外縣市|在國外).{0,5}(?:開|辦)/.test(t.replace(/不是(?:問)?(?:可否|能否|能不能|是不是)(?:在)?(?:外地|外縣市|國外)開(?:會)?/g,''));
+   if(askedVenue)return null;
+   const agency=oralDelegate||/代簽(?:到|名)|代投|請.{0,12}代理|代(?:替)?出席|替.{0,5}(?:開會|出席|投票|投)|(?:其他|別的|另一位)(?:理事|監事).{0,9}(?:投票|開會|簽到)/.test(t);
    const attendance=/算.{0,4}(?:出席|到場)|列入人數|計(?:入)?出席/.test(t);
    const explicitAbsence=/(?:理事|監事).{0,14}(?:沒來|缺席|請假|來不了|不能出席)/.test(t);
    if(!assembly&&agency&&(board||explicitAbsence)){
@@ -199,7 +202,7 @@
     const summary=board?'不可以。一般協會的'+name+'要由本人出席，不能請別人代簽到、代投或用委託書補人數。':'如果是以理事或監事身分參加理事會或監事會，不能代簽到、代投，也不算本人出席。若你問的是以會員身分參加會員大會，才另有書面委託規定。';
     const remember=directSocial?raw:previous;
     return {direct:true,category:'一般協會｜理監事出席',title:board?name+'不能代簽或代投':'先分理監事會與會員大會',summary:(board&&attendance?'不算出席。':'')+summary,boardAttendanceContext:remember,
-     steps:[['如實記錄','核對本場應出席、本人實際出席與未出席的人數，不能事後補簽成到場。依人民團體會務輔導辦法第12條，會議紀錄依法留存，記錄出缺席與實際決議。']],
+     steps:[['如實記錄','核對本場應出席、本人實際出席與未出席的人數，不能事後補簽成到場。依人民團體會務輔導辦法第12條，會議紀錄依法留存，記錄出缺席與實際決議。'+(/紀錄|記錄/.test(t)?'不能替缺席理事簽成他有出席或表決。依法製作會議紀錄與理事的出席簽到是兩件事；紀錄簽章方式另查章程、內規及會議程序。':'')]],
      refs:[{title:'人民團體法第31條：理事、監事應親自出席',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=31'},...(board?[]:[sources.social]),{title:'人民團體會務輔導辦法第12條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}],questionState:{focus:'social-plain-proxy'}};
    }
    if(!assembly)return null;
