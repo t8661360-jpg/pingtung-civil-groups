@@ -2347,6 +2347,7 @@ async function ask(q){
   const earlyCooperativeExit=window.verifiedCooperativeEarlyExitAssembly?.(q);
   if(earlyCooperativeExit){financeMeetingPlanner=null;renderAnswer(q,earlyCooperativeExit);return;}
   const cooperativeReserve=window.verifiedCooperativeStockExit?.(q,heldCoopStock);
+  if(cooperativeReserve?.paidOffsetPriority){financeMeetingPlanner=null;coopStockContext=cooperativeReserve.coopStockContext;renderAnswer(q,cooperativeReserve);return;}
   if(cooperativeReserve?.reservePriority){financeMeetingPlanner=null;coopStockContext=cooperativeReserve.coopStockContext||null;renderAnswer(q.replace(/[；;]櫃檯確認公積金類型:(?:general|credit)$/i,""),cooperativeReserve);return;}
   const cooperativeElectionObjection=window.verifiedElectionObjectionPreservation?.(electionQuestion);
   if(cooperativeElectionObjection?.coopElectionPriority){financeMeetingPlanner=null;electionObjectionContext=cooperativeElectionObjection.needsElectionFacts?electionQuestion:null;renderAnswer(q.replace(/[；;]出席確認[：:]我(?:有|沒)出席。?$/,""),cooperativeElectionObjection);return;}
@@ -3356,7 +3357,7 @@ touch();
 <script src="association-fee-timing.js?v=1"></script>
 <script src="cooperative-address-proof.js?v=1"></script>
 <script src="liquidation-creditor-notice.js?v=20261202-r309"></script>
-<script src="cooperative-stock-exit.js?v=20261130-cross-r3"></script>
+<script src="cooperative-stock-exit.js?v=20261203-paid-share-offset"></script>
 <script src="cooperative-liquidation-residue.js?v=20261202-550"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent-u42"></script>
