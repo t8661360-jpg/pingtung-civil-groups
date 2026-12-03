@@ -1986,6 +1986,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const electionMinutesOmission=window.verifiedAssociationElectionMinutesOmission?.(originalAsk);
+  if(electionMinutesOmission){financeMeetingPlanner=null;renderAnswer(originalAsk,electionMinutesOmission);return;}
   const selectedMinutesFiling=window.verifiedAssociationMinutesFilingSelection?.(originalAsk,heldMinutesFilingSelection);
   if(selectedMinutesFiling){minutesFilingSelectionContext=selectedMinutesFiling.minutesFilingSelectionContext||null;financeMeetingPlanner=null;renderAnswer(originalAsk,selectedMinutesFiling);return;}
   const timelyCoopNotice=window.verifiedCooperativePetitionAssembly?.(originalAsk,heldCoopPetition);
@@ -3622,7 +3624,7 @@ touch();
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
 <script src="association-audit-borrowing.js?v=20261202-550"></script>
 <script src="association-finance-report-kind.js?v=20261127-two-periods"></script>
-<script src="association-minutes-filing-kind.js?v=20261130-retention-u41-20261203-selection-letter"></script>
+<script src="association-minutes-filing-kind.js?v=20261130-retention-u41-20261203-selection-letter-20261204-election-omission"></script>
 <script src="association-decision-audit.js?v=1"></script>
 <script src="meeting-counted-votes.js?v=20261129a"></script>
 <script src="association-chair-vote.js?v=20261201-chair-election-negation"></script>
