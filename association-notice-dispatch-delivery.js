@@ -86,7 +86,22 @@ function boardNoticeReceipt(q,prior){
  if(/核銷|報銷|費用/.test(t))steps.push(['費用有實支再處理','先保留實際費用與契約證明，按章程、核定條件及機關口徑確認可否核銷；不把沒有發生的開會費用列支。']);
  return {direct:true,category:'一般協會｜理事會通知送達',title:late?'緊急理事會須在會前一日送達':'先分正常七日與緊急送達',summary,steps,refs:[refs[1]],noticeReviewContext:{mode:'board-notice-receipt'},questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt};return;}
-root.verifiedBoardNoticeReceipt=boardNoticeReceipt;root.verifiedAssociationNoticeDispatch=route;
+function ordinaryAssemblyNoticeOrganization(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>270||!/提前|前幾(?:天|日)|最晚|多久前|早幾(?:天|日)|是否書面|要(?:不|不要)書面|書面|口頭/.test(raw)||!/通知|邀請/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非|不屬於|而非)(?:普通|一般)?(?:合作社|協會|社會團體)(?=[,，。；;、:：]|而是|$)/g,'')
+   .replace(/不是(?:社員|會員)(?:要求|請求)(?:召集)?(?=[,，。；;、]|$)/g,'')
+   .replace(/(?:不是|並非)(?:臨時會|臨時社員大會)(?=[,，。；;、]|$)/g,'');
+ if(/不確定|不知道是哪|信用合作社|信合社|公會|工會|農會|漁會|社員代表|理監事|監事會|罷免|改選|董事會|書面連署|延期|改期|流會|緊急事故|提前.{0,7}(?:[1-9]\d*月|民國)|\d{1,2}月\d{1,2}日|不召集|不發通知|出席不足|縣府公文|立法院|法院|資料外流/.test(t))return null;
+ const assoc=/一般協會|普通協會|社會團體/.test(t)&&/會員(?:代表)?大會/.test(t)&&!/(?:合作社|社員大會|理事會|臨時大會)/.test(t);
+ const cooperative=/普通合作社|一般合作社/.test(t)&&/社員大會/.test(t)&&/理事會.{0,14}(?:召集|發通知|辦|開|叫大家)/.test(t)&&!/協會|會員大會|社員.{0,6}(?:要求|請求|自行召集)|代理|表決|決算/.test(t);
+ if(assoc===cooperative)return null;
+ if(assoc&&!/(?:不是|並非|不屬於|而非)(?:普通|一般)?合作社/.test(raw))return null;
+ const notice=cooperative?'普通合作社由理事會召集社員大會，原則要在開會七日前以書面通知社員；只口頭說不夠。書面要寫明召集事由和提議事項。':'一般協會會員大會通常在開會十五日前通知應出席的會員，並另外報請主管機關派員列席。不是合作社社員大會的七日前。';
+ const steps=cooperative?[['理事會自行召集的正常流程','提前七日通知、書面交代為什麼開以及要討論哪些提案。你只問提前幾天，不用先提供實際會議日期。']]:[['通知事項和例外','通知應寫明會議種類、時間、地點與議程，章程要求的方式也要遵循。只有因緊急事故召集臨時會議，並於開會前一日送達通知，才另依例外。']];
+ return {direct:true,category:cooperative?'普通合作社｜社員大會通知':'一般協會｜會員大會通知',title:cooperative?'社員大會：七日前書面通知':'會員大會：十五日前通知',summary:notice,steps,refs:cooperative?[{title:'合作社法第46條：社員大會通知',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=46'}]:[refs[0],refs[1]],questionState:{focus:'compound'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt,ordinaryAssemblyNoticeOrganization};return;}
+root.verifiedAssemblyNoticeOrganization=ordinaryAssemblyNoticeOrganization;root.verifiedBoardNoticeReceipt=boardNoticeReceipt;root.verifiedAssociationNoticeDispatch=route;
 root.verifiedHandbookNotice=handbookNotice;
 })(typeof window!=='undefined'?window:globalThis);
