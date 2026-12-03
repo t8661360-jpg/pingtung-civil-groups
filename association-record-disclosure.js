@@ -128,6 +128,30 @@
    refs:[law('社會團體財務處理辦法第22條：監事會查核','D0050097',22),law('社會團體財務處理辦法第21條：帳證保存','D0050097',21),law('人民團體會務輔導辦法第12條：會員查閱會議紀錄','D0020094',12),law('個人資料保護法第5條：必要範圍','I0050021',5),law('個人資料保護法第20條：非公務機關利用個資','I0050021',20)],
    associationDisclosureRecordContext:{voucherAudit:true},questionState:{focus:'association-voucher-audit'}};
  }
+ function verifiedPlainMinuteRequest(input,prior){
+  const q=String(input??'').normalize('NFKC').replace(/\s+/g,'');
+  if(!q||q.length>400||/^(?:另問|新題|新問題|換題|換個問題|換一題)|前會員|已(?:經)?退會|不再是會員|不是會員(?:了|身分)|合作社|工業會|公會|工會|公司|社區發展協會|法院|才想入會|申請入會|請求資訊公開|政資法|(?:向|跟|到)(?:屏東)?(?:縣府|縣政府|公所|主管機關)(?:申請|索取|調閱)|個別選票|誤寄|外流|外洩|更正.{0,9}(?:地址|手機|電話號碼)|搬會址|會址.{0,6}(?:變更|搬遷)|原始憑證|監事核帳/.test(q))return null;
+  const assoc=/協會|社會團體/.test(q);
+  const follow=!!prior?.plainMinute&&/^(?:不是|更正|那|補充|如果|我只想|改問)/.test(q);
+  if(!assoc&&!follow)return null;
+  const member=/我是.{0,12}會員|(?:我會員|現任會員|在籍會員|正式會員|會員(?:代表)?)(?:只想|只要|想|可|能|向|到|去|查)|(?:一般)?協會的?會員|我只是現任會員/.test(q);
+  const decisionsHere=/(?:決議|會議紀錄|會議記錄|會議結果|表決結果|投完章程|已表決的)/.test(q);
+  const see=/(?:想|只|要|能|可以|先|讓|不讓|不給|去).{0,11}(?:查|看|閱)|怎麼約|如何約|先閱|給我看|給會員看/.test(q);
+  const issue=/函號|收件號|回函|回公文|備查|30天|三十天|三十日|核身|留影本|不讓|不給|沒有紀錄可看|只公布|只有表決結果/.test(q);
+  if(!(decisionsHere&&see&&issue&&(member||follow)))return null;
+  const yes=q.replace(/(?:而)?(?:不是|並非|不查|不問|不是要看)(?:要|在問)?(?:理監事聯席(?:會議)?|理事會|監事會|(?:臨時|定期)?(?:會員(?:代表)?)?大會)(?:紀錄)?/g,'');
+  const k=yes.match(/理監事聯席(?:會議)?|監事會|理事會|(?:臨時|定期)?(?:會員(?:代表)?)?大會/)?.[0];
+  const rawKind=k||(follow?prior.plainMinuteKind:null);
+  const kind=rawKind&&/大會/.test(rawKind)&&!rawKind.includes('會員')?rawKind.replace('大會','會員大會'):rawKind;
+  const assembly=kind&&kind.includes('大會'),title=kind||'相關會議';
+  const clock=assembly?'會員（會員代表）大會紀錄應在實際閉會後30日內報主管機關備查，不從承辦收到或回函那天起算。':kind?'這是'+title+'，不一律比照會員大會的閉會後30日；只有決議依法另須報核時，按該事項規定辦理。':'會員大會是閉會後30日報備；如果是理事會、監事會或聯席會議，則依決議事項有沒有另須報核分開看。';
+  return {direct:true,guarded:true,category:'一般協會｜會員查閱會議紀錄',title:'向協會約查'+title+'紀錄，不必等縣府回函',summary:'現任會員可向協會約查依法留存的'+title+'紀錄。協會的收件號、備查函號或只公布票數，不代替實際提供查閱。'+clock,
+   steps:[
+    ['寫明哪次會議與哪一項決議','可聯絡協會指定的會務窗口，寫明大約日期、議案和要查的範圍，先問能否到會址看。如果真的沒有作成原紀錄，請協會查明並用現存資料補正，保留原有材料，不可虛構會議紀錄、日期或表決結果。'],
+    ['問能否當面核對身分，不在群組貼證件','協會可用必要方式核對會員資格。可先問能否當面出示證件或核對既有會籍；不推定一律要留影本。這是查紀錄，不等於拿整份名冊或其他會員不相關的電話、住址。'],
+    ['查閱與報送各自處理',clock+' 如果會方不安排依法查閱，可留存書面請求及回覆，再請原主管機關協助。']],
+   refs:[law('人民團體會務輔導辦法第12條：紀錄、查閱及備查','D0020094',12),law('個人資料保護法第5條：必要範圍','I0050021',5)],associationDisclosureRecordContext:{plainMinute:true,plainMinuteKind:kind},questionState:{focus:'verified-plain-member-minute'}};
+ }
  const auditPick=/^櫃檯確認查帳身分:(member|supervisor)$/;
  function financeAuditAccess(question,previous){
   const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
@@ -161,5 +185,5 @@
   return {direct:true,category:'一般協會｜財報查閱與監事查核',title:'會員看財報、監事查原帳、對外公開要分開',summary:lead,steps,refs,associationDisclosureRecordContext:{auditAccessQuestion:selection?previousQuestion:q},questionState:{focus:'cross-association-finance-audit-access'},
    ...(limited&&!narrow&&!selection?{choiceHeading:'你是以哪個身分查這些文件？',choices:[{label:'我是一般會員',question:'櫃檯確認查帳身分:member'},{label:'我是監事，辦理查核',question:'櫃檯確認查帳身分:supervisor'}]}:{})};
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.salaryRecordDisclosure=salaryRecordDisclosure;module.exports.memberAccessScope=memberAccessScope;module.exports.financeAuditAccess=financeAuditAccess;}else {root.verifiedAssociationRecordDisclosure=route;root.verifiedAssociationSalaryRecordPrivacy=salaryRecordDisclosure;root.verifiedAssociationMemberAccessScope=memberAccessScope;root.verifiedAssociationFinanceAuditAccess=financeAuditAccess;}
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.salaryRecordDisclosure=salaryRecordDisclosure;module.exports.memberAccessScope=memberAccessScope;module.exports.financeAuditAccess=financeAuditAccess;module.exports.plainMinuteRequest=verifiedPlainMinuteRequest;}else {root.verifiedAssociationRecordDisclosure=route;root.verifiedAssociationSalaryRecordPrivacy=salaryRecordDisclosure;root.verifiedAssociationMemberAccessScope=memberAccessScope;root.verifiedAssociationFinanceAuditAccess=financeAuditAccess;root.verifiedPlainMemberMinuteRequest=verifiedPlainMinuteRequest;}
 })(typeof window==='object'?window:globalThis);
