@@ -17,3 +17,12 @@ test('ordinary association and industrial association do not inherit the commerc
  a.equal(r(july.replace('商業同業公會','一般協會')),null);
  a.doesNotMatch(text(r(july.replace('商業同業公會','工業同業公會'))),/各場會議後15日內/);
 });
+
+test('not yet approved: general registration and certified accounts are not interchangeable',()=>{
+ const x=r('不是一般協會，是商業同業公會，我們報表現在還沒經會員大會通過，可不可以當成已經報備？');
+ a.match(x.summary,/不能.*經會員.*通過.*五月底前/);
+ a.match(text(x),/只在大會確因故未能及時召開時走例外/);
+ a.match(r('我們是工業同業公會，年度決算尚未經會員代表大會決議通過，但已送出，算正式備查了嗎？').summary,/不能.*正式決算已備查/);
+ a.equal(r('一般協會決算還沒經會員大會通過，可不可以當成已經報備？'),null);
+ a.equal(r('商業同業公會明年預算還沒經會員大會通過，報表可不可以先送出？'),null);
+});
