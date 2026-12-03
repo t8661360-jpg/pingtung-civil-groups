@@ -1978,6 +1978,12 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  // Explicit corrections and the two safe choices belong to the earlier calendar answer.
+  const coopCalendarFollowHandler=window.verifiedCooperativeAssemblyCalendar;
+  if(heldCooperativeAssemblyCalendar&&/^(?:櫃檯確認合作社會期:|那換成|不用改期|更正|補充)/.test(originalAsk)){
+    const answer=coopCalendarFollowHandler?.(originalAsk,heldCooperativeAssemblyCalendar);
+    if(answer){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社會期:(regular|extraordinary)$/,(m,k)=>k==="regular"?"確認：例行社員大會":"確認：另召臨時社員大會"),answer);return;}
+  }
   const associationDualFiling=window.verifiedAssociationDualFiling?.(originalAsk,heldAssociationDisclosureRecord);
   if(associationDualFiling){financeMeetingPlanner=null;associationDisclosureRecordContext=associationDualFiling.associationDisclosureRecordContext;renderAnswer(originalAsk,associationDualFiling);return;}
   const plainMemberMinute=window.verifiedPlainMemberMinuteRequest?.(originalAsk,heldAssociationDisclosureRecord);
@@ -2101,7 +2107,7 @@ async function ask(q){
   const cooperativeRegistryAccounts=window.verifiedCooperativeRegistryAccounts?.(q,heldCooperativeRegistryAccounts);
   if(cooperativeRegistryAccounts){financeMeetingPlanner=null;cooperativeRegistryAccountsContext=cooperativeRegistryAccounts.cooperativeRegistryAccountsContext;renderAnswer(q,cooperativeRegistryAccounts);return;}
   const cooperativeAssemblyCalendar=window.verifiedCooperativeAssemblyCalendar?.(originalAsk,heldCooperativeAssemblyCalendar);
-  if(cooperativeAssemblyCalendar){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=cooperativeAssemblyCalendar.cooperativeAssemblyCalendarContext;renderAnswer(q,cooperativeAssemblyCalendar);return;}
+  if(cooperativeAssemblyCalendar){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=cooperativeAssemblyCalendar.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社會期:(regular|extraordinary)$/,(m,k)=>k==="regular"?"確認：例行社員大會":"確認：另召臨時社員大會"),cooperativeAssemblyCalendar);return;}
   const bookkeeperReporting=window.verifiedBookkeeperGuildReporting?.(q,heldBookkeeperReporting);
   if(bookkeeperReporting){financeMeetingPlanner=null;bookkeeperReportingContext=bookkeeperReporting.bookkeeperReportingContext;renderAnswer(q,bookkeeperReporting);return;}
   const decisionSupervision=window.verifiedAssociationDecisionSupervision?.(q,heldDecisionSupervision);
@@ -3341,7 +3347,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent-u42"></script>
 <script src="association-meeting-record-scope.js?v=20261202-meeting-oral-variants"></script>
-<script src="cooperative-assembly-calendar.js?v=20261203-annual-audit-three-day-exception"></script>
+<script src="cooperative-assembly-calendar.js?v=20261203-annual-audit-three-day-exception-oral"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
