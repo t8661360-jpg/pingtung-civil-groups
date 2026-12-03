@@ -220,11 +220,13 @@ function coopFinanceAccess(q,prior){
  const reports=/年(?:度|終|結)|決算|財報|報表|報告書|資產負債|收支餘絀|財產清單|財產目錄/.test(t);
  const filing=/備查|報備|送.{0,9}(?:縣府|主管機關)|何時報|回函|從哪天算|(?:理事|社).{0,6}報/.test(t);
  // Bulk distribution of vouchers is an independent request, not a synonym for statutory inspection.
- const vouchers=/(?:原始)?(?:會計)?憑證|收據原件|傳票原件/.test(t);
- const bulkVoucherShare=vouchers&&/(?:全體|所有|每位|每個|全部)社員|社員(?:群|群組)|公共網站|公開|給大家/.test(t)&&/下載|公開|上傳|上網|整批給|發給|寄給|分享|貼(?:給|到)|傳給|放到/.test(t)
+ const vouchers=/(?:原始)?(?:會計)?憑證|收據原件|傳票原件|(?:含|有|帶).{0,8}(?:帳戶|帳號|個資|簽名).{0,8}收據/.test(t);
+ const bulkVoucherShare=vouchers&&/(?:全體|所有|每位|每個|全部|整群)社員|社員(?:群|群組)|公共網站|公開|(?:給|供|讓)大家/.test(t)&&
+  /下載|公開|上傳|上網|整批給|發(?:給|到|進)|寄給|分享|貼(?:給|到|進)|傳(?:給|到|進)|放(?:到|進)|丟(?:到|進)|共用連結/.test(t)
   &&!/(?:已經?|先前|剛剛|昨天).{0,10}(?:誤寄|外洩|貼錯|寄錯|傳錯)|不再公開|不是要公開|沒有要公開/.test(t);
+ const plainBulkFiling=bulkVoucherShare&&/送(?:給)?政府|報(?:給)?政府|報送|送件/.test(t);
  const reading=/查閱|查帳|申請看|閱覽|約查|想查|可以查|只要看|只想看|只看|供閱|先過去看|先看|想看|能看|可以看|社裡看|到社看|能不能.{0,7}看|查.{0,5}(?:報表|股金|紀錄|名簿|薪資)|公開.{0,5}(?:薪資|電話)|哪.{0,5}能看/.test(t);
- if(!(reports&&filing&&(reading||bulkVoucherShare)||follow&&reading&&(!prior.pending||reports)))return null;
+ if(!(reports&&(filing||plainBulkFiling)&&(reading||bulkVoucherShare)||follow&&reading&&(!prior.pending||reports)))return null;
  if(credit){
   const affirmative=/(?:我們是|本社是|我們屬於|登記為|更正[，,：:]?是)(?:一家)?(?:信用合作社|信合社)/.test(t);
   const competing=t.replace(/(?:不是|並非|不問)(?:一般|普通)(?:消費)?合作社/g,'');
@@ -242,13 +244,13 @@ function coopFinanceAccess(q,prior){
  ['社員或該社債權人可向合作社查閱','可就第35、36條書類，向社提出查閱並核對社員或債權身分，例如章程、社員名簿、社員大會紀錄及法定財務書表。第37條沒有把送件或收到回函列為前提，不必為了申請查閱而等回函；查閱範圍、時間及場所可先向社確認。'],
  ['查閱不是把私人資料公開','不因為能查法定文件，就能要求任何薪資文件或把全部社員的電話、證號、簽名等貼網路。只提供查閱所需範圍；有第三人資料先查可提供的依據和必要性。若需副本，先問是否可提供遮蔽版。']
  ];
- if(bulkVoucherShare)steps.unshift(['不要開放全體下載含個資的原始憑證','已承認的法定年度書類，和收據、原始憑證、社員帳戶或簽名不是同一批資料。依法向主管機關書面報備；社員或該社債權人按第37條向社申請查閱法定書類，不能據此要求整批原始憑證下載。若有其他合法依據確實需要提供資料，核對對象、目的與必要欄位，採受控查閱或適當遮蔽的副本。不要把原件或帳戶資訊貼在這裡。']);
+ if(bulkVoucherShare)steps.unshift(['群組傳送或共用連結，也不能整批交出原始憑證','法定年度書類，和收據、原始憑證、社員帳戶或簽名不是同一批資料。依法向主管機關書面報備；社員或該社債權人按第37條向社申請查閱法定書類，不能據此要求整批原始憑證下載。若有其他合法依據確實需要提供資料，核對對象、目的與必要欄位，採受控查閱或適當遮蔽的副本。不要把原件或帳戶資訊貼在這裡。']);
  if(/社員代表大會/.test(t))steps.push(['若召開的是社員代表大會','先查該社是否依法可設代表制，以及這場的權限及承認程序，再以具效力的承認日核對備查；不只憑會議名稱判定。']);
- const onlyAccess=follow&&!filing;
+ const onlyAccess=follow&&!filing&&!plainBulkFiling;
  if(onlyAccess)steps.splice(0,2);
  const shares=/退股|退社股金|出社股金|退出.{0,6}股金|返還股金|股金.{0,4}結算/.test(t);
  if(shares)steps.push(['退股另外算','合作社法第30條：出社社員依章程請求退還一部或全部股金；股金一般按營業年度終了時的財產計算，章程另定則依章程。這不是年度財報備查一個月，也不是用縣府回函當退股起算日。']);
- return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',bulkVoucherDisclosure:bulkVoucherShare,summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':(bulkVoucherShare?'不要開放所有社員下載含帳戶、簽名或其他個資的原始憑證。':'')+'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'},...(bulkVoucherShare?[{title:'個人資料保護法第20條：非公務機關的個資利用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=20'}]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
+ return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',bulkVoucherDisclosure:bulkVoucherShare,summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':(bulkVoucherShare?'不要開放所有社員下載含帳戶、簽名或其他個資的原始憑證，也不要整批發到群組。'+(cooperatorClosingDecision(t)==='pending'?'既然社員大會尚未承認，備查期限還沒起算，不要當作已通過的決算送件。':''):'')+'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'},...(bulkVoucherShare?[{title:'個人資料保護法第20條：非公務機關的個資利用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=20'}]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
 }
 if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess};else {root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);
