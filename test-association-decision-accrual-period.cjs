@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {reportingPeriodFirst:r}=require('./association-finance-meeting-month.js');
+const now=new Date('2026-12-03T08:00:00+08:00');
+const f=(q,prev=false)=>r(q,now,false,prev);
+const flat=r=>[r?.summary,...(r?.steps??[])].flat().join(' ');
+assert.match(flat(f('一般協會平常收到錢才入帳，年度決算也可以這樣做嗎？')),/年度決算要改按權責發生制/);
+assert.match(flat(f('我不是問存錢，協會去年就有確定的收入，今年才收到，要算在哪一年？')),/去年已確定有權收取.*列去年收入/);
+assert.match(flat(f('一般協會五月要開會，去年收入到年底才確定、今年才收到，去年收支算到哪天，什麼時候編，監事何時看，大會通過後再送嗎？')),/應收款.*12月31日.*3月31日/);
+assert.match(flat(f('我們一般協會用現金制，去年跟今年跨年收錢，到底該列哪一年，錢還沒入帳但權利有沒有成立我不知道。')),/先核對合約、服務驗收或請款條件/);
+const change='更正，那筆收入的權利其實是今年才成立，不能當去年收入對嗎？';
+assert.match(flat(f(change,true)),/不列入去年決算/);assert.equal(f(change),null);
+for(const q of ['換題，一般合作社現金制跨年收入怎麼入帳？','一般協會去年補助今年才收到，要認列嗎？','商業同業公會權責發生制怎麼入帳？'])assert.equal(f(q,true),null,q);
+console.log('Accrual rules, current-year correction, mixed period answers, and entity boundaries verified.');
