@@ -102,6 +102,43 @@
  }
 
  // Simple assembly tally and narrow paraphrases. Keep mixed sector-specific / ownership issues in their own routes.
+ function plainSpecialProxy(q,prior){
+  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+  if(!raw||raw.length>260)return null;
+  const t=raw.replace(/(?:不是|並非)(?:要問|在問)?(?:商業(?:同業)?公會|工業(?:同業)?公會|公會|工會|合作社)/g,'');
+  if(/合作社|信合社|社區發展|公會|工會|工業會|農會|漁會|基金會|公司|社團法人|法院登記|成立大會|罷免|除名|借用|抵押|借款|選舉|遷址|補助|決算|群組|個資/.test(t))return null;
+  const carry=!noContext.test(t)&&!!prior?.plainSpecialProxy&&/^(?:更正|不是|補充|那|所以|如果)/.test(t);
+  if(!carry&&!/(?:一般|普通)協會|(?:一般)?社會團體/.test(t))return null;
+  const clean=t.replace(/(?:而|也)?(?:不是|並非|不問|不是要|不打算|非)(?:賣地|賣房地|出售房地|售地|賣會所|賣會館|修章|改章|修改章程|變更章程)/g,'');
+  const sale=/賣(?:掉)?(?:會所|會館|房地|土地|地|房)|出售(?:會所|會館|不動產|房地|土地)|售地|財產處分/.test(clean);
+  const charter=/修章|改章|修改章程|章程修改|章程變更|變更章程/.test(clean);
+  if(!sale&&!charter)return null;
+  const map={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100,千:1000};
+  const num='([0-9零〇一二兩三四五六七八九十百千]{1,7})';
+  const toNum=s=>{if(!s)return null;if(/^\d+$/.test(s))return +s;let sum=0,v=0;for(const c of s){const k=map[c];if(k===undefined)return null;if(k>=10){sum+=(v||1)*k;v=0;}else v=k;}return sum+v;};
+  const f=re=>toNum(clean.match(new RegExp(re))?.[1]);
+  const T0=f('(?:有效應到|應到|應出席|會員總數|共)(?:人數)?(?:是|有|為|共|:)?'+num)||f(num+'(?:名|位|人|個)(?:有表決權的?)?會員(?:[，,、。；]|今天|中|$)')||f(num+'(?:名|位|人|個)(?:會員)?應到');
+  const A0=f(num+'(?:個人|位|人|名|個)?(?:親到|親自(?:到|出席|簽到)|本人(?:到|出席))')??f('(?:親到|親自(?:到|出席)|本人實到)(?:有|共|只有|:)?'+num)??(/(?:還有|另有|另外).{0,8}(?:委託|代理)/.test(clean)?f(num+'(?:位|人|名|個)(?:實際)?(?:到場|到|出席)(?=[，,、。；])'):null);
+  const T=T0??(carry?prior.total:null),A=A0??(carry?prior.own:null);
+  if(!T||A===null)return null;
+  const considered=/委託|代理/.test(clean);
+  const declared=f(num+'(?:張|份)(?:有效|合格|合法|書面|不同人){0,3}(?:的)?委託');
+  const explicitOne=/(?:只(?:確定|核對|有|剩)(?:有|過)?|確認只有)(?:一|1)(?:張|份)有效|(?:一|1)(?:張|份)(?:有效|合格)(?:書面)?委託|(?:一|1)(?:張|份)(?:書面)?委託(?:書)?(?:是)?(?:真的|有效|合法)/.test(clean);
+  const unresolved=/不確定|還沒核對|未核對|可能無效|有效性有爭議/.test(clean);
+  const otherGood=/(?:各由|不同).{0,13}(?:代理|受託|拿|收)|(?:全部|都|均)有效/.test(clean)&&!/同一位|同一人|同一會員/.test(clean);
+  const valid=!unresolved&&explicitOne?1:!unresolved&&otherGood?declared:!considered&&carry?prior.valid:null;
+  if(!considered&&!carry)return null;
+  const Y=f(num+'票(?:贊成|同意|能過|可以|夠嗎|過嗎)')??f('(?:贊成|同意|一共|有|合計)'+num+'票');
+  const min=Math.floor(T/2)+1, count=valid==null?null:A+valid,need=count==null?null:Math.ceil(count*2/3);
+  let summary;
+  if(A>T||count!==null&&(count>T||Y!==null&&Y>count))summary='出席或贊成票數對不上，請先核對名冊、有效委託和正式表決結果，不先判定。';
+  else if(count===null)summary='應到'+T+'人，至少'+min+'人才能成會。本人到'+A+'人；先核實有幾份有效書面委託、是否由同團體不同合資格會員受託，不把未確認或重複的委託算進去。';
+  else if(count<min)summary='本人到'+A+'人，加有效委託'+valid+'人，共'+count+'人。應到'+T+'人，至少'+min+'人才成會；這次未達，不可用舊票或補簽當通過。';
+  else summary='本人到'+A+'人，加有效委託'+valid+'人，共'+count+'人。應到'+T+'人，至少'+min+'人，數字上可以成會。'+(sale?'不動產出售屬財產處分，至少'+need+'票同意。':'僅立案一般協會的修章案至少'+need+'票同意。')+(Y===null?'還要核對這個議案的贊成票。':Y<need?Y+'票不足，不能當成通過。':Y+'票達這項數字門檻，仍須核對章程、通知和議事程序。');
+  const steps=[['出席資格先核，再算每一個議案','同一受託人最多代理一人；只加有效且未重複計入的書面委託。舊票不能事後補投、移作另一場會議或把未通過寫成通過。若人數異動，查實際表決當時的有效在席數。']];
+  if(charter)steps.push(['修章不得沿用出售案的票', (sale?'如是僅立案的一般協會，修章同樣看每個議案實際表決時在席'+(need!==null?'；按目前'+count+'人最少'+need+'票':'')+'，但出售案的票不可拿來認定修章通過。':'依各案實際票數核算，不把先前別案的票當成本案。')+' 已作社團法人登記者，民法第53條對修章另有門檻，不能直接套用。']);
+  return {direct:true,guarded:true,category:'一般協會｜大會出席及特別決議',title:'先算有效出席，再算'+(sale?'財產處分':'修章')+'票數',summary,steps,refs:[cite('人民團體法第27條：大會出席與特別決議',27),cite('人民團體法第42條：代理出席',42),...(charter?[{title:'民法第53條：社團法人章程變更',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=53'}]:[])],associationSpecialTallyContext:{plainSpecialProxy:true,total:T,own:A,valid},questionState:{focus:'verified-plain-special-proxy'}};
+ }
  function plainAssemblyQuorum(input,prior){
   const raw=String(input??'').normalize('NFKC').replace(/\s+/g,'');
   const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:合作社|信合社|工業(?:同業)?公會|商業(?:同業)?公會|工會)(?=$|[，,。；;、:：?!？！]|而是|是)/g,'');
@@ -146,5 +183,5 @@
   if(/年末|年終|年度|決算|收支報表/.test(t))steps.push(['年度決算不能寫成已通過','先完成監事查核並由合法會員大會議決，不能用理事試算或補簽替代。會議紀錄的30日報備從實際閉會起算，年度決算備查另依通過情形辦理。']);
   return {direct:true,category:'一般協會｜大會有效出席',title:'有效出席要超過半數，不能只看簽到張數',summary,steps,refs,associationSpecialTallyContext:{plainQuorum:true,total:T,own:A,proxies:p,duplicate,verified},questionState:{focus:'plain-association-assembly-quorum'}};
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;}else {root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;}
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;module.exports.plainSpecialProxy=plainSpecialProxy;}else {root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;root.verifiedPlainSpecialProxy=plainSpecialProxy;}
 })(typeof window==='object'?window:globalThis);
