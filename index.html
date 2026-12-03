@@ -1631,6 +1631,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let recordAccessRoleContext=null;
 let ballotIssueContext=null;
 let subjectAccessContext=null;
 let venueDeliveryContext=null;
@@ -1901,6 +1902,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldRecordAccessRole=recordAccessRoleContext;recordAccessRoleContext=null;
   const heldBallotIssue=ballotIssueContext;ballotIssueContext=null;
   const heldSubjectAccess=subjectAccessContext;subjectAccessContext=null;
   const heldVenueDelivery=venueDeliveryContext;venueDeliveryContext=null;
@@ -1980,6 +1982,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
+  if(recordRole){financeMeetingPlanner=null;recordAccessRoleContext=recordRole.recordAccessRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱身分:[a-z]+$/,'確認查閱身分'),recordRole);return;}
   // Explicit corrections and the two safe choices belong to the earlier calendar answer.
   const coopCalendarFollowHandler=window.verifiedCooperativeAssemblyCalendar;
   if(heldCooperativeAssemblyCalendar&&/^(?:櫃檯確認合作社會期:|那換成|不用改期|更正|補充)/.test(originalAsk)){
@@ -3646,6 +3650,7 @@ touch();
 <script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261128-360-lease"></script>
 <script src="question-understanding.js?v=20261202-550"></script>
+<script src="record-access-role-guard.js?v=20261203-role-not-assumed"></script>
 <script src="counter-upgrade.js?v=20261202-550"></script>
 <script src="keyword-menu.js?v=20261202-550"></script>
 <script src="ai-assist.js?v=20261202-550"></script>
