@@ -25,3 +25,15 @@ assert.match(f('如果會員有當年的匯款證明，但理事會口頭同意�
 assert.match(f('我們一般協會已經退會了，入會時繳的錢拿得回來嗎？').title,/不等於一定退費/);
 assert.equal(f('普通合作社退社後股金拿得回來嗎？'),null);
 assert.equal(f('一般協會的會員只想調閱以前入會費的收據，沒要退款。'),null);
+
+const validCitation=f('我們是一般協會，這位會員只是提出書面退會但效力還沒確定，五月大會能把他的票跟通知一起拿掉嗎？');
+assert.match(validCitation.steps.flat().join(' '),/第12條第7款要求章程載明會員入會、出會與除名/);
+assert.doesNotMatch(validCitation.steps.flat().join(' '),/第15條把聲明退會列為出會事由/);
+assert.ok(validCitation.refs.some(x=>JSON.stringify(x).includes('第12條第7款')));
+assert.match(fs.readFileSync('index.html','utf8'),/association-membership-exit-sequence\.js\?v=20261202-546-r312-exit-citation-20261204/);
+
+const correctedVoluntary=f('不是除名，是我們一般協會的會員自己書面退會，程序還沒確認。退會怎麼辦？');
+assert.equal(correctedVoluntary.associationExitSequenceContext.mode,'voluntary');
+assert.match(correctedVoluntary.steps.flat().join(' '),/第12條第7款/);
+assert.equal(f('不是除名，是普通合作社社員要退社，怎麼辦？'),null);
+assert.doesNotMatch(correctedVoluntary.steps.flat().join(' '),/三分之二以上同意/);
