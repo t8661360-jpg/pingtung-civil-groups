@@ -1990,6 +1990,8 @@ async function ask(q){
     const answer=coopCalendarFollowHandler?.(originalAsk,heldCooperativeAssemblyCalendar);
     if(answer){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社會期:(regular|extraordinary)$/,(m,k)=>k==="regular"?"確認：例行社員大會":"確認：另召臨時社員大會"),answer);return;}
   }
+  const explicitPendingChair=window.verifiedAssociationChairResignationDeadlock?.(originalAsk);
+  if(explicitPendingChair?.explicitPendingChair){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitPendingChair);return;}
   const plannedRecall=window.verifiedPlannedAssociationRecall?.(originalAsk,heldPlannedRecall);
   if(plannedRecall){financeMeetingPlanner=null;priorPlannedRecall=plannedRecall.plannedRecallContext;renderAnswer(originalAsk,plannedRecall);return;}
   const associationDualFiling=window.verifiedAssociationDualFiling?.(originalAsk,heldAssociationDisclosureRecord);
@@ -3483,7 +3485,7 @@ touch();
 <script src="association-grant-equipment-disposition.js?v=1"></script>
 <script src="association-unpaid-wage-triage.js?v=1"></script>
 <script src="association-bank-switch.js?v=1"></script>
-<script src="association-chair-resignation-deadlock.js?v=1"></script>
+<script src="association-chair-resignation-deadlock.js?v=1-explicit-pending"></script>
 <script src="association-chair-bank-succession.js?v=20261130-bank-succession"></script>
 <script src="association-deceased-handover.js?v=1"></script>
 <script src="coop-board-proxy-quorum.js?v=1"></script>
