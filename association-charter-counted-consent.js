@@ -363,20 +363,30 @@ function charterAmendmentVoteCheck(q,last){
 
 // Keep a clear exact tally even when the resident asks about filing or late votes.
 function explicitCharterMultiTally(q,last){
- const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
- if(!t||t.length>300||!/修章|改.{0,4}章程|章程.{0,4}(?:修改|修正|變更)/.test(t)||
-  !/補票|書面同意|LINE|群組|縣府|報備|報送|新章程|變更怎麼報/.test(t))return null;
- if(/合作社|公會|工會|基金會|農會|漁會|管委會|股東|會員代表|代表大會|視訊|代理|委託|除名|罷免|解散|財產|約莫|大概|約有|不確定|不知道|不清楚|是否有登記|不是要修章|沒有要修章/.test(t))return null;
- const filed=/(?:只是|只有|僅有|只在)(?:縣府|主管機關|內政部)立案|(?:未|尚未|沒有|沒|還沒)(?:辦(?:理)?|在)?法院(?:法人)?登記/.test(t);
- const corp=/法院(?:已)?登記的(?:普通|一般)?協會|法院法人協會|有法院(?:發的)?(?:法人)?(?:登記)?證書|已(?:在|辦妥|完成)(?:法院)?(?:社團)?法人登記/.test(t);
+ const original=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ const t=original.replace(/(?:不是|並非|而非)(?:只有縣府立案|已辦法院法人登記|法院已登記|一般協會|普通協會)(?=[,，、;；。]|是|而是)/g,'');
+ if(!t||t.length>300||!/修章|改.{0,4}章程|章程.{0,4}(?:修改|修正|變更)/.test(t))return null;
+ if(/合作社|公會|工會|基金會|農會|漁會|管委會|股東|會員代表|代表大會|視訊|除名|罷免|解散|財產|約莫|大概|約有|不確定|不知道|不清楚|是否有登記|不是要修章|沒有要修章/.test(t))return null;
+ if(/(?:加|另有|加上|另加)[^,、;。]{0,12}(?:代理|委託)|(?:代理|委託)(?:有|共|是)?[0-9一二兩三四五六七八九十]|重複委託|同一人.{0,8}委託/.test(t))return null;
+ const id=planCharterIdentity(t,null,null);
+ const filed=id==='filed'||/(?:還未|尚未|還沒)到法院登記/.test(t);
+ const corp=id==='member'||/法院法人協會|有法院(?:發的)?(?:法人)?(?:登記)?證書|有(?:在)?(?:地方)?法院登記.{0,6}(?:協會|社團法人)|(?:社團法人|法人協會).{0,8}(?:有在|已在)(?:地方)?法院登記/.test(t);
+ if(filed&&corp)return null;
  if(!filed&&!corp)return null;
  if(!/協會|社團|社會團體|人民團體/.test(t)&&!(filed&&/^更正/.test(t)&&last?.exactCharterTally))return null;
  const qty='(\\d{1,6}|[一二兩三四五六七八九十百千零〇]{1,8})',person='(?:個人|人|位|名|個)';
  const read=(arr)=>{for(const p of arr){const m=t.match(new RegExp(p));if(m)return m[1];}return null;};
- const total=read(['(?:會員總數|全體(?:有表決權)?(?:會員)?|會員(?:有|共)?|有資格的|應到)[:：是共]?'+qty+'(?:'+person+')?','(?:還是|仍為|仍是)'+qty+person]);
- const attended=read(['(?:現場|到場|出席|實到|來了?)[:：是共]?'+qty+person,qty+'(?:'+person+')?(?:實際|有效)?(?:到場|出席|實到)']);
- const yes=read(['(?:贊成|同意)(?:票數)?[:：是共]?'+qty+'(?:票|'+person+')',qty+'(?:票|'+person+')(?:同意|贊成|說好)','(?:到場|出席|實到)'+qty+'票']);
- if([total,attended,yes].some(x=>!x))return null;
+ const total=read([qty+'(?:'+person+')?(?:會員|社員|人名冊|人名單)','(?:名冊|會員總數|全體(?:有表決權)?(?:會員|社員)?|(?:會員|社員)(?:有|共)?|有資格的|應到)[:：是共]?'+qty+'(?:'+person+'(?!到|出席|到場)|(?=[,、;。]|$))','(?:還是|仍為|仍是)'+qty+person]);
+ const attended=read(['(?:現場|到場|出席|實到|來了?)[:：是有共]?'+qty+'(?:'+person+'|(?=[,、;。]|$))',qty+'(?:'+person+')?(?:實際|有效)?(?:到場|出席|實到|到(?=[,、;。]|$))']);
+ const yes=read(['(?:贊成|同意)(?:票數|票)?[:：是有共]?'+qty+'(?:票|'+person+'|(?=[,、;。]|$))',qty+'(?:票|'+person+')(?:同意|贊成|說好|點頭)','(?:到場|出席|實到)'+qty+'票']);
+ if(!total||!attended||!yes&&!(filed&&/出席|現場|實到/.test(t)))return null;
+ if(yes===null){
+   const all=Number(total),here=Number(attended);
+   if(!Number.isInteger(all)||!Number.isInteger(here)||all<=0||here<0||here>all)return null;
+   const min=Math.floor(all/2)+1;
+   if(here>=min)return null;
+   return {direct:true,category:'協會｜修章表決',title:'一般協會修章：有效出席未達過半',summary:'全體 '+all+' 人，至少要 '+min+' 人有效出席。這次只有 '+here+' 人，出席不足，不能進入修章表決。',steps:[['先核對有表決權的名冊和有效出席','只把這次會議合法出席的會員和有效代理算進去。不以會後補簽或事後同意補足出席。']],refs:[p(27),p(42)],questionState:{focus:'cross-association-charter-vote-checked'}};
+ }
  const canonical=(filed?'一般協會，只有縣府立案，沒有在法院辦法人登記':'一般協會，已在法院辦妥法人登記')+'，會員大會修章，全部'+total+'人，出席'+attended+'人，贊成'+yes+'票。；櫃檯查明修章身分:'+(filed?'filed':'member');
  const a=charterAmendmentVoteCheck(canonical,null),v=a?.charterVoteContext;
  if(!v||!['filed','member'].includes(v.status)||![v.total,v.attended,v.yes].every(Number.isInteger))return null;
