@@ -1988,6 +1988,8 @@ async function ask(q){
   if(guildRepAndRecords){financeMeetingPlanner=null;guildRecordsContext=guildRepAndRecords.guildRecordsContext;renderAnswer(originalAsk,guildRepAndRecords);return;}
   const currentGuildClosing=window.verifiedGuildClosingStage?.(originalAsk,heldAnnualFinance);
   if(currentGuildClosing){financeMeetingPlanner=null;annualFinanceContext=currentGuildClosing.annualFinanceContext||null;renderAnswer(originalAsk.replace(/^公會決算類型[:：](?:commercial|industrial|social)$/i,"團體類型已確認"),currentGuildClosing);return;}
+  const plainAssemblyQuorum=window.verifiedPlainAssemblyQuorum?.(originalAsk,heldAssociationSpecialTally);
+  if(plainAssemblyQuorum){financeMeetingPlanner=null;associationSpecialTallyContext=plainAssemblyQuorum.associationSpecialTallyContext;renderAnswer(originalAsk,plainAssemblyQuorum);return;}
   const expulsionTally=window.verifiedAssociationExpulsionTally?.(originalAsk,heldAssociationSpecialTally);
   if(expulsionTally){financeMeetingPlanner=null;associationSpecialTallyContext=expulsionTally.associationSpecialTallyContext;renderAnswer(originalAsk,expulsionTally);return;}
   const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
@@ -3346,7 +3348,7 @@ touch();
 <script src="association-record-disclosure.js?v=20261202-finance-audit-access"></script>
 <script src="professional-guild-dues-status.js?v=20261202-550"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
-<script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance"></script>
+<script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance-plain-majority"></script>
 <script src="association-membership-exit-sequence.js?v=20261202-546-r312"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261201-quorum-oral"></script>
