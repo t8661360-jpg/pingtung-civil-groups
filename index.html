@@ -1987,7 +1987,7 @@ async function ask(q){
   const selectedMinutesFiling=window.verifiedAssociationMinutesFilingSelection?.(originalAsk,heldMinutesFilingSelection);
   if(selectedMinutesFiling){minutesFilingSelectionContext=selectedMinutesFiling.minutesFilingSelectionContext||null;financeMeetingPlanner=null;renderAnswer(originalAsk,selectedMinutesFiling);return;}
   const timelyCoopNotice=window.verifiedCooperativePetitionAssembly?.(originalAsk,heldCoopPetition);
-  if(timelyCoopNotice?.timelyCoopPetitionNotice){financeMeetingPlanner=null;coopPetitionContext=timelyCoopNotice.coopPetitionContext;renderAnswer(originalAsk,timelyCoopNotice);return;}
+  if(timelyCoopNotice?.timelyCoopPetitionNotice||timelyCoopNotice?.coopPetitionDeadlineFollow){financeMeetingPlanner=null;coopPetitionContext=timelyCoopNotice.coopPetitionContext;renderAnswer(originalAsk,timelyCoopNotice);return;}
   const voucherFiling=window.verifiedCoopFinanceAccess?.(originalAsk,heldCoopClosing);
   if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
   const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
@@ -3444,7 +3444,7 @@ touch();
 <script src="financial-handover.js?v=1"></script>
 <script src="staff-records-handover.js?v=1-private"></script>
 <script src="association-registration-privacy.js?v=20261201-vendor"></script>
-<script src="cooperative-petition-assembly.js?v=20261129a-20261203-timely-notice"></script>
+<script src="cooperative-petition-assembly.js?v=20261129a-20261203-timely-notice-oral"></script>
 <script src="association-branch-formation.js?v=20261202-550"></script>
 <script src="branch-correspondence.js?v=2"></script>
 <script src="meeting-proxy-scope.js?v=20261129-association-member-proxy"></script>
