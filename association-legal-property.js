@@ -10,8 +10,33 @@ const notices=ref('司法院：法院辦理社團法人登記注意事項','http
 const taxRef=ref('政府服務：非營利事業扣繳單位設立、變更登記','https://www.gov.tw/News_Content_2_513443');
 const moi=ref('內政部：人民團體申辦不動產登記','https://www.moi.gov.tw/News_Content.aspx?n=14119&s=220203');
 const base={direct:true,questionState:{focus:'compound',domain:'association-legal-property'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+const commercial=law('商業團體法','D0050100',2);
+function legalStatus(q){
+ const spoken=q.replace(/(?:不是|並非|不是在問)(?:一般協會|普通協會|商業同業公會|商業公會)/g,'');
+ if(/合作社|工會|工業同業公會|財團法人|人民團體判決|出庭|訴訟代理|抵押|土地|謄本註記/.test(spoken))return null;
+ if(!/(?:立案證書|立案證明|縣府.{0,9}立案|立案了)/.test(spoken))return null;
+ const regQuestion=/社團法人|法人資格|法人地位|法人登記|法人證書|寫法人|法院登記證書/.test(spoken);
+ if(!regQuestion)return null;
+ const result=(title,summary,steps,refs)=>({...base,guarded:true,category:'團體｜立案與法人資格',title,summary,steps,refs});
+ if(/商業同業公會|商業公會/.test(spoken)&&!/一般協會|普通協會/.test(spoken)&&/法院|法人資格|法人地位/.test(spoken)){
+  return result('商業同業公會的法人地位，和一般協會不同','依商業團體法第2條，依法成立的商業同業公會本身是法人；不因手上沒有法院的社團法人登記證書，就當成尚未取得法人地位。',[
+   ['先把公會的成立證明分清楚','拿公會立案資料及現任代表文件向團體主管機關核對。不要直接套一般協會要另向法院辦初次社團法人登記的程序。若確有既存法院登記，先向原登記處核對該紀錄及所需變更。'],
+   ['銀行資料另確認','若銀行要求證明，先請原往來銀行確認能否以公會立案、代表或改選證明辦理，或須主管機關另出具什麼文件；不要只憑立案文件代替印鑑或代表授權。']
+  ],[commercial,p(1)]);
+ }
+ if(!/一般協會|普通協會|協會/.test(spoken)||/商業公會|商業同業公會/.test(spoken))return null;
+ if(/印鑑|過戶|歷屆|圖記|統一編號|統編|變更登記|會址/.test(spoken)&&!/可以(?:自稱|寫)|能不能.{0,12}寫/.test(spoken))return null;
+ const no=/沒(?:有)?(?:去|到|向)?法院(?:辦(?:理)?)?(?:法人登記|登記)|還沒(?:去|到|向)(?:地方法院|法院)(?:登記|[,.;，。；]|$)|還沒(?:辦|完成)(?:法院)?(?:社團)?法人登記|尚未(?:在|向)?法院(?:辦(?:理)?)?(?:法人)?登記|沒去法院|沒有向法院/.test(spoken);
+ const uncertain=/找不到.{0,10}(?:法人登記證書|法院證書|法院登記證書)|不確定.{0,12}(?:是否|有沒有|有無|法院)|只知道.{0,12}立案/.test(spoken);
+ if(!no&&!uncertain)return null;
+ return result(no?'只有縣府立案，還不是法院登記的社團法人':'先確認是否已有法院法人登記',no?'不可以先把一般協會寫成「社團法人」。縣府核准立案不等於法院法人登記。若需要取得社團法人地位，另向管轄地方法院登記處聲請，不用重新向縣府成立同一個協會。':'只看到縣府立案證書、找不到法院證書，不能判定有沒有法人登記。查清楚之前，不要在文件上先標成法院登記的「社團法人」。',[
+  ['查既有證明，再決定是否聲請','先找法院法人登記證書，或向主事務所所在地地方法院登記處核對。若確實未登記，要辦的是初次社團法人登記。帶原立案、組織章程與會議資料按受理法院清單核對；不因章程文字未改就猜原紀錄一定足夠或一律要重開會。'],
+  ['法院完成後另送證書','依法完成初次法人登記後，三十日內將登記證書影本送原主管機關備查。']
+ ],[p(11),m(30),m(46),court]);
+}
 function route(input){
  const raw=String(input??'').trim(),q=raw.normalize('NFKC').replace(/\s/g,'');
+ if(q&&q.length<=360){const status=legalStatus(q);if(status)return status;}
  if(!q||q.length>760||/信用合作社|信合社|商業公會|工會|農會|漁會|財團法人|寺廟|遺產分割|公益勸募|政府採購法|選舉名冊.{0,12}下載/.test(q))return null;
  const coop=/合作社|社員出資/.test(q)&&!/不是(?:一般)?合作社/.test(q);
  if(coop&&/法人格|法人登記|立案證書/.test(q)&&/社員出資|股金/.test(q))return {...base,category:'合作社｜法人及社員出資',title:'合作社法人、社員股金與協會立案證書不同',summary:'依法設立的合作社本身是法人，向所在地主管機關辦合作社登記，不是拿協會立案證書當法人證明。社員出資是入股，不是法人或立案證書。',steps:[['先核對證書種類','請核對合作社登記及章程；協會依人民團體法立案，若需社團法人地位則另依規定向法院登記，不能互用。']],refs:[law('合作社法','D0050112',2),law('合作社法','D0050112',6),p(11)]};
