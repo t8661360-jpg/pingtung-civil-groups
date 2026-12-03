@@ -69,6 +69,19 @@ function unpaidCancellation(q,prior){
  const grantContext=hasGrant||independent||/(?:縣府|縣政府).{0,8}(?:核定|核准|有核).{0,12}(?:尚未撥|未撥|沒撥|未入帳)/.test(t);
  const twoSources=/(?:公所|其他機關).{0,10}(?:另|核|給|有|補助|已領|已撥)/.test(t);
  const dataLeak=/(?:名冊|電話|個資|聯絡資料).{0,14}(?:外流|外洩|誤傳|轉給|轉寄|非會員|外人)|(?:不小心|誤).{0,10}(?:傳|寄|貼).{0,10}(?:名冊|電話|個資)/.test(t);
+ // Recognize an explicit same-case correction without treating the earlier unpaid statement as current.
+ const paidNow=/(?:補助(?:款)?|(?:這|那)筆款|款項|款)(?:其實|確實|都)?(?:已經|已|早就)(?:有)?(?:入(?:到)?(?:協會|本會|我們|團體)(?:的)?(?:帳戶|帳上)|入帳|到帳|撥入|匯入|打進來)|(?:已經|已|確定)(?:有)?收到(?:了)?(?:這筆|全筆|整筆|縣府的)?補助(?:款)?/.test(t);
+ const conflicting=/(?:尾款|部分|一半|另筆|另一筆|另外一筆|公所|多筆|兩筆|分期|第一期|第二期|如果|還沒確認|不確定|不知道|退款已入帳|以為|誤認|(?:不是|並非|沒有說).{0,7}(?:已到帳|已入帳|已經入)|(?:已到帳|已入帳|已經入.{0,8}帳戶).{0,8}(?:不對|說錯|剛剛講錯))/.test(t);
+ const correction=prior?.unpaidCancellation===true&&/^(?:補充|更正|其實|剛才|剛剛|我更正)/.test(t)&&!/換題|換個問題|另問|另外想問|不同案|不是同一筆/.test(t);
+ const explicitStop=hasGrant&&ends&&/協會|社會團體|人民團體/.test(t);
+ if(paidNow&&!conflicting&&!twoSources&&!outside&&!dataLeak&&!announcesChange&&(correction||explicitStop)&&!/合作社|基金會|公會|原訂還是照辦|仍會照辦|不是補助/.test(t)){
+  const noSpent=/(?:未|尚未|還沒|沒有)(?:動用|使用|支用|支付|花)|一塊都沒花/.test(t);
+  const refs=(prior?.county===true||/屏東|縣府|縣政府/.test(t))?[countyRules]:[];
+  return {direct:true,category:'活動補助｜停止動支與繳回',title:'補助已入帳：停辦後不要自行留用或轉用',summary:noSpent?'你已更正補助款到帳且尚未動用，不是沒有款可退。先停止動支，持原核定函、入帳資料通知原核定機關，依其書面指示辦撤案及繳回。':'既然補助已入帳，先停止動支，向原核定機關確認撤案、實際可認列支出和應繳回餘款。不能當成仍未撥。',steps:[
+    ['帶核定函及撥款資料找原承辦','列出核定文號、實際入帳與停辦原因，將已支用、已承諾或未支用的款項分開。若全筆未動用且無可認列支出，就依原機關通知按實際已收款辦繳回，請該機關確認金額、期限及帳務程序。'],
+    ['不要把這筆留到明年或拿去補另一場','未先依原核定機關的書面決定辦妥變更，不自行跨年度保留、不挪給別的活動，也不混用其他補助或用未實際支出的憑證核銷。']
+   ],refs,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],guarded:true,unpaidCancellationContext:{unpaidCancellation:false,county:refs.length>0}};
+ }
  if(grantContext&&(negative||independent)&&(announcesChange||restated)&&!ends&&!dataLeak){
    const local=!outside&&(restated?prior.county:/屏東|縣府|縣政府/.test(t));
    const steps=[
