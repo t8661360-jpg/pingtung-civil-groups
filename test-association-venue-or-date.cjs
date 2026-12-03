@@ -1,0 +1,25 @@
+const {test}=require('node:test');
+const a=require('node:assert/strict');
+const {assemblyVenueOrDate:route}=require('./association-rescheduled-notice.js');
+const q='我們一般協會五月的會員大會從5月20日改成同天不同房間、改到6月初、理事會本來打算先審決算，如果分別要重通知、誰核名冊、什麼時候報紀錄？';
+const out=x=>JSON.stringify(x.steps);
+test('會員大會改期不用舊日期；地點、名冊、決算、紀錄與確認日期分開',()=>{
+ const x=route(q);
+ a.match(out(x),/直接通知每位應出席者/);
+ a.match(out(x),/只補新開會的月日/);
+ a.match(out(x),/出席名冊由理事會審定/);
+ a.match(out(x),/監事會查核/);
+ a.match(out(x),/實際閉會後30日/);
+ a.doesNotMatch(out(x),/5月(?:5|20)日/);
+ const follow=route('改到6月8日',x.noticeContext);
+ a.match(out(follow),/5月24日/);
+ a.match(out(follow),/實際閉會後30日/);
+ const venue=route('一般協會會員大會原本5月20日，只有樓上換樓下，日期時間和議程都不動；要不要重寄通知，名冊誰定，紀錄何時送？');
+ a.match(out(venue),/通知每位應出席者/);
+ a.doesNotMatch(out(venue),/補新開會的月日|按新開會日重發/);
+ a.equal(route('換題，合作社社員大會同天改房間，通知怎麼發？',x.noticeContext),null);
+ const swapped=route('一般協會會員大會怎麼通知？原本五月二十日。若延到6月8日，或同日換會場，紀錄多久要報？');
+ a.match(out(swapped),/5月24日/);
+ const negated=route('一般協會會員大會原本5月20日，不是改到6月初，只是同天換房間，怎麼通知？');
+ a.doesNotMatch(out(negated),/補新開會的月日|按新開會日重發/);
+});
