@@ -1,0 +1,11 @@
+const a=require('node:assert/strict'),t=require('node:test'),g=require('./guild-meeting-records.js').industryBoardVotes;
+const s=x=>JSON.stringify(x);
+const initial='我們工業同業公會有90位代表，親自來45，5張委託合格，修章投37票、會議紀錄怎麼送？';
+const suspended='我們工業同業公會的名冊是90，六人由停權會員派的。現在38人本人到、18張不同代表的有效委託，要修章有38票贊成，有到場門檻嗎、票夠嗎、有效出席幾人？';
+t('verified proxies can reach regular quorum but not charter quorum',()=>{const o=g(initial);a.match(s(o),/有效出席 50.*修章出席門檻 60.*未達/);a.match(s(o),/7 日內分送各會員.*目的事業主管機關/);});
+t('same-meeting ordinary correction does not retain the revoked charter issue or its yes tally',()=>{const q='更正，同一場的只是普通工作報告，不是修章，有效出席50，25同意算過嗎、可以會後在群組補票嗎？';const o=g(q,g(initial).industrialVoteContext);a.match(s(o),/至少 26 票同意.*25 票未達/);a.doesNotMatch(s(o),/修章是特別決議/);a.match(s(o),/不用會後群組補票/);});
+t('take a different denominator, calculate each threshold, and do not cross-apply vote counts',()=>{const q='再換個問題，我們是工業同業公會，有94個代表，47個本人到，再加1張已確定有效的委託；同一場要表決普通工作報告和修章，兩項法定出席門檻各是多少、普通案24票過沒、紀錄幾天要分給誰、要報哪幾個機關？';const o=g(q,g(initial).industrialVoteContext);a.match(s(o),/普通案出席門檻 48.*修章出席門檻 63/);a.match(s(o),/至少 25 票同意.*24 票未達/);});
+t('subtract the representatives appointed by suspended members, then recalculate after invalid proxy',()=>{const o=g(suspended);a.match(s(o),/法定分母 84.*代理總上限 19.*合計 56/);a.match(s(o),/至少 38 票同意.*題述 38 票達/);const p=g('更正，同一場那18張其實一張不合格；那有效出席剩多少、修章還可不可以、38票可補足出席嗎、紀錄什麼時候分送、要不要只寄出席者？',o.industrialVoteContext);a.match(s(p),/有效出席 55.*門檻 56.*未達/);});
+t('unverified papers are not considered valid merely because the question says effective attendance',()=>{const o=g('工業同業公會94位代表，47人本人到，有5張委託，修章的有效出席怎麼算？');a.match(s(o),/不能把 5 張委託全數算有效/);a.doesNotMatch(s(o),/合計 52/);});
+t('no credit, commercial, board, or independent unexplained follow-up capture',()=>{const o=g(initial);for(const q of ['商業同業公會有90位代表，親自來45，5張委託合格，修章投37票','工業同業公會理事會有9位理事，5位本人到，1張有效委託，修章票怎算','換個問題，會員修章投37票、可用代理嗎？','更正，另一場普通工作報告，有效出席50，25同意'])a.notEqual(g(q,o.industrialVoteContext)?.questionState?.focus,'industrial-proxy-assembly');});
+t('separate documented papers from confirmed valid ones and do not double-count',()=>{const o=g('工業同業公會90位代表，45人親自到，有10張委託，其中5張有效委託，修章需要幾人？');a.match(s(o),/5 份已核有效.*合計 50/);a.doesNotMatch(s(o),/合計 55/);});
