@@ -6,6 +6,49 @@ const land=['大會與地政各有一步','一般協會的房地買賣、轉讓�
 const grant=['有補助，先核對原核定文件','把核定函、補助契約、核銷與補助財產登錄一併核對。若有用途、處分或設定擔保限制，先依約定向原補助機關確認；不能憑「有補助」就說一律可抵押或一律禁止，也不能把一般立案或名冊核備當成同意。'];
 const fn=(title,summary,steps,refs,kind)=>({direct:true,category:'團體財產｜借款、保證與抵押',title,summary,steps,refs,questionState:{focus:'cross-property-security'},propertySecurityContext:typeof kind==='string'?{kind}:kind});
 const tradeLaw=law('工商團體財務處理辦法第16條：購置與處分不動產','D0050106',16);
+const guildVote=law('商業團體法第29條：財產處分的出席與同意','D0050100',29);
+function propertyVote(t,prior,raw){
+ const fixed=t.match(/;櫃檯確認財產事項:(sell|borrow)$/)?.[1];
+ const clean=t.replace(/;櫃檯確認財產事項:(?:sell|borrow)$/,'');
+ const carried=prior?.kind==='property-vote'&&/^(不是|更正|剛才|那|補充)/.test(clean)&&!/換題|新問題|另外一題/.test(clean);
+ const word=clean.replace(/(?:不是|並非)(?:一般協會|商業同業公會|工業同業公會)/g,'');
+ const type=/商業同業公會/.test(word)?'commerce':/工業同業公會/.test(word)?'industry':/一般協會|社會團體|協會/.test(word)?'association':carried?prior.type:null;
+ if(!type||/理事長私人|個人名下|借名|合作社|工會|農會|訴訟|清算|政府資訊公開/.test(word))return null;
+ if(!/房子|會所|會館|不動產|廠房|土地|房屋|會議室|場地/.test(word)&&!carried)return null;
+ const transaction=word.replace(/(?:不是要?|並非要?|不打算|沒有要|不)(?:賣掉|出售|賣房|賣|抵押|借人家(?:的)?|借用)/g,'');
+ const sale=fixed==='sell'||/賣掉|出售|賣房|處分土地/.test(transaction);
+ const mortgage=/抵押|設定他項權利/.test(transaction);
+ const borrowing=fixed==='borrow'||/(?:借用|借一下|借人家的|借別人的)[^，。]{0,10}(?:場地|會議室)/.test(transaction);
+ const n=(p)=>{const x=word.match(p)?.[1];return x==null?null:Number(x);};
+ const eligible=n(/(?:應到|全體|總共|共有|總數(?:是|為)?)(\d{1,5})(?:個|位|名|人)/)??n(/(\d{1,5})(?:個|位|名)會員代表/);
+ const present=n(/(?:實到|實際到|來了|來|出席(?:人數(?:為|是)?|有)?|到場(?:的有)?)(\d{1,5})(?:個|位|名|人)/)??n(/(\d{1,5})(?:人|個|位)(?:到場|出席|有來)/);
+ const yes=n(/(\d{1,5})(?:人|票)(?:同意|贊成|贊同)/)??n(/(?:同意|贊成)(?:票數|的有)?(\d{1,5})(?:人|票)/);
+ const valid=[eligible,present,yes].every(Number.isInteger)&&eligible>0&&present>0&&present<=eligible&&yes<=present&&!/委託|代理|停權|中途離席|利害關係|無效票|住家地址個資/.test(word);
+ const keep={kind:'property-vote',type};
+ const answer=(title,summary,steps,refs)=>({...fn(title,summary,steps,refs,keep),guarded:true});
+ const consider=/大會|表決|票|簽約|先簽|理事|監事|決議|報.*(?:縣府|主管機關)/.test(word);
+ if(!consider&&!fixed)return null;
+ if(!sale&&!mortgage&&!borrowing&&!fixed&&/(?:不確定|不知道|還沒弄清).{0,16}(?:要怎麼|怎麼處理|要辦什麼|怎麼辦)/.test(word)){
+  const result=answer('先確認是借用場地還是出售自有房地','短期借用別人的空間，不等於處分自己團體的不動產；兩者的程序不同。',[],[type==='association'?auth.land:tradeLaw]);
+  result.choiceHeading='你們要辦的是哪一種？';
+  result.choices=[['短期借用別人的場地','borrow'],['出售團體自己的房地','sell']].map(([label,id])=>({label,question:raw+'；櫃檯確認財產事項:'+id}));
+  return result;
+ }
+ if(borrowing&&!sale&&!mortgage&&!/補助|他項權利|個資|變更會址/.test(word))return answer('短期借用場地，不是出售團體財產','如果只是短期借用他人的會議室，不能套用出售自己房地的表決門檻。',[['先確認場地使用','確認場地所有人同意、借用日期、費用、押金或損害責任，以及團體章程或預算要求的內部授權；有費用就留憑證。']],[type==='association'?auth.land:tradeLaw]);
+ if(sale&&!mortgage&&(valid||fixed==='sell')&&(type==='association'||type==='commerce')){
+  const trade=type==='commerce', min=trade?Math.ceil(eligible*2/3):Math.floor(eligible/2)+1, votes=Math.ceil(present*2/3);
+  const passed=valid&&present>=min&&yes>=votes;
+  const head=valid?('應到'+eligible+'人，至少'+min+'人出席；實到'+present+'人，至少要'+votes+'票同意。現在'+yes+'票，'+(passed?'出席和票數均達法定門檻。':'本案未通過，不能依這次表決簽約。')):'先由會員（代表）大會有效決議，還不能只憑理事長或理監事決定就簽約。';
+  return answer(trade?'商業同業公會出售房地：分開核對出席與票數':'一般協會出售房地：分開核對出席與票數',head,[
+   ['以上按題述人數均有效計算',trade?'財產處分須全體會員代表三分之二以上出席、出席代表三分之二以上同意。':'須全體合格會員（代表）過半數出席、出席者三分之二以上同意。'],
+   ['有效決議後再處理',trade?'有效決議後，仍須核對議案、章程及代表簽署權限，再辦理並報團體主管機關備查；實際機關依公會層級而定。':'若沒有有效通過，不得把未過案當作授權。依法另列議案、重新召集及表決；僅在有特殊需要、會員大會事前有效授權且依法經理監事程序時，才可能走追認途徑。'],
+   ['按實況留會議紀錄','分別記載標的、出席、同意票和有無通過，不把不足的票補寫為同意。']
+  ],trade?[guildVote,tradeLaw]:[auth.vote,auth.land]);
+ }
+ if(mortgage&&!sale&&type==='industry')return answer('工業同業公會拿自有房地抵押：先經會員大會','設定抵押不是單純借場地，也不是購置。理監事口頭同意不夠，不能先設定再補大會。',[['大會通過後再辦並備查','把標的與擔保條件列入會員（代表）大會議案，依法通過後才能處理，並報團體主管機關備查。特殊購置例外不適用於抵押。'],['紀錄和地政文件分開留','會議紀錄如實寫出席、票數與決議；另外核對簽署權、書面設定及地政登記。實際附件與主管機關依公會層級確認。']],[tradeLaw,auth.registration]);
+ if(mortgage&&!sale&&type==='association'&&carried)return answer('改成設定抵押，原出售票不能沿用','不能照舊簽。即使同一個房地，原來表決出售的票不能當作已同意設定抵押。',[['抵押要另外列議案','原則先取得會員（代表）大會對本次抵押的有效決議；特殊需要也要先有針對本案的大會授權及合法理監事決議，不能先做再補。'],['紀錄分開，地政另外辦','留下本次標的、抵押條件、出席與本案的表決紀錄，不抄用出售票數。另核對書面設定、授權及地政登記。']],[auth.land,auth.registration]);
+ return null;
+}
 function propertyDeal(t,prior,raw){
  const pick=t.match(/;櫃檯確認不動產授權:(yes|no)$/)?.[1];
  const b=t.replace(/;櫃檯確認不動產授權:[a-z]+$/,'').replace(/(?:不是|並非|不談)(?:一般)?(?:社會團體|協會|合作社|商業同業公會|工業同業公會)/g,'');
@@ -48,6 +91,7 @@ function route(q,prior){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>480)return null;
  if(/(?:向|跟)(?:屏東縣政府|縣府|公所|主管機關|政府).{0,12}(?:查|調閱|申請.{0,8}(?:文件|資料|憑證)|索取).{0,24}(?:核銷|文件|資料|報表|單據)|政府資訊公開/.test(t)&&!/不是.{0,5}(?:向|跟)(?:縣府|公所).{0,4}(?:查|調閱)/.test(t))return null;
+ const vote=propertyVote(t,prior,raw);if(vote)return vote;
  const deal=propertyDeal(t,prior,raw);if(deal)return deal;
  const b=t.replace(/(?:不是|並非)(?:在問|要問)?(?:一般)?(?:協會或信用合作社|協會或信合社|信用合作社|信合社|社會團體|協會|合作社)(?=[,、;。是而])/g,'');
  if(/信用合作社|信合社/.test(b)&&/理事(?:長)?|負責人|授信職員/.test(b)&&/借款|貸款|房貸|抵押/.test(b)&&/簽|代表|核准|授信|放款|誰辦/.test(b)){
