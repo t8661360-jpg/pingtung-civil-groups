@@ -11,24 +11,33 @@ const askIssuer=['核對來文上的開會種類、場次和補件期限','若�
 const assembly=['會員（代表）大會紀錄','會務輔導辦法第12條一般要求閉會後30日內報主管機關備查。這與來文指定的補件期限是兩件事；若已過期限，仍應按來文或承辦確認補正，不以新日期取代原日期。'];
 const boards=['理事會、監事會或聯席會議紀錄','原則由團體自行留存；若決議事項依法應報主管機關或目的事業主管機關核辦，依該事項檢附會議紀錄等相關文件，例如特定改選、補選或章程異動所需證明。不要把大會閉會後30日的通則直接套到每次理監事會。若已收到特定補件通知，仍要依通知核對，不是所有理監事會紀錄都不送。'];
 const dates=/(?:民國)?\d{2,4}年(?:\d{1,2}|[一二三四五六七八九十]{1,2})月(?:(?:\d{1,2}|[一二三四五六七八九十]{1,3})[日號])?|\d{2,4}[/-]\d{1,2}[/-]\d{1,2}|(?:\d{1,2}|[一二三四五六七八九十]{1,2})月(?:\d{1,2}|[一二三四五六七八九十]{1,3})[日號]/;
+const letterDate=/(?:發文|收文|來文|公文|函文)(?:日期|日)|(?:來函|來文|公文)上(?:的)?日期/;
 function filingKind(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>235||!/協會|社會團體|人民團體/.test(t)||!/會議紀錄|會議記錄|會議紀要|大會紀錄/.test(t)||!/補件|補正|(?:通知|縣府|來文).{0,14}(?:補|紀錄)|(?:要|要求|收到).{0,8}補/.test(t)||/合作社|社員|信合社|工會|公會|基金會|家長會|農會|漁會|公司|勸募|解散|招標/.test(t))return null;
  const unknown=/不知道|不確定|不清楚|沒(?:有)?寫|沒(?:有)?說|看不出|分不清/.test(t)&&/會議|通知|來文|大會|日期/.test(t);
  const explicit=/(?:已確認(?:是)?|(?<!不)確定是|來文明確指定|通知寫的是)(?:會員(?:[（(]?代表[）)]?)?大會|理事會|監事會|理監事聯席)/.test(t);
- const precise=t.match(new RegExp('(?:原開會日期|開會日期|會議日期|開會日)(?:是|為|：|:)?('+dates.source+')'))?.[1];
+ const precise=t.match(new RegExp('(?<!不是)(?<!不是原)(?:原開會日期|開會日期|會議日期|原開會日|開會日)(?:是|為|：|:)?('+dates.source+')'))?.[1];
  const candidates=[...new Set(t.match(new RegExp(dates.source,'g'))||[])];
- const date=precise||(candidates.length===1&&!/發文日期|來文日期|收文日期/.test(t)?candidates[0]:''); const d=date?('，開會日期為'+date):'';
+ const date=precise||(candidates.length===1&&!letterDate.test(t)?candidates[0]:''); const d=date?('，開會日期為'+date):'';
  const corporate=/法院(?:已)?登記(?:辦妥|完成)?(?:的)?協會|(?:已辦|辦妥|有|完成)(?:法院)?法人登記/.test(t)&&!/尚未|沒有法院登記|不確定是不是法人/.test(t);
  const group=corporate?'法院登記的協會':'一般協會';
  const choices=[...Object.values(labels).map(label=>({label,question:group+'補件的會議紀錄，已確認是'+label+d+'，現在要先交什麼？'})),
  {label:'仍不確定是哪一場',question:group+'要補會議紀錄，通知仍看不出會議種類或場次'+d+'，我要先交什麼？'}];
  const end=/通知仍看不出會議種類或場次/.test(t);
- if(end||unknown&&!explicit)return {...status,title:'補會議紀錄前，先確認是哪一種會議',summary:'先不要猜是哪一份紀錄，也不要把不同會議的資料全送出。先看來文與附件；如果不清楚，就請原發文承辦確認。'+(date?'已提供「'+date+'」，先保留這個日期。':'') ,steps:[essentials,askIssuer],refs,...(!end?{choiceHeading:'縣府通知要補哪一種？',choices}:{})};
+ if(end||unknown&&!explicit)return {...status,title:'補會議紀錄前，先確認是哪一種會議',summary:'先不要猜是哪一份紀錄，也不要把不同會議的資料全送出。先看來文與附件；如果不清楚，就請原發文承辦確認。'+(letterDate.test(t)?'發文日、收文日或來文日期不是開會日，不要拿來填會議紀錄。':'')+(date?'已提供「'+date+'」，先保留這個日期。':'') ,steps:[essentials,askIssuer],refs,...(!end?{choiceHeading:'縣府通知要補哪一種？',choices}:{})};
  const types=[...(/會員(?:[（(]?代表[）)]?)?大會|會員代表會議/.test(t)?['assembly']:[]),...(/理監事聯席/.test(t)?['joint']:[]),...(/理事會/.test(t)?['board']:[]),...(/監事會/.test(t)?['supervisor']:[])];
  if(types.length!==1)return null;
  const k=types[0];
  return {...status,title:'確認是'+labels[k]+'，再對照補件通知',summary:(date?'先以您提到的「'+date+'」核對這一場，確認它是原開會日期而不是來文日期。':'還需要知道這一場的開會日期。您可以只補充日期，例如「一般協會要補監事會會議紀錄，開會日期是115年6月10日」。')+(k==='assembly'?' 大會紀錄與縣府來文要求一併核對。':' 這類紀錄通常自行留存，但來文已要求時應按個案確認。'),steps:[essentials,k==='assembly'?assembly:boards,askIssuer],refs};
+}
+function officialLetter(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ // One narrow first-turn intent: an authority requests missing minutes, but its letter date is not the meeting date.
+ if(!letterDate.test(t)||!/(?:縣府|縣政府|社會處|主管機關|府函).{0,24}(?:來文|公文|函|要求|通知)|(?:來文|公文|函|通知).{0,15}(?:縣府|縣政府|社會處|主管機關)/.test(t))return null;
+ if(/訴願|行政救濟|正式駁回|不予受理|行政處分|否准|申復|報案|詐騙|個資|簽到|名冊|另問|另外想問|順便|表決|委託|決算|補助|章程|改選|除名|退會|不是.{0,12}(?:補件|補正|要補|會議紀錄)/.test(t))return null;
+ const result=filingKind(q);
+ return result?.choices?.length===5?result:null;
 }
 function selected(q,previous){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
@@ -59,8 +68,9 @@ function retention(q){
    ['要改成電子檔，先不要把原件丟掉','掃描可作備份，但不能只因掃描就認定能銷毀紙本。先檢查章程、主管機關或補助規定，以及是否還有核銷、查核、異議或訴訟；保持文件完整可查。已報備的會員大會紀錄和團體應自行保存的紀錄，也不是二選一。']],
   refs:[refs[0],{title:'社會團體財務處理辦法第21條：會計檔案保存規則',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=21'}],questionState:{focus:'meeting-record-retention'},actions:[]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={filingKind,retention,selected};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={filingKind,retention,selected,officialLetter};return;}
 root.verifiedAssociationMinutesFilingKind=filingKind;
 root.verifiedAssociationMinutesFilingSelection=selected;
+root.verifiedOfficialMinutesSupplementLetter=officialLetter;
 root.verifiedAssociationMinutesRetention=retention;
 })(typeof window!=='undefined'?window:globalThis);
