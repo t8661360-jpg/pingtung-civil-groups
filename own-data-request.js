@@ -27,6 +27,29 @@ function ownCoopShares(q,last,priorIncident){
  ['自查與更正有不同的處理期限','如依個資法正式提出本人資料請求，查閱或提供複製本應於15日內作成准駁；更正或補充為30日。必要時可以依法延長並書面說明。']],
  refs:[coopAct(35),coopAct(37),law(3),law(10),law(11),law(13)],subjectAccessContext:{own:true,coopShares:true},questionState:{focus:'verified-own-coop-shares'}};
 }
+function ordinaryContact(q,last){
+ const softened=q.replace(/(?:也)?(?:不是在問|不是問|不是要|不是|不用|不想|沒有要|不查|不看)(?:查(?:閱|詢)?|要|看|拿|問)?(?:別人的|其他人的|全體(?:會員)?(?:的)?)?(?:全體名冊|整份名冊|會員名冊|名冊|名單|會址|電話簿)/g,'');
+ if(/^(?:換題|換個問題|換一題|另問|新問題)|公會|合作社|信合社|工會|社區發展協會|本會(?:的)?地址|搬會址|遷址|全體(?:會員)?(?:名冊|名單)|整(?:份|本|批).{0,8}(?:名冊|資料)|會議紀錄|股金|監事查帳|(?:縣府|公所|主管機關).{0,12}(?:持有|留存|公開|申請)/.test(softened))return null;
+ const assoc=/協會|社會團體/.test(softened);
+ const follow=last?.ordinaryPrivateContact&&/^(?:那|所以|更正|補充|如果|我只要|我只想)/.test(softened);
+ if(!assoc&&!follow)return null;
+ const field=/手機|電話|通訊(?:住址|地址)|郵寄(?:住址|地址)|聯絡(?:住址|地址|資料|資訊)|住址|地址|我的(?:個資|資料)|本人(?:個資|資料)/;
+ const own=/(?:我自己的|我本人的|我的|本人(?:的)?|我自己(?:的)?|自己的|我個人(?:的)?)[^，。；？！]{0,13}(?:手機|電話|通訊|郵寄|聯絡|住址|地址|資料|個資)|(?:查|更正|修正)(?:一下)?我本人(?:的)?/.test(softened);
+ if(!field.test(softened)||(!own&&!follow))return null;
+ if(/會員的電話.{0,8}(?:群組|公開)|(?:已|剛|剛剛|不小心).{0,8}(?:外洩|誤寄|誤傳|外流)|遭外流|遭外洩/.test(softened))return null;
+ const positive=softened.replace(/^(?:更正|補充)[，,：:]/,"").replace(/(?:不用|不想|不是要|沒(?:有)?要|不)(?:查(?:詢|閱|看)?|看|更正|改掉|修改|改)(?:原本的|原來的|舊的|自己的|我本人的|我自己的|我的|資料|電話|手機|地址|住址|[，。？！；])*?/g,'');
+ const ask=!/(?:不查|不用看|不必查|不用查|不是要查|沒有要查)(?:原本|舊的|我的|自己的|本人|資料|[，。；]|$)/.test(softened)&&/(?:查|看|核對|確認|想知道|能查到|存的是|留的是|存成|留成|存哪|留哪|告訴我.{0,10}(?:電話|地址|手機)|有沒有填|申請.{0,4}(?:副本|複製本))/.test(positive);
+ const fix=!/(?:不用|不是要|沒有要|不想)(?:改|更正)/.test(softened)&&/(?:改|更正|修正|補正|補充|更新|填錯|記錯|寫錯|登錯|有誤|錯的)/.test(positive);
+ const timing=follow&&/幾天|多久|幾日|期限|等到|哪裡|去哪|找誰/.test(softened);
+ if(!ask&&!fix&&!timing)return null;
+ const read=ask||!fix&&timing&&last?.ask,edit=fix||!ask&&timing&&last?.fix;
+ const summary=read&&edit?'請向保存資料的協會申請。查自己留存的電話或地址，以及更正錯誤資料，要分開提出；不必查整份會員名冊，也不是辦協會遷址。':read?'向保存資料的協會查你自己的資料即可，不用調整份名冊。受理後 15 日內作成准駁。':'請向保存資料的協會更正你的聯絡資料，不必先查整份名冊，也不是辦協會遷址。受理後 30 日內作成准駁。';
+ return {direct:true,guarded:true,category:'一般協會｜本人聯絡資料',title:'向協會查閱或更正自己的聯絡資料',summary,steps:[
+ ['找有權處理會員資料的會務窗口','以協會的正式聯絡方式提出，說明是哪一個欄位、要查原本資料或更正。可問能否當面核對身分；不要在小屏或會員群貼證件或其他會員資料。'],
+ ...(read?[['查閱或拿複製本','按個資法提出本人資料請求，協會受理後應於15日內作成准駁；必要時最多再延15日，並書面說明。依法有不得提供的事由，才就個案處理。']]:[]),
+ ...(edit?[['更正或補充','說明哪筆有誤並適當釋明，協會受理後應於30日內作成准駁；必要時最多再延30日，並書面說明。保留收件資料與答覆，不必等到換屆才能申請。']]:[])],
+ refs:[law(3),law(10),law(11),law(13),impl],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ask:!!read,fix:!!edit},questionState:{focus:'verified-own-contact-oral'}};
+}
 function route(input,last,priorIncident,priorMeetingIncident){
  const q=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>420)return null;
@@ -35,6 +58,7 @@ function route(input,last,priorIncident,priorMeetingIncident){
  if(/(?:不是|不要|並非)(?:要)?(?:看|查閱|刪|刪除|更正)(?:我|他|本人)(?:自己|的)?(?:個人資料|個資|資料)/.test(q))return null;
  if(/已.{0,7}(?:外洩|外流|寄錯|誤寄|誤傳|傳給陌生人)|(?:誤寄|外洩|寄錯|外流|轉傳給外部)(?:給|到|了)|遭外洩|遭外流|被駭|資料被偷|[0-9]{3,}筆.{0,8}(?:廠商|誤寄|外洩)/.test(q))return null;
  const assoc=/協會|社會團體/.test(q),coop=/合作社|社員/.test(q),guild=/公會/.test(q);
+ const personalContact=ordinaryContact(q,last);if(personalContact)return personalContact;
  if([assoc,coop,guild].filter(Boolean).length>1||/信用合作社|信合社|診所病歷|法院卷宗/.test(q))return null;
  const anon=/匿名財報|匿名.{0,6}(?:財務|決算|收支)|去識別.{0,8}(?:財報|財務)|沒有個資.{0,7}(?:財報|收支)|單純要求.{0,8}(?:財報|查閱)/.test(q);
  const stat=/72\s*小時|七十二小時|個資事故|通報/.test(q);
