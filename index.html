@@ -2082,6 +2082,8 @@ async function ask(q){
   if(filingCorrection){financeMeetingPlanner=null;filingCorrectionContext=filingCorrection.filingCorrectionContext;renderAnswer(originalAsk.replace(/^櫃檯確認報備團體:(assoc|coop|guild)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社",guild:"工商團體／商業同業公會"})[k]),filingCorrection);return;}
   const budgetApproval=window.verifiedBudgetApproval?.(originalAsk,heldBudgetApproval);
   if(budgetApproval){financeMeetingPlanner=null;budgetApprovalContext=budgetApproval.budgetApprovalContext;renderAnswer(originalAsk.replace(/^櫃檯確認預算團體:(assoc|guild|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",guild:"商業同業公會／工商團體",coop:"普通合作社"})[k]),budgetApproval);return;}
+  const voucherFiling=window.verifiedCoopFinanceAccess?.(originalAsk,null);
+  if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
   const meetingData=window.verifiedMeetingDataShare?.(originalAsk,heldMeetingData);
   if(meetingData){financeMeetingPlanner=null;meetingDataPrivacyContext=meetingData.meetingDataPrivacyContext;renderAnswer(originalAsk.replace(/^櫃檯確認名冊用途:(public|members|office)$/,(m,k)=>({public:"放在公開網站或社群",members:"受控提供會員／社員查閱",office:"依規定交主管機關"})[k]),meetingData);return;}
   const jointCalendar=window.verifiedJointCalendarAssembly?.(originalAsk,heldJointCalendar);
@@ -3543,7 +3545,7 @@ touch();
 <script src="association-finance-record-retention.js?v=3"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method-r307"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
-<script src="annual-finance-filing.js?v=20261203-coop-approval-correction-before-signatures"></script>
+<script src="annual-finance-filing.js?v=20261203-coop-approval-correction-before-signatures-voucher-scope"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
