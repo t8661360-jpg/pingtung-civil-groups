@@ -52,6 +52,46 @@ function route(q,prior){
   '一般協會與商業／工業同業公會的期限和大會延期處理不同。只知道大會延期，不能先套五月底或直接判定先報。',
   [['可以先準備報表','先確認立案類型，備妥工作報告、會計報告及監事審核資料。如果是其他團體，不套用這兩套規則，請洽原承辦確認。']], [social,business], select==='other'?null:true);
 }
+const businessClock=ref('工商團體財務處理辦法第3、11、12條','D0050106');
+const commercialMinutes=ref('商業團體法施行細則第25條','D0050101');
+function guildClosingStage(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>350)return null;
+ const fresh=raw.replace(/^(?:換一題|換題|另問|新題)[。:：,，]?/,'');
+ const pick=fresh.match(/^公會決算類型:(commercial|industrial|social)$/);
+ if(pick&&!prior?.guildRaw)return null;
+ const t=(pick?prior.guildRaw:fresh).replace(/(?:不是|不問|並非)(?:要問)?(?:商業(?:同業)?公會|工業(?:同業)?公會|一般社會團體|一般協會|職業工會)(?=$|[,，。;；]|而是)/g,'');
+ if(/合作社|農會|漁會|工會|職業公會|補助|募款|投票|罷免|個人資料|所得稅|章程修改|虛報|造假/.test(t))return null;
+ const commercial=/商業(?:同業)?公會|商業團體/.test(t);
+ const industrial=/工業(?:同業)?公會|工業會|工業團體/.test(t);
+ const socialType=/一般(?:協會|社會團體)|社會團體/.test(t);
+ const unclear=!pick&&(commercial||industrial)&&socialType&&/不確定|不知道|可能|二者|兩邊|這兩種/.test(t);
+ if(!(pick||commercial||industrial||unclear))return null;
+ if(!/決算|去年.{0,5}(?:表|帳|收支)|年度.{0,7}(?:財報|報表|會計)|收支報表|年度.{0,4}結算/.test(t))return null;
+ const refused=/(?:大會|會議).{0,13}(?:沒同意|不同意|未通過|沒有通過|不通過|沒通過|沒過|否決|沒表決|沒有表決|還沒編|沒編決算)|(?:開完|結束後).{0,18}(?:沒編|未編|沒過)|(?:開了|有開|開過).{0,12}(?:決算|報表).{0,6}(?:沒同意|沒通過|未通過|否決|沒表決)/.test(t);
+ const delayed=/(?:未能|還沒|尚未|沒辦法|來不及|無法|沒)(?:及時|如期|按時)?(?:開|召開)(?:成)?(?:會員(?:代表)?|代表)?大會|大會.{0,8}(?:還沒開|未能及時召開|沒開成|沒開|延後|延至|延到|延期)|改期到六月/.test(t.replace(/(?:不是|並非)(?:說|指)?(?:大會)?(?:還)?沒開/g,''));
+ const asksMinutes=/紀錄|記錄/.test(t);
+ const asksPeriod=/填到|做到|算到|起訖|到哪天|會計年度|收支區間/.test(t);
+ const asksDeadline=/何時|什麼時候|幾月底|多久|最遲|最晚|月底|期限/.test(t);
+ if(!unclear&&!pick&&!refused&&!delayed&&!asksMinutes&&!asksPeriod&&!asksDeadline)return null;
+ const result=(title,summary,steps,refs,extra={})=>({direct:true,category:'年度決算與會議紀錄',title,summary,steps,refs,questionState:{focus:'compound'},...extra});
+ if(unclear)return result('先確認立案種類，再分別算期限',
+  '一般曆年制協會和工商團體的年度收支都以 1 月 1 日至 12 月 31 日為一期；會中另列今年的實際收支時，按已完成結帳的期間填。兩種團體的報備和紀錄期限不同，請先核對證書上的團體類型。',[],[businessClock,social],{
+  guarded:true,annualFinanceContext:{guildRaw:t},choiceHeading:'立案證書上是哪一種？',
+  choices:[...(commercial?[{label:'商業同業公會',question:'公會決算類型:commercial'}]:[]),...(industrial?[{label:'工業同業公會',question:'公會決算類型:industrial'}]:[]),{label:'一般社會團體',question:'公會決算類型:social'}]
+ });
+ const s=pick?.[1]==='social', c=pick?pick[1]==='commercial':commercial&&!industrial;
+ const phase=refused&&!delayed?'refused':delayed&&!refused?'delayed':'normal';
+ const workflow='理事會在會計年度終了後三個月內編造。以曆年制計，是次年三月底前編好。先由監事會審核，再提會員（代表）大會。';
+ const follow=s?'一般協會的決算不是一律五月底報備。大會通過後才報主管機關備查。':'工商團體在會員（代表）大會通過後，應於五月底前向原主管機關備查；三月底是編造期限。';
+ const special=phase==='refused'?'大會已開但決算未通過（或還沒編好），不能把理監事自行審核當成會員大會決議，也不能套「大會未能及時召開」的例外。先據實保留紀錄，補編或修正、監事審核後再依法提大會。已接近或超過期限時，向原主管機關如實確認補正方式，不倒填。':phase==='delayed'?(s?'一般協會因故不能如期開大會，可先經理事會及監事會，或理監事聯席會議通過，事後由大會追認再報備。':'大會因故不能及時開，工商團體應先向原主管機關如實報明尚未開會、延後原因及已完成程序，不能報成大會已通過；事後再提大會追認。'):null;
+ const minutes=s?'會員（代表）大會紀錄於閉會後30日內報原主管機關，仍要自行留存供會員查閱。':c?'商業同業公會的會員大會、理事會及監事會紀錄，各在會議後15日內分送各會員並報主管機關及目的事業主管機關備查，不只寄出席代表。這和五月底的決算備查不同。':'工業團體的紀錄分送與報備須另核對其適用規定，不能直接套商業同業公會的規則。';
+ const steps=[['帳目期間','年度決算以該會計年度 1 月 1 日至 12 月 31 日為準，不因今年開會月份改變。今年期中收支另列，不取代去年決算。'],['編造和備查',workflow+follow]];
+ if(/預算/.test(t))steps.push(['預算和去年決算是兩件事',s?'一般社會團體由理事會在會計年度開始前編造當年度工作計畫及收支預算，再提會員（代表）大會通過後備查。':'工商團體的新年度預算在年度開始前二個月由理事會編造，送監事審核、提會員（代表）大會通過，於年度開始前備查。大會若不能及時開，先報主管機關，事後提大會追認。']);
+ if(special)steps.push(['先看大會實際進度',special]);
+ if(asksMinutes||pick||refused)steps.push(['會議紀錄另算',minutes]);
+ return result(phase==='refused'?'大會已開未通過，與延後召開不同':phase==='delayed'?'大會來不及開，分清先報與事後追認':'先編好決算，再分開看備查和會議紀錄',special||workflow+follow,steps,s?[social,people,ref('人民團體會務輔導辦法第12條','D0020094')]:[businessClock,...(c?[commercialMinutes]:[])]);
+}
 const coopLaw=ref('合作社法第36、46條','D0050112');
 const coopAuditLaw=ref('合作社監事監查規則第6條之1、第6條之2','D0050122');
 const coopClosingTopic=/決算|(?:去年|上年度)(?:的)?結算|年度(?:的)?結算|年終(?:的)?結算|年結|結算去年.{0,4}(?:帳|收支)|財務書表|年度書表|全年財報|收支餘絀|年度.{0,3}(?:帳|財報)/;
@@ -141,5 +181,5 @@ function coopFinanceAccess(q,prior){
  if(shares)steps.push(['退股另外算','合作社法第30條：出社社員依章程請求退還一部或全部股金；股金一般按營業年度終了時的財產計算，章程另定則依章程。這不是年度財報備查一個月，也不是用縣府回函當退股起算日。']);
  return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'}],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
 }
-if(typeof module==='object'&&module.exports)module.exports={route,coopClosing,coopFinanceAccess};else {root.verifiedAnnualFinanceFiling=route;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
+if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess};else {root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);
