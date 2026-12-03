@@ -1982,6 +1982,8 @@ async function ask(q){
   verifiedReportWasPrevious=reportPeriod?.questionState?.focus==="cross-finance-reporting-period";
   verifiedAccrualWasPrevious=reportPeriod?.questionState?.focus==="association-accrual-year";
   if(reportPeriod){financeMeetingPlanner=null;renderAnswer(originalAsk,reportPeriod);return;}
+  const currentGuildClosing=window.verifiedGuildClosingStage?.(originalAsk,heldAnnualFinance);
+  if(currentGuildClosing){financeMeetingPlanner=null;annualFinanceContext=currentGuildClosing.annualFinanceContext||null;renderAnswer(originalAsk.replace(/^公會決算類型[:：](?:commercial|industrial|social)$/i,"團體類型已確認"),currentGuildClosing);return;}
   const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
   if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk,ballotIssue);return;}
   const charterAmendmentVote=window.verifiedAssociationCharterAmendmentVoteCheck?.(originalAsk,heldCharterVote);
@@ -3488,7 +3490,7 @@ touch();
 <script src="association-finance-record-retention.js?v=3"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method-r307"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
-<script src="annual-finance-filing.js?v=20261201-coop-exclude-credit"></script>
+<script src="annual-finance-filing.js?v=20261203-guild-closing-stage"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
