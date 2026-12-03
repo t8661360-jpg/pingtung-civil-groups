@@ -1984,6 +1984,8 @@ async function ask(q){
   verifiedReportWasPrevious=reportPeriod?.questionState?.focus==="cross-finance-reporting-period";
   verifiedAccrualWasPrevious=reportPeriod?.questionState?.focus==="association-accrual-year";
   if(reportPeriod){financeMeetingPlanner=null;renderAnswer(originalAsk,reportPeriod);return;}
+  const guildRepAndRecords=window.verifiedGuildRepresentationAndRecords?.(originalAsk,heldGuildRecords);
+  if(guildRepAndRecords){financeMeetingPlanner=null;guildRecordsContext=guildRepAndRecords.guildRecordsContext;renderAnswer(originalAsk,guildRepAndRecords);return;}
   const currentGuildClosing=window.verifiedGuildClosingStage?.(originalAsk,heldAnnualFinance);
   if(currentGuildClosing){financeMeetingPlanner=null;annualFinanceContext=currentGuildClosing.annualFinanceContext||null;renderAnswer(originalAsk.replace(/^公會決算類型[:：](?:commercial|industrial|social)$/i,"團體類型已確認"),currentGuildClosing);return;}
   const expulsionTally=window.verifiedAssociationExpulsionTally?.(originalAsk,heldAssociationSpecialTally);
@@ -3484,7 +3486,7 @@ touch();
 <script src="election-objection-preservation.js?v=20261202-546-u35"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
-<script src="guild-meeting-records.js?v=20261201-industrial-joint-records"></script>
+<script src="guild-meeting-records.js?v=20261203-representative-and-records"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
 <script src="association-court-account-attachment.js?v=1"></script>

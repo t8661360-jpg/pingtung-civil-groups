@@ -1,0 +1,12 @@
+const a=require('node:assert/strict'),{representationAndRecords:r}=require('./guild-meeting-records.js');
+const text=x=>JSON.stringify(x?.steps);
+const i=r('我們工業同業公會，不是商業公會，要開大會，多久前讓工廠決定誰續派，20天沒回怎麼辦，改派的是新員工可不可以，會後紀錄何時給會員？');
+a.match(i.summary,/放棄續派.*七日內/);
+a.match(text(i),/一個月前.*二十日前.*現任職員.*分送各會員/);
+const c=r('更正，不是工業同業公會，是商業同業公會；同樣沒有寫，要不要重新派，會議紀錄是不是也7天內？',i.guildRecordsContext);
+a.match(c.summary,/視為續派.*十五日內/);
+a.doesNotMatch(c.summary,/放棄續派|七日/);
+a.match(r('我們不是一般協會，是商業同業公會；通知請公司回覆換會員代表，已過二十日前但沒回；原代表是不是續派、會議紀錄要給各會員嗎？').summary,/視為續派.*十五日/);
+a.equal(r('商業公會和工業公會，20天沒回和會議紀錄各要多久？'),null);
+a.equal(r('商業同業公會決算還沒通過，何時送會議紀錄？'),null);
+a.equal(r('換題，普通合作社社員大會紀錄怎麼送？',i.guildRecordsContext),null);
