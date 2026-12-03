@@ -1,0 +1,3 @@
+const t=require('node:test'),a=require('node:assert/strict'),r=require('./representative-proxy-cap.js').socialPlainProxy;
+t('director away from venue cannot give attendance or vote to another member',()=>{for(const q of ['我們是一般協會，理事會不是會員大會。理事人在外地想叫會員代開，能否算席次、投票、簽紀錄？','我們開的是一般協會理事會，有位理事住外地來不了，他能直接託其他人坐他的席次嗎，可代簽到嗎？','外地不改會場，是普通協會理事人不在本縣，問的是理事會誰能頂替出席跟按票，不是可否外地開會。']){const x=r(q);a.match(x.summary,/理事會要由本人出席.*代投/);if(q.includes('紀錄'))a.match(JSON.stringify(x.steps),/不能替缺席理事簽成他有出席或表決/);}});
+t('leave assembly only, other organization and genuine venue question alone',()=>{for(const q of ['一般協會理事會可以在外縣市開嗎，能否委託？','普通合作社理事在外地可叫會員代開嗎？','一般協會會員大會，會員人在外地，代理出席可以嗎？'])a.equal(r(q),null);});
