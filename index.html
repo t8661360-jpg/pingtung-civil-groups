@@ -1992,6 +1992,8 @@ async function ask(q){
   if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
   const charterExactMixed=window.verifiedAssociationCharterExactMixedTally?.(originalAsk,heldCharterVote);
   if(charterExactMixed){financeMeetingPlanner=null;charterVoteContext=charterExactMixed.charterVoteContext;renderAnswer(originalAsk,charterExactMixed);return;}
+  const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk);
+  if(associationPetitionClock){financeMeetingPlanner=null;renderAnswer(originalAsk,associationPetitionClock);return;}
   const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
   if(recordRole){financeMeetingPlanner=null;recordAccessRoleContext=recordRole.recordAccessRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱身分:[a-z]+$/,'確認查閱身分'),recordRole);return;}
   // Explicit corrections and the two safe choices belong to the earlier calendar answer.
@@ -3650,7 +3652,7 @@ touch();
 <script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>
 <script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261202-count-each-meeting-u41"></script>
-<script src="requested-extraordinary-meeting.js?v=20261203-explicit-refused-meeting"></script>
+<script src="requested-extraordinary-meeting.js?v=20261203-explicit-refused-meeting-20261203-mail-vs-finish"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
 <script src="budget-approval-stages.js?v=20261202-budget-approval-sequence"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48"></script>

@@ -119,6 +119,36 @@ function route(question,last){
  const choiceSet=ordinaryPetition?{assembly:'只有主管機關立案',corporate:'已在法院完成法人登記'}:opts;
  return {direct:true,category:'會務｜請求召集臨時會議',title:'先確認由誰召集與期限從哪天算',summary,steps,refs,requestedMeetingContext:{q:base,group,sub:supervisory?'supervisor':director?'director':null},questionState:{focus:'cross-requested-extraordinary'},...(!group?{choiceHeading:ordinaryPetition?'有沒有法院發的法人登記證書？':'這次要請求召集哪種會議？',choices:Object.entries(choiceSet).map(([k,label])=>({label,question:'櫃檯確認臨時召集:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+function explicitAssociationPetitionClock(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>275||!/一般協會|普通協會|我們協會|本會.{0,8}立案|(?:只有|只是)縣府立案/.test(t))return null;
+ if(/合作社|社員|公會|工會|農會|漁會|基金會|管委會|公司|法院(?:已)?登記的|法院法人|已.{0,6}(?:辦妥|完成)(?:法院)?法人登記|裁定|罷免|解散|改選|理監事聯席/.test(t))return null;
+ if(!/發通知|通知寄|通知.{0,7}(?:寄|發)|開完|召開完畢|起算|從哪(?:一)?天算/.test(t)||!/連署|書面請求|寫信|會員.{0,8}提議|會員具名|具名提議/.test(t))return null;
+ const board=/不是(?:臨時)?會員(?:代表)?大會.{0,9}(?:是|要開|改成)(?:臨時)?理事會|(?:是|指的是)(?:一般|普通)?協會理事會.{0,10}不是會員大會|(?:普通|一般)協會(?:的)?(?:臨時)?理事會/.test(t);
+ const members=/會員(?:代表)?大會|臨時大會/.test(t)&&!board;
+ if(!board&&!members)return null;
+ if(board&&!/(?:15|十五)(?:日|天)|收件|收到|過半|逾期/.test(t))return null;
+ if(members&&!/(?:30|三十)(?:日|天)|收件|收到|逾期/.test(t))return null;
+ const int=(pattern)=>{const hit=t.match(pattern),s=hit?.[1]??hit?.[2];return s==='十'?10:s==null?null:num(s);};
+ const all=board?int(/(\d{1,5}|[一二兩三四五六七八九十])(?:位|名|個)理事(?=[中有裡僅只,;、]|$)/)??int(/(?:全體(?:理事)?|理事(?:總數|總共|共有))(\d{1,5}|[一二兩三四五六七八九十])(?:位|名|個|人)(?:理事)?/):int(/(\d{1,6})(?:位|名|個|人)?(?:有表決權的)?會員|(?:全部|一共|總會員)(\d{1,6})/);
+ const signed=int(/(\d{1,6}|[一二兩三四五六七八九十])(?:位|名|個|人)(?:理事|會員)?(?:有|都|已|僅|只|正式|具名){0,6}(?:寫信|提議|連署|書面|簽字|簽名|簽)/);
+ if(all!==null&&signed!==null&&(all<1||signed<0||signed>all))return null;
+ const sane=Number.isInteger(all)&&Number.isInteger(signed)&&all>0&&signed>=0&&signed<=all;
+ const need=sane?(board?Math.floor(all/2)+1:Math.ceil(all/5)):null,short=sane&&signed<need;
+ if(!sane&&board&&!/過半|書面連署/.test(t))return null;
+ const tally=sane?'若有權人數為 '+all+' 人，至少 '+need+' 人；'+signed+' 人'+(short?'不足':'達人數門檻')+'。':'先核對具資格人數與書面連署。';
+ const filed=/(?:只有|只是|僅有)縣府立案|沒有(?:在)?法院(?:的)?(?:法人)?登記|尚未(?:辦)?法院(?:法人)?登記/.test(t);
+ const received=board?'理事長收到符合過半數的書面連署後15日內要把臨時理事會開完，不是只發通知。':'理事長收到符合條件的書面請求後30日內要把臨時會員大會開完，不是只發通知。';
+ const summary=short?tally+'未達門檻，不從這份連署開始算召集期限，也不能自行發通知。':(board||filed?'':'若你們只是主管機關立案，')+received+' '+tally;
+ const steps=[
+  ['先留書面與送達證明',(board?'理事須過半書面連署。':'會員（代表）須五分之一以上書面連署。')+'用雙掛號寄理事長，留實際收到日期與回執，並報原主管機關備查。'],
+  ['收件期限和會前通知另算',received+(board?'開會通知原則是會前7日。':'大會通知原則是會前15日，並報請主管機關派員列席。')+'不要把會前通知天數當成收件後法定完成時限；緊急例外另依適用規定。'],
+  ['不能直接另發正式召集通知','如果合法連署屆期仍未依法召集，先備齊書面與送達證明洽原主管機關，由主管機關依人民團體法第32條核對是否依法指定理事召集。不以連署本身當作召集權。']
+ ];
+ if(!board&&!filed)steps.push(['已辦法院法人登記要另分','如果已完成法院法人登記，會員請求召集另涉及民法第51條的一個月與聲請法院許可；不要直接用一般行政立案的30日處理。']);
+ return {direct:true,category:'會務｜書面請求與會期',title:board?'臨時理事會的15日是開完，不是寄通知':'臨時會員大會的30日是開完，不是寄通知',summary,steps,refs:board?[m(11),m(13),m(14),p(32)]:[p(25),p(26),p(32),m(15),...(!filed?[law('民法','B0000001',51)]:[])],questionState:{focus:'cross-requested-extraordinary'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock};return;}
 root.verifiedRequestedMeeting=route;
+root.verifiedAssociationPetitionClock=explicitAssociationPetitionClock;
 })(typeof window!=='undefined'?window:globalThis);
