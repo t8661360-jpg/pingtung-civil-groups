@@ -1984,6 +1984,8 @@ async function ask(q){
   if(plainMemberMinute){financeMeetingPlanner=null;associationDisclosureRecordContext=plainMemberMinute.associationDisclosureRecordContext;renderAnswer(originalAsk,plainMemberMinute);return;}
   const venueOrDate=window.verifiedAssociationAssemblyVenueOrDate?.(originalAsk,heldRescheduledNotice);
   if(venueOrDate){financeMeetingPlanner=null;rescheduledNoticeContext=venueOrDate.noticeContext;renderAnswer(originalAsk,venueOrDate);return;}
+  const commercialDirector=window.verifiedCommercialDirectorMeeting?.(originalAsk,heldMeetingProxyByOrg);
+  if(commercialDirector){financeMeetingPlanner=null;meetingProxyByOrgContext=commercialDirector.meetingProxyByOrgContext;renderAnswer(originalAsk,commercialDirector);return;}
   const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),verifiedReportWasPrevious,verifiedAccrualWasPrevious);
   verifiedReportWasPrevious=reportPeriod?.questionState?.focus==="cross-finance-reporting-period";
   verifiedAccrualWasPrevious=reportPeriod?.questionState?.focus==="association-accrual-year";
@@ -3616,7 +3618,7 @@ touch();
 <script src="budget-approval-stages.js?v=20261202-budget-approval-sequence"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261202-separate-assembly-calendar"></script>
-<script src="meeting-proxy-by-organization.js?v=20261203-commercial-observer-negative-context"></script>
+<script src="meeting-proxy-by-organization.js?v=20261203-commercial-director-no-proxy-and-minutes"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority-u42"></script>

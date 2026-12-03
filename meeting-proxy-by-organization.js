@@ -77,11 +77,53 @@ function commercialGuest(raw,previous){
  ];
  return {direct:true,category:'商業同業公會｜列席、發言及代理',title:'員工未被派為會員代表：先問能否列席或發言，不代投',summary:'先問公會秘書處兩件事：您能不能旁聽，以及能不能在指定議題上說明。這兩件事按章程、議事規則和本次安排確認，不是當然權利；未被派為會員代表，就算能列席也不能代投或算進代表出席。',steps,refs:[trade(11),trade(16),trade(18),trade(19),trade(29)],meetingProxyByOrgContext:{case:'commercial-guest'},questionState:{focus:'cross-commercial-guild-guest'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function commercialDirectorMeeting(q,prior){
+ const raw=normalize(q);
+ if(!raw||raw.length>390)return null;
+ const org=aliases.commerce.test(raw)&&!/(?:不是|並非|不是問)(?:商業(?:同業)?公會)/.test(raw);
+ const fresh=/^(?:換(?:個|一個)?(?:問題|題目)|換題|另問|改問|新題)/.test(raw);
+ const follow=prior?.case==='commercial-director-meeting'&&!fresh&&/^(?:更正|補充|所以|那|同一(?:場|公會))/.test(raw)&&!/另外一個|不是這個公會|換個/.test(raw);
+ const t=raw.replace(/(?:不是|並非|不問)(?:一般協會的?)?(?:會員(?:代表)?大會|代表大會|會員代表|一般協會)(?=[,、:。;!?]|而是|$)/g,'');
+ if(!(org||follow)||/工業(?:同業)?公會|職業公會|職業團體|合作社|工會|農會|協會的(?:理事會|監事會)|商業會計|理監事聯席/.test(t))return null;
+ const board=/理事會|監事會|理事本人|監事本人|理監事(?:開會|會議)/.test(t)&&!/(?:改問|不是|不問)(?:這次的)?(?:理事會|監事會)(?=[,、:。;!?]|而是|$)/.test(t);
+ const agency=/委託|代理|代出席|代投|代表決|代表代(?:出席|表決)|代替|替他開會|找.{0,8}(?:替|代).{0,8}(?:出席|去|開會)|補(?:票|簽)/.test(t);
+ const hasMinutes=/紀錄|記錄|會後.{0,6}(?:送|要報)|幾天送|幾日送|幾天內報|要寄/.test(t);
+ if(!(board||follow)&&!/(?:理事|監事).{0,8}(?:請假|不到)/.test(t)||!agency||!/(?:能|可|怎|算|誰|為什麼|幾天|不行|嗎)/.test(t))return null;
+ if(/(?:辭職|解職|罷免|選舉|改選|修章|監事配偶).{0,12}(?:表決|票|門檻|代理)/.test(t)&&!/會議紀錄|親自出席|代出席/.test(t))return null;
+ const both=/會員(?:代表)?大會|代表大會/.test(t);
+ const refs=[rule(29),trade(32),rule(25)];
+ const steps=[['開理事會或監事會要由本人出席','理事、監事請假或不能出席，即使同公司員工或會員代表拿了委託書，也不能代填簽到、代投或算入出席。']];
+ if(both){
+  steps.push(['會員大會是不同的會議','符合資格的會員代表不能親到會員大會時，得書面委託同公會另一位合格會員代表，一人最多代理一人，總代理不逾親到的一半。不能把大會代理拿去理事會使用。']);
+  refs.push(trade(19));
+ }
+ const n=/(理事會|監事會)/.test(t)?(t.match(/(?:理事會|監事會)(?:有|共|共計)?([0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個|位|席|名)?(?:理事|監事)|(?:理事|監事)(?:應到|總數|有|共)?([0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個|位|席|名)(?=來|到|[,、;。])/)):null;
+ const d={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+ const num=x=>!x?null:/^[0-9]+$/.test(x)?+x:x.includes('十')?(x[0]==='十'?10:(d[x[0]]||0)*10)+(x.at(-1)==='十'?0:d[x.at(-1)]||0):d[x]??null;
+ const total=!both&&n?num(n[1]??n[2]):null;
+ const direct=!both?num(t.match(/(?:親到|親自出席|親自到場|實到|本人到會)([0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個|人|位|名)?|([0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個|人|位|名)(?:親到|親自到場|親自出席|親自來|本人到)|(?:理事|監事)[0-9一二兩三四五六七八九十]{1,4}(?:個|人|位|名)(?:來|到)([0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個|人|位|名)/)?.slice(1).find(Boolean)):null;
+ if(total&&direct!==null){
+  const min=Math.floor(total/2)+1;
+  steps.push(['這場出席怎麼算',direct>total?'你提供的出席人數超過席次，請核對在任者及出席。':'在任 '+total+' 人，至少 '+min+' 人親自出席；你說 '+direct+' 人親到。'+(direct<min?'少於過半，不能以代理補足或把這場表決算成有效通過。':'達到出席門檻。普通決議另須出席者過半同意；本場若有 '+direct+' 人有效出席，至少 '+(Math.floor(direct/2)+1)+' 票，特殊議案另核。')]);
+ }else steps.push(['實到和票數不能混算','理事會、監事會各自以在任者過半出席、出席者過半同意為一般決議原則；理事、監事辭職等特殊事項另有門檻。不能事後找人補作會中出席或表決。']);
+ const sale=!/(?:沒有|不是要?|並非|不問|不會)(?:要)?(?:賣|出售|處分)/.test(t)&&/(?:賣|出售|處分).{0,15}(?:倉庫|會所|設備|不動產|土地|公會財產|公會持有)|財產(?:要|想|擬)?(?:賣|出售)/.test(t);
+ if(sale){
+  steps.push(['出售公會財產，不單憑理事會票數簽約','公會財產處分應由會員大會依商業團體法第29條，至少三分之二會員代表出席、且出席者至少三分之二同意。事前確認通知及議案、章程、資產及公款限制；決議未完成先不要以已通過名義簽約。抵押與出租另按契約、章程與權限核對，不憑本次代理補票。']);refs.push(trade(29));
+ }
+ if(/(?:(?:同一天|同日|日期(?:沒|不)變|時間(?:沒|不)變).{0,18}(?:隔壁|換.{0,4}(?:場|教室|會議室))|(?:改成隔壁|換.{0,4}(?:場|教室|會議室)).{0,14}(?:同一天|同日|時間(?:沒|不)變))/.test(t)){
+  steps.push(['同日僅換場地，先更正地點','通知各應出席者新的會議地點、保留送達及公告紀錄，核對章程、議事規則與適用的召集程序；不能一律說不用重開或必須重開。理事、監事本人出席的規則不因換場地改變。']);
+ }
+ if(hasMinutes||sale)steps.push(['會後十五日內正式分送和備查','會議紀錄分送各會員，並報公會主管機關及目的事業主管機關備查，不只寄到場的人。就實際親到、代理不採計及有無通過據實記載；如未成會，不填成有效決議。']);
+ if(/手機|電話|名冊|個資/.test(t)){steps.push(['名冊和會議紀錄分開','不把含手機或其他個資的完整名冊貼群組。依法確有必要提供附件時，走正式安全管道，且只提供所需範圍。']);refs.push(law('個人資料保護法第20條','I0050021',20));}
+ return {direct:true,category:'商業同業公會｜理事會、監事會出席與紀錄',title:'理監事要親自出席；會議紀錄另按規定辦理',summary:'不能找同公司的人、其他會員代表或同事代開理事會、監事會。本人未到不能增加出席或票數。'+(hasMinutes?'紀錄於會後15日內分送各會員，另報團體主管機關和目的事業主管機關備查。':''),steps,refs,meetingProxyByOrgContext:{case:'commercial-director-meeting'},questionState:{focus:'cross-commercial-director-board'}};
+}
+
 function proxyRoute(q,previous){
  const raw=normalize(q);
  if(/過世|去世|身故|死亡|往生|逝世/.test(raw)){const death=root.verifiedMemberDeathElectionContinuity?.(q);if(death?.memberDeathCount)return death;}
  if(/除名/.test(raw)&&root.verifiedDisciplinaryMembership?.(raw)?.preAssemblyExpulsion)return null;
  if(!raw||raw.length>400)return null;
+ const director=commercialDirectorMeeting(raw,previous);if(director)return director;
  const seat=commercialSeat(raw,previous);if(seat)return seat;
  const guest=commercialGuest(raw,previous);if(guest)return guest;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r51')return null;}catch(e){} /* 交叉巡檢第51輪：理事長出缺副理事長代理、監事配偶當會計、大會臨時動議改選理事長，讓給已核對的直接答案 */
@@ -148,6 +190,6 @@ function proxyRoute(q,previous){
 function make(title,summary,steps,refs,context,ask){
  return {direct:true,category:'會務｜委託出席與改章',title,summary,steps,refs,meetingProxyByOrgContext:context,questionState:{focus:'cross-meeting-proxy-by-org'},...(ask?{choiceHeading:ask,choices:Object.entries(labels).map(([k,label])=>({label,question:'櫃檯確認大會代理:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant};return;}
-root.verifiedMeetingProxyByOrg=proxyRoute;
+if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialDirectorMeeting};return;}
+root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;
 })(typeof window!=='undefined'?window:globalThis);

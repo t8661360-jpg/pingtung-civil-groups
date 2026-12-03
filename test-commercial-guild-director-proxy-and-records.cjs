@@ -1,0 +1,10 @@
+const {test}=require('node:test'),a=require('node:assert/strict');
+const {commercialDirectorMeeting:f,proxyRoute}=require('./meeting-proxy-by-organization.js');
+const q='換題，另外是商業同業公會的理事會，不是代表大會，理事本人請假可找同企業代表代出席表決嗎，誰要收會議紀錄、會後幾天送？';
+const sale='商業同業公會理事會有12位理事、6位親到，1位找同公司員工代理；5票就能賣公會倉庫嗎，會後可補票嗎，紀錄誰收？';
+const b=x=>x.steps.flat().join(' ');
+test('director personal presence, correct members and both authorities get minutes',()=>{const r=f(q);a.match(r.summary,/不能找同公司.*15日內分送各會員.*目的事業主管機關/);a.ok(r.refs.some(x=>x.source.includes('D0050101&flno=29')));});
+test('same company proxy cannot turn 6 out of 12 into legal quorum nor approve sale',()=>{const r=f(sale);a.match(b(r),/在任 12 人，至少 7 人親自出席.*6 人親到.*不能以代理補足/);a.match(b(r),/出售公會財產.*會員大會.*至少三分之二/);});
+test('both sides show different proxy rules',()=>{const r=f('商業同業公會會員代表大會要開，日期還沒確定，但原本有會員想用委託，理事會可用委託嗎？');a.match(b(r),/不能代填簽到.*會員大會是不同的會議.*總代理不逾親到的一半/);});
+test('same-day venue correction avoids sale and blanket instruction',()=>{const r=f('更正，只是暫租別人的場地，沒有賣也沒抵押，公會今年預算有過，原本通知是議事廳改成隔壁同一天，是否仍要重開、代理書要不要更新、紀錄該寄每位會員嗎？',f(sale).meetingProxyByOrgContext);a.match(b(r),/同日僅換場地，先更正地點/);a.match(b(r),/不能一律說不用重開或必須重開/);a.doesNotMatch(b(r),/出售公會財產/);});
+test('assembly-only and industry stay independent',()=>{const r='另問同是商業同業公會，會員代表大會有公司代表沒到，能找公會的另一名代表拿委託書嗎？';a.equal(f(r),null);a.match(proxyRoute(r).summary,/全場代理至多為親到的一半/);a.equal(f(q.replace('商業同業公會','工業同業公會')),null);});
