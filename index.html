@@ -2086,7 +2086,7 @@ async function ask(q){
   if(creditCoopFiling){financeMeetingPlanner=null;creditCoopFilingContext=creditCoopFiling.creditCoopFilingContext;renderAnswer(q,creditCoopFiling);return;}
   const cooperativeRegistryAccounts=window.verifiedCooperativeRegistryAccounts?.(q,heldCooperativeRegistryAccounts);
   if(cooperativeRegistryAccounts){financeMeetingPlanner=null;cooperativeRegistryAccountsContext=cooperativeRegistryAccounts.cooperativeRegistryAccountsContext;renderAnswer(q,cooperativeRegistryAccounts);return;}
-  const cooperativeAssemblyCalendar=window.verifiedCooperativeAssemblyCalendar?.(q,heldCooperativeAssemblyCalendar);
+  const cooperativeAssemblyCalendar=window.verifiedCooperativeAssemblyCalendar?.(originalAsk,heldCooperativeAssemblyCalendar);
   if(cooperativeAssemblyCalendar){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=cooperativeAssemblyCalendar.cooperativeAssemblyCalendarContext;renderAnswer(q,cooperativeAssemblyCalendar);return;}
   const bookkeeperReporting=window.verifiedBookkeeperGuildReporting?.(q,heldBookkeeperReporting);
   if(bookkeeperReporting){financeMeetingPlanner=null;bookkeeperReportingContext=bookkeeperReporting.bookkeeperReportingContext;renderAnswer(q,bookkeeperReporting);return;}
@@ -3327,7 +3327,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent-u42"></script>
 <script src="association-meeting-record-scope.js?v=20261202-meeting-oral-variants"></script>
-<script src="cooperative-assembly-calendar.js?v=20261202-cooperative-oral-variants"></script>
+<script src="cooperative-assembly-calendar.js?v=20261203-annual-audit-three-day-exception"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
