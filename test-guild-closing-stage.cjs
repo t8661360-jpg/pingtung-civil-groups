@@ -8,4 +8,5 @@ a.match(t(f(r.choices[0].question,r.annualFinanceContext)),/五月底.*15日內/
 a.match(t(f(r.choices[1].question,r.annualFinanceContext)),/不是一律五月底.*閉會後30日內/s);
 a.equal(f('公會決算類型:commercial'),null);
 for(const q of ['商業同業公會預算如何備查？','合作社決算五月底要送嗎？','商業同業公會會員紀錄多久交？','商業同業公會今年補助要核銷，去年決算可合併嗎？'])a.equal(f(q),null,q);
+a.match(t(f('商業同業公會明年預算跟去年決算都要審，預算何時編、決算何時編、會議紀錄又何時分送？')),/五月底前.*年度開始前二個月.*15日內/s);
 console.log('Verified two entity branches, real meeting timeline, separate deadlines and non-affected scopes.');
