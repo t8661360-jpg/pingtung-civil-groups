@@ -1,0 +1,10 @@
+const {test}=require('node:test'),a=require('node:assert/strict');
+const {reportingPeriodFirst:f}=require('./association-finance-meeting-month.js');
+const main='我們協會四月開會，期中表做到3月底，去年決算一起審，去年全年和今年收支要各填哪段？';
+const rephrase='我說的不是支出預算，是一般協會5月開會員大會、先核去年收支及今年3月底帳，4月未結，兩份可以放一起嗎？';
+const follow='更正，是今年3月底的期中帳，先拿給會員看，不是報前一年的決算，表上從哪天開始、年度怎麼寫、是否可以把帳戶末四碼也貼群組？';
+test('two reports preserve the stated closing date, not the meeting month',()=>{for(const q of [main,rephrase]){const r=f(q);a.match(r.summary,/去年1月1日至12月31日.*今年1月1日至3月底/);a.doesNotMatch(r.summary,/至4月底|至5月底/);}});
+test('correction asks only about the interim report and minimizes account sharing',()=>{const r=f(follow,new Date(),true);a.match(r.summary,/今年1月1日至3月底/);a.doesNotMatch(r.summary,/去年1月1日/);a.match(r.steps.flat().join(' '),/不必為此.*銀行資訊貼到群組/);});
+test('an explicit open ledger is not an accomplished cutoff',()=>{const r=f(main.replace('去年決算一起審','3月還沒結帳，去年決算一起審'));a.match(r.summary,/不能把尚未結帳/);a.doesNotMatch(r.summary,/填今年1月1日至3月底/);});
+test('February is a real ledger end even though the meeting is later',()=>{const r=f('我們一般協會，想在同一場會議審去年決算及本年到2月底的收支表，3月還沒結帳，兩張從哪天算到哪天？');a.match(r.summary,/去年1月1日至12月31日.*今年1月1日至2月底/);});
+test('independent credit union query never inherits a report date',()=>{a.equal(f('換題，信用合作社年度報表和之前期中表的帳，要從哪天開始？',new Date(),true),null);});
