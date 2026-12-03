@@ -4,6 +4,30 @@ const ref=(title,code,n)=>({title:title+'第'+n+'條',source:'https://law.moj.go
 const ca=n=>ref('合作社法','D0050112',n),ce=n=>ref('合作社選舉罷免辦法','D0050022',n),pa=n=>ref('人民團體法','D0050091',n),pe=n=>ref('人民團體選舉罷免辦法','D0050093',n),pm=n=>ref('人民團體會務輔導辦法','D0020094',n);
 const label={ar:'協會的一般大會決議',ae:'協會的選舉或罷免',cr:'普通合作社的一般大會決議',ce:'普通合作社的現場選舉'};
 const valid=k=>Object.hasOwn(label,k);
+
+function corporateRemedy(input){
+ const q=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>460)return null;
+ const t=q.replace(/(?:不是|並非|不問|不談|不涉及|也不是|不是在問)(?:一般|普通)?(?:租約|租借|改選|選舉|罷免|合作社|公會)(?=$|[，,。；;、:?!]|也|而是)/g,'');
+ if(/合作社|公會|工會|財團法人|公司|股東|管委會|社區公寓|租約|選舉|改選|罷免|只要知道個資|只問個資/.test(t))return null;
+ if(/(?:不是|尚未|未曾|未|沒(?:有)?|還沒|不確定|不知道)(?:說|在|辦(?:理)?|完成|去|向){0,4}(?:法院)?(?:社團)?(?:法人)?登記|(?:不確定|不知道|還要查).{0,12}(?:法院|法人登記)/.test(t))return null;
+ if(!/(?:已(?:經)?)(?:在|向|於|做過|辦(?:理)?|完成){0,3}法院(?:辦(?:理)?|完成)?(?:社團)?(?:法人)?登記|法院(?:已|已經)?登記的(?:一般|普通)?(?:協會|社會團體)|法院(?:社團)?法人(?:登記|證書)|(?:已是|本會是|我們是)社團法人/.test(t)||!/協會|社會團體|社團法人/.test(t))return null;
+ if(!/會員(?:代表)?大會|(?:一般)?決議|會費(?:案|提案|議案|新決議)|通知.{0,7}(?:議案|沒提|沒列|未列|沒有這項|沒有這案)/.test(t)
+   ||!/撤銷|大會決議.{0,8}無效|決議有沒有效|(?:不服|反對|提出異議|有異議).{0,22}(?:法院|向誰|期限|多久)|(?:法院|縣府).{0,8}(?:多久|期限|救濟|能否替代)/.test(t)
+   ||!/通知|程序|召集|決議方法|議程|臨時(?:新增|加|提)|違章|違(?:反)?章程|票數/.test(t))return null;
+ const c=ref('民法','B0000001',56), pd=ref('個人資料保護法','I0050021',5);
+ const at=/我.{0,8}(?:出席|到場|在場)|本人.{0,7}(?:出席|到場)|有出席|有到場/.test(t)&&!/(?:我|本人).{0,6}(?:沒|未)(?:出席|到場)/.test(t);
+ const fee=/會費|費率|催繳|收費/.test(t);
+ const data=/查閱|會議紀錄|簽到|電話|簽名|公開|貼網|群組|報表/.test(t);
+ const steps=[
+  ['程序問題：由決議日起算三個月','若召集程序或決議方法違反法令或章程，可在決議後三個月內向法院請求撤銷。'+(at?'您已出席，請保留當場針對召集程序或決議方法提出異議的證明。單純投反對票或反對收費高低，不當然等於提出程序異議。':'若有出席，卻沒對召集程序或決議方法當場提出異議，不能用這個撤銷程序；請先核對出席和當時怎麼反映。')],
+  ['內容本身違法或違章程：與程序撤銷分開','民法第56條第2項規定，決議內容違反法令或章程者無效；這不是把程序撤銷的三個月改套在內容無效。哪一類要看原通知、章程原文與實際決議，不先斷定個案結果。'],
+  ['保留原始文件；縣府監督不代替法院','留下原通知及收受證明、適用的章程、議程、原始會議紀錄、出席及表決與當場異議紀錄。主管機關依人民團體法第58條有監督處置權；向縣府反映不等於向法院請求，也不要以為等待縣府回覆會停止法院期限。']
+ ];
+ if(data)steps.push(['查閱與公開是兩回事','會員先向協會指定日期及議案，請求查閱依法留存的會議紀錄。不要刪除原始證據，也不要公開整份簽到表、電話或簽名；閱覽或依法提出證據時按必要範圍處理個資。']);
+ if(fee)steps.push(['有爭議的新費率，先查生效依據','先核現行有效章程、原決議與本案是否已依法完成必要程序，將疑義書面反映。不要只因群組公告或已向縣府反映，就認定新費率已生效或所有收費都自動暫停。']);
+ return {direct:true,category:'已登記協會｜大會決議爭議',title:'區分程序瑕疵與決議內容違法',summary:'若是召集或表決程序有瑕疵，法院撤銷的期限原則上從決議日起三個月；若是決議內容違反法令或章程，屬不同的無效問題。向縣府反映不能代替向法院請求。',steps,refs:[c,pa(58),...(data?[pm(12),pd]:[])],questionState:{focus:'verified-corporate-resolution-remedy'}};
+}
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>560)return null;
@@ -56,6 +80,6 @@ function route(q,prev){
  const choices=kind?[]:Object.keys(label).filter(k=>(!org||k[0]===org)&&!(coopRecall&&k==='ce'));
  return {direct:true,category:'會議異議｜一般決議與選務',title:'一般決議和選舉異議，找的單位及期限不同',summary,steps,refs,meetingObjectionContext:{q:pick?prev.q:raw,kind,choices},questionState:{focus:'cross-meeting-objection-path'},...(!kind?{choiceHeading:'您要提出的是哪一種異議？',choices:choices.map(k=>({label:label[k],question:'櫃檯確認異議類型:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedMeetingObjection=route;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,corporateRemedy};return;}
+root.verifiedMeetingObjection=route;root.verifiedCorporateDecisionRemedy=corporateRemedy;
 })(typeof window!=='undefined'?window:globalThis);
