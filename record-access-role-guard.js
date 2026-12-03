@@ -8,8 +8,24 @@ const coopAudit=law('合作社法第39條','D0050112',39);
 const privacy=law('個人資料保護法第5條','I0050021',5);
 const disclosure=law('政府資訊公開法第18條','I0020026',18);
 const choices=(pairs)=>pairs.map(([label,key])=>({label,question:'櫃檯確認查閱身分:'+key}));
+function knownAssociationMemberMixed(q){
+ if(!/(?:協會|社會團體|社團法人)/.test(q)||/合作社|公會|工會|已退會|以前是會員|前會員|不是會員|未入會|(?:不知道|不確定|還沒說).{0,10}(?:在籍|現任|正式)?會員|(?:我|本人)(?:同時|也是|現在)?是(?:現任)?監事/.test(q))return null;
+ if(!/(?:在籍|現任|現有|正式)會員|(?:我|本人)(?:目前|現在|還)?是(?:一般)?會員|我是.{0,16}(?:協會|社會團體)的?會員/.test(q))return null;
+ if(!/(?:查|看|閱|拿|索取|複印|影印|申請)/.test(q)||!/(?:會員|代表)?大會(?:的|怎麼決議|上次)?(?:會議)?(?:紀錄|記錄|決議)|(?:大會|會議)怎麼決議/.test(q))return null;
+ if(!/(?:全員|會員|全體|完整|其他人).{0,10}(?:電話|手機|聯絡)|(?:電話|手機|聯絡)(?:簿|名單|名冊)/.test(q)||!/(?:會計|原始|整本|全部|所有).{0,5}(?:憑證|單據|收據)|憑證|收據/.test(q))return null;
+ if(/(?:要|想|可否|能否)(?:兼任|當|應徵|受聘).{0,6}(?:總幹事|會計|監事)|(?:已|剛)(?:外流|誤寄|洩漏)|撤銷決議|報案/.test(q))return null;
+ return {direct:true,guarded:true,category:'協會資料｜在籍會員查閱',title:'可以查指定會議紀錄，電話和原始憑證另分',
+ summary:'在籍會員可向協會申請查閱上次會員大會紀錄；但會員身分不等於可以拿走全員電話、整本原始憑證或無條件複印。',
+ steps:[
+ ['會議紀錄：先告知協會日期和議案','可請協會安排查閱要看的會議紀錄與決議。查閱與索取完整影本不同；影本及附件的提供，須依資料性質、適用規定和必要範圍處理。'],
+ ['電話名單：不是查紀錄就能一起拿','全員電話涉及他人個資。未有合法依據與必要範圍，不應整份提供或直接貼群組。'],
+ ['原始憑證：提出想核對的項目','財務查核由監事會負責。一般會員不是以監事身分查帳，不能光憑會員資格取走或整批複印；可說明疑義及年度、項目，請協會依章程和適用規定核對閱覽範圍，或向監事會反映。']
+ ],refs:[minutes,audit,privacy],recordAccessRoleContext:null,questionState:{focus:'confirmed-record-access-roles'}};
+}
 function route(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const known=knownAssociationMemberMixed(q);
+ if(known)return known;
  const pick=q.match(/^櫃檯確認查閱身分:(assoc|coop|member|supervisor|public)$/)?.[1];
  let domain,purpose,role;
  if(pick){
