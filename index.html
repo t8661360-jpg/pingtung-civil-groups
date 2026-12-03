@@ -1782,6 +1782,8 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldReportWasPrevious=verifiedReportWasPrevious,heldAccrualWasPrevious=verifiedAccrualWasPrevious;
+  verifiedReportWasPrevious=false;verifiedAccrualWasPrevious=false;
   {const p1u=q,p1=typeof window.paraphraseCanon==="function"?window.paraphraseCanon(q):"";if(p1){q=p1;window.__p1Display={canon:p1,user:p1u};}else window.__p1Display=null;} /* 換句話說：先換成已核對的標準問句，畫面仍顯示原句 */
   const heldIndustrialRepresentative=industrialRepresentativeContext;industrialRepresentativeContext=null;
   const heldJointVote=associationJointVoteContext;associationJointVoteContext=null;
@@ -2028,7 +2030,7 @@ async function ask(q){
   if(socialPlainProxy){financeMeetingPlanner=null;renderAnswer(q,socialPlainProxy);return;}
   const commercialDirector=window.verifiedCommercialDirectorMeeting?.(originalAsk,heldMeetingProxyByOrg);
   if(commercialDirector){financeMeetingPlanner=null;meetingProxyByOrgContext=commercialDirector.meetingProxyByOrgContext;renderAnswer(originalAsk,commercialDirector);return;}
-  const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),verifiedReportWasPrevious,verifiedAccrualWasPrevious);
+  const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),heldReportWasPrevious,heldAccrualWasPrevious);
   verifiedReportWasPrevious=reportPeriod?.questionState?.focus==="cross-finance-reporting-period";
   verifiedAccrualWasPrevious=reportPeriod?.questionState?.focus==="association-accrual-year";
   if(reportPeriod){financeMeetingPlanner=null;renderAnswer(originalAsk,reportPeriod);return;}
@@ -3532,7 +3534,7 @@ touch();
 <script src="association-dues-grant-and-motion.js?v=1"></script>
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
 <script src="association-roster-election-exceptions.js?v=1"></script>
-<script src="association-finance-meeting-month.js?v=20261203-annual-ledger-board-and-minutes-order"></script>
+<script src="association-finance-meeting-month.js?v=20261203-ordinary-previous-year-assembly-correction"></script>
 <script src="association-minutes-finance.js?v=20261203-completed-assembly-filing"></script>
 <script src="verified-mixed-questions.js?v=20261202-546-r310"></script>
 <script src="association-wages-and-signing.js?v=1"></script>
