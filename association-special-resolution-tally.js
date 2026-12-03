@@ -55,5 +55,49 @@
   }
   return {direct:true,questionState:{focus:'cross-association-special-resolution-tally'},category:'一般協會大會｜除名與修章票數',title,summary,steps,refs,associationSpecialTallyContext:state,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  }
- if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedAssociationSpecialTally=route;
+ // Only the ordinary-association expulsion calculation. A registered legal person's
+ // charter, conflicts rules, other organization types, and separate amendment votes stay in their own routes.
+ function proxyExpulsion(q,prior){
+  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+  if(!raw||raw.length>320||/合作社|信合社|社團法人|法院登記|公會|工會|農會|漁會|基金會|社區發展|修章|改章|章程變更|罷免/.test(raw))return null;
+  const follow=!!prior?.expulsionProxy&&/^(?:更正|補充|其實|不是|那如果)/.test(raw)&&/除名|委託|親到|票/.test(raw);
+  if(!follow)prior=null;
+  if(!follow&&!(/一般協會|普通協會|社會團體|(?:本|我們是)?協會/.test(raw)&&/除名|開除會籍|開除會員/.test(raw)))return null;
+  const cn={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100,千:1000};
+  const n=s=>{if(s==null)return null;if(/^[0-9]+$/.test(s))return Number(s);let v=0,p=0;for(const c of s){const d=cn[c];if(d==null)return null;if(d<10)p=d;else{v+=(p||1)*d;p=0;}}return v+p;};
+  const t=raw.replace(/(?:不是|並非|更正不是)[零一二兩三四五六七八九十百千0-9]+(?:張|份|人|名|票)(?=[,，、。；;]|而是|是)/g,'');
+  const num='([0-9零一二兩三四五六七八九十百千]{1,7})';
+  const find=(pattern,s=t)=>{const m=s.match(new RegExp(pattern));return m?n(m[1]):null;};
+  const total=find(num+'(?:個|位|名|人)?(?:有表決權的?|有效|合資格|具表決資格的?)?會員')??find(num+'(?:個|位|名)?(?:有表決權|具表決資格)的人')??find('(?:會員總數|應出席(?:人數)?|應到)(?:是|為|共|有|:)?'+num);
+  const own=find(num+'(?:人|位|名|個)?(?:親到|親自(?:到場|出席)|本人到場)')??find('(?:親到|親自(?:到場|出席)|現場(?:實到|到場))(?:(?:還)?是|仍|有|共|為|:)?'+num);
+  const all=find('(?:只到|只有|到了|實到|有效出席|實際到場)(?:是|為|有|共|:)?'+num+'(?:人|位|名|個)?(?:到場|出席)?')??find(num+'(?:人|位|名|個)(?:到場|出席|簽到)');
+  const stated=find(num+'(?:份|張)(?:有效|合格|合法|書面|不同人|不同受託人|不同出席會員){0,3}(?:的)?委託(?:書|票)?');
+  const approved=find(num+'(?:票|人)(?:都)?(?:同意|贊成)')??find('(?:除名(?:票|同意)?|同意|贊成)'+num+'票')??find(num+'票(?:過嗎|能過嗎|夠嗎|可以嗎)');
+  const explicitProxy=(!/委託.{0,12}(?:不確定|可能無效|未核對)|(?:還沒核對|不確定).{0,10}委託|同(?:一|個)人.{0,10}(?:代|收|拿|持)(?:了)?(?:兩|二|三|四|五|[2-9])張|(?:兩|二|三|四|五|[2-9])張.{0,6}同(?:一|個)人/.test(t))&&/(?:有效|合格|合法)(?:的|書面){0,2}委託|(?:不同|各由一位).{0,12}(?:委託|受託|收)|委託.{0,13}(?:不同|均有效|都有效)/.test(t);
+  if(!follow&&(total===null||own===null&&all===null&&stated===null)||own===null&&all===null&&stated===null&&approved===null)return null;
+  const T=total??prior?.total??null;
+  const A=own??(all===null?prior?.own:null)??null;
+  const P=stated!==null?(explicitProxy?stated:null):(follow?prior.proxies:null);
+  const unresolvedProxy=(stated!==null&&!explicitProxy)||(/委託|代理/.test(t)&&P===null&&A!==null);
+  const attendanceUncertain=unresolvedProxy&&A!==null;
+  const inclusive=all!==null&&/出席.{0,16}(?:含|包括|已計入)(?:[0-9一二三四五六七八九十]+張)?(?:有效)?(?:委託|代理)/.test(t);
+  const count=inclusive?all:attendanceUncertain?null:(A!==null?A+(P??0):all??prior?.all??null);
+  const yes=approved;
+  const minimum=T!==null&&T>0?Math.floor(T/2)+1:null, voteMin=count===null?null:Math.ceil(count*2/3);
+  let summary;
+  if(T===null||T<=0||attendanceUncertain||count===null)summary='目前還不能確認成會。先確認依法審定的應出席人數、親自出席數，以及書面委託中真正有效且沒有重複的份數。';
+  else if(count>T||yes!==null&&yes>count)summary='人數和票數對不上：有效出席不能比應到多，贊成票也不能比有效出席多。請先核對名冊、出席和開票紀錄。';
+  else{
+   const n=(A!==null&&P!==null&&!inclusive?'親自出席'+A+'人＋有效委託'+P+'人＝':'')+'有效出席'+count+'人；應到'+T+'人，至少'+minimum+'人才能成會。';
+   summary=count<minimum?n+'這次沒有成會，沒有有效的除名決議。即使全數同意，也不能補成通過。':
+   n+'已達出席門檻；除名須至少'+voteMin+'票同意。'+(yes===null?'尚未提供同意票數，不能判定是否達到表決門檻。':yes>=voteMin?'你提供的'+yes+'票在數字上達標，仍須查法定事由及完整程序。':'你提供的'+yes+'票不足，除名案不能通過。');
+  }
+  const info=[
+   ['不能用理事會代替大會','依人民團體法第14、27條，除名須有法定事由並由依法成會的大會議決。事由、出缺席及實際結果據實記錄；不能補造理由、把流會寫成通過，或用理事會先審當作除名。'],
+   ['委託先查是否有效','依人民團體法第42條，限書面委託同團體其他會員，每人最多代理一人。已報的出席總數若包含代理，不能再加一次。'],
+   ['會後紀錄與重新開會不同','會員（代表）大會紀錄應在閉會後30日內報主管機關備查。若本次未成會，如實保存當天資料，再依規定召集，不把前一次表決當成有效。']
+  ];
+  return {direct:true,category:'一般協會｜除名出席與票數',title:'會員除名：先算成會，再算同意票',summary,steps:info,refs:[cite('人民團體法第14條：會員除名',14),cite('人民團體法第27條：出席與除名門檻',27),cite('人民團體法第42條：書面委託',42),{title:'人民團體會務輔導辦法第12條：會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}],questionState:{focus:'cross-association-expulsion-proxy-tally'},associationSpecialTallyContext:{expulsionProxy:true,total:T,own:A,proxies:P,all:count}};
+ }
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;}else {root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;}
 })(typeof window==='object'?window:globalThis);
