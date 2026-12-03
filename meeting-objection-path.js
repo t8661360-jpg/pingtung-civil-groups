@@ -37,7 +37,12 @@ function route(q,prev){
  if(/除名/.test(raw)&&root.verifiedDisciplinaryMembership?.(raw)?.preAssemblyExpulsion)return null;
  const pick=raw.match(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/)?.[1];
  if(pick&&(!prev?.q||!prev.choices?.includes(pick)))return null;
- const t=(pick?prev.q:intent).replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|合作社|信用合作社|章程案?|修章|選理事(?:長)?|選社員代表|選舉|罷免)(?=[，。！？、；:!?,]|$|是|而是)/g,'');
+ const relevant=pick?prev.q:intent;
+ // An explicit negation of an election is not an affirmative election token.
+ const negatedElection=/(?:不是|並非|不要)(?:在)?(?:問|談|要問|要談)?(?:現場)?(?:投票選(?:理監事|理事、監事|理事|監事|社員代表)|選(?:理監事|理事、監事|理事|監事|社員代表)|(?:選舉|改選)(?:結果|異議)?)(?=[，,。；;、:：！!？?]|而是|是|$)/g;
+ const unnegated=relevant.replace(negatedElection,'');
+ const scopedCoopDecision=unnegated!==relevant&&/合作社|社員(?:代表)?大會/.test(unnegated)&&/社員(?:代表)?大會.{0,11}(?:決議|議案)/.test(unnegated);
+ const t=(scopedCoopDecision?unnegated:relevant).replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|合作社|信用合作社|章程案?|修章|選理事(?:長)?|選社員代表|選舉|罷免)(?=[，。！？、；:!?,]|$|是|而是)/g,'');
  if(!t||/信用合作社|信合社|漁會|農會|商業公會|同業公會|工會|管委會|股東會|法院判決上訴/.test(t))return null;
  if(/(?:縣府|縣政府|主管機關|社會處).{0,4}(?:不同意|不核備|不准|退件|駁回|不核准)/.test(t)&&!/異議|撤銷|不服.{0,4}決議|選舉|罷免/.test(t))return null; // r305：縣府不同意章程修改，是核備問題，不是會員對決議提異議
  const newQ=/^(?:換題|另問|新題|另外)/.test(t);
@@ -49,11 +54,12 @@ function route(q,prev){
  const election=/罷免|選舉(?:結果|程序|理事)?|(?:選|改選)(?:社員代表|理事|監事)|(?:漏|沒)發選票/.test(t);
  const coopRecall=/罷免/.test(t)&&!/(?:選|改選)(?:社員代表|理事|監事)|選舉(?:結果|程序)/.test(t);
  if(org==='c'&&coopRecall)return null;
- const regular=/一般決議|修章|章程|表決|採購|買器材|預算|決算|買設備/.test(t);
- const negative=!election&&/不是(?:要)?(?:選舉|改選|選理事)|不是罷免|不涉及選舉/.test(pick?prev.q:raw);
+ const regular=scopedCoopDecision||/一般決議|修章|章程|表決|採購|買器材|預算|決算|買設備/.test(t);
+ const negative=scopedCoopDecision&&!election||!election&&/不是(?:要)?(?:選舉|改選|選理事)|不是罷免|不涉及選舉/.test(pick?prev.q:raw);
  const both=election&&regular&&!negative&&/(?:還有|同時|分別|兩案|以及|或).{0,14}(?:選舉|修章|罷免|決議)|(?:選舉|罷免).{0,16}(?:又|以及).{0,10}(?:修章|決議)/.test(t);
  if(!worry||(!election&&!regular&&!follow&&!pick)||/怎麼投票|投幾票|可否臨時動議/.test(t)&&!/異議|撤銷|結果/.test(t))return null;
- const kind=pick||(org&&!both?(election&&!negative?org+'e':regular||negative?org+'r':follow?prev.kind:null):null);
+ const distinctAbsentCoopIssues=org==='c'&&!pick&&election&&regular&&!negative&&/現場選舉/.test(t)&&!/通訊投票|非集會|非會議方式|線上投票|電子投票/.test(t)&&/選舉結果.{0,8}異議/.test(t)&&/一般決議.{0,8}撤銷/.test(t)&&/各自|分別|各從|各要|各找/.test(t)&&/我.{0,6}(?:沒|未)(?:有)?(?:出席|參加|到場)/.test(t)&&/(?:一般決議|一般議案).{0,10}(?:我|本人)(?:也|都)?(?:沒|未)(?:有)?(?:到|出席|參加)/.test(t);
+ const kind=distinctAbsentCoopIssues?'cb':pick||(org&&!both?(election&&!negative?org+'e':regular||negative?org+'r':follow?prev.kind:null):null);
  const attendance=kind==='ce'?t.replace(/(?:不是|並非)(?:沒(?:有)?|未曾?|不曾)(?:親自)?(?:出席|到場|在場|參加|去(?:會場)?)(?=$|[，,。；;、]|而是)/g,''):t;
  const noAttendance=/(?:我(?:本人)?|本人)(?:(?:當天|那天|當日|當場|昨天|今日|根本|實際上|其實|並|是)){0,4}(?:沒(?:有)?|未(?:曾|能)?|不能|不曾|不在)(?:親自)?(?:出席|到場|在場|參加|去(?:會場|(?=$|[，,。；;、]|參加))|場)/;
  const absent=/(?:我|本人)(?:根本|當天)?(?:沒|未|不能)出席|未親自出席|我不在場/.test(attendance)||(kind==='ce'&&noAttendance.test(attendance));
@@ -71,8 +77,13 @@ function route(q,prev){
  }else if(kind==='ce'){
   summary=coopRemote?'若本案不是現場集會選舉，不先套「當場或三日」。請先核選舉方式、章程和正式選務辦法，再判斷異議程序。':'普通合作社的現場選舉，對主席宣布的結果有異議：'+(present?'您已出席，要在當場向主席提出，不套大會決議的一個月。':absent?'您說當天未出席；若具選舉人或被選舉人身分，要在會議後 3 日內書面向主管機關提出；郵寄以郵戳為準。':'出席者要當場向主席提出；未出席者在會議後 3 日內書面向主管機關提出，郵寄以郵戳為準。');
   add('把反映程序和對結果異議分開','漏發票要留簽到或報到、名冊資格及當場反映資料；主席還沒宣布結果時反映程序，不等於已對宣布的結果提出。現場選舉出席者若對宣布結果有異議，仍應當場向主席提出。已離場或感到被阻礙，請保留可證明的資料交承辦核對，不另猜延長期限。',ce(3),ce(21),ce(23),ce(37));
+ }else if(kind==='cb'){
+  summary='同一場會議也要分兩案：選舉結果異議從會議後 3 日內提出；一般決議的程序撤銷從決議後 1 個月內提出。兩項各有資格與理由，不能互相替代。';
+  add('現場選舉結果：會後 3 日','未出席的選舉人或被選舉人，對主席宣布的選舉結果有異議，應在會議後 3 日內書面向主管機關提出；郵寄以郵戳為準。',ce(37));
+  add('一般大會決議：決議後 1 個月','社員若主張召集程序或決議方法違反法令或章程，可在決議後 1 個月內書面向主管機關請求撤銷；未出席不受當場異議要件限制，但仍須說明程序或方法違法或違章程。',ca('49-1'));
  }else if(kind==='cr'){
-  summary='這是普通合作社社員大會的一般決議，不套選舉 3 日。若召集程序或決議方法違反法令或章程，社員可在決議後 1 個月內，書面向該管主管機關請求撤銷。';
+  const noOnsiteObjection=present&&/(?:但(?:是)?|卻|沒有|沒|未).{0,4}(?:沒有|沒|未)?(?:在)?當場(?:向主席)?(?:表示|提出|說有)?(?:程序)?異議/.test(t)&&/(?:沒有|沒|未)(?:在)?當場(?:向主席)?(?:表示|提出|說有)?(?:程序)?異議/.test(t);
+  summary=noOnsiteObjection?'既然您有出席，卻沒有當場對召集程序或決議方法提出異議，不能依合作社法第 49 條之 1 請求撤銷，不是再等一個月。若其實有提出但沒被記下，請保留證據向主管機關說明。':'這是普通合作社社員大會的一般決議，不套選舉 3 日。若召集程序或決議方法違反法令或章程，社員可在決議後 1 個月內，書面向該管主管機關請求撤銷。';
   add('補足當場異議與證明','出席但沒有當場提出程序異議，原則上不適用這個撤銷程序。若曾要求發言而被阻止，或已提出卻被漏記，保留通知、簽到、議事紀錄和可證明當場曾提出或受阻的資料，交主管機關判斷，不預判一定受理。送出請求不等於支出已自動停止。',ca('49-1'));
   add('釐清漏載還是原決議本來有瑕疵','若只是抄寫錯誤，保存原件及更正依據；若表決程序或門檻真的不符，不能用事後補記把原決議改成通過。必要時先向主管機關說明，並依法另行召集處理。',ca(46),ca(48),ca('49-1'));
  }else{
@@ -81,7 +92,7 @@ function route(q,prev){
   add('已送主管機關，也不要倒填或改票','核對通知、簽到、票數及可證明當場異議的資料。若只是紀錄有可查證誤植，按程序更正並留痕；實際未通過時須依法重行議決，不讓補送紀錄取代新決議。已送件就如實向原受理機關釐清如何補正或重新報送；選舉的 15 日、合作社的一個月不套用。',pm(12),pm(16),pa(54));
  }
  const choices=kind?[]:Object.keys(label).filter(k=>(!org||k[0]===org)&&!(coopRecall&&k==='ce'));
- return {direct:true,category:'會議異議｜一般決議與選務',title:'一般決議和選舉異議，找的單位及期限不同',summary,steps,refs,meetingObjectionContext:{q:pick?prev.q:raw,kind,choices},questionState:{focus:'cross-meeting-objection-path'},...(!kind?{choiceHeading:'您要提出的是哪一種異議？',choices:choices.map(k=>({label:label[k],question:'櫃檯確認異議類型:'+k}))}:{})};
+ return {direct:true,category:'會議異議｜一般決議與選務',title:'一般決議和選舉異議，找的單位及期限不同',summary,steps,refs,meetingObjectionContext:{q:pick?prev.q:raw,kind:kind==='cb'?null:kind,choices},questionState:{focus:'cross-meeting-objection-path'},...(!kind?{choiceHeading:'您要提出的是哪一種異議？',choices:choices.map(k=>({label:label[k],question:'櫃檯確認異議類型:'+k}))}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,corporateRemedy};return;}
 root.verifiedMeetingObjection=route;root.verifiedCorporateDecisionRemedy=corporateRemedy;

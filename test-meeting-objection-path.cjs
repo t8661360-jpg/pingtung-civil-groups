@@ -16,3 +16,13 @@ for(const i of [10,11,12,14])assert.equal(route(qs[i],p[3].meetingObjectionConte
 assert.match(route('普通合作社選社員代表有錯，不是選理事，要向誰提選舉異議？').summary,/現場選舉/);
 assert.equal(route('普通合作社罷免理事，出席時有提出異議，什麼時候要向主管機關反映？'),null);
 console.log('separate building blocks for both organizations, four choices and opposite corrections passed');
+
+// Clear negative and dual-intent ordinary cooperative cases.
+const qNegStage=route('不是在問投票選理監事，是普通合作社社員大會的決議。我本人有到且當場說有異議，多久能向主管機關請求撤銷？');
+assert.equal(qNegStage.meetingObjectionContext.kind,'cr');
+assert.match(qNegStage.summary,/決議後 1 個月內/);
+const qTwoDeadlines=route('普通合作社現場選舉我沒參加，另外同一次另有一般決議我也沒到，選舉結果異議跟一般決議撤銷各從哪天、找誰辦？');
+assert.match(qTwoDeadlines.steps.flat().join(' '),/會議後 3 日內.*郵戳.*決議後 1 個月內/);
+assert.equal(qTwoDeadlines.meetingObjectionContext.kind,null);
+assert.match(route('普通合作社社員大會的一般決議，我有出席但是沒有當場異議，之後最晚何時可提請主管機關撤銷？').summary,/不能依合作社法第 49 條之 1/);
+assert.match(route('普通合作社現場選理監事的選舉結果，我當天沒有出席，要多久內用書面提出異議？').summary,/3 日內.*郵戳/);
