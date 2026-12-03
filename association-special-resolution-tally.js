@@ -100,5 +100,51 @@
   ];
   return {direct:true,category:'一般協會｜除名出席與票數',title:'會員除名：先算成會，再算同意票',summary,steps:info,refs:[cite('人民團體法第14條：會員除名',14),cite('人民團體法第27條：出席與除名門檻',27),cite('人民團體法第42條：書面委託',42),{title:'人民團體會務輔導辦法第12條：會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}],questionState:{focus:'cross-association-expulsion-proxy-tally'},associationSpecialTallyContext:{expulsionProxy:true,total:T,own:A,proxies:P,all:count}};
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;}else {root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;}
+
+ // Simple assembly tally and narrow paraphrases. Keep mixed sector-specific / ownership issues in their own routes.
+ function plainAssemblyQuorum(input,prior){
+  const raw=String(input??'').normalize('NFKC').replace(/\s+/g,'');
+  const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:合作社|信合社|工業(?:同業)?公會|商業(?:同業)?公會|工會)(?=$|[，,。；;、:：?!？！]|而是|是)/g,'');
+  if(!t||t.length>185||/合作社|信合社|公會|工會|農會|漁會|基金會|社區發展|法人|社團登記|理事會|監事會|改章|修章|章程|罷免|除名|監票|重開|改期|補選|職災|預算|選舉|選票|房舍/.test(t))return null;
+  const fresh=noContext.test(t),task=/大會|會議|開得成|正式開|過半|足夠開始|成會|夠不夠開|決算(?:能|可|提案)|年末(?:決算|報表)/;
+  const follow=!fresh&&!!prior?.plainQuorum&&/^(?:更正|補充|如果|那|剛剛|剛才|其實|並不是|不是)/.test(t)&&task.test(t);
+  const clean=t.replace(/(?:並非|不是|並不是|不算)(?:[0-9一二兩三四五六七八九十]{1,6})(?:人|位|個|張|份)(?=[，,。；;]|而是|是)/g,'').replace(/另外一張|另一張|另外一份/g,'1張');
+  if(!follow&&!(ordinary.test(t)&&task.test(t)&&/會員|應出席/.test(t)))return null;
+  const chinese={'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'百':100,'千':1000};
+  const num='([0-9零〇一二兩三四五六七八九十百千]{1,6})';
+  const n=s=>{if(!s)return null;if(/^\d+$/.test(s))return +s;let x=0,y=0;for(const char of s){const v=chinese[char];if(v==null)return null;if(v>=10){x+=(y||1)*v;y=0;}else y=v;}return x+y;};
+  const get=re=>{let m=clean.match(new RegExp(re));return n(m?.[1]);};
+  const T=get(num+'(?:個|位|名|人)?(?:有權|有投票權|具有投票權|有表決權|有效|合資格|依法應出席)?(?:的)?會員')??get('(?:應到|總共|共有)(?:人數)?(?:有|為|是|:)?'+num+'(?:人|位|個)(?:有權|有投票權|應到|會員)')??(follow?prior.total:null);
+  const A=get(num+'(?:個|位|名|人)?(?:親(?:自)?(?:到(?:會|場)?|出席|簽到)|本人(?:到|出席|簽到))')??get('(?:親自(?:到|出席)|親到|本人到)(?:有|為|共|只有|:)?'+num)??get(num+'(?:人|位|個)(?:本人|實際)?(?:到場|到|實到)(?=[，,、；;])')??(follow?prior.own:null);
+  if(!T||A===null||A>T)return null;
+  const pm=get(num+'(?:張|份|個|位)(?:(?:真正|依法)?(?:已核對|有效|合法|合格|書面)){0,3}(?:的)?(?:委託|代理)');
+  const explicitNone=/無代理|無委託|沒有委託|沒有代理|不含委託(?:且沒有|也沒有)/.test(clean);
+  const dup=/(?:都|全)同一人|都(?:是)?同一(?:個|位)?人|都是同一(?:個|位)?(?:受託人|會員|出席會員)|同一人(?:收|拿|持|代理)(?:兩|二|三|[2-9])|(?:兩|二|三|[2-9])(?:張|份).{0,12}同一/.test(clean);
+  const good=/(?:有效|合格|合法)(?:的|書面){0,2}(?:委託|代理)|(?:不同|分開).{0,10}(?:收|代理|受託|拿)|各由.{0,10}(?:收|代理|受託|拿)|(?:委託|代理).{0,7}(?:有效|都合格|都合法)/.test(clean)&&!/不確定|不知.{0,7}有效|未核對|有效性有爭議/.test(clean);
+  const one=/(?:只有|只剩|另外有)?(?:一|1)張仍(?:然)?(?:合格|有效)|(?:那|該)(?:一|1)張仍(?:然)?(?:合格|有效)/.test(clean);
+  if(pm===null&&!one&&!explicitNone&&!follow&&!/委託|代理/.test(clean))return null;
+  const p=explicitNone?0:one?1:pm??(follow?prior.proxies:null);
+  const duplicate=dup||(follow&&pm===null&&!one&&!explicitNone&&!!prior.duplicate);
+  const verified=explicitNone||one||good||follow&&pm===null&&prior.verified;
+  const upper=p===null?null:A+(duplicate?Math.min(p,1):p);
+  const count=upper!==null&&verified?(duplicate&&p>1?null:upper):null;
+  const min=Math.floor(T/2)+1, V=get(num+'票(?:贊成|同意|可以|會不會過)')??get('(?:贊成|同意)'+num+'票');
+  let summary;
+  const hypothetical=/(?:假如|萬一|可能|假設|若|如果)[^，,。；;]{0,16}(?:同一人|同一位|同一個人|同一名)/.test(clean);
+  if(hypothetical&&duplicate&&p!==null&&p>1&&A+p>=min&&A+1<min){
+   summary='應到'+T+'人，至少要'+min+'人。若兩份都由同一位合資格出席者拿，最多只計一份，最多出席'+(A+1)+'人，不能成會；若是分由不同會員依法代理，仍必須先查兩份真正有效，才可按有效出席數判定。';
+  }else if(upper!==null&&upper>T)summary='你提供的最多有效出席超過應到人數，請核對名冊和委託份數有沒有重複計算。';
+  else if(upper!==null&&upper<min||count!==null&&count<min){
+   const observed=count??upper;
+   summary='這場沒有過半，不能成會。應到'+T+'人，至少要'+min+'人。'+(duplicate?'同一人最多代理一人，即使其中一份有效，':'依目前提供資料，')+(count===null?'最多':'有效')+'出席'+observed+'人，不能把本次決算或其他議案記成通過。';
+  }else if(count!==null){
+   const threshold=Math.floor(count/2)+1;
+   summary='應到'+T+'人，至少要'+min+'人。依你提供的有效數字，出席'+count+'人，已達出席門檻。'+(V===null?'是否通過還要看實際表決及適用門檻。':V>count?'同意票大於出席人數，先核對紀錄。':'若這項適用出席過半數，一般要'+threshold+'票；'+V+'票'+(V>=threshold?'達數字門檻，仍要核對適用程序。':'不足。'));
+  }else summary='應到'+T+'人，至少要'+min+'人。本人已到'+A+'人'+(upper===null?'':'，按提供的代理資料最多可到'+upper+'人')+'。請只確認本次有幾份合法書面委託、是否由不同的合資格會員各收一份。';
+  const refs=[cite('人民團體法第27條：會員大會成會、決議',27),cite('人民團體法第42條：每人限代理一人',42),{title:'人民團體會務輔導辦法第12、16條：紀錄與出席',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'}];
+  const steps=[['先算出席，再算票','依當次依法審定的有權名冊及本人／有效代理出席記載；同一受託人最多代理一人，不能事後補投或重複計入出席。未成會就如實留存當天資料，依法另行召集。']];
+  if(/年末|年終|年度|決算|收支報表/.test(t))steps.push(['年度決算不能寫成已通過','先完成監事查核並由合法會員大會議決，不能用理事試算或補簽替代。會議紀錄的30日報備從實際閉會起算，年度決算備查另依通過情形辦理。']);
+  return {direct:true,category:'一般協會｜大會有效出席',title:'有效出席要超過半數，不能只看簽到張數',summary,steps,refs,associationSpecialTallyContext:{plainQuorum:true,total:T,own:A,proxies:p,duplicate,verified},questionState:{focus:'plain-association-assembly-quorum'}};
+ }
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;}else {root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;}
 })(typeof window==='object'?window:globalThis);
