@@ -99,6 +99,31 @@ function assemblyReissue(q,prior){
  const financeLaw={title:'社會團體財務處理辦法第 11 條：決算審議',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097'};
  return {direct:true,category:'人民團體會務｜會員大會改期與議程',title:'會員大會改日期：先用新通知，不當成修章',summary,steps,refs:[assoc,guide,moi,...(finance?[financeLaw]:[])],noticeContext:{type:'assembly',reissue:true,active:true,delayed:true,election,finance,dateLabel:d?.label||null},questionState:{focus:'cross-association-assembly-reissue'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+// Separate a venue-only correction from a new meeting date. Never count backward
+// from a date before the change marker when the revised date lacks a day.
+function assemblyVenueOrDate(q,prior){
+ const t=numericDays(normalize(q));
+ if(!t||t.length>320||/公會|工會|社員|合作社|股東|管委|成立大會|特別法|緊急事故|急難|選舉|改選|罷免|修章|委託/.test(t))return null;
+ const venue=/(?:同(?:天|日)|日期(?:時間)?不變|日期(?:時間)?(?:和議程)?(?:都)?不動|時間(?:都)?不動|日期沒改|不(?:改|換)日期).{0,14}(?:換|改|不同|另).{0,7}(?:房間|教室|樓層|樓上|樓下|場地|會場|地點)|(?:換|改).{0,6}(?:房間|教室|樓層|樓上|樓下|場地|會場|地點).{0,22}(?:同(?:天|日)|日期(?:時間)?不變|日期(?:時間)?(?:和議程)?(?:都)?不動|時間(?:都)?不動|日期沒改|不(?:改|換)日期)/.test(t);
+ const timing=/(?:改到|延到|延至|挪到|順延到|改至|改成|改為|延後到)(?:民國|西元|明年|今年|下個月)?(?:(?:\d{2,4}年)?\d{1,2}月|下(?:個)?月|下週|隔月)/.test(t);
+ const full=/(?:改到|延到|延至|挪到|順延到|改至|改成|改為|延後到)(?=(?:(?:民國|西元)?\d{2,4}年|今年|明年)?\d{1,2}月\d{1,2}(?:日|號)?(?:[^\d]|$))/.exec(t);
+ const active=!/^(?:換|新|另)(?:個|一個)?(?:題|問題|問)/.test(t);
+ const follow=active&&prior?.venueDate===true&&t.length<60&&/^(?:(?:更正|確認|確定|後來|是|最後|改到|改成|延到|定在|新日期)[，,:：]?)*\d{1,2}月\d{1,2}(?:日|號)?(?:[。！!]|[，,].{0,25})?$/.test(t);
+ const roster=/名冊|誰核|資格誰審/.test(t), minutes=/紀錄|記錄|報縣府/.test(t), finance=/決算/.test(t);
+ if(!follow&&(!/會員(?:代表)?大會|會員\(代表\)大會/.test(t)||!venue||!/通知|重(?:寄|發)|名冊|備查|紀錄|記錄/.test(t)))return null;
+ const changed=follow||timing&&!/(?:不是|不會|不打算|沒有|沒要)(?:要)?(?:改到|延到|延至|挪到|改成|改為)/.test(t);
+ const d=follow?dateInfo(t):changed&&full?dateInfo(t.slice(full.index)):null;
+ const day=d?.date?new Date(d.date.valueOf()-15*86400000):null;
+ const target=day?(day.getUTCFullYear()<d.date.getUTCFullYear()?'前一年的':'')+(day.getUTCMonth()+1)+'月'+day.getUTCDate()+'日':'';
+ const steps=[];
+ if(!follow)steps.push(['如果只換房間，原日期與議程不變','儘快把正確地點直接通知每位應出席者、保留通知紀錄，原會場也可貼指引；先前已報主管機關的也更新。不能只貼群組就假設大家收到。若通知時間不足，或新地點會影響出席，先和主管機關確認是否應另期依法通知，不把臨時更正說成一定合規。']);
+ if(changed)steps.push(['如果改到另一日，按新開會日重發','告知原收件人舊通知已更正，按實際新開會日十五日前通知各應出席者，載明時間、地點與議程，並更新報請主管機關派員列席的資料。'+(target?'若確定 '+d.label+' 開會，保守建議 '+target+' 或更早發出。':'只有大概時間，還不能倒算。請只補新開會的月日，不用再選會議類型。')]);
+ if(roster||follow&&prior.roster)steps.push(['出席名冊由理事會審定','理事會在會員大會十五日前審定應出席會員或代表資格，造具名冊供會員閱覽；若改期，按新會期及會籍異動核對，不從原通知日倒算。']);
+ if(finance||follow&&prior.finance)steps.push(['決算先經監事會審核，再提會員大會','年度決算由理事會編造、由監事會查核，再提會員大會通過。若確實無法如期開大會，可依第11條先經理事會及監事會或理監事聯席會議通過，再提大會追認後報備查；只有理事會先審不算完成。']);
+ if(minutes||follow&&prior.minutes)steps.push(['大會紀錄從實際閉會日起算','於實際閉會後30日內報主管機關備查，不從原會期或理事會先審決算的日期起算。']);
+ return {direct:true,category:'人民團體會務｜大會日期與地點更正',title:follow?'已確認新會期，按新日期算通知':'會員大會：只換地點和改開會日要分開處理',summary:changed?'原訂開會日不能拿來算新會期的通知。'+(d?'確認的新開會日是 '+d.label+'。':''): '日期不變，不等於可以不告知新地點。',steps,refs:[assoc,guide,moi,{title:'社會團體財務處理辦法第11條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097'}],noticeContext:{type:'assembly',venueDate:changed&&!d,roster:roster||follow&&prior.roster,finance:finance||follow&&prior.finance,minutes:minutes||follow&&prior.minutes},questionState:{focus:'assembly-venue-or-date'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+
 function route(q,prior){
  const raw=String(q??'').trim(),t=normalize(raw);
  const coopAnswer=cooperativeShift(t,prior);if(coopAnswer)return coopAnswer;
@@ -154,7 +179,8 @@ function route(q,prior){
  if(!d&&justChange)steps.push(['只需補新的月日','請提供改定的開會月日；遇2月29日再補年份。不用貼具名通知。']);
  return {direct:true,category:'人民團體會務｜改期通知',title,summary,steps,refs:[assoc,guide,dateRule,...(type==='assembly'&&delayed?[moi]:[]),...(visual?[video]:[])],noticeContext,noticeFollowUp:contextual||dateNeedsConfirmation||!!d?.tentative,questionState:{focus:explicitSingleCorrection?'cross-association-notice-correction':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,assemblyReissue};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,assemblyReissue,assemblyVenueOrDate};return;}
 root.verifiedAssociationRescheduledNotice=route;
 root.verifiedAssociationAssemblyReissue=assemblyReissue;
+root.verifiedAssociationAssemblyVenueOrDate=assemblyVenueOrDate;
 })(typeof window!=='undefined'?window:globalThis);
