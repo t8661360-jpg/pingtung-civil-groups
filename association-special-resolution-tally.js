@@ -110,8 +110,13 @@
   const carry=!noContext.test(t)&&!!prior?.plainSpecialProxy&&/^(?:更正|不是|補充|那|所以|如果)/.test(t);
   if(!carry&&!/(?:一般|普通)協會|(?:一般)?社會團體/.test(t))return null;
   const clean=t.replace(/(?:而|也)?(?:不是|並非|不問|不是要|不打算|非)(?:賣地|賣房地|出售房地|售地|賣會所|賣會館|修章|改章|修改章程|變更章程)/g,'');
-  const sale=/賣(?:掉)?(?:會所|會館|房地|土地|地|房)|出售(?:會所|會館|不動產|房地|土地)|售地|財產處分/.test(clean);
-  const charter=/修章|改章|修改章程|章程修改|章程變更|變更章程/.test(clean);
+  let sale=/賣(?:掉)?(?:會所|會館|房地|土地|地|房)|出售(?:會所|會館|不動產|房地|土地)|售地|財產處分/.test(clean);
+  let charter=/修章|改章|修改章程|章程修改|章程變更|變更章程/.test(clean);
+  const sameCase=carry&&!sale&&!charter&&!!prior.lastTopic&&
+   !/另外|改問|改成|另有|不是.{0,4}(?:賣|售|修章|改章)|(?:換|另)(?:一|個)?(?:案|題)/.test(t)&&
+   /委託|代理|(?:那|這)(?:一|1)?(?:張|份)|(?:贊成|同意|票數|票是)/.test(t)&&
+   /人數|出席|成會|過半|幾票|補(?:票|投)|同意|贊成|票數|票是/.test(t);
+  if(sameCase){sale=prior.lastTopic==='sale';charter=prior.lastTopic==='charter';}
   if(!sale&&!charter)return null;
   const map={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100,千:1000};
   const num='([0-9零〇一二兩三四五六七八九十百千]{1,7})';
@@ -126,18 +131,19 @@
   const explicitOne=/(?:只(?:確定|核對|有|剩)(?:有|過)?|確認只有)(?:一|1)(?:張|份)有效|(?:一|1)(?:張|份)(?:有效|合格)(?:書面)?委託|(?:一|1)(?:張|份)(?:書面)?委託(?:書)?(?:是)?(?:真的|有效|合法)/.test(clean);
   const unresolved=/不確定|還沒核對|未核對|可能無效|有效性有爭議/.test(clean);
   const otherGood=/(?:各由|不同).{0,13}(?:代理|受託|拿|收)|(?:全部|都|均)有效/.test(clean)&&!/同一位|同一人|同一會員/.test(clean);
-  const valid=!unresolved&&explicitOne?1:!unresolved&&otherGood?declared:!considered&&carry?prior.valid:null;
+  const linkedOne=sameCase&&prior.declared===1&&/(?:那|這)(?:一|1)?(?:張|份)(?:是|已|確實)?(?:有效|合格|合法)/.test(clean)&&!/無效|不成立|不合法|重複/.test(clean);
+  const valid=!unresolved&&(explicitOne||linkedOne)?1:!unresolved&&otherGood?declared:!considered&&!unresolved&&carry?prior.valid:null;
   if(!considered&&!carry)return null;
-  const Y=f(num+'票(?:贊成|同意|能過|可以|夠嗎|過嗎)')??f('(?:贊成|同意|一共|有|合計)'+num+'票');
+  const Y=f(num+'(?:票|人)(?:贊成|同意|能過|可以|夠嗎|過嗎)')??f('(?:贊成|同意|一共|有|合計)'+num+'票')??f('(?:票是|票數(?:是|為))'+num);
   const min=Math.floor(T/2)+1, count=valid==null?null:A+valid,need=count==null?null:Math.ceil(count*2/3);
   let summary;
   if(A>T||count!==null&&(count>T||Y!==null&&Y>count))summary='出席或贊成票數對不上，請先核對名冊、有效委託和正式表決結果，不先判定。';
   else if(count===null)summary='應到'+T+'人，至少'+min+'人才能成會。本人到'+A+'人；先核實有幾份有效書面委託、是否由同團體不同合資格會員受託，不把未確認或重複的委託算進去。';
   else if(count<min)summary='本人到'+A+'人，加有效委託'+valid+'人，共'+count+'人。應到'+T+'人，至少'+min+'人才成會；這次未達，不可用舊票或補簽當通過。';
-  else summary='本人到'+A+'人，加有效委託'+valid+'人，共'+count+'人。應到'+T+'人，至少'+min+'人，數字上可以成會。'+(sale?'不動產出售屬財產處分，至少'+need+'票同意。':'僅立案一般協會的修章案至少'+need+'票同意。')+(Y===null?'還要核對這個議案的贊成票。':Y<need?Y+'票不足，不能當成通過。':Y+'票達這項數字門檻，仍須核對章程、通知和議事程序。');
+  else summary='本人到'+A+'人，加有效委託'+valid+'人，共'+count+'人。應到'+T+'人，至少'+min+'人，數字上可以成會。'+(sale?'不動產出售屬財產處分，至少'+need+'票同意。':'僅立案一般協會的修章案至少'+need+'票同意。')+(Y===null?'還要核對這個議案的贊成票。':Y<need?Y+'票不足，還差'+(need-Y)+'票，不能當成通過。':Y+'票達這項數字門檻，仍須核對章程、通知和議事程序。');
   const steps=[['出席資格先核，再算每一個議案','同一受託人最多代理一人；只加有效且未重複計入的書面委託。舊票不能事後補投、移作另一場會議或把未通過寫成通過。若人數異動，查實際表決當時的有效在席數。']];
   if(charter)steps.push(['修章不得沿用出售案的票', (sale?'如是僅立案的一般協會，修章同樣看每個議案實際表決時在席'+(need!==null?'；按目前'+count+'人最少'+need+'票':'')+'，但出售案的票不可拿來認定修章通過。':'依各案實際票數核算，不把先前別案的票當成本案。')+' 已作社團法人登記者，民法第53條對修章另有門檻，不能直接套用。']);
-  return {direct:true,guarded:true,category:'一般協會｜大會出席及特別決議',title:'先算有效出席，再算'+(sale?'財產處分':'修章')+'票數',summary,steps,refs:[cite('人民團體法第27條：大會出席與特別決議',27),cite('人民團體法第42條：代理出席',42),...(charter?[{title:'民法第53條：社團法人章程變更',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=53'}]:[])],associationSpecialTallyContext:{plainSpecialProxy:true,total:T,own:A,valid},questionState:{focus:'verified-plain-special-proxy'}};
+  return {direct:true,guarded:true,category:'一般協會｜大會出席及特別決議',title:'先算有效出席，再算'+(sale?'財產處分':'修章')+'票數',summary,steps,refs:[cite('人民團體法第27條：大會出席與特別決議',27),cite('人民團體法第42條：代理出席',42),...(charter?[{title:'民法第53條：社團法人章程變更',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=53'}]:[])],associationSpecialTallyContext:{plainSpecialProxy:true,total:T,own:A,valid,declared:declared??(sameCase?prior.declared:null),lastTopic:sale&&!charter?'sale':charter&&!sale?'charter':null},questionState:{focus:'verified-plain-special-proxy'}};
  }
  function plainAssemblyQuorum(input,prior){
   const raw=String(input??'').normalize('NFKC').replace(/\s+/g,'');

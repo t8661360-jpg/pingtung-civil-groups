@@ -14,3 +14,16 @@ test('更正案由、重複委託以及不明委託不誤判',()=>{
   a.equal(r(z,z===f?null:prior),null,z);
  }
 });
+
+test('same sale follows verified proxy and counts personal vote number',()=>{
+ const p=r('一般協會要賣地，應到86，43位本人到，有一份委託還查不到受託人身分、29人贊成，可以算成已通過嗎，先看出席又怎麼看？');
+ a.match(p.summary,/至少44人.*先核實/);
+ const answer=r('更正，確認那一張有效而且由已親到的同會會員代理，票是29，名冊86不變；這樣出席有過半、同意差幾票，能不能會後補？',p.associationSpecialTallyContext);
+ a.match(answer.summary,/共44人.*至少30票.*29票不足，還差1票/);
+});
+test('never borrow earlier agenda on reset or claim the other proxy was verified',()=>{
+ const p=r('我們一般協會修章，應到86，43人親到，另有兩份委託未核對，29票贊成？');
+ a.equal(r('更正，不是修章，另外一案那張有效，票是29，夠不夠？',p.associationSpecialTallyContext),null);
+ const answer=r('更正，那一張有效，票是29，這樣出席過半嗎？',p.associationSpecialTallyContext);
+ a.match(answer.summary,/先核實/);
+});
