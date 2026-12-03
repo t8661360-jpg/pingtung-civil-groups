@@ -54,6 +54,32 @@ function route(q,prior){
 }
 const businessClock=ref('工商團體財務處理辦法第3、11、12條','D0050106');
 const commercialMinutes=ref('商業團體法施行細則第25條','D0050101');
+function oralCommercialClosing(t,raw,prior){
+ const named=/商業(?:同業)?公會|商業團體/.test(t);
+ const continued=prior?.guildClosingKind==='commercial'&&/^(?:更正|補充|那|不是|原本)/.test(raw)&&!/工業|合作社|一般協會|社會團體|換題|另問/.test(t);
+ if(!(named||continued)||/工業同業公會|一般協會|收據|勸募|個資|遷址|預算|理監事改選|兩個公會/.test(t)||!/決算|年度報表|去年帳|(?:五月底|5月底).{0,30}審核/.test(t)&&!continued)return null;
+ const minutes=/紀錄|記錄/.test(t);
+ const days=/(?:大會|開會).{0,9}(?:[6-9]|1[012]|[六七八九]|十[一二]?)月|(?:[6-9]|1[012]|[六七八九]|十[一二]?)月.{0,9}(?:已開|才開|開大會|才通過|才追認)/.test(t);
+ const votedDown=/(?:已經開|開了|開完|已召開|大會).{0,16}(?:沒有表決通過|沒表決通過|沒通過|未通過|沒過|否決|反對票比較多)/.test(t);
+ const late=/大會.{0,12}(?:來不及|未能如期|沒法(?:開|如期)|不能如期|延到|延期)|未能.{0,8}(?:召開|開)大會/.test(t);
+ const approved=/決算.{0,6}(?:已經|已|有|才)(?:獲)?通過|(?:大會|已開會).{0,15}(?:通過|追認)(?:決算|了)|已追認/.test(t);
+ const noAudit=/監事.{0,14}(?:尚未|還沒|沒|未)(?:留|出|作|完成|寫|簽|審|交)(?:下|具|成|回|核)?(?:書面|監事|審核|意見|報告)?|(?:沒有|尚無)(?:監事)?(?:書面)?審核意見/.test(t);
+ if(!(votedDown&&continued&&prior?.oralMinutes)&&!(days&&minutes&&(approved||late||/決算/.test(t)))&&!(late&&noAudit&&minutes&&/書面/.test(t)))return null;
+ const hadFiled=/事前已.{0,8}(?:先報|申報|報備|送件)|之前已.{0,5}(?:先報|報備|向縣府報)|已經先報|原先已報|有先把.{0,10}報/.test(t);
+ const unfiled=/(?:沒有|沒|尚未|還沒)(?:在.{0,10})?(?:先報|報過|報備)|從未先報/.test(t);
+ const head=votedDown?'大會已開但未通過，不能把決算當正式通過報備。這不是「因故沒能及時開大會」的追認例外。':noAudit?'大會延後也不能跳過監事審核。先完成審核並作成意見書，不能把缺審核的資料當成已通過決算。':'先分開兩個期限：通常五月底前是決算備查；每場會後15日內是會議紀錄。';
+ const steps=[['決算是獨立報備','理事會於年度終了後三個月內編造，交監事會或監事審核及作成意見，再提大會；原則上通過後於五月底前報主管機關備查。若確因故不能及時開大會，應先報主管機關，事後提大會追認。']];
+ if(votedDown) steps.push(['先如實記下未通過','大會沒有通過，就留存表決與紀錄、按實際理由補正報表及審核後再提會；不能把曾送資料或本次表決寫成大會已通過。']);
+ else {
+  if(hadFiled)steps.push(['先報過，再核追認結果的後續報送','保存先報的收件和這次大會追認或通過的紀錄，向原主管機關按該件補件要求確認，不把一律15日當作決算追認後的法定期限。']);
+  else if(unfiled&&days)steps.push(['未先報不要倒填，應向原主管機關說明','帶監事審核、實際大會決議和日期，向原主管機關確認補報需要的資料，不把已開會當成曾依例外先報。']);
+  else if(days)steps.push(['若到六月或更晚才開','先核對為何不能及時開、是否先報及大會是否已追認；向原主管機關確認需補的書表，不因日期較晚就認定已合法或一概不受理。']);
+  if(noAudit)steps.push(['先補足審核文件','確實未審核或未作意見時，不以口頭同意代替。需要先說明延後者，可向原主管機關如實說明審核進度，按其要求補齊，不把階段說明當成決算備查完成。']);
+ }
+ if(minutes||days)steps.push(['會議紀錄另算15日','會員大會、理事會或監事會各場會議後15日內，將紀錄分送各會員，並報團體主管機關、目的事業主管機關備查。不替代年度決算備查，也不是只發給出席的人。']);
+ if(/去年.{0,12}(?:收入|款).{0,12}今年.{0,6}(?:才)?收到/.test(t))steps.push(['跨年收款再核權責','工商團體平時用現金收付制，年終採權責發生制；確認取得款項的權利在哪年成立，收款日期和年度備查都不能單獨決定歸屬。']);
+ return {direct:true,guarded:true,category:'商業同業公會｜決算與會議紀錄',title:votedDown?'決算沒通過，不能當正式備查': '決算報備、延期追認與會後紀錄分開',summary:head,steps,refs:[businessClock,commercialMinutes],annualFinanceContext:{guildClosingKind:'commercial',oralMinutes:true},questionState:{focus:'compound'}};
+}
 function guildClosingStage(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>350)return null;
@@ -62,6 +88,7 @@ function guildClosingStage(q,prior){
  if(pick&&!prior?.guildRaw)return null;
  const t=(pick?prior.guildRaw:fresh).replace(/(?:不是|不問|並非)(?:要問)?(?:商業(?:同業)?公會|工業(?:同業)?公會|一般社會團體|一般協會|職業工會)(?=$|[,，。;；]|而是)/g,'');
  if(/合作社|農會|漁會|工會|職業公會|補助|募款|投票|罷免|個人資料|所得稅|章程修改|虛報|造假/.test(t))return null;
+ const oral=oralCommercialClosing(t,raw,prior);if(oral)return oral;
  const continuation=raw===fresh&&/^(?:更正|補充|不是|並不是|那)/.test(raw)&&/大會|表決|否決|追認/.test(t)&&/決算|審核|否決|追認/.test(t);
  const inferred=continuation&&prior?.guildClosingKind&&!/協會|社會團體|公會|工商團體|工業會/.test(t)?prior.guildClosingKind:null;
  const commercial=/商業(?:同業)?公會|商業團體/.test(t)||inferred==='commercial';
