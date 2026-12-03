@@ -254,13 +254,17 @@ function oralReportPeriod(t,now,wasReport,wasAccrual){
  const thisYear=ym?.y?(useROC?'民國'+(ym.y-1911)+'年':ym.y+'年'):'當年度';
  const currentMonth=t.match(/(?:今年|本年|本年度)(?:截至|到|至)?([一二三四五六七八九十]{1,2}|\d{1,2})月底/)?.[1];
  const month=currentMonth?dateNumber(currentMonth):null;
- const example=month>=1&&month<=12?'例如題述帳已結到'+month+'月底，可另列'+thisYear+'1月1日至'+month+'月底。':'實際期中收支另外列到最近已結帳日，不假設某月已結帳。';
+ // A month named by the resident is not evidence that its books are closed.
+ const unfinished=/(?:今年|本(?:年|年度)|期中|月[底末]|[一二三四五六七八九十0-9]月|這份帳|到目前|這幾個月)[^,，。;；!?！？]{0,15}(?:都|還|仍|尚|根本|其實|目前|一直){0,3}(?:沒有|沒|未)(?:有)?(?:完成)?(?:結帳|關帳|結清|結好|結算|結(?=[,，。;；!?！？]|$))/u.test(t);
+ const positive=month>=1&&month<=12&&new RegExp('(?:帳(?:已|確實)|(?:已|已經|確已))(?:經)?(?:結帳到|關帳到|結到|結至)(?:'+month+'|'+chinese[month]+')月底|(?:'+month+'|'+chinese[month]+')月底(?:的)?(?:帳(?:務)?|收支)?(?:已經|已)(?:結帳|關帳|結好)').test(t);
+ const example=unfinished?'你說今年這段帳還沒結，不能把'+(month?'報出的'+month+'月底':'未結帳的日期')+'當成截止；今年的期中表先填到最後確實結帳的日期。如果今年還沒有任何結帳日，先標示暫未結帳，不填成已結。':positive?'按你已確認的結帳情形，今年可另列'+thisYear+'1月1日至'+month+'月底。':month>=1&&month<=12?'如果帳確實結到'+month+'月底，才可另列'+thisYear+'1月1日至'+month+'月底；不把提到的月份當成已結帳。':'實際期中收支另外列到最近已結帳日，不假設某月已結帳。';
  const steps=[['先分兩張表','正式年度決算是完整會計年度，不延伸到下一年。'+example+' 期中表不能取代上年度決算。'],
   ['三月底不是通用送件期限','理事會於會計年度終了後三個月內（曆年制通常是次年3月31日前）編造上年度工作及會計報告。年度決算先由監事會審核，再提會員（代表）大會通過，才報主管機關備查。']];
  if(prepaid)steps.push(['先收款不等於已賺取','若今年先收到明年才提供場地使用的租金，與去年的決算分開；按契約及提供使用的時點核對預收款，尚未賺取的不要先當今年已實現收入。']);
  else if(accrued)steps.push(...associationAccrual(t)?.lines??[[ '收到的日期不是唯一依據','如果去年已確定有收款權利，年度決算按權責列去年收入及期末應收款，今年收款沖銷，不重列。若受領權今年才成立，不倒列入去年。先核對契約、履約與請款條件。']]);
- if(minutes)steps.push(['會議紀錄是另一件','會員（代表）大會會議紀錄於閉會後30日內報主管機關備查，不等款項撥入才算。']);
- return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:'年度決算和今年實際收支分開',summary:'年度決算填'+year+'1月1日至12月31日；今年實際收支另做期中表。只問報表期間，不用先決定開哪種會或開會日期。',steps,refs:[refs[0],law('社會團體財務處理辦法','D0050097',3),refs[1],refs[3],...(minutes?[law('人民團體會務輔導辦法','D0020094',12)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
+ const asksFiling=/法定.{0,5}(?:報備|備查).{0,5}(?:多久|幾天|期限)|(?:報備|送縣府|送件).{0,7}(?:多久|期限|幾天|何時)/.test(t);
+ if(minutes||asksFiling)steps.push(['會議紀錄是另一件',(minutes?'':'若你問的是大會會議紀錄，')+'會員（代表）大會會議紀錄於閉會後30日內報主管機關備查，不等款項撥入才算；不是期中表或所有財報的通用送件期限。']);
+ return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:'年度決算和今年實際收支分開',summary:'年度決算填'+year+'1月1日至12月31日；今年實際收支另做期中表。只問報表期間，不用先決定開哪種會或開會日期。',steps,refs:[refs[0],law('社會團體財務處理辦法','D0050097',3),refs[1],refs[3],...((minutes||asksFiling)?[law('人民團體會務輔導辦法','D0020094',12)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
 }
 // Period and reporting questions do not need a precise meeting date.
 // A report cutoff is tied to a ledger or report, not simply to a meeting's month.
