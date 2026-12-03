@@ -265,7 +265,7 @@ function oralReportPeriod(t,now,wasReport,wasAccrual){
 // Period and reporting questions do not need a precise meeting date.
 // A report cutoff is tied to a ledger or report, not simply to a meeting's month.
 function statedInterimPeriod(text,wasReport){
- let t=text.replace(/(?:不是要問?|不是|不問|並非)(?:在問)?(?:支出|收入|年度|今年(?:的)?)?預算(?=[,、;。]|而是|只問|$)/g,'');
+ const t=text.replace(/(?:不是|並非|不想|先不|不)(?:要)?(?:在)?(?:問|談|看|說)?(?:今年|本年度|這一年度)?(?:的)?(?:支出|收入|年度|會務)?預算(?=[,、;。!?]|而是|只問|只看|$)/g,'');
  if(/合作社|社員|公會|工會|商業團體|農會|漁會|財團法人|基金會|補助|核銷|勸募|報稅|跨年|應收|預收|預算|實際今日|延期|改期|投票|修章|退社|解散|(?:民國)?[0-9]{2,4}年/.test(t))return null;
  const fresh=/^(?:換題|換(?:個|一個)?(?:問題|題目)|新題|另問)/.test(t);
  const linked=wasReport&&!fresh&&/^(?:更正|我是說|我說的是|不是問|不是要|那|今年)/.test(t);
@@ -273,7 +273,7 @@ function statedInterimPeriod(text,wasReport){
  if(!identity)return null;
  const annual=/(?:去年|上年度|前一年度)(?:的)?(?:全年|決算|實際收支|收支|財務書表|財報)/.test(t);
  const interim=/期中(?:帳|表|收支|財報)|(?:今年|本年(?:度)?)[^,、;。!?]{0,16}(?:帳|收支|實際支出|報表)/.test(t);
- if(!interim||!/(?:哪段|哪天|哪時|從何|怎(?:麼|樣)(?:填|寫|列)|填哪|怎麼算|起訖|可以.{0,6}(?:一起|合併)|要.{0,5}放一起|從.+開始)/.test(t))return null;
+ if(!interim||!/(?:哪段|哪天|哪時|從何|怎(?:麼|樣)(?:填|寫|列)|填哪|填到.{0,8}(?:嗎|可以)|怎麼算|起訖|可以.{0,6}(?:一起|合併)|要.{0,5}放一起|從.+開始)/.test(t))return null;
  const only=/不是(?:要|在)?(?:報|問|做|填)?(?:前一年的|上年度的|上年度|去年的|去年|年度)?決算|(?:不做|不問|不報)(?:上年度|去年)決算/.test(t);
  if(!annual&&!only&&!linked)return null;
  const token='('+monthToken+')月(?:底|末)';
@@ -282,16 +282,18 @@ function statedInterimPeriod(text,wasReport){
   '(?:今年|本年(?:度)?)(?:的)?(?:到|截至|至)?'+token+'(?:的)?(?:止)?(?:期中|收支|帳)'
  ];
  const candidates=[...new Set(list.flatMap(s=>[...t.matchAll(new RegExp(s,'g'))].map(x=>dateNumber(x[1]))).filter(m=>m>=1&&m<=12))];
- if(candidates.length!==1)return null;
- const m=candidates[0],end=m+'月底';
- const open=new RegExp('(?:'+chinese[m]+'|'+m+')月(?:底|末|份)?(?:的)?(?:帳(?:務)?)?(?:還|尚|仍)?(?:沒|未)(?:結帳|結|關帳)').test(t);
+ const unfinished=/(?:今年|本年|期中(?:收支)?)(?:的)?(?:收支)?帳(?:還|尚|仍)?(?:沒|未)(?:結帳|結|關帳)|期中(?:表|帳)(?:還|尚|仍)(?:沒|未)(?:結帳|結|關帳)/.test(t);
+ const suggested=/要填到|是否算到|可以寫到|可不可以列到|應填到/.test(t);
+ if(candidates.length>1||candidates.length===0&&!(unfinished&&suggested))return null;
+ const m=candidates[0],end=m?m+'月底':null;
+ const open=!end||new RegExp('(?:'+chinese[m]+'|'+m+')月(?:底|末|份)?(?:的)?(?:帳(?:務)?)?(?:還|尚|仍)?(?:沒|未)(?:結帳|結|關帳)').test(t);
  const steps=[
-  ['實際已結帳才列入',open?'同月也說了還沒結帳，先用最後實際完成結帳的日期；不能以未結帳的月份或會議當天當作已完成。':'期中表的期間用實際帳目，不從開會那天起算，也不把未結帳的月份列成已結帳。年分填這份期中表的會計年度。'],
+  ['實際已結帳才列入',open?'你說帳還沒結，先用最後實際完成結帳的日期；不能以未結帳的月份或會議當天當作已完成。':'期中表的期間用實際帳目，不從開會那天起算，也不把未結帳的月份列成已結帳。年分填這份期中表的會計年度。'],
   ['兩種用途不同','期中收支不能取代上年度正式決算，不是固定的法定送件日期。上年度決算依法審核、通過，再報主管機關；若主管機關另有專用表或較嚴規定，按其要求。']
  ];
  if(/手機|帳號|帳戶.{0,5}(?:末|後)[四4]碼|名冊/.test(t))steps.push(['會內報告不必帶入完整帳戶資料','只要說明這段期間的收入、支出與餘額，不必為此把會員資料或完整的銀行資訊貼到群組。依法需供查核時，再走正式管道。']);
  return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:only?'期中表的期間，看帳結到哪一天':'去年決算與今年期中收支，分兩張表',
- summary:(only?'':'去年決算填去年1月1日至12月31日；')+(open?'今年期中表不能把尚未結帳的'+end+'當成固定截止日。':'今年期中收支若已確實結帳至'+end+'，填今年1月1日至'+end+'。'),steps,refs:[law('社會團體財務處理辦法','D0050097',2),refs[0],refs[1]],questionState:{focus:'cross-finance-reporting-period'}};
+ summary:(only?'':'去年決算填去年1月1日至12月31日；')+(open?(end?'今年期中表不能把尚未結帳的'+end+'當成固定截止日。':'今年期中表先填到最近確實已結帳的日期，不以開會月份推定結帳日。'):'今年期中收支若已確實結帳至'+end+'，填今年1月1日至'+end+'。'),steps,refs:[law('社會團體財務處理辦法','D0050097',2),refs[0],refs[1]],questionState:{focus:'cross-finance-reporting-period'}};
 }
 
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
