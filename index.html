@@ -1611,6 +1611,7 @@ let priorPlannedRecall=null;
 let cooperativeRegistryAccountsContext=null;
 let creditCoopFilingContext=null;
 let meetingRecordsScopeContext=null;
+let minutesFilingSelectionContext=null;
 let coopChairTransitionContext=null;
 let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
@@ -1851,6 +1852,7 @@ async function ask(q){
   const heldCoopStock=coopStockContext;coopStockContext=null;
   const heldNoticeReview=noticeReviewContext;noticeReviewContext=null;
   const heldMeetingRecordsScope=meetingRecordsScopeContext;meetingRecordsScopeContext=null;
+  const heldMinutesFilingSelection=minutesFilingSelectionContext;minutesFilingSelectionContext=null;
   const heldPlannedRecall=priorPlannedRecall;priorPlannedRecall=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
@@ -1982,6 +1984,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const selectedMinutesFiling=window.verifiedAssociationMinutesFilingSelection?.(originalAsk,heldMinutesFilingSelection);
+  if(selectedMinutesFiling){minutesFilingSelectionContext=selectedMinutesFiling.minutesFilingSelectionContext||null;financeMeetingPlanner=null;renderAnswer(originalAsk,selectedMinutesFiling);return;}
   const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
   if(recordRole){financeMeetingPlanner=null;recordAccessRoleContext=recordRole.recordAccessRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱身分:[a-z]+$/,'確認查閱身分'),recordRole);return;}
   // Explicit corrections and the two safe choices belong to the earlier calendar answer.
@@ -3588,7 +3592,7 @@ touch();
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
 <script src="association-audit-borrowing.js?v=20261202-550"></script>
 <script src="association-finance-report-kind.js?v=20261127-two-periods"></script>
-<script src="association-minutes-filing-kind.js?v=20261130-retention-u41"></script>
+<script src="association-minutes-filing-kind.js?v=20261130-retention-u41-20261203-selection"></script>
 <script src="association-decision-audit.js?v=1"></script>
 <script src="meeting-counted-votes.js?v=20261129a"></script>
 <script src="association-chair-vote.js?v=20261201-chair-election-negation"></script>
