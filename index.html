@@ -2026,8 +2026,8 @@ async function ask(q){
   if(registryMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registryMeeting);return;}
   const venueOrDate=window.verifiedAssociationAssemblyVenueOrDate?.(originalAsk,heldRescheduledNotice);
   if(venueOrDate){financeMeetingPlanner=null;rescheduledNoticeContext=venueOrDate.noticeContext;renderAnswer(originalAsk,venueOrDate);return;}
-  const socialPlainProxy=window.verifiedSocialPlainProxy?.(originalAsk);
-  if(socialPlainProxy){financeMeetingPlanner=null;renderAnswer(q,socialPlainProxy);return;}
+  const socialPlainProxy=window.verifiedSocialPlainProxy?.(originalAsk,heldBoardAttendance);
+  if(socialPlainProxy){boardAttendanceContext=socialPlainProxy.boardAttendanceContext||null;financeMeetingPlanner=null;renderAnswer(q,socialPlainProxy);return;}
   const commercialDirector=window.verifiedCommercialDirectorMeeting?.(originalAsk,heldMeetingProxyByOrg);
   if(commercialDirector){financeMeetingPlanner=null;meetingProxyByOrgContext=commercialDirector.meetingProxyByOrgContext;renderAnswer(originalAsk,commercialDirector);return;}
   const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),heldReportWasPrevious,heldAccrualWasPrevious);
@@ -3402,7 +3402,7 @@ touch();
 <script src="office-resignation-scope.js?v=20261201-supervisor-qualified-negation"></script>
 <script src="association-revocation-winddown.js?v=20261201-cross-r43"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
-<script src="representative-proxy-cap.js?v=20261201-commercial-guild-quorum-short-20261203-social-plain-two-proxies"></script>
+<script src="representative-proxy-cap.js?v=20261201-commercial-guild-quorum-short-20261204-social-board-plain-correction"></script>
 <script src="community-venue-fees.js?v=20261130-venue-authorization"></script>
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261203-member-status-correction"></script>
