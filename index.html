@@ -2141,6 +2141,8 @@ async function ask(q){
   if(meetingData){financeMeetingPlanner=null;meetingDataPrivacyContext=meetingData.meetingDataPrivacyContext;renderAnswer(originalAsk.replace(/^櫃檯確認名冊用途:(public|members|office)$/,(m,k)=>({public:"放在公開網站或社群",members:"受控提供會員／社員查閱",office:"依規定交主管機關"})[k]),meetingData);return;}
   const jointCalendar=window.verifiedJointCalendarAssembly?.(originalAsk,heldJointCalendar);
   if(jointCalendar){financeMeetingPlanner=null;jointCalendarContext=jointCalendar.jointCalendarContext;renderAnswer(originalAsk,jointCalendar);return;}
+  const explicitProxyQuorum=window.verifiedOrdinaryProxyQuorum?.(originalAsk,heldInitialAssembly);
+  if(explicitProxyQuorum){financeMeetingPlanner=null;initialAssemblyContext=explicitProxyQuorum.initialAssemblyContext;renderAnswer(originalAsk,explicitProxyQuorum);return;}
   const meetingProxyByOrg=window.verifiedMeetingProxyByOrg?.(originalAsk,heldMeetingProxyByOrg);
   if(meetingProxyByOrg){financeMeetingPlanner=null;meetingProxyByOrgContext=meetingProxyByOrg.meetingProxyByOrgContext;renderAnswer(originalAsk.replace(/^櫃檯確認大會代理:(association|commerce|profession)$/,(m,k)=>({association:"一般社會團體／協會",commerce:"商業同業公會",profession:"職業團體（非勞工工會）"})[k]),meetingProxyByOrg);return;}
   const liquidationCash=window.verifiedAssociationLiquidationCash?.(originalAsk,heldAssociationLiquidationCash);
@@ -3451,7 +3453,7 @@ touch();
 <script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance-special-proxy-count-followup-quorum-paper"></script>
 <script src="association-membership-exit-sequence.js?v=20261202-546-r312-exit-citation-20261204"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
-<script src="association-assembly-recount.js?v=20261201-quorum-oral"></script>
+<script src="association-assembly-recount.js?v=20261204-proxy-headcount"></script>
 <script src="mail-election-organization.js?v=20261202-550"></script>
 <script src="association-handover-refusal.js?v=20261204-colloquial-handover-and-reissue"></script>
 <script src="association-sameday-finance.js?v=1"></script>
