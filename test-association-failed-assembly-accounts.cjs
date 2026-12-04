@@ -14,3 +14,12 @@ test('later valid meeting with approval uses its actual closure, not late-filing
  const r=f('更正，我們一般協會原先出席不夠流會，今天已依法開成會員大會，決算通過了，幾天要送？',f(first).annualAccountsContext);
  a.match(r.summary,/這次實際閉會後30日內.*不從前次流會/);a.doesNotMatch(r.summary,/漏送/);
 });
+
+test('colloquial failed assembly and explicit attendance below strict majority do not become late filing',()=>{
+ for(const q of ['屏東一般協會，會員大會來不到一半所以沒開成，收支決算可以先送嗎？會後的報備期限是從那天算嗎？','我們一般協會會員來不到一半，大會開不成；這次年度決算可以先報嗎？','我們一般協會，沒達到出席門檻、會員大會未開成，去年的決算何時送？','屏東一般協會，會員大會因人不夠沒開成，去年的會計報告可以報備嗎？'])a.match(f(q)?.summary??'',/未成會.*不能.*通過決算/s,q);
+ const q='協會120個會員只來60個，沒有委託書。會員大會有沒有成會？沒成會的話能不能把去年決算報成已通過？';
+ a.match(f(q)?.summary??'',/120.*61.*60.*不足成會/,q);
+ a.equal(f('一般'+q.replace('只來60個','只來61個')),null);
+ a.equal(f('一般'+q.replace('沒有委託書','不確定有幾張委託書')),null);
+ a.equal(f('一般'+q.replace('沒有委託書','有委託書')),null);
+});
