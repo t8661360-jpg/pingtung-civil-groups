@@ -13,6 +13,32 @@ const opts=[
  {label:'要成立一般合作社',question:'我已確定要成立一般合作社，需到法院登記嗎，會拿到什麼證書？'},
  {label:'仍不確定要成立哪一種',question:'我仍不確定要成立哪一種團體，法院登記要的證書是協會還是合作社的？'}
 ];
+function certificateClock(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>320||/清算|解散|補發|換發|信用合作社|信合社|股東|財團法人|祭祀公業|所有權|撤銷登記|章程變更|負責人異動/.test(q))return null;
+ const t=q.replace(/(?:不是|不問|並非)(?:剛才的|一般)?協會(?:法院法人登記|法人登記)?(?=[,、;。!?]|$)/g,'');
+ const ref=(label,p,n)=>({title:label,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
+ const refs=[ref('人民團體法第11條：登記完成後送證書影本','D0050091',11)];
+ const steps=[];
+ if(/合作社/.test(t)&&!/協會|社團法人/.test(t)&&/創立會/.test(t)&&/登記/.test(t)&&/多久|幾天|期限|一個月|幾日/.test(t)){
+  return {direct:true,guarded:true,category:'一般合作社｜成立登記期限',title:'普通合作社創立會後一個月內辦成立登記',summary:'普通合作社在創立會後一個月內，向合作社所在地主管機關以書面申請成立登記。這不是向地方法院辦協會法人登記，也不是固定30日。',steps:[c],refs:[ref('合作社法第9條：創立會與成立登記','D0050112',9)]};
+ }
+ if(!/協會|人民團體|社會團體/.test(t)||/合作社|公會|工會|農會|漁會/.test(t)||!/法院/.test(t))return null;
+ if(!/多久|幾日|幾天|期限|起算|開始算|要算|從哪|從[哪何一兩二三四五六七八九十0-9]|30日|30天|三十日|三十天|才開始|開始了|辦好算|簽收算|收到.{0,10}算/.test(t))return null;
+ if(!/證書|證明|影本|法人紙|法院.{0,14}(?:法人)?登記(?:完成|做完|已經辦好|後|還沒完成)|(?:完成|做完)(?:法院)?法人登記/.test(t)&&!/只是.{0,12}法院遞件.{0,12}(?:登記|證書)/.test(t))return null;
+ if(/沒收到(?:縣府)?補正函|法院通知.{0,8}補正|(?:何時|幾天)會.{0,6}核發/.test(t)&&!/證書影本.{0,8}(?:縣府|備查)/.test(t))return null;
+ const pending=/(?:法院|法人登記|登記).{0,9}(?:還沒|尚未|還未|未)(?:完成|辦妥)(?:登記)?|還沒(?:完成|辦妥)(?:法院)?法人登記|只是.{0,11}法院遞件|只(?:是)?遞件/.test(t);
+ const dual=/成立大會/.test(t)&&!/不是成立大會|不問成立大會/.test(t)&&/哪個|分別|分開|兩個|兩階段|各自|各期限/.test(t);
+ let summary=pending?'法院如果確實還沒完成法人登記，證書影本報備查的30日期限還沒開始。遞件、補件或預計寄證書都不是完成登記。'
+   :'以法院實際完成法人登記為準，不是以收到或簽收證書影本為準。完成後30日內，把法院登記證書影本送原立案主管機關備查。';
+ if(dual){
+  summary='兩個30日是不同手續。成立大會後30日內向原主管機關申請核准立案；'+(pending?'法院還沒完成法人登記，證書影本的30日尚未起算。':'完成法院法人登記後30日內，再把法院登記證書影本送原主管機關備查，不從證書簽收算。');
+  steps.push(['成立大會後申請立案','向團體主管機關檢具章程、會員名冊及選任職員簡歷冊；另核對原機關正式清單。若已核准立案，不要把寄證書的事情答成重送成立大會立案資料。']);
+  refs.unshift(ref('人民團體法第10條：成立大會後申請核准立案','D0050091',10));
+ }
+ steps.push(['先確認法院登記的完成日期',pending?'用法院登記機關紀錄確認何日完成，而非預定的寄件日期。法定期限是完成後30日內；證書遲未收到，及早向原承辦或管轄法院確認取證及送件安排，不自行當作期限延後。':'查法院的登記完成日期。不是以立案證書的核發日、受理法院聲請的日期或影本寄達日替代；若已明知完成但沒拿到證書，儘快向法院及原主管機關確認取得影本和送件，不假定期限順延。']);
+ return {direct:true,guarded:true,category:'一般協會｜法院法人登記證書備查',title:pending?'只有遞件，法人證書備查期限尚未起算':'法院法人登記完成後30日內送原主管機關',summary,steps,refs,questionState:{focus:'compound'}};
+}
 function certificate(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>210||!/法院登記|法院.{0,9}(?:法人登記|登記)|社團法人.{0,7}登記/.test(t)||!/證書|證明|哪一張|立案證|備什麼|要什麼/.test(t)||/變更|清算|解散|換發|遺失|補發|信合社|信用合作社|祭祀公業|財團法人|公司|地政/.test(t))return null;
@@ -27,6 +53,7 @@ function certificate(q){
  if(coop)return {...base,title:'一般合作社：向主管機關登記，領成立登記證',summary:'一般合作社不是走地方法院社團法人登記。創立會後向合作社主管機關登記，核准後領成立登記證。',steps:[c],refs:coopRefs};
  return {...base,title:'一般協會辦社團法人：先備立案證書和當選證明',summary:'已有主管機關的立案證書後，向管轄地方法院辦社團法人登記。先備立案證書、負責人當選證明及主管機關的核准設立文件，然後照該法院清單備齊。',steps:[a],refs:assocRefs};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={certificate};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={certificate,certificateClock};return;}
 root.verifiedAssociationCoopCourtCertificate=certificate;
+root.verifiedAssociationCourtCertificateClock=certificateClock;
 })(typeof window!=='undefined'?window:globalThis);
