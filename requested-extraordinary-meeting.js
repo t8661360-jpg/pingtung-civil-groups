@@ -144,6 +144,43 @@ function plainAssociationMemberRequest(q){
  if(filed)return ans;
  return {...ans,summary:'如果你們是只有主管機關立案的協會，會員（代表）可由五分之一以上聯名提出書面請求。理事長實際收到後30日內沒開完，才能據這個逾期請主管機關依程序處理；是否已向法院辦法人登記會改變程序。',refs:[...ans.refs,law('民法','B0000001',51)],requestedMeetingContext:{q:base,group:null},choiceHeading:'你們有法院發的法人登記證書嗎？',choices:[{label:'只有主管機關立案',question:'櫃檯確認臨時召集:assembly'},{label:'已在法院完成法人登記',question:'櫃檯確認臨時召集:corporate'}]};
 }
+function exactBoardPetitionCounts(raw){
+ const normalized=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!normalized||normalized.length>425||!/(?:一般|普通)(?:協會|社會團體)|(?:我們|本會)(?:是)?協會/.test(normalized))return null;
+ const q=normalized.replace(/(?:不是|並非|不問)(?:要問|在問)?(?:一般|普通)?(?:合作社|商業同業公會|臨時會員(?:代表)?大會|會員(?:代表)?大會)(?=[,;、。:!?]|而是|$)/g,'')
+  .replace(/(?:不是|並非)(?:才|只有)?[0-9一二兩三四五六七八九十百零]{1,8}(?:名|位|人|個)(?:理事|監事)?(?:寄|簽|署名|連署)?(?=[,;、。:!?]|而是)/g,'');
+ if(/合作社|公會|工會|農會|漁會|會員(?:代表)?大會|理監事聯席|改選|罷免|召集其他|(?:理事會.{0,10}監事會|監事會.{0,10}理事會)/.test(q)||!(/臨時/.test(q)||/(?:15|十五)(?:日|天)|法定多久/.test(q)&&/雙掛號|已收|收到|收件/.test(q)&&/有效|書面|連署/.test(q))||!/連署|聯名|寫信|書面|簽名|署名|(?:人|位|名|個)簽/.test(q))return null;
+ const stated=q.match(/(?:臨時(?:召開|開)?|要求開|要開|請求開)(理事|監事)會/)?.[1];
+ const roles=['理事','監事'].filter(role=>new RegExp('(?:總共|一共|共有|全體|在任|目前|[0-9一二兩三四五六七八九十])(?:名|個|位)?'+role+'(?!長|會)').test(q)||new RegExp(role+'(?:的)?(?:總數|總共|一共有|共有|有)'+ '[0-9一二兩三四五六七八九十]').test(q));
+ const role=stated??(roles.length===1?roles[0]:null);
+ if(!role)return null;
+ const count='([0-9]{1,4}|[零一二兩三四五六七八九十]{1,3})',unit='(?:個人|名|位|人|個)';
+ const toNum=s=>{if(/^\d+$/.test(s??''))return Number(s);if(!s)return null;if(s.includes('十')){const [a,b]=s.split('十');return 10*(a?num(a):1)+(b?num(b):0);}return num(s);};
+ const tallySet=patterns=>[...new Set(patterns.flatMap(p=>[...q.matchAll(new RegExp(p,'g'))].map(m=>toNum(m[1]))).filter(n=>Number.isInteger(n)&&n>0))];
+ const labelledTotals=tallySet([
+  role+'有'+count+unit+'(?=[,;、。!?]|其中|$)',
+  role+'(?:總共(?:有)?|總數(?:有|是|為)?|一共(?:有)?|共有|共|現任(?:有)?|在任(?:有)?)'+count+unit,
+  '(?:總共(?:有)?|總數(?:有|是|為)?|一共(?:有)?|共有|全體(?:有)?|目前有|在任(?:有)?|現任(?:有)?)'+count+unit+'(?:在任|現任)?'+role+'(?!長|會)',
+ ]);
+ const totals=labelledTotals.length?labelledTotals:tallySet([
+  count+unit+'(?:在任|現任)?'+role+'(?!長|會)(?=[,;、。!?]|中|裡|裏|內|只|有|但|已|$)',
+ ]);
+ const signs=tallySet([
+  '(?:只有|僅有|只|就|剛好|恰好|其中(?:有)?|有|已(?:經)?|但[有只])'+count+unit+'(?:'+role+')?(?:有效|已經?|有|都|共同|正式|書面|一起|實際){0,6}(?:連署|聯名|寫信|簽|署名)',
+  count+unit+'(?:'+role+')?(?:有效|已經?|都|共同|正式|書面|一起|實際){0,6}(?:連署|聯名|寫信|簽名|簽了|署名)'
+ ]);
+ if(totals.length!==1||signs.length!==1||signs[0]>totals[0])return null;
+ const [all]=totals,[signed]=signs,need=Math.floor(all/2)+1,supervisor=role==='監事';
+ const lead=supervisor?'監事會召集人（常務監事）':'理事長';
+ const enough=signed>=need;
+ const stages=[
+  ['分母與簽名分開','就你提供的合格在任人數 '+all+' 人計算，過半須 '+need+' 人，並核對有效署名、章程當屆名冊與送達。理事、監事分開算，不以法定定額、實到或聯署數互相替代。'],
+  ['寄件與通知分開','以雙掛號送'+lead+'並存回執，依第13條報主管機關備查。應自有效過半書面連署實收起15日內開完；會前原則7日通知，不再加到15日上。法定緊急事故才另看前一日送達。']
+ ];
+ if(!enough)stages.unshift(['目前還不算逾期','可核對並補足至少 '+(need-signed)+' 位有效署名，再依書面程序送交；這份不足門檻的函不能單憑到達就算逾期。']);
+ stages.push(['逾期指定須另核條件','依第14條，真正取得有效請求後屆期未開完，或另有連續三次不成會的事由，可備資料報原主管機關，由其決定是否指定一位'+role+'召集。不可以自己代發召集通知。']);
+ return {direct:true,guarded:true,category:'一般協會｜臨時'+role+'會的有效連署',title:enough?'人數已過半，確認有效收件日':'正好半數不等於過半數',summary:enough?'依你提供的在任 '+all+' 人、'+signed+' 位有效書面連署，達到至少 '+need+' 位。'+lead+'收到有效請求後15日內須開完，原則會前7日通知。':'依你提供的在任 '+all+' 人、'+signed+' 位書面連署，未達過半所需的 '+need+' 位。這份連署不能啟動15日完會期限。',steps:stages,refs:[m(9),m(11),m(13),m(14),p(32)],requestedMeetingContext:{q,group:'board',sub:supervisor?'supervisor':'director'},questionState:{focus:'cross-requested-extraordinary'}};
+}
 function explicitAssnBoardReceipt(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>520||!/(?:一般|普通)(?:協會|社會團體)|(?:我們|本會)(?:是)?協會|^協會(?:目前|在任|有|十|10)/.test(q))return null;
@@ -153,7 +190,9 @@ function explicitAssnBoardReceipt(raw){
  if(!/理事.{0,12}(?:書面|連署|聯名|合寫|寫信)|(?:理事長|主席).{0,14}(?:書面|連署)|書面(?:連署|請求)/.test(t)||!/(?:開完|召開完畢|多久|幾[天日]|截止|逾期|何時|哪天)/.test(t))return null;
  if(!/(?:理事長|主席)|(?:實際)?(?:已)?(?:簽收|收件|收到)|信.{0,8}收/.test(t))return null;
  const digits=x=>x==='十'?10:x==null?null:num(x);
- const all=digits(t.match(/(?:在任|現任|應到|全體)(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)?理事|(?:(?:有|共)(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)理事)|(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)(?:現任|在任)?理事/)?.slice(1).find(Boolean)??t.match(/理事會[，,：:]?(\d{1,4})(?:位|席|名)有\d{1,4}(?:位|名|個)(?:寫信|連署|聯名)/)?.[1]);
+ // A number tied to a signer role is not evidence of the total roster.
+ const totalsOnly=t.replace(/(?:只有|僅有|剛好|已經?|其中|有)?(?:[0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個人|位|人|名|個)理事(?:共同|一起|正式|有效|已經?|書面){0,5}(?:連署|聯名|合寫|寫信|簽名|簽署|簽了)/g,'');
+ const all=digits(totalsOnly.match(/(?:在任|現任|應到|全體)(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)?理事|(?:(?:有|共)(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)理事)|(\d{1,4}|[一二兩三四五六七八九十])(?:席|位|名|個)(?:現任|在任)?理事/)?.slice(1).find(Boolean)??t.match(/理事會[，,：:]?(\d{1,4})(?:位|席|名)有\d{1,4}(?:位|名|個)(?:寫信|連署|聯名)/)?.[1]);
  const signed=digits(t.match(/(\d{1,4}|[一二兩三四五六七八九十])(?:位|人|名|個|票)(?:理事)?(?:有|已|正式|一起|共同){0,5}(?:書面|連署|聯名|合寫|寫信|簽)/)?.[1]);
  const known=Number.isInteger(all)&&all>0&&Number.isInteger(signed)&&signed>0&&signed<=all;
  const threshold=known?Math.floor(all/2)+1:null;
@@ -169,6 +208,7 @@ function explicitAssnBoardReceipt(raw){
  return {direct:true,guarded:true,category:'一般協會｜請求臨時理事會',title:'理事會：實收有效連署後十五日內開完',summary:insufficient?tally+'不從這份連署起算。':'理事長實收有效連署後15日內要把臨時理事會開完。'+tally,steps,refs:[m(11),m(12),m(13),m(14),m(16),p(31),p(32)],requestedMeetingContext:{q,group:'board',sub:'director'},questionState:{focus:'cross-requested-extraordinary'}};
 }
 function explicitAssociationPetitionClock(q,last){
+ const numericBoard=exactBoardPetitionCounts(q);if(numericBoard)return numericBoard;
  const exactBoard=explicitAssnBoardReceipt(q);if(exactBoard)return exactBoard;
  const plain=plainAssociationMemberRequest(q);if(plain)return plain;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
@@ -205,7 +245,7 @@ function explicitAssociationPetitionClock(q,last){
  if(!board&&!filed)steps.push(['已辦法院法人登記要另分','如果已完成法院法人登記，會員請求召集另涉及民法第51條的一個月與聲請法院許可；不要直接用一般行政立案的30日處理。']);
  return {direct:true,category:'會務｜書面請求與會期',title:board?'臨時理事會的15日是開完，不是寄通知':'臨時會員大會的30日是開完，不是寄通知',summary,steps,refs:board?[m(11),m(13),m(14),p(32)]:[p(25),p(26),p(32),m(15),...(!filed?[law('民法','B0000001',51)]:[])],requestedMeetingContext:{clock:true,group:board?'board':'assembly',all,signed,filed},questionState:{focus:'cross-requested-extraordinary'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock,plainAssociationMemberRequest};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock,plainAssociationMemberRequest,exactBoardPetitionCounts};return;}
 root.verifiedRequestedMeeting=route;
 root.verifiedAssociationPetitionClock=explicitAssociationPetitionClock;
 })(typeof window!=='undefined'?window:globalThis);
