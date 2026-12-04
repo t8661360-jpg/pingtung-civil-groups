@@ -2051,6 +2051,8 @@ async function ask(q){
   if(socialPlainProxy){boardAttendanceContext=socialPlainProxy.boardAttendanceContext||null;financeMeetingPlanner=null;renderAnswer(q,socialPlainProxy);return;}
   const commercialDirector=window.verifiedCommercialDirectorMeeting?.(originalAsk,heldMeetingProxyByOrg);
   if(commercialDirector){financeMeetingPlanner=null;meetingProxyByOrgContext=commercialDirector.meetingProxyByOrgContext;renderAnswer(originalAsk,commercialDirector);return;}
+  const jointRatification=window.verifiedJointRatification?.(originalAsk,heldAnnualAccounts);
+  if(jointRatification){financeMeetingPlanner=null;annualAccountsContext=jointRatification.annualAccountsContext;renderAnswer(originalAsk,jointRatification);return;}
   const socialClosingForms=window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance);
   if(socialClosingForms){financeMeetingPlanner=null;annualFinanceContext=socialClosingForms.annualFinanceContext;renderAnswer(originalAsk,socialClosingForms);return;}
   const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),heldReportWasPrevious,heldAccrualWasPrevious);
@@ -3440,7 +3442,7 @@ touch();
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7-20261204-separate-filing"></script>
-<script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral-20261204-oral-months-annual-boundary"></script>
+<script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral-20261204-joint-ratification-stage"></script>
 <script src="association-expense-meals.js?v=20261202-expense-meals-r309"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>

@@ -70,12 +70,45 @@ function annualOrInterimTerms(t){
   refs:[ref(10,'社會團體財務處理辦法第10條：會計年度'),ref(11,'社會團體財務處理辦法第11條：編造及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),...(mins?[ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094')]:[])],
   annualAccountsContext:{raw:t,stage:'unknown',directPeriod:true},questionState:{focus:'compound'}};
 }
+// Recognize who approved which step; “passed” is not itself a membership vote.
+function jointRatification(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ // Cooperative branch only for an explicitly unacknowledged settlement and a filing comparison.
+ if(/普通合作社|一般合作社/.test(raw)&&!/信用合作社|信合社|保險合作社|合作社聯合社/.test(raw)&&/決算|年度書類/.test(raw)&&
+    /社員(?:代表)?大會(?:.{0,8}?)(?:尚未|暫時還沒|未|還沒|沒有|沒)(?:正式)?(?:承認|通過)/.test(raw)&&/聯席/.test(raw)&&/先(?:報|寄|送)|報備|備查|一樣.{0,5}(?:可以|可否|能否)報/.test(raw)){
+  return {direct:true,category:'普通合作社｜年度決算與備查',title:'監事簽名不等於社員大會承認',summary:'不能先以已承認的年度決算報備。普通合作社不照一般協會的聯席先行程序；社員大會正式承認後，一個月內向該管主管機關書面報備，不從監事簽名日算。',
+   steps:[['把審核與報備分開','理事會編年度書類，先由監事會審核，再提社員大會。就算召集臨時社員大會有十日前送審的法定例外，也不等於免除社員大會承認。']],
+   refs:[ref(36,'合作社法第36條：年度書類審核及承認後報備','D0050112')],questionState:{focus:'compound'}};
+ }
+ const t=correctedAssociationFinance(raw)||raw;
+ const follow=!!prior&&!/^(?:另問|另案|換題|新題|換個問題|重新問)/.test(t)&&/^(?:補充|更正|後來|再問|那|不是)/.test(t);
+ const joint=/(?:理事(?:與|跟|和)監事|理監事).{0,8}(?:聯席|一起|坐一起|開在一起)|(?:理監事)?聯席(?:會議|會)?/.test(t);
+ const relates=(joint&&(account.test(t)||/追認|理監事.*通過|大會.{0,14}(?:沒開成|沒辦成|還沒開).{0,14}理監事.{0,14}(?:點頭|通過)/.test(t)))||follow&&prior.jointRatification;
+ if(!relates||t.length>345||!scopes.test(t)&&!follow||/合作社|社員|公會|工會|基金會|財團法人|家長會|農會|漁會|補助|核銷|解散|選舉|改選|罷免/.test(t))return null;
+ const text=t.replace(/(?:可不可以|要不要|需不需要|是不是|是否)(?:要|仍須|先)?(?:由|讓|給)?(?:會員(?:代表)?大會|大會)?(?:正式)?追認(?=$|[,。，;；?？!！、])/g,'');
+ const unratified=/(?:大會|會員)(?:.{0,11}?)(?:未|尚沒|還沒有|還沒|尚未|沒有|還未|沒)(?:正式)?(?:追認|通過|召開|開成|開)|(?:大會|會員大會)不是(?:已經|已|有)?(?:合法|正式)?(?:通過|追認)|不是(?:一般協會)?(?:會員(?:代表)?大會|大會)?(?:已經|已)(?:合法|正式)?(?:通過|追認)|(?:只|僅)(?:有|是)?(?:理監事)?聯席.{0,10}(?:通過|點頭)|(?:大會|會員大會)(?:延期|流會|沒如期開|沒辦成)|(?:沒有|還沒|尚未)追認/.test(text);
+ const approved=/(?:會員(?:代表)?大會|大會)(?:後來|確實|正式|都){0,4}(?:已經|已|有|確實)(?:後來|正式|確實|已經|已){0,4}追認|(?:會員(?:代表)?大會|大會)(?:後來|正式|確實){0,4}追認(?:了|通過)|(?:後來|之前|這次)(?:的)?(?:會員(?:代表)?大會|大會)(?:還是|要|可不可以|能不能|能否|是否)?(?:確實|已|已經|有){1,4}追認/.test(text);
+ const missingOrAsk=/先(?:報|寄|送)|(?:報備|備查).{0,7}(?:前|嗎|對嗎)|下次.{0,10}追認|追認.{0,15}(?:再|後|才)(?:報備|備查)|還要再開大會/.test(t);
+ const overdue=/漏(?:送|報)|(?:忘記|沒有|沒|還未)(?:寄|報|送)|補報|補送|重開/.test(t);
+ if(!unratified&&!approved&&!missingOrAsk&&!(follow&&prior.jointRatification))return null;
+ let stage=unratified?'unheld':approved?'approved':(follow&&prior.jointRatification?prior.stage:null);
+ if(!stage&&!/(?:聯席|開在一起|坐一起).{0,14}(?:通過|過決算|點頭)/.test(t))return null;
+ const steps=[
+  ['編造期限不是報備期限','依社會團體財務處理辦法第11條，一般曆年制協會的理事會應於年度終了後三個月內編上年度工作報告與會計報告（通常次年3月31日前）。這不是決算或所有會議紀錄統一送件期限。'],
+  ['先核對聯席會議的正式決議','會員（代表）大會確實未能如期開時，可先由理事會及監事會正式通過，或由依法成會的理監事聯席會議通過；事後提會員（代表）大會追認，追認後才報主管機關備查。口頭點頭、傳閱或群組同意不能當正式大會追認。']
+ ];
+ if(stage==='approved'&&overdue)steps.push(['已追認、只漏送','核對原追認決議與會計書表，向原主管機關據實補送並保留當時的紀錄；不要倒填，不必只為漏送重開。若有補件函或承辦要求，再依實際內容補資料。']);
+ if(/紀錄|記錄|議事錄|多久|限期|三十[日天]|30[日天]/.test(t))steps.push(['把兩場會議紀錄分開','一般協會理監事聯席會議紀錄原則自行留存，依法另須核辦的才送；會員（代表）大會紀錄從該場實際閉會起，30日內報主管機關備查。這個30日是大會紀錄期限，不把聯席的時間當成年度決算備查的起點。']);
+ const summary=stage==='approved'?'你已說明會員（代表）大會確實追認。若只是漏送，據實補送原決議和書表，不必只為漏送而重開。':'理監事聯席會議通過不等於會員大會追認，不能先當成已追認的年度決算報備。先把追認案列進會員（代表）大會議程，正式追認後再送主管機關備查。';
+ return {direct:true,category:'一般協會｜年度決算與追認',title:stage==='approved'?'已追認後漏送，不當成尚未追認':'聯席先通過，仍須大會追認',summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：先行審議、大會追認及備查'),ref(12,'人民團體會務輔導辦法第12條：會議紀錄','D0020094')],annualAccountsContext:{raw,stage:stage||'unheld',jointRatification:true},questionState:{focus:'compound'}};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
  const choice=raw.match(select)?.[1]; if(choice&&!prior?.raw)return null;
  if(choice)return route(prior.raw,null,choice);
  const forced=arguments[2];
+ if(!forced){const joint=jointRatification(raw,prior);if(joint)return joint;}
  const assertion=correctedAssociationFinance(raw);
  const t=assertion||raw.replace(negative,'');
  if(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)|合作社|工會|公會|工商團體|家長會|農會|漁會|基金會|財團法人|社區發展協會|補助|核銷|清算|會計師簽證|籌備會|剛成立|新成立|首次|第一次|財產處分|帳冊遺失|監事會.*自己送|獎金|紅利|分紅|酬勞|薪水|薪資|發給理監事|發錢給/.test(t))return null; /* 第301輪：「決算有結餘可以發年終獎金給理監事嗎」問的是理監事無給職，不是決算程序 */
@@ -114,5 +147,5 @@ function route(q,prior){
  return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(minutesOwn?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.jointRatification=jointRatification;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedJointRatification=jointRatification;root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
 })(typeof window==='object'?window:globalThis);
