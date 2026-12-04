@@ -64,6 +64,24 @@ function route(q){
  const summary=isUrgent?usual+' 如果只是今天寄信、明天要開，不能僅憑寄出就算符合緊急例外。':usual+(example?' 內政部以12月15日開大會為例，說明應在12月1日前通知會員；保險起見建議在11月30日或更早發出，並保存證明。':' 使用電子郵件前先核對章程或大會決議；已知有人未收到，先確認退信、收件地址與通知紀錄再決定是否補送或改期。');
  return {direct:true,category:'人民團體會務｜開會通知時點',title:'一般會議發送通知，和緊急例外送達要分開',summary,steps:[paper,read,urgent,...(assembly?[admin]:[])],refs:example?[...refs,faq]:refs,questionState:{focus:'compound'}};
 }
+function plainBoardEmergency(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:臨時)?會員(?:代表)?大會(?=[，,。；;]|而是|$)/g,'');
+ if(t.length>310||!/協會|社會團體|(?:更正.*)臨時理事會/.test(t)||!/理事會/.test(t)||/合作社|公會|工會|監事會|聯席|公文|行政處分|法院|改選|罷免|補助/.test(t))return null;
+ if(!/前一[天日]|前一天|今天.{0,12}(?:通知|傳|送)|明天|確實送達/.test(t)||!/通知|收到|送達|才.{0,4}傳|才群發/.test(t))return null;
+ const no=/(?:沒有|沒|並非|不是|無|根本沒)(?:什麼|有)?(?:緊急事故|急件|急事)|平常開的理事會|理事會原為例行會|例行理事會/.test(t);
+ const actual=!no&&/緊急事故|真有急事|臨時發生事故|突然出事|突發急事|說出事了/.test(t)&&/臨時理事會/.test(t);
+ if(!no&&!actual)return null;
+ const unknown=/(?:不清楚|不知道|未提供|未確認|不確定).{0,14}(?:送達|收到)|只知道群組說有通知/.test(t);
+ const delivered=actual&&!unknown&&(/前一日|前一天/.test(t)||/今天/.test(t)&&/明天/.test(t))&&/(?:已|都|確實|真正|已經)送達(?:到|給)?(?:各|每位|每一位|全體|所有)(?:應出席的?)?理事|(?:各|每位|全體)(?:應出席的?)?理事.{0,10}(?:已收到|都收到)/.test(t)&&!/有人沒|有人未|並非都|不是已送|並非已送|還沒送|未送達/.test(t);
+ const compare=/會員(?:代表)?大會/.test(t);
+ const summary=no?'沒有緊急事故，不能只改叫臨時或緊急會。一般協會理事會須於開會七日前通知；只提前一天，不符通常通知期，宜另排符合期限的會期。':delivered?'確有緊急事故而召集臨時理事會，且通知已在開會前一日送達每位應出席理事，依所述可用通知例外；不是把出席門檻一起降低。':'緊急臨時理事會至少要在開會前一日送達通知。不清楚理事何時可收受，或只知道群組發過，還不能判定符合。';
+ const delivery=['先核通知資料','通知要寫明會議種類、時間、地點與議程。留下召集人、通知內容、個別送達時間與可查證資料；例行時間不夠，要保留原通知和改期紀錄，不倒填。'];
+ const steps=[delivery];
+ if(actual||/門檻|出席|表決/.test(t))steps.push(['通知縮短不改出席、表決','理事會仍須理事過半數出席才可開會，按適用的表決規則決議。不能把「通知已到」當成已有足夠理事到場。']);
+ if(compare)steps.push(['會員大會不套理事會七日','一般協會會員（代表）大會通常在開會十五日前通知。若確有緊急事故召集臨時大會，才另查法定的前一日送達例外。']);
+ return {direct:true,category:'一般協會｜理事會通知送達',title:no?'例行理事會不能用更名縮短通知':delivered?'緊急理事會：送達與成會分開':'先確認每位理事的送達',summary,steps,refs:[refs[1],...(compare?[refs[0]]:[]),...(actual?[{title:'人民團體法第29條：理事會出席決議',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=29'}]:[])],questionState:{focus:'verified-plain-board-emergency-notice'}};
+}
 function boardNoticeReceipt(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>350||/工會|公會|合作社|社員大會|管理委員會|理監事聯席|監事會|會員大會|法院|公文|行政處分|開罰|代收|改選|罷免|解散|補助款/.test(t))return null;
@@ -117,7 +135,7 @@ function ordinaryAssemblyNoticeOrganization(q){
  const steps=cooperative?[['理事會自行召集的正常流程','提前七日通知、書面交代為什麼開以及要討論哪些提案。你只問提前幾天，不用先提供實際會議日期。']]:[['通知事項和例外','通知應寫明會議種類、時間、地點與議程，章程要求的方式也要遵循。只有因緊急事故召集臨時會議，並於開會前一日送達通知，才另依例外。']];
  return {direct:true,category:cooperative?'普通合作社｜社員大會通知':'一般協會｜會員大會通知',title:cooperative?'社員大會：七日前書面通知':'會員大會：十五日前通知',summary:notice,steps,refs:cooperative?[{title:'合作社法第46條：社員大會通知',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=46'}]:[refs[0],refs[1]],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt,ordinaryAssemblyNoticeOrganization};return;}
-root.verifiedAssemblyNoticeOrganization=ordinaryAssemblyNoticeOrganization;root.verifiedBoardNoticeReceipt=boardNoticeReceipt;root.verifiedAssociationNoticeDispatch=route;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt,ordinaryAssemblyNoticeOrganization,plainBoardEmergency};return;}
+root.verifiedAssemblyNoticeOrganization=ordinaryAssemblyNoticeOrganization;root.verifiedBoardNoticeReceipt=boardNoticeReceipt;root.verifiedPlainBoardEmergency=plainBoardEmergency;root.verifiedAssociationNoticeDispatch=route;
 root.verifiedHandbookNotice=handbookNotice;
 })(typeof window!=='undefined'?window:globalThis);
