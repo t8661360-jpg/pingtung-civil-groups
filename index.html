@@ -1680,6 +1680,7 @@ let staffRelativeContext=null;
 let vehicleRegistryContext=null;
 let guildBudgetContext=null;
 let annualFinanceContext=null;
+let accountCloseContext=null;
 let coopClosingContext=null;
 let coopActualStageContext=null;
 let reserveFundContext=null;
@@ -1963,6 +1964,7 @@ async function ask(q){
   const heldChairBankSuccession=chairBankSuccessionContext;chairBankSuccessionContext=null;
   const heldReserveFund=reserveFundContext;reserveFundContext=null;
   const heldAnnualFinance=annualFinanceContext;annualFinanceContext=null;
+  const heldAccountClose=accountCloseContext;accountCloseContext=null;
   const heldGuildBudget=guildBudgetContext;guildBudgetContext=null;
   const heldBranchCorrespondence=branchCorrespondenceContext;branchCorrespondenceContext=null;
   const heldMeetingProxyScope=meetingProxyScopeContext;meetingProxyScopeContext=null;
@@ -2062,6 +2064,8 @@ async function ask(q){
   if(spokenRecall){financeMeetingPlanner=null;priorSpokenRecall=spokenRecall.spokenRecallContext;renderAnswer(originalAsk,spokenRecall);return;}
   const plannedRecall=window.verifiedPlannedAssociationRecall?.(originalAsk,heldPlannedRecall);
   if(plannedRecall){financeMeetingPlanner=null;priorPlannedRecall=plannedRecall.plannedRecallContext;renderAnswer(originalAsk,plannedRecall);return;}
+  const accountClose=window.verifiedAssociationAccountClose?.(originalAsk,heldAccountClose);
+  if(accountClose){financeMeetingPlanner=null;accountCloseContext=accountClose.accountCloseState;renderAnswer(originalAsk,accountClose);return;}
   const associationDualFiling=window.verifiedAssociationDualFiling?.(originalAsk,heldAssociationDisclosureRecord);
   if(associationDualFiling){financeMeetingPlanner=null;associationDisclosureRecordContext=associationDualFiling.associationDisclosureRecordContext;renderAnswer(originalAsk,associationDualFiling);return;}
   const plainMemberMinute=window.verifiedPlainMemberMinuteRequest?.(originalAsk,heldAssociationDisclosureRecord);
@@ -3514,6 +3518,7 @@ touch();
 <script src="association-assembly-recount.js?v=20261204-proxy-headcount-20261204-plain-quorum-paired-attendance-roles"></script>
 <script src="mail-election-organization.js?v=20261202-550"></script>
 <script src="association-handover-refusal.js?v=20261205-chair-handover-clock"></script>
+<script src="association-account-close.js?v=20261205"></script>
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261204-coop-council-expulsion-spoken-count"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=20261130-grant-balance-cross1202r53"></script>
