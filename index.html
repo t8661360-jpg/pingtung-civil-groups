@@ -2054,6 +2054,8 @@ async function ask(q){
   if(guildRepAndRecords){financeMeetingPlanner=null;guildRecordsContext=guildRepAndRecords.guildRecordsContext;renderAnswer(originalAsk,guildRepAndRecords);return;}
   const currentGuildClosing=window.verifiedGuildClosingStage?.(originalAsk,heldAnnualFinance);
   if(currentGuildClosing){financeMeetingPlanner=null;annualFinanceContext=currentGuildClosing.annualFinanceContext||null;renderAnswer(originalAsk.replace(/^公會決算類型[:：](?:commercial|industrial|social)$/i,"團體類型已確認"),currentGuildClosing);return;}
+  const corporateVote=window.verifiedCorporateVotePriority?.(originalAsk);
+  if(corporateVote){financeMeetingPlanner=null;renderAnswer(originalAsk,corporateVote);return;}
   const commercialVenue=window.verifiedCommercialVenueDisposition?.(originalAsk,heldPropertySecurity);
   if(commercialVenue){financeMeetingPlanner=null;propertySecurityContext=commercialVenue.propertySecurityContext;renderAnswer(originalAsk,commercialVenue);return;}
   const oralPropertySequence=window.verifiedOralPropertySequence?.(originalAsk,heldPropertySecurity);
@@ -3592,7 +3594,7 @@ touch();
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
-<script src="association-resolution-conflict.js?v=20261202-550"></script>
+<script src="association-resolution-conflict.js?v=20261204-corporate-assembly-own-interest"></script>
 <script src="joint-public-fundraising-eligibility.js?v=20261201-eligible-public-campaign"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>

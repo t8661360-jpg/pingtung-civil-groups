@@ -56,5 +56,26 @@ function route(q,prev){
   {title:'協會跟會員或理事長租場地：公開利害，表決與簽約分開',summary:status==='corp'?'先把租金利益說清楚。對該議案有自身利害，且有損害社團利益之虞的會員，自己不能投票，也不能替別人投。':'不是口頭說明後就能照常代投和簽約。先揭露交易關係、交無利害關係者審查並確認章程與簽署授權。',steps:[...(status==='corp'?[corpVote,['把過程記下來','記載報價、討論、迴避情況、票數與決議，留資料供監事查核。']]:[safeVote]),signer,...(asksLeaseLength?[contractLength]:[])],refs:[...(status!=='local'?[vote]:[]),signing,...(asksLeaseLength?[lease]:[])]};
  return {...base,...main,...(status==='unknown'&&!tag?{choiceHeading:'協會有到法院辦法人登記嗎？',choices:Object.entries(statusOptions).map(([key,label])=>({label,question:t+'；櫃檯決議法人:'+key}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route};else root.verifiedAssociationResolutionConflict=route;
+function corporateVotePriority(q){
+ const s=String(q??'').normalize('NFKC').trim().replace(/\s+/g,'');
+ if(!s||s.length>390)return null;
+ const t=s.replace(/(?:不是|並非)(?:在問)?(?:理事會|監事會|法院開庭)(?=[,。;、]|也|$|而是)/g,'');
+ if(cross.test(t)||/工會|未完成.{0,6}登記|(?:沒有|尚未|未|沒|未辦)法院法人登記|只有.{0,6}立案|民事法庭|開庭通知|法定代理人|訴訟代理人/.test(t))return null;
+ const corporate=/已登記的社團法人|法院.{0,3}(?:法人)?登記的?(?:協會|社團法人)|(?:有|已|已辦|完成).{0,4}法院法人登記|已(?:辦|完成)法人登記(?:的|之)?(?:協會|社團法人|會員大會)|法院法人登記的?(?:會員(?:代表)?大會|總會|協會|社團法人)|社團法人.{0,7}法院登記/.test(t);
+ if(!corporate||!/會員(?:代表)?大會|總會|大家要投票|這一票是決定/.test(t)||/理事會|監事會/.test(t))return null;
+ if(!/自己.{0,5}投|能.{0,4}投|可.{0,3}投|提票|表決|代票|代投|委託|迴避|不給他投|不讓他投/.test(t))return null;
+ const justOpinion=/(?:只是|只有|單純).{0,10}(?:反對|立場不同|意見不同|不同意)/.test(t)&&!/(?:不是|不只是|並非)(?:單純|只).{0,4}(?:意見不同|反對|立場不同)/.test(t);
+ const excluded=/沒有(?:任何)?(?:交易(?:或)?|其他個人|直接|個人|自身)?(?:利益|利害)|沒有交易|不是借他錢|不涉及(?:本人|他的公司|自身)|沒有要給他(?:錢|交易)/.test(t);
+ const transaction=/(?:借(?:款|錢|.{0,5}的錢)給|給).{0,16}(?:會員本人|社員本人|某會員|其中一(?:個|位)會員|會員的自家公司|會員自己的公司|某會員的自家公司)|(?:承包|發包|交由|租).{0,20}(?:會員.{0,10}自己的公司|會員本人|會員.{0,5}自家公司)|(?:本人|會員).{0,7}(?:直接交易利益|自身利害)|(?:自身利害|直接交易利益|他(?:自家|本人)的公司|會員.{0,6}自家公司.{0,8}(?:承接|承包|接下|承攬))/.test(t);
+ const harm=/可能.{0,7}(?:損害|傷害|多付|受損|吃虧|不利|拿不回)|有.{0,7}(?:損害|受損|不利).{0,5}(?:之虞|風險)|協會.{0,5}(?:可能|恐怕).{0,6}(?:多付|受損|吃虧)|對會裡的錢可能不利|可能對協會不利|會裡可能受損/.test(t);
+ if(justOpinion&&excluded){
+  return {...config,category:'社團法人｜總會表決',title:'立場不同，不是剝奪表決權的理由',summary:'不能只因他反對提案或理事長，就不讓他投票。民法第52條的迴避，要同時有會員自身利害關係與損害社團利益之虞。',steps:[['只看該議案的具體利害','依會員資格及該案的事實判斷。若沒有個人利害，不因立場不同排除；其餘議案的資格另按規定核對。']],refs:[vote]};
+ }
+ if(!transaction||excluded)return null;
+ const steps=[['把事實和投票分開記','記錄這位會員在本案的交易利害、可能損害協會的原因、是否迴避、沒有自行投或受委託代投，以及會議實際出席、有效票數與決議。只在有權查閱範圍留存必要資料。'],
+ ['股權、借款或承包是否可辦是另一題','即使完成表決迴避，也不表示這筆交易已合法或完成授權。另核章程、實際契約、代表權和適用規定；不以全體都同意為由省略第52條的迴避。']];
+ if(!harm)steps.unshift(['還要核對一件事','這筆交易因會員自身利害，是否有損害協會的可能？例如條件明顯不利或協會有收不回的風險。先揭露並核對，不只因會員有交易就宣告他一律不能投。']);
+ return {...config,category:'社團法人｜總會表決',title:'會員在這一案有直接利害：先查是否必須迴避',summary:harm?'依題意有自身利害，也有損害協會利益之虞。依民法第52條，該會員就這一案不能自己投，也不能代理其他會員投。':'須同時有自身利害及損害社團利益之虞，才依民法第52條不得就本案自行投票或代投。',steps,refs:[vote]};
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={route,corporateVotePriority};else {root.verifiedAssociationResolutionConflict=route;root.verifiedCorporateVotePriority=corporateVotePriority;}
 })(typeof window!=='undefined'?window:globalThis);
