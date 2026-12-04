@@ -12,6 +12,25 @@ const negative=/(?:不是|並非|非屬|不屬於)(?:(?:職業|企業|產業|勞
 const clearGroup=/工會/;
 const selected={assembly:'會員／會員代表大會',board:'理事會／監事會'};
 const key=/^櫃檯確認工會會議:(assembly|board)$/;
+const finances=n=>ref('N0020014',n,'工會財務處理準則');
+function annualFiling(q,prior){
+ const t=q.replace(/(?:不是|並非|不問)(?:要問的?是?|要問|問的是)?(?:一般協會|普通協會|商業同業公會|商業公會|工商團體|合作社)[，,；;：:]?/g,'');
+ if(/協會|公會|工商團體|工商會|合作社|工會聯合組織|總工會|工會聯合會|不確定|沒說/.test(t)||negative.test(t))return null;
+ const follow=prior?.filing===true&&/^(?:那|更正|補充|所以|再問|如果)/.test(t);
+ const clean=t.replace(/(?:不是問|不問|並非在問)(?:理事會)?(?:編表|編製|開會通知|票數|表決門檻)[，,；;：:]?/g,'');
+ if(!clearGroup.test(clean)&&!follow)return null;
+ if(/改選|選票|罷免|委託|代理|法定出席|幾票|幾%|過半|表決門檻|出席門檻|能不能表決|投票數|成會|通知|送達|年費|補助|核銷|報稅|所得稅|欠費|清算|動支|財產處分|停權|除名|監事查帳|原始憑證|會議紀錄|會議記錄/.test(clean))return null;
+ const subject=/決算|年度.{0,5}(?:帳|報表)|去年.{0,8}(?:帳|會計報告|財報)/.test(clean);
+ const sendDate=/報(?:給|送|請|備|主管機關|縣府)|備查|送(?:到|出|件|主管機關|縣府|政府)|交(?:到|主管機關|政府|縣府)|多久.{0,7}(?:送|報|交)|(?:哪(?:一)?天|何時|什麼時候|幾天|多(?:久|長)).{0,5}(?:起算|開始算|送)|是不是.{0,6}(?:30|三十)日/.test(clean)||follow&&/(?:三十|30)[日天].{0,24}(?:開始算|起算)/.test(clean);
+ if(!(subject&&sendDate||follow&&sendDate&&/三十[日天]|30[日天]|起算|開始算/.test(clean)))return null;
+ const unapproved=/(?:還沒|未|沒有|尚未)(?:正式|依法|表決)?(?:通過|承認|議決)|(?:還沒|未|沒有|尚未)(?:開|召開)大會|只(?:有|經).{0,8}(?:理事會|監事會|監事).{0,12}(?:先|通過|審|看過|編)/.test(clean);
+ const approved=/(?:大會).{0,19}(?:已(?:經)?(?:正式|表決)?(?:通過|承認|議決)|點頭了|(?:已經)?通過了)|(?:已(?:經)?(?:正式|表決)?通過|點頭了).{0,7}(?:決算|去年(?:的)?帳)|(?:決算|年度.{0,5}帳).{0,12}(?:已(?:經)?(?:正式)?通過|大會通過了)/.test(clean);
+ const deadline='從會員大會或會員代表大會議決通過決算後算三十日內，報主管機關備查。';
+ return {direct:true,category:'工會｜年度決算報備',title:'工會年度決算：大會通過後三十日內報備',
+  summary:unapproved?'還不能把它當成已通過的決算報備。大會還沒通過，三十日的期限還沒開始。':approved?deadline:'要看大會是否議決通過。'+deadline+'只有討論或投票沒通過，不能按已通過報備。',
+  steps:[['三個月是編製期限','理事會應在年度結束後三個月內編製該年度業務報告書及決算書（表），不是在這三個月內一律完成報備。'],['先審核，再由大會議決','送監事審核；有監事會的要由監事會決議。審核意見送理事會，再提會員大會或會員代表大會議決。'],['按實際通過日期起算','大會議決通過後三十日內報主管機關備查；不以理事會編好、監事簽名或年底作為這三十日的起算點。請用大會紀錄核對通過日期。']],
+  refs:[finances(13)],laborUnionMeetingContext:{q,filing:true,mode:''},questionState:{focus:'labor-union-annual-filing'}};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>375)return null;
@@ -19,6 +38,7 @@ function route(q,prior){
  if(selection&&!prior?.q)return null;
  if(selection)return route(prior.q,null,selection);
  const forced=arguments[2];
+ if(!forced){const filing=annualFiling(raw,prior);if(filing)return filing;}
  if(negative.test(raw)&&/(?:一般|普通|屏東).{0,6}(?:協會|社會團體)/.test(raw)&&(proxy.test(raw)||/撤回|終止委託/.test(raw))&&!/(?:只問|確定是).{0,4}(?:理事會|監事會)/.test(raw)&&(!committee.test(raw)||general.test(raw))){
   return {direct:true,category:'一般社會團體｜會員大會委託',title:'一般社會團體不是工會：同一人最多代理一人',summary:/(?:本人|自己).{0,12}(?:到場|趕到|到了)|(?:書面)?撤回|終止委託/.test(raw)?'你說的是一般社會團體，不是工會。選舉或罷免時，委託人本人到場，依人民團體選舉罷免辦法第7條，應書面終止委託、辦理簽到，再行使本人權利。':'你說的是一般社會團體，不是工會。不能把兩張委託書都算給同一位受託人。',steps:[['大會書面委託','依人民團體法第42條，不能親自到會員（代表）大會時，可書面委託同團體其他合格會員（代表），每人最多代理一人；該條沒有商業公會半數或工會三分之一的總量上限。'],['各項議案及權利分開核對','依實際有效會員資格、代理文件和議案核對出席及表決。改章與除名之決議各須出席者三分之二以上同意，不能用一張票替代不同議案；若本人到場涉及選舉或罷免，依人民團體選舉罷免辦法第7條書面終止委託並簽到。已發選票而未投，請主席及發票人員核對並據實更正，不發重複票；若票已入匭，不自行抽票或再投同一資格，交由選務依規保全處理。確已離席或發現重複代理應據實登記，依法清查後不足成會人數就不續行。']],refs:[ref('D0050091',42,'人民團體法'),ref('D0050091',27,'人民團體法'),ref('D0050093',7,'人民團體選舉罷免辦法'),ref('D0020094',16,'人民團體會務輔導辦法')],questionState:{focus:'compound'}};
  }
