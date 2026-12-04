@@ -53,15 +53,24 @@ function memberGiftCloseout(q,prior){
  const gift=/(?:會員|會友).{0,12}(?:個別|自己|私下|捐|贊助).{0,10}(?:捐|贊助|拿來|給|一筆|的錢|有到)|(?:會員|會友)(?:個別|私下)?捐款/.test(t);
  const fix=prior?.memberGift===true&&/^(?:更正|補充|其實|剛才|那)/.test(t);
  const local=/屏東|縣府|縣政府/.test(t)||fix;
- const grant=/補助|縣府.{0,7}(?:核定|先撥|已撥|還沒撥|尚未撥)|公家的錢/.test(t);
+ const grant=/補助|縣府.{0,7}(?:核定|先撥|已撥|還沒撥|尚未撥|有沒有撥|是否撥)|公家的錢/.test(t);
  const stop=/停辦|取消|撤案|沒辦下去|沒辦完|只做到一半|不能繼續/.test(t);
  const clean=t.replace(/(?:不是|並非)(?:兩個|二個|不同)(?:機關|單位)(?:補助|補)?/g,'');
  if(!local||!grant||(!gift&&!fix)||(!stop&&!fix)||/另一個政府機關|兩個機關|改期|延期|改到下|繼續照辦|不是補助/.test(clean)||(!fix&&!/協會|社會團體|人民團體|本會|我們/.test(t)))return null;
- const pending=/(?:尚未|未|還沒|沒有|沒)(?:撥款|撥|收到)(?:一毛|一塊|任何款|任何補助|補助)?(?!完)|沒有收到的補助/.test(t);
- const parsing=t.replace(/(?:縣府|縣政府)(?:已)?核定(?:但)?/g,'').replace(/(?:尚未|未|還沒|沒有|沒)(?:撥款|撥|收到)(?!完)/g,'');
- const paid=/(?:補助|縣府|公家的錢).{0,14}(?:已經入帳|已入帳|已經有拿到|已收到|錢收到了|已經收到|先撥|已撥|撥了一部分)|(?:一部分|一筆)補助已收到/.test(parsing);
- const uncertain=/(?:不知道|不確定|還不知道|尚未確認).{0,12}(?:撥|入帳|收到)/.test(t);
- const state=uncertain||pending&&paid?'unknown':pending?'unpaid':paid?'paid':'unknown';
+ // Money words may follow one another while referring to different sources.
+ // Only clauses explicitly about public funds can establish grant receipt.
+ const clauses=t.split(/[，,、；;。！？?!：:]/).filter(Boolean);
+ const publicClauses=clauses.filter(c=>{
+  const publicAt=c.search(/縣(?:府|政府)|公家的錢|補助(?:款|經費)?/);
+  const giftAt=c.search(/會員|會友|私捐|捐款|個別贊助/);
+  return publicAt>=0&&(giftAt<0||publicAt<giftAt);
+ }).map(c=>c.split(/(?:但|還有|另(?:有|外)?|以及|和)?(?:會員|會友|私捐|捐款|個別贊助)/)[0]);
+ const ambiguous=/(?:不知道|不確定|還不知道|尚未確認|是否|有沒有|如果|假如)/;
+ const clear=publicClauses.filter(c=>!ambiguous.test(c)&&!/(?:不是|並非|沒有說|以為).{0,10}(?:已入帳|已收到|已經入帳|已撥)/.test(c));
+ const pending=clear.some(c=>/(?:尚未|未|還沒|沒有|沒)(?:撥(?:款|付)?|收到)(?!完|尾款)|一毛(?:錢)?都沒/.test(c)&&!/(?:尾款|後續|其他|其餘|部分|一半)|第[二三四234]期/.test(c));
+ const paid=clear.some(c=>/(?:補助|縣(?:府|政府)|公家的錢).{0,14}(?:已經入帳|已入帳|已經有拿到|已收到|錢收到了|已經收到|先撥|已撥|撥了一部分)|(?:一部分|一筆)補助已收到/.test(c));
+ const unknown=publicClauses.some(c=>ambiguous.test(c)&&/(?:撥|入帳|到帳|收到)/.test(c)&&!/(?:尾款|其餘|後續)/.test(c));
+ const state=unknown||pending&&paid?'unknown':pending?'unpaid':paid?'paid':'unknown';
  const summary=state==='unpaid'?'沒有收到縣府補助，就沒有已撥款可繳回；不要拿已收到的會員私捐替代補助繳回。':state==='paid'?'已收到的縣府補助，依原機關指示結算；適用屏東縣通案要點時，未支用的補助餘款應繳回。會員個別捐款不因用途相同就一併繳給縣府。':'先不要把兩筆錢一起繳回。只有實際撥入的縣府補助才可能有應退餘款，會員個別捐款另依捐贈用途處理。';
  const steps=[
  ['先請原核定機關確認停辦與結案','保留核定函、匯款明細、停辦經過、實支憑證。依原機關指示核對可列支項目、應繳金額、方式和期限，先停動支，不自行把縣府款留作下一案。'],
