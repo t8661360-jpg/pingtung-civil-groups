@@ -101,34 +101,41 @@ function actualCoopAccountsStage(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>340)return null;
  const fresh=/^(?:換題|換一題|換個問題|另問|新題)/.test(raw);
- const follow=!fresh&&prior&&/^(?:那|更正|補充|其實|後來|現在)/.test(raw);
+ const follow=!fresh&&prior&&/^(?:那|更正|改一下|補充|其實|後來|現在)/.test(raw);
  const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)(?=[,;。!?、]|而是|$)/g,'');
  if(/協會|公會|信用合作社|信合社|儲蓄互助社|保險合作社|補助|改選|退股|查帳|個資|聲請撤銷|請求撤銷/.test(t))return null;
- if(!(follow||/合作社/.test(t)&&/社員(?:代表)?大會|社員.{0,9}(?:正式|承認|點頭|沒投|未投|聽過|光聽|只聽)|我們合作社.{0,45}開過會/.test(t)))return null;
- if(!(follow||/年度(?:書類|決算|表|帳)|決算|去年(?:的)?帳|年終帳|會計報告|五份年度表/.test(t)))return null;
- if(!/報備|備查|核備|報送|補送|送件|[先已]報|(?:要|就|先|能|現在|會後|能不能|可不可以)(?:報|送|交)|可以.{0,9}(?:報|交|送)|(?:縣府|主管機關).{0,18}(?:報|交|送)|從哪|起算|一個月|1個月|晚簽/.test(t))return null;
- const corrected=t.replace(/(?:不是|並非|不僅|不)(?:只|光)(?:聽|看)(?:了)?(?:會計)?(?:報告|說明)/g,'');
  const accountsObject=/(?:年度決算|決算|年度書類|年度報表|年度會計報告|前一年度報表|上年度報表|上年(?:度)?(?:的)?報表|去年(?:的)?(?:年度)?(?:報表|帳|財報)|年終帳)/;
  const anotherAgenda=/(?:預算|預算案|工作計(?:畫|劃)|業務計(?:畫|劃))/;
- const competingItems=accountsObject.test(corrected)&&anotherAgenda.test(corrected);
+ const competingItems=accountsObject.test(t)&&anotherAgenda.test(t);
+ const explicitReversal=competingItems&&/(?:改一下|更正|講錯|說錯|不對)/.test(t)&&
+   /(?:只(?:有|是)?|過的是|通過的是).{0,10}(?:預算|(?:工作|業務)計[畫劃])/.test(t)&&
+   /(?:去年(?:的)?(?:帳|決算|報表)|上年度(?:的)?(?:決算|報表)|年度決算).{0,8}(?:沒(?:有)?|未|還沒|尚未)(?:正式)?(?:表決|承認|通過)/.test(t);
+ if(!(follow||/合作社/.test(t)&&explicitReversal||/合作社/.test(t)&&/社員(?:代表)?(?:大會|開會)|社員.{0,9}(?:正式|承認|點頭|沒投|未投|聽過|光聽|只聽)|我們合作社.{0,45}開過會/.test(t)))return null;
+ if(!(follow||/年度(?:書類|決算|表|帳)|決算|去年(?:的)?帳|年終帳|會計報告|五份年度表/.test(t)||competingItems))return null;
+ if(!(competingItems&&/(?:去報|怎麼報|有開始嗎|先報決算|承認了)/.test(t))&&!/報備|備查|核備|報送|補送|送件|[先已]報|(?:要|就|先|能|現在|會後|能不能|可不可以)(?:報|送|交)|可以.{0,9}(?:報|交|送)|(?:縣府|主管機關).{0,18}(?:報|交|送)|從哪|起算|一個月|1個月|晚簽/.test(t))return null;
+ const corrected=t.replace(/(?:不是|並非|不僅|不)(?:只|光)(?:聽|看)(?:了)?(?:會計)?(?:報告|說明)/g,'');
  const clauses=corrected.split(competingItems?/[,。;、?!]|(?:但是|但|不過|可是)(?=(?:仍|都|有|還|沒有|沒|未|尚未|只|去年|上年|前一年度|決算|年度|明年|今年|下年|新年))/ : /[,。;、?!]/).filter(Boolean);
  const states=[];
  for(const [index,clause] of clauses.entries()){
   const probe=clause.replace(/(?:可以|可否|能否|要不要|是否|可不可以|能不能).{0,12}(?:當|寫|報|說|算|填)(?:成|作|為)?(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'').replace(/(?:那張|表上|文件)(?:上)?(?:寫|說|填)(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'');
   const hypothetical=/(?:如果|假設|倘若|假如|若|將來|不清楚|不確定|不知道).{0,20}(?:承認|通過)/.test(probe);
   if(hypothetical)continue;
+  if(explicitReversal&&/(?:前面|剛才|先前).{0,16}(?:講|說).{0,18}(?:不對|錯了)/.test(probe))continue;
   const isAccounts=accountsObject.test(probe);
   if(competingItems&&isAccounts&&/(?:有沒有|是否|究竟有無|有無).{0,10}(?:承認|通過|表決).{0,12}(?:不確定|不知道|還不清楚|還沒查)|(?:不確定|不知道|還不清楚|還沒查).{0,18}(?:有沒有|是否|有無).{0,8}(?:承認|通過|表決)/.test(probe))continue;
   if(competingItems&&anotherAgenda.test(probe))continue;
-  const onlyListed=isAccounts&&/(?:只|僅)(?:有|是|先|被)?(?:列案|列入議程|先列|列為報告|報告|聽取)|(?:列案|列入議程).{0,9}(?:未|沒|沒有)(?:投票|通過|表決|承認)|(?:尚待|仍待|還要).{0,6}(?:表決|承認)/.test(probe);
+  const onlyListed=isAccounts&&/(?:只|僅)(?:有|是|先|被)?(?:列案|列入議程|列在議程|先列|列為報告|報告|聽取)|(?:列案|列入議程).{0,9}(?:未|沒|沒有)(?:投票|通過|表決|承認)|(?:尚待|仍待|還要).{0,6}(?:表決|承認)|(?:來不及|沒來得及|尚未|還沒|沒有)(?:談|討論|列入討論)/.test(probe);
   const subject='(?:社員(?:代表)?大會|大會|社員)';
   const noClaim=new RegExp('(?:不是|並非)(?:說|指)?(?:'+subject+')?(?:有|已經?|正式|確實|後來|才){0,4}(?:承認|通過)(?!後|之後|以後)').test(probe)&&!/(?:承認|通過)(?:之|以)?後才/.test(probe);
   const neutralNegative=new RegExp('(?:不是|並非)(?:'+subject+')?(?:沒(?:有)?|未|尚未|未曾)(?:正式)?(?:通過|承認|表決|作決議)').test(probe);
   const no=onlyListed||noClaim||!neutralNegative&&/(?:只|僅|光)(?:是|有)?(?:聽|看|口頭(?:說明|報告))|(?:沒(?:有)?|並未|沒有作|未作).{0,5}(?:投票|表決|決議)|(?:尚未|還沒|沒有|沒|未)(?:依法|正式|作任何|作|做)?(?:點頭|通過|承認|決議)|只聽沒投/.test(probe);
   const inheritsAssembly=index>0&&/社員(?:代表)?大會$/.test(clauses[index-1])&&/^(?:後來|其實|現在)(?:確實|正式|已經?){1,3}(?:承認|通過)/.test(probe);
-  const yes=!no&&!neutralNegative&&!/(?:不是|並非).{0,23}(?:承認|通過)/.test(probe)&&(inheritsAssembly||/(?:社員(?:代表)?大會|大會|社員).{0,11}(?:確實|正式|已經?|後來|另行)(?:已經?|正式|確實)?(?:承認|通過)|(?:大會|社員)(?:當場|依法)?(?:承認|通過)了/.test(probe));
+  const explicitAccountsApproval=competingItems&&isAccounts&&/社員(?:代表)?(?:大會|開會)/.test(t)&&
+    /(?:去(?:年|年度)|上(?:一)?(?:年|年度)|前一年度)?(?:的)?(?:年度決算|決算|年度書類|年度報表|去年(?:的)?帳).{0,7}(?:確實|正式|已經?){1,3}(?:承認|通過)(?:了|完畢)?(?=$|[,:，。；;]|但|而)/.test(probe)&&
+    !/(?:有沒有|是否|可以|要不要|能不能|不能|還要|等到|等|未|沒有|還沒|不確定|假如|假設|如果|若).{0,18}(?:承認|通過)/.test(probe);
+  const yes=!no&&!neutralNegative&&!/(?:不是|並非).{0,23}(?:承認|通過)/.test(probe)&&(explicitAccountsApproval||inheritsAssembly||/(?:社員(?:代表)?大會|大會|社員).{0,11}(?:確實|正式|已經?|後來|另行)(?:已經?|正式|確實)?(?:承認|通過)|(?:大會|社員)(?:當場|依法)?(?:承認|通過)了/.test(probe));
   if(competingItems&&!isAccounts&&!/(?:只|僅|光)(?:是|有)?(?:聽|看)(?:會計|會計師|報告|去年)|(?:決算|年度書類)/.test(probe)&&!inheritsAssembly)continue;
-  if(no||yes)states.push({stage:no?'pending':'approved',corrected:/(?:後來|現在|其實|才確實|更正|這次|已改)/.test(probe)});
+  if(no||yes)states.push({stage:no?'pending':'approved',corrected:(explicitReversal&&no)||/(?:後來|現在|其實|才確實|更正|這次|已改)/.test(probe)});
  }
  const late=/已(?:經)?(?:超過|過了)|逾(?:期|一個月)|過了一個月|漏報|漏送/.test(t);
  if(/還不確定.{0,12}(?:有沒有|是否|已經|大會)|不知道.{0,12}(?:有沒有|是否|已經|大會)|(?:如果|假設|倘若|假如|若)(?:社員(?:代表)?大會|大會|將來|之後).{0,12}(?:承認|通過)/.test(t)&&!states.length)return null;
