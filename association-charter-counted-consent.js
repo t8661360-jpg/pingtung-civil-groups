@@ -328,7 +328,10 @@ function charterAmendmentVoteCheck(q,last){
  const sep='(?=[、,。;]|$)';
  const total=take('(?:全體|一共|共有|共|有|總共)('+count+')'+unit+'成員(?=[、,。;]|$)','(?:全部|全體(?:會員|社員)?|有效應到|應到|應出席|共有|一共|總數|總共|全會|(?:個人|正式)會員|會員(?:有|共))(?:仍是|還是|為|是)?('+count+')'+unit,'('+count+')'+unit+'(?:有效)?(?:會員|社員)(?=[、,。;]|$|中有)','('+count+')'+unit+'(?:有|中有?)(?='+count+unit+'(?:實際)?(?:出席|到場|到會|來|到(?!期)))')??(follow?last.total:null);
  const attended=take('(?:出席|到場|實到|到會)(?:共|有|是|為|人數)?[：:]?('+count+')'+unit,'(?:[、,;]|^)(?:到|來了?)('+count+')'+unit,'(?:會員大會|會員總會|今天|當天|本次|這次)(?:共|有|實際|只|才|僅)?(?:到|來了?)('+count+')'+unit,'(?:全會|全體|總共|一共|共有)'+count+unit+'(?:中有?)?(?:到|來了?)('+count+')'+unit,'('+count+')'+unit+'(?:有效|實際)?(?:會員|社員)?(?:有效|實際|有)?(?:出席|到場|到會|與會|來了?|到'+sep+')','(?:[、,;]|^)(?:出席|到場|到會|到)[：:]?('+count+')'+sep)??(follow?last.attended:null);
- const yes=take('('+count+')'+unit+'(?:投票|投贊成票|都|才|是|投)?(?:同意|贊成)','(?:同意|贊成)(?:有|僅|只有|票數|者)?[：:]?('+count+')'+unit,'('+count+')票(?:要)?(?:改章程|修章|改章|修改章程)')??(follow?last.yes:null);
+ // When the speaker gives a separately labelled ballot count, do not
+ // mistake the preceding attendance ('出席60人贊成修章40票') for consent.
+ const explicitYes=take('(?<![不未非])(?:同意|贊成)(?:這次|本案|這案)?(?:修章(?:案)?|改章程|修改章程|變更章程)?(?:的)?(?:有|為|共|僅|只有|拿到|得到|票數|票合計)?[：:]?('+count+')票','('+count+')票(?:是|都)?(?:同意|贊成)');
+ const yes=explicitYes??take('('+count+')'+unit+'(?:投票|投贊成票|都|才|是|投)?(?:同意|贊成)','(?:同意|贊成)(?:有|僅|只有|票數|者)?[：:]?('+count+')'+unit,'('+count+')票(?:要)?(?:改章程|修章|改章|修改章程)')??(follow?last.yes:null);
  const fraction=t.match(/(?:出席(?:者|的人|會員)?(?:中|裡)?(?:有|只有)?)([二三四五六七八九\d])分之([一二三四五六七八九\d])(?:都|才)?(?:同意|贊成)/);
  const fractionN=fraction?value(fraction[2]):null,fractionD=fraction?value(fraction[1]):null;
  const minYes=attended===null?null:Math.ceil(attended*(corp?3/4:2/3)), minPresent=total===null?null:Math.floor(total/2)+1;
