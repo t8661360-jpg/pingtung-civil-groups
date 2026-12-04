@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),{route}=require('./guild-charter-deadline.js');
+const c=route('換一題：是商業同業公會，100位會員代表、60人到，章程變更能不能開始表決？');
+assert.match(c.summary,/67 人.*不足/);
+assert.match(c.steps.at(-1)[1],/15 日內.*各會員.*目的事業主管機關/);
+assert(c.refs.some(x=>x.source.includes('D0050101&flno=25')));
+const i=route('工業同業公會章程修改後的紀錄要多久分送？');
+assert.match(i.steps.at(-1)[1],/7 日內.*各會員/);
+assert(i.refs.some(x=>x.source.includes('D0050104&flno=30')));
+assert.match(route('商業同業公會應到100人，80人出席，54票同意，章程變更能通過嗎？').summary,/至少 54 票.*已達同意門檻/);
+for(const q of ['一般協會修章有100人60人到','普通合作社90人修改章程','商業同業公會理事會資料期限','醫師公會章程修改','不是商業公會，是一般協會修章','商業同業公會章程變更、改選並核對委託']) assert.equal(route(q),null,q);
+console.log('9 guild charter and notice deadline safeguards passed');
