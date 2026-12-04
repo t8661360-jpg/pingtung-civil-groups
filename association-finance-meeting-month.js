@@ -514,7 +514,7 @@ function contrastAnnualScope(t){
   ['今年收支不能代替去年決算','今年的期中收支另列到最後確實結帳的日子。若確實已結到四月底，可另列今年1月1日至4月30日；不能只憑大會在五月就認定已結帳。'],
   ['大會通過決算與會議紀錄分開','年度決算經監事會審核、會員（代表）大會通過後，再依法報備；會員（代表）大會會議紀錄是閉會後30日內送主管機關，並非所有財報一律30日。']];
  if(t.match(compare))steps.push(['你不是問合作社的通知','普通合作社社員大會的7日前書面通知不套用一般協會的會員大會。一般協會會員大會原則上15日前通知；是否完成法院法人登記，不會讓協會變成合作社。']);
- return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:'用一般協會規則，不套合作社',summary:'你問的是一般協會：去年決算做到去年12月31日，今年收支另外列。',steps,refs:[refs[0],refs[1],assemblyLaw,...(t.match(compare)?[law('人民團體會務輔導辦法','D0020094',7),law('合作社法','D0050112',46)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
+ return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:'用一般協會規則，不套合作社',summary:'你問的是一般協會：去年決算做到去年12月31日，今年收支另外列。',steps,refs:[refs[0],refs[1],assemblyLaw,...(t.match(compare)?[law('人民團體會務輔導辦法','D0020094',10),law('合作社法','D0050112',46)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
 }
 
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
