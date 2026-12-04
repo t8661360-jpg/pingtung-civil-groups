@@ -206,7 +206,31 @@ function statedAnnualVote(q){
  if(/全.*帳冊|所有帳|整本|憑證.*寄/.test(t))steps.push(['會計報告不等於全面發送原帳冊','不能把決算審議當成全體都有權取得整本帳冊原件。依目的與權限確認可查閱範圍，避免整批傳送含個資的帳冊。']);
  return {direct:true,guarded:true,category:'一般協會｜年度決算與備查',title:stage==='approved'?'已依法通過，可以據實報備':'尚未通過的決算不能當成已通過報備',summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091')],questionState:{focus:'compound'}};
 }
+// Board review alone never approves the members' annual settlement. A
+// statement that the assembly has not reviewed it does not prove it never met.
+function pendingAnnualReview(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>275||!/協會|社會團體/.test(t)||/合作社|社員|公會|工會|工商團體|農會|漁會|財團法人|基金會|解散|籌備|稅務|補助|勸募|財產處分|核銷|罷免|改選/.test(t))return null;
+ if(!/決算|年度帳|年度會計報告|去年(?:的)?帳|年終帳/.test(t)||!/送|報|備查/.test(t))return null;
+ const withoutQuestion=t.split(/[,。;!！?？、]/).filter(x=>!/(?:假如|如果|假設|若是|可能|未確認|我不確定|還不知道)/.test(x)).join(',');
+ if(/(?:後來|更正|現在|已經|正式).{0,13}(?:會員(?:代表)?大會|大會)(?:正式|後來|已經?|確實){0,3}(?:通過|追認|承認)|(?:會員(?:代表)?大會|大會)(?:後來|現在|已經|依法|確實|正式){1,6}(?:通過|追認|承認)/.test(withoutQuestion))return null;
+ const pending=/(?:會員(?:代表)?大會|大會)(?:都|仍然|仍|也|還|又|其實){0,4}(?:還沒有|還沒|尚未|未曾|沒有|未|沒)(?:正式|依法|再){0,3}(?:審查|審過|審議|審決|審完|討論|表決)(?=[,]|完|這|決算|年度|$)|(?:年度決算|決算|年度帳)(?:仍|都|還|又|也){0,4}(?:尚未|還沒|未)(?:提(?:到|報|經)|送(?:到|交)|經)(?:由)?會員(?:代表)?大會/.test(withoutQuestion);
+ const boards=/(?:理事會.{0,7}監事會|理監事(?:會|兩會)?|兩個會|兩邊的會|兩會).{0,16}(?:已通過|都通過|通過了|都過了|過了|已同意|點頭|看過|審完|審過)/.test(withoutQuestion);
+ if(!pending||!boards)return null;
+ const held=/(?:會員(?:代表)?大會|大會)(?:原本|當天|確實|實際|之前|已經?|有){0,5}(?:開完|開過|已開|已召開|開了|已閉會|散會)/.test(withoutQuestion)&&!/(?:大會|會員(?:代表)?大會).{0,6}(?:沒開|未開|尚未開|沒有開)/.test(withoutQuestion);
+ const minutes=/紀錄|記錄|議事錄/.test(t);
+ const steps=[
+  ['先分理監事審核和會員大會','年度決算先送監事會審核，審核結果與決算提會員（代表）大會。兩會的同意不能當成大會同意；也不能把尚未通過的資料先寫成已通過報備。'],
+  ['接下來怎麼做',held?'大會已開但沒審議決算，依實際狀況作紀錄。決算循章程及法定程序重新提會員（代表）大會，通過後才送。':'確認大會有沒有開過：沒開的，依法召開並提決算；因故沒能如期召開，兩會分別或聯席依法通過也要事後提大會追認，才報備。已開但沒有審議的，先據實記錄，再依法把決算提大會，通過後才報。'],
+  ['編表和送件分開','年度終了後三個月是理事會編造前一年度工作與會計報告的期限，不代表三個月內先把未經大會通過的決算送備查。']
+ ];
+ if(minutes)steps.push(['大會紀錄依實際閉會起算','有開過的會員（代表）大會，決議情形據實記，由實際閉會後30日內報備，不能等決算通過才送紀錄；沒開過就沒有這場閉會日。']);
+ const refs=[ref(11,'社會團體財務處理辦法第11條：大會通過後備查'),ref(34,'人民團體法第34條：決算審核','D0050091')];
+ if(minutes)refs.push(ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094'));
+ return {direct:true,guarded:true,category:'一般協會｜年度決算與備查',title:'兩會通過也不能代替大會審議',summary:'不能先把決算當成已通過送備查。會員（代表）大會還沒審議這份決算，先提大會，通過後再送原主管機關。',steps,refs,annualAccountsContext:{raw:t,stage:held?'rejected':'unknown'},questionState:{focus:'compound'}};
+}
 function heldButUnapprovedAccounts(q){
+ const pendingReview=pendingAnnualReview(q);if(pendingReview)return pendingReview;
  const stated=statedAnnualVote(q);if(stated)return stated;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>430)return null;
