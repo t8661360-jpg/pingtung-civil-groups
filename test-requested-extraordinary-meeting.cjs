@@ -39,3 +39,17 @@ assert.equal(unconfirmed.choices.length,2);assert.match(body(unconfirmed),/十�
 assert.equal(route(unconfirmed.choices[1].question,unconfirmed.requestedMeetingContext).requestedMeetingContext.group,'corporate');
 assert.equal(route(unconfirmed.choices[0].question,unconfirmed.requestedMeetingContext).requestedMeetingContext.group,'assembly');
 assert.equal(route('換題，合作社一年開幾次社員大會？',denied.requestedMeetingContext),null);
+
+const {exactBoardPetitionCounts,explicitAssociationPetitionClock}=require('./requested-extraordinary-meeting');
+const mixedPetition='一般協會理事長不能親自召集，已有5位現任理事（共9位）書面請求臨時理事會。他說簽完找人依章程代理召集和用委託書替理事出席是一樣，都可以。怎麼區分、幾天內開完、若無適任代理應去哪裡？';
+const mixedBoard=explicitAssociationPetitionClock(mixedPetition);
+assert.match(mixedBoard.summary,/在任 9 人.*5 位.*至少 5 位.*15日內須開完/);
+assert.match(JSON.stringify(mixedBoard.steps),/章程所定的代理人依法召集.*本人出席不可用委託書代替.*至少 5 位本人出席/);
+assert.match(JSON.stringify(mixedBoard.steps),/找不到合法代理人.*原主管機關/);
+const correctedBoard=explicitAssociationPetitionClock('更正：這次有一人不是現任理事，實際只有四位現任理事書面連署，總共九位。還能用已收件後十五日那一條嗎？',mixedBoard.requestedMeetingContext);
+assert.match(correctedBoard.summary,/在任 9 人、4 位.*未達.*5 位.*不能啟動15日/);
+const colloqBoard=explicitAssociationPetitionClock('我們協會的理事總共九個，五個一起簽書面請頭家加開理事會，他收信不理。多久以前是要開完還是只寄通知？我們能自己叫大家來開嗎？');
+assert.match(colloqBoard.summary,/在任 9 人.*5 位.*15日/);
+assert.equal(exactBoardPetitionCounts('一般協會有5位現任理事聯名，理事長收到請求，準備加開理事會，何時開完？'),null);
+assert.equal(exactBoardPetitionCounts('換題，不是理事會，是一般協會臨時會員大會；100名有效會員有20名書面請求且理事長收到了。這次也是十五日內開完嗎？',mixedBoard.requestedMeetingContext),null);
+assert.equal(exactBoardPetitionCounts('普通合作社九個理事五個連署臨時理事會，多久才可自行開？',mixedBoard.requestedMeetingContext),null);
