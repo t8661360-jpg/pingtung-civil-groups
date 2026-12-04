@@ -1,31 +1,65 @@
 (function(root){
 'use strict';
 const ref=(label,n)=>({title:'合作社法第'+n+'條：'+label,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno='+n});
+const dateToken='(?:(?:民國)?[0-9]{2,4}年)?[0-9]{1,2}月[0-9]{1,2}(?:日|號)|(?:(?:民國)?[0-9]{2,4}/)?[0-9]{1,2}/[0-9]{1,2}|[0-9]{1,2}(?:日|號)';
+function parsedDate(x,month){
+ if(!x)return null;
+ const tuple=x.match(/\d+/g).map(Number);
+ const [year,m,d]=tuple.length===3?[tuple[0]<1900?tuple[0]+1911:tuple[0],tuple[1],tuple[2]]:tuple.length===2?[null,tuple[0],tuple[1]]:[null,month,tuple[0]];
+ if(!m||m>12||d<1||d>31||yrDay(year??2000,m,d)===null)return null;
+ return {year,m,d};
+}
+function yrDay(year,m,d){
+ const a=new Date(Date.UTC(year,m-1,d));
+ return a.getUTCFullYear()===year&&a.getUTCMonth()===m-1&&a.getUTCDate()===d?a.getTime()/86400000:null;
+}
+function daysBefore(meeting,sent){
+ if(!meeting||!sent)return null;
+ if(meeting.year!==null&&sent.year!==null){const a=yrDay(meeting.year,meeting.m,meeting.d),b=yrDay(sent.year,sent.m,sent.d);return a!==null&&b!==null?a-b:null;}
+ // For dates without both years, don't silently infer a year boundary or leap day.
+ if(meeting.m<sent.m||meeting.m===sent.m&&meeting.d<sent.d)return null;
+ const years=meeting.year!==null?[meeting.year]:sent.year!==null?[sent.year]:[2000,2001];
+ const diffs=years.map(y=>{const a=yrDay(y,meeting.m,meeting.d),b=yrDay(y,sent.m,sent.d);return a!==null&&b!==null?a-b:null;});
+ return diffs[0]!==null&&diffs.every(d=>d===diffs[0])?diffs[0]:null;
+}
+function auditDates(t,prior){
+ const meetingKey='社員(?:代表)?(?:年度|例行|定期)?(?:大會|年度會)|年度社員大會|(?:要|想|準備|才|將|會)?(?:開|召開|舉行)(?:例行|年度|社員)?大會';
+ const sendKey='(?:送交|交給|提交|送給|送|交|給|遞交|送請).{0,14}監事|把.{0,12}(?:帳|決算|報表|書類).{0,12}(?:交|送|給).{0,7}監事';
+ const after=(key,phrase)=>phrase.match(new RegExp('(?:'+key+')(?:(?:在|訂在|改成|改為|是|訂於|預定|定在|定於|同樣是|同樣在|為)|[^0-9,，。;；!?]){0,11}('+dateToken+')'))?.[1];
+ const before=(key,phrase)=>phrase.match(new RegExp('('+dateToken+')(?:就|已經|已|要|才|才把|將|預計|預定|原定|當天|直接|開|來|剛|再|真的|(?:把.{0,13}(?:帳|決算|報表|書類))|[^0-9,，。;；!?]){0,15}(?:'+key+')'))?.[1];
+ const mt=after(meetingKey,t)??before(meetingKey,t);
+ const meeting=mt?parsedDate(mt,prior?.meeting?.m):prior?.meeting??null;
+ const st=before(sendKey,t)??after(sendKey,t);
+ const sent=st?parsedDate(st,meeting?.m??prior?.sent?.m):prior?.sent??null;
+ return {meeting,sent,hasPair:!!(meeting&&sent),provided:!!(mt||st),dateTokens:!!(mt&&st)};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>340)return null;
  const clicked=raw.match(/^櫃檯確認合作社會期:(regular|extraordinary)$/)?.[1];
- if(clicked)return prior?.raw?route(prior.raw,null,clicked):null;
+ if(clicked)return prior?.raw?route(prior.raw,prior,clicked):null;
  const forced=arguments[2];
  const reset=/^(?:另案|另問|換一題|換題|新題|換個問題)/.test(raw);
  const follow=!reset&&!!prior&&/^(?:更正|補充|再問|那|如果|其實|改一下|不用改期)/.test(raw);
  const t=raw.replace(/(?:不是|並非)(?:一般|普通)?(?:協會|社會團體)[，,；;]?(?:而是|是)?/g,'').replace(/(?:不是|並非|不問)(?:要問)?(?:信用合作社|信合社)(?=[，,；;。！？!?]|而是|$)/g,'');
  if(/信用合作社|信合社|保險合作社|合作社聯合社|工會|公會|社會團體|協會/.test(t))return null;
  const isCoop=/合作社/.test(t)||follow;
- const calendar=/改期|延期|改日|改時間|改日期|提早|提前|幾天|幾日|哪天|何時|多早|多久|七日|七天|7天|通知|寄出|改到|日程|十日|10日|三日|3日|一個月/.test(t);
+ const dates=auditDates(t,follow||forced?prior:null);
+ const datedAudit=(dates.hasPair&&dates.provided||dates.dateTokens)&&/監事/.test(t)&&/決算|年度|報表|書類|全年的帳|整年的帳/.test(t)&&!/董事會|股東會/.test(t);
+ const calendar=datedAudit||/改期|延期|改日|改時間|改日期|提早|提前|幾天|幾日|哪天|何時|多早|多久|七日|七天|7天|通知|寄出|改到|日程|十日|10日|十天|10天|三日|3日|一個月/.test(t);
  const agenda=/年度|報表|會計|監事(?:會|.{0,5}(?:報告|回覆))|(?:交|送|給)監事|承認|決算|財報|十天|10天|十日|10日|書類/.test(t);
  const assembly=/社員(?:代表)?大會|(?:辦|開|召開)大會/.test(t)||/例行還是臨時|例行或臨時|例行(?:會|大會)?跟臨時/.test(t)||follow||/合作社/.test(t)&&/大會/.test(t)&&calendar&&agenda;
  if(!isCoop||!assembly||!(calendar&&agenda||follow&&(calendar||agenda))||/合法代理人|延期改選|清算報告|社員代表大會|視訊|補選理事|違規異議|提出異議|撤銷(?:決議|大會)|程序違法|罷免/.test(t))return null;
  const negSpecial=/(?:不是|並非|不是真的|沒有另|不是要)[^，,。；;？?]{0,10}(?:新開|另開|加開|召開|開)?臨時(?:社員)?大會/.test(t);
  const explicitSpecial=!negSpecial&&/(?:另開|另辦|確實是|改成|召開|加開|這場是|依法(?:另外|另行)?召集(?:的)?|另行召集(?:的)?).{0,9}臨時(?:社員)?大會|^(?:臨時社員大會|我們的臨時社員大會)/.test(t)&&!/(?:不知道|不確定|不清楚).{0,26}(?:臨時|例行)/.test(t);
  const reschedule=/改日期|改日|改期|改時間|改會期|延期|改到/.test(t.replace(/(?:不是|並非)(?:原來|原本)?(?:例會|大會|例行會)?(?:改期|改日期|改日)/g,''));
- const regular=negSpecial||/(?:不是|並非)臨時會|照例(?:召|開)|年度社員大會|定期社員大會|例行社員大會|年度定期大會|一般社員大會/.test(t);
+ const regular=negSpecial||/(?:不是|並非)臨時會|照例(?:召|開)|年度社員大會|社員年度大會|社員.{0,14}年度會|年終社員大會|定期社員大會|例行社員大會|年度定期大會|一般社員大會/.test(t);
  const unknown=/不確定|不知道|沒有說|還沒確認|尚未確認/.test(t)&&/例行|臨時/.test(t);
  const type=forced||(!unknown&&explicitSpecial?'extraordinary':!unknown&&regular?'regular':!unknown&&follow?prior.type:'unspecified');
  const numbers={一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
  const shortPattern=t.match(/(?:大會|開會)(?:還有|只剩|剩|是)?([一二三四五六七八九1-9])(?:天|日)(?:後|才開|要開|開會|開|[，,。]|$)/)?.[1];
  const todaySent=/(?:今天|今日)(?:剛|才)?.{0,10}(?:送|交|給).{0,12}監事/.test(t);
- const lead=shortPattern&&todaySent?(numbers[shortPattern]||Number(shortPattern)):null;
+ const lead=dates.hasPair?daysBefore(dates.meeting,dates.sent):shortPattern&&todaySent?(numbers[shortPattern]||Number(shortPattern)):null;
  const late=type==='regular'&&lead!==null&&lead<10;
  const auditRef={title:'合作社監事監查規則第6條之2：審核報告送回理事會',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050122&flno=6-2'};
  const title='合作社社員大會：送審、通知與報備分開';
@@ -33,8 +67,10 @@ function route(q,prior){
  [reschedule?'先把新日期通知社員':'會前7日：書面通知社員','由理事會召集的社員大會，依第46條在開會7日前書面通知社員，寫清召集事由及提議事項。'+(reschedule?'更改日時或地點應用新資料通知，不能只靠舊日期的通知。':'')],
  ['會前3日：審查報告送回理事會','年度決算的監事審核報告應由全體監事連署，連同原書類至少於社員大會或社員代表大會開會3日前送還理事會。這和給社員的7日通知不同。'+(type==='extraordinary'?'若臨時會擬承認年度書類，先核對議程與適用監查程序，不自行推定免審。':'')],
  ['正式承認後一個月內報備','年度業務報告書、資產負債表、收支餘絀表、財產目錄與結餘分配或短絀分擔案，經社員大會承認後，一個月內以書面報該管主管機關備查。若原登記的主管機關是屏東縣政府，向該機關辦理；不把規定的一個月改成固定30天，也不從監事簽章日算。']];
- if(late)steps.unshift(['目前只剩'+lead+'日，年度送審不夠','社員收到通知和送監事會是兩件事。既然今天才送監事會、會議在'+lead+'日後，未達例行會前至少10日。不要靠當日補簽或先表決補足，先依法重排可滿足程序的會期，用新資訊通知社員。']);
- return {direct:true,category:'一般合作社｜社員大會與年度會計',title,summary:late?'照你說的，今天送監事會、'+lead+'日後開例行社員大會，未滿會前10日。已發的社員通知不能補送審期限。':type==='extraordinary'?'確實依法另召臨時社員大會，合作社法第36條第1項有例外，不硬套會前10日送監事會；不是單純改期，也不等於監事審核、召集通知或承認後報備都免除。':type==='unspecified'&&!reschedule?'年度書類經社員大會承認後，一個月內書面報備。會前10日送監事會是例行大會的規則，另召臨時會有例外。':'按順序是會前10日送監事會、7日前書面通知社員、3日前監事回報告。大會正式承認後，再於一個月內書面報備。',steps,refs:[ref('地方主管機關',2),ref('年度書類、監事審核、例外及報備',36),ref('召集及七日前書面通知',46),ref('另行召開臨時社員大會',47),auditRef],questionState:{focus:'compound'},cooperativeAssemblyCalendarContext:{type,raw},...(type==='unspecified'&&!reschedule&&!forced&&/(?:十|10)日|(?:十|10)天|例行還是臨時/.test(t)?{choiceHeading:'這場是例行大會，還是依法另召的臨時大會？',choices:[{label:'例行社員大會',question:'櫃檯確認合作社會期:regular'},{label:'另召臨時社員大會',question:'櫃檯確認合作社會期:extraordinary'}]}:{}),actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const timing=dates.dateTokens&&!dates.hasPair?'目前看到兩個日期，但缺月份或日期不完整。請補開會及送監事會的月份；如果跨年，請一起補年份。':dates.hasPair?lead===null?'兩個日期需要正確的前後順序或年份，才能計算相隔幾天。':`由${dates.sent.m}月${dates.sent.d}日送監事會到${dates.meeting.m}月${dates.meeting.d}日開會，相隔${lead}天。`:'';
+ const dateStatus=!timing?'':lead===null?timing:type==='extraordinary'?timing+'這是另行召集的臨時會：不以例行會10日送審條件判定。':timing+(lead<10?(type==='regular'?'不足例行大會會前10日，不能把本次年度決算當作已完成送審程序。':'如果是例行大會，沒有滿會前10日；若是依法另行召集臨時社員大會，才另看例外。'):(type==='regular'?'已滿這項會前10日要求；不代表通知、監事報告或表決也都完成。':'如果是例行大會，這項會前10日要求已滿；其他程序另核對。'));
+ if(late)steps.unshift(['先把送審程序排足',dates.hasPair?timing+'社員通知不能代替送監事會審核。不要用事後補簽、倒填日期或先表決補足；可先向原主管機關確認如何調整，依必要程序重排會期並發新通知。':'社員收到通知和送監事會是兩件事。既然今天才送監事會、會議在'+lead+'日後，未達例行會前至少10日。不要靠當日補簽或先表決補足，先依法重排可滿足程序的會期，用新資訊通知社員。']);
+ return {direct:true,category:'一般合作社｜社員大會與年度會計',title,summary:dateStatus|| (late?'照你說的，今天送監事會、'+lead+'日後開例行社員大會，未滿會前10日。已發的社員通知不能補送審期限。':type==='extraordinary'?'確實依法另召臨時社員大會，合作社法第36條第1項有例外，不硬套會前10日送監事會；不是單純改期，也不等於監事審核、召集通知或承認後報備都免除。':type==='unspecified'&&!reschedule?'年度書類經社員大會承認後，一個月內書面報備。會前10日送監事會是例行大會的規則，另召臨時會有例外。':'按順序是會前10日送監事會、7日前書面通知社員、3日前監事回報告。大會正式承認後，再於一個月內書面報備。'),steps,refs:[ref('地方主管機關',2),ref('年度書類、監事審核、例外及報備',36),ref('召集及七日前書面通知',46),ref('另行召開臨時社員大會',47),auditRef],questionState:{focus:'compound'},cooperativeAssemblyCalendarContext:{type,raw,meeting:dates.meeting,sent:dates.sent},datedCooperativeAudit:datedAudit,...(type==='unspecified'&&!reschedule&&!forced&&(datedAudit||/(?:十|10)日|(?:十|10)天|例行還是臨時/.test(t))?{choiceHeading:'這場是例行大會，還是依法另召的臨時大會？',choices:[{label:'例行社員大會',question:'櫃檯確認合作社會期:regular'},{label:'另召臨時社員大會',question:'櫃檯確認合作社會期:extraordinary'}]}:{}),actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedCooperativeAssemblyCalendar=route;
 })(typeof window==='object'?window:globalThis);
