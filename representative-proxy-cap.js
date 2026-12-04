@@ -209,7 +209,59 @@
     refs:[29,31].map(n=>({title:'人民團體法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno='+n})).concat(d?[{title:'人民團體會務輔導辦法第16條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=16'}]:[]),
     boardAttendanceContext:{kind:'supervisor-quorum',role:'監事',roster,own:here},questionState:{focus:'social-board-counts'}};
  }
+ function directorAlternate(question,prior){
+   const raw=normal(question);
+   const same=prior?.kind==='director-alternate'&&/^(?:更正|補充|那|剛才|剛剛)/.test(raw);
+   const t=raw.replace(/(?:不是|不問)(?:會員大會|監事會)(?=[,、。;:!?]|是|$)/g,'').replace(/(?:不是|並非)(?:只有)?[0-9零一二兩三四五六七八九十]+(?:個|位|名|人|席)(?:是|現任|理事)?(?:理事)?(?:到場|出席|在任)?(?=[,、。;]|而是)/g,'');
+   if(!t||t.length>285||/合作社|公會|工會|漁會|農會|公司|董事會|監事會|聯席|改選|罷免|除名|解散|決算|預算|連署|視訊|修章|補選/.test(t))return null;
+   if(/會員(?:代表)?大會/.test(t)||!same&&!/協會|社會團體|人民團體/.test(t))return null;
+   const N='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})',U='(?:個|位|名|人|席)';
+   const count=(...patterns)=>{for(const pattern of patterns){const m=t.match(new RegExp(pattern));if(m&&Number.isInteger(qty(m[1])))return qty(m[1]);}return null;};
+   const board=/理事會|理事(?:總數|在任|們|有|[0-9一二兩三四五六七八九十])|現任理事|正任理事|正式理事|有.{0,8}位在任理事/.test(t)||new RegExp(N+U+'(?:現在當|在任|現任|正式)?理事').test(t);
+   if(!board&&!same&&!new RegExp(N+U+'現任中|正任'+N+U+'本人').test(t)||!/成會|表決|決議|普通|能不能|夠不夠|過半|投票|紀錄|如何算|怎麼算|可以(?:開|過)|需要查|查哪個|算了?候補/.test(t))return null;
+   const hasAlternate=/候補|遞補/.test(t);
+   if(!hasAlternate&&!same)return null;
+   // Order matters: uncertainty and explicit denial cannot be treated as a replacement.
+   const uncertain=/(?:不確定|不知道|不清楚|待確認).{0,22}(?:遞補|頂上|接任)|(?:遞補|頂上|接任).{0,9}(?:還不確定|還不知道|不清楚)/.test(t);
+   const unseated=/(?:還沒|尚未|沒有|未曾|沒)(?:依法|正式)?(?:遞補|頂上|接任)|候補(?:理事)?(?:只|仍|只是|僅)?(?:旁聽|列席|來聽|坐著聽)|候補(?:理事)?(?:到場)?列席|旁聽的是候補/.test(t);
+   const seated=/(?:已經|已|確定|有)(?:正式|依法)(?:遞補|頂上|接任)|候補(?:理事)?已遞補|(?:正式|依法)遞補(?:生效|了)/.test(t);
+   const state=uncertain||unseated&&seated?'unknown':unseated?'observer':seated?'seated':hasAlternate?'unknown':prior.state;
+   const roster=count('(?:在任|現任|正任|正式)(?:的)?理事(?:有|共|總數(?:是|為)?)?'+N+U,
+     '理事(?:有|共有|總共|應到)?'+N+U+'(?=,|;|。|會議|一半|之中|裡|$)',
+     N+U+'(?:現在當|現任|在任|正式|正任|有資格的)理事(?!已|因|剛|今|本人|親自|到場|出席|離席)',
+     N+U+'現任(?=中|裡|其餘|,|。|;)',N+U+'理事(?=一半|全數在任|都是現任)',
+     '在任總數(?:是|為|仍是|仍為)?'+N+'(?:'+U+')?',
+     '(?:應出席|應到)(?:的)?理事(?:有|共)?'+N+U)??(same?prior.roster:null);
+   const actual=count(N+U+'原本理事(?=和|加)',N+U+'(?:正任|正式|現任|在任)?(?:理事)?(?:本人|親自|親到|真的來|真的有來|到場|到,|都到|實到)',
+     '(?:會議當天|其他|只有|少了候補剩)'+N+U+'(?:原本|正任|正式|現任)?(?:理事)?(?:到|來|親自)',
+     '(?:親自到場|本人出席|親到|實到)(?:有|共|為)?'+N+U)
+      ??(Number.isInteger(roster)&&roster%2===0&&/一半(?:真的有來|真的有到|親自來|親自到)/.test(t)?roster/2:null)
+      ??(same&&state===prior.state&&!/不知道|不清楚|不確定|離席|先走|離場/.test(t)?prior.actual:null);
+   if(!Number.isInteger(roster)||roster<1||!Number.isInteger(actual)||actual>roster)return null;
+   const extraSeated=state==='seated'&&new RegExp(N+U+'原本理事(?=和|加)').test(t)&&/(?:新遞補|新接任|遞補(?:的)候補)(?:理事)?(?:有)?一(?:位|個|人).{0,7}(?:到|出席)/.test(t);
+   const vote=count(N+'(?:票|位(?:理事)?|個|人)(?:同意|贊成)','(?:贊成|同意)(?:的有|有|共|為)?'+N+'(?:票|位|個|人)',N+'票(?:能否|能作成|可否|可以|夠不夠)');
+   const n=actual+(extraSeated?1:0), need=Math.floor(roster/2)+1;
+   if(n>roster)return null;
+   const already=n>=need, ordinary=/普通(?:議|提)?案|一般(?:議|提)?案/.test(t);
+   let summary='以 '+roster+' 位已確認依法應出席的理事計，至少 '+need+' 位本人出席。';
+   if(state==='observer')summary+='本次只算 '+n+' 位理事本人；未正式遞補的候補雖可列席，但不算出席理事，也不能投理事票。';
+   else if(state==='unknown')summary+='目前能確認 '+n+' 位有效出席，候補先不算。只需核對是否已依法完成遞補、且本人確實出席；僅旁聽不計。';
+   else summary+=extraSeated?'已正式遞補且本人親到的新任理事可算，合計 '+n+' 位。':'正式遞補後本人出席就可計入。依已確認的 '+n+' 位出席計，不再把同一人加一次。';
+   if(!already)summary+=state==='unknown'?'以目前確認的人數未達成會門檻，不能先表決。':'未達成會門檻，不能作成有效決議。';
+   else summary+='已達出席人數門檻，仍須召集和其他程序合法。';
+   const steps=[['列席、遞補和代理分開','缺席理事不能用委託書補出席或代投；候補依法依序遞補成為理事，才有理事的出席及表決資格。章程定額或出缺狀態有爭議時，先核對應出席名冊，不自行減少分母。']];
+   if(already&&ordinary){const yes=Math.floor(n/2)+1;steps.push(['再算普通案',n+' 位有效出席時，普通是非議案至少須 '+yes+' 票同意。'+(vote!==null&&vote<=n?vote+' 票'+(vote>=yes?'達普通議案的票數門檻。':'不足，沒有通過。'):'尚未確認有效同意票，不能認定通過。')]);}
+   if(!already&&vote!==null)steps.push(['不以贊成票補足出席','未達出席門檻時，即使有 '+vote+' 票同意，也不能記為決議通過。']);
+   const minutes=/紀錄|記錄|註記|怎麼記|怎麼寫/.test(t);
+   if(minutes)steps.push(['會議紀錄據實區分','記錄日期、在任及本人出缺席、另列候補列席及表決情形。未成會則記未成會、未作成決議，不補簽或補投。理事會紀錄原則留存供會員（代表）查閱，依法須報核的個別事項再另行辦理。']);
+   const ref=(name,pcode,flno)=>({title:name+'第'+flno+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
+   const refs=[ref('人民團體法','D0050091',29),ref('人民團體法','D0050091',31),ref('人民團體選舉罷免辦法','D0050093',17)];
+   if(minutes)refs.push(ref('人民團體會務輔導辦法','D0020094',12));
+   return {direct:true,guarded:true,category:'一般協會｜理事會候補與出席',title:'理事會：候補列席不能算成理事出席',summary,steps,refs,
+    boardAttendanceContext:{kind:'director-alternate',role:'理事',state,roster,actual:n},questionState:{focus:'social-board-counts'}};
+ }
  function socialBoardCounts(question,prev){
+   const alternate=directorAlternate(question,prev);if(alternate)return alternate;
    const text=normal(question);
    // Structured roster + written proxy is already covered by the legacy
    // arithmetic; departure/observers must be handled by the separate path.
