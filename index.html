@@ -2127,6 +2127,8 @@ async function ask(q){
   if(founderEligibility){financeMeetingPlanner=null;founderEligibilityContext=founderEligibility.founderEligibilityContext;renderAnswer(originalAsk.replace(/^櫃檯確認加入階段:(found|member|coop)$/,(m,k)=>({found:"要成立協會、核發起人",member:"已立案協會、要入會或投票",coop:"普通合作社、核社員資格"})[k]),founderEligibility);return;}
   const dataIncident=window.verifiedMeetingDataIncident?.(originalAsk,heldDataIncident);
   if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(dataIncident.noticeChoiceDisplay||originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
+  const explicitTransfer=window.verifiedExplicitAssociationTransfer?.(originalAsk);
+  if(explicitTransfer){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitTransfer);return;}
   const instrumentHandover=window.verifiedAssociationInstrumentHandover?.(originalAsk);
   if(instrumentHandover){financeMeetingPlanner=null;renderAnswer(originalAsk,instrumentHandover);return;}
   const receivedMixedOrder=window.verifiedReceivedMixedOrder?.(originalAsk);
@@ -3473,7 +3475,7 @@ touch();
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261204-proxy-headcount"></script>
 <script src="mail-election-organization.js?v=20261202-550"></script>
-<script src="association-handover-refusal.js?v=20261204-colloquial-handover-and-reissue"></script>
+<script src="association-handover-refusal.js?v=20261204-handover-scope-polarity"></script>
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261204-coop-council-expulsion-spoken-count"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=20261130-grant-balance-cross1202r53"></script>
