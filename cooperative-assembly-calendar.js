@@ -104,21 +104,37 @@ function actualCoopAccountsStage(q,prior){
  const follow=!fresh&&prior&&/^(?:那|更正|補充|其實|後來|現在)/.test(raw);
  const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)(?=[,;。!?、]|而是|$)/g,'');
  if(/協會|公會|信用合作社|信合社|儲蓄互助社|保險合作社|補助|改選|退股|查帳|個資|聲請撤銷|請求撤銷/.test(t))return null;
- if(!(follow||/合作社/.test(t)&&/社員(?:代表)?大會|社員.{0,9}(?:正式|承認|點頭)|我們合作社.{0,45}開過會/.test(t)))return null;
+ if(!(follow||/合作社/.test(t)&&/社員(?:代表)?大會|社員.{0,9}(?:正式|承認|點頭|沒投|未投|聽過|光聽|只聽)|我們合作社.{0,45}開過會/.test(t)))return null;
  if(!(follow||/年度(?:書類|決算|表|帳)|決算|去年(?:的)?帳|年終帳|會計報告|五份年度表/.test(t)))return null;
- if(!/報備|備查|報送|補送|送件|[先已]報|先(?:送|交)|可以.{0,9}(?:報|交|送)|(?:縣府|主管機關).{0,18}(?:報|交|送)|從哪|起算|一個月|1個月|晚簽/.test(t))return null;
- const corrected=t.replace(/(?:不是|並非)(?:只|光)(?:聽|看)(?:了)?(?:會計)?(?:報告|說明)/g,'');
- const askedAssumption=corrected.replace(/(?:可以|可否|能否|要不要|是否).{0,8}(?:當|寫|報|說|算|填)(?:成|作|為)?(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'').replace(/(?:那張|表上|文件)(?:上)?(?:寫|說|填)(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'');
- const pending=/(?:只|光)(?:是)?(?:聽|看|口頭(?:說明|報告))|沒(?:有)?(?:投票|表決|讓社員.{0,7}決議)|(?:尚未|還沒|沒有|沒|未)(?:依法|正式)?(?:點頭|通過|承認|決議)|只聽沒投/.test(askedAssumption);
- const approved=/(?:社員(?:代表)?大會|社員大會|大會).{0,9}(?:確實|正式|已經?|後來|另行)(?:已經?|正式)?(?:承認|通過)|(?:大會|社員)(?:當場|依法)?(?:承認|通過)了/.test(askedAssumption);
+ if(!/報備|備查|核備|報送|補送|送件|[先已]報|(?:要|就|先|能|現在|會後|能不能|可不可以)(?:報|送|交)|可以.{0,9}(?:報|交|送)|(?:縣府|主管機關).{0,18}(?:報|交|送)|從哪|起算|一個月|1個月|晚簽/.test(t))return null;
+ const corrected=t.replace(/(?:不是|並非|不僅|不)(?:只|光)(?:聽|看)(?:了)?(?:會計)?(?:報告|說明)/g,'');
+ const clauses=corrected.split(/[,。;、?!]/).filter(Boolean);
+ const states=[];
+ for(const [index,clause] of clauses.entries()){
+  const probe=clause.replace(/(?:可以|可否|能否|要不要|是否|可不可以|能不能).{0,12}(?:當|寫|報|說|算|填)(?:成|作|為)?(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'').replace(/(?:那張|表上|文件)(?:上)?(?:寫|說|填)(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'');
+  const hypothetical=/(?:如果|假設|倘若|假如|若|將來|不清楚|不確定|不知道).{0,20}(?:承認|通過)/.test(probe);
+  if(hypothetical)continue;
+  const subject='(?:社員(?:代表)?大會|大會|社員)';
+  const noClaim=new RegExp('(?:不是|並非)(?:說|指)?(?:'+subject+')?(?:有|已經?|正式|確實|後來|才){0,4}(?:承認|通過)(?!後|之後|以後)').test(probe)&&!/(?:承認|通過)(?:之|以)?後才/.test(probe);
+  const neutralNegative=new RegExp('(?:不是|並非)(?:'+subject+')?(?:沒(?:有)?|未|尚未|未曾)(?:正式)?(?:通過|承認|表決|作決議)').test(probe);
+  const no=noClaim||!neutralNegative&&/(?:只|僅|光)(?:是|有)?(?:聽|看|口頭(?:說明|報告))|(?:沒(?:有)?|並未|沒有作|未作).{0,5}(?:投票|表決|決議)|(?:尚未|還沒|沒有|沒|未)(?:依法|正式|作任何|作|做)?(?:點頭|通過|承認|決議)|只聽沒投/.test(probe);
+  const inheritsAssembly=index>0&&/社員(?:代表)?大會$/.test(clauses[index-1])&&/^(?:後來|其實|現在)(?:確實|正式|已經?){1,3}(?:承認|通過)/.test(probe);
+  const yes=!no&&!neutralNegative&&!/(?:不是|並非).{0,23}(?:承認|通過)/.test(probe)&&(inheritsAssembly||/(?:社員(?:代表)?大會|大會|社員).{0,11}(?:確實|正式|已經?|後來|另行)(?:已經?|正式|確實)?(?:承認|通過)|(?:大會|社員)(?:當場|依法)?(?:承認|通過)了/.test(probe));
+  if(no||yes)states.push({stage:no?'pending':'approved',corrected:/(?:後來|現在|其實|才確實|更正|這次|已改)/.test(probe)});
+ }
  const late=/已(?:經)?(?:超過|過了)|逾(?:期|一個月)|過了一個月|漏報|漏送/.test(t);
- if(/還不確定.{0,12}(?:有沒有|是否|已經|大會)|不知道.{0,12}(?:有沒有|是否|已經|大會)|(?:如果|假設|倘若|假如|若)(?:社員(?:代表)?大會|大會|將來|之後).{0,12}(?:承認|通過)/.test(t)||pending===approved&&!follow)return null;
- const stage=approved&&!pending?'approved':pending&&!approved?'pending':follow&&!pending&&!approved?prior.stage:null;
+ if(/還不確定.{0,12}(?:有沒有|是否|已經|大會)|不知道.{0,12}(?:有沒有|是否|已經|大會)|(?:如果|假設|倘若|假如|若)(?:社員(?:代表)?大會|大會|將來|之後).{0,12}(?:承認|通過)/.test(t)&&!states.length)return null;
+ const conflict=states.some(x=>x.stage!==states[0].stage)&&!states.at(-1)?.corrected;
+ // An unresolved conflict never asserts that a filing deadline already started.
+ const stage=conflict?'uncertain':states.at(-1)?.stage||(follow&&!/(?:不是|並非|究竟|還沒|假設|如果|會不會).{0,14}(?:承認|通過)|(?:否|未)決議/.test(t)?prior.stage:null);
  if(!stage)return null;
- const steps=stage==='pending'?[['先請理事會循程序提大會承認','會議紀錄按實際寫「只報告、未承認」。理事會確認書類與監事審核程序，再依法提社員（代表）大會承認；主管機關收件、主席或監事簽名都不等於大會承認。'],['承認後再報備','從社員大會實際正式承認起算，合作社在一個月內以書面報該管主管機關備查；不是從前一場只聽報告的會議起算。']]:[['依實際承認日辦理','書面報該管主管機關備查，期限從社員大會實際承認後算一個月，不從主席或監事簽名的日期重算，也不是固定30天。']];
+ const steps=stage==='uncertain'?[['不能先當已承認','你提到的承認狀態前後不一致。先看社員大會實際有沒有依法承認年度書類；沒有承認就不能當已通過報。確認正式承認後，才從承認起算一個月。']]:stage==='pending'?[['先請理事會循程序提大會承認','會議紀錄按實際寫「只報告、未承認」。理事會確認書類與監事審核程序，再依法提社員（代表）大會承認；主管機關收件、主席或監事簽名都不等於大會承認。'],['承認後再報備','從社員大會實際正式承認起算，合作社在一個月內以書面報該管主管機關備查；不是從前一場只聽報告的會議起算。']]:[['依實際承認日辦理','書面報該管主管機關備查，期限從社員大會實際承認後算一個月，不從主席或監事簽名的日期重算，也不是固定30天。']];
  if(stage==='approved'&&late)steps.push(['已超過一個月：據實洽主管機關補送','不要倒填承認日或送件日。整理實際日期、承認決議與年度書類，盡快向原登記的主管機關說明並依指示補送；不能保證補送就免除其他處理。']);
- if(/十日|十天|10日|10天/.test(t))steps.push(['例行與另召的臨時會分開','第36條第一項的會前10日送監事會是例行大會原則，依法另召的臨時社員大會有例外，不等於免除所有審核、議程或書面通知。']);
- return {direct:true,guarded:true,category:'普通合作社｜年度決算',title:stage==='pending'?'只聽會計報告，不等於社員大會承認決算':late?'已承認但逾期：按真實日期補送':'社員大會承認後才起算報備期限',summary:stage==='pending'?'還不能以「已承認」報備。只聽會計報告、沒有正式承認，備查的一個月還沒有起算。':late?'如果社員大會已正式承認而且逾期，現在應按實際日期洽該管主管機關補送，不能倒填。':'社員大會已正式承認，就在實際承認後一個月內書面報備，不等主席補簽。',steps,refs:[ref('年度書類、監事審核及承認後報備',36),ref('主管機關',2)],coopActualStageContext:{stage},questionState:{focus:'compound'}};
+ if(stage==='approved'&&/監事.{0,6}(?:漏|未|沒|缺).{0,6}(?:簽|署)/.test(t))steps.push(['監事漏簽另確認補正','先保存實際的審核、承認決議和日期，儘速向該管主管機關說明並確認如何補正；不要倒填，不自行宣告決議當然有效或無效。監事補簽不會自行重啟期限。']);
+ if(/七日|七天|7日|7天|(?:書面|會前|會議)通知|通知社員/.test(t))steps.push(['會前7日的通知是另一件事','依第46條，理事會應於社員大會開會7日前，以書面載明召集事由與提議事項通知社員。這是從會議日往前排；年度書類正式承認後的一個月是往後算，兩者不是同一天起算。']);
+ if(/倒填|改(?:紀錄|記錄)?日期|補填較早/.test(t)&&stage!=='approved')steps.push(['日期照實','不要把只聽報告寫成通過，也不要倒填承認日或送件日。']);
+ if(/十日|十天|10日|10天|(?:提前|多久).{0,12}送監事/.test(t))steps.push(['例行與另召的臨時會分開','第36條第一項的會前10日送監事會是例行大會原則，依法另召的臨時社員大會有例外，不等於免除所有審核、議程或書面通知。']);
+ return {direct:true,guarded:true,category:'普通合作社｜年度決算',title:stage==='uncertain'?'先確認社員大會的實際決議':stage==='pending'?'只聽會計報告，不等於社員大會承認決算':late?'已承認但逾期：按真實日期補送':'社員大會承認後才起算報備期限',summary:stage==='uncertain'?'先不要把這份決算當成已承認。要以社員大會當時的決議確認是否已開始起算。':stage==='pending'?'還不能以「已承認」報備。只聽會計報告、沒有正式承認，備查的一個月還沒有起算。':late?'如果社員大會已正式承認而且逾期，現在應按實際日期洽該管主管機關補送，不能倒填。':'社員大會已正式承認，就在實際承認後一個月內書面報備，不等主席補簽。',steps,refs:[ref('年度書類、監事審核及承認後報備',36),ref('主管機關',2),...(/七日|七天|7日|7天|通知/.test(t)?[ref('會議召集及書面通知',46)]:[])],coopActualStageContext:{stage},questionState:{focus:'compound'}};
 }
 
 if(typeof module==='object'&&module.exports){module.exports=route;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;}
