@@ -19,7 +19,8 @@ function quant(s){
  const total=scan('(?:應出席(?:人數(?:各為)?|各有)?|應到(?:有|各為)?|應該到|各有|原本應到|預計應到|總共|全體(?:會員代表|會員)(?:各有|有)?)','(?:個|位|名|人)?(?:應到|應出席)?')
    ??scan('','(?:個|位|名|人)(?:應到|應出席)');
  const oralGuild=aliases.commerce.test(s)&&!/法人的協會|一般協會|職業公會|工業同業公會/.test(s);
- const present=scan('(?:親到(?:有)?|親自到場(?:有)?|親自出席(?:人數)?(?:有)?|現場實到(?:有)?|本人到(?:有)?)','(?:個|位|名|人)?')
+ const explicitBefore=oralGuild?scan('','(?:個人?|位|名|人)?(?:會員代表|會員)?(?:親自(?:到場|出席|來|到)|親到|本人(?:出席|到場|到|有來))'):null;
+ const present=explicitBefore??scan('(?:親到(?:有)?|親自到場(?:有)?|親自出席(?:人數)?(?:有)?|現場實到(?:有)?|本人到(?:有)?)','(?:個|位|名|人)?')
    ??scan('','(?:個人?|位|名|人)?(?:會員代表|會員)?(?:親自(?:到|來|出席)|親到|本人(?:出席|到場|到|有來)|自己(?:來|到)|真的(?:到場|到了))')
    ??(oralGuild?scan('','(?:個|位|名|人)本人(?:有)?(?:來|到)(?=[,，。;；、]|場|會|$)'):null)
    ??(oralGuild?scan('(?:現場|當天實到)(?:只有|有)?','(?:個|位|名|人)(?:正式|有效|會員)?(?:會員)?代表(?=[,，。;；、]|在場|出席|有到|$)'):null);
@@ -144,9 +145,9 @@ function proxyRoute(q,previous){
  const belong=Object.keys(aliases).filter(k=>aliases[k].test(narrow));
  const usage=/委託|代(?:理|替|出席|去|開會|投票|表決|按)|幫.{0,4}(?:投票|表決|去開會)|替.{0,5}(?:開會|出席|投票)|同事.{0,7}(?:去|到)|代.{0,10}(?:按|表決|投)|委任/.test(narrow)||belong.includes('commerce')&&/請人來代|請別人代到|請別人代出席/.test(narrow);
  const board=/理事會|監事會/.test(narrow)&&!/會員(?:代表)?大會|大會|社員/.test(narrow);
- const isAsk=/誰|能|可|怎|算|最多|上限|幾份|幾張|規則|門檻|辦|嗎|行不行|如何/.test(narrow);
+ const isAsk=/誰|能|可|怎|算|最多|上限|幾份|幾張|規則|門檻|辦|嗎|行不行|如何/.test(narrow)||belong.includes('commerce')&&/多久(?:報|送|寄)|何時(?:報|送|寄)|幾天(?:報|送|寄)/.test(narrow);
  const explicitNew=/^(?:重開|另問|換題|換一題|新題|另外問)/.test(narrow);
- const inferred=/^(?:那|如果|所以|補充|再問)/.test(narrow)&&previous?.kinds?.length&&!explicitNew&&!belong.length&&/代理|委託書|委託|受託|代表|代.*票|親到/.test(narrow)&&!/預算|欠費|除名|財務|會址|通知|財產/.test(narrow);
+ const inferred=/^(?:那|如果|所以|補充|再問|更正)/.test(narrow)&&previous?.kinds?.length&&!explicitNew&&!belong.length&&/代理|委託書|委託|受託|代表|代.*票|親到/.test(narrow)&&!/預算|欠費|除名|財務|會址|通知|財產/.test(narrow);
  const focusOrg=selected?[selected]:belong.length?belong:inferred?previous.kinds:[];
  const needCompare=belong.length>1||/跟協會.{0,2}(?:一樣|相同)|兩(?:家|個|種|場)|各.{0,5}(?:適用|最多)/.test(narrow);
  const specialSituation=/代.{0,8}(?:同事|朋友|第2|兩份)|拿(?:兩張|2張|二張)|書面|單子|公會|親(?:自|到)|最多|上限|改章|能否成會|代表|不是會員|沒到.{0,8}(?:投|表決)|代.{0,8}(?:按|替)/.test(narrow);
@@ -166,6 +167,10 @@ function proxyRoute(q,previous){
  const multipleInputs=kinds.length>1 && (narrow.match(/親自(?:出席|到場|到)|親到|本人出席/g)||[]).length>1;
  const originalNumber=multipleInputs?{total:null,present:null,papers:null}:quant(narrow);
  const dim=inferred?{...(previous.dim||{}),...Object.fromEntries(Object.entries(originalNumber).filter(x=>x[1]!==null))}:originalNumber;
+ const included=kinds.length===1&&kinds[0]==='commerce'&&narrow.match(/(?:全部簽到(?:共|有|是)?|登記出席(?:有|共)?|總簽到(?:共|有|是)?|(?:更正|補充)[,，。；;]?)([0-9]{1,5})(?:個|位|名|人)?(?:是全部簽到|都算在內|裡面|其中|當中)?[,，、]?(?:已)?(?:內)?含(?:有|了)?([0-9]{1,5})(?:份|張|位|人)?(?:書面)?(?:委託|代理)/);
+ if(included){const all=Number(included[1]),represented=Number(included[2]);
+  if(all>=represented){dim.present=all-represented;dim.papers=represented;}else{dim.present=null;dim.papers=null;}
+ }
  const {total,present,papers}=dim;
  const valid=Number.isSafeInteger(present)&&(!total||total>=present);
  const needCharter=/改章|修章|修正章程|變更章程|章程.{0,5}(?:修訂|修改)/.test(narrow)||inferred&&previous?.charter;
@@ -191,6 +196,9 @@ function proxyRoute(q,previous){
  if(mention('commerce'))what('商業同業公會',2,'會員代表不能到時，以書面委託同一公會的另一位會員代表；每人只代理一人，總代理不超過親自出席一半。超過上限依受託人簽到順序，後到的代理無效。公司同事若還不是該公會依法派定的會員代表，拿委託書也不能代投；公司正式改派代表是另一件事，原代表在新代表派定後喪失原代表資格。',[trade(16),trade(19),rule(16),...(needCharter?[trade(29),rule(27)]:[])]);
  if(mention('association'))what('一般社會團體／協會',null,'不能親自到會的會員或會員代表，可書面委託同一團體的其他會員或會員代表；每一受託人最多代理一人。第42條沒有商業同業公會的整場一半上限，也不套職業團體三分之一。',[people(42),...(needCharter?[people(27)]:[])]);
  if(mention('profession'))what('職業團體（非工會）',3,'適用人民團體法第38條且無特別法律時，書面委託同團體有資格的其他會員或會員代表，一人只代一人，總代理不超過親到三分之一。先查該團體是否有另外適用的法律。',[people(38),...(needCharter?[people(27)]:[])]);
+ if(kinds.length===1&&mention('commerce')&&/會議紀錄|會議記錄|目的事業主管機關|記[錄載]簽到.{0,12}會議.{0,6}(?:報|送|寄)/.test(narrow)){
+   steps.push(['會議紀錄另於會後15日內處理','商業團體應將會議紀錄在會議後15日內分送各會員，並報主管機關及目的事業主管機關備查；不是只寄出席的代表。親自出席和有效代理應如實分開記錄。']);refs.push(rule(25));
+ }
  if(/改選|選舉|罷免|投選票/.test(narrow)){steps.push(['選舉和罷免另核對選票程序','若是在選舉或罷免，另按選罷辦法第7條及特別法律確認資格、同類別限制及本人後到的書面終止，不把選務細節照搬到一般議案。']);refs.push(election);}
  if(needCharter&&!valid)steps.push(['修章票數要以有效出席重算','請提供該團體有權出席的總數、本人出席人數，及有資格且不重複的代理人數。多個團體的分母要各算；表決須另核對適用章程及特別法律。']);
  let summ=kinds.length>1?'這幾種團體都可依各自規定書面委託，但全場代理上限不同。'+(mention('commerce')?'商業同業公會不逾親到一半。':'')+(mention('profession')?'適用一般職業團體規定時不逾親到三分之一。':'')+(mention('association')?'一般協會不能照套上述總額比例。':''):mention('commerce')?'可以書面委託同一公會的其他會員代表，不能找任意同事替代；每人只代一人，全場代理至多為親到的一半。':mention('profession')?'適用一般職業團體規定時，書面代理一人只代一人，且總數不逾親到三分之一。':'一般協會可書面委託同一團體會員，一人只代一人；不能把公會的總額上限套過來。';
@@ -198,6 +206,11 @@ function proxyRoute(q,previous){
   const limit=Math.floor(present/2);
   if(Number.isSafeInteger(papers)&&papers>limit) summ='不能把 '+papers+' 份全算進去。'+present+' 人親自出席，整場書面代理上限 '+limit+' 人，且每人最多代一人；資格、書面效力和有效簽到還要逐份核對。';
  }
+ if(included){
+  if(valid)summ='依你更正的簽到：'+included[1]+' 人是含代理的合計，扣除 '+included[2]+' 份代理，親自出席 '+present+' 人。'+summ;
+  else summ='你更正的代理數大於總簽到人數，數字對不起來。請先核對親自出席與有效代理，不沿用前一輪的數字。';
+ }
+
  return make('先分團體，再算大會委託和出席',summ,steps,[...new Map(refs.map(r=>[r.source,r])).values()],{q:base,kinds,dim,charter:needCharter});
 }
 function make(title,summary,steps,refs,context,ask){
