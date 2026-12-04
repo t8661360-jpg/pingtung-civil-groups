@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const {route}=require('./supervisor-convening.js');
+const a=route('更正，監事會要求開的不是臨時會員大會，是一般協會的臨時監事會，已有過半監事書面連署且召集人收到了。等幾天、哪個人召集、要幾天前通知、可以請不在的監事代投嗎？');
+assert.match(a.summary,/收件後15日內.*不是30日/);
+assert.match(JSON.stringify(a.steps),/7日前.*一日送達.*雙掛號.*監事應親自出席/);
+const oral=route('一般協會是臨時監事會，超過半數的監事把書面簽名送達召集人，要怎麼開會？');
+assert.match(oral.summary,/收件後15日內/);
+assert.match(route('那幾天前通知？',a.supervisorConveningContext).steps[0][1],/7日前/);
+assert.match(route('那幾天前通知？',a.supervisorConveningContext).summary,/既已收到/);
+assert.match(route('一般協會監事會正式發函，請理事長召集臨時會員大會。已雙掛號，他收到後要幾天開完？').summary,/30 日/);
+assert.equal(route('一般合作社的臨時監事會，過半監事書面連署，誰召集？'),null);
+assert.equal(route('不是臨時監事會，是一般協會定期監事會。過半監事書面連署有用嗎？'),null);
+assert.equal(route('換題：我問一般協會會員大會通知期限',a.supervisorConveningContext),null);
+console.log('Extraordinary supervisory board versus members assembly passes');

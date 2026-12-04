@@ -15,6 +15,29 @@ function route(input,last){
  if(!q||q.length>520)return null;
  const deny=/(?:不是|並非|而非|不屬於)(?:普通|一般)?(?:協會|社會團體|合作社|商業同業公會|信用合作社|監事|社員)(?=$|[，,、。；;]|的|[，,]?是)/g;
  const t=q.replace(deny,'');
+ // Match the requested meeting, not the membership assembly the user just rejected.
+ const rejectedAssembly=/(?:不是|而非|並非|不問)(?:要(?:開|問))?(?:臨時)?會員(?:代表)?大會/;
+ const monitorQuestion=t.replace(rejectedAssembly,'');
+ const ordinaryMonitor=/協會|社會團體/.test(monitorQuestion)&&!/合作社|公會|工會|農會|漁會|依法規另定/.test(monitorQuestion)&&
+  !/(?:不是|並非)(?:普通|一般)?(?:協會|社會團體)/.test(monitorQuestion);
+ const ownMonitor=/臨時監事(?:會|會議)|監事會(?:臨時|要臨時)/.test(monitorQuestion)&&
+  !/(?:不是|並非|不問)(?:要開)?臨時監事會/.test(monitorQuestion);
+ const majorityMonitor=/(?:過半(?:數)?|超過半數|多過半數|逾半(?:數)?)(?:的)?監事.{0,12}(?:連署|聯署|簽名)|監事.{0,7}(?:過半(?:數)?|超過半數|逾半(?:數)?).{0,10}(?:連署|聯署|簽名)/.test(monitorQuestion);
+ const written=/書面|書信|紙本|連署書|聯署書/.test(monitorQuestion);
+ const monitorFollow=last?.group==='am'&&/^(?:那|所以|補充)/.test(q)&&q.length<40&&/幾(?:天|日)前|通知|能不能代投|可(?:以)?代理|召集人|回執/.test(q)&&
+  !/理事會|會員大會|會員代表大會|合作社|公會|換題|另問/.test(q);
+ if(monitorFollow||(ordinaryMonitor&&ownMonitor&&majorityMonitor&&written&&
+   !/會員(?:代表)?大會|社員大會|臨時理事會/.test(monitorQuestion))){
+  const got=monitorFollow?last.received===true:/收到|已收件|簽收|送達|寄達/.test(monitorQuestion)&&!/未(?:曾)?收到|沒(?:有)?收到|尚未送達|沒(?:有)?送達|無法確認|還不知道/.test(monitorQuestion);
+  const card={direct:true,category:'一般協會｜臨時監事會',title:'臨時監事會：收件後15日內召開完畢，不是會員大會',
+    summary:(got?'召集人既已收到過半數監事的書面連署，就從實際收件算。':'須先由過半數監事書面連署，確認送達召集人。')+' 監事會召集人應在收件後15日內把臨時監事會開完，不是30日，也不只是發出通知。',
+    steps:[
+      ['召集與通知分開','由監事會召集人（常務監事）召集；不能親自召集時，依章程由代理人召集。原則須在開會7日前通知應出席者；只有因緊急事故召集且通知在會前一日送達，才適用例外。'],
+      ['保留送達紀錄，逾期走正式程序','書面連署以雙掛號函知召集人，取得回執後報主管機關備查。逾期未開完，由主管機關依法決定是否指定一名監事召集，不由連署人自行發正式通知。'],
+      ['代理召集不等於代理投票','監事應親自出席，不能委託別的監事代出席、代投或充作出席人數。']
+    ],refs:[M(11),M(13),M(14),A(31),A(32)],supervisorConveningContext:{group:'am',received:got},questionState:{focus:'verified-supervisor-convening'}};
+  return card;
+ }
  if(/信用合作社|信合社|工業(?:同業)?公會|職業工會|醫師公會|律師公會|管委會|農會|漁會|罷免|改選|例行理事會/.test(t))return null;
  const coop=/合作社|社員大會/.test(t), assoc=/協會|社會團體/.test(t), biz=/商業(?:同業)?公會/.test(t);
  if([coop,assoc,biz].filter(Boolean).length>1)return null;
