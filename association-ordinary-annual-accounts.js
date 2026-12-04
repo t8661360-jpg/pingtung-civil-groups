@@ -263,9 +263,35 @@ function heldButUnapprovedAccounts(q){
  return {direct:true,guarded:true,category:'一般協會｜決算未通過與會議紀錄',title:'大會已開但決算未通過：決算不能報成已通過，會議紀錄照實送',summary:'不能把這份決算當成大會已通過報備。大會紀錄則照實記下未表決或未通過，由實際閉會後30日內報備，不用等決算再提。',steps,refs:[ref(11,'社會團體財務處理辦法第11條：大會通過及未能如期開會例外'),ref(34,'人民團體法第34條：決算審核與通過','D0050091'),ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094')],questionState:{focus:'compound'}};
 }
 
+// For a double negative, require the speaker to affirm the vote separately.
+function correctedExplicitAnnualApproval(raw,prior){
+ const continuing=prior?.approvedByExplicitCorrection===true&&/^(?:那|所以|再問|補充)/.test(raw);
+ if((!scopes.test(raw)&&!continuing)||/合作社|社員|公會|工會|社區發展|農會|漁會|基金會|補助|核銷|改選|罷免|撤銷|聯席|追認|流會|逾期|補送|補報|修章|取消|兩場|兩份決算/.test(raw))return null;
+ if((!account.test(raw)&&!continuing)||!/先送|能送|報(?:備|縣府)|備查|送件|期限|起算|幾[日天]|紀錄|記錄/.test(raw))return null;
+ const clauses=raw.split(/[,.。;!?、]/).filter(Boolean);
+ const double=/(?:會員(?:代表)?大會|大會)(?:其實|確實|真的)?(?:不是|並非)(?:還)?(?:沒(?:有)?|未曾|未)(?:正式|依法)?(?:審過|審議|表決|通過|點頭)/;
+ const affirm=/^(?:(?:而是|是|確定|事實上|後來|其實))*?(?:(?:這次|昨天|今天|日前|上週|當場|當天))?(?:會員(?:代表)?大會|大會)?(?:的確|確實|真的|正式|已經|已|有|業已){1,4}(?:(?:於|在)(?:昨天|今天|前天|上週|當天|當場|日前|大會上))?(?:合法|依法|正式|表決|決議){0,4}(?:通過|點頭|同意)(?:了)?(?:這份|那份|去年(?:的)?|本次|年度|上年度){0,2}(?:決算|會計報告|年度帳)?$/;
+ const conflict=/(?:沒有|尚未|還沒|未曾|並未|沒)(?:合法|正式|依法)?(?:通過|審議|表決|審過|點頭)|否決|沒過|未通過|尚未審查/;
+ const hypothetical=/(?:如果|假如|假設|萬一|若是|不確定|不知道|是不是|是否|能否|可以|視為|當作|算成|聽說)/;
+ const denied=clauses.findIndex(c=>double.test(c)&&!hypothetical.test(c));
+ const definiteRejection=/^(?:而是|其實|只是|確實|的確|已經|已|有審|有|審過|討論過|表決過|但|最後|正式|大會|會員(?:代表)?大會){0,7}(?:沒(?:有)?(?:正式)?通過|未通過|否決)(?:了)?(?:這份|年度|上年度|去年(?:的)?)?(?:決算|會計報告)?$/;
+ const rejected=denied>=0&&clauses.some((c,j)=>j>denied&&j<=denied+2&&definiteRejection.test(c)&&!hypothetical.test(c));
+ const affirmed=denied>=0&&clauses.some((c,j)=>j>denied&&j<=denied+2&&affirm.test(c)&&!hypothetical.test(c));
+ if(rejected&&!affirmed)return {direct:true,guarded:true,category:'一般協會｜年度決算與備查',title:'審過不等於通過，決算不能先當成已通過報備',summary:'你已說明會員（代表）大會審過這份決算，但沒有通過。先據實留下審議結果，再依法提大會；經大會通過後，才報原主管機關備查。',steps:[
+  ['紀錄不用等決算通過','已實際閉會的會員（代表）大會會議紀錄，記明未通過的結果，在該場實際閉會後30日內報備。'],
+  ['三個月是編造期限','年度終了後三個月是理事會編造上年度報告的期限，不是已通過決算的送件期限。']
+ ],refs:[ref(11,'社會團體財務處理辦法第11條：編造與備查'),ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094')],annualAccountsContext:{raw,stage:'rejected'},questionState:{focus:'compound'}};
+ if((!affirmed&&!continuing)||clauses.some((c,j)=>j!==denied&&conflict.test(c)&&!hypothetical.test(c)))return null;
+ if(!affirmed&&(!continuing||denied>=0||/否決|未通過|沒過|不確定|不知道|假如|如果|另一次|另場|還沒開|尚未開/.test(raw)||!/閉會|散會|紀錄|記錄|三十|30|同一個期限/.test(raw)))return null;
+ return {direct:true,guarded:true,category:'一般協會｜年度決算與備查',title:'大會已通過的決算可送備查，紀錄另算',summary:'既然這份決算已經會員（代表）大會正式通過，可以把通過的決算送原主管機關備查。第11條沒有訂大會後幾天內一律要送決算；請儘速辦理，主管機關來文若另有期限，依來文辦理。',steps:[
+  ['大會紀錄另從實際閉會起算','會員（代表）大會的紀錄於該場實際閉會後30日內報備。可以按受理機關方式一起送，但兩件資料和期限不同，不能只送一份當作兩份都報了。'],
+  ['三個月是編造期限','年度終了後三個月是理事會編造上年度工作報告、會計報告的期限，不是大會通過後的決算送件期限。']
+ ],refs:[ref(11,'社會團體財務處理辦法第11條：編造與備查'),ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094')],annualAccountsContext:{raw,stage:'approved',approvedByExplicitCorrection:true},questionState:{focus:'compound'}};
+}
 function failedAssemblyAccounts(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>350)return null;
+ const approved=correctedExplicitAnnualApproval(raw,prior);if(approved)return approved;
  const follow=prior?.failedAssembly===true&&!/^(?:重問|另問|另案|新題|換題|換一題|換個問題)/.test(raw)&&/^(?:那|補充|所以|接著|更正|其實)/.test(raw);
  if(/合作社|公會|工會|工商團體|社區發展協會|農會|漁會|基金會|補助|核銷|改選|罷免|裁罰/.test(raw))return null;
  const current=/(?:我們|一般|普通|這個|本|屏東)協會|社會團體|^協會\d{1,6}(?:位|名|個|人)會員/.test(raw);
