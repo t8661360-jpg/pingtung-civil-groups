@@ -2045,6 +2045,8 @@ async function ask(q){
   if(plainMemberMinute){financeMeetingPlanner=null;associationDisclosureRecordContext=plainMemberMinute.associationDisclosureRecordContext;renderAnswer(originalAsk,plainMemberMinute);return;}
   const registryMeeting=window.verifiedRegistryMeeting?.(originalAsk);
   if(registryMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registryMeeting);return;}
+  const minuteRuleStatus=window.verifiedMinuteRuleStatus?.(originalAsk);
+  if(minuteRuleStatus){financeMeetingPlanner=null;renderAnswer(originalAsk,minuteRuleStatus);return;}
   const venueOrDate=window.verifiedAssociationAssemblyVenueOrDate?.(originalAsk,heldRescheduledNotice);
   if(venueOrDate){financeMeetingPlanner=null;rescheduledNoticeContext=venueOrDate.noticeContext;renderAnswer(originalAsk,venueOrDate);return;}
   const socialPlainProxy=window.verifiedSocialPlainProxy?.(originalAsk,heldBoardAttendance);
@@ -3442,7 +3444,7 @@ touch();
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7-20261204-separate-filing"></script>
-<script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral-20261204-ratification-corrected-actor"></script>
+<script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral-20261204-minutes-rule-status"></script>
 <script src="association-expense-meals.js?v=20261202-expense-meals-r309"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
