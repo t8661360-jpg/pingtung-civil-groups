@@ -557,8 +557,30 @@ function statedClosingFacts(q,now,wasReport){
  return {direct:true,guarded:true,category:'一般協會｜期中收支期間',title:unfinished?'未結帳的月份不能當已結':'用更正後的實際結帳日',summary:first,steps,refs:[refs[0],refs[1],...(mentionsMinutes?[law('人民團體會務輔導辦法','D0020094',12)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
 }
 
+// Explicit report years are fiscal-year facts, not meeting dates.
+function narrowLedgerYearOrOpen(q){
+ const t=clean(q);
+ if(!/(?:一般|普通)協會|一般社會團體/.test(t)||/合作社|公會|工會|基金會|農會|漁會|財團法人|補助|核銷|所得稅|勸募|首年|新成立|解散|逾期|修章|通知|尚不確定|不確定/.test(t))return null;
+ const lv=law('人民團體會務輔導辦法第12條：大會紀錄','D0020094',12);
+ const core=['報備要區分文件','決算經監事會審核、會員（代表）大會通過後報原主管機關備查；一般協會會員（代表）大會紀錄另於閉會後30日內報備，不把編表期限當成所有文件的送件期限。'];
+ const exactlyInterim=/(?:只(?:問|看|做)|是|這份|這張).{0,18}期中(?:收支|報表|表)|今年.{0,16}期中(?:收支|報表|表)/.test(t);
+ const deniedAnnual=/(?:不是|不問|不做|不報|非).{0,10}(?:全年決算|年度決算|去年決算|年度報表)/.test(t);
+ const missingClose=/(?:還沒|尚未|沒有|未)(?:完成)?(?:結帳|關帳|結算|結清)/.test(t);
+ if(exactlyInterim&&deniedAnnual&&missingClose&&/(?:期間|起訖|怎麼填|怎麼寫|截止|幾個月)/.test(t)){
+  return {direct:true,guarded:true,category:'一般協會｜期中收支期間',title:'期中表不能把未結帳月份當成已結',summary:'不用套年度終了後三個月的編製期限。期中收支從今年1月1日列到最後確實結帳的日期；你說還沒結，不要把所提月底直接填成已結帳。',steps:[['只需核對實際結帳日','若已有月份確實結帳，先列到最近已結帳日；若本期尚無可確認的結帳日，先完成對帳並確認，不把草稿當正式結算。這不是年度決算，也不是報主管機關的固定截止日。']],refs:[refs[0],refs[1]],questionState:{focus:'cross-finance-reporting-period'}};
+ }
+ const yr=[...t.matchAll(/(?:民國)?(20\d{2}|\d{2,3})年(?:度)?/g)].map(x=>Number(x[1]));
+ if(yr.length!==1||yr[0]<90||yr[0]>2099||yr[0]>200&&yr[0]<2000||
+    !/(?:年度|整年|全年|一整年).{0,14}(?:收支|決算|會計報告|開銷)|(?:收支|決算).{0,7}(?:決算表|報表|表)/.test(t)||
+    !/(?:期間|起訖|起迄|哪一天到哪一天|幾月幾日|怎麼填|填哪|從何時|編製期限|幾個月)/.test(t)||
+    /期中|農曆|不同年度|開會.{0,7}(?:\d{2,4}年|日期)|決算.{0,7}(?:還沒|未曾|沒有)(?:通過|開會)/.test(t))return null;
+ const y=yr[0], label=y<200?'民國':'西元';
+ return {direct:true,guarded:true,category:'一般協會｜年度收支決算',title:'按這份報表的年度填期間',summary:'這份決算表填'+label+y+'年1月1日至12月31日；理事會應於'+label+(y+1)+'年3月31日前編造工作報告及會計報告。這是編製期限，不是開會日或一律送件期限。',steps:[core],refs:[refs[0],refs[1],lv],questionState:{focus:'cross-finance-reporting-period'}};
+}
+
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
  const t=clean(q);
+ const narrow=narrowLedgerYearOrOpen(q);if(narrow)return narrow;
  const closing=statedClosingFacts(q,now,wasReport);if(closing)return closing;
  const contrast=contrastAnnualScope(t);if(contrast)return contrast;
  if(wasReport&&/^(?:更正|補充)/.test(t)&&/只(?:報|看|問).{0,8}(?:今年|本年).{0,6}期中/.test(t)&&/(?:月底|[0-9]日)(?:還沒|尚未|未|沒有)結帳/.test(t)&&!/補助|核銷|公會|合作社/.test(t)){
