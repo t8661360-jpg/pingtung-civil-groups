@@ -35,9 +35,33 @@ const actionKey=/^櫃檯確認物資來源:(passive|public|members)$/;
 const sourceLabels={passive:'民眾主動送來，沒有公開募集',public:'曾對外呼籲捐物',members:'只向本會會員募集'};
 const taxRef=law('所得稅法','G0340003',11);
 const personal=law('個人資料保護法','I0050021',20);
+function confirmedInKindAndDues(t){
+ if(!/協會|社會團體|公益性社團法人/.test(t)||/(?:不是|不是問|並非)(?:一般)?(?:協會|社會團體)|合作社|公會|工會|政治獻金|宗教活動|政府機關|公立學校|行政法人|募款簡訊|詐騙|補助|核銷|所得稅|國稅局|報稅|退稅|抵稅|轉售|義賣|賣掉|出售|受助.{0,5}(?:名單|名冊)|遺贈|遺產/.test(t))return null;
+ const noun=/物資|物品|實物|食品|食物|(?:[袋箱包]米|米糧)|(?:送|捐|拿來)米|尿布|罐頭|衣物/.test(t);
+ if(!noun)return null;
+ const parts=t.split(/[。；;,，！？!?]/).filter(Boolean);
+ const first=parts.findIndex(x=>/主動(?:送|捐|寄|拿)|(?:自己|自發)(?:送|捐|寄|拿)|被動(?:收受|受贈)|沒有對外號召|沒對外號召/.test(x));
+ if(first<0)return null;
+ const dues=/常年會費|(?:依(?:據)?章程|照章|按章).{0,13}(?:收(?:取)?|繳納).{0,5}會費/.test(t)&&/會員|入會/.test(t);
+ const ask=/申請|許可|補辦|備查|入帳|結案|專戶|分開記|收據|要不要記|算.{0,6}勸募/.test(t);
+ if(!ask)return null;
+ const meaningful=parts.map(x=>x.replace(/(?:沒有|沒|未曾|從不|並未|不曾|不是|不會|不打算)(?:要)?(?:向外界|對外|公開)?(?:在(?:粉專|臉書|網路|社群))?(?:發文|號召|呼籲|募集|募款|勸募)(?:捐物|捐米|物資)?/g,''));
+ const active=meaningful.findIndex(x=>/公開(?:募|邀|徵|號召)|對外.{0,4}(?:募|邀|徵|號召)|向不特定人|(?:粉專|臉書|網路|社群).{0,8}(?:募|號召|邀|求)|(?:向|跟|找)(?:社會大眾|大家|網友|外界).{0,7}(?:捐|募)|(?:叫|請|希望)(?:大家|網友).{0,6}(?:捐|募)/.test(x));
+ const later=active>first&&/(?:現在想|打算|將要|接下來|另外|下一批|後一批|還沒開始|下次)/.test(parts[active]);
+ // Do not let somebody call donations after an actual campaign “voluntary”.
+ if(active>=0&&!later)return null;
+ if(/貼文後|號召之後|公開發布後|已(?:經)?發起|曾公開|還在募|募來的|募集來的|公開募得|不知是否|不確定.{0,8}(?:號召|募)/.test(t))return null;
+ if(!dues&&!later)return null;
+ const refs=[fundraising(5),fundraising(6),fundraising(7),law('人民團體法','D0050091',33)];
+ const steps=[['被動贈與不要當成勸募活動','如果這批確實是在未對外號召的狀態下由對方主動送來，不用為這批補辦第7條許可。留存受贈日期、品名、數量、指定用途與後續流向；尚未轉贈也先登記受贈。'],['另外確認第6條義務','若你們是條例第5條所列的公益性社團法人等勸募團體，基於公益的被動捐贈仍依第6條開收據、定期公開徵信、依指定用途使用；公益性社團法人於年度終了後五個月內函報辦理情形及收支決算。僅在縣府立案不等於已取得該資格；仍應按適用的會務、財務規定留存憑證。']];
+ if(dues)steps.push(['章程會費不用當成勸募收入','照章向既有會員收取的常年會費，是人民團體法第33條列的團體經費，不是向不特定人邀捐。按會費開立屬於該項的收款憑證，別與捐入物資混記。兩者不是第7條有許可的公開活動，不能因這兩筆就套該活動的專戶及結案程序。']);
+ if(later)steps.push(['下一批若向大眾募集，先核資格與許可','在粉專向不特定人邀捐同款物資，是另一件事。先確認團體屬第5條的適格勸募團體，並依第7條於活動前取得許可，不能先收後補。之前確有記錄的被動受贈和以後獲准募集的物資，分批記帳與管理，不事後混入同一案。']);
+ return {direct:true,category:'協會財務｜會費、被動贈物與公開募物',title:later?'先前主動送的物資與下一批公開募物分開':'主動送來的物資與章程會費，都不必為此申請公開勸募許可',summary:later?'先前確實沒有號召的主動捐物，不需補辦公開勸募許可；接下來若用粉專向大眾募集，要先核對資格並取得許可，兩批分開記。':'不用為這兩項申請公開勸募許可。對方主動送來的物資與照章收取的常年會費是不同收入，分別留憑證及登記。',steps,refs,inKindDonationSequence:{q:t},questionState:{focus:'cross-in-kind-dues-no-public-fundraising',domain:'charitable-fundraising-stages'}};
+}
 function verifiedDonationSequence(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const selection=raw.match(actionKey)?.[1];
+ if(!selection&&raw.length<=230){const precise=confirmedInKindAndDues(raw);if(precise)return precise;}
  const t=selection?prior?.q:raw;
  if(!t||t.length>320||/募款簡訊|詐騙|政治獻金|宗教活動|買會費|銀行|政府機關|公立學校|行政法人|驗收|補助款|公開勸募許可文號驗證/.test(t))return null;
  const other=t.replace(/(?:不是|並非)(?:一般)?(?:合作社|(?:商業|職業|工業)(?:同業)?公會|工會)/g,'');
@@ -81,4 +105,5 @@ function verifiedDonationSequence(q,prior){
 if(typeof module!=='undefined'&&module.exports){module.exports={answerDonation,verifiedDonationSequence};return;}
 root.verifiedInKindDonationAnswer=answerDonation;
 root.verifiedDonationSequence=verifiedDonationSequence;
+root.verifiedConfirmedInKindDues=q=>{const t=String(q??"").normalize("NFKC").replace(/\s/g,"");return t.length<=230?confirmedInKindAndDues(t):null;};
 })(typeof window!=='undefined'?window:globalThis);

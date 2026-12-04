@@ -1986,6 +1986,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const confirmedInKindDues=window.verifiedConfirmedInKindDues?.(originalAsk);
+  if(confirmedInKindDues?.questionState?.focus==="cross-in-kind-dues-no-public-fundraising"){financeMeetingPlanner=null;inKindDonationSequenceContext=confirmedInKindDues.inKindDonationSequence;renderAnswer(originalAsk,confirmedInKindDues);return;}
   const electionMinutesOmission=window.verifiedAssociationElectionMinutesOmission?.(originalAsk);
   if(electionMinutesOmission){financeMeetingPlanner=null;renderAnswer(originalAsk,electionMinutesOmission);return;}
   const selectedMinutesFiling=window.verifiedAssociationMinutesFilingSelection?.(originalAsk,heldMinutesFilingSelection);
@@ -3693,7 +3695,7 @@ touch();
 <script src="cooperative-commercial-guild.js?v=1"></script>
 <script src="clan-association-scope.js?v=1"></script>
 <script src="association-director-lecture-fee.js?v=1"></script>
-<script src="in-kind-donation-distinction.js?v=20261202-donation-steps-oral"></script>
+<script src="in-kind-donation-distinction.js?v=20261202-donation-steps-oral-20261204-dues-and-prior-batch"></script>
 <script src="meeting-convening-distinction.js?v=20261202-550"></script>
 <script src="stalled-board-meeting.js?v=20261129a-u41"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>
