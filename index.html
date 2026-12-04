@@ -2047,6 +2047,8 @@ async function ask(q){
   if(socialPlainProxy){boardAttendanceContext=socialPlainProxy.boardAttendanceContext||null;financeMeetingPlanner=null;renderAnswer(q,socialPlainProxy);return;}
   const commercialDirector=window.verifiedCommercialDirectorMeeting?.(originalAsk,heldMeetingProxyByOrg);
   if(commercialDirector){financeMeetingPlanner=null;meetingProxyByOrgContext=commercialDirector.meetingProxyByOrgContext;renderAnswer(originalAsk,commercialDirector);return;}
+  const socialClosingForms=window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance);
+  if(socialClosingForms){financeMeetingPlanner=null;annualFinanceContext=socialClosingForms.annualFinanceContext;renderAnswer(originalAsk,socialClosingForms);return;}
   const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),heldReportWasPrevious,heldAccrualWasPrevious);
   verifiedReportWasPrevious=reportPeriod?.questionState?.focus==="cross-finance-reporting-period";
   verifiedAccrualWasPrevious=reportPeriod?.questionState?.focus==="association-accrual-year";
@@ -3594,7 +3596,7 @@ touch();
 <script src="association-finance-record-retention.js?v=3"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method-r307"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
-<script src="annual-finance-filing.js?v=20261203-coop-approval-correction-before-signatures-voucher-scope-group-coop-negated-remedy-20261204"></script>
+<script src="annual-finance-filing.js?v=20261204-social-closing-form-boundary"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
