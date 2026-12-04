@@ -86,15 +86,31 @@ function boardNoticeReceipt(q,prior){
  if(/核銷|報銷|費用/.test(t))steps.push(['費用有實支再處理','先保留實際費用與契約證明，按章程、核定條件及機關口徑確認可否核銷；不把沒有發生的開會費用列支。']);
  return {direct:true,category:'一般協會｜理事會通知送達',title:late?'緊急理事會須在會前一日送達':'先分正常七日與緊急送達',summary,steps,refs:[refs[1]],noticeReviewContext:{mode:'board-notice-receipt'},questionState:{focus:'compound'}};
 }
+function explicitSupervisoryNotice(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非|不問)(?:一般協會的)?定期監事會(?=[,，。；;、]|而是)/g,'');
+ if(!/(?:一般|普通)協會|一般社會團體/.test(t)||/合作社|公會|工會|法院|機關公文|行政處分|會員大會(?:也|同時|另)|理事會|理監事聯席|內部處分|日期.{0,4}更正|延期|改期/.test(t))return null;
+ if(!/監事會|監事(?:固定|例行|定期)那場/.test(t)||!/通知|丟訊息|送達/.test(t)||!/明天|前一日|提前一天|提早一天|緊急事故|突發急事|緊急臨時/.test(t))return null;
+ const regular=/定期監事會|例行監事會|監事固定那場|原本排定/.test(t);
+ const noEmergency=/(?:不是|沒有|並非|無)(?:什麼|有)?(?:的)?(?:緊急|突發急事)|不構成緊急/.test(t);
+ const urgent=/緊急事故/.test(t)&&/臨時監事會/.test(t)&&!regular&&!noEmergency;
+ const delivered=/(?:前一日|前一天)(?:已|確實|已確實|真正|已經)*送達(?:所有|各|全體)(?:應出席|應出席的)/.test(t)&&!/(?:未|沒有|還沒)(?:實際|確實)?送達|(?:有人|並非都|尚有).{0,10}(?:未|沒有|沒)(?:收到|送達)/.test(t);
+ if(!regular&&!noEmergency&&!urgent)return null;
+ const summary=regular||noEmergency?'不能套用前一日送達的例外。一般協會定期監事會須在開會七日前通知各應出席者；如果只提早一天通知，不符合一般通知期。':delivered?'依你說的條件，可以適用前一日送達的通知例外：確因緊急事故召集臨時監事會，且開會前一日已確實送達所有應出席者。':'緊急臨時監事會要在開會前一日確實送達。只寄出不算，先核對每位應出席者的送達情形；尚未確認，就不能先認定可用例外。';
+ const steps=[['先把會期和通知記錄留好','通知應記載會議種類、時間、地點與議程。定期會期若已來不及，宜先另訂符合通知期的時間，保留更正程序，不把過短的通知當作完成。']];
+ if(/紀錄|記錄|報主管機關/.test(t))steps.push(['監事會紀錄另處理','原則閉會後自行留存，依法供會員查閱。不是一律在30日內報；依法須報請核辦的個別決議，再依規定辦。']);
+ return {direct:true,category:'一般協會｜監事會通知',title:regular||noEmergency?'監事會：一般七日前通知':'緊急臨時監事會：前一日確實送達',summary,steps,refs:[refs[1],...(/紀錄|記錄|報主管機關/.test(t)?[{title:'人民團體會務輔導辦法第12條：紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}]:[])]};
+}
 function ordinaryAssemblyNoticeOrganization(q){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(!raw||raw.length>270||!/提前|前幾(?:天|日)|最晚|多久前|早幾(?:天|日)|是否書面|要(?:不|不要)書面|書面|口頭/.test(raw)||!/通知|邀請/.test(raw))return null;
- const t=raw.replace(/(?:不是|並非|不屬於|而非)(?:普通|一般)?(?:合作社|協會|社會團體)(?=[,，。；;、:：]|而是|$)/g,'')
+ const supervisory=explicitSupervisoryNotice(raw);if(supervisory)return supervisory;
+ if(!raw||raw.length>270||!/提前|前幾(?:天|日)|最晚|多久前|早(?:多少|幾)(?:天|日)|先幾(?:天|日)|是否書面|要(?:不|不要)書面|書面|口頭|嘴巴/.test(raw)||!/通知|邀請|告知|叫.{0,5}來|先.{0,8}發/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非|不屬於|而非)(?:普通|一般)?(?:信用合作社|信合社|合作社|協會|社會團體)(?:的)?(?:(?:定期|臨時)?(?:社員|會員(?:代表)?)大會)?(?=[,，。；;、:：]|而是|$)/g,'')
+   .replace(/(?:不能再|不用|不要)(?:套用|照用|用)(?:普通)?合作社(?:的)?(?:七|7)日/g,'')
    .replace(/不是(?:社員|會員)(?:要求|請求)(?:召集)?(?=[,，。；;、]|$)/g,'')
    .replace(/(?:不是|並非)(?:臨時會|臨時社員大會)(?=[,，。；;、]|$)/g,'');
  if(/不確定|不知道是哪|信用合作社|信合社|公會|工會|農會|漁會|社員代表|理監事|監事會|罷免|改選|董事會|書面連署|延期|改期|流會|緊急事故|提前.{0,7}(?:[1-9]\d*月|民國)|\d{1,2}月\d{1,2}日|不召集|不發通知|出席不足|縣府公文|立法院|法院|資料外流/.test(t))return null;
  const assoc=/一般協會|普通協會|社會團體/.test(t)&&/會員(?:代表)?大會/.test(t)&&!/(?:合作社|社員大會|理事會|臨時大會)/.test(t);
- const cooperative=/普通合作社|一般合作社/.test(t)&&/社員大會/.test(t)&&/理事會.{0,14}(?:召集|發通知|辦|開|叫大家)/.test(t)&&!/協會|會員大會|社員.{0,6}(?:要求|請求|自行召集)|代理|表決|決算/.test(t);
+ const cooperative=/普通合作社|一般合作社/.test(t)&&/(?:社員大會|社員.{0,12}(?:開|參加)(?:例行|定期)?大會|年會)/.test(t)&&/(?:理事會.{0,14}(?:召集|發通知|辦|開|叫大家)|定期|例行|年會)/.test(t)&&!/協會|會員大會|社員.{0,6}(?:要求|請求|自行召集)|代理|表決|決算/.test(t);
  if(assoc===cooperative)return null;
  if(assoc&&!/(?:不是|並非|不屬於|而非)(?:普通|一般)?合作社/.test(raw))return null;
  const notice=cooperative?'普通合作社由理事會召集社員大會，原則要在開會七日前以書面通知社員；只口頭說不夠。書面要寫明召集事由和提議事項。':'一般協會會員大會通常在開會十五日前通知應出席的會員，並另外報請主管機關派員列席。不是合作社社員大會的七日前。';
