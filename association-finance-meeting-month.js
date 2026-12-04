@@ -517,8 +517,49 @@ function contrastAnnualScope(t){
  return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:'用一般協會規則，不套合作社',summary:'你問的是一般協會：去年決算做到去年12月31日，今年收支另外列。',steps,refs:[refs[0],refs[1],assemblyLaw,...(t.match(compare)?[law('人民團體會務輔導辦法','D0020094',10),law('合作社法','D0050112',46)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
 }
 
+// Apply only when someone is asking for a period and states a relevant closing fact.
+function statedClosingFacts(q,now,wasReport){
+ const raw=clean(q);
+ const t=raw.replace(/(?:不是|並非)(?:要問|在問|問)?(?:一般|普通)?合作社(?=$|[,，、。;；!?！？]|而是)/g,'');
+ const following=wasReport&&/^(?:更正|補充|同樣|那)/.test(t);
+ if(t.length>300||!/一般協會|普通協會|一般社會團體|(?:我們|本|該|這個)(?:的)?協會/.test(t)&&!following||
+    /合作社|社員|公會|工會|農會|財團法人|基金會|公益勸募|補助|核銷|預算|應收|預收|所得稅|修章|罷免|改選|除名|補報|重編|代收/.test(t))return null;
+ const intent=/(?:期中|今年|本年|年中|一到四月|1到4月).{0,18}(?:收支|表|帳)|(?:收支|期中).{0,15}(?:哪天|哪一|哪日|填到|代替)/.test(t);
+ if(!intent||!/哪(?:一)?天|哪(?:一)?日|幾(?:月|日)|抓哪|填|寫到|取代|代替|抵掉/.test(t))return null;
+ const exclusions=new RegExp('(?:不是|並非)('+monthToken+')月(?:底|末)?(?:的?帳)?(?:尚未|還沒|沒有|未)(?:結帳|關帳|結|關)(?=$|[,。;、!?])','g');
+ const facts=t.replace(exclusions,'');
+ const unfinished=/(?:未結帳|還沒結帳|沒結帳|尚未結帳|未關帳|還沒關帳|未結(?!清分算)|還沒結(?!清分算)|還在核|還沒核|單子還在|尚未關帳)/.test(facts);
+ const needsNewParaphrase=/(?:帳|帳務)(?:只|僅)關到|還在核|還沒核|單子還在|還沒關帳|都還沒結帳|已(?:經)?確實結完|那期已(?:經)?結清|(?:四|4)月底未結/.test(facts);
+ if(!needsNewParaphrase)return null;
+ const askHasFact=unfinished||/已(?:經)?(?:確實)?(?:結完|結清|結帳|結好|關帳)|(?:結|關)(?:帳)?(?:到|至)/.test(facts);
+ if(!askHasFact||/(?:如果|假如|若|假設).{0,8}(?:已結|結到|關到)|不確定.{0,10}(?:已結|結完|關帳)/.test(facts))return null;
+ const patt=[
+  new RegExp('(?:帳|帳務)(?:只|就|已|已經|目前|僅|確實){0,3}(?:結帳|關帳|結|關)(?:到|至)(?:今年|本年)?('+monthToken+')月(底|末|('+dayToken+')(?:日|號))','g'),
+  new RegExp('('+monthToken+')月(底|末|('+dayToken+')(?:日|號))(?:(?:那期|的帳|帳務|帳|的收支|的那期)){0,2}(?:已|已經)(?:確實)?(?:結完|結好|結清|結帳|關帳)','g')
+ ];
+ const found=[];
+ const y=Number(taipeiCalendar.format(now));
+ for(const pattern of patt)for(const m of facts.matchAll(pattern)){
+  const n=dateNumber(m[1]),day=m[3]?dateNumber(m[3]):days(y,n);
+  if(n>=1&&n<=12&&day>=1&&day<=days(y,n))found.push(n+'月'+day+'日');
+ }
+ const known=[...new Set(found)];
+ const until=known.length===1?known[0]:null;
+ if(!unfinished&&!until)return null;
+ const annual=/(?:去年|上一年度|上年度|前年度).{0,6}(?:決算|年報|收支|報表)|年度決算|(?:去年|上年度).{0,7}(?:替代|代替|抵掉)|(?:代替|取代|抵掉).{0,10}(?:去年|上年度)/.test(t);
+ const mentionsMinutes=/紀錄|記錄|議事錄/.test(t);
+ const asksBoard=/理事會(?:議)?(?:的)?(?:紀錄|記錄)|(?:兩種|兩個)會議紀錄/.test(t);
+ const asksAssembly=/會員(?:代表)?大會|(?:兩種|兩個)會議紀錄/.test(t);
+ let first=unfinished?(until?'不能把尚未結帳的月份先填成已結。按你說的，這張期中收支先填今年1月1日至'+until+'。':'不能把尚未結帳的月份先填成已結。期中表填到最後確實結帳的日期，不因開會在某個月就填到該月。'):'按你更正後的結帳情形，這張期中收支填今年1月1日至'+until+'。';
+ const steps=[['結帳和開會日期分開',known.length>1?'若提供了兩個不同的已結日期，先核對哪一天是這張表最後確認結帳的日子。':'這是表內的帳務區間，不是報備期限；沒有結帳成果就不能先填成已結。']];
+ if(annual)steps.push(['去年決算另外做，期中表不能取代','一般曆年制協會的上年度決算是去年1月1日至12月31日。理事會在年度終了後三個月內編報告（通常次年3月31日前）；年度決算經監事會審核，再由會員（代表）大會通過後報備。三月底是編造期限，不是所有文件的送件截止。']);
+ if(mentionsMinutes)steps.push(['會議紀錄另辦',(asksAssembly?'會員（代表）大會紀錄於閉會後30日內送主管機關。':!asksBoard?'如果是會員（代表）大會，紀錄於閉會後30日內送；請確認實際問的是哪種會議。':'')+(asksBoard||!asksAssembly?'理事會或監事會紀錄原則自行留存，依法須核辦的議案另外送；不是一律30日。':'')+(/會前|開會前|先送/.test(t)?'尚未開會的會議紀錄不能當成已開會的紀錄先送。':'')]);
+ return {direct:true,guarded:true,category:'一般協會｜期中收支期間',title:unfinished?'未結帳的月份不能當已結':'用更正後的實際結帳日',summary:first,steps,refs:[refs[0],refs[1],...(mentionsMinutes?[law('人民團體會務輔導辦法','D0020094',12)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
+}
+
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
  const t=clean(q);
+ const closing=statedClosingFacts(q,now,wasReport);if(closing)return closing;
  const contrast=contrastAnnualScope(t);if(contrast)return contrast;
  if(wasReport&&/^(?:更正|補充)/.test(t)&&/只(?:報|看|問).{0,8}(?:今年|本年).{0,6}期中/.test(t)&&/(?:月底|[0-9]日)(?:還沒|尚未|未|沒有)結帳/.test(t)&&!/補助|核銷|公會|合作社/.test(t)){
   return {direct:true,guarded:true,category:'一般協會｜收支報表期間',title:'期中表不能填到還沒結帳的日期',summary:'還沒有結帳的日期不要先填成已結。這張是今年的期中表，從1月1日列到最後確定已結帳的日期，不取代正式的上一年度決算。',steps:[],refs:[law('社會團體財務處理辦法','D0050097',2),...refs],questionState:{focus:'cross-finance-reporting-period'}};
