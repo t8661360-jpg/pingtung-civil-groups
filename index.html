@@ -1997,6 +1997,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const earlyDirectorSeats=window.verifiedAssociationDirectorSeats?.(originalAsk,heldBoardSeat);
+  if(earlyDirectorSeats){financeMeetingPlanner=null;boardSeatContext=earlyDirectorSeats.boardSeatContext;renderAnswer(originalAsk,earlyDirectorSeats);return;}
   const chairHandoverClock=window.verifiedAssociationHandoverDateClock?.(originalAsk);
   if(chairHandoverClock){financeMeetingPlanner=null;renderAnswer(originalAsk,chairHandoverClock);return;}
   const plainBoardEmergency=window.verifiedPlainBoardEmergency?.(originalAsk);
@@ -3445,7 +3447,7 @@ touch();
 <script src="meeting-smoke-free.js?v=1"></script>
 <script src="association-cooperative-conversion.js?v=1"></script>
 <script src="board-vacancy-count.js?v=1"></script>
-<script src="board-vacancy-seats.js?v=20261129a"></script>
+<script src="board-vacancy-seats.js?v=20261205-director-vacancy-stages"></script>
 <script src="payroll-date-guidance.js?v=1"></script>
 <script src="charter-meeting-date.js?v=20261127-date-scope"></script>
 <script src="association-expulsion-disclosure.js?v=1"></script>

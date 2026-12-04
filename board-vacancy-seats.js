@@ -89,7 +89,51 @@ function singleSeatCorrection(t,prior){
   summary:'依你提供的數字，'+role+'遞補後有 '+cur+' 席，章程定 '+total+' 席，'+(must?'未達':'已達')+rule+'。'+(must?(priorOrg?'由社員大會或社員代表大會補選，剩下的理事不能直接補人。':'應補選足額，不等於重選整屆。'):'包括剛好達到，這條本身不要求立刻補選。'),
   steps:[['把遞補與會議出席分開',threshold],['接下來核對哪份資料','拿章程、出缺與候補遞補紀錄核實。同一任期內補選不是重啟一屆；如要判斷另一職的缺額，應分職另算。']]};
 }
+// An undersized election, an actual vacancy after taking office and absence are
+// different facts. Do the calculation only for the confirmed vacancy stage.
+function associationDirectorSeats(q,prior) {
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>425)return null;
+ const continuing=!!prior?.directorStage&&!reset.test(raw)&&/^(?:更正|補充|那|剛才|其實)/.test(raw);
+ const explicit=/(?:一般|普通)協會|(?:一般|普通)社會團體|我們是(?:一般)?協會/.test(raw);
+ if(!(explicit||continuing)||/合作社|公會|工會|基金會|理事長|監事|保留席|罷免|章程.{0,6}(?:修正|修改)|勸募/.test(raw))return null;
+ if(!/(?:補選|補(?:人|足|齊|幾)|補到|補回|選幾人|直接填|自己補|缺額|缺的|只剩|任內出缺|三分之二|2\/3)/.test(raw))return null;
+ const m=raw.replace(/(?:不是|並非|不屬)(?:在問)?(?:任(?:期)?內|任期中)(?:有人)?(?:辭職|出缺|有人走|有人出缺)|不是上任後有人走|不是任內有人走|不是(?:在問|說要)?(?:換屆|改選)(?:開票不足)?|不是五(?:人|名|位|席|個)?(?=[,。;!?、]|$)/g,'');
+ const initial=/(?:屆滿|任期(?:到了|屆滿|到期)|換屆|這次改選|任期到了改選).{0,22}(?:選出|選到|選(?=[0-9一二三四五六七八九十])|開票|開出|當選)|(?:開票|開完票|投完票).{0,13}(?:選出|選到|當選)/.test(m);
+ const inOffice=/(?:原先|原本|當初).{0,12}(?:合法|正式|有效|都已)?(?:上任|就任|選足)|任(?:期)?[內中].{0,9}(?:出缺|辭職|離職|解任|有人走)|在任.{0,9}(?:出缺|才有人走)|當到一半|(?:離職|辭職|解任).{0,6}生效|確定.{0,10}(?:辭職|離任)|(?:候補|備取).{0,8}(?:用完|用掉|補完|遞補完|已(?:依序)?遞補)|(?:正式|依法|有效)(?:辭職|解任|離任)/.test(m);
+ const countMissingStage=/(?:不知道|不確定|還沒確定|未確認).{0,20}(?:選足|出缺|改選)|(?:選足|出缺|改選).{0,18}還是.{0,14}(?:選足|出缺|改選)/.test(m);
+ const attendanceOnly=/(?:只有|單純|只是|只是某次|理事會).{0,24}(?:到場|出席|缺席)/.test(m)&&/(?:沒有人|沒有任何人|無人|並無人)(?:辭職|離職|出缺|卸任)/.test(m);
+ const n='(['+cnums+']{1,4})(?:個|人|位|名|席)?';
+ const ordinary=ref('人民團體法第17條：理監事由會員大會選出','D0050091',17);
+ const minutes=ref('人民團體會務輔導辦法第12條：大會會議紀錄','D0020094',12);
+ const faq={title:'內政部常見問答：任內出缺與屆滿改選分開',source:'https://www.moi.gov.tw/News_toggle3.aspx?PageSize=30&_CSN=0&n=174&page=35&sms=9015'};
+ const mk=(title,summary,steps,stage,tot=null,refs=[ordinaryFill,ordinaryOrder,ordinary,faq])=>({...cfg,title,summary,steps,refs,boardSeatContext:{org:'association',directorStage:stage,tot}});
+ if(attendanceOnly)return mk('出席不足不是職位出缺','沒有出缺就不補選。某次理事會到場人數不足，應另按理事會成會規則辦理，不把沒到場當成辭職。',[],'attendance',null,[ordinaryFill,ref('人民團體法第29條：理事會成會','D0050091',29)]);
+ if(countMissingStage||initial&&inOffice&&!/若是|假如|假設|另外|另有|如果/.test(m)){
+  return mk('先分屆滿改選與任期中出缺','若是換屆只選到部分，不能用任內三分之二當已足額；若是有效就任後才出缺，才看同職候補遞補後的在任數。先核對選舉與出缺紀錄。',[],'uncertain');
+ }
+ const initialKey=['屆滿改選只選到部分','按章程所定員額及有效選舉結果辦理，不套任中缺額的三分之二。核對開票、有效票、名次、是否放棄當選及原章程，向主管機關確認如何補正。不可讓理事會自行指派，不能先把候補或不確定者當成正式當選報送。'];
+ if(initial&&!inOffice)return mk('換屆未選足，不用任內遞補門檻','不能用三分之二把這次屆滿改選當成已選足。先核對開票與章程員額。',[initialKey],'initial');
+ if(!(inOffice||continuing&&prior.directorStage==='vacancy'&&/遞補|在任/.test(m))||!/(?:理事|候補|備取)/.test(m)&&!continuing)return null;
+ const get=re=>{const found=m.match(new RegExp(re))?.[1];return found?num(found):NaN;};
+ const total=get('(?:章程(?:原本|本來|是|原定|規定|定為?|有)?|原訂|原定|原本|本來|原先|當初)'+n+'(?:理事|(?=[,。;!?、]|都|已|有效|上任))')||
+  get('(?:章程)?理事(?:總|原有|原本|法定|名額|共|應選){1,3}'+n)||
+  get(n+'(?:理事)?名額')||get('章程是'+n)||get('(?:當初|原先|原本)(?:有)?選足'+n)||(continuing?prior.tot:null);
+ const after=/(?:候補|備取).{0,12}(?:已(?:經)?|全|用完|用掉|補完|遞補後)|遞補(?:完|後)|沒有(?:可遞補的)?候補|無候補|候補耗盡/.test(m);
+ const curr=!after?NaN:get('(?:目前|現在|實際|遞補後)?(?:確認)?(?:在任(?:是|共|有)?(?:只剩|剩)?|現任(?:是|共|有)?|只剩|還剩|剩下?|共剩)'+n);
+ const askMinutes=/紀錄|記錄|閉會|報主管機關/.test(m);
+ const deadline=['另看大會紀錄','記載實際會議日期、出缺席及補選結果，會員（代表）大會紀錄在實際閉會後30日內報主管機關備查。'];
+ const both=initial||/假如.{0,5}(?:是)?換屆|屆滿.{0,6}(?:改選|只選)/.test(m);
+ const basics=['先核對真正出缺及候補','同職候補按公告名次遞補，依遞補後仍在任的人數計算。某次只來幾位不算職位出缺。'];
+ if(!(total>0&&curr>=0&&curr<=total&&curr!==''&&Number.isInteger(curr)))return mk('核對章程與遞補後的人數','只看任內真正出缺及候補依序遞補後的在任數；低於章程所定人數三分之二，才須補選足額。請核對'+(total?'實際遞補後還有幾名理事。':'章程的理事名額與遞補後的在任數。'),[basics,...(both?[initialKey]:[])],'vacancy',total||null);
+ const min=Math.ceil(total*2/3),short=curr<min,remaining=total-curr;
+ const summary=short?`遞補後 ${curr}/${total} 席，未達 ${min} 席門檻，應補選 ${remaining} 席回到 ${total} 席；不是只補到門檻，也不是整屆重選。由會員（代表）大會依法補選，不是理事會自行任命。`:
+ `遞補後 ${curr}/${total} 席，已達三分之二${curr*3===total*2?'（剛好達到門檻）':''}。本條不因此要求再補選；仍請核對章程是否另有規定。`;
+ return mk(short?'低於門檻要補選足額':'達門檻不等於必須再補選',summary,[basics,...(both?[initialKey]:[]),...(askMinutes?[deadline]:[])],'vacancy',total,askMinutes?[ordinaryFill,ordinaryOrder,ordinary,faq,minutes]:undefined);
+}
+
 function route(q,prior){
+ const director=associationDirectorSeats(q,prior);if(director)return director;
  const direct=directCoopFill(q);if(direct)return direct;
  const s=String(q||'').normalize('NFKC').trim().replace(/\s+/g,'');
  const pick=/[;；]櫃檯缺額職位:(director|supervisor|chair)$/.exec(s);
@@ -139,5 +183,5 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route,facts,directCoopFill};else {root.verifiedBoardVacancySeats=route;root.verifiedDirectCoopFill=directCoopFill;}
+if(typeof module!=='undefined'&&module.exports)module.exports={route,facts,directCoopFill,associationDirectorSeats};else {root.verifiedAssociationDirectorSeats=associationDirectorSeats;root.verifiedBoardVacancySeats=route;root.verifiedDirectCoopFill=directCoopFill;}
 })(typeof window!=='undefined'?window:globalThis);
