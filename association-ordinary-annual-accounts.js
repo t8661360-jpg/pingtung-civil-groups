@@ -124,6 +124,48 @@ function minuteRuleStatus(q){
  if(!commercial&&((!assembly&&!board)||unknown))steps.push(['如果要確認這份紀錄','先看實際是會員（代表）大會還是理事會／監事會；如果要算日曆上的最後期限，再提供實際閉會日，不用貼紀錄或個資。']);
  return {direct:true,guarded:true,category:commercial?'商業同業公會｜會議紀錄':'一般協會｜現行會議紀錄期限',title:'草案與現行會議紀錄期限分開',summary,steps,refs:commercial?[ref(25,'商業團體法施行細則第25條：會議紀錄','D0050101')]:[ref(12,'人民團體會務輔導辦法第12條：會議紀錄與備查','D0020094')],questionState:{focus:'compound'}};
 }
+function distinctMinutes(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>480||/草案|修法|新規|決算|報表|章程(?:修正|修改)|改選|罷免|撤銷|改期|改地點|遷址|公佈個資|個資|簽名造假|偽造|另案補票/.test(raw))return null;
+ const fresh=/^(?:另問|另案|新題|換題|換一題|換個問題)/.test(raw);
+ const follow=!!prior&&!fresh&&/^(?:那|更正|補充|原來|後來|其實)/.test(raw);
+ const clean=raw
+  .replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體|商業同業公會)(?=[,。;、!?]|而是|$)/g,'')
+  .replace(/(?:不是|並非|不問)(?:要問|在問)?(?:會議|開會)?通知(?=[,。;、!?]|而是|$)/g,'');
+ if(/信用合作社|合作社|工業會|職業工會|職業公會|社區發展協會|基金會|財團法人|家長會/.test(clean))return null;
+ let commercial=/商業同業公會/.test(clean), social=/(?:一般|普通)?協會|社會團體/.test(clean);
+ if(commercial&&social)return null;
+ if(!commercial&&!social&&follow){commercial=prior.commercial;social=!commercial;}
+ if(!commercial&&!social)return null;
+ const assembly=/會員(?:代表)?(?:大會|開完|散會|閉會)|會員代表(?=[、,])|大會/.test(clean);
+ const pair=/理(?:事[、,和與及]|監事)(?:會|監事|一起|聯席|各自)|理事[、,]監事/.test(clean);
+ const board=/理事會|理事(?:開|再開)|理事(?=[、,])/.test(clean)||pair;
+ const supervisor=/監事會|監事(?:開|再開)|監事(?=[、,])/.test(clean)||pair;
+ const separate=/各自開|各開|各辦|分[兩二三23]場|分別開|分開開|兩邊各自|先後|另一場|開完.{0,9}(?:換|再開|接著)|當天.{0,10}也開|同一(?:天|日)|同[日天]/.test(clean);
+ const noJoint=/不是.{0,7}聯席|並非.{0,7}聯席|原說.{0,8}聯席.{0,8}其實/.test(clean);
+ const joint=!noJoint&&/聯席|理監事一起開|理事和監事一起開/.test(clean);
+ const record=/紀錄|記錄|議事錄|報備|備查|分送|各留|留[兩二三23]份|哪一份要報|主席.{0,7}簽/.test(clean);
+ const copies=/(?:合|併|共用).{0,6}(?:一|1)份|(?:兩|二|三|2|3)場.{0,10}(?:留|紀錄)|只寫一份|寫同一張|各留|留[兩二三23]份|哪一份要報/.test(clean);
+ if(!record||/通知/.test(clean)&&!copies&&!/紀錄|記錄|議事錄/.test(clean))return null;
+ if(!(+(assembly)+ +(board)+ +(supervisor)>=2&&(separate||noJoint||joint||copies)||follow&&/期限|幾天|起算|簽|查閱|可查|看紀錄|哪天|報備|送/.test(clean)))return null;
+ const kind=joint?'joint':(noJoint||board||supervisor)?'separate':follow?prior.kind:null;
+ const hasAssembly=assembly||follow&&prior.assembly;
+ const info={commercial,kind,assembly:hasAssembly};
+ const mk=(title,summary,steps,refs)=>({direct:true,guarded:true,title,summary,category:commercial?'商業同業公會｜會議紀錄':'一般協會｜會議紀錄',steps,refs,distinctMinutesContext:info,questionState:{focus:'compound'}});
+ if(commercial){
+   const steps=[['各場各自起算','會員（代表）大會、理事會、監事會於各場會議結束後15日內，將各自的紀錄分送各會員，並報主管機關及目的事業主管機關備查。不是從最後一場或主席補簽當天統一起算。']];
+   if(joint)steps.push(['實際是聯席會議時','聯席會單獨留紀錄，理事與監事各自算出席和同意；決議若涉及會員權益，另通知各該會員。不把聯席會當作分開舉行的兩場會議。']);
+   return mk('商業同業公會：各場紀錄分開、各自算15日','不同場會議要分別做紀錄，不能併成一份不分場次的紀錄。',[...steps],[ref(25,'商業團體法施行細則第25條：會後分送及備查','D0050101'),...(joint?[ref(30,'商業團體法施行細則第30條：聯席會議','D0050101')]:[])]);
+ }
+ const steps=[];
+ if(hasAssembly)steps.push(['會員（代表）大會：閉會後30日','從這一場大會實際閉會起算，30日內報主管機關備查。主席隔幾天才簽，不順延；如果尚未閉會，還沒有這個起算點。']);
+ steps.push(['理事會、監事會或聯席會議：原則留存','各場記開會日期、出缺席及決議，閉會後自行留存，提供會員（會員代表）查閱。只有依法令須報主管機關或目的事業主管機關核辦的決議，才另附文件依法辦理，不一律套大會30日。']);
+ if(kind==='joint')steps.push(['真正的理監事聯席會：一場一份','依法召集的一場聯席會，做一份該場聯席紀錄，但理事與監事的出席、表決要各自列明，各組分別計算；另開的會員大會不併進來。']);
+ if(/合寄|一起寄|同一封|併報/.test(clean))steps.push(['文件放在一起，不代表可以合寫紀錄','只把應報的紀錄或法定附件各自標明；若要用同一封或同一筆線上案件送多件，依受理機關的送件方式，不自行省略應送資料。']);
+ const summary=kind==='joint'?'實際依法只開一場理監事聯席會，做一份聯席紀錄；若另有會員（代表）大會，大會另做一份。':'只要實際分開召開，就是每場各做一份會議紀錄，即使同一天也不能併成一份不分場次的紀錄。';
+ return mk('分清每一場的紀錄與報備期限',summary,steps,[ref(12,'人民團體會務輔導辦法第12條：紀錄、查閱與備查','D0020094'),...(kind==='joint'?[ref(11,'人民團體會務輔導辦法第11條：聯席會議','D0020094')]:[])]);
+}
+
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
@@ -169,5 +211,5 @@ function route(q,prior){
  return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(minutesOwn?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.distinctMinutes=distinctMinutes;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
 })(typeof window==='object'?window:globalThis);
