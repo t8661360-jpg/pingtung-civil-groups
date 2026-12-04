@@ -97,5 +97,29 @@ function route(q,prior){
  if(late)steps.unshift(['先把送審程序排足',dates.hasPair?timing+'社員通知不能代替送監事會審核。不要用事後補簽、倒填日期或先表決補足；可先向原主管機關確認如何調整，依必要程序重排會期並發新通知。':'社員收到通知和送監事會是兩件事。既然今天才送監事會、會議在'+lead+'日後，未達例行會前至少10日。不要靠當日補簽或先表決補足，先依法重排可滿足程序的會期，用新資訊通知社員。']);
  return {direct:true,category:'一般合作社｜社員大會與年度會計',title,summary:dateStatus|| (late?'照你說的，今天送監事會、'+lead+'日後開例行社員大會，未滿會前10日。已發的社員通知不能補送審期限。':type==='extraordinary'?'確實依法另召臨時社員大會，合作社法第36條第1項有例外，不硬套會前10日送監事會；不是單純改期，也不等於監事審核、召集通知或承認後報備都免除。':type==='unspecified'&&!reschedule?'年度書類經社員大會承認後，一個月內書面報備。會前10日送監事會是例行大會的規則，另召臨時會有例外。':'按順序是會前10日送監事會、7日前書面通知社員、3日前監事回報告。大會正式承認後，再於一個月內書面報備。'),steps,refs:[ref('地方主管機關',2),ref('年度書類、監事審核、例外及報備',36),ref('召集及七日前書面通知',46),ref('另行召開臨時社員大會',47),auditRef],questionState:{focus:'compound'},cooperativeAssemblyCalendarContext:{type,raw,meeting:dates.meeting,sent:dates.sent},datedCooperativeAudit:datedAudit,...(type==='unspecified'&&!reschedule&&!forced&&(datedAudit||/(?:十|10)日|(?:十|10)天|例行還是臨時/.test(t))?{choiceHeading:'這場是例行大會，還是依法另召的臨時大會？',choices:[{label:'例行社員大會',question:'櫃檯確認合作社會期:regular'},{label:'另召臨時社員大會',question:'櫃檯確認合作社會期:extraordinary'}]}:{}),actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedCooperativeAssemblyCalendar=route;
+function actualCoopAccountsStage(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>340)return null;
+ const fresh=/^(?:換題|換一題|換個問題|另問|新題)/.test(raw);
+ const follow=!fresh&&prior&&/^(?:那|更正|補充|其實|後來|現在)/.test(raw);
+ const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)(?=[,;。!?、]|而是|$)/g,'');
+ if(/協會|公會|信用合作社|信合社|儲蓄互助社|保險合作社|補助|改選|退股|查帳|個資|聲請撤銷|請求撤銷/.test(t))return null;
+ if(!(follow||/合作社/.test(t)&&/社員(?:代表)?大會|社員.{0,9}(?:正式|承認|點頭)|我們合作社.{0,45}開過會/.test(t)))return null;
+ if(!(follow||/年度(?:書類|決算|表|帳)|決算|去年(?:的)?帳|年終帳|會計報告|五份年度表/.test(t)))return null;
+ if(!/報備|備查|報送|補送|送件|[先已]報|先(?:送|交)|可以.{0,9}(?:報|交|送)|(?:縣府|主管機關).{0,18}(?:報|交|送)|從哪|起算|一個月|1個月|晚簽/.test(t))return null;
+ const corrected=t.replace(/(?:不是|並非)(?:只|光)(?:聽|看)(?:了)?(?:會計)?(?:報告|說明)/g,'');
+ const askedAssumption=corrected.replace(/(?:可以|可否|能否|要不要|是否).{0,8}(?:當|寫|報|說|算|填)(?:成|作|為)?(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'').replace(/(?:那張|表上|文件)(?:上)?(?:寫|說|填)(?:已經?|正式)?(?:承認|通過)(?:了)?/g,'');
+ const pending=/(?:只|光)(?:是)?(?:聽|看|口頭(?:說明|報告))|沒(?:有)?(?:投票|表決|讓社員.{0,7}決議)|(?:尚未|還沒|沒有|沒|未)(?:依法|正式)?(?:點頭|通過|承認|決議)|只聽沒投/.test(askedAssumption);
+ const approved=/(?:社員(?:代表)?大會|社員大會|大會).{0,9}(?:確實|正式|已經?|後來|另行)(?:已經?|正式)?(?:承認|通過)|(?:大會|社員)(?:當場|依法)?(?:承認|通過)了/.test(askedAssumption);
+ const late=/已(?:經)?(?:超過|過了)|逾(?:期|一個月)|過了一個月|漏報|漏送/.test(t);
+ if(/還不確定.{0,12}(?:有沒有|是否|已經|大會)|不知道.{0,12}(?:有沒有|是否|已經|大會)|(?:如果|假設|倘若|假如|若)(?:社員(?:代表)?大會|大會|將來|之後).{0,12}(?:承認|通過)/.test(t)||pending===approved&&!follow)return null;
+ const stage=approved&&!pending?'approved':pending&&!approved?'pending':follow&&!pending&&!approved?prior.stage:null;
+ if(!stage)return null;
+ const steps=stage==='pending'?[['先請理事會循程序提大會承認','會議紀錄按實際寫「只報告、未承認」。理事會確認書類與監事審核程序，再依法提社員（代表）大會承認；主管機關收件、主席或監事簽名都不等於大會承認。'],['承認後再報備','從社員大會實際正式承認起算，合作社在一個月內以書面報該管主管機關備查；不是從前一場只聽報告的會議起算。']]:[['依實際承認日辦理','書面報該管主管機關備查，期限從社員大會實際承認後算一個月，不從主席或監事簽名的日期重算，也不是固定30天。']];
+ if(stage==='approved'&&late)steps.push(['已超過一個月：據實洽主管機關補送','不要倒填承認日或送件日。整理實際日期、承認決議與年度書類，盡快向原登記的主管機關說明並依指示補送；不能保證補送就免除其他處理。']);
+ if(/十日|十天|10日|10天/.test(t))steps.push(['例行與另召的臨時會分開','第36條第一項的會前10日送監事會是例行大會原則，依法另召的臨時社員大會有例外，不等於免除所有審核、議程或書面通知。']);
+ return {direct:true,guarded:true,category:'普通合作社｜年度決算',title:stage==='pending'?'只聽會計報告，不等於社員大會承認決算':late?'已承認但逾期：按真實日期補送':'社員大會承認後才起算報備期限',summary:stage==='pending'?'還不能以「已承認」報備。只聽會計報告、沒有正式承認，備查的一個月還沒有起算。':late?'如果社員大會已正式承認而且逾期，現在應按實際日期洽該管主管機關補送，不能倒填。':'社員大會已正式承認，就在實際承認後一個月內書面報備，不等主席補簽。',steps,refs:[ref('年度書類、監事審核及承認後報備',36),ref('主管機關',2)],coopActualStageContext:{stage},questionState:{focus:'compound'}};
+}
+
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;}
 })(typeof window==='object'?window:globalThis);
