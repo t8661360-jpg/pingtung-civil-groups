@@ -2092,6 +2092,8 @@ async function ask(q){
   if(founderEligibility){financeMeetingPlanner=null;founderEligibilityContext=founderEligibility.founderEligibilityContext;renderAnswer(originalAsk.replace(/^櫃檯確認加入階段:(found|member|coop)$/,(m,k)=>({found:"要成立協會、核發起人",member:"已立案協會、要入會或投票",coop:"普通合作社、核社員資格"})[k]),founderEligibility);return;}
   const dataIncident=window.verifiedMeetingDataIncident?.(originalAsk,heldDataIncident);
   if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(dataIncident.noticeChoiceDisplay||originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
+  const instrumentHandover=window.verifiedAssociationInstrumentHandover?.(originalAsk);
+  if(instrumentHandover){financeMeetingPlanner=null;renderAnswer(originalAsk,instrumentHandover);return;}
   const meetingObjection=window.verifiedMeetingObjection?.(originalAsk,heldMeetingObjection);
   if(meetingObjection){financeMeetingPlanner=null;meetingObjectionContext=meetingObjection.meetingObjectionContext;renderAnswer(originalAsk.replace(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/,(m,k)=>({ar:"協會的一般大會決議",ae:"協會的選舉或罷免",cr:"普通合作社的一般大會決議",ce:"普通合作社的現場選舉"})[k]),meetingObjection);return;}
   const fundraisingUse=window.verifiedFundraisingUseChange?.(originalAsk,heldFundraisingUse);
@@ -3426,7 +3428,7 @@ touch();
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261201-quorum-oral"></script>
 <script src="mail-election-organization.js?v=20261202-550"></script>
-<script src="association-handover-refusal.js?v=2-20261204-full-term-scope"></script>
+<script src="association-handover-refusal.js?v=2-20261204-full-term-scope-instruments"></script>
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261130-count-bases"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=20261130-grant-balance-cross1202r53"></script>

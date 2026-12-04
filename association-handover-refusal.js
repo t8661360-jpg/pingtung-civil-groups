@@ -41,7 +41,7 @@ function askOrganization(raw,t){
    {label:'其他團體',question:raw+'；交接團體：其他團體。'}
   ],refs:[refs.handover],questionState:{focus:'clarify'}};
 }
-function route(q){
+function route(q,{instrumentTiming=false}={}){
  const raw=String(q??'').trim(),t=norm(raw);
  if(!t||t.length>390)return null;
  const cooperative=cooperativeHandover(t);if(cooperative)return cooperative;
@@ -51,22 +51,22 @@ function route(q){
  if(/合作社/.test(t.replace(/信用合作社/g,''))&&!/不是.{0,4}合作社/.test(t))return null;
  const disputed=/不[肯願想](?:接|收|簽)|不接|不收|拒(?:絕)?(?:接收|收|簽|交接|移交|交付)|沒.{0,5}(?:交接|移交|接收)|未.{0,5}(?:交接|移交|接收)|不交|扣住|交不出|代(?:收|簽|接|為收|為簽)|可否.{0,5}簽收|找不到.{0,5}(?:章|圖記)|交接.{0,6}(?:沒|未|不)|尚未簽|仍不.{0,3}(?:肯|接|收|簽)|還要.{0,4}用舊/;
  const transition=/辭職|請辭|新任|新理事長|新主席|換.{0,2}理事長|改選|換屆|接任|接班|前任|前一任|舊任|原任|卸任|監交人/;
- const handover=/交接|移交|清冊|接收|簽收|監交|證書|圖記|重新刻章/;
+ const handover=/交接|移交|清冊|接收|簽收|監交|證書|圖記|印章|團體章|圖章|重新刻章/;
  const interim=/交接類型:任期中換人|(?:任期中|任期內|臨時|只|單獨|中途).{0,13}(?:換理事長|補選|辭職|離任|出缺|換人)|理事長.{0,7}(?:辭職|請辭|過世|死亡|出缺)|其他理監事(?:都)?沒換/;
  const chosen=t.match(/交接類型:(整屆改選|任期中換人)/)?.[1];
  const mainText=t.replace(/交接類型:(?:整屆改選|任期中換人)/,'');
  const mid=chosen?chosen==='任期中換人':interim.test(t);
  const full=chosen?chosen==='整屆改選':!mid&&/整屆|全屆|換屆|理監事.{0,5}改選|理事.{0,4}監事.{0,4}改選/.test(t);
- if(!transition.test(mainText)||(!disputed.test(mainText)&&!mid)||/會員名冊複印|對外公開名冊|團體解散|補助費|核銷|員工欠薪|申請成立/.test(t))return null;
+ if((!transition.test(mainText)&&!(instrumentTiming&&/換會長|舊會長|新會長/.test(mainText)))||(!disputed.test(mainText)&&!mid&&!instrumentTiming)||/會員名冊複印|對外公開名冊|團體解散|補助費|核銷|員工欠薪|申請成立/.test(t))return null;
  // 交接前先另開新帳戶：本站查無依據，交給 round-fixes 回固定用語（佇列 #108）
  if(/(?:先|另|自己|新)開.{0,2}(?:帳)?戶|開新帳戶|新帳戶|換帳戶|另開/.test(mainText))return null;
- const bank=bankQuestion.test(mainText);
+ const bank=!instrumentTiming&&bankQuestion.test(mainText);
  if(bank&&/(?:個人|私人)(?:戶|帳戶|存摺)|他人名下|借會員.{0,4}(?:存摺|帳戶)/.test(mainText))
    return {direct:true,category:'協會財務｜私人帳戶與交接',title:'私人帳戶不能只換印鑑就當成協會團體戶',
     summary:'不能。私人存摺、個人或其他組織名下的帳戶，不會因為協會換理事長就變成協會團體戶。別用舊印鑑或網銀私自提領，也不要繼續用該戶收會費。',
     steps:[['先把帳與交接事實保全','保留收支、轉帳與對帳紀錄，記下拒絕交接及缺少的資料；團體有權代表和財務、監事確認款項性質，向原開戶機構、主管機關確認處理。就算整屆改選，移交清冊也不會把私人戶的處分權移給協會。']],refs:[refs.deposit,refs.bank,refs.handover],questionState:{focus:'compound'}};
 
- if(!handover.test(mainText)){
+ if(!handover.test(mainText)&&!(instrumentTiming&&/印鑑/.test(mainText))){
    if(!bank||!/網銀|存摺|帳戶|帳號|銀行.{0,5}權限/.test(mainText)||!/拒|不交|扣住|不給/.test(mainText))return null;
    return {direct:true,category:'協會財務｜原戶權限',title:'協會帳戶的權限不能由縣府改，先向原開戶機構確認',
     summary:'前任握有存摺、印鑑或網銀，不等於有權繼續使用，也不是縣府可以代換。先留存拒交事實並由有權代表向原開戶機構確認如何控管。',
@@ -108,6 +108,31 @@ function route(q){
   actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:choices.length?'clarify':'compound'},
   ...(choices.length?{choices,choiceHeading:'這次是整屆改選，還是任期中換人？'}:{})};
 }
+// A direct question about handing over the association's official records is
+// distinct from the first board meeting and from bank signature mandates.
+function instrumentHandover(q){
+ const raw=String(q??'').trim(),t=norm(raw);
+ if(!t||t.length>320||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|管委會|農會|漁會|轉帳|借款|核銷|網銀|存摺|銀行|解散/.test(t))return null;
+ if(!/(?:舊|前|原|卸|新).{0,5}(?:任|理事長|會長)|已改選理事長|已(?:選出|互選).{0,6}(?:理事長|會長)|換會長/.test(t))return null;
+ if(!/不交|不肯交|拒交|拒絕交|留著|扣住|要(?:幾|多少|多長|多久|多快)?.{0,4}交|還沒交|未移交|交接|點交|接收|監交/.test(t)||!/圖記|印章|印鑑|立案證書|團體章|證書|圖章/.test(t))return null;
+ const hardBank=/金融印鑑|印鑑卡|帳戶|帳號/.test(t);
+ if(hardBank)return null;
+ const answer=route(raw,{instrumentTiming:true});
+ if(!answer)return null;
+ const full=/交接類型:整屆改選|整屆|全屆|換屆|理監事.{0,5}改選/.test(t)&&!/不是(?:整屆|全屆|換屆)|任期中/.test(t), mid=/交接類型:任期中換人|任期中|只換理事長|中途|補選/.test(t);
+ const noStart=/尚未就任|尚未上任|還沒(?:正式)?(?:就任|上任)/.test(t);
+ if(full){
+  answer.summary='整屆改選時，從新任理事長正式就任起15日內，由新任理事長會同新任監交人接收，不從當選日或縣府收件日一概起算。'+(noStart?'您說尚未就任，這15日還沒有開始。':'')+answer.summary;
+ }else if(!mid){
+  answer.summary='先確認是整屆理監事改選還是任期中只換理事長。整屆改選是新任理事長正式就任起15日內，不從當選日一概起算；任期中換人不直接套這個15日。'+(noStart?'您說尚未就任，若是整屆改選，這15日還沒開始。':'');
+ }
+ answer.steps.unshift(['保留點交紀錄，不把拒交當成交接完成','記下應交物、實收與缺件、提出點交的日期及回覆；不要擅用前任留置的章。整屆改選屆期未完成，依第18條洽原主管機關確認原證書註銷補發與圖記程序。']);
+ if(/名冊|電話|聯絡資料|貼群組|公開/.test(t)){
+  answer.steps.push(['不要公開會員原始資料','向主管機關或有權處理者提供必要、適當遮蔽的證據，不把會員電話、名冊或簽名貼到公開群組。']);
+  answer.refs.push(cite('個人資料保護法第5條：必要範圍','I0050021',5));
+ }
+ return answer;
+}
 // A specific full-term handover must be recognized before generic meeting, banking or resignation cards.
 function fullTransition(q){
  const raw=String(q??'').trim(),t=norm(raw);
@@ -134,7 +159,7 @@ function fullTransition(q){
   refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
   ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.fullTransition=fullTransition;return;}
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;return;}
 root.verifiedAssociationHandoverRefusal=route;
-root.verifiedAssociationFullTransition=fullTransition;
+root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;
 })(typeof window!=='undefined'?window:globalThis);
