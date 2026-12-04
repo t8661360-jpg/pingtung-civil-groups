@@ -364,8 +364,47 @@ function charterAmendmentVoteCheck(q,last){
  return {direct:true,category:'協會｜修章表決',title:'章程是否通過：按登記身分、有效出席及同意人數計算',summary:received,steps,charterVoteContext:{status,total,attended,yes,address,repeatedProxy},refs:[corp?c:p(27),p(54),...(repeatedProxy?[p(42)]:[]),...(/會費/.test(t)?[p(33)]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-association-charter-vote-checked'}};
 }
 
+// Narrow route for filed-only charter agenda questions; a revised count
+// replaces only the fact explicitly being corrected in the same meeting.
+function filedCharterAgendaTally(question,last){
+ const t=String(question??'').normalize('NFKC').replace(/\s+/g,'').replace(/賛/g,'贊');
+ if(!t||t.length>335||/合作社|公會|工會|農會|漁會|財團法人|代表(?:大會|制)|書面同意|補票|視訊|罷免|解散|除名|財產處分|普通(?:議|提)案/.test(t))return null;
+ const reset=/^(?:換|另)(?:一個|個|一)?(?:題|問題|問)|另一場|不同(?:場|團體)/.test(t);
+ const prior=!reset&&last?.filedCharterAgenda===true&&/^(?:更正|補充|剛剛|其實)/.test(t)?last:null;
+ const filed=/只有(?:向)?(?:縣府|主管機關)立案|僅(?:向)?(?:縣府|主管機關)立案|就(?:向)?縣府立案|(?:沒|未|尚未|還沒)(?:有|辦理|辦|向|在|到|去|完成)*?(?:法院)?(?:法人)?登記|不是法院(?:登記的)?(?:社團)?法人/.test(t);
+ const positiveScope=t.replace(/(?:沒|未|尚未|還沒)(?:有|辦理|辦|向|在|到|去|完成)*?(?:法院)?(?:法人)?登記|不是法院(?:登記的)?(?:社團)?法人/g,'');
+ if(/不確定.{0,10}(?:法院|法人)|(?:已|有)(?:在|向|辦|完成|經|辦妥){0,6}(?:法院(?:社團)?法人登記|法人登記)|法院已登記|(?:改成|是)(?:已經|已)(?:在|向)?法院登記/.test(positiveScope))return null;
+ const charter=/修章|換章程|(?:改|修改|修正|變更)章程|章程(?:修正|修改|變更)/.test(t);
+ const floor=/臨時(?:動議|提案|提出|提章程)|(?:通知|議程).{0,20}(?:沒寫|未列|沒有列|不列|有寫|已列|送達)/.test(t);
+ const correctionVote=/(?:更正|補充).{0,12}(?:贊成|同意|票數)|投(?:了)?[\d零一二兩三四五六七八九十百]+票/.test(t);
+ if((!filed&&!prior)||(!prior&&!/協會|社會團體|人民團體/.test(t))||(!charter&&!prior)||(!floor&&!correctionVote&&!/換章程|不是法院(?:登記的)?(?:社團)?法人/.test(t)))return null;
+ if(/不是(?:要)?(?:修章|改章程|會員大會)/.test(t)||/理事會|監事會/.test(t))return null;
+ const N='([0-9]{1,6}|[零〇一二兩三四五六七八九十百千]{1,8})',U='(?:人|個|位|名)';
+ const val=s=>{
+  if(!s)return null;if(/^\d+$/.test(s))return Number(s);
+  const d={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};
+  if(!/[十百千]/.test(s))return Number(Array.from(s,c=>d[c]).join(''));
+  let n=0,x=0;for(const c of s){if(u[c]){n+=(x||1)*u[c];x=0;}else x=d[c];}return n+x;
+ };
+ const num=(a)=>{for(const p of a){const m=t.match(new RegExp(p));if(m)return val(m[1]);}return null;};
+ const all=num(['(?:應到|應出席|總共|全體|共計|一共)'+N+U,N+U+'(?:有效|合資格)?會員(?:中|有表決權|[,。;]|$)',N+U+'應到','會員'+N+U])??prior?.total??null;
+ const here=num(['(?:實到|實際出席|出席|大會來(?:了)?)'+N+U,N+U+'(?:出席|實到|到場|到(?=[,。;]|$))'])??prior?.attended??null;
+ const corrected=num(['(?:贊成|同意|票數)(?:票數)?不是'+N.replace('(','(?:')+'票[,、;]?(?:而)?是'+N+'票']);
+ const ballots=corrected??num(['(?:修章|章程修改|章程修正|改章程)(?:案)?'+N+'票','(?:贊成|同意)(?:票數)?(?:是|改為|只有|有)?'+N+'票',N+'(?:票|張)(?:同意|贊成)(?:票)?',N+U+'(?:有|都)?(?:贊成|同意|說好)'])??prior?.yes??null;
+ if(![all,here,ballots].every(Number.isSafeInteger)||all<1||here<0||ballots<0||here>all||ballots>here)return null;
+ const minAttendance=Math.floor(all/2)+1,minYes=Math.ceil(here*2/3);
+ const summary='有表決權 '+all+' 人，至少 '+minAttendance+' 人有效出席；本次 '+here+' 人'+(here>=minAttendance?'達出席門檻。':'不足，無法作成修章決議。')+'修章須至少 '+minYes+' 票同意；'+ballots+' 票'+(ballots>=minYes&&here>=minAttendance?'達票數門檻，但還要核對大會召集及實際表決程序。':'未達有效決議所需條件，不能記成已通過。');
+ const steps=[];
+ if(floor&&!/(?:原本|通知).{0,10}(?:就有寫|已列入|原有載明)/.test(t))steps.push(['臨時動議可以提出，但不是提了就通過','依內政部函釋，章程修正案未列在已發出的大會通知，也可於依法召集的會員大會以臨時動議提出並表決。適用同一表決門檻；若會前補寄議案或修正對照，不等於改變原開會通知日期。依法核對原通知、大會議事及實際表決。']);
+ steps.push(['大會紀錄照實，與修章核備分開','大會紀錄記載實際出缺席、提案及表決結果，閉會後30日內報原主管機關備查。章程確已依法變更，另依人民團體法第54條於30日內報核備；未通過不要當已變更送件。']);
+ return {direct:true,guarded:true,category:'協會｜修章表決與紀錄',title:'只有行政立案的協會：修章票數和提案分開看',summary,steps,
+  refs:[p(26),p(27),p(54),law('人民團體會務輔導辦法第12條','D0020094',12),{title:'內政部台內團字第1080022434號：章程修正臨時動議',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256745'}],
+  charterVoteContext:{status:'filed',total:all,attended:here,yes:ballots,filedCharterAgenda:true},questionState:{focus:'cross-association-charter-vote-checked'}};
+}
+
 // Keep a clear exact tally even when the resident asks about filing or late votes.
 function explicitCharterMultiTally(q,last){
+ const filedAgenda=filedCharterAgendaTally(q,last);if(filedAgenda)return filedAgenda;
  const original=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  let t=original.replace(/(?:不是|並非|而非)(?:只有縣府立案|已辦法院法人登記|法院已登記|一般協會|普通協會)(?=[,，、;；。]|是|而是)/g,'');
  if(!t||t.length>300||!/修章|改章那案|改.{0,4}章程|章程.{0,4}(?:修改|修正|變更)/.test(t))return null;
