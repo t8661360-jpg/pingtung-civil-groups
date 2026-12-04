@@ -27,3 +27,12 @@ for(const q of [
  '信合社想換經理人，舊任扣住權限要交給誰？'
 ])assert.equal(r(q),null,q);
 console.log('PASS chair handover, actual Issue 100 phrasing, timing, authority, financial security and jurisdiction');
+
+const official=r.instrumentHandover;
+ex(official('一般協會已改選理事長，原任不交立案證書和圖記；新任選出後幾天內要完成交接？'),/先確認是整屆理監事改選還是任期中只換理事長/,/正式就任起15日內/,/整屆理監事改選/);
+ex(official('不是問什麼時候開第一次理事會，是一般協會新理事長選出後，舊的要幾天內交印鑑跟資料？'),/正式就任起15日內/);
+ex(official('一般協會整屆改選，新理事長還沒正式就任，原任不交團體圖記，能不能貼會員電話名冊求協助？'),/這15日還沒有開始/,/不把會員電話/);
+assert.equal(official('普通合作社新主席，舊任不交印章，交接要多久？'),null);
+assert.equal(official('協會剛選出理事長，第一次理事會要何時開？'),null);
+assert.equal(official('一般協會新任理事長到銀行辦印鑑卡，舊任不交印鑑'),null);
+ex(official('我們協會換會長了，舊會長把印章證書留著不交，新的人當選起多久要交完？'),/正式就任起15日內/,/不從當選日/);
