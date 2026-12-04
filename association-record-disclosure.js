@@ -175,9 +175,27 @@
   return {direct:true,guarded:true,category:'一般協會｜監事會財務糾正',title:'監事會先送理事會處理，未處理再提會員大會',summary,steps,refs:[law('人民團體會務輔導辦法第17條：監察及糾正','D0020094',17),...(hasRecords?[law('社會團體財務處理辦法第21條：憑證保存','D0050097',21),law('社會團體財務處理辦法第22條：監事會查核','D0050097',22)]:[]),...(hasData?[law('個人資料保護法第5條：必要範圍','I0050021',5),law('個人資料保護法第20條：資料利用','I0050021',20)]:[])],associationDisclosureRecordContext:{supervisorAudit:true,stalled,given:given||!!(carry&&prior.given)},questionState:{focus:'association-supervisor-audit-correction'}};
  }
  const auditPick=/^櫃檯確認查帳身分:(member|supervisor)$/;
+ function memberAuditPublicScope(q,previous){
+  const t=q.replace(/(?:不是|並非)(?:一般|普通|信用)?(?:合作社|信合社|商業(?:同業)?公會|工會)/g,'');
+  if(specialized.test(t)||/(?:已(?:經)?|剛才|不小心|誤傳|錯傳|誤貼|外洩|撤回).{0,12}(?:貼|傳|丟|上網)|已外洩|外洩事故|誤傳|錯傳|誤貼/.test(t))return null;
+  const refs=[law('個人資料保護法第5、20條：利用目的與必要範圍','I0050021',20),law('人民團體會務輔導辦法第12條：會員查閱會議紀錄','D0020094',12),law('社會團體財務處理辦法第22條：監事會財務查核','D0050097',22)];
+  const next=previous?.auditPublicScope&&!reset.test(t)&&/不公開|不貼|不傳|不放群/.test(t)&&/只想看|只要看|只查|只看|查閱|想查/.test(t)&&/會員(?:代表)?大會(?:的)?(?:紀錄|記錄)|大會紀錄/.test(t);
+  if(next)return {direct:true,category:'協會會務｜會員查閱紀錄',title:'不必等縣府回函才向協會查閱大會紀錄',summary:'會員可以向協會查閱已留存的會員大會紀錄。協會尚未送縣府備查，不會取代會內安排查閱。',steps:[['先用書面約查閱','說明要看的年度、會議或議案，請協會安排當面查閱；只查會議紀錄，不必索取或公開他人的電話、帳號。可遮蔽與查閱無關的資料，不因此拒絕法定查閱。'],['若不安排，保留答覆','請會方說明理由；仍拒絕時可保留往來紀錄，向原立案主管機關反映。']],refs,questionState:{focus:'association-audit-public-privacy'},associationDisclosureRecordContext:{auditPublicScope:true}};
+  if(!/(?:一般|普通)?協會|(?:一般)?社會團體/.test(t)||memberOpposite.test(t)||!/(?:協會|社會團體)(?:的)?會員|一般會員|正式會員|在籍會員/.test(t))return null;
+  if(!/查帳|翻.{0,8}帳|核對.{0,6}帳|看.{0,7}(?:憑證|收支|財報|決算)/.test(t)||!/電話|帳號|地址|住址|身分證|個資/.test(t)||!/憑證|原始資料|帳冊|帳簿|單據|明細|收據/.test(t))return null;
+  if(!/公開(?:群|群組|網站|網路)|大家都看得到|所有人都看得到|(?:上網|公佈|公布)|社群平台/.test(t)||!/貼|丟|傳|上網|分享|公開/.test(t)||!/可以|能不能|能否|想|可否|要不要|還沒/.test(t))return null;
+  if(/不(?:會|想|打算|要)(?:貼|傳|放|公開|上網)|只(?:想|要)給監事/.test(t))return null;
+  return {direct:true,category:'一般協會｜查帳與個資',title:'會員查帳，不等於可以把原始資料貼到公開群',summary:'不要把含他人電話、銀行帳號或其他可辨識資料的原始憑證貼到公開群組或網路。會員查閱、監事會查核與對外公開，是三件不同的事。',steps:[
+   ['先向協會指定要核對的資料','可以書面說明要核對的年度、議案或收支項目，向協會查閱已留存的會議紀錄、核對依法公告的收支或詢問決算；不是先拿走全部原件。'],
+   ['需要核對原始帳證，交由有權者辦理','監事會可依職權與需要核對帳簿及必要憑證；一般會員並非當然有權帶走、拍攝或分享所有原件。可提供依法可公開的彙整；依法須閱覽資料時，保存原件並遮蔽與目的無關的私人電話或帳號，不妨礙必要查閱。'],
+   ['若已經誤送，先不要再轉傳','先限制存取、保留事發紀錄，再依實際範圍查明後續處理；不要把原始檔或個資再貼給小屏。']
+  ],refs,questionState:{focus:'association-audit-public-privacy'},associationDisclosureRecordContext:{auditPublicScope:true}};
+ }
  function financeAuditAccess(question,previous){
   const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
   if(!q||q.length>330)return null;
+  const publicScope=memberAuditPublicScope(q,previous);
+  if(publicScope)return publicScope;
   const correction=supervisorAuditCorrection(q,previous);
   if(correction)return correction;
   const voucherAudit=associationVoucherAudit(q,previous);
