@@ -18,9 +18,9 @@ function dateInfo(t){
  const marks=hits.map((m,i)=>{
    const before=q.slice(Math.max(i?hits[i-1].index+hits[i-1][0].length:0,m.index-24),m.index).split(/[，,。；;、？！?]/).at(-1)||'';
    const after=q.slice(m.index+m[0].length,m.index+m[0].length+16).split(/[，,。；;、？！?]/)[0];
-   const rejected=/(?:不是|並非|不選|不要|排除|不是改到|而非|不是改為)$/.test(before);
-   const old=/(?:原訂|原定|舊日期|舊會期|原本|上次(?:通知)?是|原會議日期)(?:僅|只有|定在|在|是|的|為|敲在|原是|本來|當初)?$/.test(before)||/^(?:是|才是|為)(?:原訂|原定|舊(?:的)?日期|舊會期)/.test(after);
-   const confirmed=/(?:新(?:的)?日期|新會期|改定日期)(?:確定|確認|最後|正式)?(?:是|為|排在|定在)?$/.test(before)||/^(?:才是|是|為)(?:新(?:的)?日期|新會期)/.test(after)||/(?:改到|延到|延至|提前到|改為|順延到|要改成|改成|已確定|確定|確認是)(?:日期)?$/.test(before);
+   const rejected=/(?:不是|並非|不選|不要|排除|不是改到|而非|不是改為|不是改|不改|沒改)$/.test(before);
+   const old=/(?:原訂|原定|舊日期|舊會期|原本|上次(?:通知)?是|原會議日期|只寫|只填|僅寫|僅填)(?:僅|只有|定在|在|是|的|為|敲在|原是|本來|當初)?$/.test(before)||/^(?:是|才是|為)(?:原訂|原定|舊(?:的)?日期|舊會期)/.test(after);
+   const confirmed=/(?:新(?:的)?日期|新會期|改定日期)(?:確定|確認|最後|正式)?(?:是|為|排在|定在)?$/.test(before)||/^(?:才是|是|為)(?:新(?:的)?日期|新會期)/.test(after)||/(?:改到|延到|延至|提前到|改為|順延到|挪到|挪成|改至|要改成|改成|改|已確定|確定|確認是)(?:日期)?$/.test(before);
    return {m,old,rejected,confirmed,tentative:/(?:暫定|先暫排|可能排在|初步訂)$/.test(before)};
  });
  const valid=marks.filter(x=>!x.rejected&&!x.old);
@@ -102,24 +102,36 @@ function assemblyReissue(q,prior){
 // Separate a venue-only correction from a new meeting date. Never count backward
 // from a date before the change marker when the revised date lacks a day.
 function oralAssemblyVenueProxy(input,prior){
- const raw=String(input??'').trim(),t=normalize(raw),s=numericDays(t);
+ const raw=String(input??'').trim(),t=normalize(raw),s=numericDays(t).replace(/(\d{1,2}月)([〇零一二兩三四五六七八九十]{1,3})(?=[,;。!?]|$)/g,(_,m,n)=>m+hanNum(n));
  if(!t||t.length>320||/緊急事故|救災|已流會|已(?:經)?開完|已(?:經)?閉會|法院撤銷|股東會|成立大會|視訊|表決數|罷免|改選|特別法|解散|監事會|理事會|社區發展協會|工業會|公會|工會|農會|合作社|管委會|社員/.test(t))return null;
  const clear=t.replace(/(?:不是|並非|又不是|沒有要|沒有)(?:要|在問)?(?:把|去)?(?:搬(?:協會)?會址|(?:協會)?會址(?:搬遷|變更|異動)|遷址|改(?:協會)?會址)/g,'');
  if(/辦公室|會址.{0,8}(?:正式|變更|異動|搬|遷)|搬.{0,8}會址|搬到別鄉|更正會員住址/.test(clear))return null;
  const active=!/^(?:換|新|另)(?:個|一個|一|的)?(?:題|問題|問)/.test(t);
  const carry=active&&prior?.oralAssemblyProxy&&/^(?:那|更正|補充|後來|其實|日期|最後)/.test(t);
- const assoc=/協會|社會團體|社團法人/.test(t)&&/會員(?:[（(]?代表[）)]?)?大會|(?:定期|臨時)大會/.test(t);
+ const assoc=/協會|社會團體|社團法人/.test(t)&&/會員(?:[（(]?代表[）)]?)?大會|(?:定期|臨時)大會|協會.{0,4}大會/.test(t);
  if(!assoc&&!carry)return null;
- const proxy=/委託書|授權書|代理出席|(?:先前|原本|舊|原先)(?:的)?委託|委託只寫/.test(t)||carry;
+ const proxy=/委託書|授權書|代理出席|(?:先前|原本|舊|原先)(?:的)?委託|委託只寫|代我去的紙|代我出席的紙/.test(t)||carry;
  const notice=/通知|有沒(?:有)?收到|補告知|會議紀錄|申報紀錄|報送|備查/.test(t);
  const same=/(?:日期|時段|時間|會期)(?:時間|日期|和議程|時段議程|跟議程|與議程|及議程|和時間){0,2}(?:都|也|均)?(?:一樣|相同|不變|沒變|不改|未變)|同天|同一天|同日|不改日期|沒改日期/.test(t);
  const venue=/換(?:到|了|場地|會場|地點)|改(?:到|去|場地|地點|同一條街)|換.{0,12}(?:會場|場地|活動中心|禮堂|宴會廳)|(?:禮堂|場地|宴會廳).{0,12}(?:借不到|不能借|被取消)/.test(t);
- const changed=/(?:日期|日子|會期)(?:也|又|後來)?(?:改|挪|換|延)|(?:挪到|改到|延到|延至|順延到)(?:下個星期|下週|隔週|(?:下|這|本)(?:個)?月|[0-9一二三四五六七八九十])|從\d{1,2}號(?:改到|改|挪到|挪|延到|延)\d{1,2}號/.test(s)&&!/日期也沒改|不(?:會|是要)?改日期/.test(s);
- if(!proxy||!notice||!(changed||same&&venue))return null;
- const oldDated=/(?:委託書|授權書).{0,15}(?:舊日期|原日期|原訂|原本|十號|\d{1,2}號|只寫日期|有寫日期)/.test(s);
- const d=changed?dateInfo(s.replace(/(?:委託書|授權書).{0,16}/g,'')):null;
+ const changed=/(?:日期|日子|會期)(?:也|又|後來)?(?:改|挪|換|延)|(?:(?<!不|沒)改(?=\d{1,2}(?:月|[\/-]))|挪到|挪成|改到|改至|延到|延至|順延到)(?:下個星期|下週|隔週|(?:下|這|本)(?:個)?月|[0-9一二三四五六七八九十])|從\d{1,2}號(?:改到|改|挪到|挪成|挪|延到|延)\d{1,2}號/.test(s)&&!/日期也沒改|不(?:會|是要)?改日期/.test(s);
+ if(!proxy||(!notice&&!changed)||!(changed||same&&venue))return null;
+ // Once a date-change cue names the new date, don't let a later mention
+ // of the prior date on an authorization form replace that confirmed date.
+ const d=changed?dateInfo(s):null;
+ const proxyDateText=s.search(/(?:委託書?|授權書|代我去的紙|代我出席的紙)(?:只|僅|限定|上面|有|還|仍|是|寫|填|記|列|簽)/);
+ const proxyText=proxyDateText<0?'':s.slice(proxyDateText).split(/[,;。!?]/)[0];
+ const written=[...proxyText.matchAll(dateRe)][0];
+ const shortDay=proxyText.match(/(?:只|僅|限定|上面|還|仍)(?:可用|寫|填|記載)?(?:在|是)?(\d{1,2})(?:日|號)/);
+ const explicitOld=/舊(?:的)?(?:日期|會期|那場)|原(?:來|訂|定|本)(?:的)?(?:日期|會期|那場)/.test(proxyText);
+ const differs=d?.date&&(written?+written[4]!==d.date.getUTCMonth()+1||+written[5]!==d.date.getUTCDate():shortDay?+shortDay[1]!==d.date.getUTCDate():false);
+ const compatible=/涵蓋新(?:日期|會期)|委託人.{0,10}(?:已|有)(?:重新|書面)(?:確認|出具)|新舊.{0,6}(?:都適用|均可用)/.test(proxyText);
+ const oldDated=!compatible&&(explicitOld||differs);
+ const day=d?.date?new Date(d.date.valueOf()-15*86400000):null;
+ const target=day?(day.getUTCFullYear()<d.date.getUTCFullYear()?'開會年份的前一年':'')+(day.getUTCMonth()+1)+'月'+day.getUTCDate()+'日':null;
+
  const steps=changed?[
-  ['以新會期重新通知應出席會員或代表','先說明舊通知已更正；依實際新開會日在15日前通知各應出席者，載明種類、時間、地點及議程，留發送及收悉佐證。若已報請主管機關派員，更新原函。'+(d?'本次以實際確認的 '+d.label+' 為準。':'只有號數或大概星期，若要換算確切日期，還要知道新的月日。')],
+  ['以新會期重新通知應出席會員或代表','先說明舊通知已更正；依實際新開會日在15日前通知各應出席者，載明種類、時間、地點及議程，留發送及收悉佐證。若已報請主管機關派員，更新原函。'+(target&&!d.tentative?'本次以 '+d.label+' 為準，建議 '+target+' 或更早發出。':d?'新會期仍待確認，不用舊日期倒算。':'若要換算確切日期，只要補新的開會月日，不要用舊會期倒算。')],
   ['舊委託從本人授權內容看',oldDated?'舊委託已寫原日期，請原委託人確認並重新出具涵蓋新會期的書面委託，不能由會方自行改日期或直接算進出席。':'不假定舊書面委託自動適用。核對是否涵蓋新會期及議程；有疑義請本人重新出具書面。'],
   ['以實際閉會作為紀錄備查起點','大會有實際召開後，紀錄從實際閉會後30日內報主管機關，不沿用取消的舊會期。']
  ]:[
@@ -127,7 +139,7 @@ function oralAssemblyVenueProxy(input,prior){
   ['原委託按授權文字核對','若確為同一場、同日期和議程，原委託未限定地點，單純換場不當然使它失效。在會前查文義及章程；若委託另有限制或有疑義，請本人確認或另出書面，不由會方自行改寫。'],
   ['通知不足可能影響出席，就先評估另期','法規將地點列為應通知事項，但不能只憑換到同街，就認定補通知必定充分或一律重算期限。變更太晚或有會員無法得知時，先與主管機關確認是否需改期，不能強開。']
  ];
- return {direct:true,guarded:true,category:'一般協會｜會員大會通知與書面委託',title:changed?'改期要重發通知，舊日期的委託不直接沿用':'只換會場：補通知，先核對原委託',summary:changed?'已改成另一個開會日。以新日期發通知並核對委託；大會紀錄也從實際閉會算，不從舊日期算。':'日期和議程沒變，仍要把新地點告知各應出席者。不是登記會址搬遷；舊委託也不因換會場自動失效。',steps,refs:[guide,assoc,moi],noticeContext:{type:'assembly',oralAssemblyProxy:true},questionState:{focus:'oral-assembly-venue-proxy'}};
+ return {direct:true,guarded:true,category:'一般協會｜會員大會通知與書面委託',title:changed?'改期要重發通知，舊日期的委託不直接沿用':'只換會場：補通知，先核對原委託',summary:changed?(oldDated?'只寫舊會期的委託書不要直接沿用，請原委託人確認並就新會期重新出具。':'先核對舊委託是否涵蓋新會期，不確定就請原委託人書面確認。')+'用新日期通知，會議紀錄從實際閉會後算。':'日期和議程沒變，仍要把新地點告知各應出席者。不是登記會址搬遷；舊委託也不因換會場自動失效。',steps,refs:[guide,assoc,moi],noticeContext:{type:'assembly',oralAssemblyProxy:true},questionState:{focus:'oral-assembly-venue-proxy'}};
 }
 function assemblyVenueOrDate(q,prior){
  const oral=oralAssemblyVenueProxy(q,prior);if(oral)return oral;
