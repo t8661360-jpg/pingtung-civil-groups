@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+const {ordinaryVoluntaryExit:answer}=require('./cooperative-stock-exit.js');
+const show=a=>JSON.stringify(a);
+const a=answer('普通合作社的社員申請自願退社，營業年度12月31日終結，須提前多久書面預告？');
+assert.match(show(a),/三個月.*六個月.*一年/);
+assert.match(show(answer('我們是一般合作社啦，有個社員自己不做了，年底結帳到十二月三十一，他最晚啥時要寫信跟社裡講？')),/三個月/);
+assert.match(show(answer('一般合作社，不是信用合作社，也不打算合併。社員自己要退社，股金可以直接拿去抵他欠的錢嗎？')),/不能直接拿社員已繳的股金抵/);
+const m=answer('我們一般合作社年底結帳。人自己要退，書面預告需要多久？人還沒正式退能否投票？社裡可以拿人家的已繳股金抵該社員本來欠社的錢嗎？');
+assert.equal(m.steps.length,3);
+assert.match(show(answer('那在還沒退社前能投票？',m.coopStockContext)),/退社已生效，就不能/);
+assert.doesNotMatch(show(m),/合併程序|選擇合作社/);
+for(const q of ['更正：普通合作社的社員沒有自願申請退社，是合作社要依章程把人除名。要哪個會議決議、怎麼通知？','一般合作社準備合併，要幾個人同意？','信用合作社要自願退社，多久領到股金？','換題：合作社要退股，股金會全退嗎？','一般合作社有人過世，家人想接股','換題：不是監事，已退會。可以改自己的電話嗎？'])assert.equal(answer(q,m.coopStockContext),null,q);
+console.log('Four ordinary voluntary withdrawal variants and six boundary controls pass');

@@ -143,6 +143,27 @@ function refundDeadlineRoute(q,prior){
  if(kind==='credit')return card('信用合作社：相關年度決算通過後三個月內退還',creditText,[['下一步','請向信合社確認這筆股金對應的決算年度、社員代表大會通過日期及退款明細。']],[credit]);
  return {...card('先確認合作社種類，退股期限不同','一般合作社與信用合作社的股金退還規則不同，不能只憑「合作社」就套三個月。',[['一般合作社',generalText],['信用合作社',creditText]],[generalRefundSource,credit]),choiceHeading:'您問的是哪一種合作社？',choices:[{label:'一般合作社',question:'確認股金退還類型:ordinary'},{label:'信用合作社（信合社）',question:'確認股金退還類型:credit'}]};
 }
+function ordinaryVoluntaryExit(raw,prior){
+ const t=norm(raw);
+ if(!t||t.length>330)return null;
+ const clean=t.replace(/(?:不是|並非|不屬於)\s*(?:信用合作社|信合社|保險合作社|被除名|除名)/g,'')
+  .replace(/(?:也)?(?:沒有(?:要)?|沒有打算|不打算|不是要|不考慮|並未|不會|未曾|不辦)(?:再|去)?合併/g,'');
+ if(/信用合作社|信合社|保險合作社|協會|公會|農會|漁會|合併|清算|解散|除名|死亡|過世|繼承|理事長|候補/.test(clean))return null;
+ const named=/(?:普通|一般|消費|生產|運銷|有限責任)合作社/.test(clean);
+ const exit=/(?:自願|自行|自請|本人|自己)(?:申請|要|想)?(?:退社|出社|退出)|(?:自願|自行|本人|自己)(?:想|要)?不做了|(?:社員|人)(?:是)?自己(?:決定)?(?:要|想)?退(?!回|費)|社員.{0,7}自己不做了/.test(clean);
+ if(/(?:不打算|沒有要|不是|並非)(?:自願|自己)?(?:申請)?退社/.test(clean))return null;
+ const timing=/提前|多久|最晚|何時|啥時|什麼時候|哪天|幾個月|月底能退|生效|預告/.test(clean);
+ const vote=/投票|表決/.test(clean);
+ const offset=/(?:股金|股款|社股).{0,23}(?:抵|扣).{0,15}(?:欠|債|錢)|(?:欠|債).{0,18}(?:扣|抵).{0,8}(?:股金|股款|社股)/.test(clean);
+ const continuing=prior?.ordinaryVoluntary===true&&/^(?:那|所以|補充|再問)/.test(clean)&&clean.length<64&&!/換題|另問/.test(clean);
+ if(!(named&&exit||continuing)||!(timing||vote||offset))return null;
+ const overview=timing?'一般合作社的社員自願退社，原則上在營業年度終了時退社，須提前三個月提出書面請求。':offset?'不能直接拿社員已繳的股金抵他欠合作社的債。':'提出退社申請不等於已退社。';
+ const steps=[];
+ if(timing)steps.push(['先找出營業年度末與章程規定','依合作社法第27條，通知期間章程得延長為六個月，法人社員得延長為一年。若年度到12月底，也不要先把提出書面請求的當天當成退社日；請核對章程、實際送達日期，並留存請求書與收件證明。']);
+ if(vote)steps.push(['開會當天仍具社員資格，才可按規定投票','還沒有依法退社，也沒有其他喪失或限制資格的原因，不能只因交了退社申請就把人排除。核對開會當天會籍與本次會議是社員大會還是社員代表大會，再核定名冊。退社已生效，就不能再以本社社員身分投票。']);
+ if(offset)steps.push(['股金和欠款分開處理','合作社法第18條不許以已繳股款抵銷對合作社或其他社員的債務；認而未繳的股款也不能拿對合作社或其他社員的債權來抵繳。先分開對帳，不要直接扣。']);
+ return {direct:true,category:'一般合作社｜自願退社',title:'自願退社：確認預告、生效與股金',summary:overview,steps,refs:[{title:'合作社法第18、26、27、49條',source:coop.source}],coopStockContext:{ordinaryVoluntary:true,type:'general',mode:'exit'},questionState:{focus:'compound'}};
+}
 function route(q,prior){
  const paid=paidOffsetRoute(q,prior);if(paid)return paid;
  const funds=reserveRoute(q,prior);if(funds)return funds;
@@ -188,8 +209,9 @@ function route(q,prior){
   ['股金按年度末社產及章程核算','依合作社法第30條，可按章程請求退一部或全部股金，原則上以營業年度終了的財產狀況計算，章程另有規定則依其規定。不能直接套信用合作社的法定付款期限。'],
   ...(s.debt||s.unpaid?[debt]:[]),...(s.liability?[liability]:[]),...(s.agent?[auth]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit};return;}
 root.verifiedCooperativeStockExit=route;
+root.verifiedOrdinaryVoluntaryExit=ordinaryVoluntaryExit;
 root.verifiedCooperativeRefundDeadline=refundDeadlineRoute;
 root.cooperativeNoLiquidation=underDiscussion;
 })(typeof window!=='undefined'?window:globalThis);
