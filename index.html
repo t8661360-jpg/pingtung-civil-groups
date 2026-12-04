@@ -1995,6 +1995,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const rosterReviewTime=window.verifiedElectionRosterReviewTiming?.(originalAsk);
+  if(rosterReviewTime){financeMeetingPlanner=null;renderAnswer(originalAsk,rosterReviewTime);return;}
   const corporateDecisionRemedy=window.verifiedCorporateDecisionRemedy?.(originalAsk,heldMeetingObjection);
   if(corporateDecisionRemedy){financeMeetingPlanner=null;meetingObjectionContext=corporateDecisionRemedy.meetingObjectionContext;renderAnswer(originalAsk,corporateDecisionRemedy);return;}
   const courtCertificateClock=window.verifiedAssociationCourtCertificateClock?.(originalAsk);
@@ -3445,7 +3447,7 @@ touch();
 <script src="association-meeting-video-vote.js?v=20261201-charter-percent-u41"></script>
 <script src="association-dues-voting-status.js?v=20261202-550"></script>
 <script src="association-record-disclosure.js?v=20261204-audit-public-privacy"></script>
-<script src="election-roster-sharing.js?v=20261202-550"></script>
+<script src="election-roster-sharing.js?v=20261205-actual-review-time"></script>
 <script src="association-venue-use-and-grants.js?v=20261202-550"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
 <script src="association-tax-registration-split.js?v=20261201-pay-withholding-r302"></script>
