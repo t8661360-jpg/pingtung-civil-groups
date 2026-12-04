@@ -63,6 +63,58 @@ function planned(q,prior){
  const answer=explicitUnderSix||months!==null&&months<6?'就任未滿六個月，現在不得提出罷免；不以先連署或先開會跳過法定期間。':invalidSig?'按題述，'+total+' 位原選舉人至少要 '+quota+' 人簽署；'+signed+' 人不足，不能直接視為已成案。':role==='chair'?'這位理事長由理事會選出，就由原選任的理事會處理；他本人被罷免時，須向主管機關申請指定其他理事、監事召集。':'先核對就任時間和原選舉人；書面罷免案須有至少三分之一原選舉人簽署，由原選任的會員（代表）大會表決。';
  return {direct:true,category:'一般協會｜提出罷免與表決',title:'先查簽署，再答辯與表決',summary:answer,steps,refs:[groups,elections,{title:'人民團體選舉罷免辦法第34至38條：召集、結果與撤回',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093'},{title:'個人資料保護法第5、20條：目的與必要範圍',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021'}],questionState:{focus:'compound'},plannedRecallContext:{known:true,role}};
 }
+// Narrow to ordinary associations and numeric director/supervisor recalls. Preserve
+// the existing separate commercial-guild rule and planned (pre-vote) workflow.
+const tallyNumeral='([0-9]{1,5}|[零〇一二兩三四五六七八九十百千]{1,8})';
+const tallyUnit='(?:人|位|名|個)?';
+function tallyValue(x){
+ if(x==null)return null;
+ if(/^\d+$/.test(x))return Number(x);
+ const d='零一二三四五六七八九',s=x.replace(/[兩]/g,'二').replace(/〇/g,'零');
+ if(!/[十百千]/.test(s))return Number([...s].map(c=>d.indexOf(c)).join(''));
+ const size={十:10,百:100,千:1000};let n=0,digit=0,last=10000;
+ for(const c of s){const v=d.indexOf(c);if(v>=0){digit=v;continue;}const unit=size[c];if(!unit||unit>=last)return null;n+=(digit||1)*unit;digit=0;last=unit;}
+ return n+digit;
+}
+function associationSpokenTally(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>380)return null;
+ const t=raw.replace(/(?:不是|並非|不是問|沒有要)(?:在)?(?:修改章程|改章程|修章|理事(?:自己)?(?:請)?辭(?:職)?|他(?:自己)?(?:請)?辭(?:職)?|改選)(?=[，,、；;。？！!?]|而是|是|$)/g,'');
+ const change=/^(?:更正|補充|不是剛才|其實)/.test(raw)&&prior?.kind==='association-recall';
+ if(/合作社|工會|公會|農會|漁會|董事會|停權|除名|場地變更|會址|(?:是|要|改成|更正.{0,10})(?:修章|修改章程)|(?:不是要|並非要|沒有要|不打算)罷免/.test(t))return null;
+ const roleDirect=/(?:罷免|罷掉|撤掉|解職).{0,8}(?:理事(?!長)|監事)|(?:理事(?!長)|監事).{0,10}(?:罷免|罷掉|解職|職務被撤)/.test(t);
+ if(/罷(?:免|掉).{0,7}理事長|理事長.{0,7}(?:罷免|罷掉)|(?:不罷免|不是罷免|並非罷免)(?:理事|監事)?/.test(t))return null;
+ const same=change&&(!/換題|另問|新案/.test(t))&&(roleDirect||/票|同意人數|出席人數/.test(t));
+ if(!(roleDirect&&/協會|社會團體|(?:一般|普通)社團/.test(t)||same))return null;
+ const pick=(...parts)=>{for(const p of parts){const token=t.match(new RegExp(p))?.[1];const n=tallyValue(token);if(Number.isInteger(n))return n;}return null;};
+ const a=tallyNumeral,u=tallyUnit;
+ const total=pick('(?:總共|共有|全體|應到|應出席|合格會員(?:代表)?共)'+a+'(?:人|位|名|個)',
+                  a+u+'(?:有(?:權|資格)|可投|(?:合格)?會員(?:代表)?)',
+                  '(?:全體|應到|有權)'+a+'(?=今天|這天|[，,、；;。？！?!])');
+ const count=pick(a+u+'(?:正式簽到|有效出席|親自出席|有出席|出席|到場|親到|實到|個?有到|有來|來了?|到會)',
+                  '(?:有效出席|實到|出席|到場|親到|今天到了?|來了?|到會)'+a+u+'(?=[，,、。；;?!！？]|$|到|是)');
+ // A hypothetical group-chat addition is not the actual yes tally.
+ const votesText=t.replace(/(?:群組|群聊|會後|事後)[^，,、。；;!?！？]{0,14}(?:補投|補票|補成|補到|再補)[^，,、。；;!?！？]*/g,'');
+ const readVote=(...parts)=>{for(const p of parts){const token=votesText.match(new RegExp(p))?.[1];const n=tallyValue(token);if(Number.isInteger(n))return n;}return null;};
+ const yes=readVote('(?:有效贊成票|實投|實際|贊成(?:罷免(?:該|這位|的)?理事|罷免(?:該|這位|的)?監事)?|同意(?:罷免(?:理事|監事))?)'+a+'(?:張|票|人|位)?(?=[，,、。；;?!！？]|$|票|人|贊成|要)',
+                    a+'(?:票|人|位|個人|個)?(?:表示|說)?(?:贊成|同意|說要|要(?:把|罷))',
+                    a+'(?:張有效贊成票|票(?:投)?(?:修改)?贊成|票要罷|票)(?=[，,、。；;?!！？]|$)');
+ if(same&&total===null&&count===null&&yes===null&&!/(?:群組|群聊|事後|會後).{0,9}(?:補投|補票|再投)|臨時.{0,8}(?:加|提)/.test(t))return null;
+ const T=total??(same?prior.total:null),C=count??(same?prior.count:null),Y=yes??(same?prior.yes:null);
+ if(![T,C,Y].every(Number.isInteger)||T<1||C<1||C>T||Y>C)return null;
+ const required=Math.floor(T/2)+1, needed=Math.ceil(C*2/3), ready=C>=required&&Y>=needed;
+ const q0=Y<needed?'，還差 '+(needed-Y)+' 票':'';
+ const late=/臨時.{0,8}(?:加|提)|(?:沒|未).{0,7}(?:列|排).{0,5}議程|當天才/.test(t);
+ const steps=[
+  ['不能在群組補票','依正式會議的實際出席和實際投票記載，不用群組補投或事後把票數加上去。'],
+  ['另外核對提案、答辯與召集',late?'若只是會上臨時追加、沒完成法定提案、答辯與召集程序，不能把票數達標當成有效罷免，不能據此公告為通過。':'按人民團體選舉罷免辦法核對正式書面提案、原選舉人簽署、答辯及依法召開原當選會議。不能用現場臨時加案取代。'],
+  ['紀錄與公告分開','照實載明原議案、出缺席、實際贊成及其餘票數和程序結果。若依法召集但有效贊成未達門檻，記未通過；程序本身未完成則記實際狀況，不補寫成有效決議。不可憑這組算式就更改名冊或公告已解任。']
+ ];
+ if(/電話|名冊|公開|個資/.test(t))steps.push(['不公開整份個資','報送主管機關、會內依法查閱與向外公告不是同一件事。不要把會員電話、簽名和原始名冊整份貼上公網。']);
+ return {direct:true,guarded:true,category:'一般協會｜理監事罷免',title:'理監事罷免：票數和程序要分開確認',
+  summary:'若題述都是有效人數與票數，應到 '+T+' 人，至少 '+required+' 人出席；實到 '+C+' 人，'+(C<required?'沒有到出席門檻，不能算通過。':'至少 '+needed+' 票同意。實際 '+Y+' 票'+q0+'，'+(ready?'只代表達到出席及票數門檻，仍須核對程序。':'未達票數門檻，不能算罷免通過。')),
+  steps,refs:[groups,elections,scopes],questionState:{focus:'compound'},spokenRecallContext:{kind:'association-recall',total:T,count:C,yes:Y}};
+}
 function numeric(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(t.length>380||/(?:不是要|並非要|沒有要|不打算)罷免/.test(t)||!/會員|大會/.test(t)||!/罷免.{0,7}(?:理事(?!長)|監事)|(?:解除|解職).{0,8}(?:理事(?!長)|監事)|(?:理事(?!長)|監事).{0,10}(?:罷免|解職)/.test(t))return null;
@@ -101,8 +153,9 @@ function route(q){
  const cases=[{label:'登記會址真的搬了',question:'一般協會登記會址已搬遷，章程也許要改；要提罷免理事案，如何分開辦？'},{label:'會址沒變，只改會議場地',question:'一般協會登記會址沒變，只換大會場地；章程違反和罷免理事案怎麼分開辦？'}];
  return {direct:true,category:'人民團體｜罷免議案與會址／場地',title:'罷免理事與會址異動，分開處理',summary:base+(same?'登記會址沒變，不用因為場地變更辦會址備查，但應更正開會通知。':moved?'會址搬遷須另作決議與備查，開會通知也要有正確場地。':'舊地址可能是真搬家、也可能只是開會地點不同，先分清這兩個情況。'),steps:[proposal,deliberation,...(otherMember?[expulse]:[]),...(same?[]:[mov]),venue],refs:[groups,elections,scopes],questionState:{focus:'compound'},...(!same&&!moved?{choiceHeading:'您指的是哪種地址異動？',choices:otherMember?cases.map(c=>({...c,question:c.question+'另外，另一位會員可能也要除名，怎麼辦？'})):cases}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,numeric,planned};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,numeric,planned,associationSpokenTally};return;}
 root.verifiedAssociationRecallAddressAgenda=route;
 root.verifiedOfficerRecallVote=numeric;
+root.verifiedAssociationSpokenTally=associationSpokenTally;
 root.verifiedPlannedAssociationRecall=planned;
 })(typeof window!=='undefined'?window:globalThis);
