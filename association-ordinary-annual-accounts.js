@@ -197,12 +197,44 @@ function heldButUnapprovedAccounts(q){
  return {direct:true,guarded:true,category:'一般協會｜決算未通過與會議紀錄',title:'大會已開但決算未通過：決算不能報成已通過，會議紀錄照實送',summary:'不能把這份決算當成大會已通過報備。大會紀錄則照實記下未表決或未通過，由實際閉會後30日內報備，不用等決算再提。',steps,refs:[ref(11,'社會團體財務處理辦法第11條：大會通過及未能如期開會例外'),ref(34,'人民團體法第34條：決算審核與通過','D0050091'),ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094')],questionState:{focus:'compound'}};
 }
 
+function failedAssemblyAccounts(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>350)return null;
+ const follow=prior?.failedAssembly===true&&!/^(?:重問|另問|另案|新題|換題|換一題|換個問題)/.test(raw)&&/^(?:那|補充|所以|接著|更正|其實)/.test(raw);
+ if(/合作社|公會|工會|工商團體|社區發展協會|農會|漁會|基金會|補助|核銷|改選|罷免|裁罰/.test(raw))return null;
+ const current=/(?:我們|一般|普通|這個|本)協會|社會團體/.test(raw);
+ const assembly=/會員(?:代表)?(?:大會|會議)|大會/.test(raw);
+ const accounts=/決算|年度會計報告|年度帳|去年(?:的)?(?:帳|收支|財報)/.test(raw);
+ const asked=/報|備查|送|紀錄|記錄|要怎麼|怎麼辦|重新召|追認|要重開|期限|何時|多久|哪(?:時|天|日)|可算|通過/.test(raw);
+ if(!((current&&assembly&&accounts)||follow)||!asked)return null;
+ // Do not carry a failed attempt into a newly held meeting or infer an actual failure from a hypothetical.
+ const successor=/(?:後來|改期後|這次|重開後|今天|現在).{0,10}(?:大會|會員大會)?(?:確實|已經|已|正式)(?:依法|正式)?(?:開成|開完|召開|舉行)/.test(raw);
+ if(successor){
+  const result=/(?:決算|年度會計報告|去年帳)(?:現在|這次|才|已經|已|確實|正式){0,4}(?:通過了|已通過|正式通過|承認了)/.test(raw);
+  if(!result||!/(?:原先|前次|上次).{0,14}(?:流會|沒開成|未成會)|(?:剛才|先前).{0,12}(?:流會|沒開成|未成會)/.test(raw)&&!follow)return null;
+  return {direct:true,guarded:true,category:'一般協會｜重開大會後決算與紀錄',title:'改以實際開完並通過決算的那場辦理',summary:'這次大會確實開成且決算已通過，可按新會期的實際決議報決算備查。大會紀錄從這次實際閉會後30日內報原主管機關，不從前次流會或原訂日期算。',steps:[['分開留下兩次情況','前一次流會的通知、出席與未成會事實照實留存；新一次紀錄要記載實際日期、出缺席與決議。不要把兩次紀錄混在一起，也不先假定已經逾期。'],['決算依通過的版本送','附實際通過的會計報告及所需會議資料，依原主管機關的送件方式辦理。30日是大會會議紀錄的期限，不能把年度編表的三個月當成全部報件期限。']],refs:[ref(11,'社會團體財務處理辦法第11條：決算編造與備查'),ref(12,'人民團體會務輔導辦法第12條：會議紀錄','D0020094')],annualAccountsContext:{raw,stage:'approved'},questionState:{focus:'compound'}};
+ }
+ if(/(?:不是|並非|不算|沒有)(?:真的)?流會/.test(raw))return null;
+ const clauses=raw.split(/[,.;。;?!、]/);
+ const lacks=clauses.some(c=>!/(?:如果|假如|萬一|假設|是不是|是否|會不會)/.test(c)&&
+    /(?:到場|出席|來了|到會|來的人|人數).{0,8}(?:不足|不到|不滿|未達|沒過|沒達到).{0,7}(?:半數|一半|法定|成會門檻)|(?:不到|不足|不滿|未達|沒滿)(?:一半|半數).{0,9}(?:到場|出席|來了|會員)|(?:出席|來的人|人數).{0,6}不夠/.test(c));
+ const fail=clauses.some(c=>!/(?:如果|假如|萬一|假設|是不是|是否|會不會)/.test(c)&&/(?:流會|沒(?:有)?開成|未(?:能)?成會|未能開成|沒有成會)/.test(c));
+ if(!(lacks&&fail||follow&&/(?:紀錄|記錄|備查|送|重召|追認|期限|報|算)/.test(raw)))return null;
+ const steps=[
+ ['先依事實記下未成會','記下原訂會期、通知及實際出席、有效委託、人數不足與宣布未成會的經過，留存通知、簽到和授權。不要寫成有表決、決算已通過或補造閉會日期。依章程及法定程序安排另一次會議。'],
+ ['決算要另外完成通過程序','監事審核不是會員大會通過。確屬未能如期召開，依社會團體財務處理辦法第11條，可先由理事會及監事會分別正式通過，或經依法成會的理監事聯席會議通過，再提會員大會追認，追認後才報備查。三個月是理事會編製上年度工作與會計報告的期限，不是流會後一律送件的期限。'],
+ ['會議紀錄期限按實際情況分開','日後有效召開的會員大會，其會議紀錄從該場實際閉會後30日內報原主管機關備查，不從這次原定日期起算。若原主管機關已要求本次流會說明或有另行的文件期限，就照要求據實送，不用等決算。']
+ ];
+ return {direct:true,guarded:true,category:'一般協會｜大會流會與年度決算',title:'出席不足未成會：照實記錄，不報成決算已通過',summary:'出席不足而未成會，不能把這次當成已開完或已通過決算。監事已審不等於會員大會通過；先留存流會資料，依章程安排下一次會議。',steps,refs:[ref(27,'人民團體法第27條：成會與決議門檻','D0050091'),ref(11,'社會團體財務處理辦法第11條：未能如期召開及追認'),ref(12,'人民團體會務輔導辦法第12條：實際會議紀錄','D0020094')],annualAccountsContext:{raw,stage:'unheld',failedAssembly:true},questionState:{focus:'compound'}};
+}
+
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
  const choice=raw.match(select)?.[1]; if(choice&&!prior?.raw)return null;
  if(choice)return route(prior.raw,null,choice);
  const forced=arguments[2];
+ if(!forced){const failed=failedAssemblyAccounts(raw,prior);if(failed)return failed;}
  if(!forced){const joint=jointRatification(raw,prior);if(joint)return joint;}
  const assertion=correctedAssociationFinance(raw);
  const t=assertion||raw.replace(negative,'');
@@ -242,5 +274,5 @@ function route(q,prior){
  return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(minutesOwn?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.failedAssemblyAccounts=failedAssemblyAccounts;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedFailedAssemblyAccounts=failedAssemblyAccounts;root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
 })(typeof window==='object'?window:globalThis);
