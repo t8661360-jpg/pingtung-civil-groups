@@ -21,3 +21,17 @@ test('不明才問，兩個選項都接續',()=>{
 test('不搶有許可公益勸募、兩機關補助、其他縣市',()=>{
  for(const q of ['一般協會停辦、屏東縣補助和公益勸募還有會員個別捐款怎麼退？','一般協會停辦，會員個別捐款，屏東縣補助加鄉公所補助怎麼退？','高雄一般協會停辦，縣府補助與會員個別捐款怎麼退？'])a.equal(m(q),null);
 });
+test('切句判斷縣府款，不能把另一句會員收到的款當縣府撥款',()=>{
+ const prior=m(qs[0]).memberGiftCloseoutContext;
+ for(const question of [
+  '更正，縣府還沒撥款，會員的私捐已收到。補助款要先還嗎？',
+  '更正，其實縣府沒有撥款，但會員的私捐已收到；補助款要先還嗎？',
+  '更正，會員自己捐的錢已收到，縣府還沒撥，這筆補助要退嗎？']){
+   const x=m(question,prior);a.match(x.summary,/沒有已撥款可繳回/);a.equal(x.choices,undefined);
+ }
+});
+test('不能把尚未撥的尾款當整筆未撥，條件未知仍需查',()=>{
+ const prior=m(qs[0]).memberGiftCloseoutContext;
+ a.match(m('更正，縣府補助已撥第一期，尾款還沒撥，會員個別捐款也有。',prior).summary,/已收到的縣府補助/);
+ a.equal(m('更正，不確定縣府有沒有撥款，但會員個別捐款已收到。',prior).choices.length,2);
+});
