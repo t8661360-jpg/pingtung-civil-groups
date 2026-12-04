@@ -45,6 +45,11 @@ function explicitMeetingSite(q,prev){
  return null;
 }
 function route(q,prev){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const onlyContact=/(?:只|僅)(?:是)?(?:改|變更|更新|換)(?:收信|通訊|聯絡)(?:地址|資料)/.test(raw)&&/(?:不|沒(?:有)?|未)(?:更動|變更|改|搬)(?:章程(?:和|及|與))?(?:正式|登記)?會址|(?:正式|登記)會址(?:不變|不動|沒變|沒有改)/.test(raw);
+ if(onlyContact&&/一般協會|普通協會|社會團體|協會/.test(raw)&&!/公會|合作社|會址.{0,8}(?:也改|一起改|也搬|一起搬)/.test(raw)){
+   return {direct:true,category:'一般協會｜通訊與正式會址',title:'只改收信地址，不當成正式會址遷移',summary:'正式會址和章程都沒變，不因只改通訊地址就辦理正式遷址或修章。先請原立案主管機關核對是否有獨立通訊欄位，再更新收信資料。',steps:[['保留原會址與文件','通知仍會寄件的機關或相關對象更新聯絡地址。若不能再使用原正式會址，才另核第8條的正式變更程序。']],refs:[office],questionState:{focus:'compound'}};
+ }
  const focused=explicitMeetingSite(q,prev);if(focused)return focused;
  const detailedMove=root.verifiedAssociationOfficeMoveDetails;
  if(detailedMove&&(prev?.officeMove||/章程.{0,18}(?:門牌|地址|會址)/.test(String(q)))) {
@@ -53,7 +58,6 @@ function route(q,prev){
    return {...d,associationAddressContext:{officeMove:d.officeMoveContext}};
   }
  }
- const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const sel=raw.match(key)?.[1];
  let t=sel?prev?.q:raw;
  if(!t||t.length>330||/信用合作社|農會|漁會|工會|公司遷址|商業同業公會|一般商業登記|稅籍遷入營業|門牌整編|門牌改編|門牌錯|地政士/.test(t))return null;
@@ -68,13 +72,13 @@ function route(q,prev){
  const admin=/法院|國稅局|扣繳|統編|銀行|存摺|印鑑|提款|憑證|納稅|租約只寫/.test(t);
  if(!late&&!admin&&!sel)return null;
  const isCoop=sel==='cooperative'||/合作社/.test(t);
- const explicitNo=sel==='assoc'||/沒(?:辦|有)?(?:到)?法院(?:法人)?登記|未(?:曾)?到法院|沒(?:辦|有)社團法人登記|從未(?:到)?法院|還沒辦法人|未辦(?:理)?法人登記/.test(t);
+ const explicitNo=sel==='assoc'||/(?:尚未|還未|還沒(?:有)?|沒有|並未|未曾|未|沒)(?:向|在|到)?(?:法院)?(?:辦理|辦|完成|申請|作|做)?(?:法院)?(?:社團)?法人登記|(?:尚未|還沒(?:有)?|沒有|未|沒)(?:登記|登錄|辦)(?:為|成)(?:社團)?法人|沒(?:辦|有)?(?:到)?法院(?:法人)?登記|未(?:曾)?到法院|沒(?:辦|有)社團法人登記|從未(?:到)?法院|還沒辦法人|未辦(?:理)?法人登記/.test(t);
  const skipCourt=/不是法院的法人登記問題|不問法院/.test(t);
  const legal=sel==='legal'||(!explicitNo&&/已.{0,9}(?:社團法人(?:登記)?|法院法人登記)|有(?:做|辦)?(?:法院)?法人登記|已.+辦社團法人|本會是社團法人/.test(t));
  const group=/協會|社會團體|社團法人/.test(t);
  const ambiguous=!sel&&!group&&!isCoop&&!legal;
  const changeOfficer=/會址和理事長.{0,8}(?:都|同)|也換理事長|同時換理事長|也變更理事長|負責人也換/.test(t)&&!/沒(?:有)?換理事長/.test(t);
- const full=/章程.{0,6}(?:列了?|寫(?:了|著)?).{0,5}(?:完整地址|完整門牌|舊門牌|全址)/.test(t);
+ const full=/章程.{0,10}(?:列了?|寫(?:了|著)?|載明|載有).{0,6}(?:完整地址|完整門牌|舊門牌|全址|會址門牌|門牌|地址)|(?:舊地址|會址門牌|原門牌|地址).{0,11}(?:寫|載|列)在章程/.test(t)&&!/章程.{0,8}(?:沒|未)(?:寫|載|列)/.test(t);
  const regionOnly=/章程.{0,8}只寫(?:屏東縣|本縣|組織區域)/.test(t);
  const steps=[],refs=[];
  if(isCoop||ambiguous){
@@ -84,6 +88,10 @@ function route(q,prev){
  if(!isCoop||ambiguous){
   steps.push(['正式會址：先辦理事會決議，再報原立案機關備查','同一主管轄區內，依《人民團體會務輔導辦法》第8條，檢附載明新址的理事會決議及所有權人同意團體使用等文件，向原立案主管機關辦理。私人名義租約不要直接當成地主同意協會設址；超出立案的組織區域，請先讓原主管機關核對範圍。'+(full?'章程既明載舊完整門牌，另按程序修章。':regionOnly?'章程若只寫在屏東縣，搬到同範圍且章程文字不變，不必只為換門牌而修章。':'章程若寫了舊門牌或有應變更的範圍，再另走修章。')+'《人民團體法》第54條關於三十日，適用章程、選任職員簡歷冊或負責人名冊異動，不直接套純會址備查。']);
   refs.push(office,assoc(54));
+  if(full&&explicitNo&&/修章|改章程|多少人同意|怎麼表決|多少票|幾票/.test(t)){
+   steps.push(['另由會員（代表）大會修章','章程明載的門牌／地址隨本案改變，不能只靠理事會改章。一般未法院法人登記的協會，依法須會員（代表）過半數出席，出席者三分之二以上同意；章程異動後30日內報主管機關核備。這是修章的期限，不是純會址備查一律30天。']);
+   refs.push(assoc(27));
+  }
   if(late||ambiguous){
    steps.push(['先補報，不自行認定一定要繳罰鍰','單純逾期未報備不能直接說一定有固定罰鍰；違反法令或章程時，主管機關可依《人民團體法》第58條警告、限期改善等。先按實際地址、日期及文件補送；已收到通知按通知補正，請主管機關核對其他適用規定。']);
    refs.push(assoc(58));
@@ -97,7 +105,7 @@ function route(q,prev){
    refs.push(tax);
   }
  }
- const summary=ambiguous?'要先分團體。一般協會沒報備不一定有固定罰鍰；普通合作社正式搬主事務所有一個月的登記期限。已辦法人登記的協會，還有法院的變更。':isCoop?'普通合作社的主事務所一旦正式變更，要在變更後一個月內申請，不只看簽租約日期。若已超期先按事實補件。':legal?'已辦法人登記的協會搬正式會址，原立案機關備查與法院變更是兩件事。'+(changeOfficer?'另核理事長異動和銀行印鑑，不要直接用新印鑑提款。':''):'協會搬正式會址，要報原立案機關備查。'+(late?'沒報先據實補辦，不是一定有固定罰鍰。':'');
+ const summary=ambiguous?'要先分團體。一般協會沒報備不一定有固定罰鍰；普通合作社正式搬主事務所有一個月的登記期限。已辦法人登記的協會，還有法院的變更。':isCoop?'普通合作社的主事務所一旦正式變更，要在變更後一個月內申請，不只看簽租約日期。若已超期先按事實補件。':legal?'已辦法人登記的協會搬正式會址，原立案機關備查與法院變更是兩件事。'+(changeOfficer?'另核理事長異動和銀行印鑑，不要直接用新印鑑提款。':''):full&&explicitNo?'章程寫的地址跟著變，就要由會員（代表）大會另辦修章；尚無法院法人登記，不用到法院辦變更。正式會址仍向原立案機關備查。':'協會搬正式會址，要報原立案機關備查。'+(late?'沒報先據實補辦，不是一定有固定罰鍰。':'');
  return {direct:true,category:'團體會務｜正式會址與登記變更',title:'正式遷址：先分團體、再分要改的登記',summary,steps,refs,associationAddressContext:{q:sel?prev.q:raw},questionState:{focus:'compound'},...(ambiguous?{choiceHeading:'你說的是哪一種團體？',choices:Object.entries(labels).map(([k,label])=>({label,question:'櫃檯確認會址團體:'+k}))}:{})};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedAssociationAddressSteps=route;
