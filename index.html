@@ -1995,6 +1995,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const courtCertificateClock=window.verifiedAssociationCourtCertificateClock?.(originalAsk);
+  if(courtCertificateClock){financeMeetingPlanner=null;renderAnswer(originalAsk,courtCertificateClock);return;}
   const confirmedInKindDues=window.verifiedConfirmedInKindDues?.(originalAsk);
   if(confirmedInKindDues?.questionState?.focus==="cross-in-kind-dues-no-public-fundraising"){financeMeetingPlanner=null;inKindDonationSequenceContext=confirmedInKindDues.inKindDonationSequence;renderAnswer(originalAsk,confirmedInKindDues);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
@@ -3693,7 +3695,7 @@ touch();
 <script src="coop-association-representative-eligibility.js?v=20261127-rep-eligibility"></script>
 <script src="association-representative-candidate.js?v=20261130-410"></script>
 <script src="association-designated-donation-cooperative-deficit.js?v=20261201-unauthorized-campaign"></script>
-<script src="association-cooperative-court-certificate.js?v=1"></script>
+<script src="association-cooperative-court-certificate.js?v=1-20261205-actual-completion-clock"></script>
 <script src="credit-cooperative-funds-custody.js?v=1"></script>
 <script src="association-volunteer-insurance.js?v=20261128-r37-r303"></script>
 <script src="association-overdue-term-signing.js?v=20261127-contract-rent"></script>
