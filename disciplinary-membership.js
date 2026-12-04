@@ -14,7 +14,8 @@ function countOf(w){
   n.length===1?digit.indexOf(n):null;
 }
 function coopExpulsionVotes(t,prior,same){
- const n='('+numberWord+')',unit='(?:名|位|人|個)';
+ const n='(?<![0-9零一二兩三四五六七八九十百千])('+numberWord+')',unit='(?:名|位|人|個|席)';
+ const directors='(?:理事(?:、|,|與|和|跟|及)?監事|理監事)';
  const read=patterns=>{
   for(const rx of patterns){
    const matches=[...t.matchAll(new RegExp(rx,'g'))].filter(m=>!/(?:不是|並非|原先|原本|說成|假設|若有)$/.test(t.slice(0,m.index)));
@@ -25,14 +26,15 @@ function coopExpulsionVotes(t,prior,same){
  };
  const unknown=/不確定.{0,18}(?:出席|幾人|幾名|幾個|來幾)|不知道.{0,16}(?:出席|幾人|幾個)/.test(t);
  const a=unknown?null:read([
-  '(?:理事、?監事|理監事)(?:合計|共有|實到|已到|來了|出席|親到)?'+n+unit+'(?:到場|出席|親到)',
-  n+unit+'(?:理事、?監事|理監事)(?:有)?(?:出席|到場)',
-  '社務會(?:那天|當天)?有'+n+unit+'(?:理事、?監事|理監事)',
-  '(?:實到|實際出席|有效出席|親自出席)(?:有|合計)?'+n+unit
+  directors+'(?:合計|共有|實到|已到|來了|出席|親到)?'+n+unit+'(?:到場|出席|親到)',
+  n+unit+directors+'(?:當天|那天)?(?:都|實際|親自|確實|真的|本人|有){0,6}(?:出席|到場|到會|到)',
+  '(?:實到|實際出席|有效出席|親自出席|實際來了|實際到了)(?:有|合計)?'+n+unit+'(?:'+directors+')?(?!理事|監事|社員|會員|候補)',
+  '社務會(?:那天|當天)?有'+n+unit+directors
  ]);
  const y=read([
-  '(?:贊成|同意)(?:是|的有|的只有|只有|有|共|改成)'+n+'(?:票|人|位|名|個)',
-  n+'(?:人|位|名|票)(?:贊成|同意)(?:除名|把|社員|[，、；。]|$)',
+  '(?:贊成|同意)(?:是|的有|的只有|只有|就只有|有|共|改成)'+n+'(?:票|人|位|名|個)',
+  n+'(?:張)?(?:贊成票|同意票)',
+  n+'(?:人|位|名|票|個)(?:贊成|同意|點頭)(?=除名|把|社員|[，、；。?!？！]|$)',
   '(?:勾同意|贊成|同意)[^，。；]{0,21}的只有'+n+'(?:票|人|位|名|個)'
  ]);
  const attendance=a===undefined&&same?prior?.attendance:a, votes=y===undefined&&same?prior?.votes:y;
@@ -54,7 +56,8 @@ function route(q,prev){
  const hasDues=/會費|欠費|欠繳|補繳|繳費|繳款/.test(t);
  const rights=/刪.{0,4}(?:名|名字|名冊)|除名|開除|停權|投票|投給|表決|會籍/.test(t);
  const misconduct=/刑事判決|判刑|有罪|違(?:反|背).{0,7}(?:章程|會章|法令|決議)|違章程|危害.{0,5}(?:團體|協會)|紀律|鬧事|罵人/.test(t);
- const imposed=/除名|開除.{0,7}(?:會員|社員|他)|(?:理事會|經理|總幹事).{0,9}刪|踢出|取消.{0,5}(?:會籍|會員|社員)/.test(t);
+ const imposed=/除名|開除.{0,7}(?:會員|社員|他)|(?:理事會|經理|總幹事).{0,9}刪|踢出|把.{0,8}社員.{0,3}踢掉|踢掉社員|取消.{0,5}(?:會籍|會員|社員)/.test(t);
+ if(group==='coop'&&imposed&&/(?:技術員|事務員|候補|代理|代投|無效票|廢票|未合法召集|未達出席門檻|已流會)/.test(t))return null; // specialised meeting and vote-validity route
  const premature=hasDues&&noDue&&rights&&(group==='assoc'||(!group&&!coop));
  const preMeeting=/下週|下周|(?:尚未|還沒|未)開|還沒召開|會前|下次|大會根本沒表決|大會未(?:表決|決議)/.test(t);
  const corporate=/(?:法院登記(?:為)?社團法人|已(?:經)?(?:辦妥|完成|辦理)?法人登記|本會是社團法人)/.test(t)&&!/未(?:辦|登記)|沒(?:有)?辦/.test(t);
@@ -112,7 +115,7 @@ function route(q,prev){
              ['保留名冊並按決議程序處理','有會籍但依法暫無選舉權者，理監事改選名冊應保留姓名並註明限制。擬除名時，核對章程的提案、議程、送達及陳述程序，保留通知與紀錄；人民團體法第14條沒有訂一律適用的會前個別書面通知天數，不宜代填期限。']);
   refs.push(p(14),p(15),p(27),source('人民團體選舉罷免辦法','D0050093',5));
  }
- return {direct:true,category:'會籍｜除名、退會與表決權',title:'先確認會員身分，再分清誰能決定除名',summary,steps,refs,disciplinaryMembershipContext:{q:base,group,...(coopNumbers?{coopNumbers}:{})},questionState:{focus:'cross-disciplinary-membership'},...(!group?{choiceHeading:'請問您是哪一種團體？',choices:Object.entries(choices).map(([k,label])=>({label,question:'櫃檯確認除名團體:'+k}))}:{})};
+ return {direct:true,category:'會籍｜除名、退會與表決權',title:'先確認會員身分，再分清誰能決定除名',summary,steps,refs,disciplinaryMembershipContext:{q:base,group,...(coopNumbers?{coopNumbers}:{})},...(coopNumbers?.attendance?{coopExpulsionTally:true}:{}),questionState:{focus:'cross-disciplinary-membership'},...(!group?{choiceHeading:'請問您是哪一種團體？',choices:Object.entries(choices).map(([k,label])=>({label,question:'櫃檯確認除名團體:'+k}))}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedDisciplinaryMembership=route;
