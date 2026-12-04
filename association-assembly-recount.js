@@ -72,10 +72,58 @@ function route(q){
  return {direct:true,category:'協會大會｜離席、成會與各議案',title:head,summary,steps:[general,...(data?[data]:[]),...(qShort?[short]:[]),...(denied?[notPassed]:[]),...(!qShort&&amendments?[qualified]:[]),...(!qShort&&election?[filling]:[]),...(minutes?[recording]:[]),...need],
  refs:[refs.meeting,refs.vote,...(election?[refs.election,refs.succession]:[]),...(minutes?[refs.minutes]:[])],questionState:{focus:'compound'},followQuorumCounts:missing,...(choices.length?{choiceHeading:'清查出席人數的動議，有依法通過嗎？',choices}:{})};
 }
+// A signed proxy may already be part of the count. Never add it twice.
+function routeProxyQuorum(q,prior){
+ const t=norm(q), reset=/^(?:那我)?(?:換個問題|換一題|另問|新題|換題|改問別的)/.test(t);
+ const association=/一般協會|普通協會|社區(?:發展)?協會|一般社會團體|(?:我們|本)協會/.test(t);
+ const old=!reset&&prior?.explicitProxyQuorum?prior:null;
+ if(!t||t.length>280||!/(?:代理|委託|請人代|託人)/.test(t)||!/(?:成會|過半|能開|可以開|能不能開|能投|可以投|能表決|表決|普通決議|通過|人數夠)/.test(t))return null;
+ if(/合作社|信合社|公會|工會|農會|漁會|管委會|社團法人|理事會|監事會|修章|章程|罷免|選舉|補選|投票權|除名|清查|清點|離席|試收|調費|備查|多久|期限|怎麼填|接觸|個資|簽名電話|會址/.test(t))return null;
+ if(!((association&&/大會|開會/.test(t))||(old&&!reset&&/更正|其實|不是|已經|我說|是含|還是/.test(t))))return null;
+ const total=field(t,[
+  '(?:應到|應出席|具表決權的會員有|(?:一般|普通|我們|本)協會(?:有)?會員(?:共|有)?|會員(?:共|有))<n>(?:個|位|名|人)',
+  '<n>(?:個|位|名|人)(?:有表決權|應到|具資格|有效會員|會員)',
+  '(?:一般|普通|我們|本)協會(?:有|共)?[，,、]?<n>(?:個|位|名|人)(?=[，,、；;]|$)'
+ ])??old?.total;
+ const attendance=field(t,[
+  '(?:本人|親自|親自到場的)(?:來|到場|出席|到|有|共)?<n>(?:人|名|位|個)',
+  '(?:現場|到場|出席|簽到|報到)(?:人數)?(?:有|為|共|算|是)?<n>(?:個|位|人|名)',
+  '<n>(?:個|位|人|名)(?:本人來|親自到場|出席|到場|有來|已經包括|本來就含|已經算)'
+ ])??old?.actual;
+ if(!Number.isInteger(total)||!Number.isInteger(attendance)||total<1||attendance>total)return null;
+ const included=/(?:已經|本來|原本)?(?:包括|包含|含(?:在|有)|已含|已算|算進去).{0,10}(?:代理|委託)|(?:代理|委託).{0,10}(?:已算在|包含在|含在|已經算進)|(?:已經包括|本來就含).{0,5}(?:代理|委託)/.test(t.replace(/(?:不|沒)(?:包括|包含|含在|含有)/g,'不計入'));
+ const amount=field(t,[
+  '(?:另外有|另外還有|另有|再加|外加|還要加)(?:了|上|算)?<n>(?:份|張|筆|個|位|名)(?=.{0,12}(?:委託|代理|寫委託書))',
+  '<n>(?:份|張|筆)(?:合法的?|有效的?)?(?:書面的?)?(?:代理|委託)(?:是)?(?:另外算|加在外面|另計)'
+ ]);
+ const distinct=/(?:不同人|分給不同人|由不同(?:的)?會員|每(?:個)?人(?:只|各)(?:受|代|拿|收)?一份|一人一份|分別委託)/.test(t);
+ const verified=/(?:已核對|均有效|合法的?書面|有效的?書面|(?:合法|有效)(?:代理|委託))/.test(t)||(/書面委託|委託書/.test(t)&&distinct);
+ const disputed=/同一(?:個)?(?:人|會員).{0,8}(?:兩|二|2|多)份|(?:兩|二|2)份.{0,9}(?:同一人|同一會員)|沒簽|無效|未核|還沒核|不確定|不知道|沒有書面|不是不同人|還沒核驗/.test(t);
+ const opposite=/不是另外加|不用再加|不是外加|不能再加/.test(t);
+ const separate=!included&&!opposite&&verified&&!disputed&&amount>0&&amount<=attendance&&attendance+amount<=total;
+ const known=included&&!disputed||!!separate;
+ const effective=separate?attendance+amount:attendance;
+ const minimum=Math.floor(total/2)+1;
+ const pass=effective>=minimum;
+ const refsLocal=[refs.vote,act('人民團體法第42條：書面委託限一人','D0050091',42),refs.meeting];
+ const steps=[['先核對有效出席','出席以依法的簽到或報到為準。書面委託限由同團體合資格會員擔任，每一位受託人只可代理一人；同一人的出席資格不重複計。']];
+ if(known&&pass&&/普通決議|一般議案|贊成|幾票|過幾票|決算/.test(t))steps.push(['一般議案另算同意票',`如果是一般議案的贊成／反對表決，以${effective}名有效出席計，過半至少需${Math.floor(effective/2)+1}票贊成。成會不等於議案已通過。`]);
+ if(/決算/.test(t)){
+  steps.push(['年度決算不是到場就自動通過',known&&!pass?'這場未成會，不能表決年度決算，也不能把決算寫成通過。決算仍先送監事會審核，再依法提會員大會表決。':'年度決算先送監事會審核，連同審核結果提會員大會依法表決，不因成會就自動通過。']);
+  refsLocal.push(act('人民團體法第34條：年度預算及決算','D0050091',34));
+ }
+ const summary=!known?`應到${total}人，成會須至少${minimum}人。先確認${attendance}人是含代理的有效出席，還是只有本人；同一人收多份、尚未核驗的委託不要先全算進去。`:
+  separate?`${attendance}人親自到場＋${amount}名有效代理＝${effective}人；應到${total}人，成會至少${minimum}人，${pass?'已達成會門檻，可以進行議案。':'未達成會門檻，不能表決。'}`:
+  `${attendance}人已含代理，不再加一次。應到${total}人，成會至少${minimum}人，${pass?'已達成會門檻，可以進行議案。':'未達成會門檻，不能表決。'}`;
+ return {direct:true,category:'一般協會｜會員大會成會',title:'先把本人出席和有效代理算清楚',summary,steps,refs:refsLocal,initialAssemblyContext:{total,actual:attendance,explicitProxyQuorum:true},questionState:{focus:'cross-initial-assembly-quorum'}};
+}
 function routeInitial(q,prior){
  const raw=norm(q),isReset=/^(?:那我)?(?:換個問題|換一題|另問|新題|換題|改問別的)[,。;:!?]?/.test(raw);
  const t=raw.replace(/^(?:那我)?(?:換個問題|換一題|另問|新題|換題|改問別的)[,。;:!?]?/,'');
  if(!t||t.length>380)return null;
+ const proxyQuorum=routeProxyQuorum(q,prior);
+ if(proxyQuorum)return proxyQuorum;
+ if(prior?.explicitProxyQuorum)prior=null;
  const pick=t.match(/^協會出席筆數確認:(included|personal)$/)?.[1];
  const ne=t.replace(/(?:不是|並非)(?:一般)?(?:合作社|公會|理事會|監事會)(?=$|[,。;:!?]|而是)/g,'');
  if(/合作社|社員(?:代表)?大會|理事會.{0,7}(?:應到|出席)|(?:是|問的是|要開)理事會|(?:是|問的是|要開)監事會|工會|公會|農會|漁會|管委會|公寓|公職|召集人|視訊|清查|清點|離席|離場|中途走/.test(ne))return null;
@@ -130,8 +178,9 @@ function routeInitial(q,prior){
   ...(needsProxy?{choiceHeading:'已報到人數有含有效代理嗎？',choices:[{label:'已包含有效代理',question:'協會出席筆數確認:included'},{label:'都是本人，未含代理',question:'協會出席筆數確認:personal'}]}:{}),
   initialAssemblyContext:{total,actual,org:!scope,legalType,withProxy,duplicate,proxyBasis,dues:decisions,charter:isCharter},questionState:{focus:'cross-initial-assembly-quorum'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,counts,isCountReply,routeInitial};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,counts,isCountReply,routeInitial,routeProxyQuorum};return;}
 root.verifiedAssociationAssemblyRecount=route;
 root.verifiedInitialAssociationQuorum=routeInitial;
+root.verifiedOrdinaryProxyQuorum=routeProxyQuorum;
 root.isAssemblyRecountReply=isCountReply;
 })(typeof window!=='undefined'?window:globalThis);
