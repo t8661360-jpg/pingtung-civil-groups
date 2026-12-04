@@ -131,27 +131,35 @@ function routeInitial(q,prior){
  const assembly=/會員(?:代表)?大會/.test(ne);
  const charter=/修章|改章程|修改章程|章程.{0,5}(?:改|修正|變更)|變更章程/.test(ne);
  const dues=/調費|調會費|改會費|試收|新會費|收新費|常年會費|會費.{0,5}(?:調|變更|提高|下修)/.test(ne);
- const issue=charter||dues;
- const follow=!isReset&&prior&&/^(?:那|所以|如果|補充|更正|已經|是不是)/.test(ne)&&/試收|代理|委託|又來|核備|記錄|紀錄/.test(ne)&&ne.length<=120;
+ const ordinary=/普通(?:案|議案|決議)|一般(?:案|議案|決議)/.test(ne);
+ const opening=/能不能開會|可以開會|可不可以開會|大會算有開成|能成會|能否成會|可以做決定|可不可以做決定|能開會表決|能不能表決|可不可以表決|可以表決|算不算成會|要幾票|幾票才會過/.test(ne);
+ const special=/除名|解散|處分財產|罷免|改選|補選|重召|重新通知|通訊|視訊|理事會|監事會|改期|日期|個資|章程/.test(ne);
+ const plain=(org&&(assembly||/大會/.test(ne))&&opening&&!special);
+ const issue=charter||dues||plain;
+ const follow=!isReset&&prior&&/^(?:那|所以|如果|補充|更正|已經|是不是)/.test(ne)&&(/試收|代理|委託|又來|核備|記錄|紀錄/.test(ne)||prior.plain&&ordinary&&opening&&!special)&&ne.length<=120;
  if(pick&&(!prior||isReset))return null;
  if(!pick&&!follow&&!((org||assembly)&&issue))return null;
  const total=field(ne,[
   '(?:應出席|應到|名冊)(?:的)?(?:會員人數|人數)?(?:共|上有|有|是|為|[:：])?<n>(?:個|位|名|人)',
-  '<n>(?:個|位|名|人)(?:有效|具資格|有資格|合資格|有權|具表決權|合格|應到|應出席)(?:的)?會員',
+  '<n>(?:個|位|名|人)(?:有效|具資格|有資格|合資格|有權|具表決權|有投票權|合格|應到|應出席)(?:的)?會員',
+  ...(plain?['(?:可以投票|有表決權|有投票權)(?:的)?(?:會員)?(?:有|共|是)<n>(?:名|位|人|個)','<n>(?:個|位|名|人)(?:人)?(?:算|是|為)分母']:[]),
   '(?:有權|合資格|合格|具資格|具表決權)(?:的)?會員(?:一共|有|共|是)<n>(?:名|位|人|個)',
   ...((assembly||org)?['<n>(?:個|位|名|人)(?:有表決權|有投票權|有權|具表決權)(?=$|[,;。!?、]|會員)']:[])
  ])??((follow||pick)?prior.total:null);
- const actual=field(ne,[
+ const halfText=plain&&total!==null&&total%2===0&&/來了剛好一半|只有一半出席|正好一半出席|出席剛好一半|剛好一半到/.test(ne)&&!/不是剛好一半|不是只有一半/.test(ne)?total/2:null;
+ const plainActual=(plain||((follow||pick)&&prior.plain))?field(ne,['(?:只有|才|實到是|只有實到)<n>(?:個|位|名|人)(?:會員)?(?:到|來)','(?:實到|親自到|這場到了)(?:有|是|只|為)?<n>(?:個|位|名|人)','<n>(?:個|位|名|人)(?:會員)?(?:出席|到場|報到|簽到)']):null;
+ const actual=plainActual??halfText??((plain&&!charter&&!dues)?null:field(ne,[
   '(?:剛好|只有|有|當天|開場|現場|當日|實到|實際出席|實際|記載|出席|報到|簽到|只到){1,4}<n>(?:個|位|名|人)(?:會員)?(?:出席|到場|報到|簽到|人|$|[,;。!?]|可以|可不可以)',
   '<n>(?:個|位|名|人)(?:會員)?(?:出席|到場|報到|簽到|到(?=[,;。!?和及、]|$))',
+  ...(plain?['(?:只有|才|實到是|只有實到)<n>(?:個|位|名|人)(?:會員)?(?:到|來)']:[]),
   '(?:已出席|實到|實際出席|出席|報到|簽到)(?:人數)?(?:是|為|有|共|只有|[:：])?<n>(?:個|位|名|人)'
- ])??((follow||pick)?prior.actual:null);
+ ]))??((follow||pick)?prior.actual:null);
  if(total===null||actual===null||total<1||actual>total)return null;
  const limit=Math.floor(total/2)+1;
  const explicitNo=/(?:未(?:經|辦|做|完成)|沒有|還沒|未在法院|沒有法院)(?:向法院|在法院|法院)?(?:辦理|辦)?.{0,2}法人登記|沒有(?:辦理|辦)?法院登記|未辦法院登記|沒去法院登記|只有.{0,5}立案|僅立案|非法人協會/.test(ne);
  const explicitYes=/已.{0,5}(?:登記為社團法人|法人登記)|社團法人|有法院(?:的)?法人登記/.test(ne)&&!explicitNo&&!/不確定|還不知道/.test(ne);
  const legalType=explicitNo?'filed':explicitYes?'registered':((pick||follow)?prior.legalType:'unspecified');
- const withProxy=/代理|委託/.test(ne)||!!((pick||follow)&&prior.withProxy);
+ const withProxy=!/沒有委託|沒有代理|全都本人到|都本人到|未含代理/.test(ne)&&(/代理|委託/.test(ne)||!!((pick||follow)&&prior.withProxy));
  const duplicate=/(?:同一|同個|同一位)(?:個)?(?:會員|人|代表).{0,8}(?:兩|二|2|三|3)份|(?:兩|二|2|三|3)份委託.{0,8}(?:同一|同個)(?:會員|人|代表)|一人.{0,5}(?:收|拿|帶|代理)(?:兩|二|2|三|3)份/.test(ne)||!!((pick||follow)&&prior.duplicate);
  const separate=field(ne,['(?:另有|另外有|另計|另算)<n>(?:張|份|筆)(?:有效|合法)(?:書面)?(?:委託|代理)','<n>(?:張|份|筆)(?:有效|合法)(?:書面)?(?:委託|代理)(?:是)?(?:另外算|另算|另計|不含在)']);
  const basisIncluded=/已含(?:有效)?(?:代理|委託)|包含(?:有效)?(?:代理|委託)|含(?:有效)?(?:代理|委託)人數/.test(ne);
@@ -163,20 +171,23 @@ function routeInitial(q,prior){
  const scope=org||(!isReset&&(pick||follow)&&prior.org)?'':'若你指的是一般社會團體的會員大會，';
  const needsProxy=withProxy&&!included&&!personal&&!additive&&actual<=limit;
  const decisions=dues||!!((pick||follow)&&prior.dues),isCharter=charter||!!((pick||follow)&&prior.charter);
- const summary=scope+(additive?('依你說的分開計算，'+actual+'人親自到場＋'+separate+'名有效代理＝'+effective+'人，應到'+total+'人，成會至少需'+limit+'人。'+(effective>=limit?'可進入議案，但修章仍要另外算同意票。':'還沒過半，不能表決。')):needsProxy?`應到${total}人，至少${limit}人才能成會。現有${actual}人，先確認是否已含有效代理；沒確認達門檻前，不先表決或補簽到。`:
+ const normalOnly=(plain||((follow||pick)&&prior.plain))&&!dues&&!charter&&!prior?.dues&&!prior?.charter;
+ let summary=scope+(additive?('依你說的分開計算，'+actual+'人親自到場＋'+separate+'名有效代理＝'+effective+'人，應到'+total+'人，成會至少需'+limit+'人。'+(effective>=limit?'可進入議案，但修章仍要另外算同意票。':'還沒過半，不能表決。')):needsProxy?`應到${total}人，至少${limit}人才能成會。現有${actual}人，先確認是否已含有效代理；沒確認達門檻前，不先表決或補簽到。`:
   personal&&actual<limit?`這${actual}人未含代理，至少需${limit}人。只有當場有效代理依法計入後達門檻才可表決；目前不能先投。`:
   actual<limit?`不能。應到${total}人，至少${limit}人才能成會。現在${actual}人${actual*2===total?'只是剛好一半，不是過半':'不足過半'}，不能先表決、拆案表決或事後補簽到。`:
   `應到${total}人，至少${limit}人才能成會。若${actual}人均依法計入，出席門檻已達；這不等於修章或新會費已經通過。`);
+ if(normalOnly)summary=summary.replace('這不等於修章或新會費已經通過。','成會不代表任何議案已通過。');
  const steps=[['成會先於議案，按當時有效出席','依人民團體法第27條，一般會員（代表）大會須過半數出席。核對有權應出席名冊、簽到或報到及有效代理；不足時先不作決議，依適用程序重新通知開會，不在事後補造簽到。']];
+ if(normalOnly&&ordinary&&effective>=limit&&!needsProxy)steps.push(['普通案另算同意票','如果本案採出席過半同意，以依法計入的'+effective+'人計，至少要'+(Math.floor(effective/2)+1)+'票同意。人民團體法第27條也有較多數同意的情形，仍須依議案及章程有效的表決方式判斷；這不是修章、除名或選舉的門檻。']);
  if(withProxy)steps.push(['一人最多代理一名，不把兩份直接都計入','一般社會團體依第42條，不能親自出席者可書面委託其他合資格會員（代表），受託人只能代理一人。核對委託書適用的會期、授權及當時受理紀錄；'+(duplicate?'同一人持兩份不能兩份都算。未確認哪份可計前，不自行指定。':'只計本次依法有效的代理。')]);
  if(isCharter)steps.push(['成會後才分別算修章門檻',legalType==='filed'?'一般僅立案的社會團體，修章須出席者至少三分之二同意。若地址本來沒有寫入章程，先區分會址異動是否需要修章。':legalType==='registered'?'已登記社團法人依民法第53條，會議途徑須過半出席且出席者至少四分之三同意；或另走全體至少三分之二的合法書面同意，不混算。':'一般未法院登記修章須出席者至少三分之二同意；若已在法院完成社團法人登記，民法第53條門檻不同。這不改變只到一半未成會的結論。']);
  if(additive&&effective>=limit&&isCharter)steps.push(['修章的票另算',legalType==='filed'?'若依法以'+effective+'人計出席，至少要'+Math.ceil(effective*2/3)+'票同意。':legalType==='registered'?'若採會議途徑且依法以'+effective+'人計出席，至少要'+Math.ceil(effective*3/4)+'票同意。':'若依法以'+effective+'人計出席，僅立案團體至少需'+Math.ceil(effective*2/3)+'票；已登記社團法人採會議途徑至少需'+Math.ceil(effective*3/4)+'票。']);
  if(decisions)steps.push(['新額不要先試收','會費標準及繳法按有效章程，經大會依法通過並報主管機關核備後才依生效日實施；涉及章程修訂時另依法辦理。']);
  if(/紀錄|記錄|備查/.test(ne))steps.push(['紀錄寫真實人數與處理結果','記載應出席、實際出席、有效代理的核驗及未成會或未表決狀況；不能把未表決事項記成通過。再向原主管機關確認該類紀錄送件方式。']);
- return {direct:true,category:'協會大會｜成會、修章及會費',title:effective<limit?'半數不算過半，先核對大會能否成會':'先確認成會，再另算議案表決',summary,steps,
+ return {direct:true,category:normalOnly?'協會大會｜出席與普通議案':'協會大會｜成會、修章及會費',title:effective<limit?'半數不算過半，先核對大會能否成會':'先確認成會，再另算議案表決',summary,steps,
   refs:[refs.vote,refs.meeting,...(withProxy?[act('人民團體法第42條：書面代理','D0050091',42)]:[]),...(isCharter&&legalType!=='filed'?[act('民法第53條：社團法人另計修章','B0000001',53)]:[]),...(decisions?[act('人民團體法第33條：會費標準','D0050091',33),act('社會團體財務處理辦法第14條','D0050097',14)]:[])],
   ...(needsProxy?{choiceHeading:'已報到人數有含有效代理嗎？',choices:[{label:'已包含有效代理',question:'協會出席筆數確認:included'},{label:'都是本人，未含代理',question:'協會出席筆數確認:personal'}]}:{}),
-  initialAssemblyContext:{total,actual,org:!scope,legalType,withProxy,duplicate,proxyBasis,dues:decisions,charter:isCharter},questionState:{focus:'cross-initial-assembly-quorum'}};
+  initialAssemblyContext:{total,actual,org:!scope,legalType,withProxy,duplicate,proxyBasis,dues:decisions,charter:isCharter,plain:normalOnly},questionState:{focus:'cross-initial-assembly-quorum'}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,counts,isCountReply,routeInitial,routeProxyQuorum};return;}
 root.verifiedAssociationAssemblyRecount=route;
