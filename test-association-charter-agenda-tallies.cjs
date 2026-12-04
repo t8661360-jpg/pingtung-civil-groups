@@ -30,3 +30,18 @@ test('should not assume mere visits to court succeeded, or take cooperative ques
  assert.equal(f('一般協會打算去法院辦法人，會員大會應到80、到場50、修章34票。'),null);
  assert.equal(f(filed.replaceAll('協會','合作社')),null);
 });
+
+test('filed-only temporary amendment and corrected count stay in the same meeting',()=>{
+ const subject='一般協會沒辦法人登記，會員大會通知未列章程修正。當天臨時提出後有100名會員中的60名出席、45人同意。數字夠是否就能當作通過；該怎麼通知、怎麼寫紀錄？';
+ const first=f(subject);
+ assert.equal(first.charterVoteContext.status,'filed');
+ assert.match(first.summary,/100 人，至少 51 人.*至少 40 票.*45 票達票數門檻/);
+ assert.match(JSON.stringify(first.steps),/臨時動議可以提出.*閉會後30日內.*未通過不要當已變更/);
+ const changed=f('更正：通知原本就有寫章程修改，也把提案送達了。一般協會100名有效會員、60人實到、章程修改39票。這次可以當作通過嗎？',first.charterVoteContext);
+ assert.equal(changed.charterVoteContext.yes,39);
+ assert.match(changed.summary,/至少 40 票同意；39 票未達/);
+ const followed=f('補充更正，賛成不是40票，是39票；其他一樣，仍是沒有法院登記的協會、會員100人、出席60人。修章票達門檻嗎？',first.charterVoteContext);
+ assert.deepEqual([followed.charterVoteContext.total,followed.charterVoteContext.attended,followed.charterVoteContext.yes],[100,60,39]);
+ assert.doesNotMatch(followed.summary,/至少 45 票|40 票達票數門檻/);
+ assert.equal(f('換個問題：普通合作社，不是一般協會。社員大會會議通知沒有寫變更章程，可以直接套人民團體一般協會的規則和票數嗎？',first.charterVoteContext),null);
+});
