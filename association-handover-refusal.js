@@ -2,6 +2,7 @@
 'use strict';
 const cite=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
 const refs={
+ reissue:cite('人民團體會務輔導辦法第3條：紙本立案證書遺失補發','D0020094',3),
  handover:cite('人民團體會務輔導辦法第18條：整屆改選的移交','D0020094',18),
  seal:cite('人民團體法第10條：團體圖記','D0050091',10),
  roster:cite('人民團體法第54條：負責人名冊異動','D0050091',54),
@@ -50,9 +51,9 @@ function route(q,{instrumentTiming=false}={}){
  if(/不是(?:一般)?(?:協會|社會團體)|不是.{0,5}團體|工會|公會|基金會|管委會|(?:一般|消費|勞動|本|我們是)合作社|(?:農會|漁會|信合社)(?:本身|自己的|理事長|主席)/.test(t))return null;
  // Financial institutions may be mentioned as account providers, not as the subject of the handover.
  if(/合作社/.test(t.replace(/信用合作社/g,''))&&!/不是.{0,4}合作社/.test(t))return null;
- const disputed=/不給|留著不給|沒有給|沒給|不[肯願想](?:接|收|簽)|不接|不收|拒(?:絕)?(?:接收|收|簽|交接|移交|交付)|沒.{0,5}(?:交接|移交|接收)|未.{0,5}(?:交接|移交|接收)|不交|扣住|交不出|代(?:收|簽|接|為收|為簽)|可否.{0,5}簽收|找不到.{0,5}(?:章|圖記)|交接.{0,6}(?:沒|未|不)|尚未簽|仍不.{0,3}(?:肯|接|收|簽)|還要.{0,4}用舊/;
- const transition=/辭職|請辭|新任|新理事長|新主席|換.{0,2}理事長|改選|換屆|接任|接班|前任|前一任|舊任|原任|卸任|監交人/;
- const handover=/交接|移交|清冊|接收|簽收|監交|證書|圖記|印章|團體章|圖章|重新刻章/;
+ const disputed=/不給|留著不給|沒有給|沒給|不[肯願想](?:接|收|簽)|不接|不收|拒(?:絕)?(?:接收|收|簽|交接|移交|交付)|沒.{0,5}(?:交接|移交|接收)|未.{0,5}(?:交接|移交|接收)|不交|不肯交|拒交|扣住|交不出|代(?:收|簽|接|為收|為簽)|可否.{0,5}簽收|找不到.{0,5}(?:章|圖記)|交接.{0,6}(?:沒|未|不)|尚未簽|仍不.{0,3}(?:肯|接|收|簽)|還要.{0,4}用舊/;
+ const transition=/辭職|請辭|新任|新理事長|新主席|換.{0,2}理事長|改選|換屆|接任|接班|前任|前一任|舊任|原任|卸任|監交人|舊會長|前會長|新會長/;
+ const handover=/交接|移交|清冊|接收|簽收|監交|證書|圖記|印章|印信|團體章|會章|圖章|重新刻章|帳本|帳冊|帳簿/;
  const interim=/交接類型:任期中換人|(?:任期中|任期內|臨時|只|單獨|中途).{0,13}(?:換理事長|補選|辭職|離任|出缺|換人)|理事長.{0,7}(?:辭職|請辭|過世|死亡|出缺)|其他理監事(?:都)?沒換/;
  const chosen=t.match(/交接類型:(整屆改選|任期中換人)/)?.[1];
  const mainText=t.replace(/交接類型:(?:整屆改選|任期中換人)/,'');
@@ -74,7 +75,7 @@ function route(q,{instrumentTiming=false}={}){
     summary:'前任握有存摺、印鑑或網銀，不等於有權繼續使用，也不是縣府可以代換。先留存拒交事實並由有權代表向原開戶機構確認如何控管。',
     steps:[bankStep(mainText)],refs:[refs.deposit,refs.bank],questionState:{focus:'compound'}};
  }
- const day=t.match(/(?:就任|上任)(?:之後|後)?(?:已經|已|才|剛|第)?(?:是)?([0-9]{1,3}|十六|十五|五|八|二十)(?:個)?[天日]/)?.[1];
+ const day=t.match(/(?:就任|上任|接任)(?:之後|後)?(?:已經|已|才|剛|第|滿)?(?:是)?([0-9]{1,3}|十六|十五|五|八|二十)(?:個)?[天日]/)?.[1];
  const n=day?({'十六':16,'十五':15,'五':5,'八':8,'二十':20}[day]??Number(day)):null;
  const elapsed=Number.isFinite(n)&&n>15||/已[經]?(?:逾期|超過15日|滿15天)|逾15日|逾十五日/.test(t);
  const inTime=Number.isFinite(n)&&n<15;
@@ -115,8 +116,14 @@ function route(q,{instrumentTiming=false}={}){
 function instrumentHandover(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw));
  if(!t||t.length>320||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|管委會|農會|漁會|轉帳|借款|核銷|網銀|存摺|銀行|解散/.test(t))return null;
- if(!/(?:舊|前|原|卸|新).{0,5}(?:任|理事長|會長)|已改選理事長|已(?:選出|互選).{0,6}(?:理事長|會長)|換會長/.test(t))return null;
- if(!/不給|沒給|沒有給|不交|不肯交|拒交|拒絕交|留著|扣住|要(?:幾|多少|多長|多久|多快)?.{0,4}交|還沒交|未移交|交接|點交|接收|監交/.test(t)||!/圖記|印章|印鑑|立案證書|團體章|證書|圖章/.test(t))return null;
+ const lost=/立案證書/.test(t)&&/遺失|弄丟|找不到|掉了|毀損/.test(t)&&/補發|補辦|換發|哪裡申請/.test(t)&&!/不肯交|拒交|不交|前任.{0,8}(?:扣|留|拿)|移交|交接/.test(t);
+ if(lost)return {direct:true,category:'協會會務｜證書補發',title:'協會紙本立案證書遺失：向原主管機關申請補發',summary:'由現任負責人備妥申請書、敘明遺失原因，向原核發的主管機關申請補發。單純遺失不是改選不移交。',steps:[],refs:[refs.reissue],questionState:{focus:'compound'}};
+ const party=/(?:舊|前|原|卸|新).{0,5}(?:任|理事長|會長)|已改選理事長|已(?:選出|互選).{0,6}(?:理事長|會長)|換會長|已接任/.test(t);
+ const refusal=/不給|沒給|沒有給|不交|不肯交|拒交|拒絕交|留著|扣住|還沒交|未移交/.test(t);
+ const transfer=/要(?:幾|多少|多長|多久|多快)?.{0,4}交|交接|點交|移交|接收|監交|(?:幾天內|多久).{0,12}(?:證書|印信|圖記|帳本).{0,4}(?:給|交)/.test(t);
+ const official=/圖記|印章|印信|印鑑|立案證書|團體章|會章|證書|圖章/.test(t);
+ const books=/帳本|帳冊|帳簿|財產清冊/.test(t)&&/前任理事長|舊會長|舊任理事長|卸任理事長/.test(t)&&refusal;
+ if(!party||!(refusal||transfer)||!(official||books))return null;
  const hardBank=/金融印鑑|印鑑卡|帳戶|帳號/.test(t);
  if(hardBank)return null;
  const answer=route(raw,{instrumentTiming:true});
@@ -135,7 +142,7 @@ function instrumentHandover(q){
  }else if(!mid){
   answer.summary='先確認是整屆理監事改選還是任期中只換理事長。整屆改選是新任理事長正式就任起15日內，不從當選日一概起算；任期中換人不直接套這個15日。'+(noStart?'您說尚未就任，若是整屆改選，這15日還沒開始。':'');
  }
- answer.steps.unshift(['保留點交紀錄，不把拒交當成交接完成','記下應交物、實收與缺件、提出點交的日期及回覆；不要擅用前任留置的章。整屆改選屆期未完成，依第18條洽原主管機關確認原證書註銷補發與圖記程序。']);
+ answer.steps.unshift(['先書面列清冊，留下拒交與缺件紀錄','記下立案證書、圖記、未完案件、檔案、財務與人事資料的應交、實收及缺件，保留書面通知的日期、送達與回覆，並由新任及監交人核對；不擅用前任留置的章。確為整屆改選而屆期未完成，洽原主管機關確認原證註銷另發與圖記重新刻製、印模備查；有爭議不把縣府詢問視為已接收。']);
  if(/名冊|電話|聯絡資料|貼群組|公開/.test(t)){
   answer.steps.push(['不要公開會員原始資料','向主管機關或有權處理者提供必要、適當遮蔽的證據，不把會員電話、名冊或簽名貼到公開群組。']);
   answer.refs.push(cite('個人資料保護法第5條：必要範圍','I0050021',5));
