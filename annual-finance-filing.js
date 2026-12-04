@@ -258,7 +258,7 @@ function socialClosingForms(q,prior){
  const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
  if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
- const formAsked=/附件[一二12]|簡式|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const formAsked=/附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
  const incomeWords='年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
  const clean=raw.replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
  const hasIncome=new RegExp(incomeWords).test(clean);
@@ -284,7 +284,7 @@ function socialClosingForms(q,prior){
  const income=uncertain?null:readIncome??(follow&&!hasIncome?prior.income:null);
  const yearAsk=raw.match(/(?:民國)?(\d{2,3})年(?:度)?(?:的)?(?:預算|決算|帳|總收入)/)?.[1];
  const year=yearAsk&&+yearAsk>=1?+yearAsk:follow?prior.year:null;
- const show=income===null||income===undefined?'請先用已結帳的年度決算總收入確認表式，不用預算金額代替。':income<=3000000?'年度決算總收入 '+(income/10000)+' 萬元，沒有超過 300 萬元，可以用附件二簡式決算報告表。剛好 300 萬元也在內。':'年度決算總收入 '+(income/10000)+' 萬元，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
+ const show=income===null||income===undefined?'請先用已結帳的年度決算總收入確認表式，不用預算金額代替。':income<=3000000?'年度決算總收入 '+(income/10000)+' 萬元，沒有超過 300 萬元，可以用附件二簡式決算報告表。'+(income===3000000?'剛好 300 萬元也在內。':''):'年度決算總收入 '+(income/10000)+' 萬元，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
  const delayed=delayedHere||(follow&&prior.delayed);
  const refs=[social,people,ref('人民團體會務輔導辦法第12條：大會紀錄','D0020094')];
  const steps=[
