@@ -169,7 +169,52 @@
    if(/決算|查帳|審帳|賬|帳|代簽|會計/.test(t))step.push(['未成會不要用他人代簽補程序','年度決算須經合法的監事會審核，按程序提大會。監事會若未合法成會，不能冒作監事同意或以理事長代簽；要依法重新召集。內部查核與把名冊對外提供是不同事情，不自行擴散。']);
    return {direct:true,category:'一般協會｜理監事出席',title:'一般協會'+label+'：不得委託出席或代投',boardAttendanceContext:board&&!joint?(continuation?previous:input):null,summary:board?'理事或監事要親自出席。缺席者的委託書或寄來的票，不能當成出席或拿來補足人數。':'若這是理事會或監事會，不能把委託書算成出席；只有會員大會另有書面代理規定。',steps:step,refs,questionState:{focus:'compound'}};
  }
+ function supervisorQuorum(question,prior){
+   const q=normal(question);
+   const same=prior?.kind==='supervisor-quorum'&&/^(?:更正|補充|再問一下|那|剛才|剛剛)/.test(q)&&!reset.test(q);
+   const t=q.replace(/(?:不是|不問|並非)(?:在問)?(?:會員大會|理事會|董事會)(?=[,、。;:!?]|是|$)/g,'');
+   if(!t||t.length>310||/合作社|工會|公會|農會|漁會|財團法人|聯席|改選|罷免|除名|會費|決算|預算審查|補選|解散|視訊|連署|聯名/.test(t))return null;
+   if(!/監事會|監事(?:們|的|在開|自己開).{0,5}會|監事們(?:可不)?可以開/.test(t)||/理事會|董事會|會員(?:代表)?大會/.test(t))return null;
+   if(!same&&!/協會|社會團體|人民團體/.test(t))return null;
+   if(!/過半|成會|能(?:開始|開)|可以(?:開|開始)|人數.{0,5}夠|可以?表決|表決|出席門檻|開得成|怎麼判斷/.test(t))return null;
+   const N='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})',U='(?:個|位|名|人|席)';
+   const qtyOf=(...rules)=>{for(const rule of rules){const m=t.match(new RegExp(rule));if(m){let n=qty(m[1]);if(Number.isInteger(n)&&n>=0)return n;}}return null;};
+   const unknown=/(?:不知道|不確定|不清楚|未核對|還沒查到).{0,18}(?:總數|總共|總席次|應到)|(?:總數|總席次|應到).{0,10}(?:不知道|不清楚|不確定)/.test(t);
+   const roster=unknown?null:qtyOf(
+    '(?:監事|監事的)(?:有|一共有|一共|共有|總共有|總共|在任共|共)'+N+U,
+    '(?:共有|總共|現任|監事總數(?:是|為)?|應到)'+N+U+'(?:現任|有資格的)?監事',
+    N+U+'(?:現任|有資格的|在任)監事(?!本人)',
+    N+U+'監事(?!本人)(?=裡|之中|中|[,、;。]|$)',N+'監事(?=[,、;。])'
+   )??(same?prior.roster:null);
+   const attendance=qtyOf(
+    N+U+'(?:監事)?(?:本人(?:親自)?(?:到|來|出席)|親自(?:到|出席|進場)|真的到場|自己(?:到|來|進來)|親到)',
+    '(?:到|實到|到場|出席)(?:共有|有|共|為|只有)?'+N+U+'監事本人',
+    '(?:本人|親自|實際|實到)(?:到場|到|有|共)?'+N+U+'(?:監事)?(?:到場|出席|親自到|本人|[,、;。]|$)',
+    '(?:有|到|只來|只有)'+N+U+'監事(?:到場|親到|親自出席)', '(?:現場|只有|親到)'+N+U+'(?:監事)?本人(?=加|另|[,、;。]|$)'
+   );
+   if(attendance===null||roster===null&&!unknown||roster!==null&&(roster<1||attendance>roster))return null;
+   // Only subtract an explicit departure from a previously stated initial
+   // count. Never promote the remaining attendance into the legal roster.
+   const dep=t.match(new RegExp('(?:其中|原本在場的)'+N+U+'(?:監事)?(?:會議開始後|開會後|之後|後來)?(?:已經|已|先)?(?:離席|離場|先走)'));
+   const d=dep?qty(dep[1]):0;
+   if(!Number.isInteger(d)||d>attendance||d!==0&&!/(?:開始後|開會後|後來|之後|已經|已離席|先離席)/.test(t))return null;
+   const here=attendance-d,need=roster===null?null:Math.floor(roster/2)+1;
+   const enough=need!==null&&here>=need;
+   const summary=need===null?'已知 '+here+' 位監事本人在場。是否過半只差一項資料：這場依法應出席的有效在任監事有幾位？不能套理事人數或把實到人數當總數。'
+     :'在任 '+roster+' 位監事至少要 '+need+' 位本人出席。'+(d?'起初 '+attendance+' 位，離席後剩 '+here+' 位。':'本次 '+here+' 位本人出席。')+(enough?'人數達監事會成會門檻，仍須核對召集是否合法。':'人數不足，不能作成決議。');
+   const steps=[['列席、代理和本人出席分開','只有應出席且親自到場的合格監事計入。主管機關或其他人員列席不能補出席，也不能投監事票；委託書也不能補。']];
+   if(d)steps.push(['離席後按規定清查','依人民團體會務輔導辦法第16條，有人提清查動議時，主席交付表決，以表決人數較多數同意後清點。清點不足法定人數，主席應宣布散會；紀錄照實記載離席和未決事項，不沿用原簽到完成表決。']);
+   if(enough&&/普通(?:議|提)案|表決/.test(t))steps.push(['成會不等於議案已通過','一般是非表決以 '+here+' 位有效出席計，過半至少 '+(Math.floor(here/2)+1)+' 票；特別決議或選舉可能另有規定，不從到場人數推知贊成票。']);
+   return {direct:true,guarded:true,category:'一般協會｜監事會本人出席',title:'監事會成會：在任總數和實際出席分開算',summary,steps,
+    refs:[29,31].map(n=>({title:'人民團體法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno='+n})).concat(d?[{title:'人民團體會務輔導辦法第16條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=16'}]:[]),
+    boardAttendanceContext:{kind:'supervisor-quorum',role:'監事',roster,own:here},questionState:{focus:'social-board-counts'}};
+ }
  function socialBoardCounts(question,prev){
+   const text=normal(question);
+   // Structured roster + written proxy is already covered by the legacy
+   // arithmetic; departure/observers must be handled by the separate path.
+   const structuredProxy=/應出席(?:[0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})(?:席|位|名)監事/.test(text)&&/委託|代理/.test(text)&&!/離席|離場|列席|不知道|不確定/.test(text);
+   const verifier=structuredProxy?null:supervisorQuorum(question,prev);if(verifier)return verifier;
    const raw=normal(question),same=prev?.kind==='social-board-counts'&&/^(?:更正|補充|那|如果|其實|剛才|剛剛|同一)/.test(raw)&&!/(?:換|另)(?:一個|個|一|新|別的)?(?:題|案|問題)/.test(raw);
    if(!raw||raw.length>300)return null;
    const t=raw.replace(/(?:不是|並非|不問)(?:剛才的|本次的)?(?:會員(?:代表)?大會|理事會|監事會|合作社)/g,'').replace(/(?:照|比照|像|跟|和|當成)(?:縣府規定的)?會員(?:代表)?大會(?:那樣|一樣)?/g,'');
