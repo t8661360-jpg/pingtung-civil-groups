@@ -2100,6 +2100,8 @@ async function ask(q){
   if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(dataIncident.noticeChoiceDisplay||originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
   const instrumentHandover=window.verifiedAssociationInstrumentHandover?.(originalAsk);
   if(instrumentHandover){financeMeetingPlanner=null;renderAnswer(originalAsk,instrumentHandover);return;}
+  const receivedMixedOrder=window.verifiedReceivedMixedOrder?.(originalAsk);
+  if(receivedMixedOrder){financeMeetingPlanner=null;paymentOrderContext=true;renderAnswer(originalAsk,receivedMixedOrder);return;}
   const meetingObjection=window.verifiedMeetingObjection?.(originalAsk,heldMeetingObjection);
   if(meetingObjection){financeMeetingPlanner=null;meetingObjectionContext=meetingObjection.meetingObjectionContext;renderAnswer(originalAsk.replace(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/,(m,k)=>({ar:"協會的一般大會決議",ae:"協會的選舉或罷免",cr:"普通合作社的一般大會決議",ce:"普通合作社的現場選舉"})[k]),meetingObjection);return;}
   const fundraisingUse=window.verifiedFundraisingUseChange?.(originalAsk,heldFundraisingUse);
@@ -3523,7 +3525,7 @@ touch();
 <script src="social-worker-practice-triage.js?v=1"></script>
 <script src="association-food-donation-safety.js?v=3"></script>
 <script src="association-harassment-triage.js?v=1"></script>
-<script src="association-payment-order.js?v=20261129-debt-doc"></script>
+<script src="association-payment-order.js?v=20261204-debt-order-mixed-priority"></script>
 <script src="association-activity-lease.js?v=20261202-550"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
 <script src="volunteer-transport-crash.js?v=20261129b"></script>
