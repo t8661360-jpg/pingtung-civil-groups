@@ -166,7 +166,48 @@ function distinctMinutes(q,prior){
  return mk('分清每一場的紀錄與報備期限',summary,steps,[ref(12,'人民團體會務輔導辦法第12條：紀錄、查閱與備查','D0020094'),...(kind==='joint'?[ref(11,'人民團體會務輔導辦法第11條：聯席會議','D0020094')]:[])]);
 }
 
+// An undecided annual vote is not approval, and does not establish that the
+// meeting was held. Keep this decision separate from a request to send papers.
+function statedAnnualVote(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const t=correctedAssociationFinance(raw)||raw.replace(/(^|[,。;、!?])非合作社(?=[,。;、!?]|$)/g,'$1');
+ if(!t||t.length>390||!/協會|社會團體/.test(t)||/合作社|信合社|員(?:代表)?大會聯席|社區發展協會|公會|工會|農會|漁會|基金會|財團法人|募款|核銷|補助|清算|罷免|改選|補選|章程異動|撤銷|法院判決|漏送|忘了送|漏報|因故不能如期|流會|追認|聯席/.test(t))return null;
+ if(!/決算|會計報告|去年(?:的)?(?:收支|帳)|年度收支|年底(?:的)?收支報告/.test(t)||!/報(?:備|縣府|主管|上去)|備查|(?:寄|送|交)(?:去|縣府|件|主管|機關|承辦)|還要不要報/.test(t))return null;
+ const parts=t.split(/[,。;!?、]/).filter(Boolean);
+ const meeting='(?:會員(?:代表)?大會|會員(?:的)?那場|大會)';
+ const unknown=/(?:不確定|不知道|不清楚|是否有|有沒有).{0,10}(?:開|點頭|通過|表決)/;
+ const neg=new RegExp(meeting+'(?:確實|其實|都|仍|也|還|依然){0,4}(?:沒(?:有)?|未|尚未|未曾|並未)(?:依法|正式|經表決|表決){0,4}(?:通過|點頭|表決|開會|召開|開)');
+ const noMeeting=new RegExp(meeting+'(?:確實|其實|都|仍|也|還|根本){0,4}(?:沒(?:有)?|未|尚未|未曾|並未)(?:正式|如期){0,2}(?:開會|召開|開)(?:成|過)?$');
+ const yes=new RegExp(meeting+'(?:確實|確定|正式|依法|已經|已|有|也|的確){1,7}(?:決議|表決)?(?:通過|點頭|承認)');
+ const fact=parts.filter(p=>!unknown.test(p)&&!/(?:能不能|可不可以|是否可以|要不要|是否能|能否|可否|如果|萬一|假設|若是|當成|當作|視為|算成)/.test(p));
+ const negative=fact.some(p=>neg.test(p)&&!/(?:不是|並非).{0,25}(?:沒有|還沒|尚未|未通過)/.test(p));
+ const positive=fact.some(p=>yes.test(p)&&!/不是|並非|還沒|尚未|沒有|未通過/.test(p));
+ const corrected=/(?:更正|改口|確認|補充|現在確定)/.test(t);
+ const plainNotHeld=fact.some(p=>noMeeting.test(p));
+ const wasHeld=fact.some(p=>/(?:會員(?:代表)?大會|大會)[^,。;!?]{0,12}(?:已經開|開過|開完|開了|有開|曾開|已召開|閉會|散會|舉行過|確實舉行)|已(?:經)?(?:散會|閉會)|會上(?:表決|只聽)/.test(p)&&!/未開|沒開|還沒|不是|並非/.test(p));
+ if(negative&&wasHeld&&!plainNotHeld)return null; // existing explicit-held advice carries its own minutes steps
+
+ if((!negative||positive)&&!(corrected&&positive&&!negative))return null;
+ // Affirmative facts are supported here only when explicitly correcting a prior
+ // state; other approved/late-filing variants remain in the existing routes.
+ const stage=positive?'approved':plainNotHeld?'unheld':'unapproved';
+ const summary=stage==='approved'?'既然同一份決算已由會員（代表）大會依法通過，可以把通過的決算送原主管機關備查。第11條沒有另訂大會後的全國統一天數；請儘速辦理，主管機關另有來文期限時依其規定。':
+  '決算還沒經會員（代表）大會通過，不能把它當成已通過報備。編完、會計說明或理監事看過都不等於大會通過。';
+ const steps=[];
+ if(stage==='unheld'){
+  steps.push(['大會還沒開','先依正常程序由監事會審核，再提會員（代表）大會。若確實無法如期召開，可由理事會及監事會正式通過，或由合法的理監事聯席會議通過，事後提大會追認後才報備。']);
+ }else if(stage==='unapproved'){
+  steps.push(['只需確認大會是否已經開過','請問大會已經開過，還是還沒開？如果已開但沒有過，就據實記錄、整理後再依法提大會；如果還沒開，先循正常審議程序。因故未能如期召開，才可先由兩會或聯席會議正式通過，事後經大會追認再報備。']);
+ }
+ if(/涵蓋|會計年度|哪段|三個月|年度終了|多久編|何時編/.test(t)){
+  steps.push(['涵蓋期間與編造期限','採曆年制，去年的報告涵蓋去年1月1日至12月31日。理事會在年度終了後三個月內編上年度工作及會計報告。三個月是編製期限，不是固定送縣府的日期。']);
+ }
+ if(/紀錄|記錄|議事錄/.test(t))steps.push(['紀錄與決算分開','實際開完的會員（代表）大會紀錄於閉會後30日內送主管機關備查；沒開就沒有這場閉會起算。不能把大會紀錄的期限套在所有決算。']);
+ if(/全.*帳冊|所有帳|整本|憑證.*寄/.test(t))steps.push(['會計報告不等於全面發送原帳冊','不能把決算審議當成全體都有權取得整本帳冊原件。依目的與權限確認可查閱範圍，避免整批傳送含個資的帳冊。']);
+ return {direct:true,guarded:true,category:'一般協會｜年度決算與備查',title:stage==='approved'?'已依法通過，可以據實報備':'尚未通過的決算不能當成已通過報備',summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091')],questionState:{focus:'compound'}};
+}
 function heldButUnapprovedAccounts(q){
+ const stated=statedAnnualVote(q);if(stated)return stated;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>430)return null;
  const t=raw.replace(/(?:不是|並非)(?:問)?(?:因為)?(?:大會)?(?:還沒(?:有)?開(?:大會)?|沒(?:有)?(?:召)?開(?:會|成)?|尚未(?:召)?開|未能如期召開)(?=[,。;、?!]|而是|是|$)/g,'')
@@ -175,6 +216,7 @@ function heldButUnapprovedAccounts(q){
  if(!/會員(?:代表)?(?:大會|會)|大會/.test(t))return null;
  if(!/決算|年度(?:的)?會計報告|會計(?:報告|.{0,8}說去年)|去(?:年|年度)(?:的)?(?:帳|收支|收入支出|收入和支出|花多少)|年度(?:的)?錢.{0,8}收支/.test(t))return null;
  if(!/報|備查|送|期限|重提|重開|追認|代替|算|閉會|三月底/.test(t))return null;
+ if(/^(?:我們是|本會是|我們的)?(?:一般|普通)?協會(?:如果|假如|假設|若)(?:這場|當天)?(?:會員(?:代表)?大會|大會)(?:還沒|沒有|尚未|沒)(?:正式)?(?:通過|表決|開)/.test(t))return null;
  const notAnnual=/(?:不問|先不管|不是要問|先不談)(?:去年|上年度)(?:的)?決算.{0,24}(?:今年|本年|期中)/.test(t);
  if(notAnnual)return null;
  const clauses=t.split(/[,.。;?!、]/).filter(Boolean);
