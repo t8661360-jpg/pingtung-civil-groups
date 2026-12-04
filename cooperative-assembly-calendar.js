@@ -23,13 +23,15 @@ function daysBefore(meeting,sent){
  return diffs[0]!==null&&diffs.every(d=>d===diffs[0])?diffs[0]:null;
 }
 function auditDates(t,prior){
- const meetingKey='社員(?:代表)?(?:年度|例行|定期)?(?:大會|年度會)|年度社員大會|(?:要|想|準備|才|將|會)?(?:開|召開|舉行)(?:例行|年度|社員)?大會';
+ const meetingKey='(?:加開|另開|另召|召開)?(?:臨時|例行|年度|定期)?社員(?:代表)?(?:年度|例行|定期)?(?:大會|年度會)|(?:要|想|準備|才|將|會)?(?:開|召開|舉行)(?:例行|年度|社員)?大會';
  const sendKey='(?:送交|交給|提交|送給|送|交|給|遞交|送請).{0,14}監事|把.{0,12}(?:帳|決算|報表|書類).{0,12}(?:交|送|給).{0,7}監事';
  const after=(key,phrase)=>phrase.match(new RegExp('(?:'+key+')(?:(?:在|訂在|改成|改為|是|訂於|預定|定在|定於|同樣是|同樣在|為)|[^0-9,，。;；!?]){0,11}('+dateToken+')'))?.[1];
  const before=(key,phrase)=>phrase.match(new RegExp('('+dateToken+')(?:就|已經|已|要|才|才把|將|預計|預定|原定|當天|直接|開|來|剛|再|真的|(?:把.{0,13}(?:帳|決算|報表|書類))|[^0-9,，。;；!?]){0,15}(?:'+key+')'))?.[1];
- const mt=after(meetingKey,t)??before(meetingKey,t);
+ // Statutory lead times are not dates, even when next to a delivery verb.
+ const dateInput=t.replace(/(?:(?:開會|大會|會議)?(?:前|後)|提前|至少|相隔|還差|只剩|剩下|距離|相差)[0-9]{1,2}日(?![0-9號月])|(?<![0-9年月/])[0-9]{1,2}日[前後](?![0-9])/g,'｜');
+ const mt=after(meetingKey,dateInput)??before(meetingKey,dateInput);
  const meeting=mt?parsedDate(mt,prior?.meeting?.m):prior?.meeting??null;
- const st=before(sendKey,t)??after(sendKey,t);
+ const st=before(sendKey,dateInput)??after(sendKey,dateInput);
  const sent=st?parsedDate(st,meeting?.m??prior?.sent?.m):prior?.sent??null;
  return {meeting,sent,hasPair:!!(meeting&&sent),provided:!!(mt||st),dateTokens:!!(mt&&st)};
 }
@@ -45,15 +47,19 @@ function route(q,prior){
  if(/信用合作社|信合社|保險合作社|合作社聯合社|工會|公會|社會團體|協會/.test(t))return null;
  const isCoop=/合作社/.test(t)||follow;
  const dates=auditDates(t,follow||forced?prior:null);
- const datedAudit=(dates.hasPair&&dates.provided||dates.dateTokens)&&/監事/.test(t)&&/決算|年度|報表|書類|全年的帳|整年的帳/.test(t)&&!/董事會|股東會/.test(t);
+ const datedAudit=(dates.hasPair&&dates.provided||dates.dateTokens)&&/監事/.test(t)&&/決算|年度|報表|書類|全年的帳|整年的帳|(?:十|10)[日天].{0,10}(?:送審|送監事|限制)|[日天]限制/.test(t)&&!/董事會|股東會/.test(t);
  const calendar=datedAudit||/改期|延期|改日|改時間|改日期|提早|提前|幾天|幾日|哪天|何時|多早|多久|七日|七天|7天|通知|寄出|改到|日程|十日|10日|十天|10天|三日|3日|一個月/.test(t);
  const agenda=/年度|報表|會計|監事(?:會|.{0,5}(?:報告|回覆))|(?:交|送|給)監事|承認|決算|財報|十天|10天|十日|10日|書類/.test(t);
  const assembly=/社員(?:代表)?大會|(?:辦|開|召開)大會/.test(t)||/例行還是臨時|例行或臨時|例行(?:會|大會)?跟臨時/.test(t)||follow||/合作社/.test(t)&&/大會/.test(t)&&calendar&&agenda;
- if(!isCoop||!assembly||!(calendar&&agenda||follow&&(calendar||agenda))||/合法代理人|延期改選|清算報告|社員代表大會|視訊|補選理事|違規異議|提出異議|撤銷(?:決議|大會)|程序違法|罷免/.test(t))return null;
- const negSpecial=/(?:不是|並非|不是真的|沒有另|不是要)[^，,。；;？?]{0,10}(?:新開|另開|加開|召開|開)?臨時(?:社員)?大會/.test(t);
- const explicitSpecial=!negSpecial&&/(?:另開|另辦|確實是|改成|召開|加開|這場是|依法(?:另外|另行)?召集(?:的)?|另行召集(?:的)?).{0,9}臨時(?:社員)?大會|^(?:臨時社員大會|我們的臨時社員大會)/.test(t)&&!/(?:不知道|不確定|不清楚).{0,26}(?:臨時|例行)/.test(t);
- const reschedule=/改日期|改日|改期|改時間|改會期|延期|改到/.test(t.replace(/(?:不是|並非)(?:原來|原本)?(?:例會|大會|例行會)?(?:改期|改日期|改日)/g,''));
- const regular=negSpecial||/(?:不是|並非)臨時會|照例(?:召|開)|年度社員大會|社員年度大會|社員.{0,14}年度會|年終社員大會|定期社員大會|例行社員大會|年度定期大會|一般社員大會/.test(t);
+ if(!isCoop||!assembly||!(calendar&&agenda||follow&&(calendar||agenda||/臨時(?:社員)?大會/.test(t)&&/改期|改日期|另(?:行|外)?召/.test(t)))||/合法代理人|延期改選|清算報告|社員代表大會|視訊|補選理事|違規異議|提出異議|撤銷(?:決議|大會)|程序違法|罷免/.test(t))return null;
+ const clauses=t.split(/[，,。；;？?！!]/);
+ const special=/臨時(?:社員)?大會/;
+ const deniedSpecial=/(?:不是|並非|不是真的|沒有)(?:改成|改為|變成|要)?(?:依法)?(?:另(?:外|行)?)?(?:新開|另開|加開|召集|召開|召|開)?(?:的)?臨時(?:社員)?大會/;
+ const positiveSpecial=/(?:另開|另辦|另召|確實是|改成|召開|加開|這場是|這是|依法(?:另外|另行|另)?(?:召集|另召|召)(?:的)?|另行召集(?:的)?).{0,9}臨時(?:社員)?大會|^(?:臨時社員大會|我們的臨時社員大會)/;
+ const explicitSpecial=clauses.some(c=>special.test(c)&&positiveSpecial.test(c)&&!deniedSpecial.test(c));
+ const negSpecial=clauses.some(c=>deniedSpecial.test(c));
+ const reschedule=!explicitSpecial&&/改日期|改日|改期|改時間|改會期|延期|改到/.test(t.replace(/(?:不是|並非)(?:原來|原本)?(?:例會|大會|例行會)?(?:改期|改日期|改日)/g,''));
+ const regular=negSpecial||clauses.some(c=>!/(?:不是|並非)(?:原本的?)?(?:年度|例行|定期)/.test(c)&&/(?:不是|並非)臨時會|照例(?:召|開)|年度社員大會|社員年度大會|社員.{0,14}年度會|年終社員大會|定期社員大會|例行社員大會|年度定期大會|一般社員大會/.test(c));
  const unknown=/不確定|不知道|沒有說|還沒確認|尚未確認/.test(t)&&/例行|臨時/.test(t);
  const type=forced||(!unknown&&explicitSpecial?'extraordinary':!unknown&&regular?'regular':!unknown&&follow?prior.type:'unspecified');
  const numbers={一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};

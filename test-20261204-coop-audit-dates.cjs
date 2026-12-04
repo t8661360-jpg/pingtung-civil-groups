@@ -22,3 +22,25 @@ test('safe choices, year rollover and a distinct organization do not follow old 
  a.doesNotMatch(r(newyear.replace(/民國11[56]年/g,'')).summary,/相隔10天/);
  a.equal(r('換題，一般協會要問個資法，多久要報？',amb.cooperativeAssemblyCalendarContext),null);
 });
+test('changing assembly kind does not turn a statutory duration into a calendar date',()=>{
+ const base=r('普通合作社，例行社員大會12/28、12/21才送決算監事，七天夠嗎？');
+ const correction=r('更正，這場是依法另外召集的臨時社員大會，不是原例行會重排，還需要會前10日送監事？',base.cooperativeAssemblyCalendarContext);
+ a.match(correction.summary,/12月21日.*相隔7天.*不以例行會10日/);
+ const short=r('更正，這是依法另召的臨時社員大會，不是只改日期。還套十天送審嗎、社員通知須七天嗎、一個月何時開始？',base.cooperativeAssemblyCalendarContext);
+ a.match(short.summary,/12月21日.*相隔7天.*臨時會/);
+ a.match(short.steps.flat().join(' '),/7日前.*3日.*承認後一個月/s);
+ const regular=r('更正，是原本例行社員大會臨時改日期，不是依法另外召集的臨時社員大會，12月21日到12月28日還得滿十天嗎？',correction.cooperativeAssemblyCalendarContext);
+ a.match(regular.summary,/12月21日.*相隔7天.*不足/);
+ a.match(r('更正，18日才送監事，確定有會前10日嗎？',regular.cooperativeAssemblyCalendarContext).summary,/12月18日.*相隔10天.*已滿/);
+});
+test('compact first question and minimum lead-time phrases',()=>{
+ const q='普通合作社12月28日加開臨時社員大會，不是改期，12月21日送監事，有無十日限制、書面通知仍幾天？';
+ const x=r(q);
+ a.equal(x.datedCooperativeAudit,true);
+ a.match(x.summary,/相隔7天.*臨時會/);
+ a.equal(r(q.replace('普通合作社','信用合作社')),null);
+ const base=r(late);
+ for(const phr of ['至少10日','提前10日','10日前','開會前10日']){
+  a.match(r('補充，監事送審到底要'+phr+'送監事嗎？',base.cooperativeAssemblyCalendarContext).summary,/12月21日.*相隔7天.*不足/);
+ }
+});
