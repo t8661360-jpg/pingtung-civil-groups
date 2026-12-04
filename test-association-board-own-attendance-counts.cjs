@@ -22,3 +22,18 @@ test('monitor meeting stays separate and asks only for missing group count',()=>
  a.match(run(q).summary,/3席監事至少要2人.*只有1人/);
  a.match(run('一般協會監事會2位監事本人出席，還有1位委託，要怎麼算是否成會？').summary,/已知2位.*只需核對應出席監事總數/);
 });
+test('oral current board members, voting proxy and actual later entry stay in the board calculation',()=>{
+ const current=[
+  '我們一般協會有9名現任理事，理事會只來4位，一位沒到的理事寫委託書讓在場理事代出席、代投票。這樣能成會嗎？',
+  '我們協會理事總共九個，今天實際椅子只坐四個，第五個傳紙叫他同事代他按票，可以湊成五個開會嗎？',
+  '有書面叫在場會員代投，不是會員大會，是一般協會理事會。全體有9位現任，4位本人到場，可以算5個出席嗎？',
+  '一般協會九位現任理事，四位親自出席，第五位只有委託書。主持人說可以先開、表決完再補簽。能成會嗎，代投可以算嗎，紀錄應怎麼寫？'];
+ for(const q of current)a.match(run(q)?.summary??'',/至少要5人本人出席，只有4人.*不能算/);
+ const c=run(current.at(-1)).boardAttendanceContext;
+ const joined=run('更正：不是第五位沒到，現在第五位本人已親自入場，委託書不用。一般協會的理事還是9名，這樣可以開始開會嗎？',c);
+ a.match(joined.summary,/5人本人出席已達.*從實際入場.*不能回補/);
+ a.doesNotMatch(run('更正，現在第七位本人已入場，這樣可以開會嗎？',c).summary,/7人本人出席已達/);
+ a.doesNotMatch(run('更正，有一位先走，現在第五位本人已入場，這樣可以開會嗎？',c)?.summary??'',/5人本人出席已達/);
+ const s=run('換題：一般協會的會員大會，九個會員，三個親到加兩份書面委託可不可以？',c);
+ a.equal(s,null);
+});
