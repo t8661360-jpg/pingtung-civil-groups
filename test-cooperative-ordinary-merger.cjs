@@ -48,3 +48,15 @@ test('correction may use this society’s actual count but cannot borrow another
  assert.doesNotMatch(route('更正，另一家同意59票，同樣是普通合作社合併。',s).summary,/全體120人/);
  assert.match(route('我們普通合作社要合併，120名社員有表決權，實到90名，還沒統計同意票。').summary,/至少需60票.*核對實際同意票數/);
 });
+test('expected attendance and actual attendance never share one token',()=>{
+ const regression=route('換一題，不是一般協會，普通合作社要合併；應到120名、只有89到，65票贊成。用本地規則也可以告訴我有沒有過嗎？');
+ assert.match(regression.summary,/全體120人需至少90人出席.*實到89人.*不足合併的出席門檻/);
+ assert.doesNotMatch(regression.summary,/實到120人|至少需80人同意/);
+ const pass=route('普通合作社合併，應到120名、90到，60票贊成，這樣可以嗎？');
+ assert.match(pass.summary,/實到90人已達門檻.*至少需60人同意.*實得60票.*兩項門檻均有達到/);
+ for(const q of ['普通合作社要合併；應到120名，不確定實到，65票贊成。能不能通過？','普通合作社準備合併，應到120，還沒有實際出席紀錄，現在要幾人到？','普通合作社合併，應到120名，聽說不到90名、未核對實到。就算同意65票，可以先說通過嗎？']){
+  const b=route(q);assert.match(b.summary,/至少要90人實際出席.*確認當時實際有幾人出席/);
+  assert.doesNotMatch(b.summary,/實到120人|已達門檻/);
+ }
+ assert.match(route('普通合作社合併，應到120人，到90人，59票同意。').summary,/實到90人已達門檻.*實得59票.*同意票不足/);
+});
