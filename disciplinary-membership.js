@@ -3,14 +3,50 @@
 const source=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const p=n=>source('人民團體法','D0050091',n), c=n=>source('合作社法','D0050112',n);
 const choices={assoc:'一般協會／社會團體',coop:'普通合作社'};
+// Count only votes or attendance stated for the ordinary co-op's social council.
+const numberWord='(?:\\d{1,3}|[零一二兩三四五六七八九十]{1,3})';
+function countOf(w){
+ if(w==null)return null;
+ if(/^\d+$/.test(w))return Number(w);
+ const digit='零一二三四五六七八九',n=w.replace(/兩/g,'二');
+ return n==='十'?10:n.includes('十')&&n.split('十').length===2 ?
+  ((n[0]==='十'?1:digit.indexOf(n[0]))*10+(n.at(-1)==='十'?0:digit.indexOf(n.at(-1)))) :
+  n.length===1?digit.indexOf(n):null;
+}
+function coopExpulsionVotes(t,prior,same){
+ const n='('+numberWord+')',unit='(?:名|位|人|個)';
+ const read=patterns=>{
+  for(const rx of patterns){
+   const matches=[...t.matchAll(new RegExp(rx,'g'))].filter(m=>!/(?:不是|並非|原先|原本|說成|假設|若有)$/.test(t.slice(0,m.index)));
+   if(matches.length===1)return countOf(matches[0][1]);
+   if(matches.length>1)return null;
+  }
+  return undefined;
+ };
+ const unknown=/不確定.{0,18}(?:出席|幾人|幾名|幾個|來幾)|不知道.{0,16}(?:出席|幾人|幾個)/.test(t);
+ const a=unknown?null:read([
+  '(?:理事、?監事|理監事)(?:合計|共有|實到|已到|來了|出席|親到)?'+n+unit+'(?:到場|出席|親到)',
+  n+unit+'(?:理事、?監事|理監事)(?:有)?(?:出席|到場)',
+  '社務會(?:那天|當天)?有'+n+unit+'(?:理事、?監事|理監事)',
+  '(?:實到|實際出席|有效出席|親自出席)(?:有|合計)?'+n+unit
+ ]);
+ const y=read([
+  '(?:贊成|同意)(?:是|的有|的只有|只有|有|共|改成)'+n+'(?:票|人|位|名|個)',
+  n+'(?:人|位|名|票)(?:贊成|同意)(?:除名|把|社員|[，、；。]|$)',
+  '(?:勾同意|贊成|同意)[^，。；]{0,21}的只有'+n+'(?:票|人|位|名|個)'
+ ]);
+ const attendance=a===undefined&&same?prior?.attendance:a, votes=y===undefined&&same?prior?.votes:y;
+ if(votes==null||votes<0)return null;
+ return {attendance:attendance>0?attendance:null,votes};
+}
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>425)return null;
  const picked=raw.match(/^櫃檯確認除名團體:(assoc|coop)$/)?.[1];
  const base=picked?prev?.q:raw;if(!base)return null;
- const t=base.replace(/(?:不是|並非)(?:剛剛的|原本的|先前的)(?:信用合作社|普通合作社|合作社)(?=[，。！？、；:!?,]|$)/g,'').replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:協會|社會團體|合作社|剛欠費|欠費|欠繳會費|欠會費|自願退會|自動退會)(?=[，。！？、；:!?,]|$|而是)/g,'');
+ const t=base.replace(/(?:不是|並非)(?:(?:剛剛的|原本的|先前的)(?:信用合作社|普通合作社|合作社)|信用合作社)(?=[，。！？、；:!?,]|$)/g,'').replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:協會|社會團體|合作社|剛欠費|欠費|欠繳會費|欠會費|自願退會|自動退會)(?=[，。！？、；:!?,]|$|而是)/g,'');
  if(/信用合作社|信合社|商業公會|同業公會|職業公會|工會|勞工公會|農會|漁會|公司股東|政黨|教師會|理事職位|職權解除/.test(t))return null;
- const assoc=/協會|社會團體|社團法人/.test(t), coop=/合作社/.test(t);
+ const assoc=/協會|社會團體|社團法人/.test(t), coop=/合作社/.test(t)||/不是信用合作社|並非信用合作社/.test(base)&&/社務會/.test(t)&&/社員/.test(t);
  if(assoc&&coop)return null;
  const next=!picked&&!assoc&&!coop&&!!prev?.group&&/^(?:那|更正|如果|所以|補充)/.test(t)&&!/換題|新題|另外|借款|交接/.test(t)&&/除名|書面通知|刪名|陳述|異議|投票|會費.{0,12}(?:期|繳)/.test(t);
  const group=picked||(assoc?'assoc':coop?'coop':next?prev.group:null);
@@ -39,9 +75,15 @@ function route(q,prev){
   ];
   return {direct:true,category:'會籍｜除名與大會成會',title:'先核合法出席，不能為了除名先刪會員',summary:'不能因口頭除名或尚待表決，就先從名冊扣人或不給選票。'+(hasCount?count:''),steps,refs:[p(14),p(27),p(42),source('人民團體會務輔導辦法','D0020094',10),source('人民團體會務輔導辦法','D0020094',12),source('人民團體會務輔導辦法','D0020094',16)],disciplinaryMembershipContext:{q:base,group},preAssemblyExpulsion:true,questionState:{focus:'cross-disciplinary-membership'}};
  }
- if(!(premature||imposed&&(misconduct||coop&&!hasDues)||next&&!hasDues&&/除名|書面通知|陳述|異議/.test(t)))return null;
+ if(!(premature||imposed&&(misconduct||coop&&!hasDues)||next&&!hasDues&&/除名|書面通知|陳述|異議/.test(t)||group==='coop'&&prev?.coopNumbers&&/^(?:更正|同一|還是同一|補充)/.test(t)&&/贊成|同意/.test(t)&&/出席|除名|書面通知|報大會/.test(t)&&!/另外|新題|換題|換個問題/.test(t)))return null;
  const refs=[],steps=[];let summary='';
  const noticeOnly=next&&/書面通知|陳述|異議/.test(t)&&!imposed&&!premature;
+ const sameCoop=group==='coop'&&prev?.group==='coop'&&!/換題|換個問題|新題|另一個|另外問/.test(t)&&
+  (next||/^(?:更正|同一|還是同一|補充)/.test(t));
+ const coopNumbers=group==='coop'&&/(?:社務會|理監事.{0,10}出席)/.test(t)&&imposed&&!hasDues?
+  coopExpulsionVotes(t,prev?.coopNumbers,sameCoop):
+  sameCoop&&prev?.coopNumbers&&/贊成|同意|出席/.test(t)?coopExpulsionVotes(t,prev.coopNumbers,true):null;
+
  if(!group){
   summary=premature?'期限還沒到，就不能當成逾期欠費。':'先分清是團體要除名，還是本人自願退會。不能由承辦人直接刪名來代替應有的決議。';
   steps.push(['除名由誰決定，要看團體類型','一般協會與普通合作社的開會門檻、決定單位及通知程序不同。']);
@@ -50,6 +92,18 @@ function route(q,prev){
   steps.push(['先核對章程寫的除名事由','把實際行為與章程規定逐一核對；不要把違反章程、委任經理、社員退社或理監事解職當成同一件事。'],
              ['社務會的出席與同意門檻不同','依法由全體理事、監事合計三分之二出席，才能開會；除名要取得出席理事、監事合計四分之三以上同意。不能用各自出席過半或一般議案過半取代。'],
              ['決議後書面通知並報告社員大會','書面通知被除名社員並向社員大會報告。若問會前陳述或如何救濟，請先留存章程、社務會決議、通知及送達日期，依程序向主管機關或法律窗口確認，不把社員大會決議的異議期限直接套給社務會。']);
+  if(coopNumbers){
+   const {attendance,votes}=coopNumbers;
+   if(!attendance||votes>attendance){
+    summary='目前不能判定除名通過。'+(attendance?'贊成票比出席理監事還多，請先核對點票。':'請補社務會實際有效出席的理事、監事合計有幾人。')+'不要先憑這次未確認的除名刪名或扣掉社員的投票權。';
+   }else{
+    const minimum=Math.ceil(attendance*3/4);
+    const passed=votes>=minimum;
+    summary='按社務會出席理事、監事合計 '+attendance+' 人計，除名至少要 '+minimum+' 票同意。'+
+     (passed?votes+' 票已達除名票數；仍須是合法成會及章程所定事由，並書面通知被除名社員、報告社員大會。':votes+' 票不足，這次除名未通過。不能只憑這次表決刪名或不讓他投票，也不應發已除名的通知。');
+    steps[2]=['書面通知與報告','依法作成除名決議後，應書面通知被除名社員，再向社員大會報告，不是請社員大會再表決一次。不能把群組口頭公告當成已完成對本人的書面通知。'];
+   }
+  }
   refs.push(c(28),c(52));
  }else{
   summary=premature?'會費還沒到期，不能只用這個理由刪會員姓名、不發選票或停權。':noticeOnly?'一般協會的個別通知與陳述程序要先查章程；除名不得跳過會員（代表）大會。':'理事會不能用刪名代替會員大會除名。即使有刑事判決或被指違反章程，也不等於會員資格當然消失。';
@@ -58,7 +112,7 @@ function route(q,prev){
              ['保留名冊並按決議程序處理','有會籍但依法暫無選舉權者，理監事改選名冊應保留姓名並註明限制。擬除名時，核對章程的提案、議程、送達及陳述程序，保留通知與紀錄；人民團體法第14條沒有訂一律適用的會前個別書面通知天數，不宜代填期限。']);
   refs.push(p(14),p(15),p(27),source('人民團體選舉罷免辦法','D0050093',5));
  }
- return {direct:true,category:'會籍｜除名、退會與表決權',title:'先確認會員身分，再分清誰能決定除名',summary,steps,refs,disciplinaryMembershipContext:{q:base,group},questionState:{focus:'cross-disciplinary-membership'},...(!group?{choiceHeading:'請問您是哪一種團體？',choices:Object.entries(choices).map(([k,label])=>({label,question:'櫃檯確認除名團體:'+k}))}:{})};
+ return {direct:true,category:'會籍｜除名、退會與表決權',title:'先確認會員身分，再分清誰能決定除名',summary,steps,refs,disciplinaryMembershipContext:{q:base,group,...(coopNumbers?{coopNumbers}:{})},questionState:{focus:'cross-disciplinary-membership'},...(!group?{choiceHeading:'請問您是哪一種團體？',choices:Object.entries(choices).map(([k,label])=>({label,question:'櫃檯確認除名團體:'+k}))}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedDisciplinaryMembership=route;
