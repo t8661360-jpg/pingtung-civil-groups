@@ -361,7 +361,56 @@ function explicitFilingClock(t,prior) {
 
 // A calendar delay and an actual negative vote have opposite consequences.
 // Treat only a clearly affirmed fact (not merely the presence of 聯席) as a stage.
+// Identify which body actually returned the accounts. A request to "count it
+// as approved" supplies no evidence of a vote. County attachment correction
+// also does not undo an independently affirmed assembly decision.
+function annualReturnParty(raw,prior){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>470)return null;
+ const fresh=/^(?:另問|另外|新(?:的|一)?題|換(?:一|個)?(?:題|問題)|重問)/.test(q);
+ const follow=!!(prior?.raw&&(prior.annualVoteStatus===true||/年度決算|決算|財報|去年.{0,7}帳/.test(prior.raw))&&!fresh&&/^(?:更正|補充|剛才|其實|那)/.test(q));
+ const t=q.replace(/(?:不是|並非|不問)(?:一般)?(?:合作社|工會|工商公會|商業同業公會)(?=[,.。;!?、]|$)/g,'');
+ if(!follow&&!/(?:一般|普通)協會|社會團體|我們是(?:一般)?社團(?=[,.。;!?、]|$)/.test(t))return null;
+ if(/合作社|社員|公會|工會|社區發展協會|基金會|補助|核銷|解散|清算|改選|罷免|選舉|起訴/.test(t))return null;
+ if(!(follow||/決算|(?:年度|上年度|去年).{0,7}(?:帳|財報|報表|收支|會計報告)/.test(t)))return null;
+ const disputed=/退回|退件|退文|打回|補正|補附件|補上?(?:一份|原(?:附件|資料))|漏附|補件|視同|算(?:是|成|作)?(?:會員)?大會通過|寫成.{0,8}(?:通過|點頭)|當成.{0,8}通過|大會.{0,12}沒讓.{0,8}過|不是天災延期|(?:否決|沒通過|表決沒過).{0,12}(?:紀錄|記錄|替代)/.test(t);
+ if(!disputed)return null;
+ const clauses=t.split(/[,.。;!?、]/).filter(Boolean);
+ const hypothetical=/^(?:那|另外|另|再)?(?:但)?(?:若|要是|假如|假設|如果|萬一|例如)/;
+ const asIf=/(?:能不能|可不可以|是否|能否|可否|可以|想|想要|要不要|有人說)(?:.{0,8})(?:視同|當成|當作|算作|算成|寫成)|(?:視同|當作|當成|寫成|算成)/;
+ const neg=/^(?:先說|另外)?(?:不是|並非|不問|而非|也不是)/;
+ const real=clauses.filter(c=>!hypothetical.test(c)&&!neg.test(c)&&!/不確定|不知道|尚未確認|是否已|不曉得/.test(c));
+ const facts=real.filter(c=>!asIf.test(c));
+ const assembly=/會員(?:代表)?(?:大會|會)|大會/;
+ const approval=/(?:大會|會員大會).{0,17}(?:正式(?:表決|決議)?通過|完成表決並(?:正式)?通過|確實(?:已經)?(?:表決)?通過|已(?:經)?(?:合法|正式|表決|開會並)?通過|表決通過(?:了|後)?|追認通過)|(?:已|確實|確定)在(?:會員)?大會.{0,12}(?:表決|決議)(?:並|且|已)?(?:正式)?通過/;
+ const defeat=/(?:大會|表決|投票).{0,18}(?:否決|沒有(?:正式)?通過|沒(?:讓.{0,10}過|通過|過)|未通過|打回|退回)|(?:被|由)(?:會員(?:代表)?)?大會(?:當場|直接|表決)?(?:否決|退回|打回)|(?:表決|投票)(?:沒過|未過|未通過|不通過|沒通過)/;
+ const noteCounty=/(?:縣府|縣政府|主管機關|承辦).{0,16}(?:要求|通知|來函|叫|請|退件|退回|退文|補正|補件)|(?:收到|依|有)補正函/;
+ const noVote=/(?:沒|未|不)(?:有|曾|經|讓|能)?(?:正式|依法|完成|表決|決議){0,2}通過|否決|未追認|尚未|沒有表決/;
+ const approved=facts.some(c=>approval.test(c)&&!noVote.test(c));
+ const denied=facts.some(c=>defeat.test(c)&&!noteCounty.test(c));
+ const county=facts.some(c=>noteCounty.test(c));
+ const held=facts.some(c=>assembly.test(c)&&/已(?:經)?開|有開|開完|開過|閉會|開成|確實開|(?:投票|表決)(?:當場)?否決|(?:表決)?沒通過/.test(c));
+ const noMeeting=facts.some(c=>/(?:颱風|天災|大會|這場會).{0,17}(?:確實)?(?:沒開成|沒如期開|未能如期|開不了|根本沒開)/.test(c));
+ const vagueReturn=facts.some(c=>/(?:決算|(?:去年|上年度).{0,7}(?:帳|財報)).{0,10}(?:退回|打回|退件)/.test(c));
+ const recorded=['大會紀錄另算','原會員（代表）大會紀錄應在該次實際閉會後30日內照實報備，不從縣府補件或重新審議日期起算。'];
+ const unchanged=['只補原資料，不改決議內容','如果縣府只要補原已審過的附件或資料格式，由團體依補正函列的項目及期限補同一版本，留存原大會決議、監事會審核結果和送件紀錄；不猜縣府給了幾天。'];
+ const revised=['金額或內容實質更動','不能用形式補件代替重新審議。先由理事會核對修正的決算資料，送監事會審核，再依法提會員（代表）大會通過後報備。'];
+ const refs=[ref(11,'社會團體財務處理辦法第11條：決算及延後例外'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(12,'人民團體會務輔導辦法第12條：原大會紀錄','D0020094')];
+ const mk=(stage,title,summary,steps)=>({direct:true,guarded:true,category:'一般協會｜年度決算與補正',title,summary,steps,refs,annualAccountsContext:{raw:q,stage,annualVoteStatus:true},questionState:{focus:'compound'}});
+ if(approved&&county&&!denied&&!noMeeting)return mk('approved','大會已通過：區分縣府補件與重審','縣府只要求補原附件或格式，不因補件就一定要重開會員大會。金額或內容有實質更動則另循審議程序。',[unchanged,revised,recorded]);
+ if(denied&&!approved&&!noMeeting){
+  const ret=[['大會否決不能由理監事替代','寫明未通過的原決議。不得把後來的理監事同意、收件或請求視同通過，當成會員大會已正式通過。'],revised,recorded];
+  if(clauses.some(c=>hypothetical.test(c)&&/(?:已通過|正式通過|縣府.{0,16}補)/.test(c)))ret.push(unchanged);
+  return mk('rejected','大會未通過，不報成已通過','不能把被大會否決的決算寫成已通過。理監事同意不能取代大會決議；原大會紀錄仍照實送。',ret);
+ }
+ if(held&&((vagueReturn&&asIf.test(t))||(approved&&denied))){
+  return mk('unknown','先確認是大會否決，還是縣府補件','你問的是能否視同大會通過，這不代表已有合法的大會決議。先查原表決紀錄及縣府來文；理監事同意不能取代會員大會。',[['哪一方退回？','若是會員大會否決，先修正、送監事會審核再依法提大會。若已合法通過且只被縣府要求補原附件或格式，依補正函辦，不一律重開。'],recorded]);
+ }
+ return null;
+}
+
 function annualVoteStatus(raw,prior){
+ const returned=annualReturnParty(raw,prior);if(returned)return returned;
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>420)return null;
  const follows=Boolean(prior?.annualVoteStatus===true&&/^(?:更正|補充|那|所以|剛才|其實)/.test(q)&&!/(?:新的一題|換一題|另問|換個問題)/.test(q));
