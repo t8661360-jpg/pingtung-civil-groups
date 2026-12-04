@@ -378,7 +378,7 @@ function explicitCharterMultiTally(q,last){
  const read=(arr)=>{for(const p of arr){const m=t.match(new RegExp(p));if(m)return m[1];}return null;};
  const total=read([qty+'(?:'+person+')?(?:會員|社員|人名冊|人名單)','(?:名冊|會員總數|全體(?:有表決權)?(?:會員|社員)?|(?:會員|社員)(?:有|共)?|有資格的|應到)[:：是共]?'+qty+'(?:'+person+'(?!到|出席|到場)|(?=[,、;。]|$))','(?:還是|仍為|仍是)'+qty+person]);
  const attended=read(['(?:現場|到場|出席|實到|來了?)[:：是有共]?'+qty+'(?:'+person+'|(?=[,、;。]|$))',qty+'(?:'+person+')?(?:實際|有效)?(?:到場|出席|實到|到(?=[,、;。]|$))']);
- const yes=read(['(?:贊成|同意)(?:票數|票)?[:：是有共]?'+qty+'(?:票|'+person+'|(?=[,、;。]|$))',qty+'(?:票|'+person+')(?:同意|贊成|說好|點頭)','(?:到場|出席|實到)'+qty+'票']);
+ const yes=read(['(?:贊成|同意)(?:票數|票)?[:：是有共]?'+qty+'(?:票|'+person+'|(?=[,、;。]|$))',qty+'(?:票|'+person+')(?:同意|贊成|說好|點頭)', '(?:大會(?:的)?)?(?:修章|修正章程|修改章程|改章程)(?:案|這案|這一案)?(?:實際|最後|只|才)?(?:拿到|獲得|得到|拿了|得了)'+qty+'票(?=[,、;。!?]|$)','(?:到場|出席|實到)'+qty+'票']);
  if(!total||!attended||!yes&&!(filed&&/出席|現場|實到/.test(t)))return null;
  if(yes===null){
    const all=Number(total),here=Number(attended);
@@ -394,6 +394,11 @@ function explicitCharterMultiTally(q,last){
  const qualified=!bad&&v.attended>=Math.floor(v.total/2)+1&&v.yes>=Math.ceil(v.attended*(filed?2/3:3/4));
  const summary=bad?a.summary:a.summary+(qualified?'':'不要把會後LINE留言或後補同意加進這次票數。');
  const steps=a.steps.slice();
+ if(!bad){
+  const requiredAttendance=Math.floor(v.total/2)+1;
+  const requiredYes=Math.ceil(v.attended*(filed?2/3:3/4));
+  steps.unshift(['先直接核對這次出席與同意票','應出席 '+v.total+' 人，至少 '+requiredAttendance+' 人有效出席；'+v.attended+' 人'+(v.attended>=requiredAttendance?'已達出席門檻。':'未達出席門檻，不能作成決議。')+' 就 '+v.attended+' 位有效出席者的票數計，須至少 '+requiredYes+' 票同意；'+v.yes+' 票'+(v.yes>=requiredYes?'達同意票門檻。':'未達同意票門檻，差 '+(requiredYes-v.yes)+' 票。')]);
+ }
  if(!bad&&!filed)steps.push(['書面同意另走程序，不加回本次票數','若另循民法第53條全體會員書面同意路徑，全體 '+v.total+' 位至少需 '+Math.ceil(v.total*2/3)+' 份有效書面同意，要核對同一修正案與資格。不能把群組留言逕認為合格書面。']);
  steps.push(['會議紀錄與合法章程變更分開送','大會紀錄在閉會後30日內送主管機關備查，照實寫結果，不把未過的章程報成已變更。章程依法變更，另依人民團體法第54條於30日內向主管機關核備。'+(filed?'只是行政立案，這項修章不另外做法院法人變更登記。':'受許可設立者另核主管機關許可；涉及法人登記事項，再依原登記法院的程序辦理。')]);
  return {...a,summary,steps,refs:[...a.refs,law('人民團體會務輔導辦法第12條：大會紀錄','D0020094',12)],charterVoteContext:{...v,exactCharterTally:true},exactCharterTally:true};
