@@ -244,21 +244,23 @@ function explicitFilingClock(t,prior) {
  if(!scopes.test(t)&&!follow)return null;
  if(/補助|核銷|勸募|社區發展|公會|工會|合作社|稅|罷免|改選|聯席|逾期|(?:漏|補)報|(?:漏|補)送|(?:沒(?:有)?|尚未|未|不)(?:正式)?通過|否決|追認|延後|延期|會計師|依公文|限期改善/.test(t))return null;
  if(!/(?:多久|何時|幾天|幾日|時點|期限|哪一天|哪天|從哪|多快|什麼時候|要不要.{0,9}(?:天|日)|一定.{0,9}(?:天|日)|也要一起備查)/.test(t))return null;
- const fromAgency=/(?:送(?:件|縣府|機關|承辦)|報(?:備|縣府|主管機關)|備查|核備|交(?:縣府|主管))/.test(t);
+ const fromAgency=/(?:送(?:件|縣府|主管機關|原主管機關|機關|承辦)|報(?:備|縣府|主管機關)|備查|核備|交(?:縣府|主管))/.test(t);
  if(!fromAgency&&!(follow&&/從哪|哪一天|紀錄|三十|30/.test(t)))return null;
  const clean=t.replace(/(?:不是|並非|不問|不談)(?:在|要)?(?:問)?(?:上年度|年度|去年的?)?(?:決算|報表(?:的)?(?:期間|涵蓋期間)|涵蓋期間)(?=[,，、。；;]|也|是|而是|$)/g,'');
  const rawAnnual=/(?:年度(?:會計報告|決算)|上年度.{0,4}(?:決算|報告)|去年.{0,7}(?:帳|決算)|年度終了後的報告)/.test(clean);
  const interimOnly=/(?:期中|(?:今年|本年).{0,6}上半年|每月|每一季).{0,9}(?:收支|表|帳|報表)/.test(clean)&&!rawAnnual;
  const noMeeting=/(?:還沒|沒有|尚未|沒)(?:開|召開)(?:過)?(?:會員(?:代表)?)?大會/.test(clean);
  const positiveVote=/(?:會員(?:代表)?大會|大會)[^,。;!?]{0,14}(?:已經|已|有|剛|確實|正式|都)(?:審查(?:並)?|看過也|經|表決)?(?:通過|點頭|同意|過關)|經(?:會員(?:代表)?大會|大會)(?:已|正式)?通過|(?:會員(?:代表)?大會|大會)(?:已經|已)?(?:通過了|過了|點頭了|通過後)|給大會(?:點頭|過關)/.test(clean);
- const minutes=/大會.{0,9}(?:紀錄|記錄)|(?:會員(?:代表)?大會|閉會後).{0,14}(?:紀錄|記錄)|(?:紀錄|記錄).{0,10}(?:閉會|大會)/.test(clean)&&!/理事會.{0,8}(?:紀錄|記錄)|監事會.{0,8}(?:紀錄|記錄)/.test(clean);
+ const afterMeetingFrame=/(?:已經|已|業已|確實|正式)(?:在|於)(?:會員(?:代表)?大會|大會)(?:正式|表決|決議)?(?:通過|同意)/.test(clean);
+ const notPassedYet=/(?:尚未|還沒(?:有)?|未曾|沒有|並未|不曾)(?:在|於)(?:會員(?:代表)?大會|大會)(?:正式|表決|決議)?(?:通過|同意)/.test(clean);
+ const minutes=/(?:閉會|散會)後(?:三十|30)日.{0,9}(?:那一份|那份|同一份)|大會.{0,9}(?:紀錄|記錄)|(?:會員(?:代表)?大會|閉會後).{0,14}(?:紀錄|記錄)|(?:紀錄|記錄).{0,10}(?:閉會|大會)/.test(clean)&&!/理事會.{0,8}(?:紀錄|記錄)|監事會.{0,8}(?:紀錄|記錄)/.test(clean);
  const refs=[ref(11,'社會團體財務處理辦法第11條：編造與報備'),ref(12,'人民團體會務輔導辦法第12條：會議紀錄','D0020094')];
  const mk=(kind,title,summary,steps)=>({direct:true,category:'一般協會｜送件時間',title,summary,steps,refs,annualAccountsContext:{explicitFilingClock:kind,raw:t,stage:kind==='approved'?'approved':'unknown'},questionState:{focus:'compound'}});
  if(interimOnly&&noMeeting)return mk('interim','只有期中收支，不套大會閉會後三十日','如果只是理事會這次查看今年的期中收支，且沒有召開會員（代表）大會，就不適用「大會會議紀錄閉會後三十日內報備」。期中表也不是年度決算。',[['先確認有沒有個別送件要求','平常期中收支依團體程序留存；若主管機關來文、補正通知或該報表規定另有期限，依該要求辦理，不自行套三十日。']]);
- if((rawAnnual&&positiveVote&&!noMeeting)||follow&&prior.explicitFilingClock==='approved'&&!noMeeting&&!interimOnly){
+ if(!notPassedYet&&((rawAnnual&&(positiveVote||afterMeetingFrame)&&!noMeeting)||follow&&prior.explicitFilingClock==='approved'&&!noMeeting&&!interimOnly)){
   if(/不確定|不知道有沒有|未經|還沒(?:過|通過)|沒有(?:審查|表決)/.test(clean))return null;
   const note='一般協會年度決算經會員（代表）大會通過後，就報原主管機關備查。財務處理辦法第11條沒有另訂「大會後幾日內」的全國統一期限；請儘速送，若主管機關來文有明定期限，就照來文。';
-  return mk('approved','決算通過後就送，與大會紀錄期限分開',note+(minutes?' 會員（代表）大會會議紀錄則從該場閉會起算三十日內報備。':''),[
+  return mk('approved','決算通過後就送，與大會紀錄期限分開',note+(minutes?' 這是兩份資料。會員（代表）大會會議紀錄則從該場閉會起算三十日內報備。':''),[
    ['要送的是通過的決算','保留決算、監事會審核資料及大會通過紀錄，按原立案主管機關需要的表件辦理。可核對是否同送，但不能把提交一份當成另一份也已完成。'],
    ['三個月是編造期限；三十日是大會紀錄','年度終了後三個月內是理事會編造上年度報告的時間，不是大會通過後的送件期限。會員（代表）大會紀錄另於閉會後三十日內備查。']]);
  }
