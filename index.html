@@ -1579,6 +1579,7 @@ function smartFallback(q,kb){
   }
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
+let individualMemberProxyContext=null;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
 let rosterSharingContext=null;
@@ -1785,6 +1786,7 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldIndividualMemberProxy=individualMemberProxyContext;individualMemberProxyContext=null;
   const heldReportWasPrevious=verifiedReportWasPrevious,heldAccrualWasPrevious=verifiedAccrualWasPrevious;
   verifiedReportWasPrevious=false;verifiedAccrualWasPrevious=false;
   {const p1u=q,p1=typeof window.paraphraseCanon==="function"?window.paraphraseCanon(q):"";if(p1){q=p1;window.__p1Display={canon:p1,user:p1u};}else window.__p1Display=null;} /* 換句話說：先換成已核對的標準問句，畫面仍顯示原句 */
@@ -2113,6 +2115,9 @@ async function ask(q){
   if(privacyAmendment){financeMeetingPlanner=null;renderAnswer(originalAsk,privacyAmendment);return;}
   const noticeDelivery=window.verifiedMeetingNoticeDelivery?.(originalAsk,heldDataIncident);
   if(noticeDelivery){financeMeetingPlanner=null;dataIncidentContext=noticeDelivery.dataIncidentContext;renderAnswer(originalAsk,noticeDelivery);return;}
+  const continuedIndividualProxy=heldIndividualMemberProxy&&window.isIndividualMemberProxyFollow?.(originalAsk);
+  const individualMemberProxy=window.verifiedEarlyIndividualMemberProxy?.(continuedIndividualProxy?heldIndividualMemberProxy+"；"+originalAsk:originalAsk);
+  if(individualMemberProxy){financeMeetingPlanner=null;if(individualMemberProxy.confirmedDeathProxy)individualMemberProxyContext=continuedIndividualProxy?heldIndividualMemberProxy:originalAsk;renderAnswer(originalAsk,individualMemberProxy);return;}
   const assemblyReissue=window.verifiedAssociationAssemblyReissue?.(originalAsk,heldRescheduledNotice);
   if(assemblyReissue){financeMeetingPlanner=null;rescheduledNoticeContext=assemblyReissue.noticeContext;renderAnswer(originalAsk,assemblyReissue);return;}
   const filingTwoChecks=window.verifiedAssociationFilingTwoChecks?.(originalAsk);
@@ -3620,7 +3625,7 @@ touch();
 <script src="association-company-bank-proof.js?v=1"></script>
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
-<script src="member-death-election-continuity.js?v=20261130-r1"></script>
+<script src="member-death-election-continuity.js?v=20261204-individual-proxy"></script>
 <script src="election-objection-preservation.js?v=20261202-546-u35"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
