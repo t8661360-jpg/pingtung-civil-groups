@@ -2113,6 +2113,8 @@ async function ask(q){
   if(plainWindingUp){financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/[;；]清算口語確認:(?:formal|pause)$/,""),plainWindingUp);return;}
   const privacyAmendment=window.verifiedPrivacyAmendmentVersion?.(originalAsk);
   if(privacyAmendment){financeMeetingPlanner=null;renderAnswer(originalAsk,privacyAmendment);return;}
+  const earlyCoopDisclosure=window.verifiedEarlyCoopGroupDisclosure?.(originalAsk);
+  if(earlyCoopDisclosure){financeMeetingPlanner=null;privacyIncidentContext=earlyCoopDisclosure.privacyIncidentContext;renderAnswer(originalAsk,earlyCoopDisclosure);return;}
   const noticeDelivery=window.verifiedMeetingNoticeDelivery?.(originalAsk,heldDataIncident);
   if(noticeDelivery){financeMeetingPlanner=null;dataIncidentContext=noticeDelivery.dataIncidentContext;renderAnswer(originalAsk,noticeDelivery);return;}
   const corporateRepresentativeDeath=window.verifiedEarlyCorporateRepresentativeDeath?.(originalAsk);
@@ -3574,7 +3576,7 @@ touch();
 <script src="event-sponsorship-consideration.js?v=1"></script>
 <script src="civil-mediation-triage.js?v=1"></script>
 <script src="member-personal-rights.js?v=20261129-personal-rights"></script>
-<script src="privacy-incident-guidance.js?v=20261204-incident-count-fallback"></script>
+<script src="privacy-incident-guidance.js?v=20261204-coop-external-group"></script>
 <script src="guild-election-scope.js?v=20261130-guild-scope"></script>
 <script src="association-property-gift-tax.js?v=20261129a"></script>
 <script src="community-care-service-triage.js?v=1"></script>
