@@ -256,18 +256,30 @@ function socialClosingForms(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw))return null;
  const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
- if(!follow&&!/一般協會|一般社會團體|普通協會/.test(raw))return null;
+ if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
- const formAsked=/附件[一二12]|簡式|簡化格式|完整表|哪一(?:套|種|張)表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
- const hasIncome=/決算總收入|決算(?:的)?(?:實收|收入)|實際總收入/.test(raw);
+ const formAsked=/附件[一二12]|簡式|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const incomeWords='年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
+ const clean=raw.replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
+ const hasIncome=new RegExp(incomeWords).test(clean);
  const delayedHere=/大會.{0,10}(?:延期|延後|延到|沒辦成|沒開成)|(?:辦不成|開不成|不能如期|沒辦法開).{0,6}會員大會/.test(raw);
  const plans=/先.{0,14}(?:理事.{0,5}監事|聯席)|追認/.test(raw);
  const annual=/決算|年度.{0,4}(?:的)?帳|\d{2,3}年度.{0,3}(?:收入|的帳|決算)/.test(raw);
- if(!(formAsked&&(hasIncome||follow)||annual&&delayedHere&&plans||annual&&hasIncome&&delayedHere))return null;
+ if(!(formAsked&&(hasIncome||follow||annual&&/年度決算總收入|花了差不多|看結餘|不知道總收入/.test(raw))||annual&&delayedHere&&plans||annual&&hasIncome&&delayedHere))return null;
  const money=(label)=>{const x=raw.match(new RegExp('(?:'+label+')(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|約|大概|不到|超過|低於|以上|以下|介於|[=：:])*([0-9,]+(?:\\.[0-9]+)?)(萬(?:元)?|元)(?![0-9])'));if(!x)return null;const n=Number(x[1].replace(/,/g,''))*(x[2].startsWith('萬')?10000:1);return Number.isSafeInteger(n)&&n>=0?n:null;};
  // Approximate and comparative amounts do not establish the relevant exact figure.
  const uncertain=/(?:決算總收入|決算(?:的)?收入|實際總收入).{0,6}(?:約|大概|差不多|不到|超過|低於|以上|以下|介於)|(?:決算總收入|決算(?:的)?(?:實收|收入)|實際總收入).{0,10}(?:萬(?:元)?|元)(?:至|到|以上|以下|左右|上下)/.test(raw);
- const readIncome=uncertain?null:money('決算總收入|決算(?:的)?(?:實收|收入)|實際總收入');
+ const parseCN=(n)=>{
+  const d={'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  const u={'十':10,'百':100,'千':1000};
+  if(!/[十百千]/.test(n)){const str=[...n].map(c=>d[c]).join('');return str.length===n.length?Number(str):null;}
+  let total=0,prev=0,last=10000;for(const c of n){if(c in d){prev=d[c];continue;}if(!u[c]||u[c]>=last)return null;total+=(prev||1)*u[c];prev=0;last=u[c];}return total+prev;
+ };
+ const bound=/約|大概|差不多|不到|超過|低於|介於|不記得|沒查/.test(clean.slice(Math.max(0,clean.search(new RegExp(incomeWords))),Math.max(0,clean.search(new RegExp(incomeWords)))+25));
+ const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛剛好|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*([0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)(萬(?:元)?|元)(?:整)?'));
+ const whole=exact?( /^[0-9]/.test(exact[1])?Number(exact[1].replace(/,/g,'')):parseCN(exact[1])):null;
+ const amount=whole===null?null:whole*(exact[2].startsWith('萬')?10000:1);
+ const readIncome=uncertain||bound||!Number.isSafeInteger(amount)||amount<0?null:amount;
  const budget=money('年度預算|預算')??(follow?prior.budget:null);
  const income=uncertain?null:readIncome??(follow&&!hasIncome?prior.income:null);
  const yearAsk=raw.match(/(?:民國)?(\d{2,3})年(?:度)?(?:的)?(?:預算|決算|帳|總收入)/)?.[1];
@@ -277,6 +289,7 @@ function socialClosingForms(q,prior){
  const refs=[social,people,ref('人民團體會務輔導辦法第12條：大會紀錄','D0020094')];
  const steps=[
   ['表式看決算總收入，與預算分開','依第12條，300 萬元以下可用附件二；逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
+  ...(/四種表|四張|哪些表|哪幾種帳表|總分類帳|明細帳/.test(raw)?[['會計報告和帳簿另分開','第12條的會計報告含收支決算表、資產負債表、財產目錄、基金收支表。第4條一律應備日記簿；有財產另備財產登記簿，年度預算超過300萬元才另須備總分類帳簿與明細分類帳簿。'+(budget!=null?(budget>3000000?'本案預算超過門檻，另須備兩種帳簿。':'本案預算未超過門檻，不是僅因實收超過300萬元就必須另備兩種帳簿。'):'')]]:[]),
   ['年度收支寫哪一段',(year?'這份是民國 '+year+' 年 1 月 1 日至 12 月 31 日。':'一般曆年制以所填決算年度的 1 月 1 日至 12 月 31 日為一期。')+'不因隔年的開會日而延伸到該日。'],
   ['何時編、先由誰看','理事會於會計年度終了後三個月內編製工作報告及會計報告'+(year?'，這案是民國 '+(year+1)+' 年 3 月 31 日前。':'（一般曆年制即次年 3 月 31 日前）。')+'決算先交監事會審核，併審核結果提會員（代表）大會通過，再報主管機關備查。'+(delayed?'延期不延長原本編製期限。':'')]
  ];
