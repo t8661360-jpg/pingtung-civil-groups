@@ -160,7 +160,37 @@ function routeWelfarePrivacy(q){
   refs:[ref('衛福部1957福利諮詢及轉介','https://www.mohw.gov.tw/cp-2704-85382-1.html'),ref('個人資料保護法第6、19、20條',act)],
   questionState:{focus:'welfare-privacy-safety',domain:'privacy-incident'},notes:[],actions:[]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing,routeWelfarePrivacy,routeCoopIncident};return}
+function routeAmendmentVersion(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>365||!/(?:個資法|個人資料保護法)/.test(t))return null;
+ const namedRevision=/(?:民國)?114年11月11日|2025(?:年11月11日|[-/]11[-/]11)|個資法.{0,10}(?:最新|新修正|新法)|(?:最新|新修正|修正草案).{0,10}個資法/.test(t);
+ const article12=/(?:個資法|個人資料保護法)(?:的|修正後|新版|新法|修正|條文){0,4}第?(?:12|十二)條/.test(t);
+ const timing=/生效|施行|現行|何時上路|已(?:經)?上路|修正草案|公布.{0,6}(?:當天|當日|就)/.test(t);
+ const draft=/草案/.test(t);
+ const group=/一般協會|普通協會|一般社會團體|我是.{0,6}協會/.test(t)&&!/合作社|信用社|信合社|公會|工會|農會|漁會/.test(t);
+ const sharing=/(?:貼|傳|放|分享|轉發).{0,9}(?:群組|社群|網路)|(?:群組|網路).{0,10}(?:完整|整份|電話|簽名|名冊)/.test(t)&&/名單|名冊|電話|簽名|地址|個資|個人資料/.test(t);
+ const rawEvent=t.replace(/(?:沒有|並未|尚未|還沒|不是|並非)(?:真的)?(?:寄錯|誤寄|誤傳|外洩|洩漏|外流|寄出|傳出)/g,'');
+ const incident=/寄錯|誤寄|錯寄|誤傳|誤發|外洩|洩漏|外流|不慎.{0,9}(?:寄錯|傳錯|發錯)/.test(rawEvent);
+ if(!(article12&&timing||namedRevision&&timing&&/114年11月11日|2025(?:年11月11日|[-/]11[-/]11)/.test(t)&&!/第[0-9一二三四五六七八九十]+條/.test(t)||draft&&group&&sharing))return null;
+ if(/第(?:51|27|20)[-之]/.test(t)&&!article12)return null;
+ const status='截至民國115年12月4日官方資料：民國114年11月11日公布的個人資料保護法第12條修正，施行日期須由行政院另定，官方頁仍標示日期未定。公布當日不是生效日。之後以官方生效狀態為準。';
+ const refs=[ref('全國法規資料庫：修正公告與生效狀態',act),ref('全國法規資料庫：修正前有效版本第12條','https://law.moj.gov.tw/LawClass/LawOldVer.aspx?pcode=I0050021')];
+ const steps=[];
+ if(group&&/查|看|翻|閱覽/.test(t)&&/(?:理事會|監事會|會員大會).{0,6}(?:紀錄|記錄)/.test(t)){
+  steps.push(['會員可以向協會查閱會議紀錄','在籍會員可向協會約看依法留存的會議紀錄，說明要看哪次會議與哪項議案；單純約查不必等主管機關回函。']);
+  refs.push(ref('人民團體會務輔導辦法第12條：會員查閱','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'));
+ }
+ if(sharing)steps.push(['可查閱不代表可以把他人個資貼群組','不要把完整簽名、電話或可識別個人的附件整份轉傳。先核合法利用依據和必要範圍；要說明決議時，可用遮蔽無關欄位的版本。草案或尚未施行的修法不是公開個資的依據。']);
+ if(incident){
+  steps.push(['先撤回或停用分享權限，再查明範圍',contain]);
+  steps.push(['通知當事人和通報主管機關分開',notice+' 通知內容可說明實際侵害及應變措施；團體應另核所屬行業、受影響範圍與是否有現行通報義務，不從未施行的新法猜期限。']);
+  refs.push(ref('現行個資法施行細則第22條：通知對象及內容','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050022'));
+ }
+ const summary=incident?'如果表格確實誤寄，先撤回或停用連結、請錯收者不要轉傳並保全必要紀錄。'+status:sharing?'不要因修正草案或查閱權，就把他人完整個資貼到群組。'+status:status;
+ return {...result('個資法公布日不等於生效日',summary,steps,refs),direct:true};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing,routeWelfarePrivacy,routeCoopIncident,routeAmendmentVersion};return}
+root.verifiedPrivacyAmendmentVersion=routeAmendmentVersion;
 root.verifiedPrivacyIncidentGuidance=route;
 root.verifiedCoopDataIncident=routeCoopIncident;
 root.verifiedPrivacyInfoSharing=routeSharing;
