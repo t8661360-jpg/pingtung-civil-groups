@@ -2055,6 +2055,8 @@ async function ask(q){
   if(registryMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registryMeeting);return;}
   const minuteRuleStatus=window.verifiedMinuteRuleStatus?.(originalAsk);
   if(minuteRuleStatus){financeMeetingPlanner=null;renderAnswer(originalAsk,minuteRuleStatus);return;}
+  const monthlyCash=window.verifiedMonthlyCashPeriod?.(originalAsk,heldAnnualAccounts);
+  if(monthlyCash){financeMeetingPlanner=null;annualAccountsContext=monthlyCash.monthlyCashContext||null;renderAnswer(originalAsk,monthlyCash);return;}
   const failedAssemblyAccounts=window.verifiedFailedAssemblyAccounts?.(originalAsk,heldAnnualAccounts);
   if(failedAssemblyAccounts){financeMeetingPlanner=null;annualAccountsContext=failedAssemblyAccounts.annualAccountsContext;renderAnswer(originalAsk,failedAssemblyAccounts);return;}
   const distinctMinutes=window.verifiedDistinctMinutes?.(originalAsk,heldDistinctMinutes);
@@ -3685,7 +3687,7 @@ touch();
 <script src="verified-clause-routing.js?v=1"></script>
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
 <script src="association-audit-borrowing.js?v=20261202-550"></script>
-<script src="association-finance-report-kind.js?v=20261127-two-periods"></script>
+<script src="association-finance-report-kind.js?v=20261204-monthly-cash-period"></script>
 <script src="association-minutes-filing-kind.js?v=20261130-retention-u41-20261203-selection-letter-20261204-election-omission"></script>
 <script src="association-decision-audit.js?v=1"></script>
 <script src="meeting-counted-votes.js?v=20261129a"></script>

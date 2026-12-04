@@ -17,6 +17,29 @@ const choices=[
  {label:'通知仍看不出種類',question:'協會補件的會計報告，通知仍看不出種類，可以先填今年嗎？'}
 ];
 const tpl={direct:true,category:'社會團體財務報表｜期間辨識',questionState:{focus:'compound'}};
+function monthlyCashPeriod(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>290||/合作社|公會|工會|農會|漁會|財團法人|基金會|國際性|人民團體以外|補助|核銷|稅|交接|收據錯|撤銷決議/.test(t))return null;
+ const explicit=/一般協會|普通協會|一般社會團體|協會|社會團體/.test(t)&&!/(?:不是|並非|不屬於)(?:普通|一般)?(?:協會|社會團體)/.test(t);
+ const correction=/^(?:那)?(?:更正|改問|補充)/.test(t)&&!/^換題/.test(t);
+ if(!explicit&&!(correction&&prior?.monthlyCash))return null;
+ const noAnnual=/(?:不是|不問|並非)(?:要問|在問)?(?:去年的?|上年度|前年度)?(?:正式)?(?:年度)?決算/;
+ const ignoredMonthly=/(?:不是|不問|並非)(?:要問|在問)?(?:今年)?(?:期中帳|期中收支|現金出納月(?:報|表))/;
+ const noApproval=/(?:未經|尚未經|還沒經|沒有經過)(?:會員(?:代表)?大會).{0,5}(?:通過|承認)|(?:會員(?:代表)?大會).{0,6}(?:尚未|未|還沒|沒|沒有)(?:通過|承認)/.test(t);
+ const annualWanted=/年度決算|去年(?:的)?決算|上年度(?:的)?決算/.test(t)&&!noAnnual.test(t);
+ const needsReport=/報(?:主管機關|縣府)|送(?:給)?縣府|報備|送件|備查/.test(t);
+ if(annualWanted&&noApproval&&needsReport&&(!/現金出納|期中收支|月報/.test(t)||ignoredMonthly.test(t))){
+  return {...tpl,title:'大會尚未通過，不宜以正式年度決算報備',summary:'先完成監事會審核，提會員（代表）大會通過，再報主管機關備查。尚未通過的稿件不要標成已通過。',steps:[['大會因故無法如期召開','依第11條，可先由理事會及監事會或理監事聯席會議通過，仍須事後提大會追認後再報主管機關。'],['若已有主管機關來文','個別來文要求先補進度或草案，照通知所列文件辦，並如實標示目前階段；不把草案當正式決算。']],refs:refs.slice(0,2)};
+ }
+ if(ignoredMonthly.test(t)||!/(?:現金(?:出納|流水)|收支月(?:報|表))/.test(t)||!/當月|累計|起訖|哪一段|涵蓋|哪天|哪些日|開始|填|算到|月報|月表/.test(t))return null;
+ const mc=t.match(/([1-9]|1[0-2]|十一|十二|十|[一二三四五六七八九])月(?=的?現金|的?收支月|這張|的?期中)/)?.[1]??t.match(/(?:期中現金出納表|現金出納月表|現金出納月報).{0,4}?([1-9]|1[0-2]|十一|十二|十|[一二三四五六七八九])月/)?.[1];
+ const month=mc?mc+'月':'指定月份';
+ const answer='如果欄位寫「本月／當月」，只填'+month+'的現金收支；如果寫「本年累計／截至本月」，才從該會計年度1月1日填到報表指定的結帳日。';
+ const steps=[['先看這張表的欄名和截止日','有「本月」與「累計」兩欄就分開填，不能把1月至前一個月的收支再放進本月欄。若只寫「現金出納表」沒註明起訖，先核對表頭或主管機關來文，不由表名猜。']];
+ if(needsReport||annualWanted)steps.push(['內部月報不等於年度決算報備','一般社會團體的內部月報不因做表就成為第11條年度會計報告；若有主管機關來文或目的事業規定，依實際要求提供，不一概宣稱每月必送縣府。']);
+ if(annualWanted)steps.push(['去年決算另走正式程序','依第11條，理事會於會計年度終了後三個月內編造，監事會審核後提會員（代表）大會，通過才報主管機關備查。三個月是編造期限，不是月報或一律的送件期限。']);
+ return {...tpl,title:'本月收支和年度累計分開填',summary:answer,steps,refs:refs.slice(0,2),monthlyCashContext:{monthlyCash:true}};
+}
 function financeReportKind(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  const half=t.match(/(民國\d{2,3}年(?:度)?|西元\d{4}年(?:度)?|\d{2,4}年(?:度)?|去年度?|上年度|前一年度|今年度?|本年度|當年度)?(?:的)?上半年(?:的)?(?:帳務|帳|收支|財務|報表|會計報告)/);
@@ -46,6 +69,7 @@ function financeReportKind(q){
  if(/改選交接|財務交接/.test(t))return {...tpl,title:'改選交接：依交接基準核對範圍',summary:'先確認來文要的是截至哪一天的交接資料，不要直接填今年全年或去年決算。',steps:[handover,askIssuer],refs};
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={financeReportKind};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={financeReportKind,monthlyCashPeriod};return;}
 root.verifiedAssociationFinanceReportKind=financeReportKind;
+root.verifiedMonthlyCashPeriod=monthlyCashPeriod;
 })(typeof window!=='undefined'?window:globalThis);

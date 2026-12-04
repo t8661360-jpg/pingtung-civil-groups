@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {monthlyCashPeriod:fn}=require('./association-finance-report-kind.js');
+const full=a=>JSON.stringify(a);
+const direct=fn('一般協會編製期中現金出納表，六月這張應該填六月當月還是從一月起累計？要送縣府嗎？');
+assert.match(direct.summary,/只填六月.*年度1月1日/);
+assert.match(full(direct),/主管機關來文.*不一概宣稱每月必送縣府/);
+assert.match(fn('普通協會啦，記六月的現金流水，這張要從六月一日開始還是連同一到五月全部填？').summary,/只填六月/);
+assert.match(fn('更正，我問的不是去年決算，是今年六月的現金出納月表，二月到五月已經做了，這次要涵蓋哪些日子？',direct.monthlyCashContext).summary,/只填六月/);
+assert.match(full(fn('一般協會六月現金出納月報要填哪一段，理事會要看，還有會員大會剛過的去年決算要不要同樣報時間？這是兩件事。')),/本月收支.*去年決算另走/);
+assert.match(fn('換題：這回不是期中帳，是一般協會去年的年度決算未經會員大會通過。可以先當正式決算報縣府嗎？').title,/尚未通過/);
+for(const q of ['信用合作社現金出納月報要填哪段？','商業同業公會的六月現金出納表要送縣府嗎？','協會今年六月補助核銷，現金出納表要從哪一天填？','協會年度決算已經大會通過，幾時要送縣府？','協會聘總幹事要送縣府嗎？'])assert.equal(fn(q),null,q);
+console.log('Monthly versus cumulative cash and unapproved annual resolution boundaries pass');
