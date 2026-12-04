@@ -2172,6 +2172,8 @@ async function ask(q){
   const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
   const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
   if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
+  const numericalExpulsion=/(?:社務會|除名|踢掉|踢出)/.test(originalAsk)?window.verifiedDisciplinaryMembership?.(originalAsk,heldDisciplinaryMembership):null;
+  if(numericalExpulsion?.coopExpulsionTally){financeMeetingPlanner=null;disciplinaryMembershipContext=numericalExpulsion.disciplinaryMembershipContext;renderAnswer(originalAsk,numericalExpulsion);return;}
   const separateQuorum=window.verifiedSeparateQuorum?.(originalAsk,heldSeparateQuorum);
   if(separateQuorum){financeMeetingPlanner=null;meetingSeparateQuorumContext=separateQuorum.meetingSeparateQuorumContext;renderAnswer(originalAsk.replace(/^櫃檯確認成會類型:(cb|cs|aj)$/,(m,k)=>({cb:"普通合作社理事會／監事會",cs:"普通合作社社務會",aj:"一般協會理監事聯席"})[k]),separateQuorum);return;}
   const requestedMeeting=window.verifiedRequestedMeeting?.(originalAsk,heldRequestedMeeting);
@@ -3756,7 +3758,7 @@ touch();
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority-u42"></script>
-<script src="disciplinary-membership.js?v=20261202-separate-expulsion-and-dues-20261205-coop-expulsion-vote-counts"></script>
+<script src="disciplinary-membership.js?v=20261202-separate-expulsion-and-dues-20261205-coop-expulsion-vote-counts-20261205-coop-vote-paraphrases"></script>
 <script src="association-dues-vote.js?v=20261202-dues-voting-roll"></script>
 <script src="house-tax-referral.js?v=20261202-assoc-property-tax-r302"></script>
 <script src="industrial-guild-double-representation.js?v=1"></script>
