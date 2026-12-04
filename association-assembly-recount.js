@@ -117,6 +117,15 @@ function routeProxyQuorum(q,prior){
   `${attendance}人已含代理，不再加一次。應到${total}人，成會至少${minimum}人，${pass?'已達成會門檻，可以進行議案。':'未達成會門檻，不能表決。'}`;
  return {direct:true,category:'一般協會｜會員大會成會',title:'先把本人出席和有效代理算清楚',summary,steps,refs:refsLocal,initialAssemblyContext:{total,actual:attendance,explicitProxyQuorum:true},questionState:{focus:'cross-initial-assembly-quorum'}};
 }
+function taggedCounts(ne){
+ const paired=ne.match(new RegExp('(?:^|[^0-9零〇一二兩三四五六七八九十百千])('+num+')[名位人個](?:依法)?(?:應出席|應到)[,，、;；。]?(?:其中|實際有|現場有|共有)?('+num+')[名位人個](?:會員)?(?:確實|實際|有效|親自)?(?:出席|到場|到會)'));
+ return paired&&!/不是.{0,6}(?:應到|應出席)|更正.{0,12}(?:不是|並非)|大約|將近|大概|約有|不確定/.test(ne)&&number(paired[1])>0&&number(paired[2])!==null&&number(paired[2])<=number(paired[1])?paired:null;
+}
+function routePairedCharter(q){
+ const t=norm(q);
+ if(!/一般協會|普通協會|社會團體|社團法人/.test(t)||!/修章|改章程|修改章程|修正章程|變更章程/.test(t)||/合作社|信合社|公會|工會|委託|代理|補選|改選|除名|罷免|清點|清查|理事會|監事會|不確定|還沒確定/.test(t)||!taggedCounts(t))return null;
+ return routeInitial(q,null);
+}
 function routeInitial(q,prior){
  const raw=norm(q),isReset=/^(?:那我)?(?:換個問題|換一題|另問|新題|換題|改問別的)[,。;:!?]?/.test(raw);
  const t=raw.replace(/^(?:那我)?(?:換個問題|換一題|另問|新題|換題|改問別的)[,。;:!?]?/,'');
@@ -139,7 +148,10 @@ function routeInitial(q,prior){
  const follow=!isReset&&prior&&/^(?:那|所以|如果|補充|更正|已經|是不是)/.test(ne)&&(/試收|代理|委託|又來|核備|記錄|紀錄/.test(ne)||prior.plain&&ordinary&&opening&&!special)&&ne.length<=120;
  if(pick&&(!prior||isReset))return null;
  if(!pick&&!follow&&!((org||assembly)&&issue))return null;
- const total=field(ne,[
+ // Recognize both labelled counts first. In “100名應出席51名確實出席”,
+ // the word 應出席 describes 100, not the immediately following 51.
+ const checkedPair=taggedCounts(ne);
+ const total=(checkedPair?number(checkedPair[1]):null)??field(ne,[
   '(?:應出席|應到|名冊)(?:的)?(?:會員人數|人數)?(?:共|上有|有|是|為|[:：])?<n>(?:個|位|名|人)',
   '<n>(?:個|位|名|人)(?:有效|具資格|有資格|合資格|有權|具表決權|有投票權|合格|應到|應出席)(?:的)?會員',
   ...(plain?['(?:可以投票|有表決權|有投票權)(?:的)?(?:會員)?(?:有|共|是)<n>(?:名|位|人|個)','<n>(?:個|位|名|人)(?:人)?(?:算|是|為)分母']:[]),
@@ -148,7 +160,7 @@ function routeInitial(q,prior){
  ])??((follow||pick)?prior.total:null);
  const halfText=plain&&total!==null&&total%2===0&&/來了剛好一半|只有一半出席|正好一半出席|出席剛好一半|剛好一半到/.test(ne)&&!/不是剛好一半|不是只有一半/.test(ne)?total/2:null;
  const plainActual=(plain||((follow||pick)&&prior.plain))?field(ne,['(?:只有|才|實到是|只有實到)<n>(?:個|位|名|人)(?:會員)?(?:到|來)','(?:實到|親自到|這場到了)(?:有|是|只|為)?<n>(?:個|位|名|人)','<n>(?:個|位|名|人)(?:會員)?(?:出席|到場|報到|簽到)']):null;
- const actual=plainActual??halfText??((plain&&!charter&&!dues)?null:field(ne,[
+ const actual=(checkedPair?number(checkedPair[2]):null)??plainActual??halfText??((plain&&!charter&&!dues)?null:field(ne,[
   '(?:剛好|只有|有|當天|開場|現場|當日|實到|實際出席|實際|記載|出席|報到|簽到|只到){1,4}<n>(?:個|位|名|人)(?:會員)?(?:出席|到場|報到|簽到|人|$|[,;。!?]|可以|可不可以)',
   '<n>(?:個|位|名|人)(?:會員)?(?:出席|到場|報到|簽到|到(?=[,;。!?和及、]|$))',
   ...(plain?['(?:只有|才|實到是|只有實到)<n>(?:個|位|名|人)(?:會員)?(?:到|來)']:[]),
@@ -182,16 +194,27 @@ function routeInitial(q,prior){
  if(withProxy)steps.push(['一人最多代理一名，不把兩份直接都計入','一般社會團體依第42條，不能親自出席者可書面委託其他合資格會員（代表），受託人只能代理一人。核對委託書適用的會期、授權及當時受理紀錄；'+(duplicate?'同一人持兩份不能兩份都算。未確認哪份可計前，不自行指定。':'只計本次依法有效的代理。')]);
  if(isCharter)steps.push(['成會後才分別算修章門檻',legalType==='filed'?'一般僅立案的社會團體，修章須出席者至少三分之二同意。若地址本來沒有寫入章程，先區分會址異動是否需要修章。':legalType==='registered'?'已登記社團法人依民法第53條，會議途徑須過半出席且出席者至少四分之三同意；或另走全體至少三分之二的合法書面同意，不混算。':'一般未法院登記修章須出席者至少三分之二同意；若已在法院完成社團法人登記，民法第53條門檻不同。這不改變只到一半未成會的結論。']);
  if(additive&&effective>=limit&&isCharter)steps.push(['修章的票另算',legalType==='filed'?'若依法以'+effective+'人計出席，至少要'+Math.ceil(effective*2/3)+'票同意。':legalType==='registered'?'若採會議途徑且依法以'+effective+'人計出席，至少要'+Math.ceil(effective*3/4)+'票同意。':'若依法以'+effective+'人計出席，僅立案團體至少需'+Math.ceil(effective*2/3)+'票；已登記社團法人採會議途徑至少需'+Math.ceil(effective*3/4)+'票。']);
+ if(checkedPair&&!withProxy&&effective>=limit&&isCharter&&legalType!=='unspecified'){
+  const votes=field(ne,['<n>票(?:有效)?(?:贊成|同意)','(?:同意|贊成)(?:有|是|共)?<n>票']);
+  const threshold=legalType==='registered'?Math.ceil(effective*3/4):Math.ceil(effective*2/3);
+  if(votes!==null&&votes<=effective)steps.push(['另算同意票，未確認程序不能直接報通過',`若依法以${effective}人計出席，至少須${threshold}票同意；所述${votes}票${votes>=threshold?'就數字達標':'不夠'}。仍須核對召集、章程、議事程序及計票是否有效。`]);
+  if(/臨時動議|(?:議程|通知).{0,10}(?:沒列|未列)|動議要改章程/.test(ne)){
+   steps.push(['原議程沒列，不等於可以跳過會議程序','內政部函釋：合法召集的會員大會，可依議事程序提出修章臨時動議。先確認原通知與召集合規，留存提案和票數；若依法通過，章程異動於三十日內報核備（人民團體法第54條）。']);
+  }
+ }
  if(decisions)steps.push(['新額不要先試收','會費標準及繳法按有效章程，經大會依法通過並報主管機關核備後才依生效日實施；涉及章程修訂時另依法辦理。']);
  if(/紀錄|記錄|備查/.test(ne))steps.push(['紀錄寫真實人數與處理結果','記載應出席、實際出席、有效代理的核驗及未成會或未表決狀況；不能把未表決事項記成通過。再向原主管機關確認該類紀錄送件方式。']);
  return {direct:true,category:normalOnly?'協會大會｜出席與普通議案':'協會大會｜成會、修章及會費',title:effective<limit?'半數不算過半，先核對大會能否成會':'先確認成會，再另算議案表決',summary,steps,
-  refs:[refs.vote,refs.meeting,...(withProxy?[act('人民團體法第42條：書面代理','D0050091',42)]:[]),...(isCharter&&legalType!=='filed'?[act('民法第53條：社團法人另計修章','B0000001',53)]:[]),...(decisions?[act('人民團體法第33條：會費標準','D0050091',33),act('社會團體財務處理辦法第14條','D0050097',14)]:[])],
+  refs:[refs.vote,refs.meeting,...(checkedPair&&isCharter&&/臨時動議|(?:議程|通知).{0,10}(?:沒列|未列)|動議要改章程/.test(ne)?[
+ {title:'內政部：合法大會得提修章臨時動議',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256745'},
+ act('人民團體法第54條：章程報核備','D0050091',54)]:[]),...(withProxy?[act('人民團體法第42條：書面代理','D0050091',42)]:[]),...(isCharter&&legalType!=='filed'?[act('民法第53條：社團法人另計修章','B0000001',53)]:[]),...(decisions?[act('人民團體法第33條：會費標準','D0050091',33),act('社會團體財務處理辦法第14條','D0050097',14)]:[])],
   ...(needsProxy?{choiceHeading:'已報到人數有含有效代理嗎？',choices:[{label:'已包含有效代理',question:'協會出席筆數確認:included'},{label:'都是本人，未含代理',question:'協會出席筆數確認:personal'}]}:{}),
   initialAssemblyContext:{total,actual,org:!scope,legalType,withProxy,duplicate,proxyBasis,dues:decisions,charter:isCharter,plain:normalOnly},questionState:{focus:'cross-initial-assembly-quorum'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,counts,isCountReply,routeInitial,routeProxyQuorum};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,counts,isCountReply,routeInitial,routeProxyQuorum,routePairedCharter};return;}
 root.verifiedAssociationAssemblyRecount=route;
 root.verifiedInitialAssociationQuorum=routeInitial;
 root.verifiedOrdinaryProxyQuorum=routeProxyQuorum;
+root.verifiedPairedCharterQuorum=routePairedCharter;
 root.isAssemblyRecountReply=isCountReply;
 })(typeof window!=='undefined'?window:globalThis);
