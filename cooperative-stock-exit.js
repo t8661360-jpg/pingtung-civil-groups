@@ -115,6 +115,34 @@ function paidOffsetRoute(q,prior){
    ['如果改成自願退社','依第27條，一般在年度終了時生效，通常需提前三個月書面提出；章程得延為六個月，法人社員可延為一年。依第30條，出社後才按章程及年度終了財產狀況核算股金，章程另有規定從其規定。已成立的退股請求能否和另一筆債款抵銷，要核對書面結算、契約與雙方債權，不從這句話先判定。']
   ]}:{})};
 }
+const generalRefundSource={title:'合作社法第30條：出社股金計算與章程',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=30'};
+const ordinaryRefund=/普通合作社|一般合作社|(?:消費|勞動|生產|運銷|照顧服務)合作社/;
+const refundUncertain=/(?:沒(?:有)?說|未說|未確認|還(?:沒|未)確認|不確定|不知道|不清楚|分不清|還沒分清).{0,17}(?:普通|一般|信用合作社|信合社|哪一種|哪種)|(?:普通|一般)(?:合作社)?(?:還是|或是|或)信用合作社|信用合作社(?:還是|或是|或)(?:普通|一般)/;
+const refundCompleted=/退社.{0,7}(?:已(?:經)?生效|已確定|(?:早)?就生效)|(?:已經|已|正式|確定)(?:辦好|辦完|退出|退社|出社)|退社(?:手續)?(?:已經|已)?(?:辦完|辦好)/;
+function refundDeadlineRoute(q,prior){
+ const t=norm(q);
+ if(!t||t.length>130||/農會|漁會|公會|工會|協會|聯合社|保險合作社|解散|清算|合併|除名|除社|繼承|過世|死亡|抵(?:銷|充|欠|債|款)|欠(?:款|債|繳)|貸款|定存|質押|個資|公布|公開|上網|代領|代辦|投票|選舉|理事|監事|現場|報主管|備查|公積金|盈餘|補助/.test(t))return null;
+ const scope=prior?.refundDeadline===true&&!/^(?:換一題|換個問題|另問|新題)/.test(t);
+ const correcting=scope&&/^(?:等等[，,]?|更正|確認|補充|不是|其實|我指|我說)/.test(t);
+ const picks=/^確認股金退還類型:(ordinary|credit)$/;
+ const pick=t.match(picks)?.[1];
+ const unclear=refundUncertain.test(t);
+ const explicit=readType(t.replace(/普通合作社/g,'一般合作社'));
+ if(pick&&!scope)return null;
+ const shaped=/(?:合作社|信合社)/.test(t)&&/退股|退(?:社|休)?(?:金|還)|股金|股款|社股/.test(t)&&/退社|出社|退股|退出/.test(t)&&/多久|何時|幾時|多快|期限|什麼時候|哪(?:一)?天|哪時|哪個時間|(?:一|三|1|3)個?月|幾個月/.test(t);
+ if(!shaped&&!(scope&&(pick||correcting&&(explicit||unclear))))return null;
+ // Leave other exact credit routes and pending-stage general cases intact.
+ if(!scope&&!unclear&&(explicit==='credit'||!(ordinaryRefund.test(t)&&explicit==='general'&&refundCompleted.test(t))))return null;
+ if(/還沒生效|尚未生效|不曾生效|還沒退社|尚未退社/.test(t))return null;
+ const kind=pick==='ordinary'?'general':pick||(unclear?null:explicit);
+ const state={refundDeadline:true,type:kind};
+ const card=(title,summary,steps,refs)=>({direct:true,category:'合作社｜退股時間',title,summary,steps,refs,coopStockContext:state,refundDeadlinePriority:true,questionState:{focus:'cooperative-stock-refund-deadline'}});
+ const generalText='退社生效後，原則上按營業年度終了時的財產狀況核算股金；章程另有規定，依其規定。《合作社法》第30條沒有一律一個月或三個月內退還的期限。';
+ const creditText='依《信用合作社法》第12條之1，從社員代表大會決議通過相關年度決算起三個月內退還，不是從申請日、退社生效日或理事會通過日起算。';
+ if(kind==='general')return card('一般合作社：退還時間先看章程',generalText,[['下一步','請向原合作社確認章程的退還條款、這筆股金適用的年度及結算日，索取書面核算與預定付款日。']],[generalRefundSource]);
+ if(kind==='credit')return card('信用合作社：相關年度決算通過後三個月內退還',creditText,[['下一步','請向信合社確認這筆股金對應的決算年度、社員代表大會通過日期及退款明細。']],[credit]);
+ return {...card('先確認合作社種類，退股期限不同','一般合作社與信用合作社的股金退還規則不同，不能只憑「合作社」就套三個月。',[['一般合作社',generalText],['信用合作社',creditText]],[generalRefundSource,credit]),choiceHeading:'您問的是哪一種合作社？',choices:[{label:'一般合作社',question:'確認股金退還類型:ordinary'},{label:'信用合作社（信合社）',question:'確認股金退還類型:credit'}]};
+}
 function route(q,prior){
  const paid=paidOffsetRoute(q,prior);if(paid)return paid;
  const funds=reserveRoute(q,prior);if(funds)return funds;
@@ -160,7 +188,8 @@ function route(q,prior){
   ['股金按年度末社產及章程核算','依合作社法第30條，可按章程請求退一部或全部股金，原則上以營業年度終了的財產狀況計算，章程另有規定則依其規定。不能直接套信用合作社的法定付款期限。'],
   ...(s.debt||s.unpaid?[debt]:[]),...(s.liability?[liability]:[]),...(s.agent?[auth]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute};return;}
 root.verifiedCooperativeStockExit=route;
+root.verifiedCooperativeRefundDeadline=refundDeadlineRoute;
 root.cooperativeNoLiquidation=underDiscussion;
 })(typeof window!=='undefined'?window:globalThis);
