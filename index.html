@@ -1680,6 +1680,7 @@ let vehicleRegistryContext=null;
 let guildBudgetContext=null;
 let annualFinanceContext=null;
 let coopClosingContext=null;
+let coopActualStageContext=null;
 let reserveFundContext=null;
 let chairStatusContext=null;
 let branchCorrespondenceContext=null;
@@ -1789,6 +1790,7 @@ async function ask(q){
   {const p1u=q,p1=typeof window.paraphraseCanon==="function"?window.paraphraseCanon(q):"";if(p1){q=p1;window.__p1Display={canon:p1,user:p1u};}else window.__p1Display=null;} /* 換句話說：先換成已核對的標準問句，畫面仍顯示原句 */
   const heldIndustrialRepresentative=industrialRepresentativeContext;industrialRepresentativeContext=null;
   const heldJointVote=associationJointVoteContext;associationJointVoteContext=null;
+  const heldCoopActualStage=coopActualStageContext;coopActualStageContext=null;
   const heldCoopClosing=coopClosingContext;coopClosingContext=null;
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
@@ -1997,6 +1999,8 @@ async function ask(q){
   if(electionMinutesOmission){financeMeetingPlanner=null;renderAnswer(originalAsk,electionMinutesOmission);return;}
   const selectedMinutesFiling=window.verifiedAssociationMinutesFilingSelection?.(originalAsk,heldMinutesFilingSelection);
   if(selectedMinutesFiling){minutesFilingSelectionContext=selectedMinutesFiling.minutesFilingSelectionContext||null;financeMeetingPlanner=null;renderAnswer(originalAsk,selectedMinutesFiling);return;}
+  const actualCoopStage=window.verifiedActualCoopAccountsStage?.(originalAsk,heldCoopActualStage);
+  if(actualCoopStage){financeMeetingPlanner=null;coopActualStageContext=actualCoopStage.coopActualStageContext;renderAnswer(originalAsk,actualCoopStage);return;}
   const timelyCoopNotice=window.verifiedCooperativePetitionAssembly?.(originalAsk,heldCoopPetition);
   if(timelyCoopNotice?.timelyCoopPetitionNotice||timelyCoopNotice?.coopPetitionDeadlineFollow){financeMeetingPlanner=null;coopPetitionContext=timelyCoopNotice.coopPetitionContext;renderAnswer(originalAsk,timelyCoopNotice);return;}
   const voucherFiling=window.verifiedCoopFinanceAccess?.(originalAsk,heldCoopClosing);
@@ -3443,7 +3447,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent-u42"></script>
 <script src="association-meeting-record-scope.js?v=20261202-meeting-oral-variants"></script>
-<script src="cooperative-assembly-calendar.js?v=20261204-date-clause-boundary"></script>
+<script src="cooperative-assembly-calendar.js?v=20261204-actual-acceptance-stage"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
