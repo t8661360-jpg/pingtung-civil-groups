@@ -2097,6 +2097,8 @@ async function ask(q){
   if(ownData){financeMeetingPlanner=null;subjectAccessContext=ownData.subjectAccessContext;renderAnswer(originalAsk,ownData);return;}
   const venueDelivery=window.verifiedVenueDelivery?.(originalAsk,heldVenueDelivery);
   if(venueDelivery){financeMeetingPlanner=null;venueDeliveryContext=venueDelivery.venueDeliveryContext;renderAnswer(originalAsk,venueDelivery);return;}
+  const datedCoopAudit=rejectsCoopFinance?null:coopCalendarFollowHandler?.(originalAsk,heldCooperativeAssemblyCalendar);
+  if(datedCoopAudit?.datedCooperativeAudit){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=datedCoopAudit.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk,datedCoopAudit);return;}
   const supervisorConvening=window.verifiedSupervisorConvening?.(originalAsk,heldSupervisorConvening);
   if(supervisorConvening){financeMeetingPlanner=null;supervisorConveningContext=supervisorConvening.supervisorConveningContext;renderAnswer(originalAsk,supervisorConvening);return;}
   const unionAudit=window.verifiedUnionFinanceAudit?.(originalAsk,heldUnionAudit);
@@ -3429,7 +3431,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent-u42"></script>
 <script src="association-meeting-record-scope.js?v=20261202-meeting-oral-variants"></script>
-<script src="cooperative-assembly-calendar.js?v=20261203-annual-audit-three-day-exception-oral"></script>
+<script src="cooperative-assembly-calendar.js?v=20261204-audit-date-deltas"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
