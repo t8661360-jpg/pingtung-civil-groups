@@ -21,10 +21,11 @@ function quant(s){
  const oralGuild=aliases.commerce.test(s)&&!/法人的協會|一般協會|職業公會|工業同業公會/.test(s);
  const present=scan('(?:親到(?:有)?|親自到場(?:有)?|親自出席(?:人數)?(?:有)?|現場實到(?:有)?|本人到(?:有)?)','(?:個|位|名|人)?')
    ??scan('','(?:個人?|位|名|人)?(?:會員代表|會員)?(?:親自(?:到|來|出席)|親到|本人(?:出席|到場|到|有來)|自己(?:來|到)|真的(?:到場|到了))')
+   ??(oralGuild?scan('','(?:個|位|名|人)本人(?:有)?(?:來|到)(?=[,，。;；、]|場|會|$)'):null)
    ??(oralGuild?scan('(?:現場|當天實到)(?:只有|有)?','(?:個|位|名|人)(?:正式|有效|會員)?(?:會員)?代表(?=[,，。;；、]|在場|出席|有到|$)'):null);
  const papers=(/各(?:拿|帶|受託)(?:一|1)(?:張|份)/.test(s)?present:null)??scan('(?:委託(?:書|代理)?(?:有|共)?|手上有|拿到|帶來|送來|再加(?:上)?)','(?:份|張)(?:[，。！？、；,!?;:.]|$|(?:書面)?委託|代理)')
    ??scan('','(?:張|份)(?:有效|書面)?(?:委託書?|代理(?:書|單|票))')
-   ??(oralGuild?scan('','(?:張|份)(?:不同|各別)代表的委託書')??scan('(?:請人來代的(?:有|共)?|委託請人來的(?:有|共)?)','(?:份|張)')??scan('','(?:人|位|個)(?:請別人代到|請人來代|請別人代出席)(?=[,，。;；、]|$)'):null)
+   ??(oralGuild?scan('','(?:張|份)(?:合法|有效)(?:的)?(?:書面)(?:委託|代理)(?:書)?')??scan('','(?:張|份)(?:不同|各別)代表的委託書')??scan('(?:請人來代的(?:有|共)?|委託請人來的(?:有|共)?)','(?:份|張)')??scan('','(?:人|位|個)(?:請別人代到|請人來代|請別人代出席)(?=[,，。;；、]|$)'):null)
    ??((/各(?:拿|帶|受託)(?:一|1)(?:張|份)/.test(s))?present:null);
  return {total,present,papers};
 }
@@ -88,16 +89,21 @@ function commercialDirectorMeeting(q,prior){
  const follow=prior?.case==='commercial-director-meeting'&&!fresh&&/^(?:更正|補充|所以|那|同一(?:場|公會))/.test(raw)&&!/另外一個|不是這個公會|換個/.test(raw);
  const t=raw.replace(/(?:不是|並非|不問)(?:一般協會的?)?(?:會員(?:代表)?大會|代表大會|會員代表|一般協會)(?=[,、:。;!?]|而是|$)/g,'');
  if(!(org||follow)||/工業(?:同業)?公會|職業公會|職業團體|合作社|工會|農會|協會的(?:理事會|監事會)|商業會計|理監事聯席/.test(t))return null;
- const board=/理事會|監事會|理事本人|監事本人|理監事(?:開會|會議)/.test(t)&&!/(?:改問|不是|不問)(?:這次的)?(?:理事會|監事會)(?=[,、:。;!?]|而是|$)/.test(t);
- const agency=/委託|代理|代出席|代投|代表決|代表代(?:出席|表決)|代替|替他開會|找.{0,8}(?:替|代).{0,8}(?:出席|去|開會)|補(?:票|簽)/.test(t);
- const hasMinutes=/紀錄|記錄|會後.{0,6}(?:送|要報)|幾天送|幾日送|幾天內報|要寄/.test(t);
- if(!(board||follow)&&!/(?:理事|監事).{0,8}(?:請假|不到)/.test(t)||!agency||!/(?:能|可|怎|算|誰|為什麼|幾天|不行|嗎)/.test(t))return null;
- if(/(?:辭職|解職|罷免|選舉|改選|修章|監事配偶).{0,12}(?:表決|票|門檻|代理)/.test(t)&&!/會議紀錄|親自出席|代出席/.test(t))return null;
  const both=/會員(?:代表)?大會|代表大會/.test(t);
+ const notBoard=/(?:不是|並非|不問)(?:這次的)?(?:理事會|監事會)(?=[,、:。;!?]|而是|$)/.test(t);
+ if(notBoard&&both)return null; // A correction to the assembly never inherits the director meeting.
+ const board=/理事會|監事會|理事本人|監事本人|理監事(?:開會|會議)/.test(t)&&!notBoard;
+ const absentOffice=!both&&!notBoard&&/(?:理事|監事).{0,9}(?:無法到|不能到|不克出席|走不開|請假|不到|來不了|不能出席|沒辦法來|有事不能來)/.test(t);
+ const agency=/委託|代理|代出席|代投|代表決|代表代(?:出席|表決)|代替|替他開會|代(?:他|她)?到會|幫(?:他|她)?簽到|找.{0,8}(?:替|代).{0,8}(?:出席|去|開會)|補(?:票|簽)/.test(t);
+ const hasMinutes=/紀錄|記錄|會後.{0,6}(?:送|要報)|幾天送|幾日送|幾天內報|要寄/.test(t);
+ if(!(board||follow||absentOffice)||!agency||!/(?:能|可|怎|算|誰|為什麼|幾天|不行|嗎)/.test(t))return null;
+ if(/(?:辭職|解職|罷免|選舉|改選|修章|監事配偶).{0,12}(?:表決|票|門檻|代理)/.test(t)&&!/會議紀錄|親自出席|代出席/.test(t))return null;
  const refs=[rule(29),trade(32),rule(25)];
  const steps=[['開理事會或監事會要由本人出席','理事、監事請假或不能出席，即使同公司員工或會員代表拿了委託書，也不能代填簽到、代投或算入出席。']];
- if(both){
-  steps.push(['會員大會是不同的會議','符合資格的會員代表不能親到會員大會時，得書面委託同公會另一位合格會員代表，一人最多代理一人，總代理不逾親到的一半。不能把大會代理拿去理事會使用。']);
+ if(both||absentOffice&&!board){
+  const assemblyPart=both?t.slice(t.search(/會員(?:代表)?大會|代表大會/)):'';
+  const a=quant('商業同業公會'+assemblyPart), cap=Number.isSafeInteger(a.present)&&a.present>0?Math.floor(a.present/2):null;
+  steps.push(['會員大會是不同的會議','符合資格的會員代表不能親到會員大會時，得書面委託同公會另一位合格會員代表，一人最多代理一人，總代理不逾親到的一半。'+(cap===null?'':'會員大會'+a.present+'人親到，最多'+cap+'份代理。'+(Number.isSafeInteger(a.papers)&&a.papers>cap?'不能把'+a.papers+'份都算進出席。':''))+'不能把大會代理拿去理事會使用。']);
   refs.push(trade(19));
  }
  const n=/(理事會|監事會)/.test(t)?(t.match(/(?:理事會|監事會)(?:有|共|共計)?([0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個|位|席|名)?(?:理事|監事)|(?:理事|監事)(?:應到|總數|有|共)?([0-9]{1,4}|[一二兩三四五六七八九十]{1,3})(?:個|位|席|名)(?=來|到|[,、;。])/)):null;
@@ -118,7 +124,7 @@ function commercialDirectorMeeting(q,prior){
  }
  if(hasMinutes||sale)steps.push(['會後十五日內正式分送和備查','會議紀錄分送各會員，並報公會主管機關及目的事業主管機關備查，不只寄到場的人。就實際親到、代理不採計及有無通過據實記載；如未成會，不填成有效決議。']);
  if(/手機|電話|名冊|個資/.test(t)){steps.push(['名冊和會議紀錄分開','不把含手機或其他個資的完整名冊貼群組。依法確有必要提供附件時，走正式安全管道，且只提供所需範圍。']);refs.push(law('個人資料保護法第20條','I0050021',20));}
- return {direct:true,category:'商業同業公會｜理事會、監事會出席與紀錄',title:'理監事要親自出席；會議紀錄另按規定辦理',summary:'不能找同公司的人、其他會員代表或同事代開理事會、監事會。本人未到不能增加出席或票數。'+(hasMinutes?'紀錄於會後15日內分送各會員，另報團體主管機關和目的事業主管機關備查。':''),steps,refs,meetingProxyByOrgContext:{case:'commercial-director-meeting'},questionState:{focus:'cross-commercial-director-board'}};
+ return {direct:true,category:'商業同業公會｜理事會、監事會出席與紀錄',title:'理監事要親自出席；會議紀錄另按規定辦理',summary:(absentOffice&&!board?'如果是以理事或監事身分開理事會、監事會，須本人出席，不能找人代簽或代投；未到不能計入出席。若問的是以會員代表身分出席會員大會，才另按下方書面代理規則。':'不能找同公司的人、其他會員代表或同事代開理事會、監事會。本人未到不能增加出席或票數。')+(hasMinutes?'紀錄於會後15日內分送各會員，另報團體主管機關和目的事業主管機關備查。':''),steps,refs,meetingProxyByOrgContext:{case:'commercial-director-meeting'},questionState:{focus:'cross-commercial-director-board'}};
 }
 
 function proxyRoute(q,previous){
