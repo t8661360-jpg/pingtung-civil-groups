@@ -115,7 +115,7 @@ function route(q,previous){
  const directCitation=explicit&&article&&!/施行細則|第\s*\d+[項款]/.test(t);
  const info=/個資|個人資料|名[冊單]|社員資料|會員資料|長照資料|電話資料/.test(t);
  const incident=/外洩|洩漏|被竊|誤寄|寄錯|寄給陌生人|誤傳|被.{0,8}下載|有人下載|個資事故|個資事件|誤.{0,12}(?:公開|傳到)|名冊.{0,12}(?:外流|外洩)/.test(t);
- const follow=!!previous&&t.length<=40&&/^(?:如果|那|所以|若|後來|查出|已查出|超過|恰好|正好)/.test(t)&&/筆|要通報|要通知|貼到群組/.test(t)&&!/換題|另外一題|投票|選舉|改選|開會/.test(t);
+ const follow=!!previous&&t.length<=40&&/^(?:如果|那|所以|若|後來|更正|補充|查出|已查出|超過|恰好|正好)/.test(t)&&/筆|要通報|要通知|貼到群組/.test(t)&&!/換題|另外一題|投票|選舉|改選|開會/.test(t);
  if(!match&&!directCitation&&!(info&&incident)&&!follow)return null;
  if(directCitation&&!incident&&!follow){
      return result('個資法：查現行條文，不把未施行版本當成現行',version,[[ '通知當事人',notice],['裁罰須核對事實',fine]],[ref('個資保護委員會籌備處：現行與未施行條文對照',law),ref('全國法規資料庫：生效狀態',act)]);
@@ -133,10 +133,11 @@ function route(q,previous){
  const basic=[['先止損、保留紀錄',contain],['誰要被通知',notice],['查生效狀態再判斷',version],['是否裁罰',fine]];
  if(type==='group'||type==='coop'){
    const where=county?(pth?'這是屏東縣立案團體，請向屏東縣政府通報，縣府收到後副知中央。':'這是縣（市）立案團體，請向立案縣（市）政府通報；如在屏東立案，就是屏東縣政府。縣（市）政府收到後副知中央。'):'縣（市）層級請通報該縣（市）政府；全國層級請核對中央主管機關，不確定先查立案或登記機關。';
-   const knownFew=/(?:只有|不到|未滿)(?:八百|800|一千|1000)筆/.test(t);
-   const knownAffected=/下載(?:約)?(?:一千兩百|一千二百|1200)筆|(?:受影響|外洩|洩漏)(?:約|共|了)?(?:一千兩百|一千二百|1200)筆/.test(t);
-   const head=follow&&/(?:一千|1000)筆/.test(t)?'正好1,000筆也達門檻。':knownFew?'如果這次確定未達1,000筆，就不到本辦法的書面通報門檻；仍要止損、查明和依法通知。':knownAffected?'若查明這次受影響約1,200筆且已達1,000筆，即應通報，不要等名冊再流傳。':'';
-   const summary=head+report+' '+where;
+   const parser=typeof module!=='undefined'&&module.exports?require('./meeting-data-incident.js'):null;
+   const state=(parser?.incidentRecordThreshold??root.verifiedIncidentRecordThreshold)?.(raw);
+   const threshold=state?(parser?.reportingThresholdLine??root.verifiedReportingThresholdLine)?.(state):'';
+   const head=state?.tier==='over'&&state.count===1000?'正好1,000筆也達門檻。':threshold?threshold+' 通報門檻不取代查明後依法通知。 ':'若這次事故確認不到1,000筆，就不到本辦法的書面通報門檻；仍須按事故查明後依法通知。';
+   const summary=head+report+' 如依法需要通報：'+where;
    return result('名冊外洩：先止損，依受影響筆數判斷通報',summary,[basic[0],basic[1],['安全維護計畫',plan],['外包仍要監督並留紀錄','委託處理不等於把責任交出去。依辦法第18、20條，保留管理、使用及應變相關紀錄並監督受託者；適用第18條的軌跡、證據及紀錄通常至少五年，法令或契約另有規定者從其規定。'],...basic.slice(2)],[...main,ref('內政部指定合作及人民團體類安全維護管理辦法：第2、4、8、18、20條',sector)],{privacyIncidentContext:ctx});
  }
  if(type==='care'){
