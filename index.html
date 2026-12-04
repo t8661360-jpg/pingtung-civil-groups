@@ -1995,6 +1995,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const corporateDecisionRemedy=window.verifiedCorporateDecisionRemedy?.(originalAsk,heldMeetingObjection);
+  if(corporateDecisionRemedy){financeMeetingPlanner=null;meetingObjectionContext=corporateDecisionRemedy.meetingObjectionContext;renderAnswer(originalAsk,corporateDecisionRemedy);return;}
   const courtCertificateClock=window.verifiedAssociationCourtCertificateClock?.(originalAsk);
   if(courtCertificateClock){financeMeetingPlanner=null;renderAnswer(originalAsk,courtCertificateClock);return;}
   const confirmedInKindDues=window.verifiedConfirmedInKindDues?.(originalAsk);
@@ -2044,8 +2046,6 @@ async function ask(q){
     const answer=coopCalendarFollowHandler?.(originalAsk,heldCooperativeAssemblyCalendar);
     if(answer){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社會期:(regular|extraordinary)$/,(m,k)=>k==="regular"?"確認：例行社員大會":"確認：另召臨時社員大會"),answer);return;}
   }
-  const corporateDecisionRemedy=window.verifiedCorporateDecisionRemedy?.(originalAsk);
-  if(corporateDecisionRemedy){financeMeetingPlanner=null;renderAnswer(originalAsk,corporateDecisionRemedy);return;}
   const officialMinutesLetter=window.verifiedOfficialMinutesSupplementLetter?.(originalAsk);
   if(officialMinutesLetter){financeMeetingPlanner=null;renderAnswer(originalAsk,officialMinutesLetter);return;}
   const explicitChairStage=window.verifiedPreciseAssociationChairStatus?.(originalAsk,heldResignationTerm);
@@ -3750,7 +3750,7 @@ touch();
 <script src="private-account-handover.js?v=20261202-private-account-handover"></script>
 <script src="founder-member-eligibility.js?v=20261202-550"></script>
 <script src="meeting-data-incident.js?v=20261204-incident-count-boundary"></script>
-<script src="meeting-objection-path.js?v=20261202-549-r313-corporate-decision-remedy-coop-negated-remedy-20261204-no-attendance-20261204-resolution-20261204"></script>
+<script src="meeting-objection-path.js?v=20261202-549-r313-corporate-decision-remedy-coop-negated-remedy-20261204-no-attendance-20261204-resolution-20261205-corporate-procedure-spoken"></script>
 <script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>
 <script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261202-count-each-meeting-u41"></script>
