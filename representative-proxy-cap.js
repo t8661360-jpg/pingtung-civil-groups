@@ -169,6 +169,40 @@
    if(/決算|查帳|審帳|賬|帳|代簽|會計/.test(t))step.push(['未成會不要用他人代簽補程序','年度決算須經合法的監事會審核，按程序提大會。監事會若未合法成會，不能冒作監事同意或以理事長代簽；要依法重新召集。內部查核與把名冊對外提供是不同事情，不自行擴散。']);
    return {direct:true,category:'一般協會｜理監事出席',title:'一般協會'+label+'：不得委託出席或代投',boardAttendanceContext:board&&!joint?(continuation?previous:input):null,summary:board?'理事或監事要親自出席。缺席者的委託書或寄來的票，不能當成出席或拿來補足人數。':'若這是理事會或監事會，不能把委託書算成出席；只有會員大會另有書面代理規定。',steps:step,refs,questionState:{focus:'compound'}};
  }
+ function socialBoardCounts(question,prev){
+   const raw=normal(question),same=prev?.kind==='social-board-counts'&&/^(?:更正|補充|那|如果|其實|剛才|剛剛|同一)/.test(raw)&&!/(?:換|另)(?:一個|個|一|新|別的)?(?:題|案|問題)/.test(raw);
+   if(!raw||raw.length>300)return null;
+   const t=raw.replace(/(?:不是|並非|不問)(?:剛才的|本次的)?(?:會員(?:代表)?大會|理事會|監事會|合作社)/g,'').replace(/(?:照|比照|像|跟|和|當成)(?:縣府規定的)?會員(?:代表)?大會(?:那樣|一樣)?/g,'');
+   if(/合作社|公會|工會|農會|漁會|公司|基金會|股東會|理監事聯席|理監事會|會員(?:代表)?大會.{0,10}(?:投票|委託出席|開、)|(?:是|改成)(?:會員(?:代表)?大會|社務會)|選舉|修章|章程變更|罷免|改選|除名|決算|預算|停權|解除|連署|補選|解散|視訊/.test(t))return null;
+   const director=/理事會|理事(?:自己|大家|們)?(?:親自)?開會/.test(t), supervisor=/監事會|監事(?:自己|大家|們)?(?:親自)?開會/.test(t);
+   if(director&&supervisor||!director&&!supervisor&&/會員(?:代表)?大會/.test(t)||/(?:本次|這次|現在)(?:要開|問的是|是)(?:一般協會的?)?會員(?:代表)?大會/.test(t))return null;
+   const inferred=!/大會|聯席/.test(t)&&/席理事(?:都|全)在任/.test(t)&&/替.{0,5}(?:開會|投票)|代理|委託/.test(t);
+   const role=supervisor?'監事':director||inferred?'理事':same?prev.role:null;
+   const org=/協會|社會團體|社團法人|人民團體/.test(t);
+   const proxy=/(?:委託|授權|代理|代投|代出席|代開會|代簽到|託.{0,7}理事|託.{0,7}監事)/.test(t);
+   const wanted=/可.{0,5}(?:成會|開會|過)|能否|能不能|開得成|記成|寫成|記為|票|人數|湊|出席|成會|門檻|紀錄/.test(t);
+   if(!role||(!org&&!same)||!wanted)return null;
+   const count=(...patterns)=>{for(const p of patterns){const m=t.match(new RegExp(p));if(m){const x=qty(m[1]);if(Number.isInteger(x)&&x>=0)return x;}}return null;};
+   const nums='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})';
+   const roster=count(nums+'(?:席|名|位|個)'+role+'(?:都在任|全在任|全體|席次|總共|總數|[,，。；;、]|$)',nums+'席'+role,role+'(?:原定|共有|合計|總共|全體|共|總數|在任)'+nums+'(?:席|名|位|人|個)', '(?:還是|同樣|另改|原來)'+nums+'席(?:在任|都在)?')??(same&&prev.role===role?prev.roster:null);
+   const own=count(nums+'(?:位|名|人|個)(?:'+role+')?(?:本人(?:親自?|實際)?(?:到|出席)|親自(?:到|出席)|親到|自己來|自己到)', '(?:本人(?:親自)?(?:出席|到場|到)|親自(?:出席|到場|到)|實到)(?:有|為|共|只有|僅)?'+nums+'(?:位|名|人|個)','(?:只有|只有到|到的只有)'+nums+'(?:人|位)到');
+   const attendance=own??(same&&prev.role===role&&!/(?:本人|到場|出席).{0,6}(?:還不清楚|不確定|不知道|沒確認)|(?:還不清楚|不確定|不知道|沒確認).{0,9}(?:本人|親到|出席|實到)/.test(t)?prev.own:null);
+   const vote=count(nums+'(?:位(?:理事|監事)?|人|票)(?:明確)?(?:同意|贊成)', '(?:贊成|同意)(?:有|的有|共|為)?'+nums+'票');
+   const ordinary=/普通(?:議|提)?案|一般(?:議|提)?案|只是一般表決/.test(t);
+   const requestedRecord=/紀錄|記錄|結果|寫成|記成|註記/.test(t);
+   const needMath=roster!==null||attendance!==null;
+   if(!(needMath&&(proxy||same||ordinary&&vote!==null))||roster!==null&&(roster<1||attendance!==null&&attendance>roster))return null;
+   const minimum=roster===null?null:Math.floor(roster/2)+1;
+   const proper=minimum===null||attendance===null?null:attendance>=minimum;
+   const needed=proper?Math.floor(attendance/2)+1:null;
+   const ordinaryVote=proper&&ordinary&&vote!==null&&vote<=attendance;
+   const stages=proper===false?'這場未達成會門檻：'+roster+'席'+role+'至少要'+minimum+'人本人出席，只有'+attendance+'人，委託和代投都不能算。':proper===true?'按已知人數，'+roster+'席至少要'+minimum+'人，'+attendance+'人本人出席已達'+role+'會成會門檻。'+(ordinaryVote?'這個普通是非議案至少'+needed+'票同意；'+vote+'票'+(vote>=needed?'達門檻。':'不足，沒有通過。'):''):'這是'+role+'會，不算任何委託代理出席或代投。'+(minimum!==null?'至少要'+minimum+'位本人出席；請核對實際親到的是幾位。':'已知'+attendance+'位本人出席；要知道有沒有過半，只需核對應出席'+role+'總數。');
+   const steps=[['出席、代理與表決分開','依人民團體法第29、31條，'+role+'應親自出席，其他理事、監事、同事或家人不能替缺席者簽到或投票。這不是會員大會的書面代理。']];
+   if(proper===false)steps.push(['沒有成會，不能記普通案已通過','據實記錄出缺席、未成會及議案未議決；補簽或補投不能把未成會改成合法決議。']);
+   if(proper===true&&!ordinaryVote)steps.push(['成會不等於議案已通過','若是一般是非提案，按'+attendance+'位出席至少需'+needed+'票同意。另有較多數決或其他特別規則的議案，不一律照這個票數；目前未確認實際贊成票，不能稱已通過。']);
+   if(requestedRecord)steps.push(['紀錄留存，不套大會30日','據實記開會日期、出缺席與決議情形，留存以供會員（代表）查閱。不是會員（代表）大會，不適用一律閉會後三十日備查；只有依法應報核辦的個別決議另行檢附文件。']);
+   return {direct:true,category:'一般協會｜'+role+'會出席及表決',title:role+'會：先算本人出席，再判決議',summary:stages,steps,refs:[29,31].map(n=>({title:'人民團體法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno='+n})).concat(requestedRecord?[{title:'人民團體會務輔導辦法第12條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}]:[]),boardAttendanceContext:{kind:'social-board-counts',role,roster,own:attendance},questionState:{focus:'social-board-counts'}};
+ }
  function socialPlainProxy(question,previous){
    const raw=normal(question), t=raw.replace(/(?:不是|並非|不問)(?:商業(?:同業)?公會|工業(?:同業)?公會|職業公會|(?:會員(?:代表)?大會|大會|理事會|監事會|理事(?:們|大家)?(?:在)?開會|監事(?:們|大家)?(?:在)?開會))(?=[,，。；;?!！？]|而是|是|$)/g,'');
    const directSocial=/協會|社會團體|(?:一般|普通)社團/.test(t);
@@ -228,10 +262,10 @@
      return route(q)||route('會員代表可以委託別的代表出席嗎，限幾個');
    };
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.protectLegacy=protectLegacy;module.exports.socialPlainProxy=socialPlainProxy;module.exports.verifiedAssociationNegation=verifiedAssociationNegation;}
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.protectLegacy=protectLegacy;module.exports.socialPlainProxy=socialPlainProxy;module.exports.socialBoardCounts=socialBoardCounts;module.exports.verifiedAssociationNegation=verifiedAssociationNegation;}
  else {
    root.verifiedRepresentativeProxyCap=route;
-   root.verifiedSocialPlainProxy=socialPlainProxy;
+   root.verifiedSocialPlainProxy=socialPlainProxy;root.verifiedSocialBoardCounts=socialBoardCounts;
    root.verifiedAssociationNegation=verifiedAssociationNegation;
    if(typeof root.verifiedRoundAnswer==='function')root.verifiedRoundAnswer=protectLegacy(root.verifiedRoundAnswer);
  }
