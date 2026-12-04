@@ -6,8 +6,43 @@ const guidance=(n)=>ref('人民團體會務輔導辦法第'+n+'條','D0020094',n
 const act=(n)=>ref('人民團體法第'+n+'條','D0050091',n);
 const n={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
 const num=s=>n[s]??Number(s);
+function confirmedChairRemaining(raw,prior){
+ const t=raw.replace(/(?:不是|並非)(?:一般|普通)?(?:合作社|商業同業公會|工業同業公會)(?=[，,。；;、]|而|是)/g,'');
+ if(t.length>400||/合作社|公會|工會|基金會|農會|漁會|公司|管委會|總辭|集體|限期整理|選舉無效|罷免|印鑑|帳戶|死亡|失聯|撤回辭呈|年度決算|收支報表|預算|章程(?:修改|修正)|理事會.{0,7}連署|臨時會員大會|法院|(?:換|另)(?:一個|新|別的)?(?:題|問題|案)/.test(t))return null;
+ const follow=prior?.kind==='confirmedChairRemaining'&&/^(?:更正|補充|那|其實|再問|同一個)/.test(t);
+ const chair=/理事長|會長/.test(t);
+ const started=/協會|社會團體|人民團體|社團法人/.test(t)&&chair;
+ const unverified=/(?:不是|還沒|尚未|沒有|不確定|不知|聽說|假設)[^，,。；;？?]{0,12}(?:理事會.{0,8}准辭|已?准辭|出缺|辭職生效|位子真的空了)|如果.{0,14}(?:才|未|沒).{0,4}(?:准辭|出缺)/.test(t);
+ if(unverified)return null;
+ const confirmed=/(?:已經|已|正式|依法|確實|真的)(?:依法|正式)?(?:出缺|准辭)|職位(?:已|真的)空(?:了|缺)|位子(?:真的|已經|已)空了|理事會(?:已經|已|正式)?(?:決議|同意|准辭)(?:接受|通過|准)?(?:理事長|會長)?(?:的)?(?:辭職|請辭|辭呈)|(?:理事長|會長).{0,12}辭職(?:已|已經)?生效/.test(t);
+ if(!(started&&confirmed||follow)||!/補選|代理|先代|互推|這屆|本屆|下一屆|再選|續選|原任期|任期|紀錄|多久|幾天|何時|起算|補全部/.test(t))return null;
+ const claims=t.split(/[，,。；;！？?]/).filter(clause=>!/(?:講|說|記)(?:得)?錯|不對|不是(?:剩|還剩|還有)|不算|口誤/.test(clause));
+ const fact=claims.join('，');
+ const range=/([五六56])個?月(?:左右|上下)|快半年|差不多半年|五到六個月|5到6個月|六個月(?:多|半)|5個月(?:多|半)/.test(fact);
+ const prefix='(?:任期(?:還有|尚有|只剩|還剩|剩下?|為|是)?|還有|只剩|還剩|尚有|剩下?|才剩|就剩|距任期(?:屆滿|結束)(?:還有)?|其實(?:是)?|是)';
+ const count=[...fact.matchAll(new RegExp(prefix+'(?:剛好|正好|整整|約)?([0-9]{1,2}|[一二兩三四五六七八九十])個?月(?![個多半])','g'))].map(m=>num(m[1]));
+ const explicitHalf=new RegExp(prefix+'(?:剛好|正好|整整)?半年(?:整)?').test(fact);
+ const explicitShort=/(?:剩|還有|還剩|其實)[^，。；？]{0,5}(?:不到|未滿|不足)(?:六|6)個?月|(?:只剩|還有|剩下?|任期)(?:五|5)個?多月/.test(fact);
+ const unique=[...new Set([...count,...(explicitHalf?[6]:[])])];
+ const months=!range&&unique.length===1&&unique[0]>0?unique[0]:null;
+ const conflict=range||unique.length>1;
+ const newStatus=conflict?'unknown':months!==null?(months<6?'short':'long'):explicitShort?'short':null;
+ if(!newStatus&&(!follow||!prior.stage))return null;
+ const stage=newStatus||prior.stage;
+ const clock='從理事長實際出缺之日起算一個月。書面辭職經理事會決議准辭才構成此類出缺，不從收到辭呈、會員大會或改選日算。';
+ const lead=stage==='long'?'應自出缺日起一個月內補選；'+(months===6?'剛好六個月，':months===7?'剩七個月，':months?'剩'+months+'個月，':'所遺任期至少六個月，')+'不適用「不足六個月」的代理例外。':stage==='short'?'所遺任期不足六個月，不一定要補選；可在出缺日起一個月內依章程或依法定互推方式安排代理。':'目前的剩餘任期無法判斷是否不足六個月。剛好六個月要補選；確實不足六個月才可依規代理。';
+ const steps=[['一個月從哪天起算？',clock]];
+ if(stage!=='short')steps.push(['誰補選？','由理事會依法補選。設常務理事時，由理事自常務理事中選出；未設時，由理事互選。不是由會員大會直接投票選這個理事長席位。']);
+ if(stage!=='long')steps.push(['何時可代理、由誰互推？','剩餘任期確實不足六個月時，可依章程規定，或由常務理事互推一人代理；沒有設常務理事，才由理事互推。']);
+ steps.push(['補的是本屆理事長，不重啟整屆','不因理事長一職出缺就給新任一個完整新任期，只辭理事長不會自動讓理事席次出缺，也不把其他仍在任的理事席算成缺額。原理事長辭職後，原任期內不能再當選同一職務。']);
+ if(/紀錄|30日|三十日|備查|報備|核備|名冊/.test(t))steps.push(['理事會紀錄與負責人名冊分開處理','理事會紀錄自行留存供會員（代表）查閱，不套用會員（代表）大會閉會後三十日備查；決議依法應報核辦時另送。負責人名冊等實際變更時，依法另在異動後三十日內報原主管機關核備。']);
+ if(stage==='unknown')steps.push(['請確認剩餘任期','核對實際出缺日和本屆任期屆滿日。只需提供這兩個日期或確認是否已滿六個月，不必提供姓名。']);
+ return {direct:true,category:'一般協會｜理事長出缺',title:'理事長出缺：依本屆剩餘任期辦理',summary:lead,steps,refs:[election(17),election(27),election(28),act(17),...(steps.some(x=>x[0].includes('名冊'))?[guidance(12),act(54)]:[])],resignationTermContext:{kind:'confirmedChairRemaining',stage},questionState:{focus:'cross-association-chair-explicit-stage',domain:'association-chair-status'}};
+}
 function preciseChairStatus(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const remainingAnswer=confirmedChairRemaining(raw,prior);
+ if(remainingAnswer)return remainingAnswer;
  if(!raw||raw.length>135||/(?:不是|並非|不確定是)(?:一般)?(?:協會|社會團體)|合作社|公會|工會|基金會|農會|漁會|公司|管委會|總辭|集體|選舉無效|限期整理|罷免|定期會議|交接|印鑑|圖記|帳戶|召集|不准開|訴訟|死亡|失聯|撤回辭呈/.test(raw))return null;
  const follow=prior?.preciseChair===true&&/^(?:更正|補充|那|如果|改成|其實)/.test(raw);
  if(!/協會|社會團體|人民團體|社團法人/.test(raw)&&!follow)return null;
