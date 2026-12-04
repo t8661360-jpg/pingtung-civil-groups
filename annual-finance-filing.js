@@ -252,5 +252,41 @@ function coopFinanceAccess(q,prior){
  if(shares)steps.push(['退股另外算','合作社法第30條：出社社員依章程請求退還一部或全部股金；股金一般按營業年度終了時的財產計算，章程另定則依章程。這不是年度財報備查一個月，也不是用縣府回函當退股起算日。']);
  return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',bulkVoucherDisclosure:bulkVoucherShare,summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':(bulkVoucherShare?'不要開放所有社員下載含帳戶、簽名或其他個資的原始憑證，也不要整批發到群組。'+(cooperatorClosingDecision(t)==='pending'?'既然社員大會尚未承認，備查期限還沒起算，不要當作已通過的決算送件。':''):'')+'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'},...(bulkVoucherShare?[{title:'個人資料保護法第20條：非公務機關的個資利用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=20'}]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
 }
-if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess};else {root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
+function socialClosingForms(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw))return null;
+ const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
+ if(!follow&&!/一般協會|一般社會團體|普通協會/.test(raw))return null;
+ if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
+ const formAsked=/附件[一二12]|簡式|簡化格式|完整表|哪一(?:套|種|張)表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const hasIncome=/決算總收入|決算(?:的)?(?:實收|收入)|實際總收入/.test(raw);
+ const delayedHere=/大會.{0,10}(?:延期|延後|延到|沒辦成|沒開成)|(?:辦不成|開不成|不能如期|沒辦法開).{0,6}會員大會/.test(raw);
+ const plans=/先.{0,14}(?:理事.{0,5}監事|聯席)|追認/.test(raw);
+ const annual=/決算|年度.{0,4}(?:的)?帳|\d{2,3}年度.{0,3}(?:收入|的帳|決算)/.test(raw);
+ if(!(formAsked&&(hasIncome||follow)||annual&&delayedHere&&plans||annual&&hasIncome&&delayedHere))return null;
+ const money=(label)=>{const x=raw.match(new RegExp('(?:'+label+')(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|約|大概|不到|超過|低於|以上|以下|介於|[=：:])*([0-9,]+(?:\\.[0-9]+)?)(萬(?:元)?|元)(?![0-9])'));if(!x)return null;const n=Number(x[1].replace(/,/g,''))*(x[2].startsWith('萬')?10000:1);return Number.isSafeInteger(n)&&n>=0?n:null;};
+ // Approximate and comparative amounts do not establish the relevant exact figure.
+ const uncertain=/(?:決算總收入|決算(?:的)?收入|實際總收入).{0,6}(?:約|大概|差不多|不到|超過|低於|以上|以下|介於)|(?:決算總收入|決算(?:的)?(?:實收|收入)|實際總收入).{0,10}(?:萬(?:元)?|元)(?:至|到|以上|以下|左右|上下)/.test(raw);
+ const readIncome=uncertain?null:money('決算總收入|決算(?:的)?(?:實收|收入)|實際總收入');
+ const budget=money('年度預算|預算')??(follow?prior.budget:null);
+ const income=uncertain?null:readIncome??(follow&&!hasIncome?prior.income:null);
+ const yearAsk=raw.match(/(?:民國)?(\d{2,3})年(?:度)?(?:的)?(?:預算|決算|帳|總收入)/)?.[1];
+ const year=yearAsk&&+yearAsk>=1?+yearAsk:follow?prior.year:null;
+ const show=income===null||income===undefined?'請先用已結帳的年度決算總收入確認表式，不用預算金額代替。':income<=3000000?'年度決算總收入 '+(income/10000)+' 萬元，沒有超過 300 萬元，可以用附件二簡式決算報告表。剛好 300 萬元也在內。':'年度決算總收入 '+(income/10000)+' 萬元，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
+ const delayed=delayedHere||(follow&&prior.delayed);
+ const refs=[social,people,ref('人民團體會務輔導辦法第12條：大會紀錄','D0020094')];
+ const steps=[
+  ['表式看決算總收入，與預算分開','依第12條，300 萬元以下可用附件二；逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
+  ['年度收支寫哪一段',(year?'這份是民國 '+year+' 年 1 月 1 日至 12 月 31 日。':'一般曆年制以所填決算年度的 1 月 1 日至 12 月 31 日為一期。')+'不因隔年的開會日而延伸到該日。'],
+  ['何時編、先由誰看','理事會於會計年度終了後三個月內編製工作報告及會計報告'+(year?'，這案是民國 '+(year+1)+' 年 3 月 31 日前。':'（一般曆年制即次年 3 月 31 日前）。')+'決算先交監事會審核，併審核結果提會員（代表）大會通過，再報主管機關備查。'+(delayed?'延期不延長原本編製期限。':'')]
+ ];
+ if(delayed||plans)steps.push(['會員大會來不及，先審再追認','因故未能如期召開會員（代表）大會，可先由理事會與監事會各自通過，或由理監事聯席會議通過。之後仍須提會員（代表）大會追認，追認後再辦年度報告備查。不能把理事會單獨通過或監事簽名當成正式備查。']);
+ if(/(?:會議|大會|散會|會後).{0,5}(?:紀錄|記錄|何時送)|紀錄.{0,6}(?:送|報)/.test(raw))steps.push(['大會紀錄另外算 30 日','會員（代表）大會紀錄應在真正閉會後 30 日內報主管機關備查；不是年度報告的編製期限，也不能從原訂但未開的日期先算。']);
+ if(/群組|貼網|公開/.test(raw)&&/收據|憑證|個資|地址/.test(raw)){
+  steps.push(['群組不貼含個資的原始收據','可先提供依法應公開或可閱覽的彙整資料，遮蔽無關地址、證號等；監事依職權審核及向機關報送的資料不等於可貼群組。']);refs.push(ref('個人資料保護法第5、20條','I0050021'));
+ }
+ const summary=delayed&&!formAsked&&income==null?'可以先按法定程序由理事會與監事會通過，之後提大會追認才正式報年度備查；三月底是理事會編製期限。':show;
+ return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看實際收入，區分編製、審議和備查',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income,budget,year,delayed},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess,socialClosingForms};else {root.verifiedSocialClosingForms=socialClosingForms;root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);
