@@ -15,7 +15,7 @@ function preciseChairStatus(q,prior){
  const chair=/理事長|會長/.test(raw);
  const vacancy=/職位(?:已經|已|確實|正式)出缺|(?:已|確實|正式)出缺/.test(raw);
  const asked=/是不是|還是|是否|位子|空缺|空了|多久|何時|幾天|能不能|可以|要不要|還要|能先|有沒有/.test(raw);
- if(!asked||!/(?:辭職|請辭|要辭|辭去|不做了|不幹了|還沒准|已准辭)/.test(raw)&&!(follow&&vacancy))return null;
+ if(!asked||!/(?:辭職|請辭|辭呈|要辭|辭去|不做了|不幹了|還沒准|已准辭)/.test(raw)&&!(follow&&vacancy))return null;
  const suspension=/(?:還沒|還未|未曾|尚未|沒有|沒|部分|沒開過|未經).{0,7}(?:表決|決議|准辭|通過|有開會)|(?:還沒|尚未|沒)開過理事會|只(?:是)?(?:在群組|在LINE)?(?:口頭|說)|(?:群組|LINE).{0,6}(?:說|講).{0,6}(?:不做|不幹)|口頭說(?:想|要)?辭/i.test(raw.replace(/(?:不是|並非)(?:只|單純)?(?:在)?(?:群組|LINE)?(?:的)?口頭說說/ig,''));
  const confirmed=/(?:已經|已|確已|正式|依法)(?:經|經過)?(?:理事會)?(?:表決|決議|同意|通過|准辭)|理事會(?:已經|已|正式)(?:准辭|接受|通過|同意|表決|決議)|職位確實出缺/.test(raw);
  const card=(title,summary,steps,focus)=>({direct:true,category:'一般協會｜請辭與出缺',title,summary,steps,refs:[election(17),election(27),act(17),act(18)],resignationTermContext:{kind:'chairScope',preciseChair:focus!=='director'},questionState:{focus:'cross-association-chair-explicit-stage',domain:'association-chair-status'}});
@@ -23,13 +23,23 @@ function preciseChairStatus(q,prior){
   ['再看補完的人數','遞補後理事仍不足章程理事席次三分之二，才依法補選足額；先查候補資格及是否就任。在大會報告已准辭；理事長補選是另一件事。']
  ],'director');
  if(!chair&&!follow||ordinary)return null;
+ if(/(?:不知道|不確定|還沒確認|不清楚).{0,16}(?:准辭|是否出缺|有沒有決議)/.test(raw)&&!vacancy)return card('先確認理事會是否已決議准辭','目前不確定理事長是否已出缺，先核對理事會的正式決議；不能把「尚未確認」當成已准辭或未准辭。',[
+  ['如果尚未依法准辭','理事長以書面請辭並經理事會決議准辭前，不能只從口頭或辭呈先認定出缺。'],
+  ['如果查到確實依法出缺','原則上從出缺日起一個月內由理事會補選。'+(/(?:還有|剩)(?:7|七)(?:個)?月/.test(raw)?'你提到的剩餘任期若是七個月，不適用不足六個月的代理例外。':'若不足六個月，可另看法定代理。')+'只辭理事長不等於理事席也出缺。']
+ ],'chair');
  if(suspension&&!confirmed)return card('尚未依法准辭，先不要辦理補選','只是口頭說不做，或還沒經理事會決議准辭，不能因此認定理事長已出缺，不先辦補選。',[
   ['先確認理事會是否依法准辭','理事長以書面提請辭，由理事會決議是否准辭，並在會員（代表）大會報告。書面寫清楚辭的是理事長、理事，還是其他兼任職務；只辭理事長不會自動讓理事席次出缺。']
  ],'chair');
  if(confirmed&&vacancy&&!suspension&&/補選|多久|幾天|何時/.test(raw)){
-  const seven=/還有(?:7|七)(?:個)?月|剩(?:下)?(?:7|七)(?:個)?月/.test(raw);
-  return card('理事長確實出缺：從出缺日起算','理事長已經依法准辭並確實出缺，原則上從出缺日起一個月內辦補選。'+(seven?'剩七個月，不適用不足六個月的代理例外。':''),[
-   ['理事會依法互選','設常務理事的，由理事在常務理事中選出；未設的，由理事互選。所遺任期不足六個月時，得依章程或規定的互推方式代理。請據實記載出缺日期；理事席次是否另缺，按書面請辭範圍判定。']
+  const remaining=raw.match(/(?:尚有|還有|剩(?:下)?|所遺任期(?:為|有|是|還有)?)(\d{1,2}|[一二兩三四五六七八九十])(?:個)?月(?!多|半)/)?.[1];
+  const months=remaining===undefined?null:num(remaining);
+  const short=(months!==null&&months>=1&&months<6)||/所遺任期不足六個月|剩不到六個月|還剩不到六個月/.test(raw);
+  const knowsLong=months!==null&&months>=6;
+  const title=short?'理事長出缺且任期不足六個月：得依規代理':'理事長確實出缺：從出缺日起算';
+  const summary=short?'不一定要補選。理事長已依法出缺、原任期剩不到六個月，得依法依章程或規定的互推方式代理。':'理事長已經依法准辭並確實出缺，原則上從出缺日起一個月內辦補選。'+(knowsLong?'剩'+(months===7?'七':months===6?'六':months)+'個月，不適用不足六個月的代理例外。':'');
+  return card(title,summary,[
+   ['理事會依法互選或依法代理','補選時，設常務理事的，由理事在常務理事中選出；未設的，由理事互選。所遺任期不足六個月時，依章程規定或由常務理事互推代理；未設常務理事的，由理事互推。口頭指定、單純主持會議，不等於依法代理。'],
+   ['不把這次出缺當成新一屆','據實記載出缺日期。補選或代理是接續本屆剩餘任期，不重啟整屆；只辭理事長不會自動讓理事席次出缺，仍要核對書面請辭的職務與理事會決議。']
   ],'chair');
  }
  return null;
