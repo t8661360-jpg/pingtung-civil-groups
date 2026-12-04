@@ -7,6 +7,33 @@ const pdpc={title:'個人資料保護委員會籌備處：現行第12條與修�
 const incidentLaw={title:'內政部合作及人民團體個資安維辦法第2至4、8條與官方通報表',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020085'};
 const moj={title:'法務部：人民團體名冊利用的章程、目的與必要範圍',source:'https://mojlaw.moj.gov.tw/LawContentExShow.aspx?etype=etype5&id=FE281211&type=E'};
 const moi={title:'內政部：主管機關收受資料與對外提供不同',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256715'};
+function reviewTiming(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(t.length>330||!/協會|社會團體/.test(t)||/合作社|公會|工會|農會|漁會|公職|外洩|流出|匿名|證號|群組|公開網站/.test(t))return null;
+ if(!/理監事改選|選新理監事|理事改選|監事改選|理、監事選舉|理監事選舉|改選理監事|選理監事/.test(t))return null;
+ if(!/名冊|造冊|會員資格|會員能投票|審定資格/.test(t)||!/審定|敲定|才看到|重印|才印|審核資格/.test(t))return null;
+ if(!/趕上|來得及|期限|太晚|逾期|遲|還來得及|補救/.test(t))return null;
+ const number=v=>/^\d+$/.test(v)?Number(v):({'十':10,'十一':11,'十二':12,'十三':13,'十四':14,'十五':15,'十六':16,'十七':17,'十八':18,'十九':19,'二十':20})[v];
+ const dates=[...t.matchAll(/(?:會前|選前|開會前|離投票(?:日)?剩|改選前(?:只)?剩)(\d{1,2}|[一二三四五六七八九十]{1,3})(?:個)?[日天]/g)];
+ if(!dates.length)return null;
+ const uncertain=/(?:只知道|只看到|才看到).{0,23}(?:不知道|不確定|還不清楚|還沒查).{0,12}(?:何時|哪天|審定|造冊)|(?:不知道|不確定).{0,8}(?:哪天|何時).{0,5}(?:審定|造冊)/.test(t);
+ const confirmed=dates.flatMap((m,i)=>{
+  const n=number(m[1]),b=t.slice(m.index+m[0].length,dates[i+1]?.index??t.length).split(/[，,。；;！？]/)[0];
+  const yes=/(?:審定|敲定|審核資格|造冊)/.test(b)&&!/(?:沒|未|不)(?:有|曾)?(?:審定|敲定|審核資格|造冊)|(?:是否|有沒有|何時|哪天).{0,4}審定/.test(b);
+  return yes&&Number.isSafeInteger(n)&&n>=0?[n]:[];
+ });
+ const unchangedPrint=/只是重印|僅印出|只是在那天印|只是重印原冊|純粹重印|名單沒改/.test(t)&&!/不是(?:只(?:是|在)?)?(?:重印|印出)|不只重印/.test(t);
+ const review=!uncertain&&confirmed.length===1?confirmed[0]:null;
+ if(review===null&&!uncertain&&!unchangedPrint)return null;
+ const notVoting=/沒選舉權|沒有選舉權|無選舉權|沒投票權|沒有投票權|不得投票|刪掉|刪除/.test(t);
+ const summary=review===null?'先查理事會實際何時審定資格並造冊。只知道第一次看到或印出名冊的日期，不能直接認定逾期，也不能因此叫大家不要投票。':review<15?`理事會在會前${review}天才實際審定，少於法定十五天；不是只晚印，所以不能靠重印補回程序。`:`依提供資料，理事會在會前${review}天已完成審定與造冊，達十五日要求。後面只是原樣重印，不重算原審定日；若資格或名單後來實際變更，仍要另核。`;
+ return {direct:true,category:'一般協會｜選舉名冊審定時點',title:'名冊資格審定與印發日期分開',summary,
+ steps:[
+ ['理事會在會議十五日前審定資格並造名冊','辦理理事、監事、會員代表的選舉或罷免時，不只要印出名冊，還要有實際的資格審定、造冊並提供會員閱覽。核對理事會決議、名冊版本和會議日期；不要事後倒填。'],
+ ...(notVoting?[['還是會員但依法無選舉權：註明，不整筆刪除','依法無選舉權、被選舉權或罷免權者，在姓名下端註明相關限制；不要因為無投票權就當成已喪失會籍。資料依法提供閱覽，不等於把全份對外公開。']]:[]),
+ ...(review!==null&&review<15?[['若已投票，不先自行宣布選舉無效','保留原理事會審定日期、名冊、選舉通知與實際會期，向原立案主管機關確認如何處理。重印不能補正原來的時間差，也不以本題直接判定個案選舉結果。']]:[])
+ ],refs:[el(5)],questionState:{focus:'verified-election-roster-review-clock'}};
+}
 function route(q){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>470||/信用合作社|信合社|保險合作社|商業同業公會|職業公會|工會|農會|漁會|政黨|公益勸募|捐款人|低收入戶/.test(t))return null;
@@ -70,7 +97,8 @@ function route(q){
  return {...common,category:'協會｜選舉名冊閱覽與個資',title:'協會名冊：分開看會員查閱、報送與對外分享',summary:exposed?'先停止外流。是否要讓會員核對名冊、報主管機關、提供候選人或公開下載，是四種不同用途。':expires?'退會不代表所有歷史紀錄都要抹除；保留必要資料，也不代表可以繼續拿來寄活動通知。':'會員要能查閱選舉名冊，但不因此可以拍照、取走全員檔案、放 LINE 或公開網站。',steps,refs:[...new Map(refs.map(x=>[x.title,x])).values()]};
 }
 function follow(q){const t=String(q??'');return t.length<150&&/^\s*補充[：:]/.test(t)&&/協會內部|合作社|閱覽|名冊|候選人/.test(t)&&!/另問|換一題|新問題/.test(t);}
-if(typeof module!=='undefined'&&module.exports){module.exports={route,follow};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,follow,reviewTiming};return;}
 root.verifiedElectionRosterSharing=route;
+root.verifiedElectionRosterReviewTiming=reviewTiming;
 root.isElectionRosterSharingFactReply=follow;
 })(typeof window!=='undefined'?window:globalThis);
