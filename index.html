@@ -2001,6 +2001,8 @@ async function ask(q){
   if(confirmedInKindDues?.questionState?.focus==="cross-in-kind-dues-no-public-fundraising"){financeMeetingPlanner=null;inKindDonationSequenceContext=confirmedInKindDues.inKindDonationSequence;renderAnswer(originalAsk,confirmedInKindDues);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock?.numericBoardPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
+  const explicitAssemblyMotion=window.verifiedLiveAssemblyMotion?.(originalAsk,heldAssociationQuorumRecount);
+  if(explicitAssemblyMotion){financeMeetingPlanner=null;associationQuorumRecountContext=explicitAssemblyMotion.associationQuorumRecount;renderAnswer(originalAsk.replace(/^櫃檯確認清點狀態:(confirmed|pending|notPassed)$/,(m,k)=>({confirmed:"已表決通過清點",pending:"有人提議，還沒表決",notPassed:"動議沒通過或沒提出"}[k])),explicitAssemblyMotion);return;}
   const explicitBoardCounts=window.verifiedSocialBoardCounts?.(originalAsk,heldBoardAttendance);
   if(explicitBoardCounts){boardAttendanceContext=explicitBoardCounts.boardAttendanceContext;financeMeetingPlanner=null;renderAnswer(originalAsk,explicitBoardCounts);return;}
   const electionMinutesOmission=window.verifiedAssociationElectionMinutesOmission?.(originalAsk);
@@ -3730,7 +3732,7 @@ touch();
 <script src="association-public-election.js?v=1"></script>
 <script src="association-ledger-loss.js?v=1"></script>
 <script src="association-political-donation.js?v=20261130-r1"></script>
-<script src="association-live-quorum-recount.js?v=20261202-live-quorum-recount"></script>
+<script src="association-live-quorum-recount.js?v=20261202-live-quorum-recount-20261205-assembly-motion-spoken"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
