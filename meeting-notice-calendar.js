@@ -78,6 +78,38 @@ function noticeCorrection(t,now){
  const date=d?.invalid?'您提供的日期不存在，請核對開會年月日。':d?.date?'您提供的開會日期是'+d.label+'，依通常'+n+'日回推，應於'+stamp(new Date(+d.date-n*86400000))+'或更早完成通知。':d?'已知是'+d.label+'；要算確切通知日期，只要再補年份。':'如要算最後通知日，只要補這場會議的開會年月日，不需要提供姓名。';
  return {direct:true,category:'團體會議｜通知日期',title:label+'：一般提前'+n+'日通知',summary:(corrected?'以你更正的'+label+'為準。':'')+label+'通常在開會'+n+'日前通知。'+(temp&&k!=='coop'?'不是只要叫臨時會就能縮短。':'')+(incident&&k!=='coop'?'若確屬緊急事故且是為該事故而召開，請確認例外是否適用。':''),steps:[[label+'：通常'+n+'日前通知',basis],['例外要分開看',exception],['通知日期',date]],refs:k==='coop'?[c]:k==='assembly'?[p,r]:[r],nextNoticeDate:!d?.date?{kind:k,corrected:true}:null,questionState:{focus:'cross-notice-corrected-kind'}};
 }
+function missingOrSameDayNotice(raw,now=new Date(),previous=null){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const dayOnly=t.match(/^(?:(?:日期|開會日)(?:是|為|:)?|是)?([一二三四五六七八九十廿兩\d]{1,3})[日號][。?]?$/)?.[1];
+ if(dayOnly&&labels[previous?.kind]&&/^(?:下個月|下月|這個月|本月)$/.test(previous?.relativeMonth??'')){
+  return route(labels[previous.kind]+'開會通知 '+previous.relativeMonth+dayOnly+'日；通知日期確認:'+previous.kind,now);
+ }
+ if(!t||t.length>220||/合作社|社員|公會|工會|工業會|基金會|農會|漁會|法人|籌備|成立大會|選舉|改選|表決|補助|決算|法規新舊|已寄|退信|地址|特別法|委託/.test(t))return null;
+ if(!/通知/.test(t)||!/(?:最晚|最遲|幾天前|幾日前|多久前|分別幾|哪一?天.{0,6}通知)/.test(t))return null;
+ const choice=t.match(/;會期未定確認:(assembly|directors|supervisors|joint)$/)?.[1];
+ const b=t.replace(/;會期未定確認:[a-z]+$/,'');
+ const dates=readDates(b,now),kinds=[...new Set([...b.matchAll(classRe)].map(x=>type(x[0])))];
+ const output=(title,summary,steps=[])=>({direct:true,category:'團體會議｜通知日期',title,summary,steps,refs:[p,r],questionState:{focus:'cross-notice-corrected-kind'}});
+ const rule='以一般協會為例，會員（代表）大會通常15日前，理事會、監事會或理監事聯席會通常7日前通知。';
+ const urgent='定期會議或普通通知來不及，不適用會前一天補送。只有因緊急事故召集臨時會議，且通知於開會前一日送達，才可能適用例外；前一天寄出不等於送達。';
+ if(choice){
+  const basis=choice==='assembly'?'，並報請主管機關派員列席':'';
+  return {...output(labels[choice]+'的通知期限', '這場通常在開會'+labelDays(choice)+'日前通知應出席人員'+basis+'。要換算是哪一天，只要補實際開會日期。',[['前一日例外',urgent]]),nextNoticeDate:{kind:choice,corrected:true,relativeMonth:b.match(/下個月|下月|這個月|本月/)?.[0]??null}};
+ }
+ if(!dates.length&&!kinds.length&&/下個?月|這個月|本月/.test(b)&&/會員或理監事|會員還是理監事|會員及理監事|開會/.test(b)){
+  return {...output('先看會議類型，再用開會日倒算',rule+' 你已說了月份，不用重說。請選會議類型，再補確切開會日期。',[['前一日例外',urgent]]),choiceHeading:'這次要開哪一種會？',choices:['assembly','directors','supervisors','joint'].map(k=>({label:labels[k],question:String(raw)+'；會期未定確認:'+k}))};
+ }
+ if(dates.length!==1||dates[0].invalid||kinds.length<2||!kinds.includes('assembly')||!/協會|社會團體/.test(b)||!/同一天|同日|同天/.test(b)||!/分別|各自|兩種|兩場|兩份|各要/.test(b))return null;
+ const d=dates[0],md=d.label.match(/(\d{1,2})月(\d{1,2})日$/),mon=md?+md[1]:0,day=md?+md[2]:0;
+ const steps=kinds.map(k=>{
+  const n=labelDays(k);
+  const dd=d.date??(mon&&!(mon===2&&day===29)&&!(mon===3&&day<=n)?new Date(Date.UTC(2000,mon-1,day)):null);
+  const earliest=dd?new Date(+dd-n*86400000):null;
+  return [labels[k]+'：通常'+n+'日前通知',earliest?'以'+d.label+'開會，建議'+(d.date?stamp(earliest):(earliest.getUTCMonth()+1)+'月'+earliest.getUTCDate()+'日')+'或更早發送，不把這天當成個案最後送達日。':'兩種會議同日，若跨二月底或含閏日，請補年份再倒算日期。'];
+ });
+ steps.push(['前一日補送與報列席',urgent+' 會員大會另應報請主管機關派員列席。']);
+ return output('同一天的兩種會議，通知分開算',rule+' 兩場都沿用你提供的'+d.label+'，不用重選。',steps);
+}
 function route(input,now=new Date(),previous=null){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>380)return null;
@@ -155,6 +187,7 @@ function route(input,now=new Date(),previous=null){
  const result=output(title,'先按各場會議的類型及日期分開。一般會員大會是15日前，理事會、監事會或聯席會是7日前；普通合作社社員大會則是7日前以書面通知。以下是一般規則，不把緊急事故臨時會議當成通常情況。',steps,[...(kinds.includes('assembly')?[p]:[]),...(kinds.some(k=>['directors','supervisors','joint'].includes(k))?[r]:[]),...(kinds.includes('coop')?[c]:[]),...(hasChange&&kinds.includes('assembly')?[m]:[])]);
  return missing.length===1?{...result,nextNoticeDate:{kind:missing[0]}}:result;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,missingOrSameDayNotice};return;}
 root.verifiedMeetingNoticeCalendar=route;
+root.verifiedMissingOrSameDayNotice=missingOrSameDayNotice;
 })(typeof window!=='undefined'?window:globalThis);
