@@ -98,6 +98,40 @@ function propertyDeal(t,prior,raw){
  }
  return fn('一般協會出租和抵押：不是同一種授權','同一間會館也要分開處理。一般出租先查章程和租約授權；設定抵押須先履行不動產議決程序，再辦書面與地政登記。',[splitLease,land,['借款與租約分別留好文件','各自留章程、會議通知、議案、決議、租約和抵押借款文件。正式核對借款人、借款用途、抵押範圍及還款安排，不把租約簽署權當作抵押權。'],...(funding?[grant]:[])],[auth.land,auth.vote,auth.registration,...(funding?[auth.grant]:[])],{kind:'association-land',sale:false});
 }
+function commercialVenue(q,prior){
+ const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>345)return null;
+ const clean=t.replace(/(?:不是|而非|並非)(?:在問|要問)?(?:一般協會|職業工會|職業公會|工業同業公會)(?=[,，。;；、]|而是)/g,'');
+ const inherited=prior?.kind==='commercial-venue'&&/^(?:同一(?:個)?公會|這(?:個|家)公會|再補充|更正|我更正|那)/.test(clean)&&!/換題|另問|另外一題|換個問題/.test(clean);
+ const explicit=/商業同業公會|同業做生意的公會/.test(clean)&&!/(?:不是|並非)商業同業公會/.test(clean);
+ if(!(explicit||inherited)||/工業同業公會|職業(?:工會|公會)|合作社|工會|基金會|解散|清算|私人名下|個人名下|租用他人|想買|要買|購置.*(?:追認|也要|還要)|抵押|讓與擔保/.test(clean))return null;
+ const place=/會館|不動產|自有(?:房地|房屋)|名下(?:房地|房屋|土地)|會所/.test(clean);
+ if(!place&&!inherited)return null;
+ const notSale=/(?:不是(?:要)?|並非(?:要)?|不打算|沒有要|未要)(?:先)?(?:賣(?:掉)?|出售|過戶)/.test(clean);
+ const transaction=clean.replace(/(?:不是(?:要)?|並非(?:要)?|不打算|沒有要|未要)(?:先)?(?:賣(?:掉)?|出售|過戶)/g,'').replace(/(?:一定要用|要套用|能否套用|是否用|不用|等同|算)出售(?:的)?(?:門檻|流程|規定)/g,'');
+ const sale=/出售|賣掉|想賣|要賣|會館賣|直接賣|賣會館|能賣|可以賣|同意就能賣/.test(transaction)||inherited&&!notSale&&prior.sale&&/補助|會費|異議|門檻/.test(clean);
+ const loan=/(?:借給|借出|借(?:用)?(?:自己|名下|自有).{0,8}(?:會館|會所)|借(?:用)?(?:會館|會所)(?:給|一晚|一天)|借.{0,10}(?:給|用一晚|用一天)|短期.{0,4}借用)/.test(transaction)&&!/(?:不是|不)(?:要)?借(?!.*(?:一晚|一天|給))/.test(transaction);
+ const common=(title,summary,steps,refs,mode)=>({...fn(title,summary,steps,refs,{kind:'commercial-venue',sale:mode}),guarded:true,category:'商業同業公會｜會館使用與出售'});
+ if(loan&&!sale){
+  return common('短期借用會館，不直接套出售門檻','如果只是短期讓友會使用、不移轉所有權也不設定他項權利，不能只因是會館就套用不動產出售的雙重三分之二。不能僅憑理事長口頭同意就認定有權。',[['先查用途、權限及紀錄','核對公會章程、產權或使用契約、內部授權與場地使用辦法；留下時段、用途、費用、責任和點交紀錄。收清潔費也留收款及入帳憑證。若有補助或其他用途限制，先查原核定條件。']],[law('商業團體法第21條：依大會決議及章程執行職務','D0050100',21),tradeLaw],false);
+ }
+ if(!sale||!/大會|理事長|理事會|表決|票|先簽|直接賣|過戶|主管機關|補助/.test(clean))return null;
+ const n=p=>{const x=clean.match(p)?.[1];return x==null?null:Number(x);};
+ const total=n(/(?:全體會員代表|會員代表總數|應到|應計會員代表)(?:共|有|為|是)?(\d{1,5})(?!\d)/)??n(/(?:全體|名冊|應到)(?:共|有|為|是)?(\d{1,5})(?:人|位|名|個)/)??n(/(\d{1,5})(?:名|位|個)應計會員代表/);
+ const at=n(/(?:實到|出席(?:人數)?)(?:有|為|是)?(\d{1,5})(?!\d)/)??n(/(\d{1,5})(?:人|位|名|個)(?:有效出席|實到|到場|出席|到(?=[,，。;；]))/);
+ const yes=n(/(\d{1,5})(?:票|人)(?:同意|贊成)/)??n(/(?:同意|贊成)(?:有|為|是)?(\d{1,5})(?:票|人)/);
+ const countOK=total>0&&at!==null&&at<=total&&!/委託|代理|停權|無效票|中途離席|迴避/.test(clean);
+ const quorum=countOK?Math.ceil(total*2/3):null;
+ const digits=countOK?('按題述有效人數，'+total+'位會員代表至少'+quorum+'位出席，實到'+at+'位。'+(at<quorum?'出席不足，這次不能通過，也不能依這次表決先簽約、過戶。':yes!==null&&yes<=at?'出席達標，出席者至少'+Math.ceil(at*2/3)+'票同意；現有'+yes+'票，'+(yes>=Math.ceil(at*2/3)?'數字上達標，仍須確認其他程序合法。':'同意票不足，不可依這次表決先簽約。'):'出席數達標；請再核對有效同意票，至少要'+Math.ceil(at*2/3)+'票。')):'不能只由理事長或理事會決定，也不能先出售再追認。';
+ const funding=/(?:補助|核定函)/.test(clean)&&!/(?:沒有|不用|並無)補助/.test(clean);
+ const steps=[
+  ['兩個三分之二分開算','財產處分先要全體應計會員代表三分之二以上出席，另要出席代表三分之二以上同意；不是用全體代表同時當兩個分母。有委託、停權、離席或迴避時，先核實相應資格和有效人數。'],
+  ['有效大會決議後再處理並報備','把出售標的、產權、議案、出席和票數據實留存；依法取得大會決議並核對代表簽署權限後才處理，並報管轄該公會的主管機關備查。地方或全國層級不同時，不先猜機關；不動產的過戶另走地政程序。第16條事前授權再追認的特例只限特殊需要的購置，不包括出售。'],
+  ...(funding?[['補助購置需另核對原條件','大會同意不能代替原補助核定條件。核對核定函、契約、用途、權利及財產清冊，於出售前向原補助機關確認有無禁止、同意或返還要求；未確認前先不簽。']]:[]),
+  ...(/會費|戶籍|價款/.test(clean)?[['價款和會員個資分開','價款、會費及交易費用各按憑證記帳，不直接用價款沖成已繳會費。價款和會議資料是否提供先核對閱覽資格及用途，不提供無關會員的戶籍或其他個人資料。']]:[])
+ ];
+ return common('商業同業公會出售會館：先算出席，再算同意',digits,steps,[guildVote,tradeLaw,...(funding?[auth.grant]:[])],true);
+}
 function route(q,prior){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>480)return null;
@@ -170,8 +204,9 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,commercialVenue};return;}
 root.verifiedPropertySecurityTriage=route;
+root.verifiedCommercialVenueDisposition=commercialVenue;
 root.verifiedOralPropertySequence=(q,prior)=>{
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>210||/除名|修章|預算|清算|信用合作社|要我把|公開|個資/.test(t))return null;
