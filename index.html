@@ -2116,6 +2116,12 @@ async function ask(q){
   if(firstElectionBoard){financeMeetingPlanner=null;firstElectionBoardContext=firstElectionBoard.firstElectionBoardContext;renderAnswer(originalAsk.replace(/^櫃檯確認改選首會:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),firstElectionBoard);return;}
   const associationTalliedAccounts=window.verifiedAssociationTalliedAccounts?.(originalAsk,heldJointVote);
   if(associationTalliedAccounts){financeMeetingPlanner=null;associationJointVoteContext=associationTalliedAccounts.jointVoteContext;renderAnswer(originalAsk,associationTalliedAccounts);return;}
+  const heldCoopRemoval=cooperativeExpulsionQuestion;cooperativeExpulsionQuestion=null;
+  const associationExpulsionTally=window.verifiedAssociationExpulsionTally?.(q);
+  if(associationExpulsionTally){financeMeetingPlanner=null;renderAnswer(q,associationExpulsionTally);return;}
+  const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
+  const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
+  if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
   const separateQuorum=window.verifiedSeparateQuorum?.(originalAsk,heldSeparateQuorum);
   if(separateQuorum){financeMeetingPlanner=null;meetingSeparateQuorumContext=separateQuorum.meetingSeparateQuorumContext;renderAnswer(originalAsk.replace(/^櫃檯確認成會類型:(cb|cs|aj)$/,(m,k)=>({cb:"普通合作社理事會／監事會",cs:"普通合作社社務會",aj:"一般協會理監事聯席"})[k]),separateQuorum);return;}
   const requestedMeeting=window.verifiedRequestedMeeting?.(originalAsk,heldRequestedMeeting);
@@ -2204,7 +2210,6 @@ async function ask(q){
   if(suspendedChair){financeMeetingPlanner=null;chairStatusContext=suspendedChair.chairStatusContext;renderAnswer(q.replace(/^理事長停權確認:(office|member|unclear)$/,(m,k)=>({office:"停止理事長職務",member:"只限制會員權益",unclear:"還沒查清楚"})[k]),suspendedChair);return;}
   const initialAssociationQuorum=window.verifiedInitialAssociationQuorum?.(q,heldInitialAssembly);
   if(initialAssociationQuorum){financeMeetingPlanner=null;initialAssemblyContext=initialAssociationQuorum.initialAssemblyContext;renderAnswer(q.replace(/^協會出席筆數確認:(included|personal)$/,(m,k)=>k==="included"?"已包含有效代理":"都是本人，未含代理"),initialAssociationQuorum);return;}
-  const heldCoopRemoval=cooperativeExpulsionQuestion;cooperativeExpulsionQuestion=null;
   if(typeof heldCoopRemoval==="string"&&heldCoopRemoval&&window.isCooperativeExpulsionTotalReply?.(q)){
     const matched=window.verifiedCooperativeExpulsionSequence?.(heldCoopRemoval+"；補充："+q);
     if(matched){financeMeetingPlanner=null;sameDayReportQuestion=null;postponedProxyDateQuestion=null;assemblyRecountQuestion=null;if(matched.canCorrectCoopCounts)cooperativeExpulsionQuestion={original:heldCoopRemoval+"；補充："+q,data:matched.coopExpulsionNumbers};renderAnswer(q,matched);return;}
@@ -2457,9 +2462,6 @@ async function ask(q){
   if(membershipExitSequence){associationExitSequenceContext=membershipExitSequence.associationExitSequenceContext;financeMeetingPlanner=null;renderAnswer(q,membershipExitSequence);return;}
   const duesVotingStatus=window.verifiedDuesVotingStatus?.(q);
   if(duesVotingStatus){financeMeetingPlanner=null;renderAnswer(q.replace(/[;；]櫃檯確認欠費團體:(?:assoc|biz)$/i,""),duesVotingStatus);return;}
-  const correctedCoopExpulsion=window.correctCoopExpulsionCount?.(heldCoopRemoval,q);
-  const numericCoopExpulsion=correctedCoopExpulsion||window.verifiedNumericCooperativeExpulsion?.(q);
-  if(numericCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={original:correctedCoopExpulsion?(heldCoopRemoval?.original||heldCoopRemoval):q,data:numericCoopExpulsion.coopExpulsionNumbers};renderAnswer(q,numericCoopExpulsion);return;}
   const proceduralCoopExpulsion=window.verifiedProceduralCoopExpulsion?.(q,heldCoopRemoval);
   if(proceduralCoopExpulsion){financeMeetingPlanner=null;cooperativeExpulsionQuestion={procedure:true};renderAnswer(q.replace(/[;；]櫃檯除名程序確認:(?:oral|written|vote)$/,""),proceduralCoopExpulsion);return;}
   const exit=window.verifiedAssociationEmploymentExit?.(q,heldEmploymentExit);
@@ -3446,7 +3448,7 @@ touch();
 <script src="mail-election-organization.js?v=20261202-550"></script>
 <script src="association-handover-refusal.js?v=20261204-colloquial-handover-and-reissue"></script>
 <script src="association-sameday-finance.js?v=1"></script>
-<script src="cooperative-expulsion-sequence.js?v=20261130-count-bases"></script>
+<script src="cooperative-expulsion-sequence.js?v=20261204-coop-council-expulsion-spoken-count"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=20261130-grant-balance-cross1202r53"></script>
 <script src="association-venue-only-proxy.js?v=1"></script>
 <script src="association-corporate-member-officers.js?v=1"></script>
