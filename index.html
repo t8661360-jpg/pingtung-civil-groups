@@ -2005,6 +2005,8 @@ async function ask(q){
   if(rosterReviewTime){financeMeetingPlanner=null;renderAnswer(originalAsk,rosterReviewTime);return;}
   const corporateDecisionRemedy=window.verifiedCorporateDecisionRemedy?.(originalAsk,heldMeetingObjection);
   if(corporateDecisionRemedy){financeMeetingPlanner=null;meetingObjectionContext=corporateDecisionRemedy.meetingObjectionContext;renderAnswer(originalAsk,corporateDecisionRemedy);return;}
+  const courtPrerequisite=window.verifiedAssociationCourtPrerequisite?.(originalAsk);
+  if(courtPrerequisite){financeMeetingPlanner=null;renderAnswer(originalAsk,courtPrerequisite);return;}
   const courtCertificateClock=window.verifiedAssociationCourtCertificateClock?.(originalAsk);
   if(courtCertificateClock){financeMeetingPlanner=null;renderAnswer(originalAsk,courtCertificateClock);return;}
   const confirmedInKindDues=window.verifiedConfirmedInKindDues?.(originalAsk);
@@ -3554,7 +3556,7 @@ touch();
 <script src="meal-safety-triage.js?v=20261201-0140"></script>
 <script src="entertainment-tax.js?v=1"></script>
 <script src="administrative-relief.js?v=20261129-coop-preserve-objection"></script>
-<script src="association-formation-stage.js?v=20261202-550"></script>
+<script src="association-formation-stage.js?v=20261205-court-prerequisite"></script>
 <script src="officer-eligibility-and-elections.js?v=20261202-550"></script>
 <script src="cooperative-meeting-relocation.js?v=1"></script>
 <script src="financial-handover.js?v=1"></script>

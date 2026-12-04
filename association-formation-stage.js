@@ -45,6 +45,29 @@ function route(q,prior){
  if(extra)steps.push(['租約、補助或對外收款，不由這張證書一併決定','未立案就要先簽約時，先釐清契約當事人、誰有授權、誰負責及是否約定立案後承接，不要假稱已立案。補助依各計畫資格及截止日；不確定時不要先承諾、以公益名義對不特定人收款，或公開會員電話。']);
  return {direct:true,category:'社會團體｜籌組、立案及法人登記',title:{prep:'准予籌組後，成立大會與立案送件分開算',held:'成立大會開完，還要向縣府申請立案',filed:'已有立案證書：法院登記是下一個選項',unknown:'先確認社會團體現在在哪個階段'}[stage],summary:summaries[stage],steps,refs:funds||stage==='unknown'?refs:refs.slice(0,3),questionState:{focus:'cross-formation-stage'},formationStageContext:{stage,funds,extra},...(stage==='unknown'?{choiceHeading:'請選手上已有的文件或已完成的事項',choices:Object.entries(labels).map(([key,label])=>({label,question:'櫃檯立案階段:'+key}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedAssociationFormationStage=route;
+function courtPrerequisite(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>420||/合作社|公會|工會|財團法人|基金會|駁回|訴願|撤銷|法院判決|稅籍|報稅|統編|開戶|負責人更換/.test(t))return null;
+ if(!/法院|社團法人|法人(?:身分|登記)/.test(t)||!/協會|社會團體|成立大會|籌備|籌組|縣府/.test(t))return null;
+ const clean=t.replace(/(?:不是|並非|沒有說)(?:指|說)?(?:已(?:經)?完成)?(?:法院)?(?:已(?:經)?)?(?:法人)?登記/g,'');
+ const arrived=/法院.{0,6}(?:也)?已(?:完成|辦妥|登記)|法院(?:也)?(?:完成|核准)(?:法人)?登記|已完成(?:法院)?法人登記/.test(clean),actualApproval=/(?:縣府|主管機關)(?:已|已經)?核准立案|已有(?:縣府)?立案證書|(?:已|已經)縣府立案/.test(clean.replace(/(?:還沒|尚未|未|沒|沒有|不曾).{0,6}(?:收到|取得|核准)?(?:縣府)?(?:核准)?立案(?:證書)?/g,''));
+ if(arrived||actualApproval)return null;
+ const unsure=/不知道|不確定|分不清/.test(t)&&/立案證書|准籌函|登記證書/.test(t);
+ if(unsure)return null;
+ const onlyPrep=/(?:只有|只給|只拿到?).{0,12}(?:允許|准|可以)?(?:籌組|籌備)|(?:只|還)在籌備|還在揪人|(?:還沒|沒有|尚未|未)(?:開|辦)(?:過)?成立大會/.test(t);
+ const approvalMissing=/(?:還沒|沒有|沒|未|尚未)(?:縣府|主管機關)?(?:核准)?立案(?!證)|縣府立案.{0,9}(?:沒有|還沒|尚未)|(?:成立大會).{0,22}(?:尚未|未|還沒)(?:縣府|主管機關)核准|(?:還沒|尚未|未)縣府核准/.test(t);
+ const missingPaper=/(?:還沒|尚未|未|沒有)(?:收到|拿到|領到|領|取得)(?:縣府)?立案證書/.test(t);
+ const nextStep=/可不可以|能不能|能否|可否|是否|可以|先|才可|才可以|接下來|怎麼辦|什麼時候/.test(t);
+ if(!nextStep||!(onlyPrep||approvalMissing||missingPaper))return null;
+ const explicit=onlyPrep||approvalMissing;
+ return {direct:true,category:'一般協會｜法院法人登記前提',title:explicit?'先取得縣府立案，再向法院申請':'先確認縣府是否已核准立案',
+ summary:explicit?'不行。只有准予籌組或開完成立大會、但尚未核准立案，不能先向法院申請社團法人登記。':'還沒拿到立案證書，不一定等於縣府還沒核准。先查縣府是否正式核准立案及可用的證明；若還沒核准，就不能先辦法院法人登記。',
+ steps:[
+ ['第一步是成立大會和向縣府報立案','縣府准籌不等於已立案。如果還沒開成立大會，先按許可及適用規定完成籌備並依法開會。已開完的，從成立大會後30日內向原主管機關檢附章程、會員名冊及選任職員簡歷冊申請立案；地方性屏東縣團體向屏東縣政府辦理，另依官方表單清單補附會議資料。'],
+ ['法院登記和登記證書備查是後面的步驟','拿到縣府正式核准立案的證明後，依需要向主事務所所在地的地方法院申請法人登記；法院完成登記後30日內，再把法院登記證書影本送原立案主管機關備查。這和成立大會後申請立案的30天不同。'],
+ ['先看發文機關、文件名稱與主旨','縣府准予籌組公文、縣府核發的立案證書、法院法人的登記證書是不同文件。只要核對文件名稱與有無核准字樣，不必在公開聊天貼證書、完整文號或個資。']
+ ],refs:[refs[0],refs[2]],questionState:{focus:'compound',domain:'association-court-prerequisite'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,courtPrerequisite};
+else {root.verifiedAssociationFormationStage=route;root.verifiedAssociationCourtPrerequisite=courtPrerequisite;}
 })(typeof window==='object'?window:globalThis);
