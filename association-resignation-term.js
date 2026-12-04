@@ -6,6 +6,34 @@ const guidance=(n)=>ref('人民團體會務輔導辦法第'+n+'條','D0020094',n
 const act=(n)=>ref('人民團體法第'+n+'條','D0050091',n);
 const n={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
 const num=s=>n[s]??Number(s);
+function preciseChairStatus(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>135||/(?:不是|並非|不確定是)(?:一般)?(?:協會|社會團體)|合作社|公會|工會|基金會|農會|漁會|公司|管委會|總辭|集體|選舉無效|限期整理|罷免|定期會議|交接|印鑑|圖記|帳戶|召集|不准開|訴訟|死亡|失聯|撤回辭呈/.test(raw))return null;
+ const follow=prior?.preciseChair===true&&/^(?:更正|補充|那|如果|改成|其實)/.test(raw);
+ if(!/協會|社會團體|人民團體|社團法人/.test(raw)&&!follow)return null;
+ const ordinary=/(?:不是|並非)理事長|辭的?是理事(?!長)|辭掉理事(?!長)|只辭理事(?!長)/.test(raw);
+ const chair=/理事長|會長/.test(raw);
+ const vacancy=/職位(?:已經|已|確實|正式)出缺|(?:已|確實|正式)出缺/.test(raw);
+ const asked=/是不是|還是|是否|位子|空缺|空了|多久|何時|幾天|能不能|可以|要不要|還要|能先|有沒有/.test(raw);
+ if(!asked||!/(?:辭職|請辭|要辭|辭去|不做了|不幹了|還沒准|已准辭)/.test(raw)&&!(follow&&vacancy))return null;
+ const suspension=/(?:還沒|還未|未曾|尚未|沒有|沒|部分|沒開過|未經).{0,7}(?:表決|決議|准辭|通過|有開會)|(?:還沒|尚未|沒)開過理事會|只(?:是)?(?:在群組|在LINE)?(?:口頭|說)|(?:群組|LINE).{0,6}(?:說|講).{0,6}(?:不做|不幹)|口頭說(?:想|要)?辭/i.test(raw.replace(/(?:不是|並非)(?:只|單純)?(?:在)?(?:群組|LINE)?(?:的)?口頭說說/ig,''));
+ const confirmed=/(?:已經|已|確已|正式|依法)(?:經|經過)?(?:理事會)?(?:表決|決議|同意|通過|准辭)|理事會(?:已經|已|正式)(?:准辭|接受|通過|同意|表決|決議)|職位確實出缺/.test(raw);
+ const card=(title,summary,steps,focus)=>({direct:true,category:'一般協會｜請辭與出缺',title,summary,steps,refs:[election(17),election(27),act(17),act(18)],resignationTermContext:{kind:'chairScope',preciseChair:focus!=='director'},questionState:{focus:'cross-association-chair-explicit-stage',domain:'association-chair-status'}});
+ if(ordinary&&confirmed&&/候補/.test(raw)&&!/也辭|同時辭|兩個都/.test(raw))return card('辭的是理事：先依順序遞補','已依法准辭且有有效候補時，先依序遞補，不為這一席立刻開會員大會補選。',[
+  ['再看補完的人數','遞補後理事仍不足章程理事席次三分之二，才依法補選足額；先查候補資格及是否就任。在大會報告已准辭；理事長補選是另一件事。']
+ ],'director');
+ if(!chair&&!follow||ordinary)return null;
+ if(suspension&&!confirmed)return card('尚未依法准辭，先不要辦理補選','只是口頭說不做，或還沒經理事會決議准辭，不能因此認定理事長已出缺，不先辦補選。',[
+  ['先確認理事會是否依法准辭','理事長以書面提請辭，由理事會決議是否准辭，並在會員（代表）大會報告。書面寫清楚辭的是理事長、理事，還是其他兼任職務；只辭理事長不會自動讓理事席次出缺。']
+ ],'chair');
+ if(confirmed&&vacancy&&!suspension&&/補選|多久|幾天|何時/.test(raw)){
+  const seven=/還有(?:7|七)(?:個)?月|剩(?:下)?(?:7|七)(?:個)?月/.test(raw);
+  return card('理事長確實出缺：從出缺日起算','理事長已經依法准辭並確實出缺，原則上從出缺日起一個月內辦補選。'+(seven?'剩七個月，不適用不足六個月的代理例外。':''),[
+   ['理事會依法互選','設常務理事的，由理事在常務理事中選出；未設的，由理事互選。所遺任期不足六個月時，得依章程或規定的互推方式代理。請據實記載出缺日期；理事席次是否另缺，按書面請辭範圍判定。']
+  ],'chair');
+ }
+ return null;
+}
 function route(q,last){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const reset=/^(?:另案|另問|換題|新題|換一題|換個問題)/.test(raw);
@@ -61,5 +89,5 @@ function route(q,last){
  if(/名冊.{0,8}(?:報|異動)|報.{0,6}(?:名冊|縣府|主管機關)/.test(t)&&kind==='ordinary')steps.push(['名冊異動另依第54條報核備','選任職員簡歷冊或負責人名冊有實際異動時，依第54條在異動後30日內報主管機關核備；不是從原本大會閉會時算。']);
  return {direct:true,category:'一般協會｜選務分流',title,summary,steps,refs:[election(17),election(27),...(kind==='formal'||kind==='blocked'?[guidance(21),guidance(22),guidance(25),guidance(26),act(58),act(59)]:[act(54),guidance(9)]),...(/個資|地址/.test(t)?[ref('個人資料保護法第5條','I0050021',5)]:[])],resignationTermContext:{kind},questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedAssociationResignationTerm=route;
+if(typeof module==='object'&&module.exports)module.exports=Object.assign(route,{preciseChairStatus});else {root.verifiedAssociationResignationTerm=route;root.verifiedPreciseAssociationChairStatus=preciseChairStatus;}
 })(typeof window==='object'?window:globalThis);
