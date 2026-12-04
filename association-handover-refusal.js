@@ -135,6 +135,26 @@ function route(q,{instrumentTiming=false}={}){
 }
 // A direct question about handing over the association's official records is
 // distinct from the first board meeting and from bank signature mandates.
+function handoverDateClock(q){
+ const raw=norm(q),t=affirmedScope(raw);
+ if(!/協會|社會團體|人民團體/.test(t)||t.length>330||/合作社|公會|工會|基金會|財團法人|管理委員會|死亡|法院判決|解散|送達瑕疵|清算/.test(t))return null;
+ if(!/理事長|會長/.test(t)||!/證書|團體圖記|會章|帳本|檔案/.test(t)||!/交接|移交|接收|最晚.{0,10}交|舊.{0,12}(?:扣著|拿著)|不肯交|最慢.{0,6}交/.test(t))return null;
+ if(!/起算|從哪(?:天|日)|多久|最晚|開始|才算|延後|才換|先問印章/.test(t)||!/銀行|印鑑|大章/.test(t))return null;
+ const scope=knownTransition(t);
+ const notInOffice=/沒有人(?:實際|正式)?(?:就任|上任)|尚未(?:實際|正式)?(?:就任|上任)|還沒(?:有|正式)?(?:理事長|就任|上任)|(?:未|沒)(?:選出|互選).{0,7}理事長/.test(t);
+ const affirm=t.replace(/(?:不是|並非|並不是)\d{1,2}月\d{1,2}[日號](?:才|正式)?(?:就任|上任|正式接任)/g,'');
+ const a=affirm.match(/(\d{1,2}月\d{1,2}[日號])(?:就|已經|已|才)?(?:實際|正式)?(?:就任|上任|接任|接了)/);
+ const marker=!notInOffice&&a?a[1].replace('號','日'):null;
+ const known=marker?(scope==='full'?'依你提供的就任時間，從':'若是整屆改選，依你提供的時間從')+marker+'這次正式就任起算，不從換銀行印鑑那天重新算。':'起算看實際就任，不是看當選、改印鑑或縣府收件。';
+ const summary=notInOffice?'新任理事長還沒就任，整屆改選的15日移交期限尚未起算。先換銀行章或先問流程，也不會讓期限開始。':scope==='mid'?'你說是任期中只換理事長，不能直接把整屆改選的15日套上；先確認合法接任與章程交接。銀行換印鑑是另一件事。':(scope==='full'?'整屆理監事改選，應在新理事長正式就任後15日內完成接收。':'若這次是整屆理監事改選，應在新理事長正式就任後15日內完成接收。任期中只換理事長不直接套這個15日。')+known;
+ const steps=[
+  scope==='mid'?['按章程安排實際交付','核對接任決議、權限及章程，列出證書、團體圖記、檔案、財務及未完成案件，安排書面點交；不要擅用舊刻章。']:officialHandover,
+  ['銀行印鑑是另一件事','帳戶代表人及留存印鑑要向原開戶機構按其程序確認。銀行印鑑的異動日，不延後會務清冊、立案證書、圖記和帳本的接收。保存就任、通知、實收與缺件的證明。']
+ ];
+ if(!notInOffice&&scope!=='mid')steps.push(late);
+ if(!scope&&!notInOffice)steps.push(['只需確認本次是整屆還是原任期換人','請核對理事、監事是否整屆改選。不用重新提供銀行換印鑑的日期。']);
+ return {direct:true,category:'一般協會｜就任後移交與銀行印鑑',title:'團體交接不等銀行換章',summary,steps,refs:[refs.handover,refs.bank],questionState:{focus:'verified-chair-handover-date-clock'}};
+}
 function instrumentHandover(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw));
  if(!t||t.length>320||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|管委會|農會|漁會|轉帳|借款|核銷|網銀|存摺|銀行|解散/.test(t))return null;
@@ -197,7 +217,7 @@ function fullTransition(q){
   refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
   ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;return;}
-root.verifiedAssociationHandoverRefusal=route;root.verifiedExplicitAssociationTransfer=explicitTransfer;
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.handoverDateClock=handoverDateClock;return;}
+root.verifiedAssociationHandoverRefusal=route;root.verifiedAssociationHandoverDateClock=handoverDateClock;root.verifiedExplicitAssociationTransfer=explicitTransfer;
 root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;
 })(typeof window!=='undefined'?window:globalThis);
