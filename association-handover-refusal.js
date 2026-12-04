@@ -12,7 +12,29 @@ const refs={
  deposit:cite('社會團體財務處理辦法第16條：團體收入存放','D0050097',16)
 };
 const norm=q=>String(q??'').normalize('NFKC').replace(/\s/g,'');
-const affirmedScope=t=>t.replace(/(?:不是|並非|不問)(?:在問)?(?:任期中(?:只)?換(?:人|理事長)|整屆(?:理監事)?改選|全屆改選|中途換人)(?=[，,。；;、:：]|而是|是)/g,'');
+const affirmedScope=t=>t
+ .replace(/(?:不是|並非|不問)(?:要問|在問|問的是|問|只有|只問|說是)?(?:任期中|原任期|任中|中途|半途|半路)(?:只|單獨)?(?:換|改選|補選)(?:人|理事長|會長)?(?=[,。;、:!?]|而是|是|$)/g,'')
+ .replace(/(?:不是|並非|不問)(?:要問|在問|問的是|問|只有|只問)?(?:整屆|全屆|全體|全部)(?:(?:理監事|理事監事)(?:都)?)?(?:換屆|改選|重選)(?=[,。;、:!?]|而是|是|$)/g,'');
+function knownTransition(t){
+ t=t.replace(/(?:能否|能不能|可否|可以|是否|要不要|還要|能|可)(?:照|採|用|套用|套|依|按照|比照|適用)(?:整屆|全屆|全體)(?:理監事)?(?:改選|換屆)(?:的)?/g,'');
+ const uncertain=/(?:不確定|不知道|不清楚|沒確認|還沒確認).{0,18}(?:整屆|任中|任期中|全屆|換屆).{0,18}(?:還是|或)/.test(t);
+ const oldKept=/(?:理事(?:和|及|與)?監事|理監事|其他人).{0,10}(?:原班人馬|留任|沒(?:有)?(?:換|重選|改)|都不換)/.test(t);
+ const mid=/(?:原任期|任期中|任期內|任中|中途|半途|半路).{0,12}(?:換(?:人|理事長|會長)|補(?:選|理事長|會長)|改選(?:理事長|會長))|(?:只|單獨).{0,7}(?:補選|改選|換)(?:理事長|會長)/.test(t)||(oldKept&&/換(?:會長|理事長)|補選(?:會長|理事長)/.test(t));
+ const full=/(?:整屆|全屆|全體|全部)(?:(?:理監事|理事監事)(?:這屆|都)?)?(?:改選|換屆|重選)|理監事.{0,10}(?:全部|整屆)(?:改選|換屆)|理監事(?:全)?(?:已經?|都)改選|這屆全部改選/.test(t);
+ return uncertain||(mid&&full)?null:mid?'mid':full?'full':null;
+}
+function explicitTransfer(q){
+ const raw=String(q??'').trim(),t=affirmedScope(norm(raw)),state=knownTransition(t);
+ if(!state||t.length>350||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|撤銷|死亡|往生(?![，,。；;])|解散|遺失|找不到|轉帳|借款|補助|網銀|銀行|離職證明|申請成立/.test(t))return null;
+ if(!/圖記|團體章|會印|舊章|會章|印章|章拿|章抓|證書|帳冊|清冊|交接|監交|點交/.test(t)||!/交|(?:十五|15)[天日]|作廢|失效|未收|缺件/.test(t))return null;
+ const steps=[];
+ if(state==='full')steps.push(officialHandover,late);
+ else steps.push(['先核合法接任，再依章程交接','任期中只換理事長，不直接套整屆改選的就任後15日，也不能據此把原備查圖記當成失效。核對已生效的補選或代理文件，依章程和團體決議安排交接與見證；若無法交接，先據實整理缺件再洽原主管機關，不自行宣布原圖記失效或主管機關會直接補發。']);
+ steps.push(['留存證據，前任不交不等於新任拒收','按證書、圖記、財務、人事、未完成案件分別列冊，標明已收與未收，保留交接通知、送達及拒交或點交紀錄。由有權接任人簽收，監交人協助核對、見證，不自行代收或代簽。']);
+ if(/名冊|異動|報備|核備/.test(t))steps.push(['負責人異動另算','負責人名冊及選任職員簡歷冊有實際異動時，依人民團體法第54條於異動後30日內報主管機關核備；不是用交接日重新起算，也不因此把全體會員名冊列為職員異動。']);
+ if(/群組|公開|原件|明細|簽名|個資/.test(t))steps.push(['不要公開原件','帳戶明細、個人簽名或連絡資料供有權人員在必要範圍內核對，不放公開群組；若要向主管機關說明，提供個案必要資料。']);
+ return {direct:true,guarded:true,category:'一般協會｜理事長交接',title:state==='full'?'整屆改選：就任後15日內完成交接':'任期中只換理事長，不直接套整屆的15日',summary:state==='mid'?'只在原任期換理事長，不能套用整屆改選的15日移交規定，也不能只因滿15日就宣布原圖記作廢。':'整屆改選後，從新任理事長正式就任起15日內，由新任理事長會同監交人接收；不是從投票或當選日一概起算。',steps,refs:[refs.handover,refs.seal,refs.roster],questionState:{focus:'compound'}};
+}
 const officialHandover=['整屆改選：清冊交給新任理事長，由他和監交人會同接收',
  '改選前把立案證書、團體圖記、未完成案件、檔案、財務和人事資料列冊。依會務輔導辦法第18條，自下屆理事長就任起15日內，由新任理事長和監交人會同接收。監交人是新任監事會召集人（常務監事）或新任監事互推的人；不是所有監事都能代表。'];
 const cannotSign=['監交不等於代收或代簽',
@@ -175,7 +197,7 @@ function fullTransition(q){
   refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
   ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;return;}
-root.verifiedAssociationHandoverRefusal=route;
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;return;}
+root.verifiedAssociationHandoverRefusal=route;root.verifiedExplicitAssociationTransfer=explicitTransfer;
 root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;
 })(typeof window!=='undefined'?window:globalThis);
