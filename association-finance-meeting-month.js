@@ -492,8 +492,34 @@ function existingReportingPeriod(q,now=new Date(),wasReport=false,wasAccrual=fal
  ['什麼時候編好、送出','一般採曆年制的社會團體，理事會在會計年度終了後3個月內（通常次年3月31日前）編上年度工作報告和會計報告。年度決算經監事會審核，再由會員（代表）大會通過，才報主管機關備查。另有大會會議紀錄應於閉會後30日內報備；不是把3月底當成所有文件的送件期限。']];
  return {direct:true,category:'一般協會｜收支報表期間與報備',title:'報表期間、編製期限和報備分開看',summary:(accrual?accrual.head+' ':'')+(scoped?'':'如果你問的是一般曆年制協會：')+(annualVsCurrent?'去年決算做到去年12月31日，不延到今年；今年的實際收支要另列，不能和去年決算填在同一張。只問報表期間，不必先選開會日期。':'正式年度決算填該決算年度1月1日至12月31日；今年的實際收支另列期中表。只問報表期間，不必先選開會日期。'),steps:accrual?[...accrual.lines,...a]:a,refs:[...(accrual?[accrual.ref]:[]),...refs,law('人民團體會務輔導辦法','D0020094',12)],questionState:{focus:'cross-finance-reporting-period'}};
 }
+// A rejected or comparative group is not the resident's active organization.
+function contrastAnnualScope(t){
+ if(t.length>260||!/年度|去年|上年|決算/.test(t)||!/決算|收支|會計報告/.test(t))return null;
+ const assemblyLaw=law('人民團體會務輔導辦法','D0020094',12);
+ const coopLaw=law('合作社法','D0050112',36);
+ const uncertain=/(?:不(知道|確定)|還沒確定).{0,13}(?:一般|普通)?協會(?:還是|或是|或者|或)(?:一般|普通)?合作社/.test(t);
+ if(uncertain&&/期限|一個月|[三3]十[日天]|[三3]0[日天]|從.{0,9}(?:算|起)|先報|多久.{0,8}(?:送|報)/.test(t)&&!/信用|信合社|公會|工會/.test(t)){
+  return {direct:true,guarded:true,category:'決算報備｜先確認團體類型',title:'協會和合作社的起算不能混用',summary:'你還不確定團體是哪一種。若是普通合作社，年度決算經社員大會正式承認後一個月內報備，不從簽名日算。若是一般協會，決算和會員大會紀錄是兩件事，不能一律套合作社的一個月。',
+   steps:[['先看立案或登記證書','確認是一般協會還是普通合作社；不必貼出證書、姓名或號碼。一般協會的會員（代表）大會會議紀錄是閉會後30日內，年度決算則依財務處理辦法第11條。']],
+   refs:[refs[1],assemblyLaw,coopLaw],choiceHeading:'你是哪一種團體？',choices:[{label:'一般協會',question:'一般協會，假設會員大會通過年度決算，年度決算和會員大會紀錄各從何時報備？'},{label:'普通合作社',question:'換個問題，普通合作社如果社員大會正式承認年度決算，報主管機關從哪天開始算？'}]};
+ }
+ if(!/(?:一般|普通)協會|一般社會團體/.test(t)||!/大會/.test(t)||!/上年|去年|上個年度/.test(t))return null;
+ const deny=/(?:我(?:們)?)?(?:不是|並非)(?:(?:在|要)?問)?(?:一般|普通)?合作社(?:的?成立(?:登記)?|的?財務)?(?=$|[,，、。;；!?！？]|而是)/g;
+ const compare=/(?:還有|那|這樣)?(?:是不是|是否|所以|就)?(?:不(?:用|必|是)|沒用)(?:再)?(?:套(?:用)?|比照|照)?(?:普通|一般)?合作社(?:的)?(?:會前)?(?:七|7)[天日](?:通知)?(?=$|[,，、。;；!?！？])/g;
+ if(!t.match(deny)&&!t.match(compare))return null;
+ const active=t.replace(deny,'').replace(compare,'');
+ if(/合作社|社員|信合社|公會|工會|財團法人|基金會|國際性|成立大會|補助|核銷|勸募|逾期|改期|延期|罷免|修章|改選|監事會紀錄|理事會紀錄/.test(active))return null;
+ if(!/(?:到|算到|做到|填到|涵蓋).{0,7}(?:哪|幾|年底)|(?:編好|編報|編完|編造)|(?:紀錄|記錄|期中|代替|取代)/.test(active))return null;
+ const steps=[['年度期間與編製期限','一般曆年制協會去年度決算是1月1日至12月31日。理事會應於年度終了後三個月內（通常次年3月31日前）編好上年度工作報告與會計報告。編好不等於已報備。'],
+  ['今年收支不能代替去年決算','今年的期中收支另列到最後確實結帳的日子。若確實已結到四月底，可另列今年1月1日至4月30日；不能只憑大會在五月就認定已結帳。'],
+  ['大會通過決算與會議紀錄分開','年度決算經監事會審核、會員（代表）大會通過後，再依法報備；會員（代表）大會會議紀錄是閉會後30日內送主管機關，並非所有財報一律30日。']];
+ if(t.match(compare))steps.push(['你不是問合作社的通知','普通合作社社員大會的7日前書面通知不套用一般協會的會員大會。一般協會會員大會原則上15日前通知；是否完成法院法人登記，不會讓協會變成合作社。']);
+ return {direct:true,guarded:true,category:'一般協會｜收支報表期間與報備',title:'用一般協會規則，不套合作社',summary:'你問的是一般協會：去年決算做到去年12月31日，今年收支另外列。',steps,refs:[refs[0],refs[1],assemblyLaw,...(t.match(compare)?[law('人民團體會務輔導辦法','D0020094',7),law('合作社法','D0050112',46)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
+}
+
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
  const t=clean(q);
+ const contrast=contrastAnnualScope(t);if(contrast)return contrast;
  if(wasReport&&/^(?:更正|補充)/.test(t)&&/只(?:報|看|問).{0,8}(?:今年|本年).{0,6}期中/.test(t)&&/(?:月底|[0-9]日)(?:還沒|尚未|未|沒有)結帳/.test(t)&&!/補助|核銷|公會|合作社/.test(t)){
   return {direct:true,guarded:true,category:'一般協會｜收支報表期間',title:'期中表不能填到還沒結帳的日期',summary:'還沒有結帳的日期不要先填成已結。這張是今年的期中表，從1月1日列到最後確定已結帳的日期，不取代正式的上一年度決算。',steps:[],refs:[law('社會團體財務處理辦法','D0050097',2),...refs],questionState:{focus:'cross-finance-reporting-period'}};
  }
