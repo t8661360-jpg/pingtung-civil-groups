@@ -88,11 +88,16 @@ function associationSpokenTally(q,prior){
  if(!(roleDirect&&/協會|社會團體|(?:一般|普通)社團/.test(t)||same))return null;
  const pick=(...parts)=>{for(const p of parts){const token=t.match(new RegExp(p))?.[1];const n=tallyValue(token);if(Number.isInteger(n))return n;}return null;};
  const a=tallyNumeral,u=tallyUnit;
- const total=pick('(?:總共|共有|全體|應到|應出席|合格會員(?:代表)?共)'+a+'(?:人|位|名|個)',
+ const total=pick('(?:總共|共有|全體|應到|應出席|該來|應來|合格會員(?:代表)?共)'+a+'(?:人|位|名|個)',
                   a+u+'(?:有(?:權|資格)|可投|(?:合格)?會員(?:代表)?)',
                   '(?:全體|應到|有權)'+a+'(?=今天|這天|[，,、；;。？！?!])');
- const count=pick(a+u+'(?:正式簽到|有效出席|親自出席|有出席|出席|到場|親到|實到|個?有到|有來|來了?|到會)',
-                  '(?:有效出席|實到|出席|到場|親到|今天到了?|來了?|到會)'+a+u+'(?=[，,、。；;?!！？]|$|到|是)');
+ // Exclude the denominator before scanning actual attendance; do not read 應出席 as 實出席.
+ const totalClause=new RegExp('(?:應到|應出席|該來|應來|全體|總共|共有|合格會員(?:代表)?共)'+a+u,'g');
+ const attended=t.replace(totalClause,'；');
+ const count=(()=>{for(const p of [
+  '(?:有效出席|實際出席|實到|出席|到場|親到|今天到了?|當天到了?|來了?|到會)'+a+u+'(?=[，,、。；;?!！？]|$|到|是)',
+  a+u+'(?:正式簽到|有效出席|親自出席|有出席|出席|到場|親到|實到|個?有到|有來|來了?|到會)'
+ ]){const n=tallyValue(attended.match(new RegExp(p))?.[1]);if(Number.isInteger(n))return n;}return null;})();
  // A hypothetical group-chat addition is not the actual yes tally.
  const votesText=t.replace(/(?:群組|群聊|會後|事後)[^，,、。；;!?！？]{0,14}(?:補投|補票|補成|補到|再補)[^，,、。；;!?！？]*/g,'');
  const readVote=(...parts)=>{for(const p of parts){const token=votesText.match(new RegExp(p))?.[1];const n=tallyValue(token);if(Number.isInteger(n))return n;}return null;};

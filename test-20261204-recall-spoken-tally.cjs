@@ -18,3 +18,13 @@ test('correction to another decision or organization does not leak the recall ta
  const prev=r(cases[0]).spokenRecallContext;
  for(const q of ['更正，是法院登記社團法人修章，不是罷免，80人有權42人到28票同意','更正，商業同業公會有80人有權、42人出席、28票同意罷免理事','換題，28票可以過嗎？','一般協會80人有權42人出席27票同意，不是罷免理事，是一般提案','一般協會80人有權42人出席、27票要罷免理事長'])a.equal(r(q,prev),null);
 });
+{
+ const a=r;
+ for(const q of ['一般協會要選罷免理事，應出席90人，實到60人，同意40人，票數是否達門檻？','我們一般協會要罷掉一位理事。該來90個，當天到60個，40個贊成，這樣夠了嗎？']){
+  const answer=a(q);
+  require('node:assert/strict').match(answer.summary,/實到 60 人，至少 40 票同意/);
+ }
+ const corrected=a('不是挑新理事，是一般協會會員大會罷免現任理事。應到90人，實際出席61人，但還是40票，這樣有過嗎？順便說出席算不算過半。');
+ require('node:assert/strict').match(corrected.summary,/實到 61 人，至少 41 票同意/);
+ require('node:assert/strict').equal(a('一般協會罷免理事，應出席90人，同意40人，這樣有過嗎？'),null);
+}
