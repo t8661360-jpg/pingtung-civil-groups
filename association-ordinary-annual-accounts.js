@@ -235,6 +235,36 @@ function failedAssemblyAccounts(q,prior){
  return {direct:true,guarded:true,category:'一般協會｜大會流會與年度決算',title:'出席不足未成會：照實記錄，不報成決算已通過',summary:(numericFail?`一般協會在籍會員 ${total} 位，至少 ${Math.floor(total/2)+1} 位有效出席；本次 ${present} 位出席且無委託，不足成會。`:'出席不足而未成會。')+'不能把這次當成已開完或已通過決算。監事已審不等於會員大會通過；先留存流會資料，依章程安排下一次會議。',steps,refs:[ref(27,'人民團體法第27條：成會與決議門檻','D0050091'),ref(11,'社會團體財務處理辦法第11條：未能如期召開及追認'),ref(12,'人民團體會務輔導辦法第12條：實際會議紀錄','D0020094')],annualAccountsContext:{raw,stage:'unheld',failedAssembly:true},questionState:{focus:'compound'}};
 }
 
+// Distinguish the requested submission deadline from the period written on a form.
+function explicitFilingClock(t,prior) {
+ t=String(t??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>350||/家長會|農會|漁會|基金會|財團法人|籌備會|剛成立|新成立|第一次|首次|解散|財產處分|帳冊遺失|獎金|紅利|酬勞|薪資/.test(t))return null;
+ const fresh=/^(?:另問|另案|換題|新題|換一題|換個問題|重新問)/.test(t);
+ const follow=!fresh&&prior?.explicitFilingClock&&/^(?:那|補充|更正|所以|再問)/.test(t);
+ if(!scopes.test(t)&&!follow)return null;
+ if(/補助|核銷|勸募|社區發展|公會|工會|合作社|稅|罷免|改選|聯席|逾期|(?:漏|補)報|(?:漏|補)送|(?:沒(?:有)?|尚未|未|不)(?:正式)?通過|否決|追認|延後|延期|會計師|依公文|限期改善/.test(t))return null;
+ if(!/(?:多久|何時|幾天|幾日|時點|期限|哪一天|哪天|從哪|多快|什麼時候|要不要.{0,9}(?:天|日)|一定.{0,9}(?:天|日)|也要一起備查)/.test(t))return null;
+ const fromAgency=/(?:送(?:件|縣府|機關|承辦)|報(?:備|縣府|主管機關)|備查|核備|交(?:縣府|主管))/.test(t);
+ if(!fromAgency&&!(follow&&/從哪|哪一天|紀錄|三十|30/.test(t)))return null;
+ const clean=t.replace(/(?:不是|並非|不問|不談)(?:在|要)?(?:問)?(?:上年度|年度|去年的?)?(?:決算|報表(?:的)?(?:期間|涵蓋期間)|涵蓋期間)(?=[,，、。；;]|也|是|而是|$)/g,'');
+ const rawAnnual=/(?:年度(?:會計報告|決算)|上年度.{0,4}(?:決算|報告)|去年.{0,7}(?:帳|決算)|年度終了後的報告)/.test(clean);
+ const interimOnly=/(?:期中|(?:今年|本年).{0,6}上半年|每月|每一季).{0,9}(?:收支|表|帳|報表)/.test(clean)&&!rawAnnual;
+ const noMeeting=/(?:還沒|沒有|尚未|沒)(?:開|召開)(?:過)?(?:會員(?:代表)?)?大會/.test(clean);
+ const positiveVote=/(?:會員(?:代表)?大會|大會)[^,。;!?]{0,14}(?:已經|已|有|剛|確實|正式|都)(?:審查(?:並)?|看過也|經|表決)?(?:通過|點頭|同意|過關)|經(?:會員(?:代表)?大會|大會)(?:已|正式)?通過|(?:會員(?:代表)?大會|大會)(?:已經|已)?(?:通過了|過了|點頭了|通過後)|給大會(?:點頭|過關)/.test(clean);
+ const minutes=/大會.{0,9}(?:紀錄|記錄)|(?:會員(?:代表)?大會|閉會後).{0,14}(?:紀錄|記錄)|(?:紀錄|記錄).{0,10}(?:閉會|大會)/.test(clean)&&!/理事會.{0,8}(?:紀錄|記錄)|監事會.{0,8}(?:紀錄|記錄)/.test(clean);
+ const refs=[ref(11,'社會團體財務處理辦法第11條：編造與報備'),ref(12,'人民團體會務輔導辦法第12條：會議紀錄','D0020094')];
+ const mk=(kind,title,summary,steps)=>({direct:true,category:'一般協會｜送件時間',title,summary,steps,refs,annualAccountsContext:{explicitFilingClock:kind,raw:t,stage:kind==='approved'?'approved':'unknown'},questionState:{focus:'compound'}});
+ if(interimOnly&&noMeeting)return mk('interim','只有期中收支，不套大會閉會後三十日','如果只是理事會這次查看今年的期中收支，且沒有召開會員（代表）大會，就不適用「大會會議紀錄閉會後三十日內報備」。期中表也不是年度決算。',[['先確認有沒有個別送件要求','平常期中收支依團體程序留存；若主管機關來文、補正通知或該報表規定另有期限，依該要求辦理，不自行套三十日。']]);
+ if((rawAnnual&&positiveVote&&!noMeeting)||follow&&prior.explicitFilingClock==='approved'&&!noMeeting&&!interimOnly){
+  if(/不確定|不知道有沒有|未經|還沒(?:過|通過)|沒有(?:審查|表決)/.test(clean))return null;
+  const note='一般協會年度決算經會員（代表）大會通過後，就報原主管機關備查。財務處理辦法第11條沒有另訂「大會後幾日內」的全國統一期限；請儘速送，若主管機關來文有明定期限，就照來文。';
+  return mk('approved','決算通過後就送，與大會紀錄期限分開',note+(minutes?' 會員（代表）大會會議紀錄則從該場閉會起算三十日內報備。':''),[
+   ['要送的是通過的決算','保留決算、監事會審核資料及大會通過紀錄，按原立案主管機關需要的表件辦理。可核對是否同送，但不能把提交一份當成另一份也已完成。'],
+   ['三個月是編造期限；三十日是大會紀錄','年度終了後三個月內是理事會編造上年度報告的時間，不是大會通過後的送件期限。會員（代表）大會紀錄另於閉會後三十日內備查。']]);
+ }
+ return null;
+}
+
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
@@ -247,6 +277,7 @@ function route(q,prior){
  const t=assertion||raw.replace(negative,'');
  if(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)|合作社|工會|公會|工商團體|家長會|農會|漁會|基金會|財團法人|社區發展協會|補助|核銷|清算|會計師簽證|籌備會|剛成立|新成立|首次|第一次|財產處分|帳冊遺失|監事會.*自己送|獎金|紅利|分紅|酬勞|薪水|薪資|發給理監事|發錢給/.test(t))return null; /* 第301輪：「決算有結餘可以發年終獎金給理監事嗎」問的是理監事無給職，不是決算程序 */
  const follow=!!prior&&!/^(?:重問|另問|另案|新題|換題|換一題|換個問題)/.test(t)&&/^(?:那|如果|更正|補充|後來|再問|其實|不是)/.test(t)&&process.test(t);
+ if(!forced){const clock=explicitFilingClock(t,prior);if(clock)return clock;}
  if(!forced&&(follow||scopes.test(t))){const exact=annualOrInterimTerms(t);if(exact)return exact;}
  if(!follow&&!forced&&!((assertion||scopes.test(t))&&account.test(t)&&process.test(t)))return null;
  const standalone=directPeriodAndMinutes(t,follow?prior:null);
@@ -281,5 +312,5 @@ function route(q,prior){
  return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(minutesOwn?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.failedAssemblyAccounts=failedAssemblyAccounts;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedFailedAssemblyAccounts=failedAssemblyAccounts;root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.failedAssemblyAccounts=failedAssemblyAccounts;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedFailedAssemblyAccounts=failedAssemblyAccounts;root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.verifiedOrdinaryAnnualFilingClock=explicitFilingClock;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
 })(typeof window==='object'?window:globalThis);
