@@ -63,3 +63,31 @@ ps.match(stage('更正：只印好還沒有發，也沒開始投票。會議在�
 ps.match(stage('一般協會改選理監事的紙本票已開票公布結果，後來才發現印錯屆次，能把舊票丟掉並改名單嗎？').summary,/宣布日起15日.*收件後15日/);
 for(const q of ['商業同業公會要選理事，選票印錯，已經公告，可以改網站嗎？','一般協會只是計票登錄打錯，不是選票印錯。','換題，一般協會監事說要辭，但監事會沒有正式准'])ps.equal(stage(q,issuedStage.printedBallotContext),null,q);
 ps.match(JSON.stringify(stage('一般協會會員大會先投過修章，旁邊理事選票寫錯席次，已發給部分會員、一些人投入票匭、沒有完整領票紀錄，主席要重印、叫晚到者用 LINE 投、先公告理事當選再改會議紀錄送縣府。哪些先停止，哪些可以合法更正？')),/不混用新舊版本.*修章表決和理監事選舉分開/);
+
+const {test}=require('node:test');
+test('唱票口語和倒序問句定位協會選舉異議，非改選期或縣府報備',()=>{
+ const variants=[
+  '我們協會換屆那天我有去投，唱票我覺得不對。回家才想要正式寫信反映，幾天內要交？先拿給協會還是縣府？',
+  '是從主席宣布投票結果還是縣府備查日算十五天？我有到場的一般協會理事改選，檢舉的是開票過程，書面要交誰？',
+  '不是合作社，是一般協會。唱票數字我覺得不對，我有去投，書面反映是從哪天算、交誰？'
+ ];
+ for(const q of variants){
+  const a=route(q);assert.ok(a?.associationTallyObjectionPriority,q);
+  assert.match(a.summary,/你有出席.*結果宣布之日起十五日內.*書面交給辦選舉的協會.*不是從縣府備查日/);
+  assert.match(txt(a),/收到異議書後十五日內/);
+ }
+ const missing=route('一般協會理監事選舉那次唱票有問題，想正式寫信，哪天開始算、誰收？');
+ assert.match(missing.summary,/若你是出席參加選舉/);
+ const absent=route('我是一般協會會員，那天沒去，後來聽說唱票有問題，想正式寫信，幾日內交誰？');
+ assert.match(absent.summary,/未出席.*限出席.*不能直接套用/);
+ assert.doesNotMatch(absent.steps[0][1],/仍在宣布日起十五日內就直接/);
+ const more='補充：結果已經宣布第9天，現在書面交縣府還是協會？';
+ assert.ok(follow(more));
+ assert.match(route(variants[0]+'；'+more).summary,/結果宣布之日起十五日內/);
+ for(const q of [
+  '我們一般協會換屆，不是要檢舉開票，只想問會員大會改選通知要提前幾天？',
+  '一般協會理事改選結束，唱票沒有問題，要送縣府什麼文件備查，期限幾天？',
+  '普通合作社，不是協會。唱票我覺得不對，書面要交誰，幾天之內？',
+  '公寓大廈管委會開票我覺得不對，想寫信，期限幾天？'
+ ]) assert.ok(!route(q)?.associationTallyObjectionPriority,q);
+});
