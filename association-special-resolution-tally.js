@@ -18,6 +18,47 @@
   }
   return val;
  }
+ // Use explicit verified numbers and distinguish the ordinary agenda item from
+ // expulsion. A spoken "除籍", a corrected vote, and a negative mention of
+ // revocation or charter change do not change the agenda.
+ function clearExpulsionTally(question,prior){
+  const raw=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+  if(!raw||raw.length>420)return null;
+  const continuing=!!prior?.directExpel&&/^(?:更正|補充|其實|那|正式|重新確認)/.test(raw)&&!/另(?:問|一題)|換(?:題|個問題)|新題/.test(raw);
+  const t=raw.replace(/(?:不是|並非|不問|不談)(?:要|在問)?(?:會員大會的)?(?:修章|改章|罷免|合作社|理事會|監事會)(?:、(?:修章|改章|罷免|合作社))*(?:或(?:罷免|合作社))?(?=[,。;!?、]|$)/g,'').replace(/(?:不是|並非|而非)(?:先前的?)?[0-9零〇一二兩三四五六七八九十百]+(?:票|位|人|名)(?=[,。;!?、]|$)/g,'');
+  if(!continuing&&!/(?:一般|普通)協會|一般社會團體|我們(?:是)?協會/.test(t))return null;
+  if(/合作社|信合社|社員|公會|工會|社區發展|法人登記|社團法人|修章|改章|修改章程|罷免|選舉|撤銷|理事會|監事會|委託|代理|清點|清查|離席|流會|重新召集|財產處分|退會|會費/.test(t))return null;
+  const subject=/除名|除籍|開除會員|開除會籍|會員開除/;
+  if(!continuing&&(!subject.test(t)||!/會員(?:代表)?大會|開大會|協會.{0,14}大會|會員除名/.test(t)))return null;
+  if(/(?:不問|不談|並非|不是)(?:這次)?(?:的)?(?:會員)?(?:除名|除籍)(?=[,。;!?、]|$)/.test(t))return null;
+  const n='([0-9零〇一二兩三四五六七八九十百千]{1,7})';
+  const cv={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100,千:1000};
+  function integer(s){if(!s)return null;if(/^\d+$/.test(s))return Number(s);let a=0,b=0;for(const c of s){const x=cv[c];if(x===undefined)return null;if(x<10)b=x;else{a+=(b||1)*x;b=0;}}return a+b;}
+  const take=(s,re)=>integer(s.match(new RegExp(re))?.[1]);
+  const trusted=t.split(/[,.。;!?、]/).filter(c=>!/^(?:如果|假如|假設|若|萬一|改成假設)/.test(c)).join('，');
+  const units='(?:個(?:人)?|位|名|人)';
+  const T=take(trusted,'(?:應(?:到|出席)|全體|在籍|名冊|有效會員|會員總數|章程分母)(?:會員|人數|是|為|有|共|:)?'+n)??take(trusted,n+units+'(?:有權|有效|合資格)?(?:會員|應到|應出席)')??(continuing?prior.total:null);
+  let A=take(trusted,'(?:有效出席|正式出席|實際到場|到會|有來|實到|有效到會|有效到|(?<!應)到)(?:是|為|有|共|:)?'+n+units)??take(trusted,'(?:有效出席|到會|有來|實到|(?<!應)到)(?:是|為|有|共|:)?'+n+'(?=[，。;!?、]|$)')??take(trusted,n+units+'(?:會員)?(?:有效出席|出席|到場|到會)')??(continuing?prior.attend:null);
+  const real=trusted.split('，').filter(c=>!/^(?:不是|並非|而非)|(?:主席|理事長).{0,15}(?:加|補|多)(?:一|1)?票/.test(c)||subject.test(c));
+  const ordinary=/(?:普通案|普通議案|一般案|一般議案|普通決議)/;
+  const vote=cl=>/(?:不確定|不清楚|不知道|尚未核|可能|猜測|大概).{0,19}(?:贊成|同意|票|有沒有過)|(?:贊成|同意|票).{0,9}(?:不確定|尚未核對|只是估計)/.test(cl)?null:take(cl,'(?:贊成|同意)(?:票數|票|是|為|有|共|:|只有|僅有)?'+n+'(?:票|'+units+'|(?=[，。;!?、]|$))')??take(cl,n+'(?:票|'+units+')(?:都)?(?:贊成|同意)')??take(cl,'(?:除名|除籍)(?:案)?(?:同意|贊成|實際是|實得|有|只有|共|已)?'+n+'票')??take(cl,'(?:實際|實際是|只有|票是|更正(?:為|成)|現在(?:是)?|實得)'+n+'票');
+  const same=real.filter(c=>subject.test(c)&&!ordinary.test(c));
+  const routine=real.filter(c=>ordinary.test(c)&&!subject.test(c));
+  const ordinaryNum=routine.map(c=>take(c,'(?:普通案|普通議案|一般案|一般議案)(?:有|同意|贊成)?'+n+'票')??vote(c)).filter(x=>x!==null).at(-1);
+  let Y=same.map(vote).filter(x=>x!==null).at(-1)??real.filter(c=>!ordinary.test(c)&&!/會議紀錄|記錄|額外票/.test(c)).map(vote).filter(x=>x!==null).at(-1)??null;
+  if(continuing&&Y===null)Y=prior.approve??null;
+  if(!(Number.isInteger(T)&&T>0&&Number.isInteger(A)&&A>=0&&Number.isInteger(Y)&&Y>=0))return null;
+  const min=Math.floor(T/2)+1,needed=Math.ceil(A*2/3);
+  if(A>T||Y>A||ordinaryNum!=null&&ordinaryNum>A)return null;
+  const minutes=/紀錄|記錄|寫(?:成|通過)|多久送|多久報|閉會|如何記|怎麼記/.test(t);
+  const pair=ordinaryNum!=null&&A>=min?[['普通議案另外計票',`若該普通案按過半數同意表決，以出席 ${A} 人計至少要 ${Math.floor(A/2)+1} 票。${ordinaryNum} 票${ordinaryNum>=Math.floor(A/2)+1?'已達':'未達'}這項門檻，不能拿其他案的票補。`]]:[];
+  return {direct:true,guarded:true,category:'一般協會大會｜會員除名票數',title:'會員除名：成會、同意票與法定事由分開',
+  summary:A<min?`應到 ${T} 人至少要 ${min} 人，這次有效出席只有 ${A} 人，不能用票數讓除名案通過。`:`應到 ${T} 人，有效出席 ${A} 人，達到成會門檻。除名至少要 ${needed} 票同意；${Y} 票${Y<needed?'不足，除名案沒有通過。':'達到票數門檻，仍須查法定事由及合法程序。'}`,
+  steps:[...pair,['主席不多一票','主席如果本來具有會員表決權，只能投自己原有的一票。不能事後補投或以主席身分再加一票；若原始記載錯誤，核對合法開票紀錄並留存更正依據。'],['除名理由另查','依人民團體法第14條，仍須有法定事由且危害團體情節重大，依法由會員（代表）大會決議，不能因算術達標就省略。'],...(minutes?[['原大會紀錄','據實記載出缺席、各案表決數與結果，不把未通過寫成通過。大會紀錄從實際閉會後30日內報主管機關備查。']]:[])],
+  refs:[cite('人民團體法第14條：除名事由',14),cite('人民團體法第16條：每名會員一權',16),cite('人民團體法第27條：成會及特別決議',27),...(minutes?[{title:'人民團體會務輔導辦法第12條：大會紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}]:[])],
+  associationSpecialTallyContext:{directExpel:true,topic:'expel',total:T,attend:A,approve:Y},questionState:{focus:'cross-association-special-resolution-tally'}};
+ }
+
  function route(question,prior){
   const rawQuestion=String(question??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?<=\d),(?=\d{3}(?!\d))/g,'');
   if(noContext.test(rawQuestion))prior=null;
@@ -198,5 +239,5 @@
   if(/年末|年終|年度|決算|收支報表/.test(t))steps.push(['年度決算不能寫成已通過','先完成監事查核並由合法會員大會議決，不能用理事試算或補簽替代。會議紀錄的30日報備從實際閉會起算，年度決算備查另依通過情形辦理。']);
   return {direct:true,guarded:pendingWithoutPaper||followCharter,category:'一般協會｜大會有效出席',title:'有效出席要超過半數，不能只看簽到張數',summary,steps,refs,associationSpecialTallyContext:{plainQuorum:true,total:T,own:A,proxies:p,duplicate,verified},questionState:{focus:'plain-association-assembly-quorum'}};
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;module.exports.plainSpecialProxy=plainSpecialProxy;}else {root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;root.verifiedPlainSpecialProxy=plainSpecialProxy;}
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;module.exports.plainSpecialProxy=plainSpecialProxy;module.exports.clearExpulsionTally=clearExpulsionTally;}else {root.verifiedClearExpulsionTally=clearExpulsionTally;root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;root.verifiedPlainSpecialProxy=plainSpecialProxy;}
 })(typeof window==='object'?window:globalThis);
