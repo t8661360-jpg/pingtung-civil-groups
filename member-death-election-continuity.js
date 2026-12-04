@@ -118,14 +118,28 @@ function earlyIndividualProxy(q){
  }
  return null;
 }
+
+function verifiedEarlyCorporateRepresentativeDeath(q){
+ const t=String(q??'').trim().normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>360||!/協會|社會團體/.test(t)||/商業同業公會|工業會|職業公會|工會|合作社|(?:公司|法人|行號)(?:團體)?(?:會員)?(?:已|確定)?(?:解散|廢業|退會)|倒閉了|尚未核實|傳聞|聽說|如果|萬一/.test(t))return null;
+ const corporate=/團體會員(?:是|為)(?:一家|一間)?(?:公司|法人|行號)|公司(?:這個)?(?:團體)?會員|(?:公司|法人|行號)(?:仍然|仍|還是).{0,12}團體會員|(?:公司|法人|行號)(?:作為|當|是|為).{0,8}(?:團體)?會員|(?:公司|法人|行號).{0,12}(?:指派|推派|派來|派去).{0,18}(?:代表|開會|大會)/.test(t);
+ const positive=t.replace(/(?:不是|沒有|未)(?:已|已經)?(?:去世|過世|死亡|往生)/g,'');
+ const repDeath=/(?:代表|派的人|開會的那位|派來的那位).{0,15}(?:去世|過世|死亡|往生|不在了)|(?:去世|過世|死亡|往生).{0,10}(?:原)?代表/.test(positive);
+ if(!corporate||!repDeath||!/應(?:出席|到)|分母|投票|委託|改派|指派|名冊|會籍|扣掉|劃掉/.test(t))return null;
+ return {direct:true,category:'一般協會｜團體會員與代表',title:'團體會員仍具資格，不因個人代表過世而扣除',summary:'如果公司仍有團體會員資格，不因原代表過世把公司從會員名冊或應出席人數扣除。過世代表名義的舊委託書不能再拿來計出席或投票。',steps:[
+  ['公司可以按章程改派','由公司依原本的指派規則提出新代表資料，核對資格、生效及該場會議名冊。不能由親屬承接，也不能拿舊代表的委託書更換姓名。'],
+  ['名冊與出席分開','應出席分母不因公司代表過世而少一席，但沒確認合法新代表或有效代理以前，不能把公司席算成已出席或已投票；若是選舉罷免，另查該次選務名冊與資格。']
+ ],refs:[p(13),p(15),p(42),{title:'內政部：團體會員推派代表',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256742&sms=12360'},{title:'內政部：會員代表死亡後原委託不再使用',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256750'},e(5)],questionState:{focus:'meeting',domain:'corporate-representative-death'}};
+}
 function isIndividualMemberProxyFollow(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  return t.length<=120&&!/換題|另一|另外一|不是(?:去世|死亡|那位|同一)|未證實|尚未確認|其他團體|合作社|公會|理事會|監事會|還在世/.test(t)&&
   /(?:再補充|再問|那|這件|剛才)/.test(t)&&/(?:這|那)(?:一|一份)?張(?:舊)?委託|剛才的(?:舊)?委託/.test(t)&&
   /家屬|兒子|女兒|繼承|過世|去世|死亡/.test(t);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyIndividualProxy,isIndividualMemberProxyFollow};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyIndividualProxy,isIndividualMemberProxyFollow,verifiedEarlyCorporateRepresentativeDeath};return;}
 root.isIndividualMemberProxyFollow=isIndividualMemberProxyFollow;
+root.verifiedEarlyCorporateRepresentativeDeath=verifiedEarlyCorporateRepresentativeDeath;
 root.verifiedEarlyIndividualMemberProxy=earlyIndividualProxy;
 
 root.verifiedMemberDeathElectionContinuity=route;

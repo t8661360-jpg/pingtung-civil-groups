@@ -2115,6 +2115,8 @@ async function ask(q){
   if(privacyAmendment){financeMeetingPlanner=null;renderAnswer(originalAsk,privacyAmendment);return;}
   const noticeDelivery=window.verifiedMeetingNoticeDelivery?.(originalAsk,heldDataIncident);
   if(noticeDelivery){financeMeetingPlanner=null;dataIncidentContext=noticeDelivery.dataIncidentContext;renderAnswer(originalAsk,noticeDelivery);return;}
+  const corporateRepresentativeDeath=window.verifiedEarlyCorporateRepresentativeDeath?.(originalAsk);
+  if(corporateRepresentativeDeath){financeMeetingPlanner=null;renderAnswer(originalAsk,corporateRepresentativeDeath);return;}
   const continuedIndividualProxy=heldIndividualMemberProxy&&window.isIndividualMemberProxyFollow?.(originalAsk);
   const individualMemberProxy=window.verifiedEarlyIndividualMemberProxy?.(continuedIndividualProxy?heldIndividualMemberProxy+"；"+originalAsk:originalAsk);
   if(individualMemberProxy){financeMeetingPlanner=null;if(individualMemberProxy.confirmedDeathProxy)individualMemberProxyContext=continuedIndividualProxy?heldIndividualMemberProxy:originalAsk;renderAnswer(originalAsk,individualMemberProxy);return;}
@@ -3625,7 +3627,7 @@ touch();
 <script src="association-company-bank-proof.js?v=1"></script>
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
-<script src="member-death-election-continuity.js?v=20261204-individual-proxy"></script>
+<script src="member-death-election-continuity.js?v=20261204-corporate-representative"></script>
 <script src="election-objection-preservation.js?v=20261202-546-u35"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
