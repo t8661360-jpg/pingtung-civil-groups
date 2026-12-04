@@ -63,8 +63,8 @@ function routeCoopIncident(q,prior){
  if(!t||t.length>800||/信用合作社|信用社|信合社|長照機構|工業同業公會|商業同業公會/.test(t))return null;
  const select=t.match(/^合作社個資筆數確認:(below|over|unknown)$/)?.[1];
  if(select&&(!prior?.coopIncident||reset))return null;
- const data=/社員(?:聯絡)?(?:檔(?:案)?|文件|名冊|名單|資料)|個[人]?資[料]?|個資事故|個資事件/;
- const event=/誤寄|寄錯|發錯|寄給錯的人|寄給別社|錯寄|誤傳|傳錯|外洩|外流|洩漏|轉傳出去|轉了出去|個資事故|個資事件/;
+ const data=/社員(?:大會(?:的)?|聯絡)?(?:檔(?:案)?|文件|名冊|名單|資料)|個[人]?資[料]?|個資事故|個資事件/;
+ const event=/誤寄|寄錯|發錯|寄給錯的人|寄給別社|錯寄|誤傳|錯傳|傳錯|貼錯|外洩|外流|洩漏|轉傳出去|轉了出去|個資事故|個資事件/;
  const noEvent=/沒有(?:傳|寄|外洩|發生|涉及)(?:任何|任何人|個人資料|社員資料|個資|名冊|檔案|個資事件)|沒傳(?:任何)?(?:個人資料|個資)|沒有外流|不是.{0,5}(?:外洩|個資事故)/.test(t)&&!/(?:但|卻|不過|後來).{0,25}(?:寄錯|誤寄|外流|誤傳)/.test(t);
  const positive=t.replace(/(?:不是|並非|不屬於)(?:一般|普通)?(?:社區發展協會|社區協會|協會|人民團體|合作社)(?=$|[,。;:!?]|而是)/g,'');
  const mixed=/(?:合作社.{0,7}(?:與|和|及|跟).{0,7}協會|協會.{0,7}(?:與|和|及|跟).{0,7}合作社).{0,8}(?:都|雙方|各自)/.test(positive);
@@ -105,6 +105,18 @@ function routeCoopIncident(q,prior){
   ['當事人通知和通報分開，不公開名冊',notice+' 由合作社負責安排及時以適當方式告知受影響個人的事實與已採措施；也要與廠商分工。不把公開名冊、身分資料、帳號或原檔當成通知，不上傳到小屏。']
  ],[ref('個資會：現行個資法第12條及生效對照',law),ref('個資法施行細則第22條','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050022&flno=22'),ref('指定合作及人民團體安維辦法第2、3、8及20條',sector),...(hasBook?[ref('合作社法第35至37條：應備書類及查閱', 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'),ref('個資法第11條：刪除或停止利用',act)]:[])]),direct:true,privacyIncidentContext:{type:'coop',coopIncident:true,scope,closed,authority,attachedBook:hasBook},
   ...(scope==='unknown'&&!select?{choiceHeading:'目前能確認受影響多少筆嗎？',choices:Object.entries(freeIncidentChoices).map(([key,label])=>({label,question:'合作社個資筆數確認:'+key}))}:{})};
+}
+function earlyCoopGroupDisclosure(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>800||!/普通合作社|一般合作社|我們合作社|本社/.test(t)||!/社員(?:大會(?:的)?)?(?:聯絡)?(?:名冊|名單|個資|資料)/.test(t))return null;
+ const incident=/(?:錯傳|誤傳|誤貼|貼錯|傳錯|不小心(?:傳|貼)|將.{0,24}誤貼).{0,16}(?:外部|群組|外人|陌生人|非社員)/;
+ const positive=t.replace(/(?:沒有|還沒|尚未|從未|未曾|不是)(?:真的|已經)?(?:錯傳|誤傳|誤貼|貼錯|傳錯|貼出|對外|傳到群組|寄出)/g,'');
+ if(!incident.test(positive)||/如果|假設|假如|打算|還沒傳|尚未傳|未曾傳|只是準備|信合社|信用合作社/.test(positive))return null;
+ const canonical=positive.replace(/不小心(?:傳|貼)|貼錯|傳錯|錯傳|誤貼/g,'誤傳');
+ const a=routeCoopIncident(canonical);
+ if(!a)return null;
+ const fit=text=>text.replaceAll('並由合作社與廠商保留必要紀錄','並由合作社保留必要紀錄').replaceAll('並督促受託廠商查明','；如涉及受託廠商，再督促其配合查明').replaceAll('也要與廠商分工','若有受託廠商，另明確分工');
+ return {...a,summary:fit(a.summary),steps:a.steps.map(([title,body])=>[title,fit(body)])};
 }
 function route(q,previous){
  const raw=String(q||'').normalize('NFKC').trim();
@@ -190,10 +202,11 @@ function routeAmendmentVersion(q){
  const summary=incident?'如果表格確實誤寄，先撤回或停用連結、請錯收者不要轉傳並保全必要紀錄。'+status:sharing?'不要因修正草案或查閱權，就把他人完整個資貼到群組。'+status:status;
  return {...result('個資法公布日不等於生效日',summary,steps,refs),direct:true};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing,routeWelfarePrivacy,routeCoopIncident,routeAmendmentVersion};return}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing,routeWelfarePrivacy,routeCoopIncident,earlyCoopGroupDisclosure,routeAmendmentVersion};return}
 root.verifiedPrivacyAmendmentVersion=routeAmendmentVersion;
 root.verifiedPrivacyIncidentGuidance=route;
 root.verifiedCoopDataIncident=routeCoopIncident;
+root.verifiedEarlyCoopGroupDisclosure=earlyCoopGroupDisclosure;
 root.verifiedPrivacyInfoSharing=routeSharing;
 root.verifiedWelfareApplicationPrivacy=routeWelfarePrivacy;
 })(typeof window!=='undefined'?window:globalThis);
