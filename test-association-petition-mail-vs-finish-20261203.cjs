@@ -14,6 +14,9 @@ test('explicit board correction and half versus majority',()=>{
  const q='更正，是一般協會理事會不是會員大會，過半理事書面請求，收到後15日是開完還是發通知？';
  a.match(explicitAssociationPetitionClock(q)?.summary??'',/15日內要把臨時理事會開完/);
  const poll='我們一般協會理事會，10名理事有5名已正式書面請求，收件後15天要發通知還是開完？';
- a.match(explicitAssociationPetitionClock(poll)?.summary??'',/至少 6 人.*5 人不足.*不從這份連署/);
+ const rejected=explicitAssociationPetitionClock(poll);
+ a.equal(rejected.requestedMeetingContext.all,10);
+ a.equal(rejected.requestedMeetingContext.signed,5);
+ a.match(rejected.summary,/在任 10 人、5 位.*未達過半所需的 6 位.*不能啟動15日/);
  for(const x of [examples[0].replace('一般協會','普通合作社'),examples[0].replace('一般協會','法院登記的一般協會'),'一般協會會員大會閉會後30日是否要報備？'])a.equal(explicitAssociationPetitionClock(x),null,x);
 });

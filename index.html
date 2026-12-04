@@ -1997,6 +1997,8 @@ async function ask(q){
 
   const confirmedInKindDues=window.verifiedConfirmedInKindDues?.(originalAsk);
   if(confirmedInKindDues?.questionState?.focus==="cross-in-kind-dues-no-public-fundraising"){financeMeetingPlanner=null;inKindDonationSequenceContext=confirmedInKindDues.inKindDonationSequence;renderAnswer(originalAsk,confirmedInKindDues);return;}
+  const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
+  if(associationPetitionClock?.numericBoardPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const explicitBoardCounts=window.verifiedSocialBoardCounts?.(originalAsk,heldBoardAttendance);
   if(explicitBoardCounts){boardAttendanceContext=explicitBoardCounts.boardAttendanceContext;financeMeetingPlanner=null;renderAnswer(originalAsk,explicitBoardCounts);return;}
   const electionMinutesOmission=window.verifiedAssociationElectionMinutesOmission?.(originalAsk);
@@ -2023,7 +2025,6 @@ async function ask(q){
   if(explicitPostponeProxy?.explicitAssociationPostponedProxy){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitPostponeProxy);return;}
   const coopWrittenProxy=window.verifiedCoopOrdinaryAssemblyProxy?.(originalAsk,heldMeetingProxyByOrg);
   if(coopWrittenProxy){financeMeetingPlanner=null;meetingProxyByOrgContext=coopWrittenProxy.meetingProxyByOrgContext;renderAnswer(originalAsk,coopWrittenProxy);return;}
-  const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const recordRole=window.verifiedRecordAccessRoleGuard?.(originalAsk,heldRecordAccessRole);
   if(recordRole){financeMeetingPlanner=null;recordAccessRoleContext=recordRole.recordAccessRoleContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱身分:[a-z]+$/,'確認查閱身分'),recordRole);return;}
@@ -3749,7 +3750,7 @@ touch();
 <script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>
 <script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261202-count-each-meeting-u41"></script>
-<script src="requested-extraordinary-meeting.js?v=20261204-meeting-petition-numeric-offices"></script>
+<script src="requested-extraordinary-meeting.js?v=20261205-board-petition-separate-roster-and-president-substitute"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
 <script src="budget-approval-stages.js?v=20261202-budget-approval-sequence"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
