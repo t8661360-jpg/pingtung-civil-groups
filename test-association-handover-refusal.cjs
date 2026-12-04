@@ -36,3 +36,14 @@ assert.equal(official('普通合作社新主席，舊任不交印章，交接要
 assert.equal(official('協會剛選出理事長，第一次理事會要何時開？'),null);
 assert.equal(official('一般協會新任理事長到銀行辦印鑑卡，舊任不交印鑑'),null);
 ex(official('我們協會換會長了，舊會長把印章證書留著不交，新的人當選起多久要交完？'),/正式就任起15日內/,/不從當選日/);
+const refuseVerb=official('一般協會整屆改選新理事長還沒就任，舊的人不給立案證書和圖記，十五天已經在算嗎？');
+ex(refuseVerb,/正式就任起15日/,/還沒有開始/);
+const unsureTerm=official('我不確定是整屆改選還是只換了一位，一般協會舊任扣住證書和圖記，新任當選日已過十七天但不知道是否就任。可以拿常務監事名義先補發嗎？');
+assert.deepEqual(unsureTerm.choices.map(o=>o.label),['整屆理監事改選','任期中只換理事長']);
+assert.match(unsureTerm.summary,/先確認是整屆理監事改選還是任期中/);
+assert.doesNotMatch(unsureTerm.summary,/已逾期|圖記失效/);
+ex(official(unsureTerm.choices[0].question),/正式就任起15日/);
+ex(official(unsureTerm.choices[1].question),/任期中只換/);
+const lawVersion=official('一般協會整屆改選，舊任不給立案證書和圖記，新任理事長還沒就任，舊的督導各級人民團體實施辦法說從選出就算，是嗎？');
+ex(lawVersion,/112年12月1日廢止/,/正式就任起15日/);
+ex(official('不是任期中換人，是一般協會整屆改選理監事，新任還沒就任，舊人不給團體圖記，十五天開始算了嗎？'),/這15日還沒有開始/);

@@ -11,6 +11,7 @@ const refs={
  deposit:cite('社會團體財務處理辦法第16條：團體收入存放','D0050097',16)
 };
 const norm=q=>String(q??'').normalize('NFKC').replace(/\s/g,'');
+const affirmedScope=t=>t.replace(/(?:不是|並非|不問)(?:在問)?(?:任期中(?:只)?換(?:人|理事長)|整屆(?:理監事)?改選|全屆改選|中途換人)(?=[，,。；;、:：]|而是|是)/g,'');
 const officialHandover=['整屆改選：清冊交給新任理事長，由他和監交人會同接收',
  '改選前把立案證書、團體圖記、未完成案件、檔案、財務和人事資料列冊。依會務輔導辦法第18條，自下屆理事長就任起15日內，由新任理事長和監交人會同接收。監交人是新任監事會召集人（常務監事）或新任監事互推的人；不是所有監事都能代表。'];
 const cannotSign=['監交不等於代收或代簽',
@@ -42,21 +43,22 @@ function askOrganization(raw,t){
   ],refs:[refs.handover],questionState:{focus:'clarify'}};
 }
 function route(q,{instrumentTiming=false}={}){
- const raw=String(q??'').trim(),t=norm(raw);
+ const raw=String(q??'').trim(),t=affirmedScope(norm(raw));
  if(!t||t.length>390)return null;
  const cooperative=cooperativeHandover(t);if(cooperative)return cooperative;
  if(!/協會|社會團體|人民團體|社團法人/.test(t))return askOrganization(raw,t);
  if(/不是(?:一般)?(?:協會|社會團體)|不是.{0,5}團體|工會|公會|基金會|管委會|(?:一般|消費|勞動|本|我們是)合作社|(?:農會|漁會|信合社)(?:本身|自己的|理事長|主席)/.test(t))return null;
  // Financial institutions may be mentioned as account providers, not as the subject of the handover.
  if(/合作社/.test(t.replace(/信用合作社/g,''))&&!/不是.{0,4}合作社/.test(t))return null;
- const disputed=/不[肯願想](?:接|收|簽)|不接|不收|拒(?:絕)?(?:接收|收|簽|交接|移交|交付)|沒.{0,5}(?:交接|移交|接收)|未.{0,5}(?:交接|移交|接收)|不交|扣住|交不出|代(?:收|簽|接|為收|為簽)|可否.{0,5}簽收|找不到.{0,5}(?:章|圖記)|交接.{0,6}(?:沒|未|不)|尚未簽|仍不.{0,3}(?:肯|接|收|簽)|還要.{0,4}用舊/;
+ const disputed=/不給|留著不給|沒有給|沒給|不[肯願想](?:接|收|簽)|不接|不收|拒(?:絕)?(?:接收|收|簽|交接|移交|交付)|沒.{0,5}(?:交接|移交|接收)|未.{0,5}(?:交接|移交|接收)|不交|扣住|交不出|代(?:收|簽|接|為收|為簽)|可否.{0,5}簽收|找不到.{0,5}(?:章|圖記)|交接.{0,6}(?:沒|未|不)|尚未簽|仍不.{0,3}(?:肯|接|收|簽)|還要.{0,4}用舊/;
  const transition=/辭職|請辭|新任|新理事長|新主席|換.{0,2}理事長|改選|換屆|接任|接班|前任|前一任|舊任|原任|卸任|監交人/;
  const handover=/交接|移交|清冊|接收|簽收|監交|證書|圖記|印章|團體章|圖章|重新刻章/;
  const interim=/交接類型:任期中換人|(?:任期中|任期內|臨時|只|單獨|中途).{0,13}(?:換理事長|補選|辭職|離任|出缺|換人)|理事長.{0,7}(?:辭職|請辭|過世|死亡|出缺)|其他理監事(?:都)?沒換/;
  const chosen=t.match(/交接類型:(整屆改選|任期中換人)/)?.[1];
  const mainText=t.replace(/交接類型:(?:整屆改選|任期中換人)/,'');
- const mid=chosen?chosen==='任期中換人':interim.test(t);
- const full=chosen?chosen==='整屆改選':!mid&&/整屆|全屆|換屆|理監事.{0,5}改選|理事.{0,4}監事.{0,4}改選/.test(t);
+ const unknownTransition=/(?:不確定|不知道|不清楚|沒確認|還沒確認)(?:這次)?(?:是)?(?:整屆|全屆|換屆).{0,16}(?:還是|或)/.test(t);
+ const mid=chosen?chosen==='任期中換人':!unknownTransition&&interim.test(t);
+ const full=chosen?chosen==='整屆改選':!mid&&!unknownTransition&&/整屆|全屆|換屆|理監事.{0,5}改選|理事.{0,4}監事.{0,4}改選/.test(t);
  if((!transition.test(mainText)&&!(instrumentTiming&&/換會長|舊會長|新會長/.test(mainText)))||(!disputed.test(mainText)&&!mid&&!instrumentTiming)||/會員名冊複印|對外公開名冊|團體解散|補助費|核銷|員工欠薪|申請成立/.test(t))return null;
  // 交接前先另開新帳戶：本站查無依據，交給 round-fixes 回固定用語（佇列 #108）
  if(/(?:先|另|自己|新)開.{0,2}(?:帳)?戶|開新帳戶|新帳戶|換帳戶|另開/.test(mainText))return null;
@@ -111,16 +113,23 @@ function route(q,{instrumentTiming=false}={}){
 // A direct question about handing over the association's official records is
 // distinct from the first board meeting and from bank signature mandates.
 function instrumentHandover(q){
- const raw=String(q??'').trim(),t=norm(raw);
+ const raw=String(q??'').trim(),t=affirmedScope(norm(raw));
  if(!t||t.length>320||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|管委會|農會|漁會|轉帳|借款|核銷|網銀|存摺|銀行|解散/.test(t))return null;
  if(!/(?:舊|前|原|卸|新).{0,5}(?:任|理事長|會長)|已改選理事長|已(?:選出|互選).{0,6}(?:理事長|會長)|換會長/.test(t))return null;
- if(!/不交|不肯交|拒交|拒絕交|留著|扣住|要(?:幾|多少|多長|多久|多快)?.{0,4}交|還沒交|未移交|交接|點交|接收|監交/.test(t)||!/圖記|印章|印鑑|立案證書|團體章|證書|圖章/.test(t))return null;
+ if(!/不給|沒給|沒有給|不交|不肯交|拒交|拒絕交|留著|扣住|要(?:幾|多少|多長|多久|多快)?.{0,4}交|還沒交|未移交|交接|點交|接收|監交/.test(t)||!/圖記|印章|印鑑|立案證書|團體章|證書|圖章/.test(t))return null;
  const hardBank=/金融印鑑|印鑑卡|帳戶|帳號/.test(t);
  if(hardBank)return null;
  const answer=route(raw,{instrumentTiming:true});
  if(!answer)return null;
- const full=/交接類型:整屆改選|整屆|全屆|換屆|理監事.{0,5}改選/.test(t)&&!/不是(?:整屆|全屆|換屆)|任期中/.test(t), mid=/交接類型:任期中換人|任期中|只換理事長|中途|補選/.test(t);
+ const choice=t.match(/交接類型:(整屆改選|任期中換人)/)?.[1];
+ const unsure=/(?:不確定|不知道|不清楚|沒確認|還沒確認)(?:這次)?(?:是)?(?:整屆|全屆|換屆).{0,16}(?:還是|或)/.test(t);
+ const mid=choice?choice==='任期中換人':!unsure&&/任期中|只換理事長|中途|補選/.test(t);
+ const full=choice?choice==='整屆改選':!mid&&!unsure&&/整屆|全屆|換屆|理監事.{0,5}改選/.test(t)&&!/不是(?:整屆|全屆|換屆)/.test(t);
  const noStart=/尚未就任|尚未上任|還沒(?:正式)?(?:就任|上任)/.test(t);
+ if(/督導各級人民團體實施辦法/.test(t)){
+  answer.steps.unshift(['不要用已廢止的舊規起算','《督導各級人民團體實施辦法》已於民國112年12月1日廢止。查現行《人民團體會務輔導辦法》第18條；整屆移交以新任理事長就任為起算，不是選出即開始。']);
+  answer.refs.push({title:'已廢止：督導各級人民團體實施辦法',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050092'});
+ }
  if(full){
   answer.summary='整屆改選時，從新任理事長正式就任起15日內，由新任理事長會同新任監交人接收，不從當選日或縣府收件日一概起算。'+(noStart?'您說尚未就任，這15日還沒有開始。':'')+answer.summary;
  }else if(!mid){
@@ -139,7 +148,7 @@ function fullTransition(q){
  if(!t||t.length>225||/公會|工會|基金會|管委會|合作社|農會|漁會|信合社|借款|提款|網銀|銀行|私人帳戶|個資|補助|核銷|財產處分|股金|解散|會址|預算|換屆選票/.test(t))return null;
  if(/交接團體:其他團體/.test(t))return {direct:true,category:'交接｜團體分流',title:'其他團體的交接須核對適用規定',summary:'請補充團體類型，例如合作社或公會；先保全清冊、圖記及交接紀錄，不把一般協會的15日一律套用。',steps:[],refs:[],questionState:{focus:'clarify'}};
  const clean=t.replace(/(?:不是|並非|不是說)理事長(?:自己|單獨|一個人)?(?:辭職|請辭|辭)(?=[，、；,;。]|而是|是)/g,'');
- if(/不是(?:整屆|全屆|整批|換屆)|任期[中內]|中途換|屆中|只換理事長|尚未改選|還沒改選|不改選|延期改選|總辭/.test(clean))return null;
+ if(/(?:不確定|不知道|不清楚)(?:這次)?(?:是)?(?:整屆|換屆).{0,16}(?:還是|或)|不是(?:整屆|全屆|整批|換屆)|任期[中內]|中途換|屆中|只換理事長|尚未改選|還沒改選|不改選|延期改選|總辭/.test(clean))return null;
  if(!/換屆|(?:整屆|全屆)(?:改選|換人|換屆)|(?:理監事|理事.{0,3}監事)(?:都|整批|全體|全部)?(?:換下一屆|換屆|整屆改選)/.test(clean))return null;
  if(!/交接|移交|監交|點交|簽收|(?:還沒交|未交|扣著|不交).{0,8}(?:圖記|團體章|證書|帳簿)/.test(clean))return null;
  const before=/還沒(?:正式)?(?:就任|上任)|尚未(?:正式)?(?:就任|上任)|未就任/.test(clean);
