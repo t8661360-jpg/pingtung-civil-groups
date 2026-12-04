@@ -2154,6 +2154,8 @@ async function ask(q){
   if(annualAccounts){financeMeetingPlanner=null;annualAccountsContext=annualAccounts.annualAccountsContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會決算階段:(unheld|rejected|approved)$/,(m,k)=>({unheld:"大會還沒開",rejected:"已開、決算沒通過",approved:"大會已通過、還沒送"})[k]),annualAccounts);return;}
   const meetingRecordsScope=window.verifiedMeetingRecordsScope?.(q,heldMeetingRecordsScope);
   if(meetingRecordsScope){financeMeetingPlanner=null;meetingRecordsScopeContext=meetingRecordsScope.meetingRecordsScopeContext;renderAnswer(q,meetingRecordsScope);return;}
+  const coopRefundDeadline=window.verifiedCooperativeRefundDeadline?.(q,heldCoopStock);
+  if(coopRefundDeadline){financeMeetingPlanner=null;coopStockContext=coopRefundDeadline.coopStockContext;renderAnswer(q.replace(/^確認股金退還類型:(?:ordinary|credit)$/, "股金退還時間"),coopRefundDeadline);return;}
   const creditCoopFiling=window.verifiedCreditCoopFilingTimelines?.(q,heldCreditCoopFiling);
   if(creditCoopFiling){financeMeetingPlanner=null;creditCoopFilingContext=creditCoopFiling.creditCoopFilingContext;renderAnswer(q,creditCoopFiling);return;}
   const cooperativeRegistryAccounts=window.verifiedCooperativeRegistryAccounts?.(q,heldCooperativeRegistryAccounts);
@@ -3397,7 +3399,7 @@ touch();
 <script src="association-fee-timing.js?v=1"></script>
 <script src="cooperative-address-proof.js?v=1"></script>
 <script src="liquidation-creditor-notice.js?v=20261202-r309"></script>
-<script src="cooperative-stock-exit.js?v=20261203-paid-share-offset-and-exit-choice"></script>
+<script src="cooperative-stock-exit.js?v=20261204-confirm-refund-deadline-scope"></script>
 <script src="cooperative-liquidation-residue.js?v=20261202-550"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261201-joint-notice-sent-u42"></script>
