@@ -278,6 +278,10 @@ function statedInterimPeriod(text,wasReport){
  const annual=/(?:去年|上年度|前一年度)(?:的)?(?:全年|決算|實際收支|收支|財務書表|財報)/.test(t);
  const interim=/期中(?:帳|表|收支|財報)|(?:今年|本年(?:度)?)[^,、;。!?]{0,16}(?:帳|收支|實際支出|報表)/.test(t);
  if(!interim||!/(?:哪段|哪天|哪時|從何|怎(?:麼|樣)(?:填|寫|列)|填哪|填到.{0,8}(?:嗎|可以)|怎麼算|起訖|可以.{0,6}(?:一起|合併)|要.{0,5}放一起|從.+開始)/.test(t))return null;
+ const openCut=new RegExp('(?:今年|本年(?:度)?)?(?:('+monthToken+')月(?:底|末)|期中(?:表|收支)?)(?:的)?(?:帳(?:務)?)?(?:還|仍|尚)?(?:沒|未)(?:有)?(?:完成)?(?:結帳|關帳|結清)');
+ if(!annual&&openCut.test(t)&&/填到|寫到|列到/.test(t)){
+  return {direct:true,guarded:true,category:'一般協會｜期中收支',title:'未結帳的日期不能當成截止日',summary:'先不要填到尚未結帳的日期。若已有結帳日，期中表可從當年度1月1日列到最近實際結帳日；如果今年還沒有結帳日，不要填成已結帳。',steps:['這是期中報表期間，不是送件期限，也不能代替上年度決算。'],refs:[...refs],questionState:{focus:'cross-finance-reporting-period'}};
+ }
  const only=/不是(?:要|在)?(?:報|問|做|填)?(?:前一年的|上年度的|上年度|去年的|去年|年度)?決算|(?:不做|不問|不報)(?:上年度|去年)決算/.test(t);
  if(!annual&&!only&&!linked)return null;
  const token='('+monthToken+')月(?:底|末)';
@@ -423,6 +427,13 @@ function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false)
  const current=f?.y?fmt(f.y):'當年度';
  const previous=f?.y?fmt(f.y-1)+'（上年度）':'上年度';
  if(interimFollow){
+  const statedRange=t.match(new RegExp('(?:今年|本年(?:度)?)(?:一|1)(?:月(?:一|1)日?)?(?:到|至)('+monthToken+')月底'));
+  const rangeMonth=statedRange?dateNumber(statedRange[1]):null;
+  const application=/補助|核銷|稅務|尚未|還沒|沒有結|不確定/.test(t);
+  if(rangeMonth>=1&&rangeMonth<=12&&!application){
+   const end=rangeMonth===2&&!f?.y?'2月底':rangeMonth+'月'+days(f?.y??2000,rangeMonth)+'日';
+   return {direct:true,category:'一般協會｜期中收支',title:'今年的期中收支可另列',summary:'如果這份是當年度期中表，且帳確實結到'+end+'，起日填1月1日，迄日填'+end+'。若尚未結到該日，改用最後確實完成結帳的日期。',steps:['不能取代上年度的正式決算。若是補助核銷或主管機關指定表格，應按該案要求的期間。'],refs:[...refs],questionState:{focus:'cross-finance-reporting-period'}};
+  }
   const userApril=/(?:到|至|列在|寫到|算到|截止)?.{0,7}(?:四月底|4月底|四月三十|4月30)/.test(t);
   return {direct:true,category:'一般協會｜期中收支',title:'今年的期中收支可另列',summary:userApril?'如果是會內報告，而且帳已結到4月30日，可以列當年度1月1日至4月30日。':'如果只是報告今年實際收支，可以從1月1日列到最近已完成結帳的日期。',steps:['這不是固定的法定截止日，也不能取代上年度決算。若是補助核銷或主管機關指定的報表，應使用該案要求的期間。'],refs:[...refs],questionState:{focus:'cross-finance-reporting-period'}};
  }
@@ -433,6 +444,13 @@ function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false)
   if(m){const value=dateNumber(m[1]);if(value>=1&&value<=12)closedMonths.add(value);}
   const no=phrase.match(new RegExp('('+monthToken+')月底(?:仍|都)?(?:還沒|還沒有|尚未|未|沒有|沒)(?:完成)?(?:結帳|關帳|結)'));
   if(no)unconfirmedMonths.add(dateNumber(no[1]));
+ }
+ // A named report range disambiguates a colloquial confirmation such as 帳就結到三月.
+ const reportRange=t.match(new RegExp('(?:今年|本年(?:度)?)(?:一|1)(?:月(?:一|1)日?)?(?:到|至)('+monthToken+')月底'));
+ const saidClosed=t.match(new RegExp('(?:^|[,，。;；])(?:帳|帳務)(?:就|確實|已經|已)(?:結帳|關帳|結)(?:到|至)('+monthToken+')月(?=[,，。;；!?！？]|$)'));
+ if(reportRange&&saidClosed&&!/如果|假如|預計|打算|尚未|還沒|未結|不確定|補助|核銷/.test(t)){
+  const m=dateNumber(reportRange[1]);
+  if(m>=1&&m<=12&&m===dateNumber(saidClosed[1]))closedMonths.add(m);
  }
  const candidateMonth=closedMonths.size===1?[...closedMonths][0]:null;
  const cutoffConflict=closedMonths.size>1||(candidateMonth!==null&&unconfirmedMonths.has(candidateMonth));
