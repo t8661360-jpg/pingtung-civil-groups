@@ -1664,7 +1664,7 @@ let staffExpenseContext=null;
 let receiveAuthorityContext=null;
 let grantAccrualContext=null;
 let grantCloseoutContext=null;
-let unpaidGrantCancellationContext=null;
+let unpaidGrantCancellationContext=null, memberGiftGrantCloseoutContext=null;
 let officeAddressContext=null;
 let officerEligibilityContext=null;
 let coopMeetingRelocationContext=null;
@@ -1938,6 +1938,7 @@ async function ask(q){
   const heldReceiveAuthority=receiveAuthorityContext;receiveAuthorityContext=null;
   const heldGrantAccrual=grantAccrualContext;grantAccrualContext=null;
   const heldGrantCloseout=grantCloseoutContext;grantCloseoutContext=null;
+  const heldMemberGiftGrant=memberGiftGrantCloseoutContext;memberGiftGrantCloseoutContext=null;
   const heldUnpaidGrantCancellation=unpaidGrantCancellationContext;unpaidGrantCancellationContext=null;
   const heldOfficeAddress=officeAddressContext;officeAddressContext=null;
   const heldOfficerEligibility=officerEligibilityContext;officerEligibilityContext=null;
@@ -2072,6 +2073,8 @@ async function ask(q){
   if(charterAmendmentVote){financeMeetingPlanner=null;charterVoteContext=charterAmendmentVote.charterVoteContext??null;renderAnswer(originalAsk.replace(/[;；]櫃檯查明修章身分:(?:filed|member|representative)$/i,""),charterAmendmentVote);return;}
   const expenseVoucher=window.verifiedExpenseVoucherCorrection?.(originalAsk);
   if(expenseVoucher){financeMeetingPlanner=null;renderAnswer(originalAsk,expenseVoucher);return;}
+  const giftGrant=window.verifiedMemberGiftGrantCloseout?.(originalAsk,heldMemberGiftGrant);
+  if(giftGrant){financeMeetingPlanner=null;memberGiftGrantCloseoutContext=giftGrant.memberGiftCloseoutContext;renderAnswer(originalAsk,giftGrant);return;}
   const singleUnpaid=window.verifiedUnpaidGrantCancellation?.(originalAsk,heldUnpaidGrantCancellation);
   if(singleUnpaid?.isSingleUnpaidEvent){unpaidGrantCancellationContext=singleUnpaid.unpaidCancellationContext;financeMeetingPlanner=null;renderAnswer(originalAsk,singleUnpaid);return;}
   const plainWindingUp=window.verifiedPlainSpokenWindingUp?.(originalAsk);
@@ -3470,7 +3473,7 @@ touch();
 <script src="staff-relative-conflicts.js?v=20261202-550"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
 <script src="grant-accrual-assets.js?v=1"></script>
-<script src="grant-project-closeout.js?v=20261202-single-event-not-dissolution-20261203-confirm-received"></script>
+<script src="grant-project-closeout.js?v=20261204-grant-member-gift-closeout"></script>
 <script src="association-shared-office.js?v=20261202-550"></script>
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=20261129b"></script>

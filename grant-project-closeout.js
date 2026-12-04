@@ -46,6 +46,32 @@ function parse(q,prior){
   local:still(/屏東|縣府|縣政府/,'local')};
 }
 const countyRules={title:'屏東縣政府對民間團體補助經費作業要點第 7、8、8-1 點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'};
+// A verified Pingtung closeout branch: a member's private gift is not a second government grant.
+function memberGiftCloseout(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>320||/公益勸募|勸募許可|公開募款|合作社|信用合作社|公會|基金會|解散|清算|高雄|臺北|台北|新北|臺中|台中|臺南|台南|臺東|台東|鄉公所|鎮公所/.test(t))return null;
+ const gift=/(?:會員|會友).{0,12}(?:個別|自己|私下|捐|贊助).{0,10}(?:捐|贊助|拿來|給|一筆|的錢|有到)|(?:會員|會友)(?:個別|私下)?捐款/.test(t);
+ const fix=prior?.memberGift===true&&/^(?:更正|補充|其實|剛才|那)/.test(t);
+ const local=/屏東|縣府|縣政府/.test(t)||fix;
+ const grant=/補助|縣府.{0,7}(?:核定|先撥|已撥|還沒撥|尚未撥)|公家的錢/.test(t);
+ const stop=/停辦|取消|撤案|沒辦下去|沒辦完|只做到一半|不能繼續/.test(t);
+ const clean=t.replace(/(?:不是|並非)(?:兩個|二個|不同)(?:機關|單位)(?:補助|補)?/g,'');
+ if(!local||!grant||(!gift&&!fix)||(!stop&&!fix)||/另一個政府機關|兩個機關|改期|延期|改到下|繼續照辦|不是補助/.test(clean)||(!fix&&!/協會|社會團體|人民團體|本會|我們/.test(t)))return null;
+ const pending=/(?:尚未|未|還沒|沒有|沒)(?:撥款|撥|收到)(?:一毛|一塊|任何款|任何補助|補助)?(?!完)|沒有收到的補助/.test(t);
+ const parsing=t.replace(/(?:縣府|縣政府)(?:已)?核定(?:但)?/g,'').replace(/(?:尚未|未|還沒|沒有|沒)(?:撥款|撥|收到)(?!完)/g,'');
+ const paid=/(?:補助|縣府|公家的錢).{0,14}(?:已經入帳|已入帳|已經有拿到|已收到|錢收到了|已經收到|先撥|已撥|撥了一部分)|(?:一部分|一筆)補助已收到/.test(parsing);
+ const uncertain=/(?:不知道|不確定|還不知道|尚未確認).{0,12}(?:撥|入帳|收到)/.test(t);
+ const state=uncertain||pending&&paid?'unknown':pending?'unpaid':paid?'paid':'unknown';
+ const summary=state==='unpaid'?'沒有收到縣府補助，就沒有已撥款可繳回；不要拿已收到的會員私捐替代補助繳回。':state==='paid'?'已收到的縣府補助，依原機關指示結算；適用屏東縣通案要點時，未支用的補助餘款應繳回。會員個別捐款不因用途相同就一併繳給縣府。':'先不要把兩筆錢一起繳回。只有實際撥入的縣府補助才可能有應退餘款，會員個別捐款另依捐贈用途處理。';
+ const steps=[
+ ['先請原核定機關確認停辦與結案','保留核定函、匯款明細、停辦經過、實支憑證。依原機關指示核對可列支項目、應繳金額、方式和期限，先停動支，不自行把縣府款留作下一案。'],
+ ['會員私捐單獨處理','另列捐款實收、用途及支用明細。若捐款指定原活動，活動取消時先核對約定並向捐款人確認改作其他用途或退款，不當成第二筆公款。'],
+ ['一筆支出不要重複列全額','兩種來源各自記帳；如原機關容許分攤，按實際金額註記各自負擔，合計不能超過支出；保留原憑證及分攤、退款紀錄。']
+ ];
+ const out={direct:true,category:'屏東縣補助｜停辦、退款與會員捐款',title:'縣府補助與會員私捐分開對帳',summary,steps,refs:[countyRules,law('社會團體財務處理辦法第5、20、21條','D0050097')],questionState:{focus:'compound'},memberGiftCloseoutContext:{memberGift:true},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(state==='unknown')return {...out,choiceHeading:'縣府補助實際有沒有入帳？',choices:[{label:'已收到全部或部分補助',question:'更正，縣府補助已經入帳'},{label:'縣府尚未撥款',question:'更正，縣府還沒撥款'}]};
+ return out;
+}
 function unpaidCancellation(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const scoped=t.replace(/(?:不是|並非|不等於|沒有要|沒打算|不打算|不會|未|沒|不)(?:協會|團體|本會)?(?:要|辦|真的)?(?:解散|清算|停業|停止業務)(?:處分)?/g,'');
@@ -149,6 +175,6 @@ function route(q,prior){
  if(s.asset&&!s.bought&&!s.borrowed)return choose('這些物品是哪一種？',[['用補助購買的物品','物品是補助購買'],['向公所或機關借的物品','物品是向公所借用']]);
  return out;
 }
-if(typeof module==='object'&&module.exports)module.exports={route,unpaidCancellation};
-else {root.verifiedGrantProjectCloseout=route;root.verifiedUnpaidGrantCancellation=unpaidCancellation;}
+if(typeof module==='object'&&module.exports)module.exports={route,unpaidCancellation,memberGiftCloseout};
+else {root.verifiedGrantProjectCloseout=route;root.verifiedMemberGiftGrantCloseout=memberGiftCloseout;root.verifiedUnpaidGrantCancellation=unpaidCancellation;}
 })(typeof window==='object'?window:globalThis);
