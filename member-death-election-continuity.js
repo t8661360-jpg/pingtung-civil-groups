@@ -96,6 +96,37 @@ function route(q){
  ]:null;
  return {direct:true,category:'協會｜會員死亡、選票與職務出缺',title:linkedCorporate?'公司團體會員的代表過世：改派、名冊和投票資格分開查':'協會會員過世：會籍、選票與出缺職務分開處理',summary,steps,refs,memberDeathCount:personalCount||corporateAssembly,guarded:personalCount||corporateAssembly,questionState:{focus:'compound',domain:'member-death-election'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(choices?{choiceHeading:memberCompare?'過世者在協會裡原本是什麼身分？':'去世者是否也擔任理事長？',choices}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+
+function earlyIndividualProxy(q){
+ const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
+ if(t.length>435||!/協會|社會團體/.test(t)||!/會員大會|大會/.test(t)||!/會員|會籍/.test(t)||
+    !/委託|代理|代投|代他投|代為投|簽給.{0,8}代/.test(t)||
+    /合作社|公會|工會|農會|漁會|團體會員|公司|法人派|會員代表.{0,7}(?:過世|死亡)|會員代表大會|理事長|監事|未成年|監護/.test(t))return null;
+ const text=t.replace(/(?:不是|並非|還沒|尚未|沒有|根本沒)(?:已經|已)?(?:過世|去世|身故|死亡|往生|逝世|死了)/g,'');
+ if(rootDeath.test(text)&&/傳聞|聽說|還沒確認|未證實|尚未確認|是否真的|死亡證明還沒/.test(t)){
+   return {direct:true,category:'一般協會｜名冊事實待核對',title:'尚未確認死亡，不能只憑傳聞更動會籍',summary:'先不要劃掉名冊，也不要只憑傳聞判舊委託書有效或失效。請由有權處理會籍的人核實是否於會前死亡及委託是否有效；若確認會前死亡，不計出席或投票；若在世且委託有效，才按一般書面委託規則辦理。',refs:[p(15),p(42)],questionState:{focus:'meeting',domain:'member-death-election'}};
+ }
+ if(/如果|萬一|假如/.test(t))return null;
+ if(rootDeath.test(text)||/(?:開會|大會).{0,12}(?:人就走了|已走了)|(?:那位會員|會員|阿伯).{0,12}人就走了/.test(text)){
+   if(!/會(?:議)?前|大會.{0,10}(?:還沒開|未開|還沒召開)|(?:會員|阿伯).{0,8}(?:過世|死亡|往生|去世|人就走了)|(?:過世|死亡|去世)的會員/.test(text))return null;
+   const converted=raw.replace(/人就走了|已走了/g,'已過世').replace(/簽給會員代他投/g,'書面委託其他會員代投');
+   const item=route(converted);if(!item||item.choices?.length)return null;
+   return {...item,confirmedDeathProxy:true,summary:'不能。確認該個人會員在會員大會前已過世，即已出會；他之前簽的委託書，不能再用來替他出席或投票。家屬也不能繼承他的投票權。',refs:[p(15),p(42),...item.refs.filter(x=>x.title!=='人民團體法第15條')]};
+ }
+ if(/還在世|本人健在/.test(t)&&/出差|去外縣市/.test(t)&&/書面委託/.test(t)&&/(?:在籍|同會|同一會).{0,4}會員/.test(t)&&/代他一人|只(?:代|接受).{0,12}一人/.test(t)){
+   return {direct:true,category:'一般協會｜會員大會代理',title:'會員在世且因故不能到場，可書面委託同會其他會員',summary:'依你說的條件，可以代理出席與表決。確認委託書有效、受託人有同會會員資格，且該人只代理一位會員。',refs:[p(42)],questionState:{focus:'meeting',domain:'member-death-election'}};
+ }
+ return null;
+}
+function isIndividualMemberProxyFollow(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ return t.length<=120&&!/換題|另一|另外一|不是(?:去世|死亡|那位|同一)|未證實|尚未確認|其他團體|合作社|公會|理事會|監事會|還在世/.test(t)&&
+  /(?:再補充|再問|那|這件|剛才)/.test(t)&&/(?:這|那)(?:一|一份)?張(?:舊)?委託|剛才的(?:舊)?委託/.test(t)&&
+  /家屬|兒子|女兒|繼承|過世|去世|死亡/.test(t);
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyIndividualProxy,isIndividualMemberProxyFollow};return;}
+root.isIndividualMemberProxyFollow=isIndividualMemberProxyFollow;
+root.verifiedEarlyIndividualMemberProxy=earlyIndividualProxy;
+
 root.verifiedMemberDeathElectionContinuity=route;
 })(typeof window!=='undefined'?window:globalThis);
