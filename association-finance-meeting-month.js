@@ -374,7 +374,36 @@ function ordinaryMeetingPreviousYear(q,now,wasReport){
  if(/會議紀錄|會議記錄|議事錄/.test(t))steps.push(['大會紀錄另外送','會員（代表）大會會議紀錄應於閉會後30日內報主管機關備查。']);
  return {direct:true,guarded:true,category:'一般協會｜年度決算期間',title:'上年度決算不跟著開會日切帳',summary:(correction?'按你更正後的開會年份，':'若這場大會要審的是上年度決算，')+'報表填'+year+'1月1日至12月31日，不填到這場大會的開會日。',steps,refs:[refs[0],refs[1],refs[3],law('人民團體會務輔導辦法','D0020094',12)],questionState:{focus:'cross-finance-reporting-period'}};
 }
-function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
+// Short fiscal-range questions are not association-directory searches.
+function plainAssociationLedgerRange(q,now,prior){
+ const raw=clean(q),reset=/^(?:換題|換個問題|另問|新題)/.test(raw);
+ const t=raw.replace(/(?:不是|並非|不想)(?:要|在)?(?:找|查)(?:的是)?協會(?:名字|名稱|名冊)(?=[，,。;；!?]|$)/g,'');
+ const association=/一般協會|普通協會|社會團體|(?:我們|本)協會|^協會/.test(t);
+ const continued=!reset&&prior&&/^(?:更正|補充|不是|我改問|其實)/.test(t);
+ if(!t||t.length>210||!association&&!continued||/補報|前年度會計|未結帳|還沒結帳|會期改|會期不定|上上年度|沒結帳|就(?:是|這次)為了收款|合作社|社員|公會|工會|農會|漁會|公司|企業|財團法人|補助|核銷|公益勸募|所得稅|報稅|銀行|逾期|退件|日期未定|會議紀錄|開會通知|召集|罷免|改選|票數|章程|預算|查帳|是否立案|立案資料|有幾個|有多少個|協會設立|回函|電話|監事會|實際付款|去年收款|認列/.test(t))return null;
+ const annual=/(?:年度|上年度|去年|上一年度|上年).{0,14}(?:收支|(?:收入|收了).{0,7}(?:支出|花了)|決算|財報|會計報告)|(?:收支|決算|財報|會計報告).{0,9}(?:是|算|做|屬於)?(?:去年|上年度)/.test(t);
+ const range=/哪一段|哪段|哪一段期間|(?:從|自).{0,15}到|一月第一天|頭一天|年底(?:前|算完|結束)?|12月31日|十二月三十一日|起訖|算到哪天|填到哪天|哪(?:天|日)到哪(?:天|日)/.test(t);
+ const interim=/期中(?:帳|表|收支)?|今年(?:的)?實際收支/.test(t);
+ const onlyInterim=interim&&/(?:不是|不問|不要|只要|只問|只有).{0,10}(?:去年|上年|今年(?:的)?期中)/.test(t)&&!/(?:分開|另外|也想|還要另|跟今年)/.test(t);
+ const compare=annual&&interim&&/能不能|可以|一起|另(?:列|做)|分開|同一張|併成|一張|混在/.test(t);
+ const confirmed=t.match(new RegExp('(?:帳(?:目|務)?(?:確實|已經|已|目前已|只已)(?:結帳|關帳|結)(?:到|至)|(?:確實|已經|已)(?:結帳|關帳|結)(?:到|至))('+monthToken+')月(?:(底)|('+dayToken+')[日號])'));
+ if(!(annual&&range||compare||onlyInterim&&confirmed&&(range||/能|可|嗎/.test(t))))return null;
+ const exactCut=confirmed&&!/還沒|尚未|未完成|不確定|如果|預計/.test(t)?dateNumber(confirmed[1]):null;
+ const day=confirmed?.[3]?dateNumber(confirmed[3]):null;
+ const year=Number(taipeiCalendar.format(now)),end=exactCut&&exactCut>=1&&exactCut<=12?(day&&day<=days(year,exactCut)?exactCut+'月'+day+'日':!day?exactCut+'月'+days(year,exactCut)+'日':null):null;
+ const named=t.match(/(?:民國)?(\d{2,4})(?:年|年度|的頭一天)/);
+ const requested=named?Number(named[1]):null;
+ const namedYear=requested!==null&&requested<1000?requested+1911:requested;
+ const conflict=namedYear!==null&&/去年|上年度/.test(t)&&namedYear!==year-1;
+ const annualLine='一般社會團體的年度決算依會計年度填1月1日至12月31日，不以開會日切帳。';
+ const midLine=end?'你說今年已結到'+end+'，當年度期中收支可另列今年1月1日至'+end+'，不取代正式年度決算。':'要列今年期中收支，就另做一張表，從今年1月1日填到最後確定已結帳的日期；不取代正式年度決算。';
+ const summary=onlyInterim?midLine:conflict?'會計年度固定是1月1日至12月31日。'+namedYear+'年與按今天所說的「去年」不同；請確認你要填哪一年的決算。不是按開會日結束。':annualLine+(compare?' 不要與今年期中收支併成同一張。 '+midLine:'');
+ const sources=[law('社會團體財務處理辦法','D0050097',2),...refs];
+ const steps=onlyInterim?[['期中資料與年度決算分開','期中表供掌握當年度實際收支，並不是送件期限。']]:
+  [['年度報表編製與備查分開','一般社會團體理事會於年度終了後3個月內編上年度工作及會計報告；決算先由監事會審核，再提會員（代表）大會通過才報主管機關備查。']];
+ return {direct:true,guarded:true,category:'一般協會｜收支報表期間',title:onlyInterim?'只列今年期中收支，以最後結帳日為準':'年度決算填完整曆年，並非填到開會日',summary,steps,refs:sources,questionState:{focus:'cross-finance-reporting-period'}};
+}
+function existingReportingPeriod(q,now=new Date(),wasReport=false,wasAccrual=false){
  const priorYear=ordinaryMeetingPreviousYear(q,now,wasReport);if(priorYear)return priorYear;
  const annualSteps=explicitAnnualSteps(q,wasReport);if(annualSteps)return annualSteps;
  const explicit=explicitLedgerPeriod(q,now);if(explicit)return explicit;
@@ -462,6 +491,17 @@ function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false)
  ['如果要在會中報告今年實際收支','今年的期中收支另列。'+(aprilOpen?'如果4月底尚未結帳，不假設已結至4月30日。 ':'')+(cutoffConflict?'你提供的結帳日期互相牴觸，先釐清最後確實完成結帳的日期，不自行套用開會月份。':knownCut?'按你已確認的結帳情形，今年期中表可列1月1日至'+knownCut+'。':cut?'例如帳已結到'+cut+'，期中表可列'+current+'1月1日至'+cut+'。':'列到最近確實完成結帳的日子。')+' 這是報告範例，不是固定的法定截止日，也不取代上年度決算。'],
  ['什麼時候編好、送出','一般採曆年制的社會團體，理事會在會計年度終了後3個月內（通常次年3月31日前）編上年度工作報告和會計報告。年度決算經監事會審核，再由會員（代表）大會通過，才報主管機關備查。另有大會會議紀錄應於閉會後30日內報備；不是把3月底當成所有文件的送件期限。']];
  return {direct:true,category:'一般協會｜收支報表期間與報備',title:'報表期間、編製期限和報備分開看',summary:(accrual?accrual.head+' ':'')+(scoped?'':'如果你問的是一般曆年制協會：')+(annualVsCurrent?'去年決算做到去年12月31日，不延到今年；今年的實際收支要另列，不能和去年決算填在同一張。只問報表期間，不必先選開會日期。':'正式年度決算填該決算年度1月1日至12月31日；今年的實際收支另列期中表。只問報表期間，不必先選開會日期。'),steps:accrual?[...accrual.lines,...a]:a,refs:[...(accrual?[accrual.ref]:[]),...refs,law('人民團體會務輔導辦法','D0020094',12)],questionState:{focus:'cross-finance-reporting-period'}};
+}
+function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
+ const t=clean(q);
+ if(wasReport&&/^(?:更正|補充)/.test(t)&&/只(?:報|看|問).{0,8}(?:今年|本年).{0,6}期中/.test(t)&&/(?:月底|[0-9]日)(?:還沒|尚未|未|沒有)結帳/.test(t)&&!/補助|核銷|公會|合作社/.test(t)){
+  return {direct:true,guarded:true,category:'一般協會｜收支報表期間',title:'期中表不能填到還沒結帳的日期',summary:'還沒有結帳的日期不要先填成已結。這張是今年的期中表，從1月1日列到最後確定已結帳的日期，不取代正式的上一年度決算。',steps:[],refs:[law('社會團體財務處理辦法','D0050097',2),...refs],questionState:{focus:'cross-finance-reporting-period'}};
+ }
+ const isExactInterimCorrection=wasReport&&/^(?:更正|補充)/.test(t)&&/不是(?:去年的|上年度)/.test(t)&&/已(?:經)?結到/.test(t)&&/取代/.test(t);
+ if(isExactInterimCorrection){
+  const revised=plainAssociationLedgerRange(q,now,wasReport);if(revised)return revised;
+ }
+ return existingReportingPeriod(q,now,wasReport,wasAccrual)??plainAssociationLedgerRange(q,now,wasReport);
 }
 function pairedAnswers(s){
  if(!/各要|各自|各是|各需要|分別|兩場|兩次|兩個會議/.test(clean(s.q)))return null;
