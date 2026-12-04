@@ -170,7 +170,7 @@
    return {direct:true,category:'一般協會｜理監事出席',title:'一般協會'+label+'：不得委託出席或代投',boardAttendanceContext:board&&!joint?(continuation?previous:input):null,summary:board?'理事或監事要親自出席。缺席者的委託書或寄來的票，不能當成出席或拿來補足人數。':'若這是理事會或監事會，不能把委託書算成出席；只有會員大會另有書面代理規定。',steps:step,refs,questionState:{focus:'compound'}};
  }
  function socialPlainProxy(question,previous){
-   const raw=normal(question), t=raw.replace(/(?:不是|並非|不問)(?:商業(?:同業)?公會|工業(?:同業)?公會|職業公會|(?:會員(?:代表)?大會|大會|理事會|監事會))(?=[,，。；;?!！？]|而是|是|$)/g,'');
+   const raw=normal(question), t=raw.replace(/(?:不是|並非|不問)(?:商業(?:同業)?公會|工業(?:同業)?公會|職業公會|(?:會員(?:代表)?大會|大會|理事會|監事會|理事(?:們|大家)?(?:在)?開會|監事(?:們|大家)?(?:在)?開會))(?=[,，。；;?!！？]|而是|是|$)/g,'');
    const directSocial=/協會|社會團體|(?:一般|普通)社團/.test(t);
    const sameSocial=!reset.test(raw)&&typeof previous==='string'&&/協會|社會團體|(?:一般|普通)社團/.test(previous)&&/^(?:是|我是說|更正|補充|那|剛才|剛剛)/.test(raw);
    if(!t||t.length>128||!(directSocial||sameSocial)||/合作社|工會|公會|農會|漁會|公司|法人登記|基金會|股東|改期|離席|流會|除名|罷免|改選|修章|解散|預算|決算|投訴|當選|聯席|理監事會|視訊/.test(t))return null;
@@ -189,16 +189,20 @@
     return {direct:true,category:'一般協會｜大會書面代理',title:'會員大會可使用符合規定的書面代理',summary:'如果你是已確認有資格的會員，可以書面委託同一團體另一位合格會員代為出席，每位受託人最多代理一人。請用這場會議的書面，在簽到時核對，不把實到和代理重複計算。',refs:[sources.social],questionState:{focus:'social-plain-proxy'}};
    }
    if(uncertainKind)return null;
-   const assembly=/會員(?:代表)?大會|協會(?:的)?大會|大會(?:有|中|上)/.test(t),board=/理事會|監事會/.test(t);
+   const assembly=/會員(?:代表)?大會|協會(?:的)?大會|大會(?:有|中|上)/.test(t);
+   const oralDirectorMeeting=/理事(?:們|大家|要|在|同仁|一起){0,3}(?:開(?:的(?:那(?:一)?[個場]|這[個場])?會|會)|集合開會)|理事開的那(?:一)?場/.test(t);
+   const oralSupervisorMeeting=/監事(?:們|大家|要|在|同仁|一起){0,3}(?:開(?:的(?:那(?:一)?[個場]|這[個場])?會|會)|集合開會)|監事開的那(?:一)?場/.test(t);
+   const board=/理事會|監事會/.test(t)||oralDirectorMeeting||oralSupervisorMeeting;
    if(assembly&&board)return null;
    const oralDelegate=/(?:叫|找|請|託)(?:一位|一個|其他|別的|另一位)?(?:會員|理事|監事|同事|其他人|別人|別位|朋友|家人).{0,9}(?:代開|代理|頂替|坐.{0,3}席次)|頂替出席|代開(?:會)?[，、,。；;]|代簽(?:會議)?紀錄/.test(t);
    const askedVenue=/會議(?:能|可|要|想).{0,10}(?:外地|外縣市|國外)|(?:能否|可否|可以|能不能).{0,8}(?:在外地|在外縣市|在國外).{0,5}(?:開|辦)/.test(t.replace(/不是(?:問)?(?:可否|能否|能不能|是不是)(?:在)?(?:外地|外縣市|國外)開(?:會)?/g,''));
    if(askedVenue)return null;
-   const agency=oralDelegate||/代簽(?:到|名)|代投|請.{0,12}代理|代(?:替)?出席|替.{0,5}(?:開會|出席|投票|投)|(?:其他|別的|另一位)(?:理事|監事).{0,9}(?:投票|開會|簽到)/.test(t);
+   const oralVote=/(?:叫|找|請|託|拜託).{0,10}(?:理事|監事|他|別人|對方).{0,14}(?:(?:幫(?:忙|我|他)?|替(?:我|他)?).{0,6}(?:投(?:票)?|表決|舉手|按(?:下)?(?:贊成|反對)|簽到)|代表(?:我|他)?(?:投票|表決))|(?:替|幫)(?:忙|我|他)?(?:投(?:票)?|表決|舉手|按(?:下)?(?:贊成|反對)).{0,8}(?:我的票|他的票|算票)/.test(t);
+   const agency=oralVote||oralDelegate||/代簽(?:到|名)|代投|請.{0,12}代理|代(?:替)?出席|替.{0,5}(?:開會|出席|投票|投)|(?:其他|別的|另一位)(?:理事|監事).{0,9}(?:投票|開會|簽到)/.test(t);
    const attendance=/算.{0,4}(?:出席|到場)|列入人數|計(?:入)?出席/.test(t);
    const explicitAbsence=/(?:理事|監事).{0,14}(?:沒來|缺席|請假|來不了|不能出席)/.test(t);
    if(!assembly&&agency&&(board||explicitAbsence)){
-    const name=/監事會/.test(t)?'監事會':'理事會';
+    const name=/監事會/.test(t)||oralSupervisorMeeting?'監事會':'理事會';
     const summary=board?'不可以。一般協會的'+name+'要由本人出席，不能請別人代簽到、代投或用委託書補人數。':'如果是以理事或監事身分參加理事會或監事會，不能代簽到、代投，也不算本人出席。若你問的是以會員身分參加會員大會，才另有書面委託規定。';
     const remember=directSocial?raw:previous;
     return {direct:true,category:'一般協會｜理監事出席',title:board?name+'不能代簽或代投':'先分理監事會與會員大會',summary:(board&&attendance?'不算出席。':'')+summary,boardAttendanceContext:remember,
@@ -206,6 +210,11 @@
      refs:[{title:'人民團體法第31條：理事、監事應親自出席',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=31'},...(board?[]:[sources.social]),{title:'人民團體會務輔導辦法第12條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}],questionState:{focus:'social-plain-proxy'}};
    }
    if(!assembly)return null;
+   const correction=/^(?:更正|我是說|補充|其實|我說的是)/.test(raw);
+   const oralWritten=/書面(?:拜託|請|託).{0,15}(?:另一位|一位|其他|同團體的?)?(?:合格)?會員|(?:用|以)書面.{0,8}請.{0,12}會員.{0,8}(?:投票|表決)/.test(t);
+   if(correction&&oralWritten){
+    return {direct:true,category:'一般協會｜大會書面代理',title:'更正為會員大會：可以書面委託',summary:'如果你是有出席資格的會員，會員大會不能到，可用書面委託同一團體的另一位合格會員代理。每位受託會員最多代理一人；和理事會、監事會不得代投不同。',refs:[sources.social],boardAttendanceContext:directSocial?raw:previous,questionState:{focus:'social-plain-proxy'}};
+   }
    const two=/(?:一(?:個)?人|有人|一(?:位|名)(?:會員|代表|受託人)|同(?:一(?:個)?)?人|有個人).{0,14}(?:(?:兩|二|2|三|3)(?:張|份)(?:書面)?(?:委託|代理)|(?:替|代|代表)(?:兩|二|2|三|3)(?:個|位|名)?(?:沒來的人|會員|人))/.test(t);
    const counting=/出席|到場|人頭|(?:可以|可否|能否|能不能)加[二兩2]|都(?:可以|能|算)|代表.{0,9}(?:可以|能|算)/.test(t);
    if(!two||!counting)return null;
