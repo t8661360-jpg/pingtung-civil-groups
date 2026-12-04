@@ -5,12 +5,18 @@ const e=n=>cite('人民團體選舉罷免辦法','D0050093',n),c=n=>cite('合作
 const court={title:'最高行政法院：人民團體內部選舉與主管機關核備的區別',source:'https://www.judicial.gov.tw/tw/communique/dl-1016-4178862d025349198c6eeced26823c14.html'};
 const association=/(?:一般|屏東|立案)?協會|社會團體|社團法人/;
 const coops=/合作社/;
-const election=/選舉|改選|開票|點票|投票|選票|選理|選社員代表|當選|算錯票|選務/;
+const election=/選舉|改選|開票|唱票|點票|投票|選票|選理|選社員代表|當選|算錯票|選務/;
 const problem=/異議|干擾.{0,8}圈寫|妨礙.{0,8}投票|無效|保全|銷毀|沒當場提|不能當場提|原始檔|證據|賄選|買票|換選票|拿錯.{0,6}(?:票|張)|兩張選票|不用封|換投|餽贈|饋贈|請客|請.{0,6}吃飯|公告.{0,12}(?:算錯|漏)|重算|監票.{0,8}(?:反映|說)|向主席.{0,9}(?:提|反映|說)|有疑義/;
 function route(q){
  const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s+/g,'');
  const classified=t.replace(/(?:不是|並非|非)(?:一般|普通)?(?:信用合作社|信合社|合作社|社會團體|協會)(?:的話)?/g,'');
- if(!t||t.length>445||!election.test(t)||!problem.test(t)||/信用合作社|信合社|保險合作社|商業同業公會|職業公會|工會|農會|漁會|政黨黨內/.test(classified))return null;
+ // A complaint about the count plus a request to submit it is distinct from filing minutes or scheduling a new election.
+ const tallyConcern=/(?:唱票|開票|點票|計票|算票)[^。；?？]{0,15}(?:不對|不合規|不合法|有問題|有疑問|有疑義|弄錯|有錯|怪怪的|有爭議|算錯)|(?:檢舉|反映|申訴|質疑)(?:的)?(?:是)?[^。；?？]{0,9}(?:開票|唱票|計票|點票|算票)/.test(classified)
+   &&!/(?:不是|並非|沒有要|不打算)(?:要)?(?:檢舉|反映|質疑)(?:的是)?(?:開票|唱票|計票|點票)|(?:不是|並非)(?:在問|要問|說)(?:開票|唱票|計票|選舉異議)/.test(classified);
+ const tallyWritten=tallyConcern&&/(?:寫信|書面|申訴書|異議書|正式反映)/.test(t)
+   &&/(?:幾(?:天|日)|十五(?:天|日)|15(?:天|日)|期限|哪[一天裡邊]|哪天|給誰|交誰|誰收|先拿給|往哪|寄給|送給|怎麼提)/.test(t);
+ const focusedTally=tallyWritten&&association.test(classified)&&!/(?:合作社|公會|工會|股東|管委會|公寓大廈|里長|村長|學校|黨內|投開票所|投票所|中央選舉委員會|決算|修章|章程修正|收支報表|罷免)/.test(classified);
+ if(!t||t.length>445||!election.test(t)||(!problem.test(t)&&!focusedTally)||/信用合作社|信合社|保險合作社|商業同業公會|職業公會|工會|農會|漁會|政黨黨內/.test(classified))return null;
  const nonPublic=/不是公職|非公職|不是(?:議員|村里長|里長|村長)(?:選舉)?/.test(t);
  if(!nonPublic&&/公職選舉|里長選舉|村長選舉|立委選舉|鄉長選舉|議員選舉|選舉委員會/.test(t))return null;
  /* 交叉巡檢 2026-11-30 第9輪：事前問「候選人可不可以發傳單、請吃飯」不是選舉異議，交給 round-fixes 固定用語 */
@@ -26,7 +32,7 @@ function route(q){
  const contrast=coop&&/人民團體的|協會的|直接套用/.test(t);
  const marked=/；出席確認：/.test(raw);
  const notHere=marked?/出席確認:我沒出席/.test(t):/沒(?:有)?去|沒有到場|未出席|不在場|沒出席|未到場|沒在現場|我沒到/.test(t)&&!/比照沒|比照未|不是沒|不是未/.test(t);
- const here=marked?/出席確認:我有出席/.test(t):!notHere&&/我有到|當時我.{0,6}說|我去(?:了)?|我有出席|我在現場|我當時.{0,8}(?:監票|反映|主席)|當天我.{0,8}反映|我.{0,8}當場提/.test(t);
+ const here=marked?/出席確認:我有出席/.test(t):!notHere&&/我有到|我有去投|我有投票|當時我.{0,6}說|我去(?:了)?|我有出席|我在現場|我當時.{0,8}(?:監票|反映|主席)|當天我.{0,8}反映|我.{0,8}當場提/.test(t);
  const announced=/結果.{0,10}(?:宣布|公布|公告)|(?:宣布|公布|公告).{0,5}結果|開票後|點完票|開票完|已經開票|已開票|開票那天|出席確認/.test(t);
  const past=/十[六七八九](?:天|日)|二十(?:天|日)|[2-9]\d(?:天|日)|1[6-9](?:天|日)|超過(?:十五|15)(?:天|日)|逾(?:十五|15)(?:天|日)/.test(t)&&(announced||/已經第|第十[六七八九]/.test(t));
  const inProgress=!announced&&/現在正在|正在投票|還在投票|還沒開票|投票進行中|現場有人正在/.test(t);
@@ -34,7 +40,7 @@ function route(q){
  const doubleRounds=/兩輪|兩場|兩個會|分兩次|理事又互選/.test(t);
  const askedEvidence=/保全|銷毀|拆封|保存|保留|法院|證據|名單公開|姓名|私訊/.test(t);
  const considerVoting=/賄選|買票|轉.{0,8}換投|拿錢|換選票|餽贈|饋贈|請客|請.{0,8}吃飯|送錢|送禮|耳語/.test(t);
- const common={direct:true,questionState:{focus:'compound',domain:'election-objection'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const common={direct:true,associationTallyObjectionPriority:focusedTally,questionState:{focus:'compound',domain:'election-objection'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  if(!assoc&&!coop){
   return {...common,category:'選舉｜先確認團體和進度',title:'先保留選舉資料，再確認是協會還是合作社',summary:'僅憑傳聞不能判定選舉無效；先保存原有通知、紀錄及合法取得的證據，不要翻拍選票或公開私訊。協會和合作社的異議對象及時間不同。',steps:[['已開票的話','先記下選舉何時宣布結果、你有沒有出席、是否已向會議主席或主持人反映。確認團體後，可再比對書面期限。']],needsElectionFacts:true,choiceHeading:'這是哪一種團體的選舉？',choices:[
    {label:'一般協會選舉',question:raw+'；團體確認：一般協會。'},
@@ -63,11 +69,12 @@ function route(q){
  const toChair=/向主席|跟主席|向主持人|向會議主席/.test(t);
  const pastText=past?'你說結果已宣布超過十五天，通常的十五日書面異議期間可能已過。'+(report&&!toChair?'只向監票員反映不當然等於當場向主席或主持人異議，先查是否轉告主席並找見證。':'先核對有無依法當場向會議主席或主持人異議及可證明的時間。')+' 不能認定所有救濟都已失效，儘快請法律專業依實際日期確認。':announced?'若你是出席選舉的會員或代表，仍在宣布日起十五日內就直接書面向該協會提出並保留收件，不要只送縣府。':'先確認是否已宣布結果、哪一天宣布，以及你有沒有出席。出席的會員或代表可當場向會議主席或主持人提出，或於宣布日起十五日內以書面向協會提出。';
  const steps=[];
+ const tallyDeadline=notHere?'你說你未出席，第25條的十五日書面異議程序限出席參加選舉的會員或代表；不能直接套用。先保留原始資料，向主管機關諮詢監督途徑，其他救濟仍要依個案確認。':(here?'你有出席，':'若你是出席參加選舉的會員或代表，')+'可當場向主席或主持人提出，或從選舉結果宣布之日起十五日內，書面交給辦選舉的協會，不是從縣府備查日起算。';
  if(considerVoting||inProgress)steps.push(['指控、票的效力與結果是否重辦，不能混在一起','請客或轉傳訊息不當然等於有利益交換，也不能只憑這件事決定選舉自動無效、由理事長單方宣布重選。看實際行為、證據、章程和選舉規定，不套公職選舉法；第10條主要是個別票的效力。'+(inProgress||/干擾|妨礙|探看|圈寫/.test(t)?' 如果正在現場干擾圈寫或投票，依第9條可先請監票員警告；不聽時報主席，由主席按規定提經出席者三分之二以上同意後處理，並記載會議紀錄。':'' )]);
- steps.push(['理監事或理事長改選：何時向哪裡提出異議',pastText+' 依人民團體選舉罷免辦法第25條，協會收到異議書後十五日內查明並書面回覆；有爭議可向法院起訴。'+(doubleRounds?' 選理事與選理事長是兩場選舉，分列每場的角色、各自宣布日、主席、事實與請求，留各場的收件證明；不能用同一個日期算兩場，也不能預設兩場都重選。兩件可分項列清，但別把一場的異議當成另一場已受理。':'' )]);
+ steps.push(['理監事或理事長改選：何時向哪裡提出異議',(focusedTally&&!past&&!inProgress?tallyDeadline:pastText)+' 依人民團體選舉罷免辦法第25條，協會收到異議書後十五日內查明並書面回覆；有爭議可向法院起訴。'+(doubleRounds?' 選理事與選理事長是兩場選舉，分列每場的角色、各自宣布日、主席、事實與請求，留各場的收件證明；不能用同一個日期算兩場，也不能預設兩場都重選。兩件可分項列清，但別把一場的異議當成另一場已受理。':'' )]);
  steps.push(['選票及原始紀錄：先由協會保存，不把證據拿走','依第26條，紙本選票由主席與監票員驗簽包封，交協會保管；電子投票保留原始流程及結果的電磁紀錄，並異地備份。即使沒有爭訟，也到任期屆滿且下次改選完成後才銷毀，不是滿十五天就可以拆封銷毀。可以書面請協會保存，不代表承認結果或保證會重新驗票。'+(askedEvidence||paper||electronic?' 如證據有滅失或日後難以使用之虞，可詢問依民事訴訟法第368條聲請保全，由法院判斷；不是任何異議都必須先提告。':'')]);
  steps.push(['書面資料先留原件，不公開個人資訊','列出團體、選舉職位、宣布日時、在場情況、當場向誰反映、存在哪些選票或紀錄、具體違反事項及訴求。保留合法取得的原始訊息、時間和來源，不自行公開姓名、私訊或完整選票。可以向原主管機關諮詢一般監督，不能取代向協會的法定書面異議；主管機關備查不等於決定選舉私權效力。'+(past?' 屬總會召集或決議方法的民事爭議會涉及民法第56條及其要件，不自行認定所有選舉適用同一期限。':'')]);
- return {...common,category:'協會｜選舉異議、結果與證據保全',title:'協會選舉爭議：分開處理書面異議、選票保全和選舉效力',summary:past?'先請協會留存選票及相關紀錄。十五日是書面異議期間，不是選票保管期限，不要因為第十六天就自行拆封。':inProgress?'現場先向主席或主持人提出；如果涉及有人干擾投票，可請監票員依規定處理。':'不能只憑傳聞宣布選舉無效。先記清結果宣布時間；已參加選舉的會員或代表，按規定向協會提出異議。',steps,refs:[e(25),e(26),...(inProgress||considerVoting?[e(9),e(10)]:[]),cite('民事訴訟法','B0010001',368),...(past?[cite('民法','B0000001',56)]:[]),court],needsElectionFacts:!announced};
+ return {...common,category:'協會｜選舉異議、結果與證據保全',title:'協會選舉爭議：分開處理書面異議、選票保全和選舉效力',summary:focusedTally&&!past&&!inProgress?tallyDeadline:past?'先請協會留存選票及相關紀錄。十五日是書面異議期間，不是選票保管期限，不要因為第十六天就自行拆封。':inProgress?'現場先向主席或主持人提出；如果涉及有人干擾投票，可請監票員依規定處理。':'不能只憑傳聞宣布選舉無效。先記清結果宣布時間；已參加選舉的會員或代表，按規定向協會提出異議。',steps,refs:[e(25),e(26),...(inProgress||considerVoting?[e(9),e(10)]:[]),cite('民事訴訟法','B0010001',368),...(past?[cite('民法','B0000001',56)]:[]),court],needsElectionFacts:!announced};
 }
 function ballotRecord(raw,t,prior){
  const scope=t.replace(/(?:不是|並非)(?:在)?(?:一般|普通)?(?:合作社|(?:商業|工業)(?:同業)?公會|工會)/g,'');

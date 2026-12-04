@@ -2467,7 +2467,7 @@ async function ask(q){
   if(cooperativeReserve?.paidOffsetPriority){financeMeetingPlanner=null;coopStockContext=cooperativeReserve.coopStockContext;renderAnswer(q,cooperativeReserve);return;}
   if(cooperativeReserve?.reservePriority){financeMeetingPlanner=null;coopStockContext=cooperativeReserve.coopStockContext||null;renderAnswer(q.replace(/[；;]櫃檯確認公積金類型:(?:general|credit)$/i,""),cooperativeReserve);return;}
   const cooperativeElectionObjection=window.verifiedElectionObjectionPreservation?.(electionQuestion);
-  if(cooperativeElectionObjection?.coopElectionPriority){financeMeetingPlanner=null;electionObjectionContext=cooperativeElectionObjection.needsElectionFacts?electionQuestion:null;renderAnswer(q.replace(/[；;]出席確認[：:]我(?:有|沒)出席。?$/,""),cooperativeElectionObjection);return;}
+  if(cooperativeElectionObjection?.coopElectionPriority||cooperativeElectionObjection?.associationTallyObjectionPriority){financeMeetingPlanner=null;electionObjectionContext=cooperativeElectionObjection.needsElectionFacts?electionQuestion:null;renderAnswer(q.replace(/[；;]出席確認[：:]我(?:有|沒)出席。?$/,""),cooperativeElectionObjection);return;}
   const administrativeRelief=window.verifiedAdministrativeRelief?.(q,heldAdministrativeRelief);
   if(administrativeRelief?.questionState?.reliefPriority){financeMeetingPlanner=null;administrativeReliefContext=administrativeRelief.administrativeReliefContext;renderAnswer(q.replace(/[;；]櫃檯決議救濟:(?:hearing|final|internal)$/i,""),administrativeRelief);return;}
   const resolutionConflict=window.verifiedAssociationResolutionConflict?.(q,heldResolutionConflict);
@@ -3634,7 +3634,7 @@ touch();
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
 <script src="member-death-election-continuity.js?v=20261204-corporate-representative"></script>
-<script src="election-objection-preservation.js?v=20261202-546-u35"></script>
+<script src="election-objection-preservation.js?v=20261205-association-tally-objection"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
 <script src="guild-charter-deadline.js?v=20261204-guild-charter-deadline"></script>
