@@ -1,0 +1,4 @@
+const t=require('node:test'),a=require('node:assert/strict'),{plainBoardEmergency:f}=require('./association-notice-dispatch-delivery');
+t('normal meeting cannot be renamed to escape 7-day notice',()=>{const r=f('我們協會平常開的理事會，明天要開才今天傳，根本沒急件。改個名稱叫緊急會，這樣就合法嗎？');a.match(r.summary,/不能只改叫.*七日前/);});
+t('true timely received does not lower the quorum',()=>{const r=f('更正，是真的緊急事故而且今天已送達到每位應出席理事，明天開的是臨時理事會，不是會員大會。什麼時候前送達，出席門檻也會降低嗎？');a.match(r.summary,/可用通知例外/);a.match(JSON.stringify(r.steps),/理事過半數出席/);});
+t('unknown receipt and true two-meeting comparison remain separate',()=>{a.match(f('一般協會臨時理事會說出事了，明天開。我只知道群組說有通知，但不清楚何時送達給各理事。可以直接說程序符合嗎？').summary,/還不能判定符合/);a.match(JSON.stringify(f('協會例行理事會沒有急事，只有開會前一天才讓理事收到通知。要不要重排、是不是連會員大會也只要七天？').steps),/會員.*十五日前/);a.equal(f('普通合作社例行理事會沒有急事，明天開今天才通知。'),null);});

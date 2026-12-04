@@ -1995,6 +1995,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const plainBoardEmergency=window.verifiedPlainBoardEmergency?.(originalAsk);
+  if(plainBoardEmergency){financeMeetingPlanner=null;renderAnswer(originalAsk,plainBoardEmergency);return;}
   const rosterReviewTime=window.verifiedElectionRosterReviewTiming?.(originalAsk);
   if(rosterReviewTime){financeMeetingPlanner=null;renderAnswer(originalAsk,rosterReviewTime);return;}
   const corporateDecisionRemedy=window.verifiedCorporateDecisionRemedy?.(originalAsk,heldMeetingObjection);
@@ -3672,7 +3674,7 @@ touch();
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
 <script src="association-recall-address-agenda.js?v=20261204-recall-real-attendance"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
-<script src="association-notice-dispatch-delivery.js?v=20261205-notice-scope"></script>
+<script src="association-notice-dispatch-delivery.js?v=20261205-plain-board-emergency"></script>
 <script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
