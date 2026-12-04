@@ -126,6 +126,24 @@ function route(q,active=false){
  if(/縣府|補助|申報|備查|通報/.test(t))steps.push(['向縣府反映不等於向法院異議','縣府不是支付命令異議的收件機關。若另牽涉縣府補助、契約或團體內部通報，再依各自的規定核對，不能用該程序替代法院異議，也不宜假定只要收件就一律要向縣府申報。']);
  return build('法院支付命令：不等開庭，先核對異議期限','支付命令本身不是開庭通知。有爭議，先在合法送達後20日內向發命令的法院提出異議；不用先開庭或等縣府。',steps,[guide,cpc(516,'20 日期限及全部或一部異議'),cpc(519,'異議後程序'),cpc(521,'未異議的執行效力'),model,...(substitute?[cpc(136,'送達處所'),cpc(137,'符合條件時可由受僱人收件')]:[]),...(coop?[coopConflict?coopSuit:coopLaw]:[]),...(representation?[cpc(52,'團體代表權')]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+// Do not allow an adjacent association question to swallow a live court deadline.
+function receivedMixedOrder(raw){
+ const t=String(raw??'').trim().normalize('NFKC').replace(/\s/g,'').replace(/^(?:另(?:外)?問|新題|換(?:個|一個)?(?:問題|題)|重開一題)[,。:;]*/,'');
+ if(!scope.test(t)||t.length>400||!/收到(?:地方法院|法院)(?:正式|寄來的|發的|核發的|送的)?[「『]?支付命令|(?:地方法院|法院)(?:寄來|送來|發來)的?[「『]?支付命令/.test(t))return null;
+ if(/(?:沒(?:有)?|未|還沒|不是|並非|假如|如果|若|也許|可能|不確定)(?:真的|確定|已|已經)?收到(?:地方法院|法院).{0,7}支付命令|(?:假如|如果|假設|若|不確定|可能).{0,7}(?:法院|地方法院).{0,7}支付命令|(?:不是|並非)(?:法院)?支付命令|不確定.{0,10}(?:發件|真偽|真的|法院發)|只是.{0,8}(?:存證信函|催款|律師函)|已被扣|法院.{0,6}(?:查封|扣押)|行政執行分署/.test(t))return null;
+ if(!/大會|會議|預算|帳務|核銷|改會址|貼.{0,8}群組|群組.{0,8}貼/.test(t)||!/異議|只認|不認|部分|期限|多久|開庭.{0,6}(?:等|先)/.test(t))return null;
+ const result=route(t);
+ if(!result||!/合法送達後20日/.test(result.summary))return null;
+ const steps=[...result.steps];
+ if(/群組|公開|完整公文/.test(t))steps.push(['不要貼整份法院文書','保留原本和信封，依團體權限只向需要處理的人提供必要資訊；向法院備件走正式管道，不把姓名、案號、地址或金額群發。']);
+ if(/預算/.test(t)&&/協會|社團法人|社會團體/.test(t)&&!/合作社|公會|工會/.test(t.replace(/不是(?:一般)?合作社/g,''))){
+  steps.push(['補預算是另一件事','依法定團體及章程程序編造、審議並據實留存。若一般協會確因故未能如期開大會，依社會團體財務處理辦法第11條先經理事、監事會依法各自或聯席會議通過，再提大會追認、正式報備；已被否決或未依法通過的，不補簽成已通過。不要等大會或核銷才處理法院異議。']);
+ }
+ if(/會議紀錄|會務紀錄/.test(t))steps.push(['會務紀錄與法院期限無關','依適用規定和章程保存原始會議紀錄，若正在處理爭議，不丟棄可能相關資料。一般協會大會與理監事會的紀錄報備不同，不以保存或送縣府代替法院異議。']);
+ const refs=[...result.refs,...(steps.some(x=>x[0]==='補預算是另一件事')?[{title:'社會團體財務處理辦法第11條：預算與追認',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=11'}]:[])];
+ return {...result,steps,refs};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,receivedMixedOrder};return;}
 root.verifiedAssociationPaymentOrder=route;
+root.verifiedReceivedMixedOrder=receivedMixedOrder;
 })(typeof window!=='undefined'?window:globalThis);
