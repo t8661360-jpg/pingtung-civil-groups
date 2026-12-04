@@ -110,9 +110,48 @@ function missingOrSameDayNotice(raw,now=new Date(),previous=null){
  steps.push(['前一日補送與報列席',urgent+' 會員大會另應報請主管機關派員列席。']);
  return output('同一天的兩種會議，通知分開算',rule+' 兩場都沿用你提供的'+d.label+'，不用重選。',steps);
 }
+// A single known supervisors' meeting rescheduled from an old date.
+// Treat a bare day immediately after the move as the same month's date only
+// when the same sentence gives the old month; never resolve independent meetings.
+function supervisorRescheduledNotice(t,now){
+ const clean=t.replace(correctedKindRe,'').replace(/(?:不是|並非|沒有|無)緊急事故/g,'');
+ if(!/(?:一般|普通|我們|本|這個|屏東)?協會|社會團體/.test(clean)||
+    !/監事會|監事們(?:原本|之前|已經|本來|原訂|原定)?約/.test(clean)||
+    /合作社|公會|工會|信用|理事會|會員(?:代表)?大會|聯席|成立|緊急|颱風|地震|決算|章程|選舉|改選|表決|委託|紀錄|記錄|還沒確定|還沒定|不確定|不改期|不改到|沒改到/.test(clean))return null;
+ if(!/(?:通知|提早幾|提前幾|幾[日天]前|早(?:多少|幾)[日天]|多久前|重新寄|重發)/.test(clean)||!/(?:原本|原訂|原定|之前|已經發|已通知|已發通知|已寄通知|已經寄|原排)/.test(clean))return null;
+ const moves=[...clean.matchAll(/(?:改到|改成|改為|改在|改至|挪到|延到|延至|延期到|改)(?=(?:民國|西元|明年|今年|下月|下個月|這個月|本月|[一二兩三四五六七八九十廿\d]))/g)];
+ if(moves.length!==1)return null;
+ const move=moves[0],before=clean.slice(0,move.index),after=clean.slice(move.index+move[0].length);
+ if(/(?:不|沒有|沒|不會|尚未|不是|並非|不打算|不會想|沒要)(?:想|要)?$/.test(before))return null;
+ const old=readDates(before,now);
+ if(old.length!==1||old[0].invalid)return null;
+ const dates=readDates(after,now);
+ const short=after.match(/^([一二兩三四五六七八九十廿\d]{1,3})[日號](?![期議])/);
+ let d=dates.length===1&&dates[0].i===0?dates[0]:null;
+ if(!d&&short&&dates.length===0){
+  const day=num(short[1]),month=old[0].date?old[0].date.getUTCMonth()+1:Number(old[0].label.split('月')[0]),year=old[0].date?.getUTCFullYear();
+  if(!day||!month||day>31)return null;
+  d=readDates((year?year+'年':'')+month+'月'+day+'日',now)[0];
+ }
+ if(!d||d.invalid)return null;
+ const when=d.date?stamp(new Date(+d.date-7*86400000)):null;
+ return {direct:true,guarded:true,category:'團體會議｜監事會改期',title:'監事會已改期：用新會期重發通知',summary:'用新會期 '+d.label+'，不是原本的 '+old[0].label+'。一般在開會7日前通知應出席人員。'+(when?'這場應在 '+when+' 或更早完成通知。':'要換算完整年月日，只要補新會期的年份。'),steps:[['把原通知更正給同一批應出席者','註明原日期已更正，列出新時間、地點及議程，留存寄送或收受紀錄。不是只在群組貼個日期。']],refs:[r],questionState:{focus:'supervisor-rescheduled-notice-date'},nextNoticeDate:!d.date?{kind:'supervisors',corrected:true,supervisorReschedule:d.label}:null};
+}
+
 function route(input,now=new Date(),previous=null){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>380)return null;
+ const yearOnly=previous?.supervisorReschedule&&t.match(/^(?:補充|更正|年分|是|確定|年份是)?[,:]?(?:(?:民國|西元)?\d{2,4}年|明年|今年)[。!]?$/);
+ if(yearOnly){
+  const y=t.match(/(?:民國|西元)?\d{2,4}年|明年|今年/)?.[0];
+  const d=readDates(y+previous.supervisorReschedule,now)[0];
+  if(d?.date&&!d.invalid){
+   const when=stamp(new Date(+d.date-7*86400000));
+   return {direct:true,guarded:true,category:'團體會議｜監事會改期',title:'監事會按新會期回推通知日',summary:'沿用你剛才的新會期 '+d.label+'。一般在開會7日前通知，這場應在 '+when+' 或更早完成通知。',steps:[['以新會期重發','寫清楚更正的日期、時間、地點與議程，留存寄送或收受紀錄。']],refs:[r],questionState:{focus:'supervisor-rescheduled-notice-date'}};
+  }
+ }
+ const movedSupervisors=supervisorRescheduledNotice(t,now);
+ if(movedSupervisors)return movedSupervisors;
  const specialized=electionNotice(t,now);
  if(specialized)return specialized;
  const revised=noticeCorrection(t,now);
@@ -187,7 +226,7 @@ function route(input,now=new Date(),previous=null){
  const result=output(title,'先按各場會議的類型及日期分開。一般會員大會是15日前，理事會、監事會或聯席會是7日前；普通合作社社員大會則是7日前以書面通知。以下是一般規則，不把緊急事故臨時會議當成通常情況。',steps,[...(kinds.includes('assembly')?[p]:[]),...(kinds.some(k=>['directors','supervisors','joint'].includes(k))?[r]:[]),...(kinds.includes('coop')?[c]:[]),...(hasChange&&kinds.includes('assembly')?[m]:[])]);
  return missing.length===1?{...result,nextNoticeDate:{kind:missing[0]}}:result;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,missingOrSameDayNotice};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,missingOrSameDayNotice,supervisorRescheduledNotice};return;}
 root.verifiedMeetingNoticeCalendar=route;
 root.verifiedMissingOrSameDayNotice=missingOrSameDayNotice;
 })(typeof window!=='undefined'?window:globalThis);
