@@ -212,33 +212,50 @@
  function directorAlternate(question,prior){
    const raw=normal(question);
    const same=prior?.kind==='director-alternate'&&/^(?:更正|補充|那|剛才|剛剛)/.test(raw);
-   const t=raw.replace(/(?:不是|不問)(?:會員大會|監事會)(?=[,、。;:!?]|是|$)/g,'').replace(/(?:不是|並非)(?:只有)?[0-9零一二兩三四五六七八九十]+(?:個|位|名|人|席)(?:是|現任|理事)?(?:理事)?(?:到場|出席|在任)?(?=[,、。;]|而是)/g,'');
+   const t=raw.replace(/後補(?=理事|還|仍|沒|僅|列席|只)/g,'候補').replace(/(?:不是|不問)(?:會員大會|監事會)(?=[,、。;:!?]|是|$)/g,'').replace(/(?:不是|並非)(?:只有)?[0-9零一二兩三四五六七八九十]+(?:個|位|名|人|席)(?:是|現任|理事)?(?:理事)?(?:到場|出席|在任)?(?=[,、。;]|而是)/g,'');
    if(!t||t.length>285||/合作社|公會|工會|漁會|農會|公司|董事會|監事會|聯席|改選|罷免|除名|解散|決算|預算|連署|視訊|修章|補選/.test(t))return null;
    if(/會員(?:代表)?大會/.test(t)||!same&&!/協會|社會團體|人民團體/.test(t))return null;
    const N='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})',U='(?:個|位|名|人|席)';
-   const count=(...patterns)=>{for(const pattern of patterns){const m=t.match(new RegExp(pattern));if(m&&Number.isInteger(qty(m[1])))return qty(m[1]);}return null;};
+   const from=(input,...patterns)=>{for(const pattern of patterns){const m=input.match(new RegExp(pattern));if(m&&Number.isInteger(qty(m[1])))return qty(m[1]);}return null;};
+   const count=(...patterns)=>from(t,...patterns);
    const board=/理事會|理事(?:總數|在任|們|有|[0-9一二兩三四五六七八九十])|現任理事|正任理事|正式理事|有.{0,8}位在任理事/.test(t)||new RegExp(N+U+'(?:現在當|在任|現任|正式)?理事').test(t);
-   if(!board&&!same&&!new RegExp(N+U+'現任中|正任'+N+U+'本人').test(t)||!/成會|表決|決議|普通|能不能|夠不夠|過半|投票|紀錄|如何算|怎麼算|可以(?:開|過)|需要查|查哪個|算了?候補/.test(t))return null;
+   if(!board&&!same&&!new RegExp(N+U+'現任中|正任'+N+U+'本人').test(t)||!/成會|表決|決議|普通|能不能|可開|能開|夠不夠|過半|投票|紀錄|如何算|怎麼算|可以(?:開|過)|需要查|查哪個|算了?候補|出席門檻/.test(t))return null;
    const hasAlternate=/候補|遞補/.test(t);
    if(!hasAlternate&&!same)return null;
    // Order matters: uncertainty and explicit denial cannot be treated as a replacement.
    const uncertain=/(?:不確定|不知道|不清楚|待確認).{0,22}(?:遞補|頂上|接任)|(?:遞補|頂上|接任).{0,9}(?:還不確定|還不知道|不清楚)/.test(t);
-   const unseated=/(?:還沒|尚未|沒有|未曾|沒)(?:依法|正式)?(?:遞補|頂上|接任)|候補(?:理事)?(?:只|仍|只是|僅)?(?:旁聽|列席|來聽|坐著聽)|候補(?:理事)?(?:到場)?列席|旁聽的是候補/.test(t);
-   const seated=/(?:已經|已|確定|有)(?:正式|依法)(?:遞補|頂上|接任)|候補(?:理事)?已遞補|(?:正式|依法)遞補(?:生效|了)/.test(t);
+   const unseated=/(?:還沒|尚未|沒有|未曾|沒有完成|沒|未)(?:依法|正式)?(?:遞補|頂上|接任)|候補(?:理事)?(?:只|仍|只是|僅)?(?:旁聽|列席|來聽|坐著聽)|候補(?:理事)?(?:到場)?列席|旁聽的是候補/.test(t);
+   const seated=/(?:已經|已|確定|有)(?:正式|依法)(?:遞補|頂上|接任)|候補(?:理事)?已遞補|(?:正式|依法)遞補(?:生效|了)|已依法由候補(?:理事)?完成遞補/.test(t);
    const state=uncertain||unseated&&seated?'unknown':unseated?'observer':seated?'seated':hasAlternate?'unknown':prior.state;
-   const roster=count('(?:在任|現任|正任|正式)(?:的)?理事(?:有|共|總數(?:是|為)?)?'+N+U,
+   // Explicit denominator wins. An attendance phrase must never supply it.
+   const rosterText=t.replace(new RegExp('(?:只到(?:了)?|到場(?:有|共)?|實到(?:有|共)?|出席(?:有|共)?|到會|來了?|只有|僅有|會議當天)'+N+U+'(?:現任|正任|正式|在任)?理事(?:本人|親自|到場|出席|到|來)?','g'),m=>/理事(?:總數|在任)/.test(m)?m:',');
+   if(/(?:章程(?:原訂|定額|規定)|原本)(?:有)?[0-9一二兩三四五六七八九十]+席.{0,15}(?:缺額|出缺|尚未遞補)/.test(t)&&!/在任總數|現任共|有效應到|實際在任/.test(t))return null;
+   const roster=from(rosterText,
+     '(?:法定應到|法定應出席|理事會應到|理事會應出席|應到|應出席)'+N+U,
+     '(?:協會|社會團體|理事會)'+N+'席理事(?=[,;。]|沒有缺額|全數在任)',
+     N+U+'(?:理事|現任理事|正任理事|正式理事)?(?:都)?(?:沒有|無|並無)缺額',
+     '有'+N+U+'(?:現任|正任|正式|在任)理事(?=[,;。]|沒有缺額|全數在任)',
+     N+U+'(?:理事)?(?:裡|中)(?:有)?(?:一|1)席(?:已|正式|依法|出缺)',
+     '協會'+N+U+'理事(?=就來|卻只|只有|沒有缺額)',
+     N+U+'理事(?=[,;。]|全數在任|都在任|沒有缺額)', '(?:在任|現任|正任|正式)(?:的)?理事(?:有|共|總數(?:是|為)?)?'+N+U,
      '理事(?:有|共有|總共|應到)?'+N+U+'(?=,|;|。|會議|一半|之中|裡|$)',
-     N+U+'(?:現在當|現任|在任|正式|正任|有資格的)理事(?!已|因|剛|今|本人|親自|到場|出席|離席)',
+     N+U+'(?:現在當|現任|在任|正式|正任|有資格的)理事(?!已|因|剛|今|本人|親自|到|出席|離席|來|簽到)',
      N+U+'現任(?=中|裡|其餘|,|。|;)',N+U+'理事(?=一半|全數在任|都是現任)',
      '在任總數(?:是|為|仍是|仍為)?'+N+'(?:'+U+')?',
      '(?:應出席|應到)(?:的)?理事(?:有|共)?'+N+U)??(same?prior.roster:null);
-   const actual=count(N+U+'原本理事(?=和|加)',N+U+'(?:正任|正式|現任|在任)?(?:理事)?(?:本人|親自|親到|真的來|真的有來|到場|到,|都到|實到)',
+   const plusOfficial=state==='seated'&&/(?:這位|該位)(?:新|新任|已遞補)理事與(?:另|其他)[0-9一二兩三四五六七八九十]+(?:位|人|名)都(?:是)?(?:一開始)?(?:親自|本人)(?:到場|出席)/.test(t);
+   const actual=count(
+     '(?:只到(?:了)?|到場|實到|到會|來了?)'+N+U+'(?:現任|正任|正式|在任)?理事',
+     '(?:理事就來了?|只來了?)'+N+U+'(?=[,;。]|理事|正任|現任|而已)',
+     '(?:只有|僅有|就有)'+N+U+'(?:現任|正任|正式|在任)理事(?=[,;。]|另有|候補|到|親自|本人|出席)',
+     '(?:這位|該位)(?:新|新任|已遞補)理事與(?:另|其他)'+N+U+'都(?:是)?(?:一開始)?(?:親自|本人)(?:到場|出席)',
+     N+U+'原本理事(?=和|加)',N+U+'(?:正任|正式|現任|在任)?(?:理事)?(?:本人|親自|親到|真的來|真的有來|到場|到,|都到|實到)',
      '(?:會議當天|其他|只有|少了候補剩)'+N+U+'(?:原本|正任|正式|現任)?(?:理事)?(?:到|來|親自)',
      '(?:親自到場|本人出席|親到|實到)(?:有|共|為)?'+N+U)
       ??(Number.isInteger(roster)&&roster%2===0&&/一半(?:真的有來|真的有到|親自來|親自到)/.test(t)?roster/2:null)
       ??(same&&state===prior.state&&!/不知道|不清楚|不確定|離席|先走|離場/.test(t)?prior.actual:null);
    if(!Number.isInteger(roster)||roster<1||!Number.isInteger(actual)||actual>roster)return null;
-   const extraSeated=state==='seated'&&new RegExp(N+U+'原本理事(?=和|加)').test(t)&&/(?:新遞補|新接任|遞補(?:的)候補)(?:理事)?(?:有)?一(?:位|個|人).{0,7}(?:到|出席)/.test(t);
+   const extraSeated=plusOfficial||state==='seated'&&new RegExp(N+U+'原本理事(?=和|加)').test(t)&&/(?:新遞補|新接任|遞補(?:的)候補)(?:理事)?(?:有)?一(?:位|個|人).{0,7}(?:到|出席)/.test(t);
    const vote=count(N+'(?:票|位(?:理事)?|個|人)(?:同意|贊成)','(?:贊成|同意)(?:的有|有|共|為)?'+N+'(?:票|位|個|人)',N+'票(?:能否|能作成|可否|可以|夠不夠)');
    const n=actual+(extraSeated?1:0), need=Math.floor(roster/2)+1;
    if(n>roster)return null;
@@ -252,6 +269,8 @@
    const steps=[['列席、遞補和代理分開','缺席理事不能用委託書補出席或代投；候補依法依序遞補成為理事，才有理事的出席及表決資格。章程定額或出缺狀態有爭議時，先核對應出席名冊，不自行減少分母。']];
    if(already&&ordinary){const yes=Math.floor(n/2)+1;steps.push(['再算普通案',n+' 位有效出席時，普通是非議案至少須 '+yes+' 票同意。'+(vote!==null&&vote<=n?vote+' 票'+(vote>=yes?'達普通議案的票數門檻。':'不足，沒有通過。'):'尚未確認有效同意票，不能認定通過。')]);}
    if(!already&&vote!==null)steps.push(['不以贊成票補足出席','未達出席門檻時，即使有 '+vote+' 票同意，也不能記為決議通過。']);
+   const later=/後來(?:才)?到|後到|之後(?:才)?到|先投|到場以前|補簽/.test(t);
+   if(later)steps.push(['依實際到場時間判斷','後到的現任理事從實際出席起才計入。若原先未達成會門檻，不能靠補簽或後到追認先前表決。達門檻後是否可依法另行表決，先核對會議是否已結束及召集程序；已宣布散會不要當成同場續會。']);
    const minutes=/紀錄|記錄|註記|怎麼記|怎麼寫/.test(t);
    if(minutes)steps.push(['會議紀錄據實區分','記錄日期、在任及本人出缺席、另列候補列席及表決情形。未成會則記未成會、未作成決議，不補簽或補投。理事會紀錄原則留存供會員（代表）查閱，依法須報核的個別事項再另行辦理。']);
    const ref=(name,pcode,flno)=>({title:name+'第'+flno+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
