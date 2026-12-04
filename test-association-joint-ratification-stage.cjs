@@ -19,3 +19,12 @@ t('a hypothetical and another organization do not inherit approved status',()=>{
  const maybe=j('那如果會員大會要追認，還沒追認，能先送決算嗎？',first.annualAccountsContext);a.doesNotMatch(maybe.summary,/你已說明.*確實追認/);
  const unknown=j('一般協會聯席先通過決算，可以提會員大會追認嗎？');a.ok(!unknown||!unknown.summary.includes('你已說明'));
 });
+t('explicit correction of approving body supersedes the previous joint context',()=>{
+ const initialReply=j(initial);
+ const sole=j('更正，只有理事會先通過，監事沒有開會；下次會員大會未開、是否還要監事審、理事會紀錄須三十日、可以先給縣府、會計三月底都同一天嗎？',initialReply.annualAccountsContext);
+ a.match(sole.summary,/只有理事會通過.*先完成監事會審核.*追認後才報備/);
+ a.match(txt(sole),/自行留存.*實際閉會起.*30日/);
+ const later=j('補充，確實是聯席已通過，之後會員大會也已正式追認，漏送年度決算和會員大會紀錄，先補哪份、從哪天算三十日、可否倒填、要不要重開？',sole.annualAccountsContext);
+ a.match(later.summary,/確實追認.*據實補送/);
+ a.match(j('更正，會員大會還沒有正式追認，只有聯席先通過，能報備嗎？',later.annualAccountsContext).summary,/不能先/);
+});

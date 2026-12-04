@@ -87,11 +87,12 @@ function jointRatification(q,prior){
  if(!relates||t.length>345||!scopes.test(t)&&!follow||/合作社|社員|公會|工會|基金會|財團法人|家長會|農會|漁會|補助|核銷|解散|選舉|改選|罷免/.test(t))return null;
  const text=t.replace(/(?:可不可以|要不要|需不需要|是不是|是否)(?:要|仍須|先)?(?:由|讓|給)?(?:會員(?:代表)?大會|大會)?(?:正式)?追認(?=$|[,。，;；?？!！、])/g,'');
  const unratified=/(?:大會|會員)(?:.{0,11}?)(?:未|尚沒|還沒有|還沒|尚未|沒有|還未|沒)(?:正式)?(?:追認|通過|召開|開成|開)|(?:大會|會員大會)不是(?:已經|已|有)?(?:合法|正式)?(?:通過|追認)|不是(?:一般協會)?(?:會員(?:代表)?大會|大會)?(?:已經|已)(?:合法|正式)?(?:通過|追認)|(?:只|僅)(?:有|是)?(?:理監事)?聯席.{0,10}(?:通過|點頭)|(?:大會|會員大會)(?:延期|流會|沒如期開|沒辦成)|(?:沒有|還沒|尚未)追認/.test(text);
- const approved=/(?:會員(?:代表)?大會|大會)(?:後來|確實|正式|都){0,4}(?:已經|已|有|確實)(?:後來|正式|確實|已經|已){0,4}追認|(?:會員(?:代表)?大會|大會)(?:後來|正式|確實){0,4}追認(?:了|通過)|(?:後來|之前|這次)(?:的)?(?:會員(?:代表)?大會|大會)(?:還是|要|可不可以|能不能|能否|是否)?(?:確實|已|已經|有){1,4}追認/.test(text);
+ const approved=/(?:會員(?:代表)?大會|大會)(?:後來|確實|正式|都|也|亦|再){0,4}(?:已經|已|有|確實|業經)(?:經|由|後來|正式|確實|已經|已){0,4}追認|(?:會員(?:代表)?大會|大會)(?:後來|正式|確實){0,4}追認(?:了|通過)|(?:後來|之前|這次)(?:的)?(?:會員(?:代表)?大會|大會)(?:還是|要|可不可以|能不能|能否|是否)?(?:確實|已|已經|有){1,4}追認/.test(text);
+ const soleBoard=/(?:只有|僅有|僅|只由|只有先)(?:一般協會)?理事會.{0,10}(?:通過|點頭|同意|審過)|理事會.{0,13}(?:先通過|先點頭|同意)[,，、;；。].{0,9}監事(?:會)?(?:都|還|也)?(?:沒有|還沒|沒|尚未|未)(?:開會|開|審|通過|點頭)/.test(text);
  const missingOrAsk=/先(?:報|寄|送)|(?:報備|備查).{0,7}(?:前|嗎|對嗎)|下次.{0,10}追認|追認.{0,15}(?:再|後|才)(?:報備|備查)|還要再開大會/.test(t);
  const overdue=/漏(?:送|報)|(?:忘記|沒有|沒|還未)(?:寄|報|送)|補報|補送|重開/.test(t);
  if(!unratified&&!approved&&!missingOrAsk&&!(follow&&prior.jointRatification))return null;
- let stage=unratified?'unheld':approved?'approved':(follow&&prior.jointRatification?prior.stage:null);
+ let stage=unratified?'unheld':approved?'approved':soleBoard?'unheld':(follow&&prior.jointRatification?prior.stage:null);
  if(!stage&&!/(?:聯席|開在一起|坐一起).{0,14}(?:通過|過決算|點頭)/.test(t))return null;
  const steps=[
   ['編造期限不是報備期限','依社會團體財務處理辦法第11條，一般曆年制協會的理事會應於年度終了後三個月內編上年度工作報告與會計報告（通常次年3月31日前）。這不是決算或所有會議紀錄統一送件期限。'],
@@ -99,8 +100,8 @@ function jointRatification(q,prior){
  ];
  if(stage==='approved'&&overdue)steps.push(['已追認、只漏送','核對原追認決議與會計書表，向原主管機關據實補送並保留當時的紀錄；不要倒填，不必只為漏送重開。若有補件函或承辦要求，再依實際內容補資料。']);
  if(/紀錄|記錄|議事錄|多久|限期|三十[日天]|30[日天]/.test(t))steps.push(['把兩場會議紀錄分開','一般協會理監事聯席會議紀錄原則自行留存，依法另須核辦的才送；會員（代表）大會紀錄從該場實際閉會起，30日內報主管機關備查。這個30日是大會紀錄期限，不把聯席的時間當成年度決算備查的起點。']);
- const summary=stage==='approved'?'你已說明會員（代表）大會確實追認。若只是漏送，據實補送原決議和書表，不必只為漏送而重開。':'理監事聯席會議通過不等於會員大會追認，不能先當成已追認的年度決算報備。先把追認案列進會員（代表）大會議程，正式追認後再送主管機關備查。';
- return {direct:true,category:'一般協會｜年度決算與追認',title:stage==='approved'?'已追認後漏送，不當成尚未追認':'聯席先通過，仍須大會追認',summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：先行審議、大會追認及備查'),ref(12,'人民團體會務輔導辦法第12條：會議紀錄','D0020094')],annualAccountsContext:{raw,stage:stage||'unheld',jointRatification:true},questionState:{focus:'compound'}};
+ const summary=stage==='approved'?'你已說明會員（代表）大會確實追認。若只是漏送，據實補送原決議和書表，不必只為漏送而重開。':soleBoard?'只有理事會通過，不能當作理事會及監事會都通過，也不是聯席決議。先完成監事會審核；若因故未能如期開大會，要由兩會依法通過或由正式聯席會議通過，再提會員（代表）大會追認，追認後才報備。':'理監事聯席會議通過不等於會員大會追認，不能先當成已追認的年度決算報備。先把追認案列進會員（代表）大會議程，正式追認後再送主管機關備查。';
+ return {direct:true,category:'一般協會｜年度決算與追認',title:stage==='approved'?'已追認後漏送，不當成尚未追認':soleBoard?'理事會單獨通過，尚未完成程序':'聯席先通過，仍須大會追認',summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：先行審議、大會追認及備查'),ref(12,'人民團體會務輔導辦法第12條：會議紀錄','D0020094')],annualAccountsContext:{raw,stage:stage||'unheld',jointRatification:true},questionState:{focus:'compound'}};
 }
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,''); if(!raw||raw.length>350)return null;
