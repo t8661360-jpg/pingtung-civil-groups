@@ -55,6 +55,22 @@ function completedAssemblyAlias(t){
    &&/報備|備查|送縣府|報(?:給|請)?主管機關/.test(t)
    &&!/理事會|監事會|理監事|不(?:是|問)|沒開完|沒開成|流會|沒開|保存|留存|幾年|補送|逾期|補寫|補正|決議是否合法|決算|改選/.test(t);
 }
+function plainFiling(q){
+ const t=norms(q);
+ if(t.length>240||!/協會|社會團體|人民團體/.test(t)||/合作社|社員|公會|工會|基金會|農會|漁會|公司|法院|補件|來文|駁回|保存|銷毀|幾年|決算|期中|投票|罷免|除名|流會|申復|生效|回函/.test(t))return null;
+ if(!/紀錄|記錄|紀要/.test(t)||!/(?:多久|幾天|幾日|30天|30日|三十[日天]|期限).{0,10}(?:報|送|交|內)|閉會後.{0,8}(?:多久|幾日|幾天)|(?:紀錄|記錄).{0,10}(?:沒送|要報|要送|備查)/.test(t))return null;
+ const clauses=t.split(/[,，。;；?!！？]/).filter(s=>!/^(?:不是|而非|並非|不問|不是要問)/.test(s));
+ const actual=clauses.join('，');
+ const hasAssembly=/會員(?:[（(]?代表[）)]?)?大會|年度大會/.test(actual);
+ const hasBoards=/理事會|監事會|理監事(?:聯席|會議)/.test(actual);
+ if(!hasAssembly&&!hasBoards)return null;
+ const both=hasAssembly&&hasBoards;
+ if(both&&!/各|分別|兩份|兩場|都要|一樣|一併/.test(actual))return null;
+ const summary=both?'兩份分開。會員（代表）大會紀錄在閉會後30日內報主管機關備查；理事會、監事會或聯席會議紀錄原則留存，不套同一個期限。':hasAssembly?'會員（代表）大會紀錄在閉會後30日內報原主管機關備查。期限從真正閉會算，不從寫好紀錄的日期算。':'如果只是例行理監事會議，紀錄原則自行留存，不適用會員大會閉會後30日報備的通則。';
+ const steps=both?[assembly,boards]:hasAssembly?[assembly]:[boards];
+ if(hasAssembly&&/沒送|忘記|超過|已過|逾期/.test(t))steps.push(['若已逾期','仍留存並依原日期備妥紀錄，向原主管機關確認補送方式，不倒填日期或改以整理紀錄之日重新起算。']);
+ return {direct:true,category:'協會會務｜會議紀錄與報備',title:'依實際會議種類處理會議紀錄',summary,steps,refs:[refs.filing],questionState:{focus:'compound'}};
+}
 function route(q,dateOf){
  const raw=String(q??'').trim(),t=norms(raw);
  if(!t||t.length>310||/信用合作社|信合社|合作社|農會|漁會|公會|工會|基金會|管委會|家長會|財團法人|國際性|公司|股東會|退社|補助|更正抬頭|法院|發文補件|來文|罷免|除名/.test(t))return null;
@@ -75,7 +91,8 @@ function route(q,dateOf){
  const choices=!k&&raw.length<250?Object.entries({assembly:'會員大會',board:'理事會',monitor:'監事會',joint:'理監事聯席會議'}).map(([,label])=>({label,question:raw+'；已確認要問的是'+label+'。'})):[];
  return {direct:true,category:'協會會務｜期中報表與會議紀錄',title:financing?'這次的期中收支，和年度決算分開處理':k&&k!=='assembly'?'理監事會議紀錄，不套大會的30日報備':'大會與理監事會的紀錄，報備規則不同',summary,steps,refs:[...(record?[refs.filing]:[]),...(financing?[refs.oversight,refs.year]:[]),...(includeAnnual?[refs.reports,refs.audit]:[])],questionState:{focus:'compound'},...(choices.length?{choiceHeading:'這一次要問哪一種會議？',choices}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route:(q)=>route(q,require('./association-finance-meeting-month.js').dateOf),kind};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={plainFiling,route:(q)=>route(q,require('./association-finance-meeting-month.js').dateOf),kind};return;}
+root.verifiedPlainAssociationMinutesFiling=plainFiling;
 root.verifiedCompletedAssemblyFiling=q=>completedAssemblyAlias(norms(q))?route(q,root.associationFinanceDateOf):null;
 root.verifiedAssociationMinutesFinance=q=>route(q,root.associationFinanceDateOf);
 })(typeof window!=='undefined'?window:globalThis);

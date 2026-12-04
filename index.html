@@ -2102,6 +2102,8 @@ async function ask(q){
   if(meetingObjection){financeMeetingPlanner=null;meetingObjectionContext=meetingObjection.meetingObjectionContext;renderAnswer(originalAsk.replace(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/,(m,k)=>({ar:"協會的一般大會決議",ae:"協會的選舉或罷免",cr:"普通合作社的一般大會決議",ce:"普通合作社的現場選舉"})[k]),meetingObjection);return;}
   const fundraisingUse=window.verifiedFundraisingUseChange?.(originalAsk,heldFundraisingUse);
   if(fundraisingUse){financeMeetingPlanner=null;fundraisingUseContext=fundraisingUse.fundraisingUseContext;renderAnswer(originalAsk.replace(/^櫃檯確認捐款來源:(permitted|private|unlicensed)$/,(m,k)=>({permitted:"已取得公益勸募許可",private:"個別主動捐贈／會員捐贈",unlicensed:"公開募集但沒有許可"})[k]),fundraisingUse);return;}
+  const plainMinutesFiling=window.verifiedPlainAssociationMinutesFiling?.(originalAsk);
+  if(plainMinutesFiling){financeMeetingPlanner=null;renderAnswer(originalAsk,plainMinutesFiling);return;}
   const firstElectionBoard=window.verifiedFirstElectionBoard?.(originalAsk,heldFirstElectionBoard);
   if(firstElectionBoard){financeMeetingPlanner=null;firstElectionBoardContext=firstElectionBoard.firstElectionBoardContext;renderAnswer(originalAsk.replace(/^櫃檯確認改選首會:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),firstElectionBoard);return;}
   const associationTalliedAccounts=window.verifiedAssociationTalliedAccounts?.(originalAsk,heldJointVote);
@@ -3555,7 +3557,7 @@ touch();
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
 <script src="association-roster-election-exceptions.js?v=1"></script>
 <script src="association-finance-meeting-month.js?v=20261204-known-interim-cutoff-month-correction"></script>
-<script src="association-minutes-finance.js?v=20261203-completed-assembly-filing"></script>
+<script src="association-minutes-finance.js?v=20261204-plain-record-filing-branches"></script>
 <script src="verified-mixed-questions.js?v=20261202-546-r310"></script>
 <script src="association-wages-and-signing.js?v=1"></script>
 <script src="association-admission-equality.js?v=1"></script>
