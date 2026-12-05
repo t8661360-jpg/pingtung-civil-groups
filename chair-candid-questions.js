@@ -142,6 +142,26 @@ function commercialBoardResignationVote(input){
 /* The adult representative requirement is separate from company membership and ordinary association rules. */
 /* Criminal proceedings and a final conviction currently being executed are distinct under Article 17. */
 /* Article 17(1)(3): the individual's active court declaration, not the company's membership. */
+/* Ending a commercial guild's own undertaking does not dissolve the guild or change a member's status. */
+function commercialOwnBusinessStop(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
+ .replace(/(?:不是|並非)(?:要)?解散(?=(?:屏東縣?)?商業(?:同業)?公會)/g,'')
+ .replace(/(?:不是|並非)(?:要)?(?:解散(?:屏東縣?|公會)?|一般協會|會員公司停業|公司停業|只由理事會決定)(?:了)?(?=[,，;；。]|$)/g,'');
+ if(!/商業同業公會|商業公會/.test(t)||/商業會|工業|職業工會|合作社|甲.*乙|乙.*甲|丙|補助|外部委辦|稅務|破產|(?:會員公司|會員行號|另一家公司).{0,16}(?:停業|欠費|退會)|(?:要|已|決議)解散.{0,12}公會/.test(t)||
+  !/(?:停止|停掉|停辦|收掉|不再辦).{0,20}(?:自己(?:在)?辦|自己發起|興辦|共同事業|所辦事業|公會事業)|(?:自己(?:在)?辦|所辦|興辦|公會事業).{0,16}(?:事業)?.{0,9}(?:停止|停掉|停辦|收掉)/.test(t)||
+  !/事業/.test(t))return null;
+ const denied=/沒(?:有)?決議|尚未(?:決議|通過)|只是討論|只有理事會|只由理事會.{0,6}決定/.test(t);
+ const passed=!denied&&/(?:會員(?:代表)?大會|大會).{0,12}(?:已(?:經)?通過|已(?:經)?決議|決議停止|決議停辦)/.test(t);
+ const summary=passed?'既然是會員大會已依法決議停辦公會自己辦的事業，停止的是這項事業，不是公會解散。原事業的應收款、應付款及契約權利義務由公會承擔；公會可以繼續辦理其他合法會務。':
+ denied?'不行。大會只是討論、還未決議，理事會不能代大會決定停止公會自己辦的事業；先把停辦案提會員大會。日後依法停止，事業的權利義務仍由公會承擔。':
+ '停止公會自己辦的事業，要由會員大會決議，理事會可提案但不能單獨決定。依法停辦後，原事業的權利義務由公會承擔，不代表公會解散或會員公司停業。';
+ return {direct:true,guarded:true,category:'商業同業公會｜停止所辦事業',title:'停辦事業不等於公會解散',summary,steps:[
+ ['先看大會有沒有正式決議','商業團體法第40條：先向會員大會提案、記錄合法決議，不用解散清算程序代替。停辦不會讓原來該付、該收或應履行的契約自動消失；由公會盤點、處理並保留紀錄。'],
+ ['事業帳與本會帳分開','依第38條及工商團體財務處理辦法第13條，所辦事業應另立會計，事業收支預決算循法定程序先送監事會審核，再提會員大會通過，分報主管機關及目的事業主管機關備查。不要把事業未結的往來直接當本會一般收入或費用，也不套用會員公司停業或欠費規則。']
+ ],refs:[l('商業團體法','D0050100',38),l('商業團體法','D0050100',40),l('工商團體財務處理辦法','D0050106',13)],actions:[phone]};
+}
+
+
 function commercialRepresentativeGuardianship(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般|普通)?(?:協會|社會團體|工業同業公會|職業工會)(?=[,，;；。]|$)/g,'');
@@ -362,7 +382,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop};return;}
+root.verifiedCommercialOwnBusinessStop=commercialOwnBusinessStop;
 root.verifiedCommercialRepresentativeGuardianship=commercialRepresentativeGuardianship;
 root.verifiedCommercialRepresentativeJudgment=commercialRepresentativeJudgment;
 root.verifiedCommercialRepresentativeAge=commercialRepresentativeAge;
