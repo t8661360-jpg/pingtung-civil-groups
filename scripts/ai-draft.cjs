@@ -42,43 +42,47 @@ function coreChunks() {
   return chunks;
 }
 
-// 條號核對：草稿引用的每個「第N條」都必須存在於提供的核心法規中，否則整則不採用
-function providedArticleNumbers() {
-  const d = JSON.parse(zlib.gunzipSync(fs.readFileSync("data/statutes.json.gz")).toString());
-  const set = new Set();
-  for (const law of Object.values(d.laws || {})) {
-    if (!CORE.test(law.name)) continue;
-    for (const no of Object.keys(law.articles || {})) set.add(no);
-  }
-  return set;
+// 只核對本次實際傳送的完整法規名稱與條號，避免同號跨法及無引文草稿誤通過。
+function scopeReason(q) {
+  if (/公會|商業會|商業團體|工業會|工業團體|工會|合作社|社員|農會|漁會|基金會|政黨|政治團體|宗教團體|國際性團體|選舉.*村長|參選|選村長|選鄉長|公職|捐募|勸募|報稅|免稅|國稅|扣繳|補助|勞保|健保|勞退|勞資|勞動|志工|志願服務|社區大學|長青學苑|巡守隊|代收費用|聘僱|工作人員|總幹事|法人登記|法院|不動產登記/.test(q)) return "涉及其他專法、地方規定或跨領域，核心四法不足以安全產生草稿";
+  if (!/協會|社團|社會團體|人民團體/.test(q)) return "團體類型尚未確認，避免將一般社會團體規則套用其他組織";
+  return "";
 }
-function checkCitations(answer) {
-  const provided = providedArticleNumbers();
-  const cited = [...String(answer).matchAll(/第\s*(\d+(?:-\d+)?)\s*條/g)].map(m => m[1]);
-  const unknown = [...new Set(cited.filter(n => !provided.has(n)))];
-  // 內容對應：引用條號所在的句子，要與該條原文有足夠的文字重疊（bigram）
-  const text = articleTextMap();
-  const mismatched = [];
-  for (const line of String(answer).split("\n")) {
-    for (const m of line.matchAll(/第\s*(\d+(?:-\d+)?)\s*條/g)) {
-      const body = text.get(m[1]) || "";
-      const claim = line.replace(/第\s*\d+(?:-\d+)?\s*條/g, "").replace(/[（(].*?[）)]/g, "");
-      const cg = bigrams(claim);
-      if (!cg.length || !body) continue;
-      const hit = cg.filter(b => body.includes(b)).length;
-      if (hit / cg.length < 0.35) mismatched.push(m[1]);
+function sourceMap(statutes) {
+  const map = new Map();
+  for (const chunk of statutes) {
+    const title = String(chunk.title).match(/^(.+?)第\s*[\d-]+至[\d-]+條$/);
+    if (!title) continue;
+    const law = title[1];
+    const rows = [...String(chunk.text).matchAll(/^第(\d+(?:[-之]\d+)?)條[ \t]+([\s\S]*?)(?=^第\d+(?:[-之]\d+)?條[ \t]+|$(?![\s\S]))/gm)];
+    for (const row of rows) map.set(law+"第"+row[1].replace("之","-")+"條",row[2].trim());
+  }
+  return map;
+}
+function checkCitations(answer, statutes) {
+  const provided=sourceMap(statutes);
+  const laws=[...new Set([...provided.keys()].map(k=>k.slice(0,k.lastIndexOf("第"))))].sort((a,b)=>b.length-a.length);
+  const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const qualified=laws.length?new RegExp("("+laws.map(esc).join("|")+")[】》」」]*\\s*第\\s*(\\d+(?:[-之]\\d+)?)\\s*條","g"):null;
+  const unknown=[],mismatched=[],cited=[];
+  for(const line of String(answer).split("\n")) {
+    const every=[...line.matchAll(/第\s*(?:\d+(?:[-之]\d+)?|[一二三四五六七八九十百零〇兩]+(?:之[一二三四五六七八九十百零〇兩]+)?)\s*條/g)];
+    const refs=qualified?[...line.matchAll(qualified)]:[];
+    const covered=new Set();
+    for(const ref of refs){
+      const key=ref[1]+"第"+ref[2].replace("之","-")+"條";
+      const idx=ref.index+ref[0].lastIndexOf("第");
+      covered.add(idx);cited.push(key);
+      if(!provided.has(key)||!provided.get(key)){unknown.push(key);continue;}
+      const claim=line.replace(qualified,"").replace(/[【】《》「」]/g,"").replace(/[（(].*?[）)]/g,"").trim();
+      const cg=bigrams(claim);
+      const article=provided.get(key);
+      if(!cg.length||cg.filter(b=>article.includes(b)).length/cg.length<0.35)mismatched.push(key);
     }
+    for(const token of every)if(!covered.has(token.index))unknown.push("未明確標示法規名稱或非阿拉伯條號："+token[0]);
   }
-  return { cited: [...new Set(cited)], unknown, mismatched: [...new Set(mismatched)] };
-}
-function articleTextMap() {
-  const d = JSON.parse(zlib.gunzipSync(fs.readFileSync("data/statutes.json.gz")).toString());
-  const m = new Map();
-  for (const law of Object.values(d.laws || {})) {
-    if (!CORE.test(law.name)) continue;
-    for (const [no, t] of Object.entries(law.articles || {})) m.set(no, (m.get(no) || "") + String(t));
-  }
-  return m;
+  if(!cited.length)unknown.push("缺少可核對的完整法規名稱及條號");
+  return {cited:[...new Set(cited)],unknown:[...new Set(unknown)],mismatched:[...new Set(mismatched)]};
 }
 
 async function gh(path, init = {}) {
@@ -109,7 +113,13 @@ async function draft(question, statutes) {
 
   for (const issue of todo) {
     const question = issue.title.replace(/^\[無法回答\]\s*/, "").trim();
-    const statutes = coreChunks();
+    const reason = scopeReason(question);
+    if (reason) {
+      await gh(`/repos/${REPO}/issues/${issue.number}/comments`, { method: "POST", body: JSON.stringify({ body: "【AI 草稿｜暫緩，不採用】" + reason + "。請依該團體專法及具體情況人工覆核，原問題保持待處理。" }) });
+      await gh(`/repos/${REPO}/issues/${issue.number}/labels`, { method: "POST", body: JSON.stringify({ labels: ["AI草稿"] }) });
+      continue;
+    }
+    const statutes = coreChunks().slice(0, 12);
     if (!statutes.length) {
       await gh(`/repos/${REPO}/issues/${issue.number}/comments`, { method: "POST", body: JSON.stringify({ body: "【AI 草稿】檢索不到相關法條，無法產生草稿，請人工查證。" }) });
       continue;
@@ -119,17 +129,17 @@ async function draft(question, statutes) {
     catch (e) { console.error(`#${issue.number} ${e.message}`); continue; }
     const noBasis = !answer.trim() || /NO_BASIS/.test(answer);
     const refs = statutes.map(s => `- ${s.title}`).join("\n");
-    const chk = checkCitations(answer);
+    const chk = checkCitations(answer, statutes);
     let body;
     if (noBasis) {
       body = "【AI 草稿】依提供的法條原文，AI 判定沒有依據，未產生答案。請人工查證。";
     } else if (chk.unknown.length || chk.mismatched.length) {
       const parts = [];
-      if (chk.unknown.length) parts.push(`不存在的條號：${chk.unknown.map(n => "第" + n + "條").join("、")}`);
-      if (chk.mismatched.length) parts.push(`條文內容與所引句子可能不對應：${chk.mismatched.map(n => "第" + n + "條").join("、")}`);
+      if (chk.unknown.length) parts.push(`無法核對的法規引文：${chk.unknown.join("、")}`);
+      if (chk.mismatched.length) parts.push(`條文內容與所引句子可能不對應：${chk.mismatched.join("、")}`);
       body = `【AI 草稿｜核對未通過，本草稿不採用】\n${parts.join("；")}。請人工查證。`;
     } else {
-      body = `【AI 草稿｜僅供人工審核，未經核對不得上線】\n條號已核對存在於提供的法條中；條文內容是否對應，仍須人工核對。\n\n${answer.trim()}\n\n---\n參考的法條（檢索結果，請核對）：\n${refs}`;
+      body = `【AI 草稿｜僅供人工審核，未經核對不得上線】\n完整法規名稱與條號已核對為本次提供的資料，文字相似度僅作初篩；適用法、條文解釋及結論仍須人工核對。\n\n${answer.trim()}\n\n---\n參考的法條（檢索結果，請核對）：\n${refs}`;
     }
     await gh(`/repos/${REPO}/issues/${issue.number}/comments`, { method: "POST", body: JSON.stringify({ body }) });
     await gh(`/repos/${REPO}/issues/${issue.number}/labels`, { method: "POST", body: JSON.stringify({ labels: ["AI草稿"] }) });
