@@ -49,6 +49,30 @@ function commercialDuesEnforcement(input, enhanced=false){
  return {direct:true,guarded:true,category:'商業同業公會｜欠費、停權與代表資格',title:activeAnswer?'商業同業公會：欠費與會員代表資格':'商業公會欠費不會立刻停權或解職',summary:prefix+(activeAnswer||answer),steps,refs:[law(6),law(16),law(17),...(proxy?[law(19)]:[]),law(33),law(64)],questionState:{focus:'commercial-dues-enforcement'},actions:[phone]};
 }
 /* Apply Commercial Groups Act Article 65 only to documented company/shop membership and suspension, not an inactive guild. */
+/* Keep the two Commercial Groups Act procedures separate before assuming membership loss. */
+function commercialDisputedMembership(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const opts=[
+  {label:'確認是否因欠費已停權',question:'商業同業公會會籍狀態確認:dues'},
+  {label:'確認是否因停業已註銷',question:'商業同業公會會籍狀態確認:closure'},
+  {label:'尚不知道有沒有正式處理',question:'商業同業公會會籍狀態確認:unknown'}
+ ];
+ const key=/^商業同業公會會籍狀態確認:(dues|closure|unknown)$/.exec(t)?.[1];
+ if(!key&&(!/商業(?:同業)?公會/.test(t)||/商業會|工業(?:同業)?公會|醫師公會|職業工會|合作社|一般協會|社會團體|(?:不是|並非)商業(?:同業)?公會|兩家|甲.{0,100}乙/.test(t)||
+  !/欠費|欠.{0,8}會費|會費.{0,6}(?:沒繳|欠繳)/.test(t)||!/停權/.test(t)||!/停業|暫停營業/.test(t)||!/註銷|刪(?:會籍|名冊)/.test(t)||
+  !/不確定|不知道|還沒(?:有)?確認|分不清|是.{0,55}還是|究竟|搞不清/.test(t)||
+  !/代表|出席|投票|表決|會籍|名冊/.test(t)))return null;
+ const law=n=>l('商業團體法','D0050100',n);
+ const dues=['如果是欠費停權','滿三個月是勸告；滿六個月且勸告後仍不繳才警告；滿九個月且警告後仍不繳才依法處理停權。先查正式處分、生效日及現在是否仍在停權。只有欠費或警告，不當成已停權。'];
+ const closure=['如果是停業註銷會籍','屬團體查實停業滿一年且尚未復業，由該公會理事會通過後註銷，再報主管機關備查並分送發證機關。單憑暫停營業、停業剛開始、文書草稿或傳聞，不當成已註銷；核對決議與生效時點。'];
+ const vote=['要不要列入會議名冊','公司依法停權而仍有效，或已依法完成註銷，都不能透過原代表繼續行使這一會籍的出席及表決權；涉及原任理監事另依第25條處理解任及遞補。尚未核實就以公會有效資格名冊和書面資料確認，不能只憑傳言把代表刪掉。'];
+ const summary=key==='dues'?'你選的是欠費。請確認有無依法作成且現在仍有效的停權，不用再說是哪一種公會。':
+  key==='closure'?'你選的是停業。請確認停業是否滿一年、目前尚未復業，以及理事會有沒有依法通過註銷並生效。':
+  key==='unknown'?'先向公會核對有無正式書面決議、原因、生效日期與現在的會籍名冊。未核實前，不能僅憑聽說已停權或停業就刪除代表。':
+  '不是只看有沒有欠費或停業。先分是欠費停權，還是停業滿一年未復業後正式註銷；代表能否出席或投票，要看實際生效的處分與有效名冊。';
+ return {direct:true,category:'商業同業公會｜停權或註銷',title:'先分欠費停權和停業註銷，再核投票資格',summary,
+  steps:[...(key==='dues'?[dues]:key==='closure'?[closure]:[dues,closure]),vote],...(!key?{choiceHeading:'你先要查哪一種？',choices:opts}:{}),refs:[law(18),law(25),law(64),law(65)],actions:[phone]};
+}
 function commercialMemberClosure(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const guild=/商業(?:同業)?公會/, county=/(?:縣|市)商業會/, firm=/公司|行號|商號/;
@@ -81,7 +105,7 @@ function commercialMemberClosure(input){
  const full=!below&&(n!==null&&n>=12||/(?:剛滿|已滿|滿了|滿|整整|超過|到)(?:1|一)年/.test(t));
  const noBack=/(?:尚未|還沒|沒|未|沒有)(?:再|能|已)?(?:復業|重新(?:開門|營業)|重新開|開始營業|再開)/.test(t);
  const name=countyOnly?'該縣（市）商業會':'實際加入的商業同業公會';
- const summary=below?(n!==null&&n>=0?under.replace('十個月',n+' 個月'):'既然尚未滿一年，不能單憑這次停業依第65條註銷。'):full&&noBack?common:'能確定的是不能逕自刪名。先核對實際停業起日及現在是否已復業；兩項都符合，再按第65條辦理。';
+ const summary=below?(n!==null&&n>=0?under.replace('十個月',n+' 個月'):'既然尚未滿一年，不能單憑這次停業依第65條註銷。'):full&&noBack?common:'能確定的是不能逕自刪名。先核對實際停業起日，確認確已滿一年而且目前仍未復業，才按第65條辦理。';
  return {direct:true,category:'商業團體｜公司停業與會籍',title:'停業滿一年未復業，仍須查證與理事會通過',summary,
  steps:[['由'+name+'查證並處理',verified],['和欠費停權、廢業退會分開','這裡只處理公司、行號暫停營業；正式廢業、遷出或永久停業和欠費停權另有規定。先留存停業證明、復業查核以及理事會紀錄，不把停業日期直接當註銷生效日。']],refs:[law(14),...(countyOnly?[law(55)]:[]),law(64),law(65)],actions:[phone]};
 }
@@ -257,8 +281,9 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership};return;}
 root.verifiedCommercialBoardResignationVote=commercialBoardResignationVote;
+root.verifiedCommercialDisputedMembership=commercialDisputedMembership;
 root.verifiedCommercialMemberClosure=commercialMemberClosure;
 root.verifiedExplicitCommercialArrears=input=>{const t=String(input??'').normalize('NFKC').replace(/\s/g,'');if(!/商業(?:同業)?公會/.test(t)||/商業會|商業總會|兩場|兩邊|甲|乙|另外|同時還|不是商業(?:同業)?公會|借(?:場|會館|教室)|賣|出售|法人登記|罷免|修章/.test(t)||!/出席|投票|表決|委託|受託|算人頭|分母|名冊/.test(t))return null;return commercialDuesEnforcement(t,true);};
 root.verifiedChairPlainLanguage=input=>commercialDuesEnforcement(input)||electionMonitorPay(input)||conflictingMeetings(input)||rotatingChair(String(input??''))||route(input);
