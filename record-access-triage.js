@@ -149,26 +149,27 @@ function existingGrantDocument(q,prior){
  if(!t||t.length>500)return null;
  const agency='(?:屏東縣政府|縣政府|縣府|政府機關|公所|主管機關)';
  const doc=/(?:補助|補貼)(?:的|款)?(?:已)?(?:核定|核准|核可|批准)(?:的)?(?:公文|函|書|文件|通知|決定)|(?:已)?(?:核定|核准|核可|批准)(?:的)?補助(?:的)?(?:公文|函|書|文件|通知|決定)/;
- const retrieve=/索取|調閱|申請公開|拿|想看|要看|查閱|取得|怎麼申請|怎麼看/;
+ const retrieve=/索取|調閱|調得到|調(?:那(?:張|份)|公文|函件|文件)|申請公開|拿|想看|要看|查閱|取得|怎麼申請|怎麼看/;
  const choice=t.match(/;櫃檯核定公文持有:(agency|association)$/)?.[1];
  const absent=/不確定|不知道|不曉得|沒說/.test(t)&&/手上|留存|持有|誰有|在誰|在縣府還是/.test(t);
  const separate=/我(?:目前|還)?是(?:現任|正式|普通)?(?:協會)?會員|以會員身分/.test(t)&&/協會[^，,。;；]{0,12}(?:看|查閱|調閱)[^，,。;；]{0,12}(?:大會|會議)[^，,。;；]{0,8}(?:紀錄|記錄)/.test(t);
- const grantApplicant=t.replace(/(?:不是|不是要|不是在|並非|無須|不用|不是要去)(?:要|在)?(?:向縣府)?申請(?:今年|明年|活動)?補助/g,'');
+ const grantApplicant=t.replace(/(?:不是|不是要|不是在|並非|無須|不用)(?:要|在|要去|去)?(?:向縣府)?申請(?:今年|明年|活動)?補助/g,'');
  if(/(?:也要|還要|另外要|同時要|想要|想跟.{0,8})申請(?:今年|明年|活動)?補助/.test(grantApplicant))return null;
  if(/更正(?:公文|資料|金額)|補正(?:公文|金額)|申請變更補助/.test(t))return null;
- const target=new RegExp('(?:向|跟|找|問)'+agency+'.{0,12}(?:拿|查閱|索取|調閱|取得|要一份|看)|'+agency+'.{0,6}(?:手上|留存|持有|收到|作成|存著)').test(t);
+ const target=new RegExp('(?:向|跟|找|問)'+agency+'.{0,12}(?:拿|查閱|索取|調閱|取得|要一份|看)|'+agency+'.{0,6}(?:手上|留存|持有|收到|收過|作成|存著|已經有|已收到|已取得|早就有)').test(t);
+ const namedHolderTail=new RegExp(doc.source+'.{0,12}'+agency+'.{0,5}(?:已經有|早就有|留存|持有|收到|收過|手上有|有了)').test(t);
  const follow=prior?.existingGrantDocument&&/^(?:那|所以|如果)/.test(t)&&/書面|一部分|駁回|遮蔽|回覆|答覆|補件/.test(t)&&!/換題|停止|補助申請/.test(t);
- if(!follow&&(!doc.test(t)||!retrieve.test(t)||(!target&&!absent)))return null;
+ if(!follow&&(!doc.test(t)||!retrieve.test(t)||(!target&&!namedHolderTail&&!absent)))return null;
  if(!follow&&/(?:不是|不想|不要)(?:向|跟|找)縣府(?:要|索取|拿|調閱|查閱)/.test(t)&&!/(?:而是|也要|另外).{0,8}(?:向|跟|找)縣府/.test(t))return null;
  const chosen=absent&&!follow&&!choice;
- if(choice==='association')return {direct:true,category:'政府資訊｜既有補助公文',title:'協會持有副本，不等於政府機關持有',summary:'先向協會確認是否願提供該副本，以及是否另有機關在職權內作成或取得這份核定公文。向機關申請政府資訊和向協會請求提供，是兩件事。',steps:[['先核對已知文件','保留原先詢問的年度、案名或文號。若確認有政府機關持有，才向該機關申請；不要在小屏貼含個資的原件。']],refs:[gov],questionState:{focus:'existing-government-grant-record'}};
+ if(choice==='association')return {direct:true,category:'政府資訊｜既有補助公文',title:'協會持有副本，不等於政府機關持有',summary:'先向協會確認是否願提供該副本，以及是否另有機關在職權內作成或取得這份核定公文。向機關申請政府資訊和向協會請求提供，是兩件事。',steps:[['先核對已知文件','保留原先詢問的年度、案名或文號。若確認有政府機關持有，才向該機關申請；不要在小屏貼含個資的原件。']],refs:[gov],questionState:{focus:'cross-existing-government-grant-record'}};
 
  const steps=[];
  if(separate)steps.push(['協會自己的會員大會紀錄','以現任會員身分向協會查閱，先說明會議日期與議案。這不是向縣府調公文；查閱權也不等於任意公開原件或取得所有帳證。']);
  steps.push(['查既有公文，不是申請補助','若縣府確實在職權內作成或取得，就向持有公文的機關申請，不必先加入協會或再申請補助。寫明年度、補助案名或文號及要看的範圍；不要在小屏貼身分文件。持有機關不明，先請承辦確認哪個機關有該版公文；協會自己持有的副本不因此成為政府資訊。']);
  steps.push(['私人資料遮蔽後，可以分開提供','若依第18條有不公開的部分，請機關依法審查，將可分離、無限制的部分提供。可在申請時寫明想遮蔽私人電話、住址或簽名，不表示每份文件都能完整取得。']);
  steps.push(['從機關受理日起算，駁回須有書面理由','受理後15日內決定准駁，必要時最多再延15日。全部或部分駁回須以書面記明理由；對准駁不服，可依法提行政救濟。不能把文件日期當作時限起算日。']);
- return {direct:true,category:'政府資訊｜既有補助公文',title:separate?'協會的會議紀錄和縣府的既有公文，分開查':chosen?'先確認哪個機關持有核定公文':'向持有機關申請已存在的補助公文',summary:follow?'全部或部分駁回都要以書面記明理由；可分離且不受限制的部分仍應提供。':chosen?'先核對補助案名、年度或文號；只有主管機關在職權內作成或取得的那份文件，才走政府資訊申請。':separate?'大會紀錄向協會查；縣府職權內持有的補助公文，另向縣府申請。':'這是查已存在的政府資訊，不是辦補助，也不必先成為協會會員。向持有該份文件的機關申請。',steps,refs:[gov,...(separate?[assoc]:[])],...(chosen?{choiceHeading:'目前確認哪一邊有這份公文？',choices:[['政府機關持有','agency'],['只有協會持有副本','association']].map(([label,key])=>({label,question:String(q??'')+'；櫃檯核定公文持有:'+key}))}:{}),govRecordsContext:{publicRecords:true,subsidy:true,existingGrantDocument:true},questionState:{focus:'existing-government-grant-record',explicitGovRecords:true}};
+ return {direct:true,category:'政府資訊｜既有補助公文',title:separate?'協會的會議紀錄和縣府的既有公文，分開查':chosen?'先確認哪個機關持有核定公文':'向持有機關申請已存在的補助公文',summary:follow?'全部或部分駁回都要以書面記明理由；可分離且不受限制的部分仍應提供。':chosen?'先核對補助案名、年度或文號；只有主管機關在職權內作成或取得的那份文件，才走政府資訊申請。':separate?'大會紀錄向協會查；縣府職權內持有的補助公文，另向縣府申請。':'這是查已存在的政府資訊，不是辦補助，也不必先成為協會會員。向持有該份文件的機關申請。',steps,refs:[gov,...(separate?[assoc]:[])],...(chosen?{choiceHeading:'目前確認哪一邊有這份公文？',choices:[['政府機關持有','agency'],['只有協會持有副本','association']].map(([label,key])=>({label,question:String(q??'')+'；櫃檯核定公文持有:'+key}))}:{}),govRecordsContext:{publicRecords:true,subsidy:true,existingGrantDocument:true},questionState:{focus:'cross-existing-government-grant-record',explicitGovRecords:true}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,existingGrantDocument};return;}
 root.verifiedRecordAccessTriage=route;
