@@ -44,5 +44,30 @@ function answer(q,p){
  const steps=k==='index'?[]:k==='absence'?[absence]:k==='guild'?[guild]:k==='assembly'?[assembly]:[...notes,adapt(sign),adapt(assign),who==='監事'?['召集人職務另行依法處理','監事會召集人無正當理由不召開監事會超過二個會次，由主管機關解除其召集人職務並另行改推，不是流會就當然解任。']:remove];
  return {direct:true,category:'協會會務｜卡住的會議與缺席',questionState:{focus:'cross-stalled-board'},title,summary:sum,steps,refs,stalledBoardContext:{kind:k},...(k==='index'?{choiceHeading:'目前是哪一種情形？',choices:Object.entries(labels).map(([id,label])=>({label,question:raw+'；櫃檯卡會:'+id}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports=answer;else root.verifiedStalledBoardMeeting=answer;
+// High-specificity lane: three meetings actually called, or an explicit
+// correction to the legally different no-call scenario. Never guess a board.
+function confirmedFailures(q,previous){
+ const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'')
+  .replace(/(?:不是|並非)(?:普通|一般)?合作社(?:，|,|。|；|;|$)/g,'');
+ const continuation=previous?.knownAssociationBoard===true&&/^(?:我)?(?:更正|補充|其實)/.test(t);
+ if((!/協會|社會團體/.test(t)||!/理事會|理事.{0,5}(?:來|到)/.test(t))&&!continuation||/合作社|公會|工會|農會|漁會|監事會|聯席|臨時會員大會|請辭|辭呈|投票結果/.test(t))return null;
+ const proposed=/是否|可不可以|還能|能不能|能請|可否/.test(t);
+ const three=/(?:三|3)(?:個)?(?:次|回|會次)|第三次/.test(t);
+ const failed=/流會|流掉|不成會|沒成會|未成會|出席不足|出席(?:門檻)?不足|未達出席|出席.{0,4}(?:未|不|沒)(?:過|達)半|沒過半|不夠一半|湊不(?:到|出).{0,4}過半|九個才到四個|9到4/.test(t);
+ const called=/依法.{0,4}(?:召集|通知)|有(?:合法|發|寄|開會)?(?:通知|召集)|有叫.{0,6}理事來|通知.{0,5}(?:都|照常|合法)?(?:發|寄|出)|都通知了|都發通知/.test(t);
+ const neverCalled=/(?:無正當理由|無故).{0,10}(?:沒有|未|不|沒)(?:真正|完全)?(?:召集|召開|開會)|(?:沒有|沒|不).{0,5}(?:召集|召開).{0,10}(?:無正當理由|無故)/.test(t);
+ const callOver=/超過(?:兩|二|2)(?:個)?會次|逾(?:兩|二|2)(?:個)?會次/.test(t);
+ const actualCorrection=/^(?:我)?(?:更正|其實|補充)/.test(t)&&/不是.{0,7}(?:出席不足|流會|湊不出)/.test(t);
+ const directNoCall=neverCalled&&callOver&&(!called||actualCorrection)&&!/是否(?:構成|屬於)?無故|等於無故|算無故/.test(t);
+ const repeatedFailure=three&&failed&&(!neverCalled||called)&&!actualCorrection&&(called||proposed||/解除|撤掉|無故/.test(t));
+ if(!directNoCall&&!repeatedFailure)return null;
+ const steps=[
+  ['三次未成會的處理','若連續三次以上依法召集，卻都未能成會，保存通知及出席、流會紀錄，可呈請主管機關依人民團體法第32條及會務輔導辦法第14條，核實後指定一位理事召集；不是逕由任何理事自己開，也不必把理事長先撤掉。'],
+  ['逾兩會次無故不召開是另一規定','依人民團體法第30條，理事長無正當理由不召開理事會超過兩個會次，由主管機關解除理事長職務並另行改選。解除理事長職務不等於自動解除理事席次。'],
+  ['先確認各次的有效出席','理事會出席須過半，而且理事須親自出席，不得代簽、委託出席或代投。未達門檻就不能作成該案決議。']
+ ];
+ if(/公開|貼群組|貼到群組|群組證明/.test(t))steps.push(['佐證交有權審核的人，不貼整冊','留存原通知與紀錄；依法提供主管機關必要部分。群組如要說明，可用不含姓名、電話和簽名的出席總數，不能只為證明流會而公開整份具名名冊。']);
+ return {direct:true,title:directNoCall?'逾兩會次無故不召集，交主管機關處理':'有依法通知卻三次流會，不等於無故不召集',category:'一般協會｜理事會是否成會',summary:directNoCall?'照您更正的情況，如果確實無正當理由、也已超過兩個會次，屬第30條的召集人職務處理，不是三次都有通知卻沒成會。':'依法通知、出席沒過半而流會，不等於理事長無正當理由沒開會。連三次以上未能成會，可報請主管機關依法指定一位理事召集；不能用委託補出席。',steps,refs:[...refs.filter(x=>/第(30|31|32|14)條|不等於無故/.test(x.title)),act(29,'理監事出席門檻'),...(/公開|群組/.test(t)?[ref('個人資料保護法第5與20條','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021')]:[])],questionState:{focus:'cross-stalled-board-confirmed-failures'},stalledBoardContext:{knownAssociationBoard:true,kind:directNoCall?'noCall':'noQuorum'}};
+}
+if(typeof module==='object'&&module.exports){module.exports=answer;module.exports.confirmedFailures=confirmedFailures;}else {root.verifiedStalledBoardMeeting=answer;root.verifiedConfirmedStalledBoard=confirmedFailures;}
 })(typeof window==='object'?window:globalThis);
