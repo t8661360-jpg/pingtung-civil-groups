@@ -1303,6 +1303,7 @@ function topicHTML(){const t=TOPICS[topicIdx];const list=topicMore?t.q:t.q.slice
   return `<div class="ttabs" role="tablist" aria-label="問題分類">${TOPICS.map((x,i)=>`<button type="button" role="tab" class="ttab" aria-selected="${i===topicIdx}" data-topic="${i}" style="--c:${x.c}"><span aria-hidden="true">${x.icon}</span>${x.name}</button>`).join("")}</div>
   <div class="tqs" role="tabpanel" style="--c:${t.c}">${list.map(q=>`<button type="button" class="qbtn" data-q="${esc(q)}">${esc(q)}</button>`).join("")}${t.q.length>4&&!topicMore?`<button type="button" class="qmore" data-topicmore>再看 ${t.q.length-4} 題</button>`:""}</div>`}
 function showGreeting(){
+ commercialRepresentativeBankruptcyContext=false;
   board.innerHTML=`<div class="greet"><h2>${greetWord()}，我是小屏。</h2><p class="sub">想問什麼，直接在下面打字；或先挑一個主題看看。</p><div id="topicbox">${topicHTML()}</div></div>`;
 }
 board.addEventListener("click",e=>{
@@ -1580,6 +1581,7 @@ function smartFallback(q,kb){
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
 let individualMemberProxyContext=null;
+let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
 let rosterSharingContext=null;
@@ -2007,6 +2009,9 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const commercialRepresentativeBankruptcy=window.verifiedCommercialRepresentativeBankruptcy?.(originalAsk,commercialRepresentativeBankruptcyContext);
+  commercialRepresentativeBankruptcyContext=Boolean(commercialRepresentativeBankruptcy);
+  if(commercialRepresentativeBankruptcy){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialRepresentativeBankruptcy);return;}
   const commercialChangedTrade=window.verifiedCommercialChangedTrade?.(originalAsk);
   if(commercialChangedTrade){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialChangedTrade);return;}
   const commercialOfficerRecall=window.verifiedCommercialOfficerRecall?.(originalAsk);
@@ -3851,7 +3856,7 @@ touch();
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261202-winding-up-talk"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
-<script src="chair-candid-questions.js?v=20261206-commercial-changed-trade"></script>
+<script src="chair-candid-questions.js?v=20261206-commercial-representative-bankruptcy"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
 <script src="supervisor-convening.js?v=20261204-monitor-board-correction"></script>

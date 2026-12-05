@@ -261,6 +261,28 @@ function commercialOwnBusinessStop(input){
 }
 
 
+/* Article 17(1)(4): individual bankruptcy, not company bankruptcy or association liquidation. */
+function commercialRepresentativeBankruptcy(input,prior=false){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)(?:會員)?公司(?:破產|倒閉)(?=[,，;；。]|$)/g,'');
+ const full=/商業(?:同業)?公會|(?:我們|這個|縣的)同業公會/.test(t);
+ const follow=prior&&/^(?:同一(?:情況|題))?(?:只)?(?:更正|補充)[：:]?/.test(t)&&/破產|復權/.test(t);
+ if((!full&&!follow)||/商業會|商業總會|工業|職業工會|合作社|一般協會|章程|理事會召集|另一家公司|甲.*乙|乙.*甲|兩位|兩家|監護宣告|褫奪公權|刑事/.test(t)||
+    (!follow&&(!/破產/.test(t)||!/會員代表|公司代表|當代表|代表資格|公司派的那位/.test(t)))||
+    /公司(?:本身|本身已)?(?:已被宣告|被宣告|已聲請|宣告)?破產|公司.{0,7}不能清償/.test(t))return null;
+ const unsure=/不確定|聽說|還沒確認|不知道|未確認/.test(t);
+ const active=/破產.{0,18}(?:尚未復權|未復權|沒復權|還沒(?:復權|拿回權利))|尚未復權.{0,10}破產/.test(t);
+ const restored=/(?:已(?:獲|正式|經|依法)*|法院.{0,8}准予)復權/.test(t)&&!active;
+ const none=/(?:只有|只|僅|只是)(?:向法院)?(?:提出)?聲請.{0,25}破產|法院.{0,10}(?:尚未|還沒|沒有)(?:依法)?宣告/.test(t);
+ const state=unsure?'unknown':none?'none':restored?'restored':active?'active':'unknown';
+ const role='不能繼續當代表或投票。法院已宣告這位代表個人破產、尚未復權，影響的是他的代表資格，不是公司會籍。';
+ const summary={active:role,restored:'已依法復權，這項失格原因消失。符合其他代表資格時，公司可以重新派任；原理事或監事席次不會自動恢復。',none:'不會。只有提出破產聲請、法院尚未宣告，不會因這項聲請失去代表資格。仍須符合其他代表資格。',unknown:'要先確認法院是否已宣告這位代表個人破產，以及是否已復權。不要只憑傳聞停掉代表權，也不必提供姓名或裁定案號。'}[state];
+ const steps=[['只影響個人，不直接取消公司會籍','《商業團體法》第17條第1項第4款看的是個人是否受破產宣告且未復權。不是公司退會或團體解散。'],
+   ...(state==='active'?[['怎麼另派及備查','公會查明後，提報理事會註銷該代表資格、通知會員公司另派合格代表，並報主管機關備查。若該代表兼任理事或監事，依法應即解任，由同職候補依次遞補。']]:[])];
+ const choices=state==='unknown'?[['已宣告、尚未復權','商業同業公會的會員代表已由法院宣告個人破產、尚未復權，他可繼續當代表嗎？'],['只聲請、法院未宣告','商業同業公會會員代表只有向法院聲請個人破產，法院尚未宣告。還可當會員代表嗎？'],['法院已准復權','商業同業公會會員代表曾受法院破產宣告，法院已准予復權，公司可重新派任嗎？']].map(([label,question])=>({label,question})):undefined;
+ const law=n=>l('商業團體法','D0050100',n);
+ return {direct:true,guarded:true,category:'商業同業公會｜代表個人破產與復權',title:'個人破產是否影響代表資格，要看宣告及復權',summary,steps,choices,choiceHeading:choices?'目前屬於哪一種情況？':undefined,refs:[law(16),law(17),law(25),l('商業團體法施行細則','D0050101',15),l('商業團體法施行細則','D0050101',20)],actions:[phone]};
+}
+
 function commercialRepresentativeGuardianship(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般|普通)?(?:協會|社會團體|工業同業公會|職業工會)(?=[,，;；。]|$)/g,'');
@@ -481,7 +503,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy};return;}
+root.verifiedCommercialRepresentativeBankruptcy=commercialRepresentativeBankruptcy;
 root.verifiedCommercialChangedTrade=commercialChangedTrade;
 root.verifiedCommercialOfficerRecall=commercialOfficerRecall;
 root.verifiedCommercialReassignmentNotice=commercialReassignmentNotice;
