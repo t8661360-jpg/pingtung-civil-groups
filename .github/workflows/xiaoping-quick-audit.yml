@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+  # 首次部署快測：只在這個工作流程有變更時立即執行，避免每次修答案都重複觸發。
+  push:
+    branches: [main]
+    paths: ['.github/workflows/xiaoping-quick-audit.yml']
 permissions:
   contents: read
   issues: write
@@ -30,6 +34,7 @@ jobs:
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import vm from 'node:vm';
+          import {createHash} from 'node:crypto';
           import { chromium } from 'playwright';
           const base='https://t8661360-jpg.github.io/pingtung-civil-groups/';
           const source=fs.readFileSync('scripts/site-smoke.mjs','utf8');
@@ -61,9 +66,36 @@ jobs:
               selected.push({level,q,want});
             }
           }
+          // 每輪額外重測兩個已修復的歷史缺失題，不以重複題湊數。
+          const history=JSON.parse(fs.readFileSync('scripts/catchup-verify-20261206.json','utf8')).tests;
+          if(history.length!==94)throw Error('歷史固定題庫數量不符');
+          const seen=new Set(selected.map(x=>x.q));
+          for(let i=0,added=0;i<history.length&&added<2;i++){
+            const x=history[(slot*2+i)%history.length];
+            if(seen.has(x.q))continue;
+            selected.push({level:'歷史缺失複驗',q:x.q,want:x.want});seen.add(x.q);added++;
+          }
+          if(selected.length!==13||seen.size!==13)throw Error('快測題數或唯一性不符');
+          // 核對入口與主要修正模組，避免部署版本漂移被誤當成回答錯誤。
+          const versionFiles=['index.html','catchup-final-legal.js','catchup-followup-legal.js','catchup-plain-legal.js','verified-mixed-questions.js','verified-clause-routing.js','budget-approval-stages.js','joint-calendar-separate-assemblies.js','in-kind-donation-distinction.js','association-revocation-winddown.js','association-dissolution-subsidized-assets.js','association-admission-equality.js','association-dues-vote.js','commercial-convener-meetings.js'];
+          const hash=b=>createHash('sha256').update(b).digest('hex');
+          const expected=Object.fromEntries(versionFiles.map(p=>[p,hash(fs.readFileSync(p))]));
+          async function checkVersion(){
+            const errors=await Promise.all(versionFiles.map(async p=>{
+              try{
+                const r=await fetch(new URL(p+'?quickverify='+Date.now(),base),{cache:'no-store',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000)});
+                return !r.ok||hash(Buffer.from(await r.arrayBuffer()))!==expected[p]?p:null;
+              }catch(e){return p+': '+String(e.message).slice(0,150);}
+            }));
+            if(errors.some(Boolean))throw Error('網站版本或下載不符：'+errors.filter(Boolean).join('、'));
+          }
           const results=[];
-          let browser;
+          let browser,versionError=null,runError=null;
           try{
+            for(let attempt=0;;attempt++){
+              try{await checkVersion();break;}
+              catch(e){if(attempt>=4){versionError=String(e.message);throw e;}await new Promise(r=>setTimeout(r,15000));}
+            }
             browser=await chromium.launch();
             const context=await browser.newContext({serviceWorkers:'block'});
             // 只允許同源 GET/HEAD，禁止測試送出回報、外部模型及寫入請求。
@@ -82,17 +114,19 @@ jobs:
                 const answer=await page.innerText('#board',{timeout:10000});
                 const title=await page.locator('#board .atitle').first().innerText({timeout:3000}).catch(()=>'');
                 const missing=(Array.isArray(item.want)?item.want:[item.want]).filter(x=>!answer.includes(x));
-                results.push({level:item.level,q:item.q,status:missing.length?'FAIL':'PASS',missing,title});
+                results.push({level:item.level,q:item.q,status:missing.length||!title?'FAIL':'PASS',missing,title});
               }catch(e){results.push({level:item.level,q:item.q,status:'ERROR',error:String(e.message).slice(0,300)});}
             }
-          }finally{
+            try{await checkVersion();}catch(e){versionError=String(e.message);throw e;}
+          }catch(e){if(!versionError)runError=String(e.message);console.error(versionError||runError);}
+          finally{
             if(browser)await browser.close();
-            fs.writeFileSync('xiaoping-quick-audit.json',JSON.stringify({checkedAt:new Date().toISOString(),testCommit:process.env.GITHUB_SHA,scope:'公開站固定測試題，禁止外部 AI 與寫入請求',results},null,2));
+            fs.writeFileSync('xiaoping-quick-audit.json',JSON.stringify({checkedAt:new Date().toISOString(),testCommit:process.env.GITHUB_SHA,scope:'公開站固定測試題，禁止外部 AI 與寫入請求',selectedCount:selected.length,versionFiles,versionError,runError,results},null,2));
             const failed=results.filter(x=>x.status!=='PASS');
-            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## 小屏快測\n\n- 測試：'+results.length+'\n- 通過：'+(results.length-failed.length)+'\n- 未通過：'+failed.length+'\n- 只驗證既有預期片段，不代表完整法規正確率。\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## 小屏快測\n\n- 測試：'+results.length+'\n- 通過：'+(results.length-failed.length)+'\n- 未通過：'+failed.length+'\n- 預定：'+selected.length+'；已取得：'+results.length+'\n- 入口與主要模組版本：'+(versionError||runError||'已核對')+'\n- 只驗證既有預期片段，不代表完整法規正確率。\n');
             for(const r of results)console.log(r.status+' | '+r.level+' | '+r.q+' | '+(r.title||r.error||''));
           }
-          if(!results.length||results.some(x=>x.status!=='PASS'))process.exitCode=1;
+          if(versionError||runError||results.length!==selected.length||results.some(x=>x.status!=='PASS'))process.exitCode=1;
           NODE
       - uses: actions/upload-artifact@v4
         if: always()
@@ -112,10 +146,10 @@ jobs:
             const title='小屏五分鐘快測：共用待校正紀錄';
             const report=fs.existsSync('xiaoping-quick-audit.json')?JSON.parse(fs.readFileSync('xiaoping-quick-audit.json','utf8')):null;
             const failed=report?report.results.filter(x=>x.status!=='PASS'):null;
-            const key=failed?failed.map(x=>[x.q,x.status,x.missing||[]]).sort():['執行環境錯誤'];
+            const key=report?.versionError?['版本不符，非回答錯誤']:report?.runError?['執行環境錯誤']:failed?failed.map(x=>[x.q,x.status,x.missing||[]]).sort():['執行環境錯誤'];
             const marker='<!-- xiaoping-quick-audit:'+crypto.createHash('sha256').update(JSON.stringify(key)).digest('hex').slice(0,16)+' -->';
             const run=context.serverUrl+'/'+owner+'/'+repo+'/actions/runs/'+context.runId;
-            const detail=failed&&failed.length?failed.map(x=>'- '+x.level+'｜'+x.q+'｜'+(x.missing?.join('、')||x.error||x.status)).join('\n'):'- 未產生有效測試結果，請查看執行紀錄。';
+            const detail=report?.versionError?'- 部署或下載版本不符，不能將本輪結果認定為答錯：'+report.versionError:report?.runError?'- 測試環境異常：'+report.runError:failed&&failed.length?failed.map(x=>'- '+x.level+'｜'+x.q+'｜'+(x.missing?.join('、')||x.error||x.status)).join('\n'):'- 未產生有效測試結果，請查看執行紀錄。';
             const body=marker+'\n'+detail+'\n\n執行紀錄：'+run+'\n\nGPT／dot／其他校正者：先查看既有 Issues、PR、最新 main 與彼此認領紀錄；不要重複修同題。有衝突或法規疑義時保留待辦。先在獨立分支修正，驗證法規原文及回歸測試，再以 PR 合併；正式站複測通過才結案。';
             const issues=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',per_page:100});
             const existing=issues.find(x=>!x.pull_request&&x.title===title);
