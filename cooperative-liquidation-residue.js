@@ -36,7 +36,7 @@ function route(q,prior){
  const pick=/[;；]櫃檯確認合作社餘產:(charter|resolution|none)$/.exec(asked.normalize('NFKC'));
  const raw=pick?asked.slice(0,pick.index):asked,normalized=raw.normalize('NFKC').replace(/\s/g,'');
  // Remove only an explicitly negated type, not a real comparison or correction to credit-cooperative status.
- const t=normalized.replace(/(?:不是|並非|不屬於)(?:信用合作社|信合社)(?=$|[,、;。?!])/g,'');
+ const t=normalized.replace(/(?:不是|並非|不屬於)(?:信用合作社|信合社)(?:啦|喔|哦|啊)?(?=$|[,、;。?!]|所以|因此|而且|就想問|就要問|故)/g,'');
  const fundFollow=prior?.cooperative&&/^(?:那筆|那這筆|那|剛才|我說的|補充)/.test(t)&&/公益金/.test(t)&&/股金|還給|分給|分配|章程/.test(t)&&!/信用合作社|信合社|聯合社|保險合作社|農會|漁會|基金會/.test(t);
  if(fundFollow)return {direct:true,category:'一般合作社｜解散清算',title:'歷年提列的公益金，不是股金也不能私分',
   summary:'已提列為合作社公益金，就算章程沒寫，也不能拿來還給個人或按股金分。合作社法第23條的法定用途在解散後仍適用。',
