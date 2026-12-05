@@ -2031,6 +2031,8 @@ async function ask(q){
   if(electionMinutesOmission){financeMeetingPlanner=null;renderAnswer(originalAsk,electionMinutesOmission);return;}
   const selectedMinutesFiling=window.verifiedAssociationMinutesFilingSelection?.(originalAsk,heldMinutesFilingSelection);
   if(selectedMinutesFiling){minutesFilingSelectionContext=selectedMinutesFiling.minutesFilingSelectionContext||null;financeMeetingPlanner=null;renderAnswer(originalAsk,selectedMinutesFiling);return;}
+  const debtVote=window.verifiedCorporateMemberDebtVote?.(originalAsk);
+  if(debtVote){financeMeetingPlanner=null;renderAnswer(originalAsk,debtVote);return;}
   const failedCoop=window.verifiedFailedOrdinaryCoopAssembly?.(originalAsk,heldCoopFailed);
   if(failedCoop){financeMeetingPlanner=null;failedCoopContext=failedCoop.failedCoopContext||null;renderAnswer(originalAsk,failedCoop);return;}
   const actualCoopStage=window.verifiedActualCoopAccountsStage?.(originalAsk,heldCoopActualStage);
@@ -3691,7 +3693,7 @@ touch();
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
-<script src="association-resolution-conflict.js?v=20261204-assembly-member-company-oral"></script>
+<script src="association-resolution-conflict.js?v=20261205-member-debt-vote"></script>
 <script src="joint-public-fundraising-eligibility.js?v=20261201-eligible-public-campaign"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
