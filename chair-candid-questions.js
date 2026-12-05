@@ -16,18 +16,32 @@ function commercialDuesEnforcement(input, enhanced=false){
  if(/工業同業公會|工業會|職業工會|工會|合作社|醫師公會|律師公會|建築師公會|會計師公會/.test(t))return null;
  const explicit=/商業同業公會|商業公會/.test(t);
  if(!explicit&&(!/公會/.test(t)||!/公司|行號|商號/.test(t)||/協會|社會團體/.test(t)))return null;
- const money=(enhanced&&/(?:會費|年費).{0,8}(?:拖|少繳|累積)|(?:拖|少繳).{0,12}(?:會費|年費)/.test(t))||/欠.{0,8}(?:會費|費用)|會費.{0,9}(?:未繳|沒繳|沒交|逾期|欠|補繳|催)|(?:催|未繳|沒繳|沒交|積欠|補繳).{0,18}(?:會費|常年費)/.test(t);
+ const money=(enhanced&&/(?:會費|年費).{0,8}(?:拖|少繳|累積|欠)|(?:拖|少繳).{0,12}(?:會費|年費)/.test(t))||/欠.{0,8}(?:會費|費用)|會費.{0,9}(?:未繳|沒繳|沒交|逾期|欠|補繳|催)|(?:催|未繳|沒繳|沒交|積欠|補繳).{0,18}(?:會費|常年費)/.test(t);
  const status=(enhanced&&/到場|投票|表決|委託|受託|算人頭|分母|名冊/.test(t))||/停權|解任|解職|解除.{0,7}(?:理事|監事|職)|不讓.{0,8}(?:開會|出席|投票|表決)|不能.{0,9}(?:開會|出席|投票|表決)|禁.{0,3}(?:投票|表決)|會員代表資格|除名|會籍|勸告|警告|取消.{0,6}(?:資格|會員|出席)/.test(t);
  if(!money||!status)return null;
+ if(enhanced&&explicit&&/(?:不欠|並未欠|沒(?:有)?欠)(?:任何)?會費/.test(t)&&/(?:只是|僅是).{0,10}(?:沒到|沒來|缺席|未出席)/.test(t)&&/分母|全體.{0,9}(?:扣|減|算)|名冊/.test(t)&&!/停權|解職|停業|註銷|理事會|監事會/.test(t)){
+  return {direct:true,guarded:true,category:'商業同業公會｜會員大會出席與全體人數',title:'單純缺席不從全體代表分母扣除',
+   summary:'不用扣。合格代表只是缺席，仍列入全體會員代表人數；實際出席人數要分開算。',
+   steps:[['區分缺席與依法停權','施行細則第27條扣除的是依法停權會員所派代表，不是單純缺席的合格代表。']],refs:[l('商業團體法','D0050100',29),l('商業團體法施行細則','D0050101',27)],actions:[phone]};
+ }
  const pat=/(?:拖了?|欠繳|欠了?|沒繳|沒交|未繳)(?:常年)?(?:會費|年費)?(?:已經|剛好|整整|只有|已|滿|到)?(\d{1,2}|一|二|兩|三|四|五|六|七|八|九|十|十一|十二)個?月/;
  const hit=t.match(pat);
  const k=hit?({'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12}[hit[1]]??Number(hit[1])):null;
  const paid=/已(?:經)?補繳|補繳清|已(?:經)?繳清|補繳完/.test(t);
  const noWarning=/(?:沒(?:有)?收到|沒(?:有)?發|尚未(?:收到|作成)?|未曾(?:收到)?|沒有經過|未經|不曾)警告|沒有被警告/.test(t);
  const warned=!noWarning&&/(?:警告(?:過|之後|後)|已(?:經)?(?:收到|遭到)?警告).{0,13}(?:仍未|還沒|還是沒|依然未|仍不).{0,6}(?:繳|付|履行)/.test(t);
- const asksRights=enhanced&&/到場|出席|投票|表決|委託|受託|算人頭|分母|名冊/.test(t);
+ const asksRights=enhanced&&/到場|開會|出席|投票|表決|委託|受託|算人頭|分母|名冊/.test(t);
  const denied=/(?:沒(?:有)?|未|尚未|並未|不曾)(?:正式|依法|真正|被|作成)?停權|只有(?:被|收到)?警告|只有(?:被|收到)?勸告/.test(t);
  const inForce=!denied&&!/(?:是否|如果|假設|能不能|可以|能否|會不會).{0,4}(?:已|依法|正式)?停權/.test(t)&&/(?:已經|已確定|確實|已|遭到|受到)(?:依法|正式|作成|被)*停權|停權(?:決定|處分)?(?:已經|已|確實)生效/.test(t);
+ // The statutory roster exclusion applies to a guild's members' assembly,
+ // not all board/supervisor denominators or an ordinary absentee.
+ const guildAssemblyRoster=explicit&&asksRights&&/會員(?:代表)?大會|全體(?:會員)?代表|開會分母|會員代表名冊/.test(t)&&!/理事(?:會|會議)|監事(?:會|會議)|出席股東|其他公司/.test(t);
+ const zhSmall={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+ const asCount=txt=>{if(/^\d+$/.test(txt))return Number(txt);const parts=txt.split('十');return parts.length===2?(zhSmall[parts[0]]||1)*10+(zhSmall[parts[1]]||0):(zhSmall[txt]||0);};
+ const totalMatch=t.match(/(?:名冊原|全體(?:原有|原本|有)?|原本(?:有)?)(\d{1,4}|[一二兩三四五六七八九十]{1,3})(?:名|位|人)(?!會員公司|公司|行號)/);
+ const removedMatch=t.match(/(?:它派的|該公司派的|該會員派的|原有|^|[，,。；;！？!?])(?:這)?(\d{1,3}|[一二兩三四五六七八九十]{1,3})(?:名|位|個)代表/);
+ const total=totalMatch?asCount(totalMatch[1]):0,removed=removedMatch?asCount(removedMatch[1]):0;
+ const rosterText=(guildAssemblyRoster&&inForce&&!paid&&(k===null||k>=9))?'會員大會計算全體會員代表時，應扣掉該受停權會員所派的代表。'+(total>removed&&removed>0?'原有 '+total+' 位且含該 '+removed+' 位時，分母是 '+(total-removed)+' 位；已扣過就不再重複扣。':'請核對原名冊是否已扣除，避免重複扣除。'):'';
  const proxy=/委託|受託|代(?!表).{0,6}(?:出席|投票|開會)|(?:代(?!表)|幫).{0,7}(?:票|開會)/.test(t);
  const prefix=explicit?'':'如果公司／行號加入的是商業同業公會，';
  const answer=paid?'已補繳時，先核對公會有無正式停權或解職決議及生效日，不要認為補繳就自動回到某個理監事席位。':
@@ -41,12 +55,13 @@ function commercialDuesEnforcement(input, enhanced=false){
    denied||k!==null&&k<9?'欠費或警告本身不會取消資格。沒有其他有效限制、代表原本合格時，仍可出席、投票；不能只憑欠費把會員代表從應出席名冊剔除。':''):'';
  const law=n=>l('商業團體法','D0050100',n);
  const steps=[
+  ...(rosterText?[['商業同業公會會員大會：扣除正式停權會員的代表',rosterText]]:[]),
   ...(asksRights&&proxy?[['委託出席另核資格和上限','商業同業公會會員代表不能親自出席會員大會，依第19條可書面委託其他合格代表；一名受託人最多代理一人，全場委託出席不得超過親自出席人數的二分之一。停權的會員不得用委託規避。理監事會另有規定，不沿用會員大會的委託規則。']]:[]),
   ['欠費到什麼階段，要看帳期和前置程序','依第64條：欠繳滿三個月，勸告；滿六個月且經勸告仍未履行，警告；滿九個月且經警告仍未履行，才停權。依法停權後才涉及參加會議、當選及團體權利；已當選的理事或監事依法處理解職。這不是一般協會除名規則，也不是一次催繳就可以解除職務。'],
   ['公司會籍與代表資格要分開查','先區分會員公司／行號的會費帳、會員代表的資格，以及該人是否擔任理事或監事。公司改派代表、離職不適任或公司遷出組織區域是另有規則的事情，不用欠費進度替代判斷。由有權的代表依法出席，也不能用委託規避已依法停權的會員權利限制。'],
   ['可先核對並提出異議','請公會以書面說明欠費的費期、章程標準、歷次勸告／警告及處理理由；把繳款憑證與有爭議的決議留下。可先請公會更正或說明，必要時向該公會的團體主管機關反映；縣級商業同業公會是縣政府，但不是所有公會都由同一機關管理。不同爭議管道另查，不自行假定申訴天數。']
  ];
- return {direct:true,guarded:true,category:'商業同業公會｜欠費、停權與代表資格',title:activeAnswer?'商業同業公會：欠費與會員代表資格':'商業公會欠費不會立刻停權或解職',summary:prefix+(activeAnswer||answer),steps,refs:[law(6),law(16),law(17),...(proxy?[law(19)]:[]),law(33),law(64)],questionState:{focus:'commercial-dues-enforcement'},actions:[phone]};
+ return {direct:true,guarded:true,category:'商業同業公會｜欠費、停權與代表資格',title:activeAnswer?'商業同業公會：欠費與會員代表資格':'商業公會欠費不會立刻停權或解職',summary:prefix+(activeAnswer||answer)+(rosterText?' '+rosterText:''),steps,refs:[law(6),law(16),law(17),...(proxy?[law(19)]:[]),law(33),law(64),...(rosterText?[l('商業團體法施行細則','D0050101',27)]:[])],questionState:{focus:'commercial-dues-enforcement'},actions:[phone]};
 }
 /* Apply Commercial Groups Act Article 65 only to documented company/shop membership and suspension, not an inactive guild. */
 /* Keep the two Commercial Groups Act procedures separate before assuming membership loss. */
