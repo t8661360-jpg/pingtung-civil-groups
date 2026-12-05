@@ -48,3 +48,32 @@ test('A genuine uncertain earlier failure yields two focused choices; no prior s
  a.match(two?.summary??'',/全體社員通信表決，期限至少 10 日/);
  a.equal(f(r.choices[1].question),null);
 });
+
+test('do not count a negated once, or a cancellation as a failed quorum',()=>{
+ const two='更正：我們確實已先後流會兩次，不是只有一次。現在理事會要用紙本給全體社員，在十天內回寄表決，可改用這個方式嗎？';
+ for(const q of [
+ '普通合作社社員大會確實流會兩次，不是只有一次。給全體社員紙本列議案，十日可行嗎？',
+ '合作社社員大會其實先後都因人不夠流會兩回，不是單單一次。理事會可否寄紙本、要寄誰、至少幾天？'
+ ])assertTwo(q);
+ const ac=f(two,{scope:'failed-ordinary-coop',communication:true});
+ require('node:assert/strict').match(ac.summary,/全體社員通信表決，期限至少 10 日/);
+ function assertTwo(q){require('node:assert/strict').match(f(q)?.summary??'',/全體社員通信表決，期限至少 10 日/,q);}
+ for(const q of [
+ '合作社大會已兩次流會，但其中一次其實是事先取消並沒有開始開；這算一次還是兩次、能不能寄票、能不能記當天年度決算已過、另召由誰做、幾日前通知、書面寫哪些、可否事後補簽當作現場票？',
+ '普通合作社社員大會才流會一次，不是二次，已經準備十日讓大家回寄，這樣能改紙本通信表決了嗎？',
+ '十天有給，提案也都寫好；但不是兩次未成會，我們普通合作社社員大會只流會了一次，可以直接紙本表決嗎？'
+ ])require('node:assert/strict').match(f(q)?.summary??'',/第一次流會不能直接/,q);
+});
+
+test('separate earlier cancellation does not erase two distinct failures',()=>{
+ const r=f('普通合作社社員大會前一場事先取消，後來又兩次都確實流會。理事會可以紙本通知全體社員通信表決嗎？');
+ a.match(r?.summary??'',/全體社員通信表決，期限至少 10 日/);
+ a.doesNotMatch(r?.summary??'',/第一次流會不能/);
+});
+
+test('a cancelled previous booking and an uncertain previous meeting stay distinct',()=>{
+ const g=f('不是已流會兩次，我們普通合作社社員大會之前有一場只是事先取消，真正開不成的只有最近一次。理事會能用九日紙本通信嗎？');
+ a.match(g?.summary??'',/第一次流會不能直接/);
+ const unknown=f('普通合作社社員大會剛有一次流會，前次是取消還是到場不足我還不確定。理事會現在能改用通信嗎？');
+ a.equal(unknown?.choices?.length,2);
+});
