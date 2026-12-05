@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),{ordinaryFiscalClocks:route}=require('./association-ordinary-annual-accounts');
+const phrase='不是要填今年預算，也不是合作社，是一般協會要做去年收支決算。去年帳從幾月到幾月，理事會最晚幾時編？';
+const a=route(phrase);
+assert.match(a.summary,/1月1日至12月31日.*次年3月31日前/);
+assert.match(JSON.stringify(a.steps),/編製期限.*不是一律要三月底送件.*監事會審核.*大會/s);
+const current=route('我們是一般協會，不是合作社。去年收支決算要從哪天填到哪天，今年四月才核銷的今年支出能不能塞進去，最慢幾月底由理事會編？');
+assert.match(JSON.stringify(current.steps),/確實屬今年的支出不要塞進去年決算.*去年發生、今年才付款/s);
+const done=route('更正，普通協會這場會員大會已於4月16日開完，也通過去年決算。今年預算不是拿來代去年；我問的是紀錄與決算要各在何時送，兩份能同場提嗎？');
+assert.equal(done.annualAccountsContext.stage,'approved');
+assert.match(done.summary,/同一場.*不能互相代替.*實際閉會後30日內/);
+assert.match(JSON.stringify(done.steps),/實際閉會後30日內報主管機關.*不是年度決算統一的30日/s);
+for(const q of ['商業同業公會，大會通過去年決算，最晚幾月備查？','換成普通合作社，去年決算從幾月到幾月，最晚幾月編好？','一般協會不是曆年制，去年年度決算到哪天最晚何時編？','一般協會上年度決算未過，要改期後追認，紀錄哪時報？','一般協會大會還沒開，去年決算與今年預算能同場提嗎，紀錄從何日算？','一般協會去年一筆應收今年收，決算期間是多久、何時編？','我們一般協會，名冊個資發錯，會議紀錄怎麼送？'])assert.equal(route(q),null,q);
