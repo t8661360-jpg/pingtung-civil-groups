@@ -118,9 +118,26 @@ function plannedEventShare(raw){
  if(roster)steps.push(['名冊優先以人數、分組或單一聯絡人代替','場館、贊助方或受託者若只需場地安排，用人數、分組或主辦聯絡人即可。確實有合法且必要的個別欄位才以指定安全管道提供，限制用途、權限和保存時間；不要貼個人電話或完整名冊到公開網站或群組。']);
  return {direct:true,guarded:true,category:'活動資料｜先核對再分享',title:photo?'尚未傳出的活動照片，先確認能不能分享':'尚未提供名冊，先核對必要欄位',summary,steps,refs:[act(5),act(8),act(19),act(20)],dataIncidentContext:{mode:'no',ask:false,q:raw},questionState:{focus:'planned-event-data-share'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function routineNoticeNotIncident(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>320||!/(?:一般|普通)協會|一般社會團體/.test(raw)||/合作社|公會|工會|理事會|監事會|緊急|改期|流會|改選|罷免/.test(raw))return null;
+ const yesNotice=/會員(?:\(代表\)|代表)?大會|(?:例行|定期|正常)?大會/.test(raw)&&/通知/.test(raw)&&/(?:提前|幾|多少|多久|何時|天前|日前)/.test(raw);
+ const denied=/(?:從未|不曾|並未|尚未|沒有|沒|未)(?:有)?(?:把)?(?:會員名冊|名冊|會員資料|個資|資料)?(?:寄給外人|寄出去|寄出|寄錯|外流|外洩|誤寄)|(?:會員名冊|名冊|會員資料|個資|資料)(?:從未|不曾|並未|尚未|沒有|沒|未)(?:寄給外人|寄出去|寄出|寄錯|外流|外洩|誤寄)|(?:不是|並非)(?:個資事件|個資事故|名冊外流)/g;
+ if(!yesNotice)return null;
+ const positive=raw.replace(denied,'');
+ if(positive===raw)return null;
+ // Remove only the explicit negated fact, never a full clause. Any
+ // separate evidence of disclosure or a privacy task stays eligible.
+ if(/誤寄|寄錯|發錯|錯寄|誤傳|外流|外洩|公開名冊|發到群組|發到公開|資料(?:被|已)(?:看|下載)|通報|刪除|收到陌生|貼上網/.test(positive))return null;
+ return {direct:true,category:'一般協會｜會員大會通知',title:'例行會員大會：提前十五日通知',
+  summary:'一般協會的例行會員（代表）大會，應在開會15日前通知各應出席的會員或代表。依你說的，沒有誤寄個資或把名冊寄出去；這題不用當成個資外洩處理。',
+  steps:[['把開會資訊通知到人','載明會議種類、時間、地點和議程，並按規定報請主管機關派員列席。只問通常通知期限，不必先給開會日期或貼會員名冊。']],
+  refs:[ref('人民團體法','D0050091',26),ref('人民團體會務輔導辦法','D0020094',10)],questionState:{focus:'routine-assembly-no-data-incident'},actions:[]};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>620)return null;
+ const routine=routineNoticeNotIncident(raw);if(routine)return routine;
  const exit=vendorExit(raw);if(exit)return exit;
  const planned=plannedEventShare(raw);if(planned)return planned;
  const pick=raw.match(/^櫃檯確認名冊事故:(yes|no)$/)?.[1];
@@ -195,7 +212,7 @@ function route(q,prior){
  const p=pick?prior.q:t;
  return {direct:true,category:'個資｜資料外流與事故處理',title:mode==='policy'?'個資事故：何時通報、何時通知':mode==='no'?'個資尚未外流：先處理權限與查閱範圍':mode==='ask'?'個資可能外流：先確認是否發生事故':'會員資料誤寄或外流，先阻止繼續擴散',summary,steps,refs,dataIncidentContext:{mode,ask:mode==='ask',q:p},questionState:{focus:'cross-data-incident'},...(mode==='ask'?{choiceHeading:'目前確定是哪一種情況？',choices:Object.entries(tags).map(([k,label])=>({label,question:'櫃檯確認名冊事故:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,noticeDelivery,incidentRecordThreshold,reportingThresholdLine};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={routineNoticeNotIncident,route,noticeDelivery,incidentRecordThreshold,reportingThresholdLine};return;}
 root.verifiedMeetingDataIncident=route;
 root.verifiedIncidentRecordThreshold=incidentRecordThreshold;
 root.verifiedReportingThresholdLine=reportingThresholdLine;
