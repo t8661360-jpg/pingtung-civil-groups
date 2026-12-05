@@ -1735,6 +1735,7 @@ let harassmentTriageContext=null;
 let voluntaryDonationContext=null;
 let localGuildContext=null;
 let associationDirectorContext=null;
+let associationTallyContext=null;
 let publicRaiseContext=false;
 let fundraisingFactsContext=null;
 let resolutionConflictContext=null;
@@ -1803,6 +1804,7 @@ async function ask(q){
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
   const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
+  const heldAssociationTally=associationTallyContext;associationTallyContext=null;
   const heldAssociationDirector=associationDirectorContext;associationDirectorContext=null;
   const heldLocalGuild=localGuildContext;localGuildContext=null;
   const heldVoluntaryDonation=voluntaryDonationContext;voluntaryDonationContext=null;
@@ -2040,6 +2042,8 @@ async function ask(q){
   if(explicitAssemblyMotion){financeMeetingPlanner=null;associationQuorumRecountContext=explicitAssemblyMotion.associationQuorumRecount;renderAnswer(originalAsk.replace(/^櫃檯確認清點狀態:(confirmed|pending|notPassed)$/,(m,k)=>({confirmed:"已表決通過清點",pending:"有人提議，還沒表決",notPassed:"動議沒通過或沒提出"}[k])),explicitAssemblyMotion);return;}
   const explicitBoardCounts=window.verifiedSocialBoardCounts?.(originalAsk,heldBoardAttendance);
   if(explicitBoardCounts){boardAttendanceContext=explicitBoardCounts.boardAttendanceContext;financeMeetingPlanner=null;renderAnswer(originalAsk,explicitBoardCounts);return;}
+  const tallyChallenge=window.verifiedAssociationTallyChallenge?.(originalAsk,heldAssociationTally);
+  if(tallyChallenge){financeMeetingPlanner=null;associationTallyContext=tallyChallenge.associationTallyContext;renderAnswer(originalAsk,tallyChallenge);return;}
   const electionMinutesOmission=window.verifiedAssociationElectionMinutesOmission?.(originalAsk);
   if(electionMinutesOmission){financeMeetingPlanner=null;renderAnswer(originalAsk,electionMinutesOmission);return;}
   const selectedMinutesFiling=window.verifiedAssociationMinutesFilingSelection?.(originalAsk,heldMinutesFilingSelection);
@@ -3723,6 +3727,7 @@ touch();
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
 <script src="association-resolution-conflict.js?v=20261205-member-debt-vote"></script>
 <script src="joint-public-fundraising-eligibility.js?v=20261201-eligible-public-campaign"></script>
+<script src="association-tally-challenge.js?v=20261205-tally-oral-separate"></script>
 <script src="ineligible-association-director.js?v=20261205-director-membership-defined"></script>
 <script src="local-commercial-guild-enrolment.js?v=20261205-local-guild-staged-notice"></script>
 <script src="voluntary-donation-vs-public-solicitation.js?v=20261205-voluntary-donation-separate"></script>
