@@ -1,0 +1,126 @@
+name: 小屏五分鐘快測
+# 只讀快測與共用待辦；不修改正式回答，不取代每小時完整巡檢。
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: xiaoping-quick-audit
+  cancel-in-progress: false
+jobs:
+  quick-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-1.56.0-ubuntu-24.04
+      - name: 安裝測試工具
+        run: npm install --no-save playwright@1.56.0 && npx playwright install --with-deps chromium
+      - name: 固定基準與輪替題庫
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import { chromium } from 'playwright';
+          const base='https://t8661360-jpg.github.io/pingtung-civil-groups/';
+          const source=fs.readFileSync('scripts/site-smoke.mjs','utf8');
+          const start=source.indexOf('const CHECKS = [');
+          const end=source.indexOf('\n];',start);
+          if(start<0||end<0)throw Error('既有固定題庫格式變更');
+          const checks=vm.runInNewContext(source.slice(start+'const CHECKS = '.length,end+2),{},{timeout:1000});
+          const anchors=[
+            ['簡單單項','協會預算是誰在編的'],
+            ['口語單項','阮協會的錢無夠，敢會使去銀行借'],
+            ['複雜單項','工業同業公會理事出缺，候補理事都遞補完了怎麼辦'],
+            ['多項混合','協會要買車，要理事會通過還是大會通過，錢不夠可以借嗎'],
+            ['多項混合','會員大會可以用通訊投票嗎，選舉也可以嗎']
+          ];
+          const selected=anchors.map(([level,q])=>{
+            const row=checks.find(([question])=>question===q);
+            if(!row)throw Error('固定基準題不存在：'+q);
+            return {level,q,want:row[1]};
+          });
+          const rotation=checks.filter(([q,w])=>typeof q==='string'&&!anchors.some(([,a])=>a===q)&&!(Array.isArray(w)?w:[w]).some(x=>String(x).includes('難倒小屏')));
+          const slot=Math.floor(Date.now()/300000);
+          for(const [level,pool] of [
+            ['簡短單項',rotation.filter(([q])=>q.length<=15&&!/[，、；]/.test(q))],
+            ['複雜情境',rotation.filter(([q])=>q.length>15&&!/[，；]/.test(q))],
+            ['多項混合',rotation.filter(([q])=>/[，；]/.test(q)&&q.length>=24)]
+          ]){
+            for(let i=0;i<Math.min(2,pool.length);i++){
+              const [q,want]=pool[(slot*2+i)%pool.length];
+              selected.push({level,q,want});
+            }
+          }
+          const results=[];
+          let browser;
+          try{
+            browser=await chromium.launch();
+            const context=await browser.newContext({serviceWorkers:'block'});
+            // 只允許同源 GET/HEAD，禁止測試送出回報、外部模型及寫入請求。
+            await context.route('**/*',route=>{
+              const req=route.request();
+              return new URL(req.url()).origin===new URL(base).origin&&['GET','HEAD'].includes(req.method())?route.continue():route.abort();
+            });
+            const page=await context.newPage();
+            for(const item of selected){
+              try{
+                await page.goto(base+'?quickcheck='+Date.now(),{waitUntil:'load',timeout:25000});
+                await page.waitForTimeout(4000);
+                await page.fill('#q',item.q,{timeout:10000});
+                await page.click('#askform button[type=submit]',{timeout:10000});
+                await page.waitForTimeout(1800);
+                const answer=await page.innerText('#board',{timeout:10000});
+                const title=await page.locator('#board .atitle').first().innerText({timeout:3000}).catch(()=>'');
+                const missing=(Array.isArray(item.want)?item.want:[item.want]).filter(x=>!answer.includes(x));
+                results.push({level:item.level,q:item.q,status:missing.length?'FAIL':'PASS',missing,title});
+              }catch(e){results.push({level:item.level,q:item.q,status:'ERROR',error:String(e.message).slice(0,300)});}
+            }
+          }finally{
+            if(browser)await browser.close();
+            fs.writeFileSync('xiaoping-quick-audit.json',JSON.stringify({checkedAt:new Date().toISOString(),testCommit:process.env.GITHUB_SHA,scope:'公開站固定測試題，禁止外部 AI 與寫入請求',results},null,2));
+            const failed=results.filter(x=>x.status!=='PASS');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## 小屏快測\n\n- 測試：'+results.length+'\n- 通過：'+(results.length-failed.length)+'\n- 未通過：'+failed.length+'\n- 只驗證既有預期片段，不代表完整法規正確率。\n');
+            for(const r of results)console.log(r.status+' | '+r.level+' | '+r.q+' | '+(r.title||r.error||''));
+          }
+          if(!results.length||results.some(x=>x.status!=='PASS'))process.exitCode=1;
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xiaoping-quick-audit
+          path: xiaoping-quick-audit.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: 共用待校正紀錄
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs');
+            const crypto=require('node:crypto');
+            const {owner,repo}=context.repo;
+            const title='小屏五分鐘快測：共用待校正紀錄';
+            const report=fs.existsSync('xiaoping-quick-audit.json')?JSON.parse(fs.readFileSync('xiaoping-quick-audit.json','utf8')):null;
+            const failed=report?report.results.filter(x=>x.status!=='PASS'):null;
+            const key=failed?failed.map(x=>[x.q,x.status,x.missing||[]]).sort():['執行環境錯誤'];
+            const marker='<!-- xiaoping-quick-audit:'+crypto.createHash('sha256').update(JSON.stringify(key)).digest('hex').slice(0,16)+' -->';
+            const run=context.serverUrl+'/'+owner+'/'+repo+'/actions/runs/'+context.runId;
+            const detail=failed&&failed.length?failed.map(x=>'- '+x.level+'｜'+x.q+'｜'+(x.missing?.join('、')||x.error||x.status)).join('\n'):'- 未產生有效測試結果，請查看執行紀錄。';
+            const body=marker+'\n'+detail+'\n\n執行紀錄：'+run+'\n\nGPT／dot／其他校正者：先查看既有 Issues、PR、最新 main 與彼此認領紀錄；不要重複修同題。有衝突或法規疑義時保留待辦。先在獨立分支修正，驗證法規原文及回歸測試，再以 PR 合併；正式站複測通過才結案。';
+            const issues=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',per_page:100});
+            const existing=issues.find(x=>!x.pull_request&&x.title===title);
+            if(!existing)await github.rest.issues.create({owner,repo,title,body});
+            else{
+              const comments=await github.paginate(github.rest.issues.listComments,{owner,repo,issue_number:existing.number,per_page:100});
+              if(![existing.body,...comments.map(c=>c.body)].some(s=>(s||'').includes(marker)))await github.rest.issues.createComment({owner,repo,issue_number:existing.number,body});
+            }
