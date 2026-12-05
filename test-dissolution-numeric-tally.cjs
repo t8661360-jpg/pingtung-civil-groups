@@ -39,3 +39,24 @@ a.equal(legalCorrection.dissolutionTallyContext.kind,'legal');a.equal(legalCorre
 a.match(legalCorrection.summary,/不能/);a.match(legalCorrection.steps.flat().join(' '),/至少 43 票/);
 const bank=route('我們協會只立案，會員大會要解散，65 名會員來了 36 人、23 票同意，能先把帳戶關起來嗎？');
 a.equal(bank.dissolutionTallyContext.kind,'filed');a.match(bank.summary,/不要先關戶/);
+const originalLegal='另問法院登記的社團法人協會，不是只立案。全體80位會員中41位出席、28票同意解散。能不能照一般協會的出席三分之二就說通過？';
+const corp=route(originalLegal);
+a.deepEqual(corp.dissolutionTallyContext,{kind:'legal',total:80,present:41,yes:28});
+a.match(corp.summary,/不能/);
+a.match(corp.steps.flat().join(' '),/按全體會員 80 人算，至少 54 票同意/);
+a.equal(corp.refs[0].title,'民法第57條');
+const colloq=route('我們是法院登記的協會，總共80名會員，有來41人，28票同意解散，銀行戶頭先收掉行嗎？');
+a.equal(colloq.dissolutionTallyContext.kind,'legal');
+a.match(colloq.summary,/不要先關戶/);
+a.match(route('法院登記的社團法人協會，全體80名會員，只有28票同意解散。').summary,/不能/);
+a.match(route('法院登記的社團法人協會，全體80名會員，54票同意解散。').summary,/達到/);
+a.match(route('更正，55人出席、54票同意。',corp.dissolutionTallyContext).summary,/達到/);
+const unknown=route('協會全體80位會員中41位出席、28票同意解散，不知道是不是法院登記的社團法人。');
+a.equal(unknown.choices.length,2);
+a.deepEqual(route(unknown.choices[1].question).dissolutionTallyContext,{kind:'legal',total:80,present:41,yes:28});
+a.match(route(unknown.choices[0].question).summary,/達到/);
+for(const text of ['這個協會只在縣府立案','這個協會沒有辦法院法人登記','這個協會不是社團法人']){
+ const ordinary=route(text+'，全體80名會員、41人出席、28票同意解散。');
+ a.equal(ordinary.dissolutionTallyContext.kind,'filed',text);
+ a.match(ordinary.summary,/達到/);
+}
