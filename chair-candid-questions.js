@@ -144,6 +144,28 @@ function commercialBoardResignationVote(input){
 /* Article 17(1)(3): the individual's active court declaration, not the company's membership. */
 /* Ending a commercial guild's own undertaking does not dissolve the guild or change a member's status. */
 /* The five-household rule, single guild rule, and preparation/filing dates are separate. */
+/* Three separate deadlines: representative inquiry, written response, and assembly notice. */
+function commercialReassignmentNotice(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
+ .replace(/(?:不是|並非)(?:一般|普通)?協會(?=[,:;，：；。]|$)/g,'');
+ if(!/商業同業公會|商業公會/.test(t)||/商業會|工業|職業工會|合作社|一般協會|甲.*乙|乙.*甲|監護宣告|判刑|褫奪公權|破產|停權|代理|委託/.test(t)||
+ !/大會/.test(t)||!/改派|換派|續派/.test(t)||
+ !/聲明|書面回覆|(?:一|1)個月前|(?:二十|20)(?:日|天)前|通知公司/.test(t))return null;
+ const late=/逾期|(?:期限|聲明期)已過|超過.{0,18}(?:聲明|期限)|過了.{0,12}(?:聲明|期限)/.test(t);
+ const noResponse=/沒有書面(?:聲明|回覆)|沒(?:有)?(?:交|提出)?(?:書面)?聲明|未(?:書面)?聲明/.test(t);
+ const noNew=/沒(?:有)?(?:依法|正式){0,2}(?:派定|改派|另派)|尚未(?:正式)?派定/.test(t);
+ const newValid=!noNew&&/(?:已|確實已|確定已)(?:依法|正式){1,2}(?:派定|改派)(?:合格)?新代表/.test(t);
+ const summary=newValid?'公司已依法正式派定合格的新代表，原代表即喪失該席資格，不能再用原身分投票。大會前未聲明視續派，是沒有聲明時的規則，不能用來讓新舊代表同時保有同一席。':
+ late&&noResponse&&noNew?'逾期沒有書面聲明，也沒有依法派定新代表，原合格代表視為續派；不是沒回覆就失去資格。仍須核對有效名冊與其他出席資格。':
+ '公會在會員大會一個月前書面通知公司或行號；公司或行號在大會二十日前書面聲明是否改派。逾期不聲明，視為續派，不是原代表自動失去資格。';
+ return {direct:true,guarded:true,category:'商業同業公會｜會員代表改派期限',title:'改派聲明與大會召集通知分開算',summary,steps:[
+ ['誰做、何時做','依商業團體法施行細則第14條，公會一個月前書面通知會員，會員二十日前以書面聲明。沒有聲明依續派處理，不能只憑口頭改名冊。'],
+ ['另有合格新代表派定時','依商業團體法第16條，公司因業務需要得依法改派；新代表確實依法派定後，原代表才喪失該席。請核對書面派任、效力時點與名冊，不讓兩人同時用同一席。'],
+ ['真正開會通知另算','依商業團體法第28條，會員大會召集通知原則在會議十五日前；緊急事故召集臨時會、已送達且能適時到會才有例外。那不是第14條的改派聲明期限。']
+ ],refs:[l('商業團體法施行細則','D0050101',14),l('商業團體法','D0050100',16),l('商業團體法','D0050100',28)],actions:[phone]};
+}
+
+
 function commercialGuildFormation(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非)(?:普通|一般)?協會(?=[,:;，：；。]|$)/g,'');
@@ -410,7 +432,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice};return;}
+root.verifiedCommercialReassignmentNotice=commercialReassignmentNotice;
 root.verifiedCommercialGuildFormation=commercialGuildFormation;
 root.verifiedCommercialOwnBusinessStop=commercialOwnBusinessStop;
 root.verifiedCommercialRepresentativeGuardianship=commercialRepresentativeGuardianship;
