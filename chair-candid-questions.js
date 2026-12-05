@@ -146,6 +146,23 @@ function commercialBoardResignationVote(input){
 /* The five-household rule, single guild rule, and preparation/filing dates are separate. */
 /* Three separate deadlines: representative inquiry, written response, and assembly notice. */
 /* Three independent statutory recall gates for a commercial guild. */
+/* A verified change of business is governed by the enforcement rules, not a temporary shutdown. */
+function commercialChangedTrade(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
+ .replace(/(?:不是|並非)(?:單純)?(?:搬址|暫停|停業十個月要等)(?=[,、;，；。]|$)/g,'');
+ if(!/商業同業公會|商業公會/.test(t)||!/公司|行號|店/.test(t)||/商業會|一般協會|工業|職業工會|合作社|甲.*乙|乙.*甲|不確定|還未改業|只想改業|尚未改業|(?:只|仍)做原(?:本)?的?(?:營業|業務|業別)|原業仍(?:在)?經營|兼營/.test(t)||
+ !/正式改業|確已改業|已改業|已經改業|從原來那一行完全改成另一行|換做另一業/.test(t)||
+ !/不再(?:繼續)?(?:經營|營業)|原業.{0,8}(?:不做|停止)|完全改成另一行/.test(t)||
+ !/會籍|退會|公會怎麼辦|備查|收件|原理事|原會|滿一年|入會/.test(t))return null;
+ const next=/(?:新業|改做的新業).{0,12}(?:有符合|有相符|有該業).{0,12}公會|新業.{0,16}(?:開業|加入)/.test(t);
+ return {direct:true,guarded:true,category:'商業同業公會｜公司改業',title:'確已改業不必等停業滿一年',summary:'公司實際改業、原業不再經營，原商業同業公會查明後，應由理事會通過註銷原會籍，並分別向主管機關及發證的目的事業主管機關備查。不用套暫時停業須滿一年未復業的門檻。',
+ steps:[['先查真正改業，不是只搬地址','依商業團體法施行細則第12條，改業和商業團體法第14條退會情形依規處理。公會可核對原業已停止、登記異動與實際營業，不把同區搬址、兼營或短期停業當成必然改業。'],
+ ['原代表兼任理事或監事','依法註銷公司原會籍後，不再以原公司該會代表身分出席、投票；依商業團體法第25條，即解任原理事或監事，由同職的候補依次遞補。未確認時不逕刪資格。'],
+ ...(next?[['新業另外核對入會','若新業已依法開業、同一區域有相符商業同業公會，依商業團體法第12條，原則於新業開業後一個月內辦入會。原會籍不自動轉成新會會籍；另依登記與實際業別核對。']]:[])],
+ refs:[l('商業團體法施行細則','D0050101',12),l('商業團體法','D0050100',12),l('商業團體法','D0050100',14),l('商業團體法','D0050100',25),l('商業團體法','D0050100',65)],actions:[phone]};
+}
+
+
 function commercialOfficerRecall(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
  .replace(/(?:不是|並非)(?:一般|普通)?協會(?=[,;，；。]|$)/g,'')
@@ -464,7 +481,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade};return;}
+root.verifiedCommercialChangedTrade=commercialChangedTrade;
 root.verifiedCommercialOfficerRecall=commercialOfficerRecall;
 root.verifiedCommercialReassignmentNotice=commercialReassignmentNotice;
 root.verifiedCommercialGuildFormation=commercialGuildFormation;
