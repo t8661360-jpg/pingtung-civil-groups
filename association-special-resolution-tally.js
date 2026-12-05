@@ -229,18 +229,21 @@
   const num='([0-9零〇一二兩三四五六七八九十百千]{1,6})';
   const n=s=>{if(!s)return null;if(/^\d+$/.test(s))return +s;let x=0,y=0;for(const char of s){const v=chinese[char];if(v==null)return null;if(v>=10){x+=(y||1)*v;y=0;}else y=v;}return x+y;};
   const get=re=>{let m=clean.match(new RegExp(re));return n(m?.[1]);};
-  const T=get(num+'(?:個|位|名|人)?(?:有權|有投票權|具有投票權|有表決權|有效|合資格|依法應出席)?(?:的)?會員')??get('(?:應到|總共|共有)(?:人數)?(?:有|為|是|:)?'+num+'(?:人|位|個)(?:有權|有投票權|應到|會員)')??get('應到(?:有|為|是|:)?'+num+'(?:人|位|個|名)(?=[，,、；;]|$)')??(follow?prior.total:null);
-  const A=get(num+'(?:個|位|名|人)?(?:親(?:自)?(?:到(?:會|場)?|出席|簽到)|本人(?:到|出席|簽到))')??get('(?:親自(?:到|出席)|親到|本人到)(?:有|為|共|只有|:)?'+num)??get(num+'(?:人|位|個)(?:本人|實際)?(?:到場|到|實到)(?=[，,、；;])')??get(num+'(?:人|位|個|名)本人(?=[，,、；;]|$)')??(follow?prior.own:null);
+  const T=get('(?:應到|總共|共有)(?:人數)?(?:有|為|是|:)?'+num+'(?:人|位|個)(?:有權|有投票權|應到|會員)')??get('(?:全體|總會員數|總數)(?:仍是|仍為|還是|有|是|為|共|:)?'+num+'(?:個|名|位|人)(?:[，,。；;、]|$)')??get('(?<!第)(?<![0-9零〇一二兩三四五六七八九十百千])'+num+'(?:個人|個|名|位|人)(?:有表決權|有投票權|具表決權)')??get('應到(?:有|為|是|:)?'+num+'(?:人|位|個|名)(?=[，,、；;]|$)')??get(num+'(?:個|位|名|人)?(?:有權|有投票權|具有投票權|有表決權|有效|合資格|依法應出席)?(?:的)?會員')??(follow?prior.total:null);
+  const A=get(num+'(?:個|位|名|人)?(?:親(?:自)?(?:到(?:會|場)?|出席|簽到)|本人(?:有來|已來|到|出席|簽到))')??get('(?:親自(?:到|出席)|親到|本人到)(?:有|為|共|只有|:)?'+num)??get(num+'(?:人|位|個)(?:本人|實際)?(?:到場|到|實到)(?=[，,、；;])')??get(num+'(?:人|位|個|名)本人(?=[，,、；;]|$)')??(follow?prior.own:null);
   if(!T||A===null||A>T)return null;
-  const pm=get(num+'(?:張|份|個|位)(?:(?:真正|依法)?(?:已核對|有效|合法|合格|書面)){0,3}(?:的)?(?:委託|代理)');
+  const writtenCount=get(num+'(?:張|份|個|位)(?:(?:真正|依法)?(?:已核對|有效|合法|合格|書面)){0,3}(?:的)?(?:委託|代理)');
   const pendingWithoutPaper=/(?:委託書?|代理書?)(?:都)?(?:還沒|尚未|還未|未)(?:拿到|收到|送到|交到|到手|送來)/.test(clean)&&!/有.{0,7}(?:張|份)有效|有其他委託/.test(clean);
  const explicitNone=pendingWithoutPaper||/無代理|無委託|沒有委託|沒有代理|不含委託(?:且沒有|也沒有)/.test(clean);
   const dup=/(?:都|全)同一人|都(?:是)?同一(?:個|位)?人|都是同一(?:個|位)?(?:受託人|會員|出席會員)|同一人(?:收|拿|持|代理)(?:兩|二|三|[2-9])|(?:兩|二|三|[2-9])(?:張|份).{0,12}同一/.test(clean);
-  const good=/(?:有效|合格|合法)(?:的|書面){0,2}(?:委託|代理)|(?:不同|分開).{0,10}(?:收|代理|受託|拿)|各由.{0,10}(?:收|代理|受託|拿)|(?:委託|代理).{0,7}(?:有效|都合格|都合法)/.test(clean)&&!/不確定|不知.{0,7}有效|未核對|有效性有爭議/.test(clean);
+  const spokenDup=/(?:都|全)(?:請|找|委託|交給)同一(?:個|位)?(?:會員|人|受託人).{0,6}(?:代|到場)|都(?:給|交給)同一(?:個|位)?(?:到場)?(?:會員|人|受託人)/.test(clean);
+  const oralCount=spokenDup?get(num+'(?:個|位|名|人)(?:不克|不能|沒辦法|無法)(?:出席|到場|來)'):null;
+  const pm=writtenCount??oralCount;
+  const good=/(?:有效|合格|合法)(?:的|書面){0,2}(?:委託|代理)|(?:不同|分開).{0,10}(?:收|代理|受託|拿)|各由.{0,10}(?:收|代理|受託|拿)|(?:分由|改由|由)不同(?:且有資格的)?(?:出席|到場)?會員各(?:代理|代)|(?:委託|代理).{0,7}(?:有效|都合格|都合法)/.test(clean)&&!/不確定|不知.{0,7}有效|未核對|還沒核對|還沒確認|有效性有爭議/.test(clean);
   const one=/(?:只有|只剩|另外有)?(?:一|1)張仍(?:然)?(?:合格|有效)|(?:那|該)(?:一|1)張仍(?:然)?(?:合格|有效)/.test(clean);
   if(pm===null&&!one&&!explicitNone&&!follow&&!/委託|代理/.test(clean))return null;
   const p=explicitNone||followCharter&&!/委託|代理/.test(clean)?0:one?1:pm??(follow?prior.proxies:null);
-  const duplicate=dup||(follow&&pm===null&&!one&&!explicitNone&&!!prior.duplicate);
+  const duplicate=dup||spokenDup||(follow&&pm===null&&!one&&!explicitNone&&!!prior.duplicate);
   const verified=explicitNone||one||good||followCharter&&!/委託|代理/.test(clean)||follow&&pm===null&&prior.verified;
   const upper=p===null?null:A+(duplicate?Math.min(p,1):p);
   const count=upper!==null&&verified?(duplicate&&p>1?null:upper):null;
@@ -263,9 +266,10 @@
   }else summary='應到'+T+'人，至少要'+min+'人。本人已到'+A+'人'+(upper===null?'':'，按提供的代理資料最多可到'+upper+'人')+'。請只確認本次有幾份合法書面委託、是否由不同的合資格會員各收一份。';
   const refs=[cite('人民團體法第27條：會員大會成會、決議',27),cite('人民團體法第42條：每人限代理一人',42),{title:'人民團體會務輔導辦法第12、16條：紀錄與出席',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'}];
   if(followCharter)refs.push({title:'內政部：章程修正的臨時動議',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256745'});
-  const steps=[['先算出席，再算票','依當次依法審定的有權名冊及本人／有效代理出席記載；同一受託人最多代理一人，不能事後補投或重複計入出席。未成會就如實留存當天資料，依法另行召集。']];
+  const steps=[['先算出席，再算票','依當次依法審定的有權名冊及本人／有效代理出席記載；同一受託人最多代理一人，不能事後補投或重複計入出席。紀錄應分別核對本人出席和有效代理，未成會就如實留存當天資料，依法另行召集。']];
   if(/年末|年終|年度|決算|收支報表/.test(t))steps.push(['年度決算不能寫成已通過','先完成監事查核並由合法會員大會議決，不能用理事試算或補簽替代。會議紀錄的30日報備從實際閉會起算，年度決算備查另依通過情形辦理。']);
-  return {direct:true,guarded:pendingWithoutPaper||followCharter,category:'一般協會｜大會有效出席',title:'有效出席要超過半數，不能只看簽到張數',summary,steps,refs,associationSpecialTallyContext:{plainQuorum:true,total:T,own:A,proxies:p,duplicate,verified},questionState:{focus:'plain-association-assembly-quorum'}};
+  const proxyPriority=!followCharter&&(/會員(?:\(代表\)|代表)?大會|普通協會.*大會/.test(t)||follow&&/同場|同一場/.test(t))&&pm!==null&&pm>0&&(duplicate&&upper!==null&&upper<min||count!==null&&good&&/(?:書面委託|書面代理)/.test(t));
+  return {direct:true,guarded:pendingWithoutPaper||followCharter||proxyPriority,proxyPriority,category:'一般協會｜大會有效出席',title:'有效出席要超過半數，不能只看簽到張數',summary,steps,refs,associationSpecialTallyContext:{plainQuorum:true,total:T,own:A,proxies:p,duplicate,verified},questionState:{focus:'plain-association-assembly-quorum'}};
  }
  if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;module.exports.explicitEffectiveAssembly=explicitEffectiveAssembly;module.exports.plainSpecialProxy=plainSpecialProxy;module.exports.clearExpulsionTally=clearExpulsionTally;}else {root.verifiedClearExpulsionTally=clearExpulsionTally;root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;root.verifiedExplicitEffectiveAssembly=explicitEffectiveAssembly;root.verifiedPlainSpecialProxy=plainSpecialProxy;}
 })(typeof window==='object'?window:globalThis);
