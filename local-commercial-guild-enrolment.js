@@ -7,6 +7,37 @@ const labels={local:'屏東有相符的商業同業公會',none:'屏東沒有相
 const command='櫃檯確認屏東商業入會:';
 const trueLocal=/(?:屏東(?:縣)?|本縣|當地|當區|本地|縣內)[^，。；？！]{0,8}(?:已有|(?<!沒有)(?<!無)(?<!有沒)(?<!沒)有(?:成立|相符|對應|該業|商業同業公會|符合)|各有)/;
 const trueNone=/(?:屏東(?:縣)?|本縣|當地|當區|本地|縣內).{0,10}(?:沒有|還沒|尚未|未成立|找不到|無).{0,16}(?:該業|相符|對應|該行業|同業)?(?:商業同業公會|同業公會|公會)|(?:沒有|還沒|尚未|未成立|無).{0,15}(?:成立)?(?:該業|相符|對應)(?:的)?(?:商業同業公會|同業公會)/;
+// Chapter V's commerce associations are not the same legal actor as a trade guild.
+function countyCommerce(raw,prior){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>320||/財產|出售|賣會館|借場地|會費|解散|欠費|罷免|會議通知|報備|開罰|裁罰|分公司|分店|兼營|工業會|職業工會|社員|合作社/.test(q))return null;
+ const t=q.replace(/(?:不是|並非)(?:(?:屏東|本)?縣(?:[（(]市[）)])?商業會|全國商業總會)(?=$|[,，。;；!?])/g,'');
+ const county=/(?:屏東縣|(?:本|各)?縣(?:[（(]市[）)])?)(?:的)?商業會/.test(t);
+ const national=/全國商業總會/.test(t);
+ if(/直轄市商業會|省商業會/.test(t)||county&&national)return null;
+ const continued=prior?.scope==='county-commerce-membership'&&/^更正/.test(q)&&!/^更正.{0,10}(?:換題|另問)/.test(q);
+ if(!(county||national||continued)||!/(?:加入|入會|會員|代表|公司|行號|老闆|負責人|投票)/.test(t))return null;
+ const info=(title,summary,steps,refs,context)=>({direct:true,guarded:true,category:'商業團體｜會員與代表資格',title,summary,steps,refs,localGuildContext:context,questionState:{focus:'county-commerce-membership'}});
+ if(!national&&!continued&&!/代表|公司(?:可不可以|能不能|能否|能|可|能不?能)?(?:自己)?派(?:一|1|幾)(?:位|名|個)|團體會員|個別會員|直接(?:入會|加入|當|成為)/.test(t))return null;
+ if(national){
+  return info('全國商業總會的會員不是個別公司','不能拿縣商業會的第55條當成個別公司直接加入全國商業總會的依據。',[
+   ['按全國總會的會員名單類型核對','商業團體法第58條列的是省（市）商業會、全國性各業商業同業公會及其全國性聯合會、全國性輸出業同業公會聯合會，以及未組織全國性聯合會的特定地區輸出業同業公會。公司有自己的公會，不因此直接取得全國總會會員或投票身分。'],
+   ...(/(?:縣內|屏東).{0,12}商業同業公會/.test(t)?[['同題地方公會另外算','各業商業同業公會依第12條由符合條件的公司或行號加入，再由公司或行號指派會員代表。']]:[])
+  ],[law(58),law(12)],{scope:'national-commerce-membership'});
+ }
+ const unknown=/(?:不確定|不知道|不清楚|沒查清|有沒有|是否有).{0,12}(?:同業)?公會/.test(t);
+ const miss=/(?:確認|確定)(?:本縣|縣內|屏東)?(?:無|沒有).{0,8}(?:縣內)?(?:商業)?同業公會|(?:這種|該|該個)行業.{0,10}(?:沒有|無).{0,10}(?:同業)?公會|沒有.{0,7}(?:縣內|本縣).{0,9}同業公會|(?:確定|確認)沒有.{0,10}該業.{0,6}公會/.test(t);
+ const present=!miss&&/(?<!沒)有相符.{0,12}同業公會|(?:已|已經|已是).{0,14}(?:縣內|本縣|自己(?:的|那個)?行業|相符).{0,11}(?:同業)?公會|已(?:經)?加入.{0,3}(?:相符|該)?(?:商業)?同業公會|公司.{0,5}已是.{0,10}公會的會員|那個行業的縣內公會已經加/.test(t);
+ const status=unknown?null:miss?'none':present?'present':null;
+ const many=/團體會員|派幾個|派幾位|幾席|代表(?:名額|人數)|(?:各|誰)出席代表|誰(?:是|派|當)代表|由誰/.test(q);
+ const summary=status==='present'?'就這個已有相符縣內同業公會的業別，公司不因此成為縣商業會的個別會員，老闆也不能單靠這個身分代表公司去縣商業會投票。':status==='none'?'若公司或行號在縣內依法領照，且確認該業沒有縣內商業同業公會，可按縣商業會的公司、行號會員類別辦理；不是由老闆以個人身分入會。':'先分兩邊：各業商業同業公會的會員通常是依法加入的公司或行號；縣商業會則以縣內各業同業公會，以及無相應縣內同業公會的合格公司、行號為會員。';
+ const steps=[
+ ['縣商業會：會員資格與代表分開','商業團體法第55、60條：縣內商業同業公會是縣商業會的團體會員。團體會員依其負擔經費的比例，由該縣商業會章程規定代表名額；不是同業公會會員公司各派一位。公司、行號若具直接會員資格，每家限一位，由負責人或經理人充任。'],
+ ['縣內商業同業公會：會員公司指派代表','依第12條，有相符地區及業別公會時，是公司或行號本身加入同業公會，並指派會員代表出席該公會。成為該公會代表，不等於同時成為縣商業會代表。']
+ ];
+ if(many||!status)steps.push(['只在資料不足時核業別與章程','請確認實際業別、縣內是否有相符的同業公會、縣商業會的有效章程與團體會員經費分攤。沒有章程及各團體負擔比例，不猜某團體名額。']);
+ return info('縣商業會與商業同業公會：誰是會員、誰當代表',summary,steps,[law(55),law(60),law(12)],{scope:'county-commerce-membership',status});
+}
 function route(raw, prior){
   const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
   if(!q||q.length>440)return null;
@@ -41,5 +72,5 @@ function route(raw, prior){
   const summary=site==='none'?'應加入屏東縣商業會，不是免入會，也不能以鄰縣同業公會代替。':site==='local'?'由公司或行號加入所在地的商業同業公會。':site==='both'?'兩家公司分開：沒有相符公會的甲加入屏東縣商業會；已有相符公會的乙加入屏東的商業同業公會。':'要先確認實際業別及屏東有無相符的商業同業公會，不用猜。';
   return {direct:true, guarded:true, title:'屏東公司、行號的商業團體入會',category:'商業團體｜入會對象與通知程序',summary,steps,refs,questionState:{focus:'compound'},localGuildContext:{site,unknown:!site,asksProcedure,businessMany},...(!site?{choiceHeading:'先選屏東是否已設有相符的公會',choices:Object.keys(labels).map(k=>({label:labels[k],question:command+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}root.verifiedLocalCommercialGuildEnrolment=route;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,countyCommerce};return;}root.verifiedLocalCommercialGuildEnrolment=route;root.verifiedCountyCommerceMembership=countyCommerce;
 })(typeof window!=='undefined'?window:globalThis);
