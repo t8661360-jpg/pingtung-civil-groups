@@ -266,6 +266,21 @@ function commercialOwnBusinessStop(input){
 /* Article 23: separate chartered seats and renewal caps for each office. */
 /* Commercial Trade Groups Act Article 22: dual eligibility in each separate group. */
 /* Annual roster review: Article 13 of the enforcement rules, separate from Article 14. */
+
+function associationDirectorResignationDenominator(input,prior){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(t.length>220||!(/協會|社會團體/.test(t)||prior&&/^更正/.test(t))||/合作社|公會|商業會|工會|農會|漁會|理事長|罷免|總辭|視同辭|無故缺席|聯席|補選|退會|欠費|改選|銀行|用印|候補.{0,6}代/.test(t))return null;
+ if(!/(?:理事(?!會|長)|這位|同一位)/.test(t)||!/書面|辭呈|辭職書|辭職信/.test(t)||!/(?:辭職|辭呈|准辭|准.{0,4}辭)/.test(t)||!/應到|應出席|算.{0,8}人(?:數|頭)|算要到幾個人|(?:把他|把這位|人數).{0,6}扣/.test(t))return null;
+ const x=t.replace(/(?:還沒|未|沒有)(?:經|經過)?理事會/g,'理事會未');
+ const pending=/理事會.{0,12}(?:尚未|還未|還沒|未議決|沒有|沒准|沒決議|未作|未准)|尚未議決|還沒有開理事會|沒(?:有)?開理事會|那場.{0,5}(?:還沒有|還沒)(?:答應|同意)/.test(x);
+ const effective=/理事會.{0,12}(?:已經?|正式).{0,8}(?:決議通過|議決准辭|准辭|准了|通過|同意)|(?:已經?|正式).{0,6}經理事會.{0,10}(?:准辭|決議通過|同意)/.test(x);
+ if(pending===effective)return null;
+ const report=/大會.{0,10}報告|跟會員大會/.test(t);
+ return {direct:true,guarded:true,category:'一般協會｜理事辭職與會議出席',title:pending?'只交辭呈、理事會還沒准：這位仍算應到':'理事會已准辭：生效後不再把原理事算入應到',summary:pending?'只交辭呈不會立即解任。題目沒有其他依法出缺事由，這位仍是理事，應列入理事會應出席人數；如果他沒到，不能把他算成實到。':'書面辭職經理事會決議准辭並生效後，原理事不再列入應到；缺額由候補理事依序遞補。這次會議按當時實際在任的理事計算，已依法遞補者列入。',
+ steps:[['由理事會決議，不是監事會','辭的是理事職務，應由理事會作成准辭決議。理事會應有應出席人員過半數的出席，以簽到或報到計算。'],...(report?[['向大會報告是另一件事',pending?'先依法處理准辭，之後在會員（代表）大會報告，不能以大會報告代替准辭。':'仍應在會員（代表）大會舉行時報告，但不是等大會報告才解任。']]:[])],
+ refs:[{title:'人民團體會務輔導辦法第9、16條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'},{title:'人民團體選舉罷免辦法第27條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050093&flno=27'}],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
+}
+
 function commercialAnnualRoster(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)問理事改選報備(?=[,，;；。]|$)/g,'');
  if(!/商業同業公會/.test(t)||!/年度(?:會員|代表)?大會|每年.{0,8}大會|年度會員（代表）大會/.test(t)||
@@ -600,7 +615,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator};return;}
+root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
