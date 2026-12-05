@@ -1610,6 +1610,7 @@ let officeResignationContext=null;
 let resignationTermContext=null;
 let decisionSupervisionContext=null;
 let bookkeeperReportingContext=null;
+let splitMortgageVoteContext=null;
 let commercialAssemblyVotesContext=null;
 let cooperativeAssemblyCalendarContext=null;
 let priorPlannedRecall=null;
@@ -1878,6 +1879,7 @@ async function ask(q){
   const heldMinutesFilingSelection=minutesFilingSelectionContext;minutesFilingSelectionContext=null;
   const heldPlannedRecall=priorPlannedRecall;priorPlannedRecall=null;
   const heldSpokenRecall=priorSpokenRecall;priorSpokenRecall=null;
+  const heldSplitMortgageVote=splitMortgageVoteContext;splitMortgageVoteContext=null;
   const heldCommercialAssemblyVotes=commercialAssemblyVotesContext;commercialAssemblyVotesContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
@@ -2014,6 +2016,8 @@ async function ask(q){
 
   const commercialJointTally=window.verifiedCommercialJointTally?.(originalAsk,heldMeetingRecordsScope);
   if(commercialJointTally){financeMeetingPlanner=null;meetingRecordsScopeContext=commercialJointTally.meetingRecordsScopeContext;renderAnswer(originalAsk,commercialJointTally);return;}
+  const commercialMortgageVoteSplit=window.verifiedCommercialMortgageVoteSplit?.(originalAsk,heldSplitMortgageVote);
+  if(commercialMortgageVoteSplit){financeMeetingPlanner=null;splitMortgageVoteContext=commercialMortgageVoteSplit.splitMortgageVoteContext;renderAnswer(originalAsk,commercialMortgageVoteSplit);return;}
   const commercialPropertyMortgage=window.verifiedCommercialPropertyMortgage?.(originalAsk,heldPropertySecurity);
   if(commercialPropertyMortgage){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;propertySecurityContext=commercialPropertyMortgage.propertySecurityContext;renderAnswer(originalAsk,commercialPropertyMortgage);return;}
   const commercialFirstBoard=window.verifiedCommercialFirstBoardClocks?.(originalAsk);
@@ -3712,7 +3716,7 @@ touch();
 <script src="association-external-audits.js?v=1"></script>
 <script src="cooperative-concurrent-offices.js?v=20261201-coop-director-review"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
-<script src="property-security-triage.js?v=20261206-commercial-property-mortgage"></script>
+<script src="property-security-triage.js?v=20261206-commercial-office-mortgage"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
 <script src="cooperative-contract-representation.js?v=1"></script>
 <script src="contract-signing-authority.js?v=20261130-cross-r4"></script>
@@ -3790,6 +3794,7 @@ touch();
 <script src="election-objection-preservation.js?v=20261205-association-tally-objection"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
+<script src="commercial-mortgage-vote-split.js?v=20261206-commercial-mortgage-vote-split"></script>
 <script src="commercial-assembly-votes.js?v=20261206-commercial-assembly-votes"></script>
 <script src="guild-charter-deadline.js?v=20261204-guild-charter-deadline"></script>
 <script src="guild-meeting-records.js?v=20261203-industrial-assembly-proxy"></script>
