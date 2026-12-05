@@ -17,5 +17,5 @@ a.equal(ask.choices.length,3);
 for(const [i,k] of ['unheld','rejected','approved'].entries())a.equal(r(ask.choices[i].question,ask.annualAccountsContext).annualAccountsContext.stage,k);
 a(!r(ask.choices[0].question));
 for (const q of ['商業同業公會年度決算還沒開大會，理監事先審過，什麼時候要報主管機關？','一般合作社的社員大會三個月沒開、年度報表要報嗎？','協會剛成立第一次年度決算什麼時候送縣府？','協會拿到補助後決算大會沒開、核銷要先送嗎？','一般協會理事長不簽決算，監事會可以自己送縣府嗎？','換一題，週年大會還沒開可以先送嗎？'])a(!r(q,z.annualAccountsContext),q);
-a(require('node:fs').readFileSync(__dirname+'/index.html','utf8').includes('association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral'));
+a(require('node:fs').readFileSync(__dirname+'/index.html','utf8').includes('association-ordinary-annual-accounts.js?v=20261205-fiscal-period-filing-clocks'));
 console.log('association annual accounts: statutory compilation, meeting finality, filing and clarification options');

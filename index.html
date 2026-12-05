@@ -2092,6 +2092,8 @@ async function ask(q){
   if(registryMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registryMeeting);return;}
   const minuteRuleStatus=window.verifiedMinuteRuleStatus?.(originalAsk);
   if(minuteRuleStatus){financeMeetingPlanner=null;renderAnswer(originalAsk,minuteRuleStatus);return;}
+  const fiscalClocks=window.verifiedOrdinaryFiscalClocks?.(originalAsk);
+  if(fiscalClocks){financeMeetingPlanner=null;annualAccountsContext=fiscalClocks.annualAccountsContext;renderAnswer(originalAsk,fiscalClocks);return;}
   const monthlyCash=window.verifiedMonthlyCashPeriod?.(originalAsk,heldAnnualAccounts);
   if(monthlyCash){financeMeetingPlanner=null;annualAccountsContext=monthlyCash.monthlyCashContext||null;renderAnswer(originalAsk,monthlyCash);return;}
   const failedAssemblyAccounts=window.verifiedFailedAssemblyAccounts?.(originalAsk,heldAnnualAccounts);
@@ -3522,7 +3524,7 @@ touch();
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7-20261204-separate-filing"></script>
-<script src="association-ordinary-annual-accounts.js?v=20261202-annual-accounts-oral-20261204-association-failed-assembly-oral-filing-clock-after-approval-oral-meeting-20261205-annual-vote-polarity-boards-not-assembly-explicit-correction-oral-dismissal-return-party"></script>
+<script src="association-ordinary-annual-accounts.js?v=20261205-fiscal-period-filing-clocks"></script>
 <script src="association-expense-meals.js?v=20261202-expense-meals-r309"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
