@@ -214,8 +214,56 @@
    refs:[cite('人民團體法第27條：會員大會成會及決議',27),cite('人民團體法第42條：有效書面委託',42),{title:'人民團體會務輔導辦法第12、16條：紀錄與出席',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'}],
    associationSpecialTallyContext:{effectiveAssembly:true,total},questionState:{focus:'explicit-effective-assembly'}};
  }
+ function spokenProxyAssembly(raw,prior){
+  const t=raw.replace(/(?:不是|並非|不問)(?:理事會|監事會|合作社|商業公會)(?=[,，。；;]|$)/g,'');
+  const follow=!!prior?.spokenProxyAssembly&&!noContext.test(t)&&/^(?:同一場更正|更正|補充|上面同一個|剛才那一場)/.test(t)&&!/換(?:題|成|個問題)|新題|另一(?:個|場)|不是同一場/.test(t);
+  if(!follow&&!/(?:一般|普通)協會|(?:一般)?社會團體/.test(t))return null;
+  if(t.length>230||/公會|工會|農會|漁會|合作社|信合社|基金會|社區發展|法人|法院登記|理事會|監事會|除名|罷免|修章|章程|選舉|決算|公文|財產|預算|改期/.test(t))return null;
+  if(!/委託|代理|代出席|代到場|受託/.test(t)||!/成會|過半|開(?:會|得成)|出席|通過|夠|到\d{1,6}人/.test(t))return null;
+  if(/假設|假如|如果|分別比較|後來|起初|一開始/.test(t))return null;
+  const clean=t.replace(/(?:不是|並非)(?:同一(?:個|位|名)?(?:受託人|代理人|會員|人))(?=[,，。；;]|而是)/g,'');
+  const get=(p)=>{let m=clean.match(new RegExp(p));return m?Number(m[1]):null;};
+  const T=get('(\\d{1,6})(?:個|位|人|名)(?:會員|本人)?(?:有表決權|有投票權|有權出席)')??
+   get('(?:應到|有權會員|全體(?:有權)?會員|總人數|總)(?:為|是|共|有|:)?(\\d{1,6})')??(follow?prior.total:null);
+  const A=get('(\\d{1,6})(?:個|位|人|名)(?:同團體會員|會員|本人)?(?:真的到|親到|親自出席|親自到場|本人到場)')??
+   get('(?:親到|本人|實際到場)(?:為|是|共|有|:)?(\\d{1,6})')??(follow?prior.own:null);
+  if(!T||A===null||A>T||/已(?:計入|含有|包含)(?:兩|二|2)?(?:份|張)?(?:委託|代理)/.test(clean))return null;
+  const noProxy=/(?:沒有(?:任何)?(?:人)?(?:代理|委託)|無(?:代理|委託))/.test(clean);
+  if(!noProxy&&!/(?:2|兩|二)(?:張|份)/.test(clean)&&!(follow&&prior.proxies===2))return null;
+  if(noProxy&&(/(?:2|兩|二)(?:張|份)/.test(clean)||follow))return null;
+  const checkPending=/(?:還沒查|不知道|不確定|尚未確認|還沒確認|仍未確認|未核對|有爭議|可能|未確定|未查)/.test(clean);
+  const duplicate=!checkPending&&(
+   /(?:都|全|各自都)(?:交|給|交給|請|找|委託)同一(?:個|位|名)?(?:已到場|有到場|有到|到場|到會|在場)?(?:會員|受託人|人)/.test(clean)||
+   /同一(?:個|位|名)?(?:已到場|有到場|有到|到場|到會|在場)?(?:會員|受託人|人).{0,8}(?:收|拿|受託|持)(?:了)?(?:2|兩|二)(?:張|份)/.test(clean)||
+   /(?:已經|本來)(?:在|算在)(?:那)?\d{1,6}(?:個|位|人)?(?:人)?裡(?:面)?[,，。；;]?(?:他|她)?(?:手上)?(?:拿|持|抓)(?:了|著)?(?:2|兩|二)(?:張|份)[^,，。；;]{0,18}(?:代出席|代到場)/.test(clean));
+  const validPair=!checkPending&&!duplicate&&(/(?:都|均|各|皆|確認)有效|(?:都|均|各|皆)合法/.test(clean)&&
+   /不同(?:且)?(?:都有到場|都在場|在場|出席|到場)|(?:分別|各自)由.{0,8}(?:兩|二|2)(?:個|位|名)(?:已到場|到場|在場|出席)/.test(clean)||
+   follow&&prior.validPair&&T===prior.total&&A===prior.own&&/^上面同一個/.test(t)&&/不同代理人.{0,8}各自一份/.test(clean)&&!/無效|無資格|不在場|不合法/.test(clean));
+  if(!duplicate&&!validPair&&!checkPending&&!noProxy)return null;
+  const minimum=Math.floor(T/2)+1, upper=A+(noProxy?0:duplicate?1:2);
+  if(upper>T)return null;
+  const summary='有權出席共 '+T+' 人，至少 '+minimum+' 人才成會。本人到場 '+A+' 人。'+
+   (noProxy?'沒有代理出席，有效出席 '+A+' 人。':duplicate?'同一名到場會員最多代理一人。就算其中一份委託有效，最多也只算 '+upper+' 人，不能把兩份都加進去。':validPair?'兩份有效書面委託由不同到場會員各代理一人，合計有效出席 '+upper+' 人。':'兩份都合法、且由不同到場會員各代理一人時，才最多可到 '+upper+' 人。');
+  const conclusion=upper<minimum?'這場不足以成會，不能作成議案決議。':(validPair||noProxy)?'人數已達成會門檻，是否通過仍要看每案的表決。':'目前不能判定成會，只要核對兩份書面委託是否有效，並由不同的合資格到場會員各代理一人。';
+  const steps=[['散會後的支持不算本次出席或表決','依當時實際出席、有效代理和開票結果留存紀錄；不能用散會後的補簽或訊息追認成本次出席或投票。']];
+  const yes=get('(?:普通|一般)(?:議)?案(?:有|獲)?(\\d{1,6})票(?:同意|贊成)')??get('(?:普通|一般)(?:議)?案(?:獲得|有)?(?:同意|贊成)(\\d{1,6})票');
+  if((validPair||noProxy)&&upper>=minimum&&yes!==null){
+   const threshold=Math.floor(upper/2)+1;
+   steps.unshift(['普通議案的同意票','如果這一案採同意／不同意的過半數表決，以 '+upper+' 人出席計，至少 '+threshold+' 票同意。'+(yes>upper?'票數超過出席人數，請核對正式紀錄。':yes+' 票'+(yes>=threshold?'達數字門檻，仍須核對程序。':'不足。'))]);
+  }
+  return {direct:true,guarded:true,proxyPriority:true,category:'一般協會｜大會有效出席',title:noProxy?'有效出席要超過半數':'兩份委託先核對是不是同一名會員代理',summary:summary+conclusion,steps,refs:[cite('人民團體法第27條：大會成會與決議',27),cite('人民團體法第42條：同一會員最多代理一人',42)],associationSpecialTallyContext:{spokenProxyAssembly:true,total:T,own:A,proxies:noProxy?0:2,validPair},questionState:{focus:'plain-association-assembly-quorum'}};
+ }
  function plainAssemblyQuorum(input,prior){
   const raw=String(input??'').normalize('NFKC').replace(/\s+/g,'');
+  const base=plainAssemblyQuorumCore(raw,prior);
+  const spoken=spokenProxyAssembly(raw,prior);
+  // Preserve an established, precise result unless the new route has better
+  // evidence, or explicitly detects uncertainty the earlier parser missed.
+  if(base?.proxyPriority&&!prior?.spokenProxyAssembly&&spoken&&
+    !/(?:還沒查|不知道|不確定|未確認|未核對|有爭議|可能)/.test(raw))return base;
+  return spoken??base;
+ }
+ function plainAssemblyQuorumCore(raw,prior){
   const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:合作社|信合社|工業(?:同業)?公會|商業(?:同業)?公會|工會)(?=$|[，,。；;、:：?!？！]|而是|是)/g,'');
   if(!t||t.length>185||/合作社|信合社|公會|工會|農會|漁會|基金會|社區發展|法人|社團登記|理事會|監事會|罷免|除名|監票|重開|改期|補選|職災|預算|選舉|選票|房舍/.test(t))return null;
   const explicitlyCharter=/修章|改章|修改章程|變更章程/.test(t);
