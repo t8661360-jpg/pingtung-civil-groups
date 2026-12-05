@@ -91,7 +91,37 @@ function singleSeatCorrection(t,prior){
 }
 // An undersized election, an actual vacancy after taking office and absence are
 // different facts. Do the calculation only for the confirmed vacancy stage.
+// Take the charter denominator only for a confirmed in-term replacement count,
+// never for a merely undersized meeting or an election with no confirmed vacancies.
+function confirmedReplacementSeats(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>480)return null;
+ const clean=t.replace(/(?:不是|並非|非)(?:一般|普通)?(?:合作社|協會|公會)(?=$|[,，、.。;；]|而是)/g,'');
+ if(forbidden.test(clean)||/合作社|社員|工業團體|商業團體|保留席|當選未就任|選不足額|屆滿改選|換屆改選|未(?:真的|實際)?出缺|沒有人(?:辭|退|出缺)|如果(?:沒有|沒)出缺/.test(clean))return null;
+ const named=/一般協會|普通協會|社會團體|本協會|我們(?:是)?協會/.test(clean);
+ const follow=!reset.test(clean)&&prior?.directorStage==='verified-replacement'&&/^(?:承上|那|補充|接著|剛才|更正)/.test(clean);
+ const role= /章程.{0,12}理事(?!長|會)|理事(?!長|會).{0,7}(?:名額|席)|(?:只|單問)理事(?!長|會)/.test(clean)?'理事':/章程.{0,12}監事(?!會)|監事(?!會).{0,7}(?:名額|席)|(?:只|單問)監事(?!會)/.test(clean)?'監事':follow?prior.seatRole:null;
+ if(!(named||follow)||!role||/理事.{0,10}(?:以及|和|與|及)監事.{0,6}(?:都|各|分別)|理監事.{0,5}(?:各|分別)(?:有|共)?[0-9一二兩三四五六七八九]/.test(clean))return null;
+ const n='(['+cnums+']{1,4})';
+ const m=clean.match(new RegExp('章程(?:規定|原有|原本|定|是|共|有)?(?:'+role+'(?:名額)?)?'+n+'(?:席|位|名|人)(?:'+role+')?'));
+ const total=m?num(m[1]):follow?prior.tot:null;
+ if(!Number.isInteger(total)||total<1||total>150)return null;
+ const already=/(?:候補|備取)(?:依序|照順序|都|已經|已|全|全部|也){0,5}(?:遞補完|補完|全補上|用完)|遞補(?:已經|已)?完|候補用盡/.test(clean);
+ if(!already||!/補選|補足|三分之二|2\/3|還要補/.test(clean)||/尚未補完|還沒補完|不知道.{0,8}(?:補完|遞補後|在任)/.test(clean))return null;
+ const comparison=clean.match(new RegExp('(?:遞補完|補完)(?:以|之)?後?(?:如果|若|可能)?(?:只)?剩(?:下)?'+n+'(?:席|位|名|人)?(?:和|及|跟|或)(?:如果|若)?(?:只)?剩(?:下)?'+n+'(?:席|位|名|人)?'));
+ const current=clean.match(new RegExp('(?:遞補完|補完)(?:以|之)?後?(?:目前|確認|實際|結果|還|現在|在任){0,3}(?:只有|只剩|剩下?|有)'+n+'(?:席|位|名|人)(?:在任|現任|的理事|的監事)?'));
+ if(!comparison&&!current)return null;
+ const chosen=comparison||current;
+ if(/^(?:出席|到場|來開會|來了)/.test(clean.slice(chosen.index+chosen[0].length)))return null;
+ const counts=comparison?[num(comparison[1]),num(comparison[2])]:[num(current[1])];
+ if(counts.some(c=>!Number.isInteger(c)||c<0||c>total))return null;
+ const min=Math.ceil(total*2/3), line=c=>c<min?`遞補後 ${c}／${total} 席，未達三分之二（${min} 席），須補選 ${total-c} 席足額。`:`遞補後 ${c}／${total} 席，已達三分之二（${min} 席），不因這一條強制補選。`;
+ const steps=[['用章程名額算，不用這一次出席人數','只有任內實際出缺才適用。理事、監事分職，由同職候補依序遞補，再拿該職遞補後的在任人數和章程名額相比。某次沒來開會不等於已出缺。未取得理事或監事資格的候補不能先用該職投票。'],['補選不重啟整屆','需要補選時，由會員（代表）大會依法補足原本任期的缺額，不由在任理監事或候補自行改票或另起整屆。保留章程、原候補名次、出缺及遞補紀錄。']];
+ if(/會員資格(?:確定|已經|已)?(?:失效|喪失|終止)|(?:確已|已經|確定)喪失會員/.test(clean))steps.unshift(['確定失去會員資格，依法即解任','已喪失會員或會員代表資格的理事、監事，依人民團體法第23條即解任；不另等罷免。只說不想來、未辭職且仍具資格的人，不直接當出缺。連續兩次無故缺席另依第31條認定。']);
+ return {...cfg,guarded:true,title:role+'遞補後的補選門檻：看章程名額',summary:line(counts[0])+(comparison?' '+line(counts[1]):'')+' 分母是章程名額，不是今天實際來開會的人數。',steps,refs:[ordinaryFill,ordinaryOrder,ref('人民團體法第23條：喪失資格及依次遞補','D0050091',23),ref('人民團體法第31條：理監事親自出席','D0050091',31)],boardSeatContext:{org:'association',directorStage:'verified-replacement',seatRole:role,tot:total}};
+}
 function associationDirectorSeats(q,prior) {
+ const precise=confirmedReplacementSeats(q,prior);if(precise)return precise;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>425)return null;
  const continuing=!!prior?.directorStage&&!reset.test(raw)&&/^(?:更正|補充|那|剛才|其實)/.test(raw);
