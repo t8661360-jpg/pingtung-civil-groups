@@ -29,6 +29,39 @@ function route(q,prev){
  const setting=/選(?:[舉票前]|三|二|[0-9])|改選|選.{0,5}(?:理監事|理事|監事)|理事.{0,6}最後|最後.{0,6}席|選票|監票|開票|計票|唱票|投票/.test(t);
  const follow=!choice&&!!prev?.group&&/^(?:那|所以|如果|更正|補充)/.test(t)&&!/另問|換題|新題|會費|預算/.test(t)&&!hasAssoc&&!hasCoop;
  const group=choice||(hasCoop?'coop':hasAssoc?'assoc':follow?prev.group:null);
+ // Only decide an ordinary association's single raw selection ballot here.
+ // Keep mixed counting, objections and other organizations on their own routes.
+ if(group==='assoc' && /選票|原票|選.{0,10}(?:理事|監事)|(?:理事|監事).{0,8}(?:選舉|選票)/.test(t)
+  && !/罷免|會費|修章|補助|決算|不具.{0,4}投票權|發錯票|蓋章|沒蓋|印錯|選務.{0,4}人員|同票|候補|申訴|異議|公告日期|拆封|重算|[二兩2]次/.test(t)){
+  const N='([0-9一二兩三四五六七八九十]+)',unit='(?:個|位|名|席|格|人)';
+  const num=(x)=>{
+   if(/^\d+$/.test(x))return Number(x);
+   const p={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+   if(x.includes('十')){const [l,r]=x.split('十');return (p[l]||1)*10+(p[r]||0);}
+   return p[x]||0;
+  };
+  const markRe=new RegExp('(?:圈(?:選)?|勾(?:選)?|畫|劃|填|寫|戳)(?:了|有|選了|寫了)?'+N+unit,'g');
+  const capRe=new RegExp('(?:最多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|至多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|(?:可以|可|限|只能|只給|只准)(?:圈(?:選)?|勾(?:選)?|選|寫|戳|劃)?|連記上限(?:是|為)?)'+N+unit,'g');
+  const declared=t.split(/[，,。；;！？?!]/).filter(x=>!/(?:不是|並非|沒有)(?:只)?(?:圈|勾|畫|劃|多圈|超圈|超選)|不(?:知道|確定)|不清楚|忘了/.test(x)).join('，');
+  const foundCaps=[...declared.matchAll(capRe)].map(m=>num(m[1]));
+  const reported=declared.replace(capRe,'');
+  const total=reported.match(new RegExp('(?:合計|合共|總共|共)'+N+unit+'(?:不同|候選人)'));
+  const marks=total?num(total[1]):[...reported.matchAll(markRe)].map(m=>num(m[1])).at(-1);
+  const unknown=(/(?:不(?:知道|確定)|不清楚|忘了).{0,22}(?:名額|應選|限制連記|上限|(?:最多|可以|能)圈|圈幾個)|(?:最高|最多|上限).{0,12}(?:不知道|不確定|不清楚)/.test(t))&&!foundCaps.length;
+  const ordinary=declared.match(new RegExp('(?:應選(?:出)?|要選)'+N+unit+'(?:不同)?(?:理事|監事)?'));
+  const known=foundCaps.at(-1)??(ordinary&&!/限制連記/.test(t)?num(ordinary[1]):0);
+  const unclear=/(?:一|這|那)格.{0,16}(?:無法辨認|不知是誰|看不[出清]|辨別不出)|位置無法辨認|跨在兩個名字|看不出選誰/.test(declared);
+  const corrected=/(?:不是|並非|沒有)(?:多圈|超圈|超選|圈[0-9一二兩三四五六七八九十])/.test(t);
+  const judgment=/(?:有效|無效|廢|超圈|算|認定|可不可以|判|要不要|怎麼計)/.test(t);
+  const actual=unknown&&marks&&judgment?'unknown':known>0&&marks>known&&!unclear?'over':unclear&&judgment&&(corrected||(marks&&known>=marks))?'partial':'';
+  if(actual){
+   const docs=[link(false,4),link(false,10),link(false,11)];
+   const common={direct:true,category:'一般協會｜理事監事選票',refs:docs,ballotSequenceContext:{q:base,group},questionState:{focus:'cross-ballot-sequence'}};
+   if(actual==='unknown')return {...common,title:'先確認這次每張最多可圈幾人',summary:'只知道圈了'+marks+'位，還不能判定超圈或有效。先查本組依法適用的應選人數，或這次實際決定的限制連記上限。',steps:[['核對原選務規則','若確認圈了超過上限的不同候選人，是整張無效；沒超過也還要查原票是否有其他無效事由。保留原票，不先扣掉任何一格。']]};
+   if(actual==='over')return {...common,title:'圈選超過上限，整張選票無效',summary:'這組上限是'+known+'人，原票圈了'+marks+'位。若為不同候選人，依法整張無效，不能只不算最後一個。',steps:[['如何認定','超圈適用第10條第1項第2款，不在第2項的部分無效範圍。核對原票與當場適用的額數；同一人重複寫不直接當不同候選人。']]};
+   return {...common,title:'只有一格位置辨不出，不直接作廢整張',summary:'確認沒有超出圈選上限，而且只有一格看不出是誰時，由會議主席會同全體監票員當場認定。只屬部分無效時，其餘可辨認且合法的圈選仍可計。',steps:[['認定有爭議時','依第10條第1項第5款及第2項，由會議主席和全體監票員表決；若正反同票，該選舉票應為有效。不要由個別人直接改票或把清楚的格子一併作廢。']]};
+  }
+ }
  if(!ballot||(!setting&&!follow))return null;
  const refs=[], steps=[];
  const add=(title,body,...ns)=>{steps.push([title,body]);for(const n of ns)if(!refs.includes(n))refs.push(n);};
