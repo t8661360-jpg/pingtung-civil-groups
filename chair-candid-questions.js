@@ -139,6 +139,29 @@ function commercialBoardResignationVote(input){
  if(quorum!==null&&present!==null&&present>=quorum&&yes===null)steps.push(['只差同意票','出席門檻已達。請補這一案有幾票同意，不必再說一次團體或原有人數。']);
  return {direct:true,category:'商業同業公會｜理監事辭職表決',title:'公會准辭須另算出席與同意票',summary:text,steps,refs:[law(25),law(32)],actions:[phone]};
 }
+/* The adult representative requirement is separate from company membership and ordinary association rules. */
+function commercialRepresentativeAge(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:普通|一般)?(?:協會|社會團體|工業(?:同業)?公會|商業同業公會|商業公會|縣商業會)(?=[,，;；。]|$)/g,'');
+ if(!/商業(?:同業)?公會/.test(t)||/商業會|工業(?:同業)?公會|醫師公會|職業工會|合作社|一般協會|社會團體|甲.{0,100}乙|全國商業總會|公司改派.{0,12}(?:舊|原).{0,6}(?:理事|監事)|舊代表|原代表|理事長|召集人|監護宣告|破產|褫奪公權|判刑|停權|委託|代理|未成年人.{0,8}成立/.test(t)||
+    !/(?:代表|代表去|派.{0,10}(?:開|投))/.test(t)||!/公司|行號|老闆|僱主/.test(t)||
+    !/年齡|成年|(?:\d{1,2}|[一二三四五六七八九十]{1,3})歲|(?:沒滿|未滿|剛滿|已滿)(?:18|十八)|少年[仔人]/.test(t))return null;
+ const ages=[...t.matchAll(/((?<!\d)\d{1,3}|十七|十八|十九|二十|十六|十五)歲/g)].map(m=>({n:({'十五':15,'十六':16,'十七':17,'十八':18,'十九':19,'二十':20}[m[1]]??Number(m[1])),i:m.index}));
+ const agesKnown=ages.filter(m=>!/未滿|還沒滿|不滿|不到/.test(t.slice(Math.max(0,m.i-4),m.i)));
+ const under=agesKnown.some(m=>m.n<18)||/未成年|未滿(?:18|十八)|還沒滿(?:18|十八)|不滿(?:18|十八)|不到(?:18|十八)/.test(t);
+ const adult=agesKnown.some(m=>m.n>=18)||/(?:已|年|剛|滿了)(?:成年|18歲|十八歲)|成年(?:的)?(?:現任|職員|員工|經理|負責人)/.test(t.replace(/未成年/g,''));
+ const both=under&&adult;
+ const noEmployment=/不是(?:該公司(?:的)?)?現任(?:員工|職員)|已(?:經)?離職|只(?:是)?外聘顧問|只(?:是)?外包/.test(t)&&!/正式派任為(?:經理|負責人)|另是(?:經理|負責人)/.test(t);
+ const summary=noEmployment?'若已不是這家公司的現任職員，也不是其負責人或經理人，單憑成年或是外聘顧問，不能擔任這家公司的代表。':both?'未滿18歲不能擔任商業同業公會的會員代表。已滿18歲的現任職員，若符合資格並經公司正式派任，可以代表公司。兩人不是自己變成會員。':
+ under?'不能。商業同業公會的會員代表須已成年；未滿18歲，即使在公司正式上班，也不能以該公司的會員代表身分投票。':
+ adult?'已滿18歲的現任職員可以在符合資格、且依法正式派任後代表公司；不必一定是經理或負責人。合法派任後，依代表身分每人一權。':
+ '商業同業公會的公司會員可正式派成年負責人、經理人或現任職員。先確認是否已滿18歲及是否依法派定，不必提供完整出生日期或證號。';
+ const law=n=>l('商業團體法','D0050100',n);
+ return {direct:true,category:'商業同業公會｜代表資格',title:'商業同業公會代表須已滿18歲',summary,steps:[
+  ['確認成年及正式派任','依商業團體法第16條和民法第12條，代表須已滿18歲，且是該公司、行號的負責人、經理人或現任職員；仍核第17條的失格情形及公會有效名冊。未確認時先請公會按已知資訊查核，不把工作身分當成成年。'],
+  ['代表與會員不是同一身分','會員是公司或行號，員工不因此自行入會。正式派任、符合資格的代表有表決、選舉、被選舉及罷免權，每一代表一權。會費級距可能影響公司能派幾位，不增加某位代表的票數。']
+ ],refs:[law(12),law(16),law(17),law(18),l('民法','B0000001',12)],actions:[phone]};
+}
 function electionMonitorPay(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>260||/選務中心|選委會|議員|村里長|立委|總統|公司|管委會|合作社|公會|工會|農會|漁會|職業團體|工業會/.test(t.replace(/(?:不是|並非)(?:商業同業)?公會/g,'')))return null;
@@ -281,7 +304,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge};return;}
+root.verifiedCommercialRepresentativeAge=commercialRepresentativeAge;
 root.verifiedCommercialBoardResignationVote=commercialBoardResignationVote;
 root.verifiedCommercialDisputedMembership=commercialDisputedMembership;
 root.verifiedCommercialMemberClosure=commercialMemberClosure;
