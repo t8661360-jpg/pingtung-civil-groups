@@ -362,13 +362,55 @@ function commercialAssemblyNoticeDelivery(input){
 }
 
 
+function countyRepresentativeQuota(t){
+ const target=/(?:縣市商業會|縣商業會|市商業會|屏東縣商業會)/.test(t)&&!/(?:不是|並非)(?:在問|問的是|要問)?(?:縣商業會|屏東縣商業會|商業會)/.test(t);
+ const quota=/代表.{0,8}(?:名額|人數|幾位|幾人|幾名)|(?:派|選派)(?:幾個|幾人|幾位|幾名|多少|1位|一位)|每(?:家|個|一個|個公)?會.{0,8}(?:一位|一名|1位|一人)|代表.{0,6}(?:資格|由誰|怎麼派)|分攤.{0,4}經費|經費比例/.test(t);
+ const direct=/直接(?:入會|加入|會員)|公司.{0,8}(?:誰|幾位|資格|負責人|會計|經理人|代表)/.test(t);
+ if(!target||!quota&&!direct)return null;
+ if(/退會|註銷|罷免|申請成立|代表資格喪失|理事長選舉|保證|罰鍰|財報|薪|捐款|章程變更|修章|屆期|戶籍/.test(t))return null;
+ const parts=[
+  ['商業會團體會員：不是每家固定一席','各團體會員依其負擔經費比例產生代表人數，具體名額依該商業會章程。不能只憑公會的數量，就認定每家都是一位。'],
+  ['公司、行號直接加入商業會：限一位','公司、行號已具該商業會會員資格時，每家公司或行號限派一位，由負責人或經理人充任。單純是會計、其他員工或持有委託書，不會因此取得直接會員代表資格。沒確認直接入會資格時，應先確認能否依第55條加入。']
+ ];
+ if(/兼任|同時|另一(?:家|個)(?:公司|公會)|跨公會|互換/.test(t))parts.push(['另問兼任時，先分身分','這兩個席次不是互相代換。若要判斷能否在另一公會兼任，縣市商業會的公司直接會員代表限負責人或經理人；同業公會由被代表的公司或行號依法派任，再核對是否為該公司成年負責人、經理人或現任員工（商業團體法第16條）。單憑另一家公司已派任，不能互換。請補哪一種席次及公司關係，不必提供姓名。']);
+ const refs=[{...l('商業團體法','D0050100',60),source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},l('商業團體法','D0050100',55)];
+ return {parts,refs};
+}
+function commercialAssemblyAndCountyRepresentative(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>255||/一般協會|合作社|工業|工會|全國商業|職業|撤銷資格|罷免|代理投票資格爭議|法院|改派/.test(t))return null;
+ const reassign=t.replace(/(?:不是|並非)(?:在問|問的是|要問)?(?:屏東縣商業會|縣商業會|商業會)(?=[，,。；;])/g,'');
+ if(/商業同業公會/.test(reassign)&&!/商業會|選票|當天|改選|選舉|親到|出席人數|解任|員額|追認|罷免|超過|期限|欠費/.test(reassign)&&/(?:換代表|改派(?:會員)?代表|代表.{0,8}改派)/.test(reassign)&&/誰(?:決定|派|辦)|文件|書面|如何|怎麼/.test(reassign)){
+  return {direct:true,guarded:true,category:'商業同業公會｜會員公司改派代表',title:'公司、行號改派，公會核對書面及登記',summary:'由原派代表的會員公司或行號決定改派，不是公會替公司指派。新代表依法派定後，原代表即喪失該席代表資格。',steps:[
+   ['確認公司書面派定與新代表資格','請會員公司、行號以書面聲明改派，保存派定或通知文件，供公會核對會籍及會員代表名冊。新代表須為該公司的成年負責人、經理人或現任職員，並須符合其他法定資格。'],
+   ['大會前的定期查核另照規定','公會應在會員大會一個月前通知會員於二十日前書面聲明是否改派；逾期未聲明視為續派。這是大會前的名冊作業，不能靠原代表自己簽名改派，也不要把尚未派定寫成已生效。']
+  ],refs:[l('商業團體法','D0050100',16),{...l('商業團體法施行細則','D0050101',14),source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'}],actions:[phone],questionState:{focus:'commercial-member-reassign-own-company'}};
+ }
+ const pieces=t.split(/[。；;，,、](?=(?:另一題|另(?:外)?(?:問|有)?|乙(?:是|為)?|甲(?:是|為)?|第二題|第一題)(?:屏東(?:縣)?|本縣)?(?:縣市商業會|縣商業會|市商業會|商業會|商業同業公會))/).filter(Boolean);
+ if(pieces.length===2){
+  const countyPiece=pieces.find(x=>countyRepresentativeQuota(x));
+  if(!countyPiece)return null;
+  const guildPiece=pieces.find(x=>x!==countyPiece&&/商業同業公會/.test(x)&&!/商業會/.test(x));
+  if(!guildPiece)return null;
+  const guild= commercialProxyHeadcount(guildPiece);
+  if(!guild)return null;
+  const county=countyRepresentativeQuota(countyPiece);
+  const refs=[...new Map([...guild.refs,...county.refs].map(x=>[x.title,x])).values()];
+  return {...guild,category:'商業團體｜大會出席與商業會代表',title:'兩個團體分開答',summary:'商業同業公會：'+guild.summary+' 縣市商業會：團體會員名額按經費比例及章程；直接加入的公司、行號另按一位及相應資格。',steps:[...guild.steps.map(([name,detail])=>['同業公會｜'+name,detail]),...county.parts],refs,questionState:{focus:'commercial-assembly-and-county-representative'}};
+ }
+ // A guild is sometimes only the member that asks about its representation at the county association.
+ if(/親到|親自出席|出席上限|簽到先後|委託書|抵押|購置|聯席|辭職|加入同業公會/.test(t))return null;
+ const county=countyRepresentativeQuota(t);
+ if(!county||!/名額|人數|派(?:幾個|幾人|多少)|分攤|固定1|固定一/.test(t))return null;
+ return {direct:true,guarded:true,category:'縣市商業會｜會員代表',title:'公會團體會員的代表名額，不是每家一位',summary:'公會作為商業會的團體會員，名額按經費分攤比例和該商業會章程；一位上限只適用於直接加入的公司、行號會員。',steps:county.parts,refs:county.refs,actions:[phone],questionState:{focus:'county-representative-quota-only'}};
+}
 function commercialProxyHeadcount(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>255)return null;
  const t=raw.replace(/(?:不是在問|不是問|不是|不問|並非)(?:單獨|只問)?(?:理事會|監事會)(?=[，,、。；;]|是|而是)/g,'');
  if(!/商業同業公會/.test(t)||/商業同業公會聯合會|(?:不是|並非)商業同業公會|商業會|協會|合作社|工業|職業|工會|聯席|罷免|改選|改派|修章|財產|報備|時限|通知|停權|(?:合計|已)含(?:了)?(?:代理|委託)|不是(?:本人|親自)出席/.test(t))return null;
  const board=/理事會|監事會/.test(t);
- const assembly=/會員(?:[(（]?代表[)）]?)?大會|代表(?:大會|會)|(?:開|辦|召開)大會/.test(t);
+ const assembly=/會員(?:[(（]?代表[)）]?)?大會|代表(?:大會|會)|(?:開|辦|召開)大會|商業同業公會(?:的)?大會/.test(t);
  if(!assembly||!/(?:委託|受託|代理上限)/.test(t)||!/(?:幾份|幾張|幾位|幾個|幾人|多少|上限|認列|算|加起來|合計|總出席|最多)/.test(t))return null;
  if(/約有|大約|超過\d|至少\d|估計|預計|還沒確定|不清楚|沒有確定|(?<!否)不確定是/.test(t))return null;
  const u={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
@@ -376,7 +418,7 @@ function commercialProxyHeadcount(input){
  const rhead=/(?:親自(?:出席(?:人數)?|到場|來了?|到)|親到|本人(?:出席(?:人數)?|到場|到|來了?)?|自個兒(?:來了?|到場|到)|自己(?:來了?|到場|到))(?:的|有|算|改成|為|等於|是|了|只有|共|：|:){0,4}(\d{1,4})(?!\d)/g;
  const lhead=/(\d{1,4})(?:名|位|個|人|位代表|名代表)(?:代表)?(?:本人(?:出席|到場|來|到)|親自(?:出席|到場|來|到)|親到)/g;
  const head=new Set([...n.matchAll(rhead),...n.matchAll(lhead)].map(x=>Number(x[1])));
- const paper=new Set([...n.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各由(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)/g)].map(x=>Number(x[1]??x[2])));
+ const paper=new Set([...n.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各(?:由)?(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)/g)].map(x=>Number(x[1]??x[2])));
  if(!paper.size&&/代理上限/.test(t)){
   const named=n.match(/(\d{1,4})(?:份|張)(?:都|各|均|且|的|由|已|確認|是){0,5}(?:合格|不同.{0,4}合格|各不同的合格|由各不同的合格)[^，,。；;]{0,14}(?:代表|受託|不同人|簽收|持有|拿)/);
   if(named)paper.add(Number(named[1]));
@@ -772,13 +814,14 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery,commercialProxyMeetingDelivery,associationOneProxyTally,commercialProxyHeadcount};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery,commercialProxyMeetingDelivery,associationOneProxyTally,commercialProxyHeadcount,commercialAssemblyAndCountyRepresentative};return;}
 root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
 root.verifiedCommercialFederationCommonAction=commercialFederationCommonAction;
 root.verifiedCommercialFirstBoardClocks=commercialFirstBoardClocks;
 root.verifiedCommercialAssemblyNoticeDelivery=commercialAssemblyNoticeDelivery;
 root.verifiedCommercialProxyMeetingDelivery=commercialProxyMeetingDelivery;
 root.verifiedCommercialProxyHeadcount=commercialProxyHeadcount;
+root.verifiedCommercialAssemblyAndCountyRepresentative=commercialAssemblyAndCountyRepresentative;
 root.verifiedAssociationOneProxyTally=associationOneProxyTally;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
