@@ -2190,7 +2190,9 @@ async function ask(q){
   if(noticeDelivery){financeMeetingPlanner=null;dataIncidentContext=noticeDelivery.dataIncidentContext;renderAnswer(originalAsk,noticeDelivery);return;}
   const corporateRepresentativeDeath=window.verifiedEarlyCorporateRepresentativeDeath?.(originalAsk);
   if(corporateRepresentativeDeath){financeMeetingPlanner=null;renderAnswer(originalAsk,corporateRepresentativeDeath);return;}
-  const continuedIndividualProxy=heldIndividualMemberProxy&&window.isIndividualMemberProxyFollow?.(originalAsk);
+  const memberProxyStatus=window.verifiedAssociationMemberProxyStatus?.(originalAsk,heldIndividualMemberProxy);
+  if(memberProxyStatus){financeMeetingPlanner=null;individualMemberProxyContext=memberProxyStatus.proxyState;renderAnswer(originalAsk,memberProxyStatus);return;}
+  const continuedIndividualProxy=typeof heldIndividualMemberProxy==="string"&&window.isIndividualMemberProxyFollow?.(originalAsk);
   const individualMemberProxy=window.verifiedEarlyIndividualMemberProxy?.(continuedIndividualProxy?heldIndividualMemberProxy+"；"+originalAsk:originalAsk);
   if(individualMemberProxy){financeMeetingPlanner=null;if(individualMemberProxy.confirmedDeathProxy)individualMemberProxyContext=continuedIndividualProxy?heldIndividualMemberProxy:originalAsk;renderAnswer(originalAsk,individualMemberProxy);return;}
   const assemblyReissue=window.verifiedAssociationAssemblyReissue?.(originalAsk,heldRescheduledNotice);
@@ -3713,7 +3715,7 @@ touch();
 <script src="association-company-bank-proof.js?v=1"></script>
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
-<script src="member-death-election-continuity.js?v=20261204-corporate-representative"></script>
+<script src="member-death-election-continuity.js?v=20261205-member-proxy-status"></script>
 <script src="election-objection-preservation.js?v=20261205-association-tally-objection"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>

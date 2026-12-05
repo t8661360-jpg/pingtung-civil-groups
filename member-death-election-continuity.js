@@ -5,9 +5,31 @@ const p=n=>law('人民團體法','D0050091',n), e=n=>law('人民團體選舉罷�
 const interpretation={title:'內政部：團體會員指派代表與當選理監事的身分',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256747'};
 const charter={title:'司法院釋字第733號理由：社會團體章程得另定職員選任方式',source:'https://cons.judicial.gov.tw/docdata.aspx?fid=100&id=310914'};
 const rootDeath=/過世|去世|身故|死亡|往生|逝世|死了|不在了/;
+const negDeath=/(?:不是|並非|還沒|尚未|沒有|未|根本沒|沒)(?:真的|已經|已|曾)?(?:過世|去世|身故|死亡|往生|逝世|死了)/g;
+function proxyMemberStatus(raw,prior){
+ const text=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!text||text.length>360||/合作社|社員|公會|工會|農會|漁會|團體會員|公司|法人代表|理事會|監事會|理事長|未成年|監護|如果|假如|萬一|聽說|未證實|尚未確認|不確定/.test(text))return null;
+ const correction=/^(?:再)?(?:更正|補充|我說錯|其實)/.test(text)&&prior?.associationMemberProxy===true;
+ if(!/協會|社會團體/.test(text)&&!correction)return null;
+ if(!/會員大會|大會/.test(text)&&!correction)return null;
+ if(!/委託|代理|寫個?紙.{0,8}託|請.{0,12}(?:幫|替|代).{0,4}(?:出席|開會)|代(?:他|她|為)?出席/.test(text))return null;
+ if(/\d|[一二兩三四五六七八九十百]+(?:張|份).{0,4}(?:委託|代理)|隱私|個資|公開|名冊|退還|補選|職務/.test(text))return null;
+ const positive=text.replace(negDeath,'');
+ const negated=positive!==text;
+ const death=rootDeath.test(positive);
+ const active=/仍(?:然)?在籍|還(?:是(?:本會|這個協會|協會|這個一般協會|同會)?會員|在世|健在|好好的|在[啦啊呀,。;!])|沒有退會|並未退會|未退會|還活著|人還在/.test(positive);
+ const away=/生病|住院|出差|不方便|不便|腿|不到場|不能到|不能去|不能出席|不能親自|因故|行動.{0,4}不便|退休/.test(positive);
+ if(!death&&!(negated||active&&away))return null;
+ if(!death&&/(?:已經|已|確已|確定)(?:退會|出會|被除名|喪失會員資格)/.test(positive))return null;
+ if(death&&(!/(?:大會|會議)前|還沒開|尚未召開|生前/.test(positive)&&!correction||!/(?:確定|已|生前|確認|死亡證明)/.test(positive)))return null;
+ const refs=death?[p(15),p(42)]:[p(42),...(/選|票|罷免/.test(text)?[e(7)]:[])];
+ const proxyState={associationMemberProxy:true,living:!death};
+ if(death)return {direct:true,category:'一般協會｜會前死亡與委託',title:'確認會員在開會前已過世，不能用舊委託',summary:'若已確認是在這次大會前過世，該個人會員依法出會，生前簽的委託不能再用來代他出席或投票。家屬即使本身也是會員，也只能行使自己的權利。',refs,proxyState,questionState:{focus:'cross-association-member-proxy-status'}};
+ return {direct:true,category:'一般協會｜在籍會員委託',title:'會員仍在籍，可書面委託同會會員出席',summary:'只要仍有本次大會的有效會員資格，即使因故不能出席，仍可書面委託同一協會的其他會員；一位受託人最多只能代理一位會員。這不是死亡出會。',steps:[['先核對委託文件及受託資格','出席及表決按本次大會的有效名冊、書面委託及章程程序確認。屬理監事選舉或罷免時，另依該次選務程序與人民團體選舉罷免辦法第7條核對，不把同一受託人手上的兩份委託都算進出席或選票。']],refs,proxyState,questionState:{focus:'cross-association-member-proxy-status'}};
+}
 function route(q){
  const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>435||!rootDeath.test(t)||/信用合作社|信合社|保險合作社|工業公會|商業公會|商業同業公會|職業公會|工會|農會|漁會|祭祀公業|神明會/.test(t))return null;
+ if(!t||t.length>435||!rootDeath.test(t.replace(negDeath,''))||/信用合作社|信合社|保險合作社|工業公會|商業公會|商業同業公會|職業公會|工會|農會|漁會|祭祀公業|神明會/.test(t))return null;
  if(/理事長|會長/.test(t)&&/補選|代理|重選/.test(t)&&!/會員|會籍|社員|選票|投票|委託書|家屬|會費|墊款|名冊|席次|候補|理事過世|監事|職位確認|身分確認/.test(t.replace(/理事長|會長/g,'')))return null; /* 交叉巡檢1130：只問理事長出缺補選，交給理事長出缺答案 */
  const negCoop=/不是(?:一般)?合作社|非合作社/.test(t);
  const coop=!negCoop&&/合作社/.test(t)&&!/協會|社會團體/.test(t);
@@ -137,10 +159,11 @@ function isIndividualMemberProxyFollow(q){
   /(?:再補充|再問|那|這件|剛才)/.test(t)&&/(?:這|那)(?:一|一份)?張(?:舊)?委託|剛才的(?:舊)?委託/.test(t)&&
   /家屬|兒子|女兒|繼承|過世|去世|死亡/.test(t);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyIndividualProxy,isIndividualMemberProxyFollow,verifiedEarlyCorporateRepresentativeDeath};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyIndividualProxy,isIndividualMemberProxyFollow,verifiedEarlyCorporateRepresentativeDeath,proxyMemberStatus};return;}
 root.isIndividualMemberProxyFollow=isIndividualMemberProxyFollow;
 root.verifiedEarlyCorporateRepresentativeDeath=verifiedEarlyCorporateRepresentativeDeath;
 root.verifiedEarlyIndividualMemberProxy=earlyIndividualProxy;
 
 root.verifiedMemberDeathElectionContinuity=route;
+root.verifiedAssociationMemberProxyStatus=proxyMemberStatus;
 })(typeof window!=='undefined'?window:globalThis);
