@@ -361,6 +361,28 @@ function commercialAssemblyNoticeDelivery(input){
  return {direct:true,guarded:true,category:'會務｜會員大會通知與改期',title:'分開核對會議類型、送達與通知期限',summary,steps,refs:[...(guild||commerce?[{title:'商業團體法第27、28、62條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},{title:'商業團體法施行細則第23、41條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'}]:[]),...(assoc?[{title:'人民團體法第26條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=26'}]:[])],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
 }
 
+
+function commercialProxyMeetingDelivery(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是在問|不是問|不是|不問|非|並非)(?:商業同業公會)?(?:的)?(?:會員代表大會|會員大會|理事會|監事會)/g,'');
+ if(t.length>255||!/商業同業公會/.test(t)||/商業同業公會聯合會|商業會|協會|工業|合作社|候補|罷免|改選|遞補|改派|授權書印鑑|財產|修章|章程|報備|欠費|實施停權|數額|公司解散|(?:不是|並非)商業同業公會/.test(t))return null;
+ const board=/理事會|監事會/.test(t);
+ const assembly=/會員(?:代表)?大會/.test(t)||/\d{1,4}名?位?代表/.test(t)&&/親自到|親到/.test(t)&&/份委託|份書面/.test(t);
+ if(!(board||assembly)||!/代理|代簽|委託|代席|代出席|代舉手|代(?:去|投|開)|幫他|替他|託|受託|不在場/.test(t))return null;
+ const attendance=t.match(/(?:親自(?:出席|到場|來|到)|親到|本人到場|親自到)(?:有|改成|為|了|只有|共)?(\d{1,4})/);
+ const p=t.match(/(\d{1,4})份(?:書面)?(?:有效|合格|合法)?委託|(?:收到|另有|合格委託|書面委託|書面合格)(\d{1,4})份/);
+ const count=attendance?Number(attendance[1]):null, slips=p?Number(p[1]??p[2]):null;
+ const cap=count!==null?Math.floor(count/2):null;
+ const mixed=board&&assembly;
+ const needsMeeting=mixed&&/沒(?:有)?講|不確定是|不知道是|哪種會/.test(t);
+ const askEstimate=assembly&&cap!==null&&/上限|算|最多|幾份|多少|出席/.test(t);
+ const boardText='不能代理。理事、監事要親自出席各自的會議。書面委託也不能代簽、代舉手、代投票或把未到者算入出席。';
+ const assembleText='只有會員（代表）大會的合格代表，不能親自到時，才可書面請同一公會另一位合格會員代表代理。每位受託代表只代理一位；代理人數最多是親自出席的半數，不是全體代表總數的一半。以受託代表簽到先後核算，超額部分的代理無效，不影響受託代表本人的出席。';
+ const numbers=askEstimate?(count+' 人親自出席，代理最多 '+cap+' 份。'+(slips===null?'':slips>cap?'題述 '+slips+' 份若其餘資格均合法，最多 '+cap+' 份可計，依受託人簽到先後扣除超額。':'題述 '+slips+' 份在總量上限內；確認各位書面委託及每人僅受託一份後，可納入計算。')):'';
+ const steps=[...(board?[['理事會／監事會：本人出席',boardText]]:[]),...(assembly?[['會員（代表）大會：書面、每人一份及總量上限',assembleText],...(numbers?[['只算這一場大會',numbers]]:[])]:[])];
+ return {direct:true,guarded:true,category:'商業同業公會｜會議代理',title:mixed?'理事會不得代理，會員大會另依法計':'先分是哪一種會議',summary:needsMeeting?'先確認是哪一種會議：理事會、監事會不得代理；只有會員（代表）大會的合格代表可依規定書面委託。你問的是哪一種？':mixed?'理事會、監事會不得代理；會員（代表）大會則可在法定條件下書面委託。'+numbers:board?boardText:numbers||assembleText,steps,refs:[{title:'商業團體法第19條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},{title:'商業團體法施行細則第16、29條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'}],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
+}
+
 function commercialAnnualRoster(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)問理事改選報備(?=[,，;；。]|$)/g,'');
  if(!/商業同業公會/.test(t)||!/年度(?:會員|代表)?大會|每年.{0,8}大會|年度會員（代表）大會/.test(t)||
@@ -695,11 +717,12 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery,commercialProxyMeetingDelivery};return;}
 root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
 root.verifiedCommercialFederationCommonAction=commercialFederationCommonAction;
 root.verifiedCommercialFirstBoardClocks=commercialFirstBoardClocks;
 root.verifiedCommercialAssemblyNoticeDelivery=commercialAssemblyNoticeDelivery;
+root.verifiedCommercialProxyMeetingDelivery=commercialProxyMeetingDelivery;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
