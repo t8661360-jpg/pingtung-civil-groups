@@ -362,6 +362,48 @@ function commercialAssemblyNoticeDelivery(input){
 }
 
 
+function commercialProxyHeadcount(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>255)return null;
+ const t=raw.replace(/(?:不是在問|不是問|不是|不問|並非)(?:單獨|只問)?(?:理事會|監事會)(?=[，,、。；;]|是|而是)/g,'');
+ if(!/商業同業公會/.test(t)||/商業同業公會聯合會|(?:不是|並非)商業同業公會|商業會|協會|合作社|工業|職業|工會|聯席|罷免|改選|改派|修章|財產|報備|時限|通知|停權|(?:合計|已)含(?:了)?(?:代理|委託)|不是(?:本人|親自)出席/.test(t))return null;
+ const board=/理事會|監事會/.test(t);
+ const assembly=/會員(?:[(（]?代表[)）]?)?大會|代表(?:大會|會)|(?:開|辦|召開)大會/.test(t);
+ if(!assembly||!/(?:委託|受託|代理上限)/.test(t)||!/(?:幾份|幾張|幾位|幾個|幾人|多少|上限|認列|算|加起來|合計|總出席|最多)/.test(t))return null;
+ if(/約有|大約|超過\d|至少\d|估計|預計|還沒確定|不清楚|沒有確定|(?<!否)不確定是/.test(t))return null;
+ const u={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+ const n=t.replace(/[零〇一二兩三四五六七八九十]{1,3}(?=(?:個|位|人|名|張|份|是|書面|委託|，[0-9]|[,，。；;])|親自|本人)/g,s=>{if(!s.includes('十'))return String(u[s]??s);const [a,b]=s.split('十');return String((u[a]??1)*10+(u[b]??0));});
+ const rhead=/(?:親自(?:出席(?:人數)?|到場|來了?|到)|親到|本人(?:出席(?:人數)?|到場|到|來了?)?|自個兒(?:來了?|到場|到)|自己(?:來了?|到場|到))(?:的|有|算|改成|為|等於|是|了|只有|共|：|:){0,4}(\d{1,4})(?!\d)/g;
+ const lhead=/(\d{1,4})(?:名|位|個|人|位代表|名代表)(?:代表)?(?:本人(?:出席|到場|來|到)|親自(?:出席|到場|來|到)|親到)/g;
+ const head=new Set([...n.matchAll(rhead),...n.matchAll(lhead)].map(x=>Number(x[1])));
+ const paper=new Set([...n.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各由(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)/g)].map(x=>Number(x[1]??x[2])));
+ if(!paper.size&&/代理上限/.test(t)){
+  const named=n.match(/(\d{1,4})(?:份|張)(?:都|各|均|且|的|由|已|確認|是){0,5}(?:合格|不同.{0,4}合格|各不同的合格|由各不同的合格)[^，,。；;]{0,14}(?:代表|受託|不同人|簽收|持有|拿)/);
+  if(named)paper.add(Number(named[1]));
+ }
+ // An explicit two-sheet duplicate is a feature of the reported batch, not a second batch total.
+ const duplicate=/(?:同1(?:個|位|人|名)|1(?:位|個)?(?:受託)?(?:人|代表))(?:持有|持|帶|收|拿|同時拿|一次拿)2(?:張|份)|2(?:張|份)(?:都|由|是)?同1(?:個|位|名|人)|(?:同1(?:個|位|名)?(?:受託人|人|代表))(?:有|拿|持有)2(?:張|份)/.test(n);
+ if(duplicate&&paper.size===2&&paper.has(2))paper.delete(2);
+ if(head.size!==1||paper.size!==1)return null;
+ const [att]=head,[submitted]=paper;
+ if(!Number.isInteger(att)||!Number.isInteger(submitted)||att<0||submitted<0)return null;
+ const cap=Math.floor(att/2);
+ const nonRep=/(?:非代表|不是(?:這家|本會|公會|會員)?代表).{0,8}(?:會計|同事|員工)|(?:會計|同事|員工).{0,8}(?:非|不是)(?:本會|公會|會員)?代表/.test(n);
+ const independentInvalid=duplicate&&nonRep&&/另(?:外)?有|另1(?:份|張|人)|還有/.test(n)&&/(?:會計|同事|員工).{0,10}(?:拿|持|帶)1(?:張|份)/.test(n);
+ const ascertainedRest=/其餘(?:都|均|每份)?(?:已確認|確定)?(?:有效|合格|合法)|(?:已|已經|都)?確認其餘(?:都|均)?(?:有效|合格|合法)/.test(n);
+ let remaining=submitted;
+ if(duplicate&&submitted>=2)remaining--;
+ if(independentInvalid&&remaining>=1)remaining--;
+ const admissible=Math.min(cap,remaining);
+ const certain=(!duplicate&&!nonRep&&/(?:都|均|皆|全數)(?:已確認)?(?:合格|有效|合法)|(?:有效|合格|合法)(?:的)?(?:書面)?委託|(?:不同|各自|各人).{0,10}(?:合格|有效)|(?:合格|有效).{0,12}不同/.test(n))||independentInvalid&&ascertainedRest;
+ const sum='親自出席 '+att+' 人，全場代理上限 '+cap+' 份。'+(certain?'按題述核對有效資格後，最多認列 '+admissible+' 份，出席合計 '+(att+admissible)+' 人。':'按所提供的張數及已知的排除情形，最多認列 '+admissible+' 份，出席合計最多 '+(att+admissible)+' 人；須逐份確認資格和書面效力，不能當成已核定的實到數。');
+ const steps=[['先核資格，再依受託人簽到順序','不能親自出席的會員代表，可書面委託同一公會另一位合格會員代表。每位受託代表最多代理一位；先確認委託與受託身分、書面及委託人未親到，再依受託代表簽到先後認列至本人出席半數；超額代理不計，但不扣受託代表本人。']];
+ if(duplicate)steps.push(['同一人持兩份','不能兩份都算；先確認哪一份可有效認列，不逕把兩張都算或依同一人兩張的順序決定。']);
+ if(nonRep)steps.push(['會計、員工若不是合格會員代表','不能只憑工作身分代為出席或投票，該份不計。']);
+ if(independentInvalid)steps.push(['先扣這兩張，再套總上限','同一人第二張和另外非代表持有的一張不能計。'+(ascertainedRest?'按題述其餘皆有效，從 '+submitted+' 份先排除 2 份，再與 '+cap+' 份總上限比較。':'其餘委託仍須逐份核對。')]);
+ if(board)steps.push(['另一場理事會或監事會','理事、監事應本人出席，不能把上午會員代表大會委託書帶過去代簽、代投或算出席。']);
+ return {direct:true,guarded:true,category:'商業同業公會｜大會代理與出席',title:'書面代理先審資格，再加到本人出席',summary:sum,steps,refs:[l('商業團體法','D0050100',19),{...l('商業團體法施行細則','D0050101',16),source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'},...(board?[l('商業團體法施行細則','D0050101',29)]:[])],actions:[phone],questionState:{focus:'guild-proxy-headcount'}};
+}
 function commercialProxyMeetingDelivery(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是在問|不是問|不是|不問|非|並非)(?:商業同業公會)?(?:的)?(?:會員代表大會|會員大會|理事會|監事會)/g,'');
@@ -730,12 +772,13 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery,commercialProxyMeetingDelivery,associationOneProxyTally};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery,commercialProxyMeetingDelivery,associationOneProxyTally,commercialProxyHeadcount};return;}
 root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
 root.verifiedCommercialFederationCommonAction=commercialFederationCommonAction;
 root.verifiedCommercialFirstBoardClocks=commercialFirstBoardClocks;
 root.verifiedCommercialAssemblyNoticeDelivery=commercialAssemblyNoticeDelivery;
 root.verifiedCommercialProxyMeetingDelivery=commercialProxyMeetingDelivery;
+root.verifiedCommercialProxyHeadcount=commercialProxyHeadcount;
 root.verifiedAssociationOneProxyTally=associationOneProxyTally;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
