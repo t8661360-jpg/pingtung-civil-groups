@@ -143,6 +143,34 @@ function commercialBoardResignationVote(input){
 /* Criminal proceedings and a final conviction currently being executed are distinct under Article 17. */
 /* Article 17(1)(3): the individual's active court declaration, not the company's membership. */
 /* Ending a commercial guild's own undertaking does not dissolve the guild or change a member's status. */
+/* The five-household rule, single guild rule, and preparation/filing dates are separate. */
+function commercialGuildFormation(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:普通|一般)?協會(?=[,:;，：；。]|$)/g,'');
+ if(!/商業同業公會/.test(t)||/全國|聯合會|工業|職業工會|合作社|一般協會|普通協會|縣商業會|甲.*乙|乙.*甲|解散|財產|退會/.test(t)||
+ !/成立|發起|籌備|立案|組織/.test(t)||
+ !/籌備會|籌備工作|發起人|成立大會|(?:\d{1,2}|[三四五六七八九十])家|同類公會|相同公會|同業公會已/.test(t))return null;
+ const prep=/籌備會已成立|籌備工作|籌備會.{0,12}(?:屆|滿|期限)|展延|延期|(?:三|3)個月|(?:15|十五)日/.test(t);
+ const negative=/沒有(?:同類|相同|對應|原有)?公會|(?:未有|尚無|沒有|不存在)同區同類|同區.{0,5}(?:沒有|無)同類|無同類公會/.test(t);
+ const existing=/(?:已有|早有|先已有|已存在)(?:同一區域|同區|同業|相同|同一業|同類){1,3}(?:的)?公會|(?:同區同類|同類同區).{0,5}(?:公會)?.{0,5}已成立/.test(t)&&!negative;
+ const exact=/沒有行政區(?:域)?調整|不是行政區(?:域)?調整|不屬行政區(?:域)?調整|無行政區(?:域)?調整|沒有.{0,7}歷史例外/.test(t);
+ const low=/(?:只有|目前僅|才有|實際只有)(?:[1-4]|一|二|三|四|兩)家/.test(t);
+ const alone=/自然人|沒有開公司|沒有公司|未登記/.test(t);
+ const summary=prep?'籌備會從成立日起三個月內完成；有特殊情形也須主管機關先核准，才可以延長一個月，不是自己延。成立大會「前」十五日和公會成立「後」十五日是兩次不同的備查。':
+ existing&&exact?'不行。同一區域同類商業同業公會原則以一會為限；既已有同區同類公會，又沒有行政區域調整前成立的例外，達五家以上也不能成立第二個。':
+ existing?'同區同類已經有公會，原則不能再成立一個；請先由主管機關確認組織區域、分業及是否有行政區域調整前已成立的例外。':
+ low&&alone?'不能用未登記為公司或行號的自然人湊足五家。現在只有符合條件的四家或更少，沒有達同一區域已領證同業公司、行號至少五家的門檻。':
+ low?'目前的家數未達五家門檻，先核是否為同一區域、同一業別且依法領有公司或商業登記證照的公司、行號。':
+ '先確認同區沒有同類公會、達同區同業持有登記證照的公司或行號至少五家，再向所在地主管機關申請許可；不要先開成立大會。縣級在屏東向屏東縣政府申請。';
+ const law=n=>l('商業團體法','D0050100',n),rule=n=>l('商業團體法施行細則','D0050101',n);
+ return {direct:true,guarded:true,category:'商業同業公會｜成立與籌備',title:'商業同業公會先核五家、同類一會與許可',summary,steps:[
+ ['先發起、許可後才成立籌備會','由同業的公司、行號發起，備申請書、發起人名冊及登記證照影本報主管機關許可；許可後由發起人開會推選籌備員、組籌備會。發起申請與成立大會不能倒過來。'],
+ ['成立大會前十五日','籌備會報請主管機關備查：章程草案、會員與會員代表資格審查及名冊、年度工作計畫與收支預算、提案。起算點是預定召開成立大會之日往前，不是從申請許可日起。'],
+ ['成立後十五日內','報送章程、會員及會員代表名冊、職員簡歷冊；由主管機關轉知目的事業主管機關。資料符合法令後，由主管機關發給立案證書與圖記。']
+ ],refs:[law(6),law(8),law(9),law(10),rule(5),rule(6),rule(7)],actions:[phone]};
+}
+
+
 function commercialOwnBusinessStop(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
  .replace(/(?:不是|並非)(?:要)?解散(?=(?:屏東縣?)?商業(?:同業)?公會)/g,'')
@@ -382,7 +410,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation};return;}
+root.verifiedCommercialGuildFormation=commercialGuildFormation;
 root.verifiedCommercialOwnBusinessStop=commercialOwnBusinessStop;
 root.verifiedCommercialRepresentativeGuardianship=commercialRepresentativeGuardianship;
 root.verifiedCommercialRepresentativeJudgment=commercialRepresentativeJudgment;
