@@ -42,11 +42,16 @@ function ordinaryCoopResult(raw,last){
  if(!/合作社/.test(s)&&!continuation||/信用合作社|信合社|農會|漁會|公會|工會|罷免|電子投票|通訊投票|線上選舉|通訊選舉|一般決議|財務決算|補助|修章|股金/.test(s)||/協會|社會團體/.test(s))return null;
  const election=/選舉|改選|選(?:理事|監事|理監事|社員代表)|開票|投票/.test(s);
  const result=/選舉結果|開票結果|改選結果|宣布(?:了|的)?(?:選舉|改選)?結果|公布(?:了|的)?(?:選舉|改選)?結果|唸完誰選上|念完誰選上|(?:主席|現場).{0,10}(?:唸|念|宣布|公布).{0,10}(?:當選|誰選上|結果)|選舉.{0,14}有異議|(?:理監事|理事|監事)選舉.{0,25}(?:有出席|沒有出席|當天有到).{0,20}(?:等|兩週|再寫|反映)/.test(s);
- const issue=/異議|抗議|不服|有問題|算錯|不認同|反映|提出|寄哪|寄給|等.{0,12}再|幾天/.test(s);
- if(!(election&&result&&issue)&&!((marker||continuation)&&/在場|出席|有去|沒去|到場|拆.{0,5}票封|包好的選票/.test(s)))return null;
+ const issue=/異議|抗議|不服|有問題|算錯|不認同|反映|提出|寄哪|寄給|寄.{0,5}信|等.{0,12}再|幾天/.test(s);
+ // Mailing a challenge after a meeting is not voting by mail.
+ const postMeetingResult=/(?:會後|散會(?:後)?|會議(?:結束|散了)後|(?:沒去|沒出席).{0,15}後來).{0,28}(?:看到|知道|聽到|聽說|才看|收到|宣布|公布|公告).{0,16}(?:結果|選出|當選|誰選上|理事.{0,5}(?:出來|選上))/.test(s);
+ const directMailChallenge=/(?:郵戳|書面|異議|抗議|不服|提出|寄.{0,8}(?:信|反映)|(?:提出|意見|反映).{0,10}(?:郵寄|寄))/;
+ const isOutcome=result||postMeetingResult&&directMailChallenge.test(s)&&!/要怎(?:麼|樣)投|怎麼寄選票|補投|還能投票|能不能投票|寄票投/.test(s);
+ if(!(election&&isOutcome&&issue)&&!((marker||continuation)&&/在場|出席|有去|沒去|到場|拆.{0,5}票封|包好的選票/.test(s)))return null;
  if(/(?:尚未|還沒|還未)(?:開票|宣布|公布)|未宣布|未公布/.test(s))return null;
  const beforeAfter=s.replace(/(?:我)?(?:不是|並非)(?:有去|在場|有出席|出席|有到場|有參加)(?=[，,；;。]|$)/g,'');
- const no=/(?:沒有|沒|未|不曾|未曾)(?:親自)?(?:出席|到場|參加|去)|不在場/.test(beforeAfter);
+ const attendanceFacts=beforeAfter.replace(/(?:沒有|沒|未)(?:另外|另外去|去)?(?:投票|領票|圈選)/g,'');
+ const no=/(?:沒有|沒|未|不曾|未曾)(?:親自)?(?:出席|到場|參加|去)|不在場/.test(attendanceFacts);
  const yes=/我(?:那天|當天|當時)?(?:確實|有|也有|已)?(?:出席|到場|參加|去|坐在現場|在現場|在場)|本人(?:有)?(?:出席|在場)/.test(beforeAfter.replace(/(?:沒有|沒|未|不曾|未曾)(?:親自)?(?:出席|到場|參加|去)/g,''));
  const both=yes&&no&&/(?:另|如果|假如|若|沒有出席的|沒出席的|未出席的)/.test(beforeAfter);
  const mode=marker||(both?'both':no?'no':yes?'yes':continuation?last.attendance||'unknown':'unknown');
@@ -54,7 +59,7 @@ function ordinaryCoopResult(raw,last){
  const absentee='未出席的選舉人或被選舉人，應在會議後三日內，以書面向原主管機關提出；郵寄以郵戳為準，不是等收到公告或向合作社口頭反映。';
  const summary=mode==='yes'?attendee:mode==='no'?absentee:attendee+' '+absentee;
  const seal=/拆.{0,8}(?:封|票)|票封|包好.{0,8}選票|票袋/.test(s);
- const q=marker?last.question:election&&result?t:last?.question??t;
+ const q=marker?last.question:election&&isOutcome?t:last?.question??t;
  const steps=[
   ['先照實際身分與出席處理','這裡是普通合作社現場選舉，不適用一般協會的十五日。出席者會後才提、未出席者逾期才提，依第37條的選舉結果異議程序不予受理；若當場已反映或程序受阻，保留證明，另向主管機關核對，不假定延長期限。'],
   ...(seal?[['不要自行拆封原票','主席與監票員依第29條分別包封有效及無效選票、共同簽章，交合作社依法保存。請保留原始開票和反映紀錄，不要自行拆封或重算。']]:[])
