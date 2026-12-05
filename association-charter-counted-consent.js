@@ -556,6 +556,51 @@ function explicitCharterMultiTally(q,last,normalized=false){
  return {...a,summary,steps,refs:[...a.refs,law('人民團體會務輔導辦法第12條：大會紀錄','D0020094',12)],charterVoteContext:{...v,exactCharterTally:true},exactCharterTally:true};
 }
 
-if(typeof module!=='undefined'&&module.exports){module.exports={route,charterMeetingRatio,planCharterIdentity,charterAmendmentVoteCheck,explicitCharterMultiTally};return;}
-root.verifiedAssociationCharterExactMixedTally=explicitCharterMultiTally;root.verifiedAssociationCharterAmendmentVoteCheck=charterAmendmentVoteCheck;root.verifiedAssociationCharterCountedConsent=route;root.verifiedAssociationCharterMeetingRatio=charterMeetingRatio;
+// A single announced member-assembly tally: use attendance and consent as
+// separate facts before broad filing or conflict routes. Do not include agent
+// proxies of unknown validity, another motion, or representative assemblies.
+function spokenCharterMeetingCount(q,last){
+ const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');if(!raw||raw.length>390)return null;
+ const tag=raw.match(/^櫃檯確認口語修章:(filed|member|representative)$/)?.[1];
+ if(tag&&last?.mode!=='spoken-count')return null;
+ const t=tag?last.question:raw;
+ if(/合作社|公會|工會|農會|漁會|財團法人|管委會|視訊|直播|會員代表|代表大會|罷免|解散|改選|除名|財產|普通議案|常規議案|(?:委託|代理)|表決權受限|持反對票|還沒開|不曾開會|沒開成|如果將來/.test(t))return null;
+ const same=!!(last?.mode==='spoken-count'&&/同一(?:場|會|個|個案子)|剛才(?:的|那場)|原本(?:的|那個)/.test(t)&&!/另一(?:場|會|個)|再開|重開|重新|新題|換題/.test(t));
+ const clean=t.replace(/(?:不是|並非)(?:在問)?(?:改章程|修章)(?=[，,。;；]|$)/g,'');
+ if(!/協會|社團(?:法人)?|社會團體|團體的法院法人登記/.test(clean)&&!same||!(/改.{0,4}章程|修章|章程.{0,6}(?:要改|修改|變更|修正)/.test(clean)||same&&/更正|(?:票|簽).{0,12}(?:通過|湊上|補|併)/.test(clean)))return null;
+ if(!/大會|實到|出席|合法來/.test(clean)&&!same)return null;
+ const correction=/更正|其實|講錯|說錯|不是/.test(clean);
+ const uncertainty=/(?:不確定|不知道|不清楚|未確認).{0,14}(?:法院|法人|登記)|(?:法院|法人).{0,13}(?:不確定|不知道|不清楚)/.test(clean);
+ const filed=/(?:只有|僅|只是|只)?(?:縣府|主管機關|內政部)立案.{0,11}(?:還沒|沒有|不是).{0,8}(?:法院|法人)|(?:只有|只是|僅|只在)(?:縣府|主管機關|內政部)(?:的)?立案|(?:沒有|未完成|未辦|還沒|還沒登記|不是|並非).{0,10}(?:法院(?:社團)?法人登記|法院登記|法人登記|社團法人)|(?:還沒|未)登記法人/.test(clean);
+ const corp=/(?:已|有|辦好|辦妥|在).{0,10}(?:法院.{0,5}(?:法人登記|登記證書|法人證)|在法院完成(?:社團)?法人登記)|法院.{0,6}(?:法人證書|那張法人證|發的社團法人登記證書)|法院法人登記已經辦妥|法院發證書的協會|已在法院登記(?:為)?法人|有拿到法院.{0,8}(?:證書|法人證)|法院法人登記已(?:經)?辦妥/.test(clean);
+ const status=tag||(uncertainty?'':filed&&(correction||!corp)?'filed':corp&&!filed?'member':same&&!uncertainty?last.status:'');
+ const normalized=clean.replace(/[一二兩三四五六七八九十百千零〇]{1,9}(?=(?:人|位|票|個|名|肯定同意|同意|贊成|[，,。；;]))/g,word=>{
+  const ds={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+  const us={十:10,百:100,千:1000};
+  if(!/[十百千]/.test(word))return [...word].map(c=>ds[c]).join('');
+  let sum=0,place=0;for(const c of word){if(us[c]){sum+=(place||1)*us[c];place=0}else place=ds[c];}
+  return String(sum+place);
+ });
+ const full=number(normalized,[/(?:全體|所有|名冊|有權|具表決權|共)(?:有表決權|正式|有權)?(?:社員|會員)?(?:有|共|總數為)?(\d{1,6})(?:位|個|人|名)(?!出席|到場)/,/(?:一共|原本的)(\d{1,6})人(?:協會|會員)/])??(same?last.total:null);
+ const here=number(normalized,[/(?:合法|實際|有效)?(?:出席|實到|到場|參加|來了?|開會來|現場|大會)(?:有|是|共)?(\d{1,6})(?:人|名|位|個|(?=[，,。；;]))/,/(\d{1,6})(?:人|名|位|個)(?:合法|有效|實際)?(?:出席|到場|實到|在場)/])??(same?last.attended:null);
+ const vote=number(normalized,[/(?:修章|改章程)?(?:贊成|同意)(?:的|票數|有|是|只有)?(\d{1,6})(?:票|人|位|個|(?=[，,。；;]))/,/(\d{1,6})(?:票|人|位|個)?(?:人)?(?:有|說|投|都|說是){0,2}(?:贊成|同意|點頭|好)/,/(?:票(?:是)?|修章(?:只得|拿到|只拿到)?)(\d{1,6})(?:票)?(?=[，,。；;！？?!]|$)/])??(same?last.yes:null);
+ if(here===null||vote===null||here<=0||vote>here||full!==null&&(full<here||full<=0))return null;
+ const required=(corp)=>Math.ceil(here*(corp?3:2)/(corp?4:3));
+ const ordinary=required(false),courtVotes=required(true);
+ const quorum=full!==null?here>=Math.floor(full/2)+1:null;
+ const noMix=/簽|書面|補票|會後|沒到的人|併|加(?:入|進|上)/.test(clean);
+ const target=full!==null?Math.ceil(full*2/3):null;
+ const lawRefs=status==='filed'?[p(27),p(54)]:status==='member'?[c,p(54)]:[p(27),c,p(54),...(status==='representative'?[reps]:[])];
+ let summary=quorum===false?'全體'+full+'人至少需'+(Math.floor(full/2)+1)+'人有效出席；實到'+here+'人，沒有成會，不能作修章決議。':status==='representative'?'已辦法院登記且採會員代表制：不直接將全體會員大會的門檻換算成代表席次，先確認適用程序。':status?'以'+here+'人合法出席試算，'+(status==='member'?'法院登記社團法人至少需'+courtVotes:'只有主管機關立案至少需'+ordinary)+'票；'+vote+'票'+(vote>=(status==='member'?courtVotes:ordinary)?'達同意票門檻。':'未達同意票門檻。'):'先按你給的'+here+'名出席和'+vote+'票計算：只有主管機關立案至少'+ordinary+'票（'+(vote>=ordinary?'夠':'不夠')+'）；法院法人採全體會員大會至少'+courtVotes+'票（'+(vote>=courtVotes?'夠':'不夠')+'）。請核對登記與大會類型。';
+ const steps=[];
+ if(quorum===null)steps.push(['先分票數與成會','以上是有效出席者中的同意票門檻；大會還要合法召集、全體有表決權會員過半數出席，不能只用票數替代成會查核。']);
+ if(quorum===true&&status!=='representative')steps.push(['出席本身已達門檻','全體'+full+'人至少'+(Math.floor(full/2)+1)+'人有效出席；你說有'+here+'人。仍須確定程序及票數有效。']);
+ if(noMix)steps.push(['不可把會後補簽加進原場','以這場合法出席與有效表決為準。'+(status!=='filed'?'法人另依法採書面同意時，是全體會員三分之二以上的獨立程序'+(target!==null?'，全體'+full+'人至少'+target+'位同意。':'。')+'仍需確認同一版修正及資格。':'只有立案的協會不以補簽取代合法會員大會。')]);
+ if(status==='filed')steps.push(['只有立案，不向法院辦法人變更','合法修章後依人民團體法第54條向原立案主管機關核備；沒有法院法人登記，不辦法院章程變更登記。']);
+ const choices=!status&&quorum!==false?[['只有主管機關立案','filed'],['已在法院登記，採全體會員大會','member'],['已在法院登記，採會員代表大會','representative']].map(([label,v])=>({label,question:'櫃檯確認口語修章:'+v})):null;
+ return {direct:true,guarded:true,category:'一般協會｜修章同意票',title:'修章先確認成會，再按登記身分算票',summary,steps,refs:lawRefs,charterVoteContext:{mode:'spoken-count',status,total:full,attended:here,yes:vote,question:t},questionState:{focus:'cross-association-charter-vote-checked'},...(choices?{choiceHeading:'這個協會是哪一種登記身分？',choices}:{})};
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={route,charterMeetingRatio,planCharterIdentity,charterAmendmentVoteCheck,explicitCharterMultiTally,spokenCharterMeetingCount};return;}
+root.verifiedSpokenCharterMeetingCount=spokenCharterMeetingCount;root.verifiedAssociationCharterExactMixedTally=explicitCharterMultiTally;root.verifiedAssociationCharterAmendmentVoteCheck=charterAmendmentVoteCheck;root.verifiedAssociationCharterCountedConsent=route;root.verifiedAssociationCharterMeetingRatio=charterMeetingRatio;
 })(typeof window!=='undefined'?window:globalThis);
