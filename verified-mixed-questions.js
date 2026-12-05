@@ -681,9 +681,9 @@ function duesAndAssemblyRights(q){
 function coopWithdrawalAndAssembly(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(t.length>160||!/合作社/.test(t)||/信用合作社|保險合作社|合作社聯合社|社員代表大會|準社員|協會|公會|工會|股東|農會|漁會/.test(t))return null;
- if(!/退社|出社/.test(t)||!/社員大會|大會|沒到場|沒來開會|缺席/.test(t)
+ if(!/退社|出社/.test(t)||!/社員大會|大會|沒到場|未到場|未出席|不出席|沒來開會|缺席/.test(t)
   ||!/算|計|扣|名簿|名冊|人數|門檻|成會/.test(t))return null;
- const absent=/(?:沒(?:有)?到場|沒(?:有)?出席|不出席|沒來|缺席|請假).{0,22}(?:當.{0,5}退社|視為退社|扣|剔除|刪掉|當作出社)/.test(t);
+ const absent=/(?:沒(?:有)?到場|沒(?:有)?出席|未到場|未出席|不出席|沒來|缺席|請假).{0,22}(?:當.{0,5}退社|視為退社|扣|剔除|刪掉|當作出社)/.test(t);
  const pending=/尚未生效|還沒生效|未生效|還沒到年底|還沒到年度終了|只提出|只送了?|剛(?:送|交|提出)|申請(?:已)?送了|已(?:經)?提(?:出|交).{0,8}(?:退社|申請)/.test(t);
  const effective=!pending&&/(?:退社|出社)(?:確定)?(?:已)?生效|(?:已經|已).{0,9}退社|退社(?:後|之後)已/.test(t);
  const refund=/股金|退股/.test(t);
