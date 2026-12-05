@@ -85,6 +85,32 @@ function route(input,last,priorIncident,priorMeetingIncident){
  const summary=(asks&&(fix||remove)?'請求查閱自己的資料與請求更正或刪除是兩件事：受理後，查閱或取複製本是 15 日內作成准駁，更正或刪除是 30 日內。':asks?'您要查或拿複製本的是自己的資料。團體依規定受理後，應在 15 日內作成准駁決定。':'由保有資料的團體依法受理，更正或刪除的准駁期限是 30 日，不是當天一律改完或刪除。')+(stat?' 不是事故通報的 72 小時。':'');
  return {direct:true,title:'自己的個資：查閱與更正、刪除分開辦',summary,steps,refs,category:'會務與個資｜當事人請求',subjectAccessContext:{own:true,assoc:assoc||(follow&&last.assoc)},questionState:{focus:'verified-own-data'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+// Data subject access and a membership contact list are different requests.
+function distinguishAssociationContact(raw,last){
+ const text=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const q=text.replace(/^(?:(?:換題|另問|換個問題|新問題|更正|補充)[,。;:!?])+/,'');
+ const follows=last?.thirdPartyRoster&&/^(?:那|如果|所以|補充)/.test(text)&&/遮|打碼|隱去|遮掉|遮住/.test(q)&&/給我|提供|拿|副本/.test(q);
+ if(!q||q.length>320||!/協會|社會團體/.test(q)&&!follows||/合作社|公會|工會|選舉人名冊|投票名冊|縣府.{0,8}(?:持有|留存)|外洩|外流|誤傳|誤寄|寄錯|已經貼|已貼|已公開|不小心|死亡|戶籍|醫療|病歷/.test(q))return null;
+ const list=/會員(?:的)?(?:名冊|名單)|全本名冊|聯絡名單|連絡名單|聯繫名單|整(?:份|本|批|套)(?:會員)?(?:名冊|名單|聯絡資料|連絡資料)|(?:其他|別的)會員.{0,9}(?:名冊|名單)/;
+ const contact=/電話|手機|聯絡號碼|連絡號碼|住址|地址|住家|聯絡資料|連絡資料/;
+ const negatedList=/(?:不是要|不是|不要|不用|不想|沒有要|沒要|不)(?:拿|看|查|索取|查閱|複製)?(?:整份|整本|全本)?(?:會員)?(?:名冊|名單)/g;
+ const active=q.replace(negatedList,'').replace(/(?:不是|並非|沒有要|沒要|不查)(?:在|要)?(?:查閱|查|看|申請)?(?:我自己的|我本人的|我的|本人的|自己(?:的)?)(?:電話|手機|住址|地址|聯絡資料|資料)/g,'');
+ const knownList=list.test(active)&&contact.test(active)&&/查|看|索取|給|傳|拿|分送|提供|複製|電子檔|下載|貼|公開/.test(active);
+ if(knownList||follows){
+  const mixed=/會員大會(?:的)?(?:紀錄|記錄)|會議紀錄/.test(active)&&/看|查|閱覽/.test(active);
+  const steps=[];
+  if(mixed)steps.push(['會員大會紀錄','現任會員可依人民團體會務輔導辦法第12條向協會查閱會議紀錄。依會議日期與議案請求；查閱權不等同任意下載或公開所有附件。']);
+  steps.push(['先分依法查閱與交付副本','請向協會說明查閱目的和需要欄位，由協會核對申請人身分、適用依據及必要範圍。可依法查閱時，不等於可取得整份電子檔。電話、住址等欄位不需要就不要提供；如有法定查閱或揭示的欄位，依該規定處理，不能一律刪掉。']);
+  steps.push(['不要把名冊轉貼到公開群','遮住住址也不代表其餘資料可不受限制提供。要看剩餘欄位能不能辨識、目的、法定依據與可接觸的人；沒有依據，不寄整份，不貼公網。不要把原始名冊貼在小屏。']);
+  return {direct:true,category:'協會會務｜會員名冊與個資',title:mixed?'大會紀錄可以依法查閱，整份會員名冊不等於可下載':'會員身分不等於可索取全份電話與住址',summary:mixed?'大會紀錄先向協會依法查閱；會員名冊的查閱、交付副本和公開，要另外判斷，不能直接取得或上網分享全份。':follows?'可以請協會評估提供限於必要欄位的版本，但遮住住址不等於一定能交出整份名冊。':'不能只憑會員身分要求協會把其他會員的完整電話、住址電子檔交給你。若有法定查閱依據，按目的與必要範圍請協會安排。',steps,
+   refs:[law(5),law(19),law(20),...(mixed?[{title:'人民團體會務輔導辦法第12條：查閱會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}]:[])],subjectAccessContext:{thirdPartyRoster:true},questionState:{focus:'cross-association-contact-list-scope'}};
+ }
+ if((/本人|自己的|我的|我(?:會員)?資料裡/.test(active))&&contact.test(active)&&/查|看|核對|確認/.test(active)&&!/更正|改掉|修正|刪除|補上|其他會員|別人的|會議紀錄|交接|行銷/.test(active.replace(/(?:不是|不查|不要查|不是查)(?:查|要查)?(?:其他會員|別人)(?:的)?/g,''))){
+  return {direct:true,category:'協會會務｜本人個資',title:'可以向協會申請查閱自己的聯絡資料',summary:'向持有你資料的協會提出，核對身分後申請本人電話等欄位，不必查整份會員名冊。',steps:[['只查本人留存的資料','說明要核對的欄位，以協會正式管道驗證身分；不要在小屏或公開群貼證件或電話。'],['正式請求的准駁期限','依個資法第3、10、13條，查閱或取得本人資料複製本，受理後15日內作成准駁，必要時最多再延15日並書面說明；依法有例外才另處理。']],refs:[law(3),law(10),law(13)],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ask:true},questionState:{focus:'cross-association-own-contact-only'}};
+ }
+ return null;
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,distinguishAssociationContact};return;}
 root.verifiedSubjectDataRequest=route;
+root.verifiedAssociationContactListScope=distinguishAssociationContact;
 })(typeof window!=='undefined'?window:globalThis);
