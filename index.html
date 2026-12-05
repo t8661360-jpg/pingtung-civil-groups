@@ -1610,6 +1610,7 @@ let officeResignationContext=null;
 let resignationTermContext=null;
 let decisionSupervisionContext=null;
 let bookkeeperReportingContext=null;
+let commercialAssemblyVotesContext=null;
 let cooperativeAssemblyCalendarContext=null;
 let priorPlannedRecall=null;
 let priorSpokenRecall=null;
@@ -1877,6 +1878,7 @@ async function ask(q){
   const heldMinutesFilingSelection=minutesFilingSelectionContext;minutesFilingSelectionContext=null;
   const heldPlannedRecall=priorPlannedRecall;priorPlannedRecall=null;
   const heldSpokenRecall=priorSpokenRecall;priorSpokenRecall=null;
+  const heldCommercialAssemblyVotes=commercialAssemblyVotesContext;commercialAssemblyVotesContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
   const heldCreditCoopFiling=creditCoopFilingContext;creditCoopFilingContext=null;
@@ -2127,6 +2129,8 @@ async function ask(q){
   if(timelyCoopNotice?.timelyCoopPetitionNotice||timelyCoopNotice?.coopPetitionDeadlineFollow){financeMeetingPlanner=null;coopPetitionContext=timelyCoopNotice.coopPetitionContext;renderAnswer(originalAsk,timelyCoopNotice);return;}
   const voucherFiling=window.verifiedCoopFinanceAccess?.(originalAsk,heldCoopClosing);
   if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
+  const commercialAssemblyVotes=window.verifiedCommercialAssemblyVotes?.(originalAsk,heldCommercialAssemblyVotes);
+  if(commercialAssemblyVotes){financeMeetingPlanner=null;commercialAssemblyVotesContext=commercialAssemblyVotes.commercialAssemblyVotesContext;renderAnswer(originalAsk,commercialAssemblyVotes);return;}
   const guildCharterDeadline=window.verifiedGuildCharterDeadline?.(originalAsk);
   if(guildCharterDeadline){financeMeetingPlanner=null;renderAnswer(originalAsk,guildCharterDeadline);return;}
   const spokenCharter=window.verifiedSpokenCharterMeetingCount?.(originalAsk,heldCharterVote);
@@ -3786,6 +3790,7 @@ touch();
 <script src="election-objection-preservation.js?v=20261205-association-tally-objection"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
+<script src="commercial-assembly-votes.js?v=20261206-commercial-assembly-votes"></script>
 <script src="guild-charter-deadline.js?v=20261204-guild-charter-deadline"></script>
 <script src="guild-meeting-records.js?v=20261203-industrial-assembly-proxy"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
