@@ -2103,6 +2103,8 @@ async function ask(q){
   if(plannedRecall){financeMeetingPlanner=null;priorPlannedRecall=plannedRecall.plannedRecallContext;renderAnswer(originalAsk,plannedRecall);return;}
   const accountClose=window.verifiedAssociationAccountClose?.(originalAsk,heldAccountClose);
   if(accountClose){financeMeetingPlanner=null;accountCloseContext=accountClose.accountCloseState;renderAnswer(originalAsk,accountClose);return;}
+  const existingGrantDocument=window.verifiedExistingGrantDocument?.(originalAsk,heldGovRecords);
+  if(existingGrantDocument){financeMeetingPlanner=null;govRecordsContext=existingGrantDocument.govRecordsContext;renderAnswer(originalAsk.replace(/[;；]櫃檯核定公文持有:(?:agency|association)$/i,""),existingGrantDocument);return;}
   const associationDualFiling=window.verifiedAssociationDualFiling?.(originalAsk,heldAssociationDisclosureRecord);
   if(associationDualFiling){financeMeetingPlanner=null;associationDisclosureRecordContext=associationDualFiling.associationDisclosureRecordContext;renderAnswer(originalAsk,associationDualFiling);return;}
   const plainMemberMinute=window.verifiedPlainMemberMinuteRequest?.(originalAsk,heldAssociationDisclosureRecord);
@@ -3672,7 +3674,7 @@ touch();
 <script src="association-fine-liability.js?v=20261129-execution"></script>
 <script src="association-permit-status.js?v=20261202-550"></script>
 <script src="association-post-removal-election.js?v=20261129-1320-r301"></script>
-<script src="record-access-triage.js?v=20261201-436-record-disclosure"></script>
+<script src="record-access-triage.js?v=20261205-existing-grant-document"></script>
 <script src="association-grant-financial-readiness.js?v=1"></script>
 <script src="association-guest-greeting.js?v=1"></script>
 <script src="association-grant-equipment-disposition.js?v=1"></script>
