@@ -77,8 +77,36 @@ function route(q){
  const pay=['可依章程請求，不等於可以要求今天付款','退社生效後，可按章程請求退還部分或全部股金。第30條原則以合作社營業年度終了時的財產計算，章程另定從之；這是計算基準，不是第30條規定的統一付款日。請對照章程與合作社的返還程序，不能僅憑「已退社」認定今天必須付款。'];
  return {direct:true,category:'合作事業｜出社、股金與'+(voting?'表決':'職務'),title:voting?'合作社退社後能否投票，與股金何時退是兩回事':'合作社退社生效，與股金何時到帳不同',summary:ans,steps:[...(voting?[vote]:[]),member,voting?pay:capital,...(isOffice?[office]:[])],refs:[rules,...(voting?[voteLaw]:[]),...(isOffice?[jobs]:[])],questionState:{focus:'compound'},...(!pending&&!effective?{choiceHeading:'目前退社到哪一步？',choices}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyExitAssembly,completedExitRights};return;}
+// Keep a member's share accounting separate from winding up the entire co-op.
+function ordinaryExitWithAccounting(question){
+ const t=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>390)return null;
+ const scope=t.replace(/(?:不是|並非|不屬於)(?:一間|一家)?(?:普通|一般)合作社(?=[，,。；;]|而是|是|$)/g,'').replace(/(?:不是|並非)(?:一般|普通)?協會(?=[，,。；;]|而是|是|$)/g,'');
+ if(!/(?:普通|一般)合作社|(?:勞動|消費|生產|運銷|供給|利用)合作社/.test(scope))return null;
+ if(/信用合作社|信合社|聯合社|保險合作社|協會|公會|工會|農會|漁會|準社員|除名|死亡|過世|主席|代表委託|代理|罷免|補選|改選|公積金|公益金|繼承|交接|退社已生效/.test(scope))return null;
+ const clean=scope
+   .replace(/(?:不是|並非|沒有|沒|不)(?:合作社|全社|整個社|社裡)?(?:要|在辦|打算|辦理|會)?(?:解散|清算)(?=[，,。；;！？?!]|而是|是|$)/g,'')
+   .replace(/(?:已繳|已經繳的|我的|原本的|本人)?(?:股金|股款|社股)(?:何時|什麼時候|哪時|哪天|要何時|怎麼|如何|何時才|何時能|何時會)?(?:才|先)?清算/g,'股金結算');
+ if(/解散|清算|餘產|清算人/.test(clean))return null;
+ const exit=/自願(?:退社|退出)|自請(?:退社|出社)|社員.{0,12}(?:自己|自願|打算|想|準備|要).{0,6}(?:退社|退出)|(?:想|要|辦|申請|提出|確定要|怎麼|如何).{0,5}退社/.test(clean);
+ if(!exit)return null;
+ const filing=/幾(?:個)?月前|提前多久|書面期限|書面|申請日|生效|章程.{0,9}(?:拉長|延長)|哪一天退/.test(clean);
+ const shares=/股金|股款|社股|退股/.test(clean);
+ const offset=/抵(?:銷|消|欠|款|債|掉)|(?:拿|用).{0,7}(?:來)?抵|欠(?:款|合作社|錢)|抵債/.test(clean)&&shares;
+ const voting=/投票|表決/.test(clean);
+ const tags=[filing,shares,voting,offset].filter(Boolean).length;
+ if(tags<2||!shares)return null;
+ return {direct:true,category:'合作事業｜普通合作社自願退社',title:'個人退社，與全社解散清算不同',
+  summary:'不是一送申請就退社。普通合作社的社員原則在營業年度終了時退社，須於三個月前提出書面請求。'+(offset?'已繳股金也不能直接抵欠款。':''),
+  steps:[['先查章程、年度末日與收件日','依合作社法第27條，章程可把提前期間延長至六個月；法人社員可延至一年。向社方核對實際年度、收件日期及生效日，保留書面收件紀錄。'],
+   ...(voting?[['大會當天仍具社員資格才可投票','如果投票日退社還未生效且仍具表決資格，可依法表決。已生效就不能再以社員身分投票，股金尚未退也不延長會籍。']]:[]),
+   ['股金要退多少，不等於哪天發錢','依第30條，出社後可按章程請求部分或全部股金；計算原則以合作社營業年度終了時財產為準，章程另定從其規定。實際給付時間請另核章程與社方程序，不把年度終了或申請日當成一定到帳日。'],
+   ...(offset?[['股金與欠款要分開','依第18條，已繳社股不得抵銷對合作社或其他社員的債務。請社方列出股金與欠款的個別明細，不以退社或帳上扣除代替合法清償程序。']]:[])],
+  refs:[{title:'合作社法第18、26、27、30、49條',source:rules.source}],questionState:{focus:'cooperative-ordinary-exit-share-accounting'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,earlyExitAssembly,completedExitRights,ordinaryExitWithAccounting};return;}
 root.verifiedCooperativeExitShareTiming=route;
+root.verifiedCooperativeOrdinaryExitWithAccounting=ordinaryExitWithAccounting;
 root.verifiedCooperativeEarlyExitAssembly=earlyExitAssembly;
 root.verifiedCooperativeCompletedExitRights=completedExitRights;
 })(typeof window!=='undefined'?window:globalThis);

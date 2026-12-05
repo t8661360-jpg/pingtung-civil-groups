@@ -2255,6 +2255,8 @@ async function ask(q){
   if(annualAccounts){financeMeetingPlanner=null;annualAccountsContext=annualAccounts.annualAccountsContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會決算階段:(unheld|rejected|approved)$/,(m,k)=>({unheld:"大會還沒開",rejected:"已開、決算沒通過",approved:"大會已通過、還沒送"})[k]),annualAccounts);return;}
   const meetingRecordsScope=window.verifiedMeetingRecordsScope?.(q,heldMeetingRecordsScope);
   if(meetingRecordsScope){financeMeetingPlanner=null;meetingRecordsScopeContext=meetingRecordsScope.meetingRecordsScopeContext;renderAnswer(q,meetingRecordsScope);return;}
+  const ordinaryExitWithAccounting=window.verifiedCooperativeOrdinaryExitWithAccounting?.(originalAsk);
+  if(ordinaryExitWithAccounting){financeMeetingPlanner=null;renderAnswer(originalAsk,ordinaryExitWithAccounting);return;}
   const coopVoluntaryExit=window.verifiedOrdinaryVoluntaryExit?.(originalAsk,heldCoopStock);
   if(coopVoluntaryExit){financeMeetingPlanner=null;coopOrdinaryMergerContext=null;coopStockContext=coopVoluntaryExit.coopStockContext;renderAnswer(originalAsk,coopVoluntaryExit);return;}
   const coopRefundDeadline=window.verifiedCooperativeRefundDeadline?.(q,heldCoopStock);
@@ -3712,7 +3714,7 @@ touch();
 <script src="dissolution-numeric-tally.js?v=20261202-coop-rates"></script>
 <script src="cooperative-heir-shares.js?v=20261201-deceased-proxy"></script>
 <script src="credit-cooperative-exit-vote.js?v=1"></script>
-<script src="cooperative-exit-chair-share-timing.js?v=20261201-completed-exit-rights"></script>
+<script src="cooperative-exit-chair-share-timing.js?v=20261205-ordinary-exit-accounting"></script>
 <script src="cooperative-grant-and-dividend.js?v=20261127-no-restricted-dividend"></script>
 <script src="cooperative-equipment-grant-aftercare.js?v=20261127-grant-aftercare"></script>
 <script src="cooperative-activity-grant-route.js?v=20261127-coop-use"></script>
