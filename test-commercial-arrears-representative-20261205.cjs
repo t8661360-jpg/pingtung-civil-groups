@@ -1,0 +1,12 @@
+const a=require('node:assert/strict'), {commercialDuesEnforcement:r}=require('./chair-candid-questions');
+const x=r('商業同業公會的公司年費拖了七個月，只被警告沒有停權，派去的代表還可以投票、算進名冊嗎？',true);
+a.match(x.summary,/仍可出席、投票/);a.match(x.summary,/不能只憑欠費/);a.ok(!x.refs.some(f=>f.source.endsWith('=19')));
+const y=r('商業同業公會的公司會費欠7個月，只有警告，沒有停權；會員大會代表還能投嗎？可以同時受託替兩人出席嗎？',true);
+a.match(y.steps[0][1],/一名受託人最多代理一人.*親自出席人數的二分之一/);
+const s=r('商業同業公會會員公司欠會費九個月，依序勸告和警告後仍未繳，已依法停權且處分生效；還能派代表投票或委託出席嗎？',true);
+a.match(s.summary,/目前有效.*不得透過代表參加、投票或用委託規避/);
+const z=r('商業同業公會同一筆會費才欠七個月，卻說已依法停權，代表還能投票嗎？',true);
+a.match(z.summary,/門檻不一致.*核對/);
+a.equal(r('不是商業同業公會，是一般協會。欠七個月會費只有警告，會員大會還能投票嗎？',true),null);
+const h=r('商業同業公會公司會費欠九個月，現在能依法停權嗎，代表能投票嗎？',true);
+a.match(h.summary,/仍要核對/);a.doesNotMatch(h.summary,/不得透過代表/);
