@@ -281,6 +281,28 @@ function associationDirectorResignationDenominator(input,prior){
  refs:[{title:'人民團體會務輔導辦法第9、16條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'},{title:'人民團體選舉罷免辦法第27條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050093&flno=27'}],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
 }
 
+
+function commercialFederationCommonAction(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(t.length>350||/工業會|工業同業|合作社|農會|漁會|信用合作|勞動工會|價格|售價|漲價|聯合定價|分配市場|串通|壟斷|共同行銷|折扣/.test(t))return null;
+ const clean=t.replace(/(?:不是|並非|而非|沒有問|不問|不談)(?:臺灣|全國|縣|單一|本縣|屏東縣)?(?:商業同業公會聯合會|商業公會聯合會|商業同業公會|商業公會|商業總會|商業會|工商公會)/g,'');
+ const explicitlyOnlySingle=/(?:單一|只有).{0,10}商業同業公會[，,](?:並)?不是(?:全國|商業同業公會)?聯合會/.test(t);
+ const federation=!explicitlyOnlySingle&&/(?:商業|同業).{0,5}(?:公會)?聯合會|同業公會聯合會|各地公會組成的.{0,10}聯合會/.test(clean);
+ const county=/(?:縣|縣市|屏東縣).{0,4}商業會/.test(clean);
+ const single=/(?:單一|一家|一個|我們是|只有).{0,10}商業同業公會(?!聯合會)/.test(clean);
+ const common=/一致行(?:為|動)|統一.{0,7}(?:做法|做某項|措施|作法)|(?:一起|共同).{0,7}(?:採取|做法|方式)/.test(clean);
+ const pending=/還未核准|尚未核准|未核准|核准前|沒有通過|沒通過|口頭說沒意見|立刻做|先辦|先實施/.test(clean);
+ const procedure=/會員代表大會|代表大會|理事會|機關|批准|核准|拍板|第46條/.test(clean);
+ if(!(federation||single||county)||!(procedure||single&&common)||!(common||federation&&pending)||/第4[0-57-9]條/.test(clean)&&!/第46條/.test(clean))return null;
+ const comparison=county||single;
+ const steps=[];
+ if(federation)steps.push(['先通過，再核准','限各級商業同業公會聯合會，為所屬團體會員的目的事業，確有一致行為必要時。應由會員代表大會通過，再報該業務的目的事業主管機關核准，核准後才可辦。不能用理事會決議、一般團體備查或口頭表示無異議代替。']);
+ if(comparison)steps.push(['縣商業會或單一商業同業公會，不直接套第46條','第46條是商業同業公會聯合會的特別規定。第62條規定各級商業會在本章未規定時準用第二章，不是直接準用聯合會所在的第三章。單一同業公會也不因稱作公會就有同一項權限。若另有個案依據，要依其組織、章程、業務及其他適用法規查證。']);
+ if(county&&/代表|負責人|經理人/.test(clean)&&/直接入會|直接會員|公司會員/.test(clean))steps.push(['縣商業會直接入會的公司如何派代表','公司、行號會員以一人為限，由負責人或經理人擔任；團體會員代表依其負擔經費的比例，由章程定名額。']);
+ if(county&&/常年會費/.test(clean))steps.push(['縣商業會直接會員的常年會費','公司、行號會員的常年會費按章程定，但不得高於各團體會員實繳常年會費的最低額。']);
+ return {direct:true,guarded:true,category:'商業團體｜聯合會一致行為',title:comparison?'先分聯合會、縣商業會和單一同業公會':'聯合會一致行為要經代表大會並獲主管機關核准',summary:comparison?(federation?'聯合會須先經會員代表大會通過，再報目的事業主管機關核准。縣商業會、單一同業公會不能直接套第46條。':'不能直接套用。商業團體法第46條規範的是各級商業同業公會聯合會。'):(pending?'不能先辦。會員代表大會通過，以及目的事業主管機關核准，兩步都要完成。':'要經會員代表大會通過，再報該業務的目的事業主管機關核准，才可以辦。'),steps,refs:[{title:'商業團體法第46、59、60、62條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
+}
+
 function commercialAnnualRoster(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)問理事改選報備(?=[,，;；。]|$)/g,'');
  if(!/商業同業公會/.test(t)||!/年度(?:會員|代表)?大會|每年.{0,8}大會|年度會員（代表）大會/.test(t)||
@@ -615,8 +637,9 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction};return;}
 root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
+root.verifiedCommercialFederationCommonAction=commercialFederationCommonAction;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
