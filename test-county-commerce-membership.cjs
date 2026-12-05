@@ -5,7 +5,7 @@ test('county commerce association and local business guild have different member
  assert.match(o.summary,/不因此成為縣商業會的個別會員/);
  assert.match(o.steps[0][1],/負擔經費的比例.*章程.*每家限一位.*負責人或經理人/);
  assert.match(o.steps[1][1],/公司或行號本身加入同業公會.*指派會員代表/);
- assert.deepEqual(o.refs.map(r=>+r.source.split('flno=')[1]),[55,60,12]);
+ assert.deepEqual(o.refs.map(r=>+r.source.split('flno=')[1]),[55,60,12,15]);
  const p=countyCommerce('自己那個行業的縣內公會已經加了，老闆還能單獨掛在屏東縣商業會當會員、跑去代表公司投票嗎？');
  assert.equal(p.localGuildContext.status,'present');
  const reordered=countyCommerce('屏東縣商業會的大會，公司自己派一位嗎？我們在縣內有登記，而且已是相符商業同業公會的會員。');

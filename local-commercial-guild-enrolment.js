@@ -8,6 +8,42 @@ const command='櫃檯確認屏東商業入會:';
 const trueLocal=/(?:屏東(?:縣)?|本縣|當地|當區|本地|縣內)[^，。；？！]{0,8}(?:已有|(?<!沒有)(?<!無)(?<!有沒)(?<!沒)有(?:成立|相符|對應|該業|商業同業公會|符合)|各有)/;
 const trueNone=/(?:屏東(?:縣)?|本縣|當地|當區|本地|縣內).{0,10}(?:沒有|還沒|尚未|未成立|找不到|無).{0,16}(?:該業|相符|對應|該行業|同業)?(?:商業同業公會|同業公會|公會)|(?:沒有|還沒|尚未|未成立|無).{0,15}(?:成立)?(?:該業|相符|對應)(?:的)?(?:商業同業公會|同業公會)/;
 // Chapter V's commerce associations are not the same legal actor as a trade guild.
+function countyCommerceDues(raw,prior){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>350||/停權|欠費|裁罰|欠繳|清算|公益勸募|罷免|個資|工業(?:同業)?公會|全國商業總會|直轄市商業會|省商業會|合作社/.test(q))return null;
+ const t=q.replace(/(?:不是|並非)(?:一般)?(?:協會|社會團體|(?:商業)?同業公會|縣商業會)(?=$|[,，。;；!?]|而是)/g,'');
+ const county=/(?:屏東縣|(?:本|各)?縣(?:[（(]市[）)])?)(?:的)?商業會/.test(t);
+ const guild=/商業同業公會|同業公會|自己行業公會|公司繳(?:它自己行業的?)?公會/.test(t);
+ const follow=prior?.scope==='county-commerce-dues'&&/^更正/.test(q)&&!/(?:換題|另問|新一題)/.test(q);
+ if(!(county&&guild||follow)||!/(?:會費|繳費|費額|收費|繳一筆|級距)/.test(t))return null;
+ // Case-specific amendment arithmetic only in a clearly labelled second (guild) case.
+ const newDues=/先收|調整|改(?:常年)?會費|新常年會費|收費議案|章程變更/.test(t);
+ const bothCases=/甲.{0,12}縣商業會.*乙.{0,6}(?:商業)?同業公會/.test(t);
+ let nums=null;
+ if(newDues&&bothCases){
+  const sec=t.slice(t.search(/乙.{0,6}(?:商業)?同業公會/));
+  const qn=sec.match(/(?:總共|應到|全體)?(\d{1,4})(?:位|名|人)?(?:會員)?代表/);
+  const an=sec.match(/(?:親到|實到|只到|到場(?:有)?)(\d{1,4})(?:位|名|人)?/);
+  const yn=sec.match(/(\d{1,4})票(?:贊成|同意|通過)/);
+  if(qn&&an&&yn&&+an[1]<=+qn[1]&&+yn[1]<=+an[1]&&+qn[1]>0&&!/代理|委託|停權|離席/.test(sec))nums={total:+qn[1],at:+an[1],yes:+yn[1]};
+ }
+ if(!nums&&follow&&newDues&&/乙.{0,18}(?:不變|照舊|沒改)/.test(t)&&!/\d|另(?:有|算)/.test(t))nums=prior.nums;
+ if(newDues&&!nums)return null;
+ const corp=/甲.{0,18}(?:公司|行號).{0,10}(?:,|。|不是團體會員|$)|(?:直接會員|個別會員)資格的(?:公司|行號)/.test(t);
+ const lessons=[['縣商業會：團體會員與公司會員用不同基準',
+  (corp?'你已更正甲是具直接會員資格的公司，不以團體會員方式計算。':'縣商業會的團體會員（例如屬於該縣商業會的各業公會），常年會費按該團體會員的常年會費十分之一至十分之二，在縣商業會章程中訂定。')+
+  '縣商業會直接會員的公司、行號，所繳常年會費不得超過各團體會員繳納常年會費的最低金額，數額看縣商業會章程。直接會員每家派一位，由負責人或經理人充任；團體會員按其負擔的經費比例，在縣商業會章程中決定代表名額。'],
+  ['商業同業公會：公司會費分級與其代表', '會員公司、行號的常年會費以資本額並參照營業額分級，由該同業公會章程定級數標準及繳納辦法；公司代表一至七人，按會費級距由該同業公會章程規定。兩組章程、會費及名冊各自核對，不互套。']];
+ if(nums){
+  const m=Math.ceil(nums.total*2/3), y=Math.ceil(nums.at*2/3), fail=nums.at<m||nums.yes<y;
+  lessons.push(['乙的修章表決與實施',
+    '理事會可以提案；調整章程的常年會費標準仍須會員代表大會議決。如果 '+nums.at+' 位是有效總出席，章程變更需有效 '+nums.total+' 位中的至少 '+m+' 位出席，並且出席者中至少 '+y+' 票同意。實際是 '+nums.at+' 位、'+nums.yes+' 票。'+(fail?'這案沒有通過法定門檻，不得把它當成已核定的新費額先收。':'按這組數字達兩道門檻；仍須核對通知、章程程序及主管機關要求，再依正式生效條件實施。')]);
+ }
+ return {direct:true,guarded:true,category:'商業團體｜常年會費與會員代表',title:'縣商業會、同業公會：各看自己的會費標準與章程',
+  summary:'不能用同一張級距表。縣商業會要先分團體會員或直接會員公司；同業公會的公司常年會費按資本額並參照營業額分級。'+(nums&&nums.at<Math.ceil(nums.total*2/3)?'乙的出席不足，不能先收未通過的新會費。':''),
+  steps:lessons,refs:[law(59),law(60),law(33),law(15),...(nums?[law(29)]:[])],
+  questionState:{focus:'county-commerce-dues'},localGuildContext:{scope:'county-commerce-dues',nums}};
+}
 function countyCommerce(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>320||/財產|出售|賣會館|借場地|會費|解散|欠費|罷免|會議通知|報備|開罰|裁罰|分公司|分店|兼營|工業會|職業工會|社員|合作社/.test(q))return null;
@@ -33,10 +69,10 @@ function countyCommerce(raw,prior){
  const summary=status==='present'?'就這個已有相符縣內同業公會的業別，公司不因此成為縣商業會的個別會員，老闆也不能單靠這個身分代表公司去縣商業會投票。':status==='none'?'若公司或行號在縣內依法領照，且確認該業沒有縣內商業同業公會，可按縣商業會的公司、行號會員類別辦理；不是由老闆以個人身分入會。':'先分兩邊：各業商業同業公會的會員通常是依法加入的公司或行號；縣商業會則以縣內各業同業公會，以及無相應縣內同業公會的合格公司、行號為會員。';
  const steps=[
  ['縣商業會：會員資格與代表分開','商業團體法第55、60條：縣內商業同業公會是縣商業會的團體會員。團體會員依其負擔經費的比例，由該縣商業會章程規定代表名額；不是同業公會會員公司各派一位。公司、行號若具直接會員資格，每家限一位，由負責人或經理人充任。'],
- ['縣內商業同業公會：會員公司指派代表','依第12條，有相符地區及業別公會時，是公司或行號本身加入同業公會，並指派會員代表出席該公會。成為該公會代表，不等於同時成為縣商業會代表。']
+ ['縣內商業同業公會：會員公司指派代表','依第12條，有相符地區及業別公會時，是公司或行號本身加入同業公會，並指派會員代表出席該公會。依第15條，每家公司、行號一至七人，按會費等級由該公會章程決定。成為該公會代表，不等於同時成為縣商業會代表。']
  ];
  if(many||!status)steps.push(['只在資料不足時核業別與章程','請確認實際業別、縣內是否有相符的同業公會、縣商業會的有效章程與團體會員經費分攤。沒有章程及各團體負擔比例，不猜某團體名額。']);
- return info('縣商業會與商業同業公會：誰是會員、誰當代表',summary,steps,[law(55),law(60),law(12)],{scope:'county-commerce-membership',status});
+ return info('縣商業會與商業同業公會：誰是會員、誰當代表',summary,steps,[law(55),law(60),law(12),law(15)],{scope:'county-commerce-membership',status});
 }
 function route(raw, prior){
   const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
@@ -72,5 +108,5 @@ function route(raw, prior){
   const summary=site==='none'?'應加入屏東縣商業會，不是免入會，也不能以鄰縣同業公會代替。':site==='local'?'由公司或行號加入所在地的商業同業公會。':site==='both'?'兩家公司分開：沒有相符公會的甲加入屏東縣商業會；已有相符公會的乙加入屏東的商業同業公會。':'要先確認實際業別及屏東有無相符的商業同業公會，不用猜。';
   return {direct:true, guarded:true, title:'屏東公司、行號的商業團體入會',category:'商業團體｜入會對象與通知程序',summary,steps,refs,questionState:{focus:'compound'},localGuildContext:{site,unknown:!site,asksProcedure,businessMany},...(!site?{choiceHeading:'先選屏東是否已設有相符的公會',choices:Object.keys(labels).map(k=>({label:labels[k],question:command+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,countyCommerce};return;}root.verifiedLocalCommercialGuildEnrolment=route;root.verifiedCountyCommerceMembership=countyCommerce;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,countyCommerce,countyCommerceDues};return;}root.verifiedLocalCommercialGuildEnrolment=route;root.verifiedCountyCommerceMembership=countyCommerce;root.verifiedCountyCommerceDues=countyCommerceDues;
 })(typeof window!=='undefined'?window:globalThis);
