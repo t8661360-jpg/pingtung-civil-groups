@@ -657,6 +657,19 @@ function rotatingChair(raw){
  ];
  return {direct:true,guarded:true,category:'協會｜理事長、代理與活動主持',title,summary,steps,refs:[p(17),e(17),e(27),g(13),p(54)],questionState:{focus:'cross-chair-rotation-authority'},actions:[phone]};
 }
+function associationOneProxyTally(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>175)return null;
+ const t=raw.replace(/(?:也)?(?:不是|並非)(?:要問|在問)?(?:理監事會議|理監事會|理事會|監事會|商業同業公會|商業公會|縣商業會|商業會|公會)(?=[，,。；;：:]|也不是|$)/g,'');
+ if(!/協會|社會團體|社團法人/.test(t)||!/(?:會員(?:[(（]?代表[)）]?)?大會|協會(?:要)?(?:召)?開大會)/.test(t))return null;
+ if(/理事會|監事會|理監事會|公會|商業會|工會|合作社|農會|漁會|授權書|委託貸款|財團法人|會議紀錄|通知期限|罷免|章程|贊助會員|雙重會籍|哪(?:一)?(?:張|份)先|優先/.test(t))return null;
+ const two=/(?:[2二兩]|三|[3-9])(?:張|份)(?:書面)?(?:的)?委託|(?:[2二兩]|三|[3-9])(?:張|份).{0,12}(?:都|一起|能否|可否|可不可以).{0,6}(?:收|計|算)|(?:代|代理)[2二兩](?:位|個|名|人)/.test(t);
+ const one=/同一(?:個|位|名|人)|一人|一位受託|都託我|都委託我|都(?:書面)?託同一/.test(t);
+ if(!two||!one)return null;
+ return {direct:true,guarded:true,category:'一般協會｜會員（代表）大會的書面委託',title:'同一人不能同時代兩位',summary:'不能把兩份都算進去。同一位會員或會員代表最多只能代理一位。',steps:[
+  ['先確認有合格的書面委託','不能親自出席者，應書面委託同一協會有相應資格的其他會員或會員代表。已收到兩份時，先由會務人員在簽到時核對委託人、受託人及書面文件，最多只計一份有效代理，不要兩份都計入出席或投票。']
+ ],refs:[p(42)],questionState:{focus:'association-single-proxy-tally'},actions:[phone]};
+}
 function route(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  let vr0=null;
@@ -717,12 +730,13 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery,commercialProxyMeetingDelivery};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery,commercialProxyMeetingDelivery,associationOneProxyTally};return;}
 root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
 root.verifiedCommercialFederationCommonAction=commercialFederationCommonAction;
 root.verifiedCommercialFirstBoardClocks=commercialFirstBoardClocks;
 root.verifiedCommercialAssemblyNoticeDelivery=commercialAssemblyNoticeDelivery;
 root.verifiedCommercialProxyMeetingDelivery=commercialProxyMeetingDelivery;
+root.verifiedAssociationOneProxyTally=associationOneProxyTally;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
