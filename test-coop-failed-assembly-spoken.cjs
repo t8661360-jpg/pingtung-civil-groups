@@ -24,3 +24,27 @@ test('真正解散及特殊合作社不改；一般協會不同',()=>{
  const r=f('另問一般協會，會員大會120人只到60人，第一次流會。理事會能用合作社流會兩次後通信表決的方法嗎？');
  a.match(r.summary,/一般協會.*不能依合作社法第51條/);
 });
+
+test('Paper and mail describe voting on proposals, not elections; do not treat postponements as failed quorum',()=>{
+ for(const q of [
+ '普通合作社社員大會先後兩次都不足法定人數、確認流會。理事會能寄紙本載明議題讓全體社員表決嗎？給九天可以嗎？',
+ '我們是普通合作社，大會兩回人都湊不齊，理事會能不能改寄紙本讓社員勾同不同意？只給一個禮拜可以嗎？',
+ '合作社的社員大會開了兩回都沒成，理事會要用寄回來投票的方式，到底要給幾天和寄給哪些人？',
+ '把結果先講：社員大會不是兩次改期，而是兩次都流會，我們是普通合作社。能改成通信表決嗎？'
+ ])a.match(f(q)?.summary??'',/全體社員通信表決，期限至少 10 日/,q);
+ const h=f('普通合作社有64名社員，社員大會兩次都只有32人到，所以開不成。理事會改用書面通信表決是否可行、需不需要把議案寫給全體、九天夠嗎？');
+ a.match(h?.summary??'',/64 名社員，至少 33 人.*32 人.*少|64 名社員.*33 人.*32 人.*不到 10 日/);
+ const i=f('更正，前一場只是事先延期，只有這次開不成。即使大家都肯回寄，現在就能代替社員大會嗎？',h.failedCoopContext);
+ a.match(i?.summary??'',/第一次流會不能直接/);
+ a.equal(f('普通合作社社員代表大會要用紙本投票選理事，流會二次可照做嗎？'),null);
+});
+
+test('A genuine uncertain earlier failure yields two focused choices; no prior state cannot select',()=>{
+ const r=f('普通合作社這場社員大會因人少沒成會，之前是不是也有一次流會我還不確定。理事會現在就能改紙本寄給社員投票嗎？');
+ a.equal(r?.choices?.length,2);
+ const one=f(r.choices[0].question,r.failedCoopContext);
+ const two=f(r.choices[1].question,r.failedCoopContext);
+ a.match(one?.summary??'',/第一次流會不能直接/);
+ a.match(two?.summary??'',/全體社員通信表決，期限至少 10 日/);
+ a.equal(f(r.choices[1].question),null);
+});
