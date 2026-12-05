@@ -2121,6 +2121,8 @@ async function ask(q){
   if(heldUnapproved){financeMeetingPlanner=null;annualAccountsContext=heldUnapproved.annualAccountsContext||null;renderAnswer(originalAsk,heldUnapproved);return;}
   const jointRatification=window.verifiedJointRatification?.(originalAsk,heldAnnualAccounts);
   if(jointRatification){financeMeetingPlanner=null;annualAccountsContext=jointRatification.annualAccountsContext;renderAnswer(originalAsk,jointRatification);return;}
+  const explicitGuildClosing=window.verifiedBudgetApproval?.(originalAsk,heldBudgetApproval);
+  if(explicitGuildClosing?.explicitGuildClosingDecision){financeMeetingPlanner=null;budgetApprovalContext=explicitGuildClosing.budgetApprovalContext;renderAnswer(originalAsk,explicitGuildClosing);return;}
   const socialClosingForms=window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance);
   if(socialClosingForms){financeMeetingPlanner=null;annualFinanceContext=socialClosingForms.annualFinanceContext;renderAnswer(originalAsk,socialClosingForms);return;}
   const exactAnnualFiling=window.verifiedOrdinaryAnnualFilingClock?.(originalAsk,heldAnnualAccounts);
@@ -3805,7 +3807,7 @@ touch();
 <script src="meeting-separate-quorum.js?v=20261205-paired-minutes-spoken"></script>
 <script src="requested-extraordinary-meeting.js?v=20261205-board-petition-separate-roster-and-president-substitute-20261205-member-roll-receipt"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
-<script src="budget-approval-stages.js?v=20261202-budget-approval-sequence"></script>
+<script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261202-separate-assembly-calendar"></script>
 <script src="meeting-proxy-by-organization.js?v=20261204-commercial-director-oral-short-count"></script>
