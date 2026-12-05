@@ -165,32 +165,46 @@ function failedOrdinaryCoopAssembly(raw,prior){
   return {direct:true,category:'一般協會｜會員大會未成會',title:'不直接套用合作社流會後的通信表決',summary:'你問的是一般協會會員大會，不是合作社社員大會。不能依合作社法第51條改用書面通信表決。',steps:[['先確認本場有效出席','依人民團體法第27條，全體有表決權的會員（會員代表）須過半數出席。未成會就照實記錄，不作成決議；依法重新召集再表決。']],refs:[{title:'人民團體法第27條：大會出席與決議',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=27'},ref('流會二次以上的通信表決',51)],questionState:{focus:'compound'}};
  }
  if(/公會|工會|一般協會|普通協會|會員大會/.test(t))return null;
- const follow=prior?.scope==='failed-ordinary-coop'&&/^(?:更正|補充|那|其實|剛才)/.test(t)&&/同一(?:個普通合作社|家|間|場)|上一次|剛剛|還是/.test(t)&&!/換題|另問|另一家|新開/.test(t);
+ const selection=t.match(/^櫃檯確認合作社流會:(one|twice)$/)?.[1];
+ if(selection&&(!prior?.unknownFlow||prior.scope!=='failed-ordinary-coop'))return null;
+ let communication=/(?:通訊|通信)(?:表決|投票)|(?:紙本|書面).{0,15}(?:表決|投票|勾|寄回)|(?:寄回|寄紙本|回寄).{0,15}(?:表決|投票|勾|社員)|書面.{0,7}(?:請|給)全體.{0,2}投|改(?:寄|用)紙本|寄回來.{0,5}投票|回寄[^，,。]{0,14}(?:代替|取代)/.test(t);
+ const follow=selection||(prior?.scope==='failed-ordinary-coop'&&/^(?:更正|補充|那|其實|剛才)/.test(t)&&(/同一(?:個普通合作社|家|間|場)|上一次|剛剛|還是/.test(t)||communication&&/前一場|一次|第二次|這次/.test(t)||prior.communication&&/前一場.{0,10}(?:延期|改期)|只有這次開不成/.test(t))&&!/換題|另問|另一家|新開/.test(t));
  if(!follow&&!/合作社/.test(t))return null;
- if(!follow&&!/社員(?:代表)?大會|社員.{0,19}(?:開|開了|第一次).{0,10}大會/.test(t))return null;
- if(!/流會|散了|未成會|沒(?:有)?成會|不足成會|(?:通訊|通信)表決|書面.{0,7}(?:請|給)全體.{0,2}投/.test(t))return null;
- const second=/(?:第(?:二|2)次|連續(?:兩|二|2)次|已(?:經)?(?:兩|二|2)次).{0,7}(?:流會|沒(?:有)?成會)|(?:流會|未成會)(?:已經|了)?(?:兩|二|2)次|(?:上一次|前一場)也沒(?:有)?成會/.test(t);
- const first=/(?:第一次|第1次|首度)(?:就|已|舉行|開大會|開會)?(?:流會|先|沒(?:有)?成會|開大會|開會|[。,:、]|就)/.test(t);
- const failed=/流會|未成會|沒(?:有)?成會|就散了/.test(t)&&!/(?:尚未|還沒|沒有)流會|不會流會|不是流會/.test(t);
+ if(selection||follow&&prior?.communication&&/前一場.{0,10}(?:延期|改期)|只有這次開不成|只有一次|沒有第二次/.test(t))communication=true;
+ if(communication&&/社員代表大會|信用部|理事(?:會|長)選舉|補選/.test(t))return null;
+ if(!follow&&!/社員大會|社員.{0,19}(?:開|開了|第一次).{0,10}大會|合作社[^。！？!?]{0,12}[，,]?(?:社員)?大會/.test(t))return null;
+ const failTerm=/流會|散了|未成會|沒(?:有)?成會|沒(?:有)?開成|開不成|不足成會|人(?:數)?[都也]?不足|人[都也]?湊不齊|只(?:到|來)一半/;
+ if(!failTerm.test(t)&&!communication&&!selection)return null;
+ const unknownFlow=!selection&&communication&&/(?:前一場|上一次|之前|第二次).{0,20}(?:不確定|不知道|不清楚|是不是|是否).{0,8}|(?:不確定|不知道|不清楚).{0,12}(?:之前|前一場|第二次|兩次|流會)/.test(t);
+ const explicitOne=selection==='one'||/(?:只有|僅|只發生|才)(?:這|一|1)(?:回|次|場)|沒有第(?:二|2)次|前一場(?:只是|僅是)?(?:事先)?(?:改期|延期)/.test(t);
+ const fact=t.replace(/(?:不是|並非)(?:已經)?(?:連續)?(?:兩|二|2)(?:場|次|回)(?:都)?(?:真)?(?:流會|未成會|沒(?:有)?開成)/g,'');
+ const second=selection==='twice'||!explicitOne&&!unknownFlow&&(/(?:第(?:二|2)次|連續(?:兩|二|2)次|已(?:經)?(?:兩|二|2)次).{0,7}(?:流會|沒(?:有)?成會)|(?:流會|未成會)(?:已經|了)?(?:兩|二|2)次|(?:上一次|前一場)也沒(?:有)?成會/.test(fact)||communication&&/(?:兩|二|2)(?:次|回|場).{0,16}(?:流會|沒(?:有)?成會|沒(?:有)?開成|沒成|開不成|不夠|湊不齊)|流會(?:達)?(?:兩|二|2)(?:次|回)|先後.{0,8}(?:兩|二|2)(?:次|回).{0,12}(?:不足|不夠)/.test(fact));
+ const first=explicitOne||/(?:第一次|第1次|首度)(?:就|已|舉行|開大會|開會)?(?:流會|先|沒(?:有)?成會|開大會|開會|[。,:、]|就)/.test(t);
+ const failed=Boolean(selection)||failTerm.test(fact)&&!/(?:尚未|還沒|沒有)流會|不會流會|不是流會/.test(fact);
  const n='([0-9]{1,6}|[零〇一二兩三四五六七八九十百千]{1,8})',u='(?:位|名|人|個)';
  const toInt=x=>{if(x==null)return null;if(/^\d+$/.test(x))return Number(x);const d={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},units={十:10,百:100,千:1000};let n=0,b=0;if(!/[十百千]/.test(x))return Number([...x].map(c=>d[c]).join(''));for(const c of x){if(c in units){n+=(b||1)*units[c];b=0;}else b=d[c];}return n+b;};
  const read=p=>toInt(t.match(new RegExp(p))?.slice(1).find(Boolean));
  const total=read(n+u+'社員|社員(?:一共|總共|共|有|還是)?'+n+u)??(follow?prior.total:null);
- let present=read('(?:有效出席|出席|實到|到場|只到|來了?|只來)'+n+u);
+ let present=read('(?:有效出席|出席|實到|到場|只到|來了?|只來|只有)'+n+u);
  if(present===null)present=read('(?:社員)?'+n.replace('(','(?:')+u+'(?:有)?到'+n+u);
  if(present===null&&/只(?:到|來)一半/.test(t)&&Number.isInteger(total)&&total%2===0)present=total/2;
+ if(present===null&&selection)present=prior.present;
  if(present===null&&follow&&/(?:人數|出席|票數)(?:都|也)?(?:相同|不變|一樣)|(?:社員|人數)還是/.test(t))present=prior.present;
  const measured=Number.isInteger(total)&&total>0&&Number.isInteger(present)&&present>=0&&present<=total;
  const enough=measured&&present>=Math.floor(total/2)+1;
  const hypothetical=/(?:假如|假設|如果|若|萬一)(?:未成會|流會|只到|第二次|兩次)/.test(t);
  if(!failed&&!measured&&!first&&!second||enough&&failed&&!/^更正/.test(t))return null;
- const summary=(measured?'全體 '+total+' 名社員，至少 '+(Math.floor(total/2)+1)+' 人有效出席；你說 '+present+' 人，':'')+(enough?'依這組人數已達出席門檻，不應仍當這次流會。':failed||measured?(hypothetical?'在這種條件下，出席不足。':'這場沒成會。')+' 不得在本次作成決議，也不能把未表決的年度決算記為通過。':'先核對是否確實流會與次數。')+' '+(first&&!second&&!enough?'第一次流會不能直接改用第51條通信表決。':second&&!enough?'符合流會二次以上時，理事會才得書面列明議案，請全體社員通信表決，期限至少 10 日。':'');
+ let summary=(measured?'全體 '+total+' 名社員，至少 '+(Math.floor(total/2)+1)+' 人有效出席；你說 '+present+' 人，':'')+(enough?'依這組人數已達出席門檻，不應仍當這次流會。':failed||measured?(hypothetical?'在這種條件下，出席不足。':'這場沒成會。')+' 不得在本次作成決議，也不能把未表決的年度決算記為通過。':'先核對是否確實流會與次數。')+' '+(first&&!second&&!enough?'第一次流會不能直接改用第51條通信表決。':second&&!enough?'符合流會二次以上時，理事會才得書面列明議案，請全體社員通信表決，期限至少 10 日。':'');
+ if(communication&&second&&!enough&&/(?:只給|只有|給|留|限|最快|至少|期限|寄出後)[^，,。]{0,7}(?:九|9|八|8|七|7|六|6|一個禮拜|一週|一星期)(?:天|日)?|(?:九|9|八|8|七|7)(?:天|日)(?:可行|能嗎|夠|可以|行不行)/.test(t))summary+=' 這個期限不到 10 日，不夠。';
+ if(unknownFlow&&!enough)summary+=' 先確認已經確實流會幾次；第一次不能改通信，兩次以上才有這個法定方式。';
  const steps=[['本場紀錄照實，不把缺席者補成現場票','記實際出缺席、是否成會和有無議決；事後補簽或群組回覆不能當作原場表決。']];
  if(!second||enough)steps.push(['另行召集時重新書面通知','理事會召集社員大會，依第46條於開會 7 日前以書面載明召集事由及提議事項通知社員。']);
  else steps.push(['通信是另一次法定程序','書面列明應議事項，給全體社員不少於十日，不是只找沒來的人補進原場。仍應按議案性質及其他適用法令、章程核對程序。']);
  if(/決算|去年.{0,5}帳|帳還能/.test(t))steps.push(['年度書類尚未承認不能以已承認送件','正式承認後一個月內才書面報備；未成會不能從當天起算。']);
- return {direct:true,category:'一般合作社｜社員大會流會',title:'出席不足、首次流會及通信表決分開',summary,steps,refs:[ref('書面召集通知',46),ref('社員大會成會過半',48),ref('流會二次以上的通信表決',51),...(/決算|帳/.test(t)?[ref('年度書類承認及備查',36)]:[])],
-  failedCoopContext:{scope:'failed-ordinary-coop',total,present},questionState:{focus:'compound'}};
+ return {direct:true,guarded:Boolean(unknownFlow||selection),category:'一般合作社｜社員大會流會',title:'出席不足、首次流會及通信表決分開',summary,steps,refs:[ref('書面召集通知',46),ref('社員大會成會過半',48),ref('流會二次以上的通信表決',51),...(/決算|帳/.test(t)?[ref('年度書類承認及備查',36)]:[])],
+  failedCoopContext:{scope:'failed-ordinary-coop',total,present,unknownFlow,communication},
+  ...(unknownFlow&&!enough?{choiceHeading:'目前實際流會幾次？',choices:[{label:'這是第一次流會',question:'櫃檯確認合作社流會:one'},{label:'已確實流會兩次以上',question:'櫃檯確認合作社流會:twice'}]}:{}),
+  questionState:{focus:'compound'}};
 }
 
 function ordinaryCoopAssemblyTally(raw){

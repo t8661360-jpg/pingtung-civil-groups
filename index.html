@@ -2136,7 +2136,7 @@ async function ask(q){
   const ordinaryCoopAssemblyTally=window.verifiedOrdinaryCoopAssemblyTally?.(originalAsk);
   if(ordinaryCoopAssemblyTally){financeMeetingPlanner=null;renderAnswer(originalAsk,ordinaryCoopAssemblyTally);return;}
   const failedCoop=window.verifiedFailedOrdinaryCoopAssembly?.(originalAsk,heldCoopFailed);
-  if(failedCoop){financeMeetingPlanner=null;failedCoopContext=failedCoop.failedCoopContext||null;renderAnswer(originalAsk,failedCoop);return;}
+  if(failedCoop){financeMeetingPlanner=null;failedCoopContext=failedCoop.failedCoopContext||null;renderAnswer(originalAsk.replace(/^櫃檯確認合作社流會:(one|twice)$/,(m,k)=>k==="one"?"這是第一次流會":"已確實流會兩次以上"),failedCoop);return;}
   const actualCoopStage=window.verifiedActualCoopAccountsStage?.(originalAsk,heldCoopActualStage);
   if(actualCoopStage){financeMeetingPlanner=null;coopActualStageContext=actualCoopStage.coopActualStageContext;renderAnswer(originalAsk,actualCoopStage);return;}
   const timelyCoopNotice=window.verifiedCooperativePetitionAssembly?.(originalAsk,heldCoopPetition);
@@ -3642,7 +3642,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261205-ordinary-board-notice-short"></script>
 <script src="association-meeting-record-scope.js?v=20261206-commercial-joint-tally"></script>
-<script src="cooperative-assembly-calendar.js?v=20261206-coop-tally-adjacent-ballots"></script>
+<script src="cooperative-assembly-calendar.js?v=20261206-coop-communication-clarification"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
