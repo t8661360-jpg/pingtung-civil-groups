@@ -1999,6 +1999,8 @@ async function ask(q){
 
   const confirmedStalledBoard=window.verifiedConfirmedStalledBoard?.(originalAsk,heldStalledBoard);
   if(confirmedStalledBoard){financeMeetingPlanner=null;stalledBoardContext=confirmedStalledBoard.stalledBoardContext;renderAnswer(originalAsk,confirmedStalledBoard);return;}
+  const duesAssemblyChange=window.verifiedAssociationDuesAssemblyChange?.(originalAsk,heldAssociationDuesVote);
+  if(duesAssemblyChange){financeMeetingPlanner=null;associationDuesVoteContext=duesAssemblyChange.associationDuesVoteContext;renderAnswer(originalAsk,duesAssemblyChange);return;}
   const associationPairedQuorum=window.verifiedAssociationPairedQuorum?.(originalAsk,heldSeparateQuorum);
   if(associationPairedQuorum){financeMeetingPlanner=null;meetingSeparateQuorumContext=associationPairedQuorum.meetingSeparateQuorumContext;renderAnswer(originalAsk,associationPairedQuorum);return;}
   const earlyDirectorSeats=window.verifiedAssociationDirectorSeats?.(originalAsk,heldBoardSeat);
@@ -3789,7 +3791,7 @@ touch();
 <script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority-u42"></script>
 <script src="disciplinary-membership.js?v=20261202-separate-expulsion-and-dues-20261205-coop-expulsion-vote-counts-20261205-coop-vote-paraphrases"></script>
-<script src="association-dues-vote.js?v=20261202-dues-voting-roll"></script>
+<script src="association-dues-vote.js?v=20261205-dues-known-attendance"></script>
 <script src="house-tax-referral.js?v=20261202-assoc-property-tax-r302"></script>
 <script src="industrial-guild-double-representation.js?v=1"></script>
 <script src="industrial-guild-membership-merger.js?v=1"></script>

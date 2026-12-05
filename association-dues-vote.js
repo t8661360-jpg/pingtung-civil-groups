@@ -52,6 +52,52 @@ function duesVote(question,previous){
  const lead=next?'可以按章程補繳並保留收據，但先核對是否真的欠費，以及本次選舉的資格有沒有合法受限制。':auto&&disc?'把三種情況分開：達到章程退會條件的先查是否已生效；只晚繳而未達條件的不因此退會；理事會不能自行作成紀律除名。':noOver?'會費還沒到期，不能把會員當欠費刪名或不給票。停權跟除名不是一回事。':auto?'只晚繳而未達章程所定退會期間，不能按那條從會員名冊刪名；有沒有合法停權規定要另外查。':expelledByBoard?'理事會不能自行作成紀律除名；還是會員的話，先核對名冊和有無合法選權限制。':'會員資格與投票權是兩件事。仍然是會員，即使合法停權，也不能把他的姓名從名冊整筆刪掉。';
  return {direct:true,category:'社會團體｜會費、名冊與選權',title:'先看有沒有失去會籍，再判斷本次選權',summary:lead,steps,refs,associationDuesVoteContext:{kind:'association-dues-vote'},questionState:{focus:'cross-association-dues-vote'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={duesVote};return;}
+// Known attendance for a plain association's dues increase/change. Keep
+// election, expulsion, professional groups and corporate thresholds separate.
+function duesAssemblyChange(question,prior){
+ const raw=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!raw||raw.length>390)return null;
+ const t=raw.replace(/(?:不是|並非|不問)(?:普通|一般)?(?:合作社|公會)(?=[，,；;。？！!?]|而是)/g,'');
+ if(!/協會|社會團體/.test(t)||/合作社|信合社|公會|工會|農會|漁會|公司|除名|罷免|選舉|改選|法院登記|社團法人|理事會(?:只|才|到了|有|開|決議).{0,6}(?:人|位|席|票)/.test(t))return null;
+ const continuation=prior?.kind==='dues-assembly-counts'&&/^(?:更正|補充|再更正)/.test(t)&&/同樣|同一/.test(t)&&!/另問|換新|新題/.test(t);
+ if((!/入會費|常年會費|會員費|會費/.test(t)&&!continuation)||!/調(?:漲|整|高|降)|提高|漲|加收|拉高|新(?:會費|金額|費率|錢)|改.{0,7}(?:會費|費額)|(?:會費|章程).{0,8}(?:想改|要改|固定金額要修正)/.test(t))return null;
+ if(!/大會|開會|有效出席|實到|表決|舉手|票數|(?:[票人位個]|人舉手)(?:都)?(?:贊成|同意|說好|說要)|(?:來|到)(?:剛好|正好)?一半/.test(t))return null;
+ const body=t.replace(/(?:不是(?:說)?|並非)(?:有)?[\d一二兩三四五六七八九十百千零〇]+(?:人|位|名|個)?(?=[，,。；;])/g,'');
+ const digits='[0-9一二兩三四五六七八九十百千零〇]{1,6}';
+ function num(z){
+  if(/^\d+$/.test(z))return +z;if(!z)return 0;
+  let a=0,n=0;for(const k of z){const u={十:10,百:100,千:1000}[k];if(u){a+=(n||1)*u;n=0;}else{const v='零一二三四五六七八九'.indexOf(k);n=k==='兩'?2:k==='〇'?0:v;}}
+  return a+n;
+ }
+ const pick=patterns=>{for(const p of patterns){const m=new RegExp(p.replaceAll('#','('+digits+')')).exec(body);if(m)return num(m[1]);}return NaN;};
+ const total=pick([
+   '會員(?:代表)?大會(?:全體|共有|總共|有)?#(?:名|人|位|個)(?=(?:只)?(?:來|到))',
+   '(?:全體|全部|全會|應到|會員(?:總共|共有|合計|有|共|共計)?|總共|共有|一共有|協會[，,]?(?:目前|全體|總共|一共有|共有|大會|有|共){1,4})#(?:名|人|位|個)(?:有效|具表決權|有表決權)?(?:的)?(?:會員|人|個)?',
+   '#(?:名|人|位|個)(?:有效|有表決權|具表決權)?(?:的)?會員[，,；;。]',
+   '全體#個會員'
+ ]);
+ let here=pick([
+   '(?:實到|實際(?:出席|到|來)|實際只有|有效出席|出席(?:人數)?(?:是|有|為)?|到(?:了)?|來(?:了)?|只來(?:了)?|才來)#(?:名|人|位|個)(?![一二三四五六七八九十百千0-9])',
+   '(?:只有|有|僅|只)#(?:位|名|人|個)(?:的)?(?:有效)?(?:親自)?(?:出席|到場|來(?:了)?|到(?:了)?)',
+   '#(?:人|名|個|位)(?:有效)?(?:出席|到場|來了|到)[，,；;。]'
+ ]);
+ if(!Number.isFinite(here)&&total%2===0&&/(?:剛好|正好|只有)一半(?:的)?人.{0,4}(?:到|來|出席)|(?:來|到|出席)(?:剛好|正好)?一半/.test(body))here=total/2;
+ if(!Number.isInteger(total)||total<3||total>100000||!Number.isInteger(here)||here<0||here>total)return null;
+ const required=Math.floor(total/2)+1,ok=here>=required;
+ const votes=pick(['#(?:票|位|名|個|人)(?:人)?(?:舉手)?(?:贊成|同意|說好|說要(?:漲|調高|漲常年會費))','(?:贊成|同意)(?:的)?(?:有|是|共)?#(?:票|位|名|個|人)']);
+ if(Number.isFinite(votes)&&(votes<0||votes>here))return null;
+ const charter=/(?:明確|確定|同時|一起|必須|要|須|確實)(?:得|要)?(?:一併)?(?:修章|修改章程|變更章程)|章程.{0,9}(?:固定金額|明訂金額|固定額度).{0,7}(?:要|改|變更|修正)|(?:修章|修改章程).{0,7}(?:多少票|票數|門檻|也達|兩個門檻)/.test(body)&&!/(?:還不知道|不確定|沒說|要不要|需不需要).{0,6}(?:修章|改章程)/.test(body);
+ if(ok&&!charter&&!/追溯|補收|先收|現在收|直接收|生效|收費|核備/.test(t))return null;
+ const needVote=Math.ceil(2*here/3),amendPassed=Number.isFinite(votes)&&votes>=needVote;
+ const counts='全體 '+total+' 人，至少要 '+required+' 人有效出席；這次 '+here+' 人，'+(ok?'已達出席門檻。':'沒有過半，不能作成調整會費的決議。');
+ const verdict=!ok?'即使有人贊成，也不能依這次結果按新費率收費或報成已通過。':charter?(Number.isFinite(votes)?'章程修正至少須 '+needVote+' 票同意；'+votes+' 票'+(amendPassed?'達票數門檻，仍須確認合法召集、議程、章程及核備。':'不夠，不能報成修章通過或按新費率收。'):'如果此次同時修章，至少需 '+needVote+' 票同意；請補有效同意票數。'):'出席達標不等於調幅已合法通過；還要按議案種類、章程與有效票數核對，不先當成已可收新金額。';
+ return {direct:true,category:'一般協會｜會費調整與大會出席',title:'先確認大會成會，再看能不能按新金額收',summary:counts+' '+verdict,steps:[
+   ['先查現行章程','入會費與常年會費的標準和繳納方式依章程；若要改章程明定的固定金額或收費方式，得依法列案修章，不能只議決一個與章程不同的金額。'],
+   ['合法通過後，再向原主管機關核備','會費數額及方式須經會員（代表）大會通過，報原主管機關核備後才可實施。'+(!ok?'這次不夠人，請依法重新召集，不能只把這次票數送去核備。':'如屬需核備的章程異動，另依第54條辦理。')],
+   ...(/追溯|補收|之前|以前|去年|上月|當月|這月/.test(t)?[['舊欠費與新費率分開','舊期已發生的欠費，按當時有效規定核對。新費率先確認合法決議、核備及適用日期，不因有人提案或現場同意就倒回去補收。']]:[])
+ ],refs:[p(27),p(33),p(54),refs[5]],associationDuesVoteContext:{kind:'dues-assembly-counts'},questionState:{focus:'association-dues-assembly-known-attendance'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={duesVote,duesAssemblyChange};return;}
 root.verifiedAssociationDuesVote=duesVote;
+root.verifiedAssociationDuesAssemblyChange=duesAssemblyChange;
 })(typeof window!=='undefined'?window:globalThis);
