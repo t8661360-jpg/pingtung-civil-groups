@@ -48,6 +48,43 @@ function commercialDuesEnforcement(input, enhanced=false){
  ];
  return {direct:true,guarded:true,category:'商業同業公會｜欠費、停權與代表資格',title:activeAnswer?'商業同業公會：欠費與會員代表資格':'商業公會欠費不會立刻停權或解職',summary:prefix+(activeAnswer||answer),steps,refs:[law(6),law(16),law(17),...(proxy?[law(19)]:[]),law(33),law(64)],questionState:{focus:'commercial-dues-enforcement'},actions:[phone]};
 }
+/* Apply Commercial Groups Act Article 65 only to documented company/shop membership and suspension, not an inactive guild. */
+function commercialMemberClosure(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const guild=/商業(?:同業)?公會/, county=/(?:縣|市)商業會/, firm=/公司|行號|商號/;
+ const ask=/會籍|刪(?:會籍|掉|名冊)|劃掉|畫掉|註銷|會員名冊|分送|誰.{0,5}(?:查|決議|處理)|理事會.{0,7}(?:通過|決議)/;
+ const pause=/停業|暫停營業|停工|停開|暫停開業/;
+ if(!raw||raw.length>450||!(guild.test(raw)||county.test(raw))||!ask.test(raw)||!pause.test(raw)||
+    /工業(?:同業)?公會|醫師公會|職業工會|合作社|一般協會|農會|個資|吊銷登記|已(?:經)?註銷.{0,10}(?:理事|監事)/.test(raw))return null;
+ const law=n=>l('商業團體法','D0050100',n);
+ const verified='先由公司或行號實際所屬團體查明停業起日、是否滿一年及仍未復業，提該團體理事會通過才註銷會籍；報請該團體主管機關備查，並將辦理結果分送原發證機關。不是秘書、理事長或另一個團體逕自刪名。';
+ const under='只停業十個月尚未達一年，不能單憑本次停業依第65條註銷，也不能因此先刪會籍。';
+ const common='停業滿一年仍未復業不等於已經註銷；要查明後由實際所屬團體完成程序。';
+ const both=guild.test(raw)&&county.test(raw)&&/甲.*乙/.test(raw);
+ if(both){
+   if(!/(?:兩家|兩間)(?:公司|行號)?都停(?:業|開)(?:已經|已)?滿(?:1|一)年.{0,8}(?:沒有復業|沒復業|未復業)/.test(raw)||
+      !/甲.{0,40}商業(?:同業)?公會.{0,12}(?:公司|行號)|甲.{0,40}(?:公司|行號).{0,15}商業(?:同業)?公會/.test(raw)||
+      !/乙.{0,40}(?:縣|市)商業會.{0,15}(?:直接加入|直接會員)/.test(raw))return null;
+   return {direct:true,category:'商業團體｜兩個會籍各自辦理',title:'兩家公司由各自所屬團體辦理，不由縣商業會代辦',summary:common,
+     steps:[['甲：公司是商業同業公會會員','由那個同業公會核實，提該公會理事會決議；不是由縣商業會處理這家公司。'],['乙：公司已是縣商業會直接會員','由其所屬縣商業會核實，提該縣商業會理事會決議；不是請其他同業公會代辦。'],['各自分別備查、分送',verified]],refs:[law(55),law(65)]};
+ }
+ const countyOnly=county.test(raw)&&!guild.test(raw.replace(/(?:沒有|無|不是加入|不是從)(?:對應|相符)?(?:同業|商業同業)?公會/g,''));
+ if(county.test(raw)&&guild.test(raw)&&!countyOnly)return null;
+ if(countyOnly&&!/(?:直接|自己)(?:加入|入會|會員|加)|直接會員/.test(raw))return null;
+ if(!firm.test(raw)||/沒有停業|未曾停業|無停業|會員(?:自己)?都沒停業/.test(raw)||
+    /(?:兩場|兩家公司|甲.{0,120}乙|另問|分別說)/.test(raw)||/永久停業|已(?:經)?廢業|已(?:經)?解散/.test(raw))return null;
+ let t=raw.replace(/不是[^。；;，,]{0,15}(?:廢業|解散|欠費)[。；;，,]/g,'');
+ const months=t.match(/(?:停業|停工|停開|暫停營業)(?:已經|已|只有|才|將近|差不多|約|滿|剛滿|還不到|不到|未滿|未達|剛好){0,3}(\d{1,2}|[一二兩三四五六七八九十])個?月/);
+ const names='〇一二三四五六七八九十';
+ const n=months?(months[1]==='兩'?2:(/^\d+$/.test(months[1])?Number(months[1]):names.indexOf(months[1]))):null;
+ const below=(n!==null&&n>=0&&n<12)||/(?:還沒滿|未滿|還不到|不到|未達|快滿|將近|差一些)(?:1|一)年/.test(t);
+ const full=!below&&(n!==null&&n>=12||/(?:剛滿|已滿|滿了|滿|整整|超過|到)(?:1|一)年/.test(t));
+ const noBack=/(?:尚未|還沒|沒|未|沒有)(?:再|能|已)?(?:復業|重新(?:開門|營業)|重新開|開始營業|再開)/.test(t);
+ const name=countyOnly?'該縣（市）商業會':'實際加入的商業同業公會';
+ const summary=below?(n!==null&&n>=0?under.replace('十個月',n+' 個月'):'既然尚未滿一年，不能單憑這次停業依第65條註銷。'):full&&noBack?common:'能確定的是不能逕自刪名。先核對實際停業起日及現在是否已復業；兩項都符合，再按第65條辦理。';
+ return {direct:true,category:'商業團體｜公司停業與會籍',title:'停業滿一年未復業，仍須查證與理事會通過',summary,
+ steps:[['由'+name+'查證並處理',verified],['和欠費停權、廢業退會分開','這裡只處理公司、行號暫停營業；正式廢業、遷出或永久停業和欠費停權另有規定。先留存停業證明、復業查核以及理事會紀錄，不把停業日期直接當註銷生效日。']],refs:[law(14),...(countyOnly?[law(55)]:[]),law(64),law(65)],actions:[phone]};
+}
 function electionMonitorPay(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>260||/選務中心|選委會|議員|村里長|立委|總統|公司|管委會|合作社|公會|工會|農會|漁會|職業團體|工業會/.test(t.replace(/(?:不是|並非)(?:商業同業)?公會/g,'')))return null;
@@ -190,7 +227,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure};return;}
+root.verifiedCommercialMemberClosure=commercialMemberClosure;
 root.verifiedExplicitCommercialArrears=input=>{const t=String(input??'').normalize('NFKC').replace(/\s/g,'');if(!/商業(?:同業)?公會/.test(t)||/商業會|商業總會|兩場|兩邊|甲|乙|另外|同時還|不是商業(?:同業)?公會|借(?:場|會館|教室)|賣|出售|法人登記|罷免|修章/.test(t)||!/出席|投票|表決|委託|受託|算人頭|分母|名冊/.test(t))return null;return commercialDuesEnforcement(t,true);};
 root.verifiedChairPlainLanguage=input=>commercialDuesEnforcement(input)||electionMonitorPay(input)||conflictingMeetings(input)||rotatingChair(String(input??''))||route(input);
 })(typeof window!=='undefined'?window:globalThis);
