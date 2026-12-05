@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const {route}=require('./budget-approval-stages.js');
+const source=require('node:fs').readFileSync('./index.html','utf8');
+const full=r=>JSON.stringify(r?.steps||[]);
+const delayed=route('我們是商業同業公會，去年帳早就做完也給監事看過，可是五月都排不進會員大會，六月才開。是不是要先跟主管機關報這件事，等開完才補追認？');
+assert.match(delayed.summary,/先報團體原主管機關，再提大會追認/);
+const refused=route('換新題，還是縣級商業同業公會，不是五月沒開。大會5月確實有合法開成並投票否決去年度決算，監事早已查核。這也能當因故沒開、先報決算後續追認嗎？');
+assert.match(refused.summary,/不能。大會已經開會並否決/);
+assert.match(full(refused),/向團體原主管機關說明已開會而未通過/);
+const corrected=route('更正，五月會員大會有開成並當場否決決算，還能先報後追認嗎？會議紀錄怎麼送？',delayed.budgetApprovalContext);
+assert.match(corrected.summary,/不適用/);
+assert.match(full(corrected),/十五日內/);
+const subsidy=route('同一個商業同業公會，決算3月底做好、監事已核，五月會員大會因故未能召開。團體決算的先報與原補助款核銷是同件嗎、要分報誰、六月再開可不可以補追認？');
+assert.match(full(subsidy),/原補助機關/);
+assert.ok(!route('換新題，我們是一般協會，會員大會五月有開並表決否決去年度決算，還能先報後追認？',delayed.budgetApprovalContext)?.explicitGuildClosingDecision);
+assert.ok(!route('商業同業公會原定五月的會議正常召開，會員大會通過決算後是否要報主管機關？')?.explicitGuildClosingDecision);
+assert.ok(!route('商業同業公會決算大會已開。假如投票否決，能追認嗎？')?.explicitGuildClosingDecision);
+assert.ok(source.indexOf('if(explicitGuildClosing?.explicitGuildClosingDecision)')<source.indexOf('const socialClosingForms='));

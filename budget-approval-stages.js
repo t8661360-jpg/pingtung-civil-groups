@@ -21,13 +21,32 @@ function route(q,previous){
  const narrow=!!(previous?.group)&&raw!==previous?.q&&/^(?:那|更正|如果|所以|補充)/.test(t)&&/追認|不同意|過期|備查|期限|先送|沒同意/.test(t)&&!/另外|換一題|新題|房屋|租約|會址|投票|補助核銷/.test(t)&&!assoc&&!guild&&!cooperative;
  const org=selected||(coopTest()? 'coop':guild?'guild':assoc?'assoc':narrow?previous.group:null);
  function coopTest(){return cooperative&&!guild&&!assoc;}
+ const state={q:base,group:org};
+ const explicitReset=/^(?:換(?:新)?題|換一題|另問|新題)/.test(raw);
+ const correction=!!(previous?.group==='guild'&&!explicitReset&&/^(?:更正|補充|其實|不是|剛剛)/.test(raw)&&!assoc&&!guild&&!cooperative);
+ // Do not read an interrogative "能不能當沒開" as a fact about an actual meeting.
+ const reports=t.split(/[，。；！？?!]/).filter(part=>! /^(?:如果|假如|要是|萬一|是否|是不是|那(?:還)?能|這(?:也)?能)/.test(part));
+ const facts=reports.join('，').replace(/(?:不是|並非|不曾|沒有)(?:說|指)?(?:[^，。；]{0,7})?(?:否決|沒通過|未通過|投反對票)(?=[，。；]|$)/g,'');
+ const rejected=/(?:拒絕承認|否決|表決[^，。；]{0,5}(?:沒過|未過|未通過|沒通過|不通過)|大會[^，。；]{0,17}(?:決算|報表|去年帳)[^，。；]{0,7}(?:沒過|未過|未通過|沒通過|不通過)|反對票比較多)/.test(facts);
+ const held=/(?:大會|會議)[^，。；]{0,17}(?:開成|有開|開完|開了|已召開|如期召開|確實召開|照常開|投票|表決|否決)|(?:已經|確實|實際|當天|如期|照常)(?:有|召)?開(?:了|過|成)?(?:會員)?(?:代表)?大會/.test(facts);
+ const delayedFacts=facts.replace(/(?:不是|並非)(?:說|指)?[^，。；]{0,14}(?:沒開|沒召開|開不成|沒開成|未召開)(?=[，。；]|$)/g,'');
+ const delayed=/(?:大會|會議)[^，。；]{0,18}(?:開不成|不能在[^，。；]{0,10}開|排不進|未能召開|沒有召開|沒召開|未能(?:如期|及時)?開|來不及開|還開不了|仍開不了|仍開不成|要延到|只能延到)|(?:確因故|因故|不能|來不及|未能)[^，。；]{0,12}(?:開|召開)(?:會員)?(?:代表)?大會|(?:[5五]月)[^，。；]{0,6}排不進(?:會員)?(?:代表)?大會/.test(delayedFacts);
+ const onlyAnnual=(finance||/去年(?:的)?帳/.test(t)||correction&&/決算|去年帳/.test(previous.q??''))&&!budget;
+ if((guild&&!assoc&&!cooperative||correction)&&onlyAnnual&&(held&&rejected||delayed&&!rejected)){
+  const down=held&&rejected;
+  const steps=[down?['留下本次否決的事實','應如實留存大會議案與表決紀錄，確認退回原因，補正後依程序送監事審核、再提大會。不要補寫同意或倒填日期。期限已近或已過，向團體原主管機關說明已開會而未通過，確認補正方式。']:['依真正的會議進度先報','向團體原主管機關說明未能及時開會的原因、報表及監事審核進度、預計再召開的時間。之後提會員（代表）大會追認，保留先報收件及實際決議，不可寫成大會已通過。'],
+   ['通常流程','年度終了後三個月內由理事會編造，送監事會（或監事）審核並作成意見，再提會員（代表）大會。正常是大會通過後於五月底前報主管機關備查。']];
+  if(/補助|核銷/.test(t))steps.push(['補助核銷另外辦','補助依原補助機關、核定文件及其期限辦理。決算先報或已留存大會否決紀錄，都不取代補助核銷。']);
+  const commercial=/商業(?:同業)?公會|商業團體/.test(t)||correction&&/商業(?:同業)?公會/.test(previous.q??'');
+  if(commercial&&down&&/紀錄|記錄/.test(t))steps.push(['會議紀錄另算','商業同業公會原則上須在該場會議後十五日內分送各會員並報團體主管機關和目的事業主管機關，不因決算沒通過就不作紀錄。']);
+  return {...make(down?'大會已否決，不能當作沒開':'確因故未能及時開會，先報再追認',down?'不能。大會已經開會並否決年度決算，不適用「大會因故未能及時召開」的先報後追認例外，也不能送成大會已通過。':'要先報團體原主管機關，再提大會追認。這是確因故未能及時召開大會的情形，不是把決算報成已通過。',steps,[cf(12),...(commercial&&down&&/紀錄|記錄/.test(t)?[l('商業團體法施行細則','D0050101',25)]:[])],{q:correction?previous.q:base,group:'guild'}),explicitGuildClosingDecision:true};
+ }
  if(!narrow&&(!procedure||!conflict||(!budget&&!(guild&&finance))||!org&&!/理事會|監事會|會員大會/.test(t)))return null;
  if((assoc&&guild)||(assoc&&cooperative)||(guild&&cooperative))return null;
  const boardFailed=!/有理事會決議|理事會(?:已經|已|有|和監事會).{0,4}(?:有效|合法)?通過/.test(t)&&/理事會[^,，、。;；]{0,11}(?:開不成|沒開|沒過半|流會|還沒開|不足|人數不夠|沒通過)|(?:人數不夠|沒達半).{0,10}理事會/.test(t);
  const ratifiedBefore=/大會.{0,6}(?:都|已經|已)?合法通過|大會已追認/.test(t)&&!/還沒追認|沒有追認|大會.{0,4}(?:尚未|未|沒|尚沒)通過/.test(t);
  const hasBoth=/理事會.{0,4}(?:和|跟|及|以及)監事會.{0,8}(?:都|已|合法|有效)?通過|理監事聯席.{0,10}(?:已|合法|有效)?通過/.test(t);
  const afterNo=/(?:後來|之後|最後).{0,7}(?:沒通過|不同意|不通過|否決|不追認)/.test(t);
- const state={q:base,group:org};
  if(!org)return make('先分團體，再判斷何時能報預算',(boardFailed?'理事會沒開成，不能把未通過的文件當作已通過送件。':'如果大會還沒通過，就不能把預算或決算說成已通過。')+'能不能先向機關說明、事後再追認，要看團體適用的規則。',[
  ['一般協會與工商團體程序不同','先保留流會或審議未完成的紀錄，不自行補寫或回溯決議。告訴我要問的團體種類，我再說明選出的程序。']
  ],[p(29),p(34),sf(11),cf(11)],state,'您的團體屬於哪一類？');
