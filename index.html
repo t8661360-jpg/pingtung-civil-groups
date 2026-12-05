@@ -2145,7 +2145,7 @@ async function ask(q){
   const expulsionTally=window.verifiedAssociationExpulsionTally?.(originalAsk,heldAssociationSpecialTally);
   if(expulsionTally){financeMeetingPlanner=null;associationSpecialTallyContext=expulsionTally.associationSpecialTallyContext;renderAnswer(originalAsk,expulsionTally);return;}
   const ballotIssue=window.verifiedBallotIssueClock?.(originalAsk,heldBallotIssue);
-  if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk,ballotIssue);return;}
+  if(ballotIssue){financeMeetingPlanner=null;ballotIssueContext=ballotIssue.ballotIssueContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社選舉在場:(yes|no)$/,(m,k)=>k==="yes"?"我有出席選舉":"我沒有出席"),ballotIssue);return;}
   const pairedCharterQuorum=window.verifiedPairedCharterQuorum?.(originalAsk);
   if(pairedCharterQuorum){financeMeetingPlanner=null;initialAssemblyContext=pairedCharterQuorum.initialAssemblyContext;renderAnswer(originalAsk,pairedCharterQuorum);return;}
   const charterAmendmentVote=window.verifiedAssociationCharterAmendmentVoteCheck?.(originalAsk,heldCharterVote);
@@ -3783,7 +3783,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261202-546-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots-scope-mark"></script>
-<script src="election-incident-clock.js?v=20261202-on-site-objection"></script>
+<script src="election-incident-clock.js?v=20261202-on-site-objection-short-deadline"></script>
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261202-winding-up-talk"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
