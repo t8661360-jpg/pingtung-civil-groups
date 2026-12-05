@@ -2039,6 +2039,8 @@ async function ask(q){
   if(guildCharterDeadline){financeMeetingPlanner=null;renderAnswer(originalAsk,guildCharterDeadline);return;}
   const charterExactMixed=window.verifiedAssociationCharterExactMixedTally?.(originalAsk,heldCharterVote);
   if(charterExactMixed){financeMeetingPlanner=null;charterVoteContext=charterExactMixed.charterVoteContext;renderAnswer(originalAsk,charterExactMixed);return;}
+  const assemblyReceived=window.verifiedAssociationAssemblyReceiptVersusMeeting?.(originalAsk,heldRescheduledNotice);
+  if(assemblyReceived){financeMeetingPlanner=null;rescheduledNoticeContext=assemblyReceived.noticeContext;renderAnswer(originalAsk,assemblyReceived);return;}
   const openNotice=window.verifiedMissingOrSameDayNotice?.(originalAsk,new Date(),heldNoticeCalendar);
   if(openNotice){financeMeetingPlanner=null;noticeCalendarContext=openNotice.nextNoticeDate||null;renderAnswer(originalAsk.replace(/[;；]會期未定確認:[a-z]+$/i,''),openNotice);return;}
   const assemblyNoticeOrg=window.verifiedAssemblyNoticeOrganization?.(originalAsk);
@@ -3604,7 +3606,7 @@ touch();
 <script src="guild-liquidation-residue.js?v=1"></script>
 <script src="association-term-convocation.js?v=20261201-reelection-pending"></script>
 <script src="volunteer-plan-and-team-lead.js?v=20261202-546-r308"></script>
-<script src="association-rescheduled-notice.js?v=20261203-oral-venue-proxy-20261204-keep-new-proxy-date"></script>
+<script src="association-rescheduled-notice.js?v=20261205-assembly-delivery-vs-meeting"></script>
 <script src="meeting-notice-calendar.js?v=20261204-unknown-date-same-day-20261204-supervisor-rescheduled"></script>
 <script src="youth-volunteer-work-triage.js?v=2"></script>
 <script src="pingtung-public-event-safety.js?v=1"></script>

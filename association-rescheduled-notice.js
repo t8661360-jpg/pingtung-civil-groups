@@ -220,8 +220,43 @@ function route(q,prior){
  if(!d&&justChange)steps.push(['只需補新的月日','請提供改定的開會月日；遇2月29日再補年份。不用貼具名通知。']);
  return {direct:true,category:'人民團體會務｜改期通知',title,summary,steps,refs:[assoc,guide,dateRule,...(type==='assembly'&&delayed?[moi]:[]),...(visual?[video]:[])],noticeContext,noticeFollowUp:contextual||dateNeedsConfirmation||!!d?.tentative,questionState:{focus:explicitSingleCorrection?'cross-association-notice-correction':'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,assemblyReissue,assemblyVenueOrDate};return;}
+// Notification delivery is a different fact from the date of the meeting.
+// A hypothetical reschedule or an amended receipt date must not move the meeting.
+function assemblyReceiptVersusMeeting(raw,prior){
+ const t=numericDays(normalize(raw));
+ if(!t||t.length>285)return null;
+ const clean=t.replace(/(?:不是問|不是|並非)(?:這一場)?(?:理事會|監事會|理監事聯席會)(?=[,。;、!?？]|$)/g,'');
+ if(/公會|工會|合作社|農會|漁會|股東|管委會|成立大會|法院|法人|改選|補選|臨時大會|罷免|緊急|視訊|重新召開已改|遷址|除名|理事會|監事會|聯席會/.test(clean))return null;
+ const follow=prior?.scope==='assembly-receipt-timing'&&/^(?:更正|補充|其實|剛才|剛剛)/.test(clean)&&/同一(?:個協會|場|次)|日期仍是|會期不變|大會照原/.test(clean)&&!/另問|換題|不同場|另開|已改期|已改到|已延期/.test(clean);
+ if(!(follow||/一般協會|普通協會|普通社會團體/.test(clean))||!/會員(?:代表)?大會/.test(clean)&&!follow)return null;
+ if(/(?:已經|已|確定|正式|決定)(?:改期|改到|改為|延期|延到)|(?:會期|日期)改成/.test(clean))return null;
+ if(!/差幾天|來得及|夠不夠|是否太晚|有太晚|照開|延期|改期|做決議|多久|哪天|期限/.test(clean))return null;
+ const M='(?:([1-9]\\d{3}|民國\\d{2,3})年)?(\\d{1,2})月(\\d{1,2})(?:日|號)';
+ const md=(arr)=>{for(const a of arr){const m=clean.match(new RegExp(a));if(m)return {y:m[1]?(m[1].startsWith('民國')?Number(m[1].slice(2))+1911:+m[1]):null,m:+m[2],d:+m[3]};}return null;};
+ const meeting=md(['(?:會員(?:代表)?大會|會期)(?:日期)?(?:是|訂在|定在|預定|排在|在)?'+M,'(?:日期|會期)(?:仍然?是|仍是|還是|不變[,:]?)'+M])??(follow?prior.meeting:null);
+ const delivered=md([M+'(?:大家|各會員|各人)?才(?:收(?:到)?(?:開會)?通知|(?:送達|送到)(?:開會)?通知)', '(?:開會)?通知(?:其實|實際|改為|更正為|是)?'+M+'(?:才|就|及時)?(?:送達|送到|收(?:到)?|大家收到)',M+'(?:大家|各會員|各人)(?:就)?收到(?:開會)?通知']);
+ if(!meeting||!delivered)return null;
+ if((meeting.y===null)!==(delivered.y===null)&&meeting.m!==delivered.m)return null;
+ if(meeting.y===null&&delivered.y===null&&(meeting.m<delivered.m||meeting.m===2&&(meeting.d===29||delivered.m===2&&delivered.d===29)))return null;
+ const valid=(x,y)=>{const a=new Date(Date.UTC(y,x.m-1,x.d));return a.getUTCMonth()+1===x.m&&a.getUTCDate()===x.d?a.getTime():NaN;};
+ const day=86400000, base=meeting.y??delivered.y??2026;
+ const days=(valid(meeting,meeting.y??base)-valid(delivered,delivered.y??base))/day;
+ if(!Number.isInteger(days)||days<0||days>180)return null;
+ const name=x=>(x.y?x.y+'年':'')+x.m+'月'+x.d+'日';
+ const enough=days>=15, accounts=/決算|會計報告/.test(clean)||follow&&prior.accounts;
+ const summary='開會日是 '+name(meeting)+'，通知送達是 '+name(delivered)+'，相差 '+days+' 天。'+(enough?'符合一般會員大會至少提前 15 日通知的時間要求；不能只因這個通知日要求改期，仍要核對是否已通知各應出席會員。':'一般會員大會要在 15 日前通知，這次少 '+(15-days)+' 天。若是一般非緊急會議，不建議照原日期表決；由召集人另定會期並依法重新通知。');
+ const steps=[
+  ['通知日不是開會日','更正通知送達日不會改變已定的開會日。'+(enough?'仍應依章程和合法召集程序逐一通知。':'若尚未定新的日期，不能把原會期當成已改定或自動延續。法定緊急事故召開臨時會議有另行規定；一般議程不自行套例外。')],
+  ...(accounts?[['決算不用因為原來排了議程就先當通過','年度決算由理事會編造、經監事會審核，再提合法會員大會通過。改期或尚未通過，不以已通過送件；若確未能如期召開，可依法先經理事會及監事會或聯席通過，再提大會追認後報備。']]:[]),
+  ['會議紀錄從實際閉會算','會員（會員代表）大會紀錄應於實際閉會後 30 日內報原主管機關備查。如果  '+name(meeting)+' 只是原訂日期、當天沒有開會，不從那天開始算。若已實際開會，紀錄照實，不把未表決或未通過寫成已通過。'.replace('如果  ','如果 ')]
+ ];
+ return {direct:true,category:'一般協會｜開會通知與紀錄',title:'分開算：通知送達、預定開會與實際閉會',summary,steps,
+  refs:[{title:'人民團體法第26條：會員大會通知',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=26'},{title:'人民團體會務輔導辦法第12條：紀錄備查',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'},...(accounts?[{title:'社會團體財務處理辦法第11條：決算及備查',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=11'}]:[])],
+  noticeContext:{scope:'assembly-receipt-timing',meeting,accounts:!!accounts},questionState:{focus:'cross-association-notice-correction'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,assemblyReissue,assemblyVenueOrDate,assemblyReceiptVersusMeeting};return;}
 root.verifiedAssociationRescheduledNotice=route;
+root.verifiedAssociationAssemblyReceiptVersusMeeting=assemblyReceiptVersusMeeting;
 root.verifiedAssociationAssemblyReissue=assemblyReissue;
 root.verifiedAssociationAssemblyVenueOrDate=assemblyVenueOrDate;
 })(typeof window!=='undefined'?window:globalThis);
