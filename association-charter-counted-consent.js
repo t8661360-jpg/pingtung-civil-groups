@@ -403,7 +403,40 @@ function filedCharterAgendaTally(question,last){
 }
 
 // Keep a clear exact tally even when the resident asks about filing or late votes.
-function explicitCharterMultiTally(q,last){
+// Map a small set of unambiguous spoken headcount forms onto the exact
+// tally router. Do not turn the negation of "only filed" into legal status.
+function explicitCharterSpeechEvidence(q,last){
+ const clean=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!/修章|改章程|修改章程|修正章程/.test(clean)||!/法院|縣府|社團法人/.test(clean)||
+    /代表大會|代表制|合作社|工會|公會|農會|漁會|財團法人|修章以外|遷址|會費|除名|解散|罷免|視訊|代理|委託|普通議案|普通案|前案/.test(clean))return null;
+ if(/不確定|不知道|查不到|還要查|尚待確認|假如|如果已經|如果是法人|能否辦法人|可以辦法人/.test(clean))return null;
+ const account='[0-9一二兩三四五六七八九十百千零〇]{1,8}';
+ let t=clean.replace(/(?:不是|並非)只有(?:縣府|主管機關)(?:有)?立案(?:啦|喔|哦|啊)?(?=[,、，;。!?？]|$)/g,'');
+ t=t.replace(/(?:也真的|也確實|確實|真的)?(?:已經|已)(?:經由|向|到|在)?法院辦(?:理|完|妥|好)?(?:社團)?法人登記|法院(?:那個|的)?(?:社團)?法人登記(?:早就|已經|早已|已)(?:辦好|辦完|完成)了?/g,'一般協會已在法院辦妥法人登記');
+ let id=planCharterIdentity(t,null,null);
+ const held=last?.exactCharterTally&&[last.total,last.attended,last.yes].every(Number.isInteger);
+ if(held&&/^更正/.test(t)&&!/(?:另開|另問|重開|換題|新一場|不同場)/.test(t)&&/(?:數字|人數與票數|票數與人數)(?:都|仍|還)?(?:一樣|相同|不變)|其餘(?:都)?不變/.test(t)&&id==='filed'){
+  const uttered=t.match(new RegExp('(?:贊成|同意)(?:有)?('+account+')票|('+account+')票'));
+  const v=uttered?.[1]??uttered?.[2]??String(last.yes);
+  return '一般協會只有縣府立案，會員大會修章，全體'+last.total+'人、出席'+last.attended+'人、贊成'+v+'票。';
+ }
+ if(id!=='member'&&id!=='filed')return null;
+ t=t.replace(new RegExp('('+account+')個會員來了?('+account+')個','g'),'全體$1人、出席$2人');
+ t=t.replace(new RegExp('(^|[、,，;。])(?:會員總數|會員|全體|應到|應出席)('+account+')([、,，;。])','g'),'$1全體$2人$3');
+ t=t.replace(new RegExp('(?:有效在場|合法出席|現場有效|有效出席|實到|出席)('+account+')(?=[、,，;。]|$)','g'),'出席$1人');
+ t=t.replace(new RegExp('(?:修章|改章程)(?:案)?(?:才|只有|只得|僅有|只)('+account+')票','g'),'修章贊成$1票');
+ t=t.replace(new RegExp('(?:修章|改章程)[、,，;。]('+account+')票(?=夠|會|有|算|可)','g'),'修章、贊成$1票');
+ if(!/(?:會員大會|現場|全體|應到)/.test(t))return null;
+ return t!==clean?t:null;
+}
+function explicitCharterMultiTally(q,last,normalized=false){
+ if(!normalized){
+  const normalizedText=explicitCharterSpeechEvidence(q,last);
+  if(normalizedText){
+   const exact=explicitCharterMultiTally(normalizedText,last,true);
+   if(exact)return exact;
+  }
+ }
  const filedAgenda=filedCharterAgendaTally(q,last);if(filedAgenda)return filedAgenda;
  const original=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  let t=original.replace(/(?:不是|並非|而非)(?:只有縣府立案|已辦法院法人登記|法院已登記|一般協會|普通協會)(?=[,，、;；。]|是|而是)/g,'');
