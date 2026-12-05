@@ -9,22 +9,26 @@ const phone={label:'聯絡承辦',view:'contact',sub:''};
 const dated=['快到任期的正常改選','一般協會通常在本屆理監事任期屆滿前一個月內召開會員（代表）大會，選出新理監事；確實有困難，向主管機關申請核准延期，最多三個月。理事長原則上由理事互選：有常務理事時，從常務理事中選；沒有常務理事時，由理事互選。章程若有主管機關依法核准的不同選任方式，先核章程。'];
 const absent=['任期中出缺，先核對是不是只少了理事長','已確認理事長出缺後，通常在出缺起一個月內補選理事長，不用為此重選整屆。剩餘任期不足六個月，得在一個月內依章程或由常務理事互推一人代理；未設常務理事則由理事互推。辭職要先確認是否依法准辭，理事席次是否也出缺要分開看。'];
 const refused=['會員如何促成大會','一般協會的定期會員（代表）大會每年一次。需開臨時大會時，理事過半數或會員（代表）五分之一以上可書面連署，或由監事會函請；用雙掛號寄給理事長，將掛號回執報主管機關備查。理事長收到後應在 30 日內召開；不能依法召開時，持書面與回執向主管機關反映，由主管機關依法指定一位理事召集，不要由連署人直接自行開會。'];
-function commercialDuesEnforcement(input){
+function commercialDuesEnforcement(input, enhanced=false){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>300)return null;
  const t=raw.replace(/(?:不是|並非)(?:在問|要問)?(?:一般)?(?:商業同業公會|商業公會|工業同業公會|職業工會|協會|合作社)(?=[。；;、，,]|$)/g,'');
  if(/工業同業公會|工業會|職業工會|工會|合作社|醫師公會|律師公會|建築師公會|會計師公會/.test(t))return null;
  const explicit=/商業同業公會|商業公會/.test(t);
  if(!explicit&&(!/公會/.test(t)||!/公司|行號|商號/.test(t)||/協會|社會團體/.test(t)))return null;
- const money=/欠.{0,8}(?:會費|費用)|會費.{0,9}(?:未繳|沒繳|沒交|逾期|欠|補繳|催)|(?:催|未繳|沒繳|沒交|積欠|補繳).{0,18}(?:會費|常年費)/.test(t);
- const status=/停權|解任|解職|解除.{0,7}(?:理事|監事|職)|不讓.{0,8}(?:開會|出席|投票|表決)|不能.{0,9}(?:開會|出席|投票|表決)|禁.{0,3}(?:投票|表決)|會員代表資格|除名|會籍|勸告|警告|取消.{0,6}(?:資格|會員|出席)/.test(t);
+ const money=(enhanced&&/(?:會費|年費).{0,8}(?:拖|少繳|累積)|(?:拖|少繳).{0,12}(?:會費|年費)/.test(t))||/欠.{0,8}(?:會費|費用)|會費.{0,9}(?:未繳|沒繳|沒交|逾期|欠|補繳|催)|(?:催|未繳|沒繳|沒交|積欠|補繳).{0,18}(?:會費|常年費)/.test(t);
+ const status=(enhanced&&/到場|投票|表決|委託|受託|算人頭|分母|名冊/.test(t))||/停權|解任|解職|解除.{0,7}(?:理事|監事|職)|不讓.{0,8}(?:開會|出席|投票|表決)|不能.{0,9}(?:開會|出席|投票|表決)|禁.{0,3}(?:投票|表決)|會員代表資格|除名|會籍|勸告|警告|取消.{0,6}(?:資格|會員|出席)/.test(t);
  if(!money||!status)return null;
- const pat=/(?:欠繳|欠了?|沒繳|沒交|未繳)(?:常年)?(?:會費)?(?:已經|剛好|整整|只有|已|滿|到)?(\d{1,2}|一|二|兩|三|四|五|六|七|八|九|十|十一|十二)個?月/;
+ const pat=/(?:拖了?|欠繳|欠了?|沒繳|沒交|未繳)(?:常年)?(?:會費|年費)?(?:已經|剛好|整整|只有|已|滿|到)?(\d{1,2}|一|二|兩|三|四|五|六|七|八|九|十|十一|十二)個?月/;
  const hit=t.match(pat);
  const k=hit?({'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12}[hit[1]]??Number(hit[1])):null;
  const paid=/已(?:經)?補繳|補繳清|已(?:經)?繳清|補繳完/.test(t);
  const noWarning=/(?:沒(?:有)?收到|沒(?:有)?發|尚未(?:收到|作成)?|未曾(?:收到)?|沒有經過|未經|不曾)警告|沒有被警告/.test(t);
  const warned=!noWarning&&/(?:警告(?:過|之後|後)|已(?:經)?(?:收到|遭到)?警告).{0,13}(?:仍未|還沒|還是沒|依然未|仍不).{0,6}(?:繳|付|履行)/.test(t);
+ const asksRights=enhanced&&/到場|出席|投票|表決|委託|受託|算人頭|分母|名冊/.test(t);
+ const denied=/(?:沒(?:有)?|未|尚未|並未|不曾)(?:正式|依法|真正|被|作成)?停權|只有(?:被|收到)?警告|只有(?:被|收到)?勸告/.test(t);
+ const inForce=!denied&&!/(?:是否|如果|假設|能不能|可以|能否|會不會).{0,4}(?:已|依法|正式)?停權/.test(t)&&/(?:已經|已確定|確實|已|遭到|受到)(?:依法|正式|作成|被)*停權|停權(?:決定|處分)?(?:已經|已|確實)生效/.test(t);
+ const proxy=/委託|受託|代(?!表).{0,6}(?:出席|投票|開會)|(?:代(?!表)|幫).{0,7}(?:票|開會)/.test(t);
  const prefix=explicit?'':'如果公司／行號加入的是商業同業公會，';
  const answer=paid?'已補繳時，先核對公會有無正式停權或解職決議及生效日，不要認為補繳就自動回到某個理監事席位。':
   k!==null&&k<9?'若確實欠繳 '+k+' 個月，單以這筆欠費尚未達停權及因停權解職的門檻。':
@@ -32,13 +36,17 @@ function commercialDuesEnforcement(input){
   k!==null&&k>=9&&warned?'你已說警告後仍未繳，且欠繳已達 '+k+' 個月。如果前面的勸告、警告及程序都符合法規，依第64條可進入停權處理。':
   k!==null&&k>=9?'欠繳 '+k+' 個月達時間門檻，但仍要核對是否已依法警告、之後仍未履行，不能只算月份就宣告停權。':
   '先看實際欠繳多久，不是被催了多久。未到九個月，不能單憑這筆欠費停權或因此要求理監事解職。';
+ const activeAnswer=asksRights&&!paid?(inForce&&k!==null&&k<9?'你說欠費 '+k+' 個月卻已因這筆會費正式停權，和第64條九個月的門檻不一致。請先核對正式處分依據及生效日，不要只憑月份或口頭說法改列名冊。':
+   inForce?'若如你所說，這項停權是依法作成，且目前有效，該會員不得透過代表參加、投票或用委託規避；核對此次有效資格名冊後再計算出席。':
+   denied||k!==null&&k<9?'欠費或警告本身不會取消資格。沒有其他有效限制、代表原本合格時，仍可出席、投票；不能只憑欠費把會員代表從應出席名冊剔除。':''):'';
  const law=n=>l('商業團體法','D0050100',n);
  const steps=[
+  ...(asksRights&&proxy?[['委託出席另核資格和上限','商業同業公會會員代表不能親自出席會員大會，依第19條可書面委託其他合格代表；一名受託人最多代理一人，全場委託出席不得超過親自出席人數的二分之一。停權的會員不得用委託規避。理監事會另有規定，不沿用會員大會的委託規則。']]:[]),
   ['欠費到什麼階段，要看帳期和前置程序','依第64條：欠繳滿三個月，勸告；滿六個月且經勸告仍未履行，警告；滿九個月且經警告仍未履行，才停權。依法停權後才涉及參加會議、當選及團體權利；已當選的理事或監事依法處理解職。這不是一般協會除名規則，也不是一次催繳就可以解除職務。'],
   ['公司會籍與代表資格要分開查','先區分會員公司／行號的會費帳、會員代表的資格，以及該人是否擔任理事或監事。公司改派代表、離職不適任或公司遷出組織區域是另有規則的事情，不用欠費進度替代判斷。由有權的代表依法出席，也不能用委託規避已依法停權的會員權利限制。'],
   ['可先核對並提出異議','請公會以書面說明欠費的費期、章程標準、歷次勸告／警告及處理理由；把繳款憑證與有爭議的決議留下。可先請公會更正或說明，必要時向該公會的團體主管機關反映；縣級商業同業公會是縣政府，但不是所有公會都由同一機關管理。不同爭議管道另查，不自行假定申訴天數。']
  ];
- return {direct:true,guarded:true,category:'商業同業公會｜欠費、停權與代表資格',title:'商業公會欠費不會立刻停權或解職',summary:prefix+answer,steps,refs:[law(6),law(16),law(17),law(33),law(64)],questionState:{focus:'commercial-dues-enforcement'},actions:[phone]};
+ return {direct:true,guarded:true,category:'商業同業公會｜欠費、停權與代表資格',title:activeAnswer?'商業同業公會：欠費與會員代表資格':'商業公會欠費不會立刻停權或解職',summary:prefix+(activeAnswer||answer),steps,refs:[law(6),law(16),law(17),...(proxy?[law(19)]:[]),law(33),law(64)],questionState:{focus:'commercial-dues-enforcement'},actions:[phone]};
 }
 function electionMonitorPay(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
@@ -183,6 +191,7 @@ function route(input){
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement};return;}
+root.verifiedExplicitCommercialArrears=input=>{const t=String(input??'').normalize('NFKC').replace(/\s/g,'');if(!/商業(?:同業)?公會/.test(t)||/商業會|商業總會|兩場|兩邊|甲|乙|另外|同時還|不是商業(?:同業)?公會|借(?:場|會館|教室)|賣|出售|法人登記|罷免|修章/.test(t)||!/出席|投票|表決|委託|受託|算人頭|分母|名冊/.test(t))return null;return commercialDuesEnforcement(t,true);};
 root.verifiedChairPlainLanguage=input=>commercialDuesEnforcement(input)||electionMonitorPay(input)||conflictingMeetings(input)||rotatingChair(String(input??''))||route(input);
 })(typeof window!=='undefined'?window:globalThis);
 
