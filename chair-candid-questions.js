@@ -329,6 +329,36 @@ function commercialFirstBoardClocks(input){
  return {direct:true,guarded:true,category:'商業同業公會｜改選後第一次理事會',title:'第一次開會、就任資料與會議紀錄的起算',summary,steps,refs:[{title:'商業團體法施行細則第7、17、19、25條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'},{title:'商業團體法第23條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
 }
 
+
+function commercialAssemblyNoticeDelivery(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非|而非|不問|不談)(?:屏東縣|縣|縣市)?(?:商業同業公會|同業公會|商業會|商業總會)/g,'').replace(/(?:不是|並非|而非)(?:一般|普通)?協會/g,'');
+ if(t.length>300||/選舉|改選|罷免|修章|財務|決算|財產|出售|抵押|縣市合併|工業|工會|農會|漁會|合作社|聯合會|商業總會|目的事業的資料/.test(t))return null;
+ const guild=/商業同業公會/.test(t),commerce=/商業會/.test(t),assoc=/一般協會|普通協會/.test(t);
+ const count=Number(guild)+Number(commerce)+Number(assoc);
+ if(!count||!(guild||commerce||assoc&&/緊急/.test(t))||!/(?:會員|代表|定期|常年|年度|臨時).{0,6}大會/.test(t)||!/通知|送達|收到|送給|貼.{0,6}公告/.test(t))return null;
+ if(/理事會|監事會/.test(t)&&!/會員.{0,4}大會議程/.test(t))return null;
+ const fact=t.replace(/(?:不是|並非|不屬於)(?:定期|常年|年度).{0,5}大會/g,'').replace(/(?:不是|並非)(?:忘了|漏了).{0,4}通知/g,'');
+ const regular=/(?:定期|常年|年度)|不是(?:因為|因|真的|真正|確有)?緊急|並非緊急|忘了.{0,4}(?:發|寄|通知)|通知(?:拖了|晚了)|來不及.{0,5}通知/.test(fact);
+ const urgent=/(?:急事|急迫|十分緊急|緊急事故|真的緊急|真正緊急|確有緊急|臨時有真急事)/.test(fact)&&/臨時.{0,6}大會|臨時.{0,8}開會員大會|臨時.{0,5}有真急事/.test(fact);
+ const delivered=/確實送達|已(?:經)?(?:確實)?送(?:達|到)|都收到|都收到了|各代表.{0,6}收到|通知當天才送到|證明同日送達|通知有確實送達/.test(fact);
+ const timely=/能(?:準時|適時|及時)到|來得及到|都能到|各代表可到|能(?:夠)?趕到/.test(fact);
+ const unproven=/(?:沒(?:有)?|尚未|未|還沒)(?:能|已|曾)?(?:經確認|確實|正式|實際)?(?:送達|收到|能(?:適時|及時|準時)到會|(?:適時|及時|準時)到會)|只(?:是)?(?:寄|傳|發)(?:出|了|出去)|沒有(?:證明|確認)(?:每位|各位)?(?:收到|送達)|未(?:能)?確認(?:各位)?(?:送達|收到)|還沒確認(?:收到|送達)|無法(?:證明|確認)(?:每位|各位)?(?:送達|收到|能適時到會)|未必能.{0,3}到/.test(fact);
+ const same=/同日|當天|今天.{0,12}今天|今天.{0,12}(?:到|通知)|當日|前一[天日]|前一天/.test(fact);
+ const short=/剩(?:(?:一個)?禮拜半|不到兩(?:個)?禮拜)|(?:不足|只|剩|提前|離現在|離新日期|只提前|才通知|最快只能提前).{0,5}(?:1[0-4]|[1-9]|十四|十三|十二|十一|十|[二三四五六七八九]|一個禮拜半)(?:天|日|個禮拜|日前|前)|(?:[8-9]|1[0-4]|十)日後/.test(fact);
+ const moved=/改期|改.{0,4}日期|換地方|換位置|場地移|場地換|場地變更|換場地|移到別處|只貼/.test(fact);
+ if(!(regular||urgent||unproven||same||moved||short))return null;
+ const steps=[];
+ const guildName=guild&&commerce?'商業同業公會與縣（市）商業會':commerce?'縣（市）商業會':'商業同業公會';
+ if(guild||commerce)steps.push([guildName+'｜通常十五日前；真正緊急才例外','定期大會及沒有緊急事故的臨時大會，須在開會十五日前通知應出席者。真正緊急而召集臨時大會，則須已送達通知且應出席人員能適時到會，這時第28條不另設前一日的下限。只寄出、不能確認送達或不能適時到會，不能據此援引例外。'+(commerce?'縣（市）商業會按商業團體法第62條準用。':'')]);
+ if(assoc)steps.push(['一般協會｜真正緊急也要前一日送達','通常十五日前通知。真正緊急召集臨時會員（代表）大會時，仍應在開會前一日送達通知；在當天才送達，不符合這項例外。']);
+ if(moved||regular||short||count>1)steps.push(['改期或通知不足，重新通知','先由有權召集者依規定及章程確認新日期，留足適用的通知期間。通知各應出席的會員或代表，寫明會議種類、時間、地點並附議程，保留通知及送達紀錄。改期不能只沿用舊日期的通知，貼會場公告也不能取代通知。']);
+ const split=fact.split(/另一(?:個|場|家)|另問|另一邊/);
+ const clearSplit=guild&&commerce&&split.length===2&&/商業同業公會/.test(split[0])&&/緊急事故/.test(split[0])&&/商業會/.test(split[1])&&/不是緊急|非緊急|定期/.test(split[1])&&delivered&&timely&&!unproven;
+ const summary=clearSplit?'兩場分開：真正緊急的商業同業公會臨時大會，通知當天確實送達且代表能適時到會，不必固定提前一天。縣商業會是定期大會，仍須十五日前通知；若通知不足十五日，先依法重訂日期並重發。':count>1?(assoc?'兩種團體要分開：商業團體在真正緊急的臨時大會，通知已送達且能適時到會時，可能同日召開；一般協會的緊急臨時大會則至少前一日送達。':'兩個商業團體的正常大會一般都要十五日前通知，不能只貼公告；有真正緊急的臨時大會，仍須另外核對是否送達、能否及時到會。'):regular?(short?'通知時間不夠。定期大會不能因通知來不及就改用緊急例外；須依法留足十五日前通知。':'定期大會或非緊急的臨時大會，通常須十五日前通知。'):(urgent&&delivered&&timely&&!unproven?(assoc?'不能用當天才送達替代。一般協會真正緊急的臨時大會，仍須於開會前一日送達通知。':'按題述，若確實因緊急事故召集臨時大會、通知已送達且應出席者能適時到會，不必固定提前一天，同日可以；仍要符合其他召集及成會程序。'):unproven?'先不要把它當成符合例外。只寄出、尚未證明送達或無法確認能適時到會，不能直接照緊急方式開。':assoc?'一般協會真正緊急的臨時會員（代表）大會，至少要在開會前一日送達。':'先確認是真正緊急事故召集的臨時大會，再確認通知已送達且應出席者能適時到會；滿足時無固定前一日的下限。');
+ return {direct:true,guarded:true,category:'會務｜會員大會通知與改期',title:'分開核對會議類型、送達與通知期限',summary,steps,refs:[...(guild||commerce?[{title:'商業團體法第27、28、62條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},{title:'商業團體法施行細則第23、41條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'}]:[]),...(assoc?[{title:'人民團體法第26條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=26'}]:[])],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
+}
+
 function commercialAnnualRoster(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)問理事改選報備(?=[,，;；。]|$)/g,'');
  if(!/商業同業公會/.test(t)||!/年度(?:會員|代表)?大會|每年.{0,8}大會|年度會員（代表）大會/.test(t)||
@@ -663,10 +693,11 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks,commercialAssemblyNoticeDelivery};return;}
 root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
 root.verifiedCommercialFederationCommonAction=commercialFederationCommonAction;
 root.verifiedCommercialFirstBoardClocks=commercialFirstBoardClocks;
+root.verifiedCommercialAssemblyNoticeDelivery=commercialAssemblyNoticeDelivery;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
