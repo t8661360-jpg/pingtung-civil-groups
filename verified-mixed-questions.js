@@ -1358,7 +1358,34 @@ function coopAssociateMemberAssembly(q){
 }
 
 // First resolve narrowly defined multi-topic questions with existing specialist modules.
+// Second catch-up pass: do not hide an independently verified secondary question.
+function catchupSecondPass(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>160||/換題|更正|補充|另外問|順便問|另案|不是(?:一般|普通)?(?:協會|合作社)|撤銷決議|刑事責任/.test(t)||(t.match(/[?？]/g)||[]).length>2)return null;
+ const a=/協會|社會團體/.test(t)&&!/合作社|公會|工會|農會|漁會|公司|基金會|財團法人|管委會/.test(t);
+ const c=/合作社/.test(t)&&!/信用合作社|信合社|保險合作社|協會|公會|工會|農會|漁會|公司/.test(t);
+ const has=(...r)=>r.every(x=>x.test(t));
+ if(!/協會|合作社|商業同業公會/.test(t)&&has(/工業同業公會/,/代表/,/改派/,/理事/,/遞補|續任/)&&!/抵押|章程|代理出席|表決門檻/.test(t))return industryDelegateReplacement(q);
+ if(!/協會|合作社|工業同業公會/.test(t)&&has(/商業同業公會/,/公司/,/換|更換|變更/,/負責人/,/改派/,/理事/)&&!/抵押|會費|清算|表決門檻/.test(t))return commerceDelegateReplacement(q);
+ if(a&&has(/臨時理事會/,/前一天|前一日|一日前/,/通知/,/沒有緊急事故|非緊急|不緊急|沒緊急事故/)&&!/改選|補選|監事會|會員大會|決議效力/.test(t))return temporaryMeetingNotice(q);
+ if(a&&has(/活動/,/報名費/,/收據/,/年費|會費/,/印花稅|印花/)&&!/募款|捐款|營業稅|所得稅|免稅資格/.test(t))return associationStampDuty(q);
+ if(c&&has(/社員/,/兩年|二年|2年/,/沒到場|未到場|不出席|未出席/,/退社/,/扣人數|應出席|出席人數/)&&!/股金|退費|準社員|監事會|理事會/.test(t))return coopWithdrawalAndAssembly(q);
+ if(a&&has(/理監事聯席/,/只通知理事|僅通知理事/,/沒通知監事|未通知監事|沒有通知監事/,/決議|通過/)&&!/補助|抵押|選舉|罷免|補選|財報/.test(t))return missedSupervisorNotice(q);
+ if(c&&has(/理事會主席|理事主席/,/辭職|請辭|過世|死亡/,/剩三個月|剩3個月|還有三個月|還有3個月/,/補選|重選|選新主席|代理/)&&!/股金|退社|股息|監事|清算/.test(t))return /過世|死亡/.test(t)?chairVacancy(q):coopBoardVacancies(q);
+ if(a&&has(/會員大會紀錄|會員代表大會紀錄/,/簽名/,/公開|網站|官網/,/會員查閱|會員閱覽/)&&!/選舉|罷免|個資外洩|法院|補助|核銷/.test(t))return publishDocumentPrivacy(q);
+ if(a&&has(/理事長/,/辭職|請辭/,/各只剩一位|各只剩1位|各剩一人|各剩1人/,/理事/,/監事/,/補選/)&&!/股金|清算|選票|會費/.test(t))return dualBoardVacancies(q);
+ if(a&&has(/理事長/,/口頭/,/辭職|請辭/,/監事/,/召集/,/理事會/)&&!/清算|補助|股金|罷免|不動產/.test(t))return resignationAndMeeting(q);
+ if(a&&has(/不住本村|不住本里|不是里民/,/會員/,/理事長/,/除名/)&&!/會費|停權|代表|法人登記|罷免/.test(t))return answerMixed(q);
+ if(a&&has(/會員(?:代表)?大會紀錄/,/幾天|幾日|多久/,/報縣府|送縣府|備查/,/出席名單/,/官網|公開|網站/)&&!/監事會|理事會|罷免|選舉|補助/.test(t))return assemblyPrivacy(q);
+ if(c&&has(/理事主席|理事會主席/,/辭職|請辭/,/報縣府|主管機關/,/重選|補選/)&&!/股金|退社|監事|清算|股息/.test(t))return coopBoardVacancies(q);
+ if(a&&has(/會員代表大會/,/不是代表|非代表|不是會員代表/,/旁聽/,/提案|發言/,/投票|表決/)&&!/選舉|罷免|委託|出席人數|票數/.test(t))return assemblyRepresentativeParticipation(q);
+ if(a&&has(/理事/,/監事/,/都辭光|全部辭職|全部請辭/,/沒人召集|無人召集/,/補選/)&&!/清算|理事長任期|選票/.test(t))return dualBoardVacancies(q);
+ if(a&&has(/章程/,/會費/,/已繳|繳過/,/補差額/,/退會/)&&!/股金|補助|退費原則|停權|罷免/.test(t))return changedAssociationDues(q);
+ return null;
+}
+
 function priorityCompound(q){
+ const second=catchupSecondPass(q);if(second)return second;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>165||/更正|補充|換題|換一題|新問題|不問|不是(?:一般|普通)?(?:協會|合作社)|法院撤銷|個資外洩|賠償|偽造|另案/.test(t)||(t.match(/[?？]/g)||[]).length>2)return null;
  const assoc=/協會|社會團體/.test(t),coop=/合作社/.test(t);
