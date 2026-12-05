@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {actualCoopAccountsStage:route}=require('./cooperative-assembly-calendar');
+const raw='我們合作社的監事已經簽收支表了，但大會那天只念過沒有表決，這樣可以先送縣府當有過嗎？';
+const a=route(raw);
+assert.equal(a.coopActualStageContext.stage,'pending');
+assert.match(a.summary,/還沒.*起算/);
+assert.ok(a.refs.some(r=>r.source.endsWith('flno=36')));
+const b=route('同一個普通合作社，更正！後來大會已正式承認了，能報了嗎？一個月從哪天算？前一輪給監事看的十日期限是哪一條，監事又幾日前交回？',a.coopActualStageContext);
+assert.equal(b.coopActualStageContext.stage,'approved');
+assert.match(b.summary,/實際承認後一個月/);
+assert.match(b.steps.flat().join('\n'),/全體監事連署.*三日前送還理事會/);
+assert.ok(b.refs.some(r=>r.source.endsWith('flno=6-2')));
+assert.equal(route('另問，只縣府立案的一般協會，大會紀錄閉會幾天內交？',a.coopActualStageContext),null);
+assert.equal(route('信用合作社監事簽了年度決算但大會沒承認，可以報備嗎？',a.coopActualStageContext),null);

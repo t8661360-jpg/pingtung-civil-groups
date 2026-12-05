@@ -101,17 +101,18 @@ function actualCoopAccountsStage(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>340)return null;
  const fresh=/^(?:換題|換一題|換個問題|另問|新題)/.test(raw);
- const follow=!fresh&&prior&&/^(?:那|更正|改一下|補充|其實|後來|現在)/.test(raw);
+ const follow=!fresh&&prior&&/^(?:那|更正|改一下|補充|其實|後來|現在|同一(?:個|家)?(?:普通|一般)?合作社)/.test(raw);
  const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:協會|社會團體)(?=[,;。!?、]|而是|$)/g,'');
  if(/協會|公會|信用合作社|信合社|儲蓄互助社|保險合作社|補助|改選|退股|查帳|個資|聲請撤銷|請求撤銷/.test(t))return null;
  const accountsObject=/(?:年度決算|決算|年度書類|年度報表|年度會計報告|前一年度報表|上年度報表|上年(?:度)?(?:的)?報表|去年(?:的)?(?:年度)?(?:報表|帳|財報)|年終帳)/;
  const anotherAgenda=/(?:預算|預算案|工作計(?:畫|劃)|業務計(?:畫|劃))/;
  const competingItems=accountsObject.test(t)&&anotherAgenda.test(t);
+ const colloquialUnapproved=/合作社/.test(t)&&/監事.{0,12}(?:簽|蓋|看過|審核)/.test(t)&&/收支(?:餘絀)?表|年終帳|年度決算|年度報表/.test(t)&&/大會.{0,15}(?:只(?:有|是)?(?:念|唸|聽|報)|(?:沒|未)(?:有)?(?:表決|承認))/.test(t);
  const explicitReversal=competingItems&&/(?:改一下|更正|講錯|說錯|不對)/.test(t)&&
    /(?:只(?:有|是)?|過的是|通過的是).{0,10}(?:預算|(?:工作|業務)計[畫劃])/.test(t)&&
    /(?:去年(?:的)?(?:帳|決算|報表)|上年度(?:的)?(?:決算|報表)|年度決算).{0,8}(?:沒(?:有)?|未|還沒|尚未)(?:正式)?(?:表決|承認|通過)/.test(t);
- if(!(follow||/合作社/.test(t)&&explicitReversal||/合作社/.test(t)&&/社員(?:代表)?(?:大會|開會)|社員.{0,9}(?:正式|承認|點頭|沒投|未投|聽過|光聽|只聽)|我們合作社.{0,45}開過會/.test(t)))return null;
- if(!(follow||/年度(?:書類|決算|表|帳)|決算|去年(?:的)?帳|年終帳|會計報告|五份年度表/.test(t)||competingItems))return null;
+ if(!(follow||colloquialUnapproved||/合作社/.test(t)&&explicitReversal||/合作社/.test(t)&&/社員(?:代表)?(?:大會|開會)|社員.{0,9}(?:正式|承認|點頭|沒投|未投|聽過|光聽|只聽)|我們合作社.{0,45}開過會/.test(t)))return null;
+ if(!(follow||colloquialUnapproved||/年度(?:書類|決算|表|帳)|決算|去年(?:的)?帳|年終帳|會計報告|五份年度表/.test(t)||competingItems))return null;
  if(!(competingItems&&/(?:去報|怎麼報|有開始嗎|先報決算|承認了)/.test(t))&&!/報備|備查|核備|報送|補送|送件|[先已]報|(?:要|就|先|能|現在|會後|能不能|可不可以)(?:報|送|交)|可以.{0,9}(?:報|交|送)|(?:縣府|主管機關).{0,18}(?:報|交|送)|從哪|起算|一個月|1個月|晚簽/.test(t))return null;
  const corrected=t.replace(/(?:不是|並非|不僅|不)(?:只|光)(?:聽|看)(?:了)?(?:會計)?(?:報告|說明)/g,'');
  const clauses=corrected.split(competingItems?/[,。;、?!]|(?:但是|但|不過|可是)(?=(?:仍|都|有|還|沒有|沒|未|尚未|只|去年|上年|前一年度|決算|年度|明年|今年|下年|新年))/ : /[,。;、?!]/).filter(Boolean);
@@ -128,7 +129,7 @@ function actualCoopAccountsStage(q,prior){
   const subject='(?:社員(?:代表)?大會|大會|社員)';
   const noClaim=new RegExp('(?:不是|並非)(?:說|指)?(?:'+subject+')?(?:有|已經?|正式|確實|後來|才){0,4}(?:承認|通過)(?!後|之後|以後)').test(probe)&&!/(?:承認|通過)(?:之|以)?後才/.test(probe);
   const neutralNegative=new RegExp('(?:不是|並非)(?:'+subject+')?(?:沒(?:有)?|未|尚未|未曾)(?:正式)?(?:通過|承認|表決|作決議)').test(probe);
-  const no=onlyListed||noClaim||!neutralNegative&&/(?:只|僅|光)(?:是|有)?(?:聽|看|口頭(?:說明|報告))|(?:沒(?:有)?|並未|沒有作|未作).{0,5}(?:投票|表決|決議)|(?:尚未|還沒|沒有|沒|未)(?:依法|正式|作任何|作|做)?(?:點頭|通過|承認|決議)|只聽沒投/.test(probe);
+  const no=(colloquialUnapproved&&/大會.{0,15}(?:只(?:有|是)?(?:念|唸|聽|報)|(?:沒|未)(?:有)?(?:表決|承認))/.test(probe))||onlyListed||noClaim||!neutralNegative&&/(?:只|僅|光)(?:是|有)?(?:聽|看|口頭(?:說明|報告))|(?:沒(?:有)?|並未|沒有作|未作).{0,5}(?:投票|表決|決議)|(?:尚未|還沒|沒有|沒|未)(?:依法|正式|作任何|作|做)?(?:點頭|通過|承認|決議)|只聽沒投/.test(probe);
   const inheritsAssembly=index>0&&/社員(?:代表)?大會$/.test(clauses[index-1])&&/^(?:後來|其實|現在)(?:確實|正式|已經?){1,3}(?:承認|通過)/.test(probe);
   const explicitAccountsApproval=competingItems&&isAccounts&&/社員(?:代表)?(?:大會|開會)/.test(t)&&
     /(?:去(?:年|年度)|上(?:一)?(?:年|年度)|前一年度)?(?:的)?(?:年度決算|決算|年度書類|年度報表|去年(?:的)?帳).{0,7}(?:確實|正式|已經?){1,3}(?:承認|通過)(?:了|完畢)?(?=$|[,:，。；;]|但|而)/.test(probe)&&
@@ -148,8 +149,12 @@ function actualCoopAccountsStage(q,prior){
  if(stage==='approved'&&/監事.{0,6}(?:漏|未|沒|缺).{0,6}(?:簽|署)/.test(t))steps.push(['監事漏簽另確認補正','先保存實際的審核、承認決議和日期，儘速向該管主管機關說明並確認如何補正；不要倒填，不自行宣告決議當然有效或無效。監事補簽不會自行重啟期限。']);
  if(/七日|七天|7日|7天|(?:書面|會前|會議)通知|通知社員/.test(t))steps.push(['會前7日的通知是另一件事','依第46條，理事會應於社員大會開會7日前，以書面載明召集事由與提議事項通知社員。這是從會議日往前排；年度書類正式承認後的一個月是往後算，兩者不是同一天起算。']);
  if(/倒填|改(?:紀錄|記錄)?日期|補填較早/.test(t)&&stage!=='approved')steps.push(['日期照實','不要把只聽報告寫成通過，也不要倒填承認日或送件日。']);
+ const askAuditReturn=/監事.{0,14}(?:幾|多久|最遲|最晚|何時|三|3).{0,7}(?:交回|送還|回報)|(?:幾天|幾日|何時).{0,8}(?:送還|交回).{0,8}理事會|監事.{0,14}(?:全體連署|要誰簽|誰簽)/.test(t);
+ const askDocuments=/(?:哪些|什麼|幾份|何種).{0,9}(?:書類|報表|決算表|文件)|(?:書類|報表|表件).{0,9}(?:是哪些|有哪幾項)/.test(t);
+ if(askAuditReturn)steps.push(['監事會在開會三日前送還','年度決算審核後，監事會製作審核報告，由全體監事連署，連同原書類至少於社員大會或社員代表大會開會三日前送還理事會。不是社員大會承認後才交回。']);
+ if(askDocuments)steps.push(['決算準備五項書類','年度終了由理事會製作業務報告書、資產負債表、收支餘絀表、財產目錄，以及結餘分配或短絀分擔案。']);
  if(/十日|十天|10日|10天|(?:提前|多久).{0,12}送監事/.test(t))steps.push(['例行與另召的臨時會分開','第36條第一項的會前10日送監事會是例行大會原則，依法另召的臨時社員大會有例外，不等於免除所有審核、議程或書面通知。']);
- return {direct:true,guarded:true,category:'普通合作社｜年度決算',title:stage==='uncertain'?'先確認社員大會的實際決議':stage==='pending'?(competingItems?'通過其他議案，不等於承認年度決算':'只聽會計報告，不等於社員大會承認決算'):late?'已承認但逾期：按真實日期補送':'社員大會承認後才起算報備期限',summary:stage==='uncertain'?'先不要把這份決算當成已承認。要以社員大會當時的決議確認是否已開始起算。':stage==='pending'?(competingItems?'還不能以「已承認」報備。通過預算或工作計畫不等於承認年度決算，備查的一個月還沒有起算。':'還不能以「已承認」報備。只聽會計報告、沒有正式承認，備查的一個月還沒有起算。'):late?'如果社員大會已正式承認而且逾期，現在應按實際日期洽該管主管機關補送，不能倒填。':'社員大會已正式承認，就在實際承認後一個月內書面報備，不等主席補簽。',steps,refs:[ref('年度書類、監事審核及承認後報備',36),ref('主管機關',2),...(/七日|七天|7日|7天|通知/.test(t)?[ref('會議召集及書面通知',46)]:[])],coopActualStageContext:{stage},questionState:{focus:'compound'}};
+ return {direct:true,guarded:true,category:'普通合作社｜年度決算',title:stage==='uncertain'?'先確認社員大會的實際決議':stage==='pending'?(competingItems?'通過其他議案，不等於承認年度決算':'只聽會計報告，不等於社員大會承認決算'):late?'已承認但逾期：按真實日期補送':'社員大會承認後才起算報備期限',summary:stage==='uncertain'?'先不要把這份決算當成已承認。要以社員大會當時的決議確認是否已開始起算。':stage==='pending'?(competingItems?'還不能以「已承認」報備。通過預算或工作計畫不等於承認年度決算，備查的一個月還沒有起算。':'還不能以「已承認」報備。只聽會計報告、沒有正式承認，備查的一個月還沒有起算。'):late?'如果社員大會已正式承認而且逾期，現在應按實際日期洽該管主管機關補送，不能倒填。':'社員大會已正式承認，就在實際承認後一個月內書面報備，不等主席補簽。',steps,refs:[ref('年度書類、監事審核及承認後報備',36),ref('主管機關','2-1'),...(askAuditReturn?[{title:'合作社監事監查規則第6條之2：審核報告送回理事會',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050122&flno=6-2'}]:[]),...(/七日|七天|7日|7天|通知/.test(t)?[ref('會議召集及書面通知',46)]:[])],coopActualStageContext:{stage},questionState:{focus:'compound'}};
 }
 
 // A failed-quorum meeting is not dissolution of the cooperative.
