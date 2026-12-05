@@ -1999,6 +1999,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const venueOnlyFixedOffice=window.verifiedAssociationVenueOnlyFixedOffice?.(originalAsk);
+  if(venueOnlyFixedOffice){financeMeetingPlanner=null;renderAnswer(originalAsk,venueOnlyFixedOffice);return;}
   const confirmedStalledBoard=window.verifiedConfirmedStalledBoard?.(originalAsk,heldStalledBoard);
   if(confirmedStalledBoard){financeMeetingPlanner=null;stalledBoardContext=confirmedStalledBoard.stalledBoardContext;renderAnswer(originalAsk,confirmedStalledBoard);return;}
   const duesAssemblyChange=window.verifiedAssociationDuesAssemblyChange?.(originalAsk,heldAssociationDuesVote);
@@ -3554,7 +3556,7 @@ touch();
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261204-coop-council-expulsion-spoken-count"></script>
 <script src="pingtung-grant-applicant-and-stages.js?v=20261130-grant-balance-cross1202r53"></script>
-<script src="association-venue-only-proxy.js?v=1"></script>
+<script src="association-venue-only-proxy.js?v=20261205-venue-fixed-office"></script>
 <script src="association-corporate-member-officers.js?v=1"></script>
 <script src="association-cpa-independence.js?v=1"></script>
 <script src="representative-system-transition.js?v=20261202-550"></script>

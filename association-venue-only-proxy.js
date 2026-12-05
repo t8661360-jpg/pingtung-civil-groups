@@ -17,6 +17,20 @@ const dateUnknown=/還沒說(?:是否|有沒有)|不確定.{0,9}日期|日期.{0
 const newDate=/(?:日期|會期).{0,6}(?:也改了|也要改|也變|已改|提前|延後)|(?:改期|延期).{0,14}(?:同時|順便|也)(?:換|改)(?:會場|地點)|(?:同時|也要)(?:改(?:期|日期)|提前開|延後開)|改(?:成|到).{0,9}(?:新日期|明年.{0,8}月)/;
 const power=/委託書|原委託|代理人|代為出席|委託代理|委託出席|重簽/;
 const filed=/縣府|縣政府|主管機關|派員|列席|會議資料|報備|備查/;
+function venueOnlyFixedOffice(q){
+ const t=norm(q);
+ if(!t||t.length>285||!/(?:一般|普通)協會/.test(t)||!/會員(?:\(代表\)|代表)?大會/.test(t)||/合作社|公會|工會|農會|理事會|監事會|緊急|委託|代理|改選|補選|視訊/.test(t))return null;
+ const location=venue.test(t)||/(?:開會地點|開會場地|會場|場地).{0,8}(?:要(?:換|改)|換掉|改一下|另找)/.test(t);
+ const unchangedAddress=/(?:章程.{0,7})?(?:登記(?:會址|地址)|會址|辦公室|地址).{0,10}(?:還是原地址|仍在原址|不變|沒有搬|沒有變|仍未搬|沒搬|沒變|沒異動)|沒(?:有)?搬(?:家|辦公室|會址)|不是.{0,9}(?:變更|搬|改)(?:正式)?(?:會址|登記地址)/;
+ if(!location||!unchangedAddress.test(t))return null;
+ const date=t.match(/(?:會員(?:\(代表\)|代表)?大會|會期|開會日期|日期)(?:的日期)?(?:仍是|還是|照舊是|不變.{0,2}是|照原訂|照原定)([0-9]{1,2}月[0-9]{1,2}日)/)?.[1];
+ if(newDate.test(t)||/(?:改到|延到|延至|延期到|另訂|提前到)[0-9]{1,2}月|(?:會址|登記地址|辦公室).{0,5}(?:另外|也|確定|其實|已經|這次|準備|要)(?:搬|遷|改)|實際(?:搬遷|搬家)/.test(t))return null;
+ if(!/只(?:是)?(?:下一次.{0,11})?(?:會員大會的?)?(?:改|換|開會場地)|僅換|只換|只改|僅.{0,6}(?:場地|會場)|還是原地址/.test(t)&&!date)return null;
+ return {direct:true,guarded:true,category:'一般協會｜只換開會場地',title:'會場變更不等於變更正式會址',
+  summary:'只是換會員大會會場，正式會址沒動，不用因此修章，也不用向法院或縣府辦會址變更。'+(date?'會議仍是'+date+'。':'除非另外改期，原訂日期不因換場地自動改變。')+'已通知舊會場的，請儘快更正。',
+  steps:[['更正出席及列席通知','把新場地、原訂日期及時間、議程通知應出席的會員或會員代表；先前已報請主管機關派員列席的，同步更正，保存通知及送達紀錄。不要只改網站或群組貼文。'],['不要把改場地當成已合法改期','平常會員大會應於會前15日通知應出席人員；只換地點不一律從頭算，也不能一律假定原通知就足夠。若臨近會期、無法確保出席者收悉，儘快向原主管機關確認如何補正或是否須改期。']],
+  refs:[refs.notice,refs.venue],questionState:{focus:'venue-only-fixed-office'}};
+}
 function route(q){
  const raw=String(q??'').trim(),t=norm(raw);
  if(!t||t.length>365||!venue.test(t)||/工會|公會|農會|漁會|家長會|公司股東|管委會|基金會|成立大會/.test(t))return null;
@@ -58,6 +72,6 @@ function route(q){
   steps,refs:[refs.notice,refs.venue,...(wantProxy?[refs.proxy]:[]),...(wantCounty?[refs.record]:[]),...(/選舉|改選/.test(t)&&wantProxy?[refs.elections]:[])],questionState:{focus:choices.length?'clarify':'compound'},
   ...(choices.length?{choiceHeading:'除了會場，開會日期也改了嗎？',choices}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;return;}
-root.verifiedAssociationVenueOnlyProxy=route;
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.venueOnlyFixedOffice=venueOnlyFixedOffice;return;}
+root.verifiedAssociationVenueOnlyProxy=route;root.verifiedAssociationVenueOnlyFixedOffice=venueOnlyFixedOffice;
 })(typeof window!=='undefined'?window:globalThis);
