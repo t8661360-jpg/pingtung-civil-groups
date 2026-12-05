@@ -265,6 +265,22 @@ function commercialOwnBusinessStop(input){
 /* Mandatory membership enforcement under Article 63, not dues or discipline. */
 /* Article 23: separate chartered seats and renewal caps for each office. */
 /* Commercial Trade Groups Act Article 22: dual eligibility in each separate group. */
+/* Annual roster review: Article 13 of the enforcement rules, separate from Article 14. */
+function commercialAnnualRoster(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)問理事改選報備(?=[,，;；。]|$)/g,'');
+ if(!/商業同業公會/.test(t)||!/年度(?:會員|代表)?大會|每年.{0,8}大會|年度會員（代表）大會/.test(t)||
+    !/總清查|會籍清查|會籍.{0,8}清點|會員和代表.{0,9}名單.{0,10}清點|(?:會員|會籍).{0,10}名冊.{0,10}送(?:縣府|主管機關)/.test(t)||
+    /商業會|商業總會|工業|職業工會|合作社|一般協會|社會團體|甲.*乙|乙.*甲|兩個公會|臨時大會|臨時會員大會|查閱|公開|個資|除名|簽到代理/.test(t))return null;
+ const dispatch=/改派|續派/.test(t),notice=/大會通知|開會通知|通知會員|普通通知/.test(t);
+ const law=n=>l('商業團體法施行細則','D0050101',n);
+ return {direct:true,guarded:true,questionState:{focus:'cross-explicit-answer-gate'},category:'商業同業公會｜年度會籍清查',title:'年度大會前一個月清查，十五日前報名冊',
+ summary:'商業同業公會應在年度會員大會一個月前辦會籍總清查，校正會員及會員代表名冊；在開會十五日前，把名冊報團體主管機關備查。',
+ steps:[['平時也要更新會籍','依商業團體法施行細則第13條，平時有入退會或代表異動就應登記，年度大會前的一個月是總清查，不是平時異動才開始登記的日期。縣級商業同業公會的團體主管機關是縣政府。'],
+ ...(dispatch?[['詢問是否改派是另一件事','第14條：公會於會員大會一個月前書面詢問，會員公司於開會二十日前以書面聲明是否改派，逾期不聲明視為續派。已依法改派的資格另按商業團體法第16條確認。']]:[]),
+ ...(dispatch||notice?[['召集開會的通知與報名冊是不同文件','商業團體法第28條：普通會員大會原則在開會十五日前通知；送出名冊給縣政府不能代替發開會通知給會員。']]:[])],
+ refs:[law(13),...(dispatch?[law(14),l('商業團體法','D0050100',16)]:[]),...(dispatch||notice?[l('商業團體法','D0050100',28)]:[])],actions:[phone]};
+}
+
 function commercialResidenceCaps(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:商業同業公會的)?(?:理事長|普通會員代表)(?=[,，;；。]|$)/g,'');
@@ -584,7 +600,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster};return;}
+root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
 root.verifiedCommercialAdmissionNotice=commercialAdmissionNotice;
