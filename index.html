@@ -2007,6 +2007,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const countyCommerceDues=window.verifiedCountyCommerceDues?.(originalAsk,heldLocalGuild);
+  if(countyCommerceDues){financeMeetingPlanner=null;localGuildContext=countyCommerceDues.localGuildContext;renderAnswer(originalAsk,countyCommerceDues);return;}
   const countyCommerce=window.verifiedCountyCommerceMembership?.(originalAsk,heldLocalGuild);
   if(countyCommerce){financeMeetingPlanner=null;localGuildContext=countyCommerce.localGuildContext;renderAnswer(originalAsk,countyCommerce);return;}
   const contactListScope=window.verifiedAssociationContactListScope?.(originalAsk,heldSubjectAccess);
@@ -3741,7 +3743,7 @@ touch();
 <script src="joint-public-fundraising-eligibility.js?v=20261201-eligible-public-campaign"></script>
 <script src="association-tally-challenge.js?v=20261205-tally-oral-separate"></script>
 <script src="ineligible-association-director.js?v=20261205-director-membership-defined"></script>
-<script src="local-commercial-guild-enrolment.js?v=20261205-county-commerce-membership"></script>
+<script src="local-commercial-guild-enrolment.js?v=20261205-county-commerce-dues"></script>
 <script src="voluntary-donation-vs-public-solicitation.js?v=20261205-voluntary-donation-separate"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
