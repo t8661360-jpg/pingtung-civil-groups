@@ -262,6 +262,24 @@ function commercialOwnBusinessStop(input){
 
 
 /* Article 17(1)(4): individual bankruptcy, not company bankruptcy or association liquidation. */
+/* Mandatory membership enforcement under Article 63, not dues or discipline. */
+function commercialAdmissionNotice(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
+  .replace(/(?:不是|並非)(?:已加入後)?(?:沒繳|未繳)?(?:欠繳)?會費(?=[,，;；。]|$)|(?:不是|並非)欠費(?=[,，;；。]|$)/g,'');
+ if(!/商業同業公會/.test(t)||!/公司|行號|我們店/.test(t)||!/(?:該|應|依法).{0,12}(?:加入|入會|該加)|(?:還沒|從沒|未曾|未).{0,8}(?:加入|入會)|初次.*限期入會/.test(t)||
+    !/第一(?:封|次)|初次|首封|書面|寄公文|第二(?:封|次|階段)|報主管機關|開罰|罰鍰/.test(t)||
+    /甲.*乙|乙.*甲|另一(?:家|份)|兩家|商業會|商業總會|工業|職業工會|合作社|一般協會|欠費|欠繳|停權|罷免|分公司|多種業別|團體會員/.test(t))return null;
+ const shortFirst=/(?:第一(?:封|次)|初次|首封|書面|寄公文).{0,18}?(?:只限|只給|只寫|只讓(?:我|公司|店家)|給|限|期限為|限期為)(?:我|公司|店家|在|於|的期限|入會期限)?(?:短短)?(?<![0-9十])(?:(?:兩|二|2|一|1|半)(?:個)?月|(?:六十|60|三十|30)天)/.test(t);
+ const expired=/第一(?:封|次).{0,26}(?:確給|確實給|已給|至少|滿)?(?:3|三)(?:個)?月.{0,12}(?:已|也已|已經)(?:期滿|屆滿|逾期)/.test(t)&&!shortFirst;
+ const shortSecond=/(?:縣府|主管機關|第二(?:次|封|階段)).{0,17}(?:給|限|說|只).{0,6}(?:1|一|2|二|兩)(?:個)?月/.test(t);
+ const summary=shortFirst?'不夠。公會第一次書面通知至少要給三個月。只給一、兩個月或六十天，不能把這次到期當成已完成第一階段，也不能逕行裁罰。':expired?'可以先報主管機關。第一次書面通知已依法給足至少三個月且確已屆滿、仍未入會時，才進第二階段，主管機關另通知在三個月內入會。':'要分兩階段：公會先以書面通知至少三個月；這一期合法屆滿仍未入會，公會才報請主管機關，由主管機關另通知在三個月內入會。';
+ return {direct:true,guarded:true,category:'商業同業公會｜未入會通知與裁罰',title:'首次書面通知與主管機關再通知分開',summary,steps:[
+  ['先確認這是應入會而未入會的公司、行號','開業後原則一個月內加入相符公會是原有義務（商業團體法第12條），不是第一次書面通知的期限。第一次依施行細則第42條不得少於三個月；通知不足時應先核對並依法辦理，不從原不足的期限到期往下算。'],
+  ['主管機關第二階段另給三個月',shortSecond?'這題第二次也不能只給一、兩個月。主管機關須依第63條再通知三個月內入會，不能把公會已給的時間併算。':'第一階段確認合法屆期仍未入會，才把書面通知及送達、屆期資料報團體主管機關；第二階段由主管機關通知三個月內入會。'],
+  ['公會不能自己開罰','只有主管機關的第二次期限也屆滿，公司、行號仍未入會，才由主管機關依法裁罰新臺幣1,500元至10,000元。不要把未入會和已入會會員欠繳會費的停權程序混用。']
+ ],refs:[l('商業團體法','D0050100',12),l('商業團體法','D0050100',63),l('商業團體法施行細則','D0050101',42)],actions:[phone]};
+}
+
 function commercialRepresentativeBankruptcy(input,prior=false){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)(?:會員)?公司(?:破產|倒閉)(?=[,，;；。]|$)/g,'');
  const full=/商業(?:同業)?公會|(?:我們|這個|縣的)同業公會/.test(t);
@@ -503,7 +521,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice};return;}
+root.verifiedCommercialAdmissionNotice=commercialAdmissionNotice;
 root.verifiedCommercialRepresentativeBankruptcy=commercialRepresentativeBankruptcy;
 root.verifiedCommercialChangedTrade=commercialChangedTrade;
 root.verifiedCommercialOfficerRecall=commercialOfficerRecall;
