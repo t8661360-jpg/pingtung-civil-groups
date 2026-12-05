@@ -52,19 +52,36 @@ function countyCommerce(raw,prior){
  const national=/全國商業總會/.test(t);
  if(/直轄市商業會|省商業會/.test(t)||county&&national)return null;
  const continued=prior?.scope==='county-commerce-membership'&&/^更正/.test(q)&&!/^更正.{0,10}(?:換題|另問)/.test(q);
- if(!(county||national||continued)||!/(?:加入|入會|會員|代表|公司|行號|老闆|負責人|投票)/.test(t))return null;
+ if(!(county||national||continued)||!/(?:加入|入會|直接入|會員|代表|公司|行號|老闆|負責人|投票)/.test(t))return null;
  const info=(title,summary,steps,refs,context)=>({direct:true,guarded:true,category:'商業團體｜會員與代表資格',title,summary,steps,refs,localGuildContext:context,questionState:{focus:'county-commerce-membership'}});
- if(!national&&!continued&&!/代表|公司(?:可不可以|能不能|能否|能|可|能不?能)?(?:自己)?派(?:一|1|幾)(?:位|名|個)|團體會員|個別會員|直接(?:入會|加入|當|成為)/.test(t))return null;
+ const membershipAsk=/商業會的?會員(?:是否|是不是)?(?:是|包括|包含|有|由)|(?:店家|行號|公司|商號)自己.{0,8}直接入|直接(?:入會|加入|加(?:嗎|呢|[，,。?？]|$)|當|成為|入(?:那邊|(?:屏東)?縣商業會|嗎|[，,。?？]|$))/;
+ if(!national&&!continued&&!membershipAsk.test(t)&&!/代表|公司(?:可不可以|能不能|能否|能|可|能不?能)?(?:自己)?派(?:一|1|幾)(?:位|名|個)|團體會員|個別會員/.test(t))return null;
  if(national){
   return info('全國商業總會的會員不是個別公司','不能拿縣商業會的第55條當成個別公司直接加入全國商業總會的依據。',[
    ['按全國總會的會員名單類型核對','商業團體法第58條列的是省（市）商業會、全國性各業商業同業公會及其全國性聯合會、全國性輸出業同業公會聯合會，以及未組織全國性聯合會的特定地區輸出業同業公會。公司有自己的公會，不因此直接取得全國總會會員或投票身分。'],
    ...(/(?:縣內|屏東).{0,12}商業同業公會/.test(t)?[['同題地方公會另外算','各業商業同業公會依第12條由符合條件的公司或行號加入，再由公司或行號指派會員代表。']]:[])
   ],[law(58),law(12)],{scope:'national-commerce-membership'});
  }
- const unknown=/(?:不確定|不知道|不清楚|沒查清|有沒有|是否有).{0,12}(?:同業)?公會/.test(t);
- const miss=/(?:確認|確定)(?:本縣|縣內|屏東)?(?:無|沒有).{0,8}(?:縣內)?(?:商業)?同業公會|(?:這種|該|該個)行業.{0,10}(?:沒有|無).{0,10}(?:同業)?公會|沒有.{0,7}(?:縣內|本縣).{0,9}同業公會|(?:確定|確認)沒有.{0,10}該業.{0,6}公會/.test(t);
- const present=!miss&&/(?<!沒)有相符.{0,12}同業公會|(?:已|已經|已是).{0,14}(?:縣內|本縣|自己(?:的|那個)?行業|相符).{0,11}(?:同業)?公會|已(?:經)?加入.{0,3}(?:相符|該)?(?:商業)?同業公會|公司.{0,5}已是.{0,10}公會的會員|那個行業的縣內公會已經加/.test(t);
- const status=unknown?null:miss?'none':present?'present':null;
+ // Read the factual clause, not a nearby affirmative "有登記" in a different clause.
+ const scopes=t.split(/[，,。；;！？!?]/).filter(Boolean);
+ const localMark=/(?:屏東|該縣|本縣|縣內|當地|所在地|本業|這一行|本行業|這種行業|這個業別|該業別|自己的公會|相符)/;
+ const guildMark=/(?:商業)?同業公會|(?:該業|該行|本業|自己(?:行業)?的)公會/;
+ const unknown=/(?:不確定|不知道|不清楚|沒查清|有沒有|是否有).{0,14}(?:同業)?公會/.test(t);
+ const negative=/(?:沒(?=自己的公會)|沒有|尚無|沒有組|未(?:組|設|成立)|沒(?:組|設|成立|在(?:屏東|縣內|本縣|當地)(?:組|設|成立))|無)(?:[^，,。；;！？!?]{0,18})(?:商業同業公會|同業公會|相符公會|自己的公會)/;
+ const positive=/(?:有(?:相符|對應|成立|設立|組織|該業|自己的|縣內|商業同業公會|本業|本業的)|已(?:經)?(?:加入|是|設有|有|成立)).{0,14}(?:同業公會|公會的會員|公會)/;
+ let factual=scopes;
+ if(/^更正/.test(t)&&scopes.some(c=>/^(?:現在|現已|更正後|實際上)/.test(c)&&guildMark.test(c))){
+  factual=scopes.filter(c=>/^(?:現在|現已|更正後|實際上)/.test(c));
+ }
+ // In a paired correction, only the asserted half supplies the current local fact.
+ if(factual.some(c=>/^(?:而是|其實|正確是|實際是)/.test(c)&&guildMark.test(c))&&factual.some(c=>/^(?:不是(?:說)?|並非|不是原來)/.test(c)&&guildMark.test(c))){
+  factual=factual.filter(c=>!/^(?:不是(?:說)?|並非|不是原來)/.test(c));
+ }
+ const neg=factual.some(c=>localMark.test(c)&&negative.test(c));
+ const pos=factual.some(c=>localMark.test(c)&&!negative.test(c)&&positive.test(c))
+  ||factual.some(c=>/那個行業的縣內公會已經加/.test(c))
+  ||factual.some(c=>/有相符的?屏東縣商業同業公會/.test(c)&&!negative.test(c));
+ const status=unknown||neg&&pos?null:neg?'none':pos?'present':null;
  const many=/團體會員|派幾個|派幾位|幾席|代表(?:名額|人數)|(?:各|誰)出席代表|誰(?:是|派|當)代表|由誰/.test(q);
  const summary=status==='present'?'就這個已有相符縣內同業公會的業別，公司不因此成為縣商業會的個別會員，老闆也不能單靠這個身分代表公司去縣商業會投票。':status==='none'?'若公司或行號在縣內依法領照，且確認該業沒有縣內商業同業公會，可按縣商業會的公司、行號會員類別辦理；不是由老闆以個人身分入會。':'先分兩邊：各業商業同業公會的會員通常是依法加入的公司或行號；縣商業會則以縣內各業同業公會，以及無相應縣內同業公會的合格公司、行號為會員。';
  const steps=[
