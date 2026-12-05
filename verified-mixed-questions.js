@@ -1357,6 +1357,34 @@ function coopAssociateMemberAssembly(q){
  refs:[coop(11),coop(48),law('合作社法施行細則','D0050113','12-1'),...(election?[law('合作社選舉罷免辦法','D0050022',3),law('合作社選舉罷免辦法','D0050022',12)]:[]),{title:'雲林縣政府合作社會議範例：合格社員與準社員分開簽到',source:'https://ws.yunlin.gov.tw/Download.ashx?n=6Zuy5p6X57ij5ZCI5L2c56S%2BKOS4jeWQq%2Bi%2BsualreaAp%2BWQiOS9nOekvinovqbnkIbop6PmlaPmuIXnrpfnmbvoqJjmtYHnqIvlj4rnm7jpl5zooajku7bnr4TkvosoMS0xMCkt5b2Z5pW05qqULTExMi4xMi4xOeabtOaWsC5wZGY%3D&u=LzAwMS9VcGxvYWQvNDE0L3JlbGZpbGUvOTM0MC8yNjczNTEvMzEwMDIwYjUtYzgyZi00ZTQyLWJhZjUtMDc4MTU1MThmYzkzLnBkZg%3D%3D'}]};
 }
 
+// First resolve narrowly defined multi-topic questions with existing specialist modules.
+function priorityCompound(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>165||/更正|補充|換題|換一題|新問題|不問|不是(?:一般|普通)?(?:協會|合作社)|法院撤銷|個資外洩|賠償|偽造|另案/.test(t)||(t.match(/[?？]/g)||[]).length>2)return null;
+ const assoc=/協會|社會團體/.test(t),coop=/合作社/.test(t);
+ const plainAssoc=assoc&&!/合作社|信合社|公會|工會|農會|漁會|公司|基金會|財團法人|管委會|政黨/.test(t);
+ const plainCoop=coop&&!/信用合作社|信合社|保險合作社|協會|公會|工會|農會|漁會|公司|基金會/.test(t);
+ const has=(...rs)=>rs.every(r=>r.test(t));
+ if(plainCoop&&has(/準社員/,/社員大會/,/列席|旁聽|出席/,/投票|選理事|選監事|表決/)&&!/股金|股息|退社|罷免|改派|名冊|欠費|出缺/.test(t))return coopAssociateMemberAssembly(q);
+ if(plainAssoc&&has(/公益勸募許可|許可勸募/,/徵信/,/捐(?:款|贈|助)(?:者|人)/,/匿名|不具名|不(?:想|願|要|同意).{0,8}(?:具名|公開|姓名)|拒絕具名|反對.{0,6}刊登/)&&!/稅|補助|退費|轉贈|物資|收據寫錯/.test(t))return fundraisingDisclosure(q);
+ if(plainAssoc&&has(/會員(?:代表)?大會/,/視訊|線上|網路/,/委託|代理/,/名冊|名單/,/公開|公布|官網|社群/)&&!/選舉|改選|補選|罷免|人數|幾票|理事會|監事會|改期|送縣府/.test(t))return assemblyPrivacy(q);
+ if(plainAssoc&&has(/理事會(?:的)?(?:會議)?紀錄|理事會(?:的)?(?:會議)?記錄/,/三十天|三十日|30天|30日/,/送縣府|報縣府|備查|送主管機關/,/出席名單|簽到表|簽到簿/,/公開|公布|官網|社群/)&&!/會員(?:代表)?大會|監事會|選舉|不動產|補正|借款/.test(t))return assemblyPrivacy(q);
+ if(plainCoop&&has(/社員名冊|社員名簿/,/查閱|調閱/,/電話|手機|聯絡/,/社群|群組|官網|公開/)&&!/準社員|債權人|未入社|退社|選舉|改選|冒用/.test(t))return coopRegistryPrivacy(q);
+ if(plainAssoc&&has(/退會/,/無條件|無償/,/捐(?:給|贈|款)/,/會費/,/拿回|退還|返還|退回/)&&!/法人清算|解散|補助|借用|附條件/.test(t))return formerMemberGiftReturn(q);
+ if(plainAssoc&&has(/退會(?:已|已經|確已)生效/,/名冊/,/審定/,/大會/,/出席人數|應出席|門檻/)&&!/理事會|監事會|罷免|選舉|改選|補選|其他團體/.test(t))return withdrawalAndAssemblyRoll(q);
+ if(plainAssoc&&has(/章程/,/通訊選舉/,/投票名單|選舉名冊/,/公開|官網|社群/)&&!/視訊|委託|罷免|報備|票數|身分證/.test(t))return associationVotingRollDisclosure(q);
+ if(plainAssoc&&has(/欠(?:繳)?會費|沒繳會費/,/退會/,/大會/,/資格|名冊|扣掉/)&&!/理事會|監事會|罷免|選舉|改選|金額|補繳後/.test(t))return duesAndAssemblyRights(q);
+ if(plainAssoc&&has(/理事會/,/年度決算/,/不通知監事|沒有通知監事|沒通知監事/,/直接送|直接報|先送|先報/)&&!/監事辭職|監事出缺|監事拒絕|補助|大會已|監事會已/.test(t))return missedSupervisorNotice(q);
+ if(plainAssoc&&has(/理事/,/監事/,/請假/,/各一(?:位|名|人)|各1(?:位|名|人)/,/出席/,/缺額|補選/)&&!/已辭職|已解任|過世|理事長|報備|表決|會議紀錄|另外問/.test(t))return dualBoardVacancies(q);
+ if(plainAssoc&&has(/監事會/,/書面/,/理事長/,/臨時會員大會/,/三十天|30天|三十日|30日/,/指定召集/)&&!/法人登記|會員連署|罷免|選舉|出缺/.test(t))return designatedMeetingConvener(q);
+ if(plainCoop&&has(/理事/,/監事/,/各剩一(?:個|位|名|人)|各剩1(?:個|位|名|人)/,/補選/)&&!/請假|缺席|代表大會|理事長|主席|股金/.test(t))return coopBoardVacancies(q);
+ if(plainCoop&&has(/理事會主席|理事長/,/辭職|辭了|請假/,/股金|社股|退社/,/領|退|代理/)&&!/選舉|罷免|信用|清算|監事會主席|停權/.test(t))return coopChairAndShare(q);
+ if(!assoc&&has(/信用合作社|信合社/,/退社/,/股金|社股/,/三個月|3個月/,/申請|年底/)&&!/貸款|利息|存款|清算|除名|保險/.test(t))return creditCoopShareRedemption(q);
+ if(!assoc&&!coop&&has(/工業同業公會/,/會員(?:代表)?大會/,/改派/,/代表/,/出席|投票/)&&!/商業同業公會|理監事會|理事會|章程|表決門檻|抵押/.test(t))return industryDelegateReplacement(q);
+ if(!assoc&&!coop&&has(/商業同業公會/,/會員代表/,/改派/,/理事|監事/,/新人|新任|新代表|新派|接任/)&&!/工業同業公會|商業會代表|理事會出席|抵押|票數|罷免/.test(t))return commerceDelegateReplacement(q);
+ return null;
+}
+
 function answerMixed(q){
  const associateMember=coopAssociateMemberAssembly(q);if(associateMember)return associateMember;
  const memberIdentity=associationMembershipIdentity(q);if(memberIdentity)return memberIdentity;
@@ -1415,7 +1443,8 @@ function identifiedAnswer(keys){
     keys.includes('creditor')?'合作社清算：就任後公告與終結報告，分別計算':isCoop?'合作社清算報告與股息上限，分開看':'協會入會資格與會員除名，分開看',
   ...(keys.includes('admission')&&keys.includes('expulsion')?{questionState:{focus:'compound'}}:{}),summary:keys.length===1?topics[keys[0]].line[1]:'你問了兩件事，分別如下。',steps:keys.length>1?keys.map(k=>topics[k].line):[],refs:keys.flatMap(k=>topics[k].laws)};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={identify,answerMixed,dissolutionAndGrant,chairVacancy,monthsRemaining,assemblyCommunications,assemblyPrivacy,coopRegistryPrivacy,yearEndAuditVacancy,overdueFundraising,publishDocumentPrivacy,fundraisingDisclosure,changedAssociationDues,resignationAndMeeting,formerMemberArrearsPrivacy,changedMeetingVenue,familyAssemblyProxy,dualBoardVacancies,coopBoardVacancies,creditCooperativeVacancy,schoolParentFiling,associationRegisteredAddress,inspectAndPublishBoardMinutes,temporaryMeetingNotice,withdrawalAndAssemblyRoll,memberMeetingExpenseFunding,missedSupervisorNotice,duesAndAssemblyRights,coopWithdrawalAndAssembly,designatedMeetingConvener,assemblyRepresentativeParticipation,formerMemberGiftReturn,preschoolParentFiling,associationVotingRollDisclosure,associationDirectorsQuorum,creditCoopDepositsAndDividends,associationElectionObjection,associationDelegateReplacement,commerceDelegateReplacement,industryDelegateReplacement,outsideCounterNoiseReferral,deityAssociationManagerReferral,volunteerTravelMealTax,associationStampDuty,coopRepresentativeAssembly,coopRepresentativeSeats,creditCoopShareRedemption,coopChairAndShare,associationMembershipIdentity,coopAssociateMemberAssembly};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={priorityCompound,identify,answerMixed,dissolutionAndGrant,chairVacancy,monthsRemaining,assemblyCommunications,assemblyPrivacy,coopRegistryPrivacy,yearEndAuditVacancy,overdueFundraising,publishDocumentPrivacy,fundraisingDisclosure,changedAssociationDues,resignationAndMeeting,formerMemberArrearsPrivacy,changedMeetingVenue,familyAssemblyProxy,dualBoardVacancies,coopBoardVacancies,creditCooperativeVacancy,schoolParentFiling,associationRegisteredAddress,inspectAndPublishBoardMinutes,temporaryMeetingNotice,withdrawalAndAssemblyRoll,memberMeetingExpenseFunding,missedSupervisorNotice,duesAndAssemblyRights,coopWithdrawalAndAssembly,designatedMeetingConvener,assemblyRepresentativeParticipation,formerMemberGiftReturn,preschoolParentFiling,associationVotingRollDisclosure,associationDirectorsQuorum,creditCoopDepositsAndDividends,associationElectionObjection,associationDelegateReplacement,commerceDelegateReplacement,industryDelegateReplacement,outsideCounterNoiseReferral,deityAssociationManagerReferral,volunteerTravelMealTax,associationStampDuty,coopRepresentativeAssembly,coopRepresentativeSeats,creditCoopShareRedemption,coopChairAndShare,associationMembershipIdentity,coopAssociateMemberAssembly};return;}
+root.verifiedPriorityCompound=priorityCompound;
 root.verifiedMixedQuestionAnswer=answerMixed;
 root.verifiedCoopRepresentativeSeats=coopRepresentativeSeats;
 root.verifiedAssociationAdmissionAndExpulsion=function(q){const keys=identify(q);return keys&&keys.includes("admission")&&keys.includes("expulsion")?identifiedAnswer(keys):null;};
