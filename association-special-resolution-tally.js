@@ -186,6 +186,34 @@
   if(charter)steps.push(['修章不得沿用出售案的票', (sale?'如是僅立案的一般協會，修章同樣看每個議案實際表決時在席'+(need!==null?'；按目前'+count+'人最少'+need+'票':'')+'，但出售案的票不可拿來認定修章通過。':'依各案實際票數核算，不把先前別案的票當成本案。')+' 已作社團法人登記者，民法第53條對修章另有門檻，不能直接套用。']);
   return {direct:true,guarded:true,category:'一般協會｜大會出席及特別決議',title:'先算有效出席，再算'+(sale?'財產處分':'修章')+'票數',summary,steps,refs:[cite('人民團體法第27條：大會出席與特別決議',27),cite('人民團體法第42條：代理出席',42),...(charter?[{title:'民法第53條：社團法人章程變更',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=53'}]:[])],associationSpecialTallyContext:{plainSpecialProxy:true,total:T,own:A,valid,declared:declared??(sameCase?prior.declared:null),lastTopic:sale&&!charter?'sale':charter&&!sale?'charter':null},questionState:{focus:'verified-plain-special-proxy'}};
  }
+ function explicitEffectiveAssembly(input,prior){
+  const raw=String(input??'').normalize('NFKC').replace(/\s+/g,'');
+  if(!raw||raw.length>240)return null;
+  const t=raw.replace(/(?:不是|並非|不問)(?:理事會|監事會)(?=[，,。；;、!?？！]|$)/g,'');
+  if(/合作社|公會|工會|農會|漁會|法人|基金會|社區發展|理監事聯席|理事會|監事會|除名|罷免|修章|修改章程|改選|選舉|出售|處分|解散|遷址|開會通知|委託書是否/.test(t))return null;
+  const yesGroup=/(?:一般|普通)(?:協會|社會團體)/.test(t);
+  const follow=!!prior?.effectiveAssembly&&!noContext.test(t)&&/^(?:更正|補充|其實)/.test(t)&&/同一場|原本|剛才/.test(t);
+  if(!(yesGroup&&/會員(?:\(代表\)|代表)?大會/.test(t)||follow)||!/投票|補投|議案|開會|成會|門檻|可不可以開|能不能開|照開/.test(t))return null;
+  const cn={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100,千:1000};
+  const num='([0-9零〇一二兩三四五六七八九十百千]{1,6})';
+  const get=(p)=>{const s=t.match(new RegExp(p))?.[1];if(!s)return null;if(/^\d+$/.test(s))return +s;let a=0,b=0;for(const c of s){const k=cn[c];if(k===undefined)return null;if(k>=10){a+=(b||1)*k;b=0;}else b=k;}return a+b;};
+  const total=get('(?:總數|總人數|總會員數|全體人數)(?:仍是|還是|仍為|還有|不變是|是|為|:)?'+num+'(?:個|位|名|人)')??get('(?:有表決權|有投票權|有權出席|應到|總人數)(?:的)?(?:人數)?(?:一共|總共|共|有|是|為|還是|:)?'+num+'(?:個|位|人|名)')??
+   get('(?<!第)(?<![0-9零〇一二兩三四五六七八九十百千])'+num+'(?:個|位|人|名)(?:會員)?(?:有表決權|有投票權|具表決權|有權出席)')??(follow?prior.total:null);
+  const verified=get('(?:有效出席|核實出席)(?:只有|是|有|為|共|:)?'+num+'(?:個|位|名|人)')??
+   get(num+'(?:個|位|名|人)(?:才)?(?:有效出席|核實出席)');
+  const noProxy=/(?:沒有(?:人)?委託|沒有人代|沒有代理|無委託|無代理|並無委託|並無代理)/.test(t);
+  if(noProxy&&/(?:有|另加|另計|另外有).{0,8}(?:張|份)有效(?:委託|代理)/.test(t))return null;
+  const arrived=get('第'+num+'(?:位|名|個|人)(?:有表決權的)?會員本人(?:在開會前)?(?:已到|親到|到場|到齊)')??
+   get('(?:實到|實際到場|當(?:日|天)在場(?:確定)?|(?:只|才)來|(?:只|才)到|親自出席)(?:只有|是|有|為|共|:)?'+num+'(?:個|位|名|人)')??
+   get(num+'(?:人|位|名|個)(?:會員)?(?:親自到場|實到|親自出席)');
+  const effective=verified??(noProxy?arrived:null);
+  if(!total||effective==null||effective>total||/代表委託未核|有效出席(?:還沒|尚未|仍未)核對|出席人數不確定/.test(t))return null;
+  const min=Math.floor(total/2)+1,met=effective>=min;
+  const steps=[['按實際出席及表決留紀錄',met?'出席門檻達成不代表議案已通過；由合法會議按議案的適用門檻實際表決，記下出席與結果。不能用會後補投代替。':'把實到與未成會、未能表決的情形記清楚。不要把未表決寫成通過，也不能由會後群組補票補成，依規定另行召集。']];
+  return {direct:true,guarded:true,category:'一般協會｜會員大會有效出席',title:met?'有效出席已達過半門檻':'有效出席不足，這次不能成會',summary:'全體有權出席'+total+'人，至少要'+min+'人。這次有效出席'+effective+'人，'+(met?'已達出席門檻，但不代表議案已通過。':'未達門檻，不能開成會員大會作成決議。'),steps,
+   refs:[cite('人民團體法第27條：會員大會成會及決議',27),cite('人民團體法第42條：有效書面委託',42),{title:'人民團體會務輔導辦法第12、16條：紀錄與出席',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'}],
+   associationSpecialTallyContext:{effectiveAssembly:true,total},questionState:{focus:'explicit-effective-assembly'}};
+ }
  function plainAssemblyQuorum(input,prior){
   const raw=String(input??'').normalize('NFKC').replace(/\s+/g,'');
   const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:合作社|信合社|工業(?:同業)?公會|商業(?:同業)?公會|工會)(?=$|[，,。；;、:：?!？！]|而是|是)/g,'');
@@ -239,5 +267,5 @@
   if(/年末|年終|年度|決算|收支報表/.test(t))steps.push(['年度決算不能寫成已通過','先完成監事查核並由合法會員大會議決，不能用理事試算或補簽替代。會議紀錄的30日報備從實際閉會起算，年度決算備查另依通過情形辦理。']);
   return {direct:true,guarded:pendingWithoutPaper||followCharter,category:'一般協會｜大會有效出席',title:'有效出席要超過半數，不能只看簽到張數',summary,steps,refs,associationSpecialTallyContext:{plainQuorum:true,total:T,own:A,proxies:p,duplicate,verified},questionState:{focus:'plain-association-assembly-quorum'}};
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;module.exports.plainSpecialProxy=plainSpecialProxy;module.exports.clearExpulsionTally=clearExpulsionTally;}else {root.verifiedClearExpulsionTally=clearExpulsionTally;root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;root.verifiedPlainSpecialProxy=plainSpecialProxy;}
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.proxyExpulsion=proxyExpulsion;module.exports.plainAssemblyQuorum=plainAssemblyQuorum;module.exports.explicitEffectiveAssembly=explicitEffectiveAssembly;module.exports.plainSpecialProxy=plainSpecialProxy;module.exports.clearExpulsionTally=clearExpulsionTally;}else {root.verifiedClearExpulsionTally=clearExpulsionTally;root.verifiedAssociationSpecialTally=route;root.verifiedAssociationExpulsionTally=proxyExpulsion;root.verifiedPlainAssemblyQuorum=plainAssemblyQuorum;root.verifiedExplicitEffectiveAssembly=explicitEffectiveAssembly;root.verifiedPlainSpecialProxy=plainSpecialProxy;}
 })(typeof window==='object'?window:globalThis);
