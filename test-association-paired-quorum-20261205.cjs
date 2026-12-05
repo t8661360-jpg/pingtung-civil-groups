@@ -1,0 +1,25 @@
+const t=require('node:test'),a=require('node:assert/strict'),{knownAssemblySplit:f}=require('./meeting-separate-quorum');
+t('paired counts in oral Taiwanese, reversed fractions and clear variants compute the same actual shortfall',()=>{
+ for(const q of [
+ '一般協會合法召集理監事聯席會議，理事9人來5人、監事3人只到1人。聯席能成會嗎？',
+ '協會這場兩邊一起開，理事總共九個到了五個，監事本來三個只來一個，人加一加過半可以開嗎？',
+ '不是會員大會。協會的監事才1/3本人到，理事5/9本人到，召集人是同意理監事聯席，能不能表決？']){
+  const r=f(q);a.ok(r,q);a.match(r.summary,/理事 9 名到 5 名/);a.match(r.summary,/監事 3 名到 1 名.*不能成會/);
+ }
+});
+t('different attendance changes the result; separate meetings stay separate; corrections carry explicit unchanged counts',()=>{
+ const separate=f('不是兩邊聯席喔，是兩場各自開，一般協會理事9個有5位到，監事3個來1位。能合計過半就一起表決嗎？');
+ a.match(separate.summary,/理事會已達門檻，監事會未達門檻/);
+ const c=f('更正，兩邊召集人已有同意改成理監事聯席。理事和監事到場人數一樣，還能不能開？',separate.meetingSeparateQuorumContext);
+ a.match(c.summary,/聯席不能成會/);
+ const q='仍是依法召集的一般協會理監事聯席，理事5/9、監事2/3本人到，這次可以成會嗎？同意票是兩邊合計嗎？';
+ const r=f(q);a.match(r.summary,/兩邊都已過半/);a.match(JSON.stringify(r.steps),/分別同意.*共同主持.*7日前.*不能委託/);
+});
+t('no guessing incomplete facts or mixing other group types',()=>{
+ for(const q of [
+ '一般協會同一天開理事會和監事會，不成立聯席會，兩邊的各自成會人數可以合計嗎？',
+ '一般合作社理事9人來5人、監事3人只到1人，可以開社務會嗎？',
+ '一般協會理監事聯席只有5個人到了，能不能表決？',
+ '一般協會會員大會有5人出席3人缺席，能成會嗎？'
+ ])a.equal(f(q),null,q);
+});
