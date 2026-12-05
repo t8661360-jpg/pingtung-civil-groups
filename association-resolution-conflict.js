@@ -81,5 +81,23 @@ function corporateVotePriority(q){
  if(!harm)steps.unshift(['還要核對一件事','這筆交易因會員自身利害，是否有損害協會的可能？例如條件明顯不利或協會有收不回的風險。先揭露並核對，不只因會員有交易就宣告他一律不能投。']);
  return {...config,category:'社團法人｜總會表決',title:'會員在這一案有直接利害：先查是否必須迴避',summary:harm?'依題意有自身利害，也有損害協會利益之虞。依民法第52條，該會員就這一案不能自己投，也不能代理其他會員投。':'須同時有自身利害及損害社團利益之虞，才依民法第52條不得就本案自行投票或代投。',steps,refs:[vote]};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route,corporateVotePriority};else {root.verifiedAssociationResolutionConflict=route;root.verifiedCorporateVotePriority=corporateVotePriority;}
+// Handle waiver of a member's own debt, not litigation or corporate registration.
+function corporateMemberDebtVote(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>283||cross.test(t)||/工會|董事會|理事會|監事會|開庭|訴訟|法院救濟|起訴|解散|選舉|罷免|不確定.{0,11}(?:法人|登記)|(?:尚未|沒有|並未|還沒|不是).{0,5}(?:法院登記|法人登記|社團法人)|(?:只有|僅有).{0,8}立案/.test(t))return null;
+ const known=/(?:已(?:經)?)?(?:在|向)?法院(?:已)?登記(?:過)?(?:的|成|為)?社團法人|法院(?:的)?(?:社團)?法人登記.{0,7}(?:協會|法人)|已(?:完成|辦妥).{0,5}法院(?:社團)?法人登記/.test(t);
+ if(!known||/(?:假如|假設|如果|倘若|是否|尚待確認)(?:我們|本會)?(?:是|已|在)?法院(?:已)?登記/.test(t)||!/表決|投票|舉手|想投|能.{0,2}投|可以.{0,4}投|贊成票|代投/.test(t))return null;
+ const general=/所有(?:社員|會員)|全體(?:社員|會員)/.test(t)&&/同一(?:收費)?標準|同樣(?:的)?(?:標準|金額)/.test(t)&&/會費/.test(t)&&/沒有.{0,7}(?:利害衝突|個人利害)/.test(t);
+ if(general&&!/另外問|另一案|同時還問/.test(t))return {...config,category:'社團法人｜總會表決',title:'不因全體同一會費標準就禁止投票',summary:'依你說的，這是全體同一標準，沒有其他個人利害衝突。不能只因此禁止某會員整場投票；他的會員資格以及會費案本身的法定程序要分開核對。',steps:[['迴避按個別議案判斷','民法第52條是會員對某議案有自身利害，且有損害社團利益之虞時，才不得就該案自行或受託表決。']],refs:[vote]};
+ const scope=t.replace(/(?:並非|不是|不問)(?:只|要)?(?:免掉|免除|免收).{0,20}(?:欠款|債務|欠.{0,6}款)/g,'');
+ if(!/(?:免掉|免除|免還|不必還|不用還|不用繳|不用還款)/.test(scope)||!/欠款|欠(?:協會|社團|會).{0,5}(?:錢|款)|(?:自己|本人|社員|會員).{0,5}(?:欠的)?債(?:務)?/.test(scope)||!/自己|本人|讓他|他的/.test(scope))return null;
+ const actualRisk=scope.split(/[，,。；;?!？！、]+/).filter(part=>!/(?:如果|假如|假設|還不確定|不清楚|不確定|會不會|有沒有|會否|有無|無法確定).{0,8}(?:損害|社團|協會|少收)/.test(part)).join('。');
+ const risk=/(?:且|會|可能|恐怕).{0,9}損害.{0,5}(?:協會|社團)(?:利益)?|(?:協會|社團).{0,8}有損害之虞|(?:協會|社團).{0,8}(?:會|可能)?少收錢|恐害到(?:協會|社團)/.test(actualRisk.replace(/(?:無|沒有|不會|不致|不至於|不一定有|沒法證明有).{0,8}(?:損害|少收).{0,8}(?:之虞|風險|錢)?/g,''));
+ const meeting=/會員(?:代表)?大會|總會|會員的大會|(?:會員|社員)欠[^,。;.]{1,13}[,，]大會/.test(scope);
+ const summary=(meeting?'':'如果你指的是社團法人會員大會，')+(risk?'免除自己的欠款屬個人利害，而且照你描述有損害協會利益之虞。這位會員就這一案不能自己投票，也不能受託替別人投票。':'免除會員自己的欠款，該會員有個人利害。若有損害社團利益之虞，這一案本人與代理表決都不得行使；請先揭露並由無利害關係的人核對影響。');
+ const steps=[['針對這一案，不等於禁止整場出席','把本人到場、利害揭露、這一案的迴避與有效票分開照實記錄；不把這張贊成票算入應迴避者的該案表決，也不擴大剝奪其他議案的權利。'],['是否能免債及由誰辦，另核授權','表決迴避不等於免債一定合法。先看章程、會議權限、債務文件及實際決議；這題不僅憑表決資格認定免債生效。']];
+ return {...config,category:'社團法人｜總會表決',title:'免除會員本人欠款的表決迴避',summary,steps,refs:[vote]};
+}
+
+if(typeof module!=='undefined'&&module.exports)module.exports={route,corporateVotePriority,corporateMemberDebtVote};else {root.verifiedAssociationResolutionConflict=route;root.verifiedCorporateVotePriority=corporateVotePriority;root.verifiedCorporateMemberDebtVote=corporateMemberDebtVote;}
 })(typeof window!=='undefined'?window:globalThis);
