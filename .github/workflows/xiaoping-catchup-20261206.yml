@@ -1,0 +1,202 @@
+name: 小屏停用時段一次補測 2026-12-06
+# 只在此檔新增或變更時執行，另保留手動重跑；不新增常態排程。
+# 同一提交版本重放 76 個歷史時段的題目選取規則，而非捏造歷史執行紀錄。
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/xiaoping-catchup-20261206.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: xiaoping-catchup-20261206
+  cancel-in-progress: false
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-1.56.0-ubuntu-24.04
+      - name: 安裝測試工具
+        run: npm install --no-save playwright@1.56.0 && npx playwright install --with-deps chromium
+      - name: 固定提交版本補測（不修改回答、不傳送回報）
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARDS: '8'
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/xiaoping-catchup-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import { chromium } from 'playwright';
+          const base='http://127.0.0.1:8765/';
+          const source=fs.readFileSync('scripts/site-smoke.mjs','utf8');
+          const start=source.indexOf('const CHECKS = [');
+          const end=source.indexOf('\n];',start);
+          if(start<0||end<0)throw Error('既有固定題庫格式變更');
+          const checks=vm.runInNewContext(source.slice(start+'const CHECKS = '.length,end+2),{},{timeout:1000});
+          const anchors=[
+            ['簡單單項','協會預算是誰在編的'],
+            ['口語單項','阮協會的錢無夠，敢會使去銀行借'],
+            ['複雜單項','工業同業公會理事出缺，候補理事都遞補完了怎麼辦'],
+            ['多項混合','協會要買車，要理事會通過還是大會通過，錢不夠可以借嗎'],
+            ['多項混合','會員大會可以用通訊投票嗎，選舉也可以嗎']
+          ];
+          const unique=new Map();
+          const add=(level,q,want,slot)=> {
+            const key=JSON.stringify([q,want]);
+            if(!unique.has(key))unique.set(key,{level,q,want,slots:[]});
+            if(slot!==null)unique.get(key).slots.push(slot);
+          };
+          const rotation=checks.filter(([q,w])=>typeof q==='string'&&!anchors.some(([,a])=>a===q)&&!(Array.isArray(w)?w:[w]).some(x=>String(x).includes('難倒小屏')));
+          const pools=[
+            ['簡短單項',rotation.filter(([q])=>q.length<=15&&!/[，、；]/.test(q))],
+            ['複雜情境',rotation.filter(([q])=>q.length>15&&!/[，；]/.test(q))],
+            ['多項混合',rotation.filter(([q])=>/[，；]/.test(q)&&q.length>=24)]
+          ];
+          const from=Date.parse('2026-12-05T15:15:00Z');
+          const to=Date.parse('2026-12-05T21:30:00Z');
+          let slotCount=0,scheduledCases=0;
+          for(let time=from;time<=to;time+=300000){
+            slotCount++;
+            const slot=Math.floor(time/300000);
+            for(const [level,q] of anchors){
+              const row=checks.find(([question])=>question===q);
+              if(!row)throw Error('缺少固定基準題：'+q);
+              add(level,q,row[1],time);scheduledCases++;
+            }
+            for(const [level,pool] of pools){
+              if(!pool.length)throw Error('輪替題庫為空：'+level);
+              for(let i=0;i<Math.min(2,pool.length);i++){
+                const [q,want]=pool[(slot*2+i)%pool.length];
+                add(level,q,want,time);scheduledCases++;
+              }
+            }
+          }
+          if(slotCount!==76)throw Error('時段計算錯誤：'+slotCount);
+          // 已知題目只核對現有基準片段，不宣稱其法律內容已重新審定。
+          // 待辦原題及新混合題獨立記錄，即使有回覆也不自動視為已解決。
+          const probes=[
+            ['待覆核 #323','監事可以查帳嗎？順便問總幹事可以投票嗎？'],
+            ['待覆核 #323 明確會議','協會監事可以查帳嗎？總幹事出席理事會可以投票嗎？'],
+            ['待覆核 #325','如果理事會人數不夠開不成，但是要報預算，可以先送嗎'],
+            ['待覆核 #328','商業同業公會的會員代表可以委託別人出席嗎，跟協會一樣嗎'],
+            ['待覆核 #327','合作社社員大會跟協會會員大會可以同一天一起開嗎'],
+            ['待覆核 #326','會員在大會上一直講話主席可以叫他不要講嗎'],
+            ['待覆核 #324','會員大會可以收費嗎，入場要繳錢'],
+            ['待覆核 #379','協會的理事長可以出來選村長嗎'],
+            ['待覆核 #378','協會可以幫會員代收費用嗎'],
+            ['待覆核 #377','長青學苑怎麼報名'],
+            ['待覆核 #376','社區大學在哪裡'],
+            ['待覆核 #375','我想報名社區大學的課'],
+            ['新混合題','協會9月開會要準備哪一段財務報表？開會通知要提前幾天？'],
+            ['新混合題','商業同業公會會員代表不能到場，理事會也可以找人代簽嗎？'],
+            ['新混合題','協會理事長辭職、理事又出缺，代理理事長跟補選是不是同一件事？']
+          ];
+          for(const [level,q] of probes)add(level,q,null,null);
+          const all=[...unique.values()];
+          const shard=Number(process.env.SHARD),shards=Number(process.env.SHARDS);
+          const selected=all.filter((_,i)=>i%shards===shard);
+          const results=[];
+          let browser;
+          try{
+            browser=await chromium.launch();
+            const context=await browser.newContext({serviceWorkers:'block'});
+            await context.route('**/*',route=>{
+              const req=route.request();
+              return new URL(req.url()).origin===new URL(base).origin&&['GET','HEAD'].includes(req.method())?route.continue():route.abort();
+            });
+            const page=await context.newPage();
+            for(const item of selected){
+              try{
+                await page.goto(base+'?catchup='+Date.now(),{waitUntil:'load',timeout:25000});
+                await page.waitForTimeout(4000);
+                await page.fill('#q',item.q,{timeout:10000});
+                await page.click('#askform button[type=submit]',{timeout:10000});
+                await page.waitForTimeout(1800);
+                const answer=await page.innerText('#board',{timeout:10000});
+                const title=await page.locator('#board .atitle').first().innerText({timeout:3000}).catch(()=>'');
+                const missing=item.want===null?[]:(Array.isArray(item.want)?item.want:[item.want]).filter(x=>!answer.includes(x));
+                const status=item.want===null?'REVIEW':missing.length?'FAIL':'PASS';
+                results.push({...item,status,missing,title,answer:status==='PASS'?undefined:answer.slice(0,1500)});
+                console.log(status+' | '+item.level+' | '+item.q+' | '+title);
+              }catch(e){
+                results.push({...item,status:'ERROR',error:String(e.message).slice(0,300)});
+              }
+            }
+          }finally{
+            if(browser)await browser.close();
+            fs.writeFileSync('catchup-'+shard+'.json',JSON.stringify({testCommit:process.env.GITHUB_SHA,slotCount,scheduledCases,totalUnique:all.length,shard,results},null,2));
+          }
+          if(results.length!==selected.length||results.some(x=>x.status==='FAIL'||x.status==='ERROR'))process.exitCode=1;
+          NODE
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: catchup-${{ matrix.shard }}
+          path: catchup-*.json
+          if-no-files-found: error
+          retention-days: 14
+  summarize:
+    runs-on: ubuntu-24.04
+    needs: [replay]
+    if: always()
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: catchup-*
+          path: reports
+          merge-multiple: true
+      - name: 統計並同步共用待辦（不關閉原 Issue）
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs=require('node:fs');
+            const {owner,repo}=context.repo;
+            const files=fs.existsSync('reports')?fs.readdirSync('reports').filter(x=>/^catchup-\d+\.json$/.test(x)):[];
+            const reports=files.map(x=>JSON.parse(fs.readFileSync('reports/'+x,'utf8')));
+            const results=reports.flatMap(x=>x.results);
+            const count=status=>results.filter(x=>x.status===status).length;
+            const complete=reports.length===8&&reports.every(r=>r.testCommit===context.sha&&r.totalUnique===reports[0].totalUnique)&&results.length===reports[0].totalUnique;
+            const summary=[
+              '## 2026-12-06 停用時段補測',
+              '- 台灣時間 12/05 23:15 至 12/06 05:30：76 個預定時段',
+              '- 測試版本：'+context.sha,
+              '- 歷史選題次數：'+(reports[0]?.scheduledCases??'未取得'),
+              '- 去重後目標題數（含額外覆核）：'+(reports[0]?.totalUnique??'未取得'),
+              '- 已取得分片：'+reports.length+'/8',
+              '- 已執行：'+results.length+'；片段通過：'+count('PASS')+'；不符：'+count('FAIL')+'；執行錯誤：'+count('ERROR')+'；待語意／法規覆核：'+count('REVIEW'),
+              '- 完整性：'+(complete?'全部分片已回傳':'結果不完整，不能結案'),
+              '- 這是同一現行版本的補測，並非歷史時刻的實際執行或全數法律正確性驗證。',
+              '- 既有 dot／其他巡檢的 35 筆修正提交不重複覆寫；任何新修正先查最新 main、既有 Issues/PR、認領狀態及法規原文。'
+            ].join('\n');
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
+            const run=context.serverUrl+'/'+owner+'/'+repo+'/actions/runs/'+context.runId;
+            const pending=results.filter(x=>x.status!=='PASS').map(x=>'- '+x.status+'｜'+x.level+'｜'+x.q+'｜'+(x.missing?.join('、')||x.error||x.title||'需覆核')).slice(0,100);
+            const title='小屏 2026-12-06 停用時段補測與待校正紀錄';
+            const marker='<!-- xiaoping-catchup-run:'+context.runId+' -->';
+            const body=marker+'\n'+summary+'\n\n執行紀錄：'+run+'\n\n'+pending.join('\n')+'\n\n完整逐題資料見分片 artifacts。既有 Issue 不因命中片段自動關閉。請先認領未處理題，確認最新版本未修正，再於獨立分支修正、回歸驗證及正式站複測。';
+            const issues=await github.paginate(github.rest.issues.listForRepo,{owner,repo,state:'open',per_page:100});
+            const existing=issues.find(x=>!x.pull_request&&x.title===title);
+            if(!existing)await github.rest.issues.create({owner,repo,title,body});
+            else{
+              const comments=await github.paginate(github.rest.issues.listComments,{owner,repo,issue_number:existing.number,per_page:100});
+              if(![existing.body,...comments.map(c=>c.body)].some(s=>(s||'').includes(marker)))await github.rest.issues.createComment({owner,repo,issue_number:existing.number,body});
+            }
+            if(!complete||count('FAIL')||count('ERROR'))core.setFailed('補測存在未完成分片或失敗題目，請查報告。');
