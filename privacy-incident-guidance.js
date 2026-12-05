@@ -157,6 +157,37 @@ function route(q,previous){
  }
  return result('先控制外洩，再按組織類型確認通報規定','現在可以先停用分享、保留事證並通知內部負責人；不要等待網站判斷才處理。通知誰及要不要通報，應分別核對，通報門檻不能跨用。',basic,main,{privacyIncidentContext:ctx,...(match?{}:{choiceHeading:'哪一類組織持有這些資料？',choices:rows.map(([id,label])=>({label,question:'個資事故類型確認:'+id}))})});
 }
+// Route specific incidents involving a wrongly addressed message or attachment
+// before ordinary notice, fundraising, or election questions.
+function routeWrongRecipient(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!raw||raw.length>860)return null;
+ const t=raw.replace(/(?:不是|並非)(?:一般|普通)?(?:協會|社會團體|合作社)(?=$|[,、;。?!]|而是)/g,'');
+ const scope=t.match(/(?:普通合作社|一般合作社|我們合作社|一般協會|普通協會|一般社會團體|社區發展協會|本協會)/)?.[0];
+ if(!scope||/信用合作社|信合社|長照機構|商業公會|工業公會|(?:與|和|跟)(?:一般|普通)?(?:協會|合作社)無關/.test(t))return null;
+ const coop=/合作社/.test(scope);
+ const data=/(?:會|社)員(?:名冊|名單|個資|資料|聯絡清單|電話清單)|電話清單|姓名(?:及|和|、|與)?(?:住址|地址|電話|手機)|身分證(?:字號)?|個人資料|個資|(?:捐款|捐贈)收據.{0,28}(?:姓名|地址|住址|電話)|(?:姓名|住址|地址|電話).{0,15}(?:收據|附件)/;
+ const event=/(?:會|社)員(?:資料|名冊|名單).{0,12}(?:寄錯了?|傳錯了?|誤寄|誤傳)|(?:誤寄|寄錯|錯寄|發錯|誤發|傳錯|誤傳)(?:附件|檔案|檔|人|對象|收件人|地址|郵件|信件|信|資料|名冊)|(?:誤寄|錯寄|寄|誤傳|傳)(?:了|出|出去|給|到)*(?:錯(?:的)?人|錯對象|別人|外部|不相干|不相關|陌生人|不該收到)|(?:附錯|誤附|夾錯).{0,19}(?:寄|發|送|轉傳)|(?:有人|收件人).{0,8}(?:下載|打開).{0,14}(?:寄錯|誤寄|錯寄)/;
+ if(!data.test(t)||!event.test(t))return null;
+ const knownActual=t.split(/[,;。?!]/).some(segment=>event.test(segment)&&!/尚未|還沒|還未|並未|沒有.{0,4}(?:寄|傳|發|送)|未曾|沒(?:有)?真的|差點|假如|假設|萬一|如果|若不小心|打算|擔心|準備/.test(segment));
+ if(!knownActual)return null;
+ const rest=t.replace(/(?:不是|並非)一?般?(?:協會|合作社)/g,'');
+ if(/合作社.{0,6}(?:和|與|跟|及).{0,8}協會|協會.{0,6}(?:和|與|跟|及).{0,8}合作社/.test(rest))return null;
+ const known=(coop?routeCoopIncident(t+'；本社社員資料已誤寄外部'):route(t+'；個資誤寄',null));
+ const independentScope=known?.privacyIncidentContext?.type;
+ if(independentScope&&independentScope!==(coop?'coop':'group'))return null;
+ const parser=typeof module!=='undefined'&&module.exports?require('./meeting-data-incident.js'):null;
+ const state=(parser?.incidentRecordThreshold??root.verifiedIncidentRecordThreshold)?.(t);
+ const tier=coop?known?.privacyIncidentContext?.scope:state?.tier;
+ const reportLine=tier==='over'?'已確認這次受影響達1,000筆；適用內政部安維辦法時，自發現後72小時內書面通報主管機關。':tier==='below'?'已確認受影響未滿1,000筆，未達這項辦法的事故書面通報門檻；仍應查明後依法通知當事人，也要核對其他適用規定。':'不要猜筆數或等下次開會。適用內政部安維辦法時，事故達1,000筆，自發現後72小時內書面通報主管機關。先立即清點並確認規定。';
+ const receipt=/(?:捐款|捐贈)收據/.test(t);
+ return {...result(coop?'合作社誤寄社員資料：先阻止轉傳':'協會誤寄含個資附件：先阻止轉傳',
+  '現在先撤回或停權，請錯收者停止使用、不要再轉傳。不必等下一次開會，也不能只請對方刪除就當處理完。',[
+  ['先止擴，再保管必要證據','如可撤回就先撤回，或撤銷連結權限；請錯收者停止使用與轉傳、依處理程序移除非授權副本，並請其確認。保留發現及寄送時間、錯收對象範圍、欄位、存取或轉傳情形、應變及聯繫紀錄，由有權的人保存。'+(receipt?'合法留存的捐款收據與原始帳證不要因事故銷毀；撤下的是誤寄副本。':'不要為了追查又把原始名冊寄一次。')],
+  ['查清受影響者，再個別通知',notice+' 用適當方式告知受影響個人實際侵害情形和已採措施；不要等下次大會，不把姓名、電話、住址或整份名冊貼到群組公告，也不要上傳到本站。'],
+  ['向主管機關通報是另一件事',reportLine+' 縣級團體以原立案或登記機關為準，在屏東縣立案或登記就向屏東縣政府核對。']
+ ],[ref('現行個資法第12條及未施行修正對照',law),ref('個資法施行細則第22條：通知方式及內容','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050022&flno=22'),ref('指定合作及人民團體安維辦法第2、8條',sector)]),direct:true,privacyIncidentContext:known?.privacyIncidentContext??{type:coop?'coop':'group'}};
+}
 function routeWelfarePrivacy(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  const welfare=/(?:社福|社會福利|申請福利|福利申請|福利補助|社會救助|急難救助|中低收入|低收入戶|身心障礙補助|身障補助|兒少扶助|兒童扶助|家訪紀錄|個案轉介)/;
@@ -202,10 +233,11 @@ function routeAmendmentVersion(q){
  const summary=incident?'如果表格確實誤寄，先撤回或停用連結、請錯收者不要轉傳並保全必要紀錄。'+status:sharing?'不要因修正草案或查閱權，就把他人完整個資貼到群組。'+status:status;
  return {...result('個資法公布日不等於生效日',summary,steps,refs),direct:true};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing,routeWelfarePrivacy,routeCoopIncident,earlyCoopGroupDisclosure,routeAmendmentVersion};return}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,routeSharing,routeWelfarePrivacy,routeCoopIncident,routeWrongRecipient,earlyCoopGroupDisclosure,routeAmendmentVersion};return}
 root.verifiedPrivacyAmendmentVersion=routeAmendmentVersion;
 root.verifiedPrivacyIncidentGuidance=route;
 root.verifiedCoopDataIncident=routeCoopIncident;
+root.verifiedWrongRecipientIncident=routeWrongRecipient;
 root.verifiedEarlyCoopGroupDisclosure=earlyCoopGroupDisclosure;
 root.verifiedPrivacyInfoSharing=routeSharing;
 root.verifiedWelfareApplicationPrivacy=routeWelfarePrivacy;
