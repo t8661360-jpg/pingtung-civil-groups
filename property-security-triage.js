@@ -29,17 +29,17 @@ function propertyVote(t,prior,raw){
  const statusWords=word.replace(/(?:不是|並非)(?:社團)?法人(?:也|且)?(?:不是公會)?|(?:未|尚未|沒有|沒)(?:向|在)?法院(?:完成|辦理|辦)?(?:(?:社團)?法人)?登記/g,'');
  if(type==='association'&&(/(?:法院.{0,8}(?:登記|法人)|(?:社團)?法人登記|社團法人)/.test(statusWords)||/(?:不確定|不知道|不清楚|不曉得).{0,16}(?:法院|法人登記|社團法人)|(?:有沒有|是否)(?:向|在)?法院.{0,5}(?:登記|法人)/.test(word)))return null;
  if(!/房子|會所|會館|不動產|廠房|土地|房屋|自有建物|會議室|場地|把會自己的房/.test(word)&&!carried)return null;
- const transaction=word.replace(/(?:不是要?|並非要?|不打算|沒有要|不)(?:賣掉|出售|賣房|賣|抵押|借人家(?:的)?|借用|設定(?:他項權利|抵押權))/g,'').replace(/(?:套用?|適用|比照)出售(?:的不動產)?(?:的)?(?:條件|門檻|規定|流程)/g,'');
- const sale=fixed==='sell'||/賣掉|出售|賣房|處分土地|房賣掉|賣(?:自己的|我們|本會|會裡)?(?:的)?自有(?:會館|會所|房地|房屋|不動產|土地)|賣(?:商業同業公會|工業同業公會|一般協會)?(?:自己|協會|本會)(?:本來|原本)?(?:名下|持有|所有)的(?:會館|會所|房地|房子|土地)/.test(transaction);
+ const transaction=word.replace(/(?:原本|上次|之前|上一題)(?:的)?出售(?:題|案)/g,'').replace(/(?:不是要?|並非要?|不打算|沒有要|不)(?:賣掉|出售|賣房|賣|抵押|借人家(?:的)?|借用|設定(?:他項權利|抵押權))/g,'').replace(/(?:套用?|適用|比照)出售(?:的不動產)?(?:的)?(?:條件|門檻|規定|流程)/g,'');
+ const sale=fixed==='sell'||fixed!=='borrow'&&/賣掉|出售|賣房|賣自己的(?:會館|會所|房地|房屋|土地)|處分土地|房賣掉|賣(?:自己的|我們|本會|會裡)?(?:的)?自有(?:會館|會所|房地|房屋|不動產|土地)|賣(?:商業同業公會|工業同業公會|一般協會)?(?:自己|協會|本會)(?:本來|原本)?(?:名下|持有|所有)的(?:會館|會所|房地|房子|土地)/.test(transaction);
  const mortgage=/抵押|設定他項權利/.test(transaction);
- const borrowing=fixed==='borrow'||/(?:借用|借一下|短借|借人家的|借別人的|(?:向|跟|和)(?:別人|另一個團體|其他團體)借)[^，。;；?？]{0,12}(?:場地|會議室)/.test(transaction);
+ const borrowing=fixed==='borrow'||fixed!=='sell'&&/(?:借用|借一下|短借|借人家的|借別人的|(?:向|跟|和)(?:別人|另一個團體|其他團體)借)[^，。;；?？]{0,12}(?:場地|會議室)/.test(transaction);
  const N='([0-9]{1,5}|[零〇一二兩三四五六七八九十百千]{1,9})';
  const ch={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100,千:1000};
  const n=(p)=>{const x=word.match(new RegExp(p))?.[1];if(x==null)return null;if(/^\d+$/.test(x))return +x;if(!/[十百千]/.test(x))return x.length===1?ch[x]:null;let a=0,b=0,last=10000;for(const c of x){const z=ch[c];if(z>=10){if(z>=last)return null;last=z;a+=(b||1)*z;b=0;}else b=z;}return a+b;};
  const reuse=carried&&prior.numericVote&&/^(?:更正|不是)/.test(clean)&&/其餘(?:條件|數字)(?:都)?不變|其他(?:數字|人數).{0,16}(?:一樣|不變|照舊)/.test(clean)&&!/[0-9]|變成.{0,5}(?:人|票)/.test(clean);
- const eligible=n('(?:應到|全體(?:有效)?(?:會員(?:代表)?)?|全會(?:有效)?(?:會員(?:代表)?)?|總共|共有|總數(?:是|為)?)(?:有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n('(?:有效)?會員(?:代表)?'+N+'(?:個|位|名|人)')??n(N+'(?:個|位|名)?(?:有效|合格)?會員(?:代表)?')??n('會員代表應算'+N+'(?:個|位|名|人)')??(reuse?prior.numericVote.eligible:null);
+ const eligible=n('(?:應到|全體(?:有效)?(?:會員(?:代表)?|代表)?|全會(?:有效)?(?:會員(?:代表)?)?|總共|共有|總數(?:是|為)?)(?:有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n('(?:有效)?會員(?:代表)?'+N+'(?:個|位|名|人)')??n(N+'(?:個|位|名)?(?:有效|合格)?會員(?:代表)?')??n('會員代表應算'+N+'(?:個|位|名|人)')??(reuse?prior.numericVote.eligible:null);
  const present=n('(?:實到|實際到|到場(?:的有)?|(?<!應)(?<!要)(?<!預)(?:實際)?到|來了|來|出席(?:人數)?)(?:為|是|有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n(N+'(?:人|個|位|名)?(?:到場|出席|有來|到(?=[，,。;；、!?！？]|$))')??(reuse?prior.numericVote.present:null);
- const yes=n(N+'(?:人|票|個|位|名)(?:的)?(?:說好|(?:說)?(?:同意|贊成|贊同))')??n('(?:同意|贊成)(?:票數|的有)?'+N+'(?:人|票)')??n('[、，,；;]'+N+'(?:同意|贊成)(?=[、，,；;。！？!?]|$)')??(reuse?prior.numericVote.yes:null);
+ const yes=n(N+'(?:人|票|個|位|名)(?:的)?(?:說好|點頭|(?:說)?(?:同意|贊成|贊同))')??n('(?:同意|贊成)(?:票數|的有)?'+N+'(?:人|票)')??n('[、，,；;]'+N+'(?:同意|贊成)(?=[、，,；;。！？!?]|$)')??(reuse?prior.numericVote.yes:null);
  const provenSingle=/(?:兩|二|2)(?:張|份)(?:委託書?)?(?:由)?同一(?:位|名)?(?:受託人|會員|人)(?:拿|受託|代理)?[，,、]?(?:且|但|其中|只|僅)(?:只|僅)?(?:確認)?(?:一|1)(?:張|份)(?:已|確認)?有效/;
  if(type==='association'&&sale&&!mortgage&&provenSingle.test(word)&&!/未確認|其餘|還有.{0,5}份|法院登記|社團法人/.test(word)){
   const U='([零〇一二兩三四五六七八九十百0-9]{1,6})', map={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100};
@@ -55,9 +55,10 @@ function propertyVote(t,prior,raw){
  const valid=quorumKnown&&Number.isInteger(yes)&&yes>=0&&yes<=present;
  const keep={kind:'property-vote',type,exactPropertyVote:quorumKnown&&sale&&!mortgage&&(type==='association'||type==='commerce'),numericVote:quorumKnown&&sale&&!mortgage&&!borrowing?{eligible,present,yes:valid?yes:null}:null};
  const answer=(title,summary,steps,refs)=>({...fn(title,summary,steps,refs,keep),guarded:true});
- const consider=/大會|表決|票|簽約|先簽|理事|監事|決議|議決|能賣嗎|能算|處分辦|授權|成會|開議|(?:出售|開會|通過)門檻|報.*(?:縣府|主管機關)/.test(word);
+ const consider=borrowing||/大會|表決|票|簽約|先簽|理事|監事|決議|議決|能賣嗎|能算|處分辦|授權|成會|開議|(?:出售|開會|通過)門檻|報.*(?:縣府|主管機關)/.test(word);
  if(!consider&&!fixed)return null;
- if(!sale&&!mortgage&&!borrowing&&!fixed&&/(?:不確定|不知道|還沒弄清).{0,16}(?:要怎麼|怎麼處理|要辦什麼|怎麼辦)/.test(word)){
+ const pickNeeded=sale&&borrowing&&/(?:還)?(?:不確定|沒決定|不知道)(?:是|到底)?(?:要)?(?:出售|賣掉|要賣).{0,10}還是.{0,10}借/.test(word);
+ if(!fixed&&(!sale&&!mortgage&&!borrowing&&/(?:不確定|不知道|還沒弄清).{0,16}(?:要怎麼|怎麼處理|要辦什麼|怎麼辦)/.test(word)||pickNeeded)){
   const result=answer('先確認是借用場地還是出售自有房地','短期借用別人的空間，不等於處分自己團體的不動產；兩者的程序不同。',[],[type==='association'?auth.land:tradeLaw]);
   result.choiceHeading='你們要辦的是哪一種？';
   result.choices=[['短期借用別人的場地','borrow'],['出售團體自己的房地','sell']].map(([label,id])=>({label,question:raw+'；櫃檯確認財產事項:'+id}));
@@ -229,6 +230,6 @@ root.verifiedOralPropertySequence=(q,prior)=>{
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>210||/除名|修章|清算|信用合作社|要我把|公開|個資/.test(t))return null;
  const r=propertyVote(t,prior,String(q??''));
- return r?.propertySecurityContext?.oralOwned||r?.propertySecurityContext?.exactPropertyVote||r?.title==='短期借用場地，不是出售團體財產'||(prior?.oralOwned&&/^(?:更正|不是|補充|那)/.test(t)&&r?.title==='改成設定抵押，原出售票不能沿用')?r:null;
+ return r?.propertySecurityContext?.oralOwned||r?.propertySecurityContext?.exactPropertyVote||r?.title==='短期借用場地，不是出售團體財產'||r?.title==='先確認是借用場地還是出售自有房地'||(prior?.oralOwned&&/^(?:更正|不是|補充|那)/.test(t)&&r?.title==='改成設定抵押，原出售票不能沿用')?r:null;
 };
 })(typeof window!=='undefined'?window:globalThis);
