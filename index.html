@@ -2049,6 +2049,8 @@ async function ask(q){
   if(voucherFiling?.bulkVoucherDisclosure){financeMeetingPlanner=null;coopClosingContext=voucherFiling.coopClosingContext;renderAnswer(originalAsk,voucherFiling);return;}
   const guildCharterDeadline=window.verifiedGuildCharterDeadline?.(originalAsk);
   if(guildCharterDeadline){financeMeetingPlanner=null;renderAnswer(originalAsk,guildCharterDeadline);return;}
+  const spokenCharter=window.verifiedSpokenCharterMeetingCount?.(originalAsk,heldCharterVote);
+  if(spokenCharter?.identityPriority){financeMeetingPlanner=null;charterVoteContext=spokenCharter.charterVoteContext;renderAnswer(originalAsk.replace(/^櫃檯確認口語修章:(filed|member|representative)$/,"確認修章登記身分"),spokenCharter);return;}
   const charterExactMixed=window.verifiedAssociationCharterExactMixedTally?.(originalAsk,heldCharterVote);
   if(charterExactMixed){financeMeetingPlanner=null;charterVoteContext=charterExactMixed.charterVoteContext;renderAnswer(originalAsk,charterExactMixed);return;}
   const assemblyReceived=window.verifiedAssociationAssemblyReceiptVersusMeeting?.(originalAsk,heldRescheduledNotice);
@@ -2130,7 +2132,6 @@ async function ask(q){
   if(guildRepAndRecords){financeMeetingPlanner=null;guildRecordsContext=guildRepAndRecords.guildRecordsContext;renderAnswer(originalAsk,guildRepAndRecords);return;}
   const currentGuildClosing=window.verifiedGuildClosingStage?.(originalAsk,heldAnnualFinance);
   if(currentGuildClosing){financeMeetingPlanner=null;annualFinanceContext=currentGuildClosing.annualFinanceContext||null;renderAnswer(originalAsk.replace(/^公會決算類型[:：](?:commercial|industrial|social)$/i,"團體類型已確認"),currentGuildClosing);return;}
-  const spokenCharter=window.verifiedSpokenCharterMeetingCount?.(originalAsk,heldCharterVote);
   if(spokenCharter){financeMeetingPlanner=null;charterVoteContext=spokenCharter.charterVoteContext;renderAnswer(originalAsk.replace(/^櫃檯確認口語修章:(filed|member|representative)$/,"確認修章登記身分"),spokenCharter);return;}
   const corporateVote=window.verifiedCorporateVotePriority?.(originalAsk);
   if(corporateVote){financeMeetingPlanner=null;renderAnswer(originalAsk,corporateVote);return;}
@@ -3767,7 +3768,7 @@ touch();
 <script src="association-withdrawal-election.js?v=20261127-coop-fees"></script>
 <script src="association-charter-address.js?v=1"></script>
 <script src="association-charter-applicability.js?v=1"></script>
-<script src="association-charter-counted-consent.js?v=20261205-charter-court-attendance-spoken-count"></script>
+<script src="association-charter-counted-consent.js?v=20261205-charter-court-attendance-spoken-count-negative-order"></script>
 <script src="association-liquidation-dues.js?v=20261127-liquidation-dues"></script>
 <script src="association-dissolution-subsidized-assets.js?v=20261201-association-equipment-return"></script>
 <script src="association-dissolution-financial-notice.js?v=1"></script>

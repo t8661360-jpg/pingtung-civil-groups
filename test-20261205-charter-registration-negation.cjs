@@ -1,0 +1,21 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {spokenCharterMeetingCount:run}=require('./association-charter-counted-consent');
+const body=a=>[a.summary,...a.steps.flat()].join(' ');
+test('court status survives actual correction and does not treat negative contrast as affirmative',()=>{
+ const a=run('一般協會只在縣府立案，不是法院登記。會員大會一共80人有表決權，41位有效出席，28票同意修章。人數夠嗎？票數過嗎？會後在群組簽名能加回議決嗎？');
+ assert.match(body(a),/至少需28票；28票達/);
+ const b=run('同一個協會更正，實際上已向法院完成登記，不是只在縣府立案。總80、合法出席41、同意28。重算成會、同意門檻與結果、會後可不可以加補簽、另走全體書面最低幾份？',a.charterVoteContext);
+ assert.match(body(b),/至少需31票；28票未達.*至少41人有效出席.*至少54位同意/);
+ const c=run('換新題，這是尚未向法院登記的一般協會，會員80人，會員大會合法出席41位，章程修正同意28票，這樣有過嗎？');
+ assert.match(body(c),/至少需28票；28票達/);
+ const d=run('同一件事，更正一下：法院沒有登記，不是社團法人，只有縣府立案。剛才說的28票、41個有效出席、80名會員都對，到底幾張會過？',c.charterVoteContext);
+ assert.match(body(d),/至少需28票；28票達.*全體80人至少41人/);
+ const e=run('換新題，只有縣府立案的一般協會，80位會員，41位合法出席大會、28票同意修章。達到票數了嗎？是否可以會後再找未投票者補簽加回票數？大會紀錄從什麼時候算30天？');
+ assert.match(body(e),/至少需28票；28票達.*不可把會後補簽.*閉會後30日/);
+ const f=run('換一個已辦法院登記的協會，不是剛剛那個。全體80有權，會員大會合法出席43位、32票同意修章，修章要多少同意、有沒有成會、通過了嗎、會後補簽可否加原票、如果完全另走書面最低多少人同意？',e.charterVoteContext);
+ assert.match(body(f),/至少需33票；32票未達.*全體80人至少41人.*至少54位同意/);
+ const u=run('另一個一般協會，不確定有沒有在法院登記。會員80人，會員大會合法出席41位，章程修正同意28票，這樣有過嗎？',b.charterVoteContext);
+ assert.equal(u.choices.length,3);
+ assert.equal(run('換新題，是普通合作社，社員大會41位有效出席，章程修正同意28票。',b.charterVoteContext),null);
+});
