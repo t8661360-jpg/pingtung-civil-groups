@@ -1732,6 +1732,7 @@ let fineLiabilityContext=null;
 let charterConsentContext=null;
 let charterVoteContext=null;
 let harassmentTriageContext=null;
+let voluntaryDonationContext=null;
 let publicRaiseContext=false;
 let fundraisingFactsContext=null;
 let resolutionConflictContext=null;
@@ -1800,6 +1801,7 @@ async function ask(q){
   const heldBudgetAssembly=budgetAssemblyContext;budgetAssemblyContext=null;
   const heldDirectoryCount=directoryCountContext;directoryCountContext=null;
   const heldPublicRaise=publicRaiseContext;publicRaiseContext=false;
+  const heldVoluntaryDonation=voluntaryDonationContext;voluntaryDonationContext=null;
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
   const heldResolutionConflict=resolutionConflictContext;resolutionConflictContext=null;
   const heldBoardSeat=boardSeatContext;boardSeatContext=null;
@@ -2211,6 +2213,8 @@ async function ask(q){
   if(receivedMixedOrder){financeMeetingPlanner=null;paymentOrderContext=true;renderAnswer(originalAsk,receivedMixedOrder);return;}
   const meetingObjection=window.verifiedMeetingObjection?.(originalAsk,heldMeetingObjection);
   if(meetingObjection){financeMeetingPlanner=null;meetingObjectionContext=meetingObjection.meetingObjectionContext;renderAnswer(originalAsk.replace(/^櫃檯確認異議類型:(ar|ae|cr|ce)$/,(m,k)=>({ar:"協會的一般大會決議",ae:"協會的選舉或罷免",cr:"普通合作社的一般大會決議",ce:"普通合作社的現場選舉"})[k]),meetingObjection);return;}
+  const voluntaryDonation=window.verifiedVoluntaryDonationVsPublic?.(originalAsk,heldVoluntaryDonation);
+  if(voluntaryDonation){financeMeetingPlanner=null;voluntaryDonationContext=voluntaryDonation.voluntaryDonationContext;renderAnswer(originalAsk,voluntaryDonation);return;}
   const fundraisingUse=window.verifiedFundraisingUseChange?.(originalAsk,heldFundraisingUse);
   if(fundraisingUse){financeMeetingPlanner=null;fundraisingUseContext=fundraisingUse.fundraisingUseContext;renderAnswer(originalAsk.replace(/^櫃檯確認捐款來源:(permitted|private|unlicensed)$/,(m,k)=>({permitted:"已取得公益勸募許可",private:"個別主動捐贈／會員捐贈",unlicensed:"公開募集但沒有許可"})[k]),fundraisingUse);return;}
   const plainMinutesFiling=window.verifiedPlainAssociationMinutesFiling?.(originalAsk);
@@ -3711,6 +3715,7 @@ touch();
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
 <script src="association-resolution-conflict.js?v=20261205-member-debt-vote"></script>
 <script src="joint-public-fundraising-eligibility.js?v=20261201-eligible-public-campaign"></script>
+<script src="voluntary-donation-vs-public-solicitation.js?v=20261205-voluntary-donation-separate"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
 <script src="association-event-private-contact.js?v=1"></script>
