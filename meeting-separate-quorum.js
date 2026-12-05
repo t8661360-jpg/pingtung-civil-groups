@@ -55,15 +55,19 @@ function knownAssemblySplit(q,prior){
  const t=raw.replace(/(?:不是|並非)(?:一般|普通)?合作社(?:[，,。；;]|$)/g,'');
  const amend=prior?.pairedAssociation===true&&/^(?:更正|補充|其實)/.test(t);
  if(!t||t.length>420||!/協會|社會團體/.test(t)&&!amend||/合作社|同業公會|專業公會|工業會|工會|股東會|管委會|選舉|候選|改選|簽到表個資/.test(t))return null;
- const withoutJoint=/(?:不是|並非|不成立|不開)(?:兩邊)?(?:理監事)?聯席(?:會議|會)?|各自開|分開辦|兩場分開|兩個不同會議/.test(t);
- const explicitJoint=/理監事聯席|理事(?:和|與)?監事聯席|聯席會議|兩邊(?:同時|一起)開/.test(t)&&!withoutJoint;
- const mode=withoutJoint?'separate':explicitJoint?'joint':amend?prior.mode:null;
- if(!mode||!/開嗎|能不能開|能否開|開會|成會|表決|過半|合計|合算|一起算/.test(t))return null;
- const dig='[0-9一二兩三四五六七八九十]{1,3}';
- function numerals(x){return /^\d+$/.test(x)?+x:x.includes('十')?(x.split('十')[0]?n(x.split('十')[0]):1)*10+(x.split('十')[1]?n(x.split('十')[1]):0):n(x);}
+ // Remove only the expressly rejected mode, not the rest of the user's correction.
+ const modes=t.replace(/(?:不是|並非|沒有)(?:要)?(?:兩場分開|分(?:開)?兩場(?:開)?|各自開|分開辦|兩個不同會議)/g,'')
+  .replace(/(?:不是|並非|不成立|不開)(?:兩邊)?(?:理監事)?聯席(?:會議|會)?/g,'~SEP~');
+ const separate=/~SEP~|各自開|分開辦|兩場分開|分(?:開)?兩場|兩個不同會議|各開一場/.test(modes);
+ const joint=/理監事聯席|理事(?:和|與)?監事聯席|聯席會議|兩邊(?:同時|一起)開|同一場(?:合法)?聯席|同意聯席/.test(modes);
+ if(separate&&joint)return null;
+ const mode=separate?'separate':joint?'joint':amend?prior.mode:null;
+ if(!mode||!/開嗎|能不能開|能否開|開會|成會|表決|過半|合計|合算|一起算|可以投嗎/.test(t))return null;
+ const dig='[0-9零〇一二兩三四五六七八九十]{1,3}';
+ function numerals(x){return /^\d+$/.test(x)?+x:x.includes('十')?(x.split('十')[0]?n(x.split('十')[0]):1)*10+(x.split('十')[1]?n(x.split('十')[1]):0):x==='〇'?0:n(x);}
  function counts(role){
   const regexes=[
-   new RegExp(role+'(?:總共|本來|共有|有|共|才|僅|只有)?('+dig+')(?:名|位|人|個)?(?:\\/|比)('+dig+')(?:人|名|位|個)?(?:本人)?(?:到場|到|出席)?'),
+   new RegExp(role+'(?:總共|本來|共有|有|共|才|僅|只有)?(?:變成|改成)?(?:本人)?('+dig+')(?:名|位|人|個)?(?:\\/|比)('+dig+')(?:人|名|位|個)?(?:本人)?(?:到場|到|出席)?'),
    new RegExp(role+'(?:總共|本來|共有|有|共|才|僅|只有)?('+dig+')(?:名|位|人|個|席)?(?:[，,])?(?:實際|本人|有|只|僅|到場){0,4}(?:來|到|出席)(?:了)?('+dig+')'),
    new RegExp(role+'(?:總共|本來|共有|有|共|才|僅|只有)?('+dig+')(?:名|位|人|個|席)?(?:實際|本人|有|只|僅){0,4}('+dig+')(?:名|位|人|個)?(?:本人)?(?:到|來|出席)')
   ];
@@ -78,6 +82,16 @@ function knownAssemblySplit(q,prior){
  }
  let D=counts('理事'),S=counts('監事');
  if((!D||!S)&&amend&&/人數一樣|人數不變|還是這個數|出席不變/.test(t)){D??=prior.D;S??=prior.S;}
+ if(!D||!S){
+  // Explicitly stated charter/roster totals followed by separate attendance labels.
+  const total=new RegExp('(?:章程定|章程列|名額是|名額為)理事('+dig+')(?:名|人|位)?[、，,]監事('+dig+')(?:名|人|位)?[，,；;。]').exec(t);
+  if(total)for(const [i,role] of [[1,'理事'],[2,'監事']]){
+   const present=new RegExp(role+'(?:本人)?出席('+dig+')(?:名|人|位)?(?:[、，,；;。]|$)').exec(t);
+   if(!present)continue;
+   const T=numerals(total[i]),H=numerals(present[1]);
+   if(T>=3&&T<=75&&H>=0&&H<=T){if(i===1)D??={total:T,here:H};else S??={total:T,here:H};}
+  }
+ }
  if(!D||!S)return null;
  const dn=Math.floor(D.total/2)+1,sn=Math.floor(S.total/2)+1,d=D.here>=dn,s=S.here>=sn;
  const numbers='理事 '+D.total+' 名到 '+D.here+' 名，至少要 '+dn+' 名；監事 '+S.total+' 名到 '+S.here+' 名，至少要 '+sn+' 名。';
