@@ -212,20 +212,25 @@ function route(raw,prior){
 }
 // Ordinary internal meeting notice, distinguished from receipt of an agency letter.
 function plainBoardNotice(raw, prior){
- const q=norm(raw);
+ const q=norm(raw).replace(/(?:不是|並非|不問|不談)(?:在問|指|要問)?(?:政府|縣府|機關)?公文(?:的)?(?:簽收|代簽|送達|代領|收件)(?=[,。;!？?]|$)/g,'');
  if(!q||q.length>310||other.test(q)||/合作社|聯席|監事會|改期|改地點|改時間|變更日期|公文|司法|法院|核銷|召集請求|連署|罷免|改選|財務|決算|年度預算|章程變更|停止.{0,8}會議|已經閉會/.test(q))return null;
  const s=q.replace(/(?:不是|並非|不是要開)(?:一般協會)?會員(?:(?:\((?:會員)?代表\)|代表))?大會/g,'')
           .replace(/(?:不是|並非|沒有|不屬於|不是真的|非)(?:真的|什麼|臨時)?(?:緊急事故|緊急事件|緊急通知|緊急|急事)/g,'');
  if(/會員(?:(?:\((?:會員)?代表\)|代表))?大會|緊急事故|緊急事件|緊急召集|臨時理事會|\d{1,2}月\d{1,2}[日號]/.test(s))return null;
  const meeting=/理事會(?:議)?|理事(?:們)?(?:開|要開|要召開)(?:個|一個)?(?:一般|例行|平常|定期)?(?:會|會議)/.test(s);
  const clock=/(?:通知|消息|送達|收得到|到手).{0,16}(?:幾|多)(?:天|日)|(?:幾|多)(?:天|日).{0,16}(?:通知|到手|送達|送到|會前|才收到)|(?:幾|多)(?:天|日)前/.test(q);
- const follow=prior?.mode==='ordinary-board-notice'&&/^(?:那|所以|補充|如果)/.test(q)&&/通知/.test(q)&&/(?:不足|不滿|只有|少於|不到)(?:七|7)(?:天|日)/.test(q);
- if(!follow&&(!assoc.test(q)||!meeting||!clock))return null;
+ const short=/通知.{0,8}(?:不足|不滿|少於|不到)(?:七|7)(?:天|日)|(?:會前|開會前)(?:[一二三四五六1-6]|兩)(?:天|日).{0,12}(?:通知|得知|收到|告知|到手)/.test(q);
+ const follow=prior?.mode==='ordinary-board-notice'&&/^(?:那|所以|補充|如果|同場再問)/.test(q)&&short;
+ if(!follow&&(!assoc.test(q)||!meeting||!(clock||short)))return null;
+ if(short&&/緊急|急事/.test(s))return null;
+ const shortCase=short&&(follow||/不是|並非|沒有(?:發生)?|不是真的|非/.test(q)&&/緊急|急事/.test(q)||/例行|定期|一般理事會/.test(q));
+ 
  const steps=[['誰通知、通知什麼','由理事長召集；在開會前7日通知各應出席的理事，寫明會議種類、時間、地點和議程，保留可核對的通知證明。不要把一般會議排成會前一天臨時寄。'],
  ['例外要同時符合兩個條件','只有因緊急事故召集臨時會議，且通知最遲在開會前一日送達，才不受通常7日限制。會前一日寄出不等於已送達。']];
  if(/代理|委託/.test(s))steps.push(['理事應親自出席，不可委託','依人民團體法第31條，理事、監事要親自出席各自的會議；不能用同事或其他理事代理湊人數。']);
+ if(shortCase)steps.push(['通知不足時先處理會期','先由召集人另訂能依法通知的會期，重新通知應出席理事並保留紀錄，不要用當場表決或補寫紀錄替代應完成的通知程序。若會議已經舉行，先如實留下通知、出席與處理經過，再按章程與主管機關指引核對，不倒填。']);
  if(/紀錄|記錄|報備|報.{0,4}縣府/.test(s))steps.push(['例行理事會紀錄原則自行留存','依會務輔導辦法第12條留存、供會員或會員代表查閱；特定決議依法須報主管機關核辦才檢具資料。閉會後30日內報備是會員（會員代表）大會紀錄的通則。']);
- return {direct:true,category:'一般協會｜理事會通知',title:'一般理事會：開會7日前通知理事',summary:follow?'不是緊急事故且原通知不足7日，應另訂能依法通知的日期，重新把本次資訊通知理事。':'不是因緊急事故召集臨時會議，就按通常程序：在開會7日前通知理事，不套用會員大會的15日，也不是問公文代簽。',steps,refs:[reference('人民團體會務輔導辦法第11、12條','D0020094'),reference('人民團體法第31條：理事親自出席','D0050091')],noticeReviewContext:{mode:'ordinary-board-notice'},questionState:{focus:'cross-association-ordinary-board-notice'}};
+ return {direct:true,category:'一般協會｜理事會通知',title:'一般理事會：開會7日前通知理事',summary:shortCase?'不是緊急事故且原通知不足7日，應另訂能依法通知的日期，重新把本次資訊通知理事。':'不是因緊急事故召集臨時會議，就按通常程序：在開會7日前通知理事，不套用會員大會的15日，也不是問公文代簽。',steps,refs:[reference('人民團體會務輔導辦法第11、12條','D0020094'),reference('人民團體法第31條：理事親自出席','D0050091')],noticeReviewContext:{mode:'ordinary-board-notice'},questionState:{focus:'cross-association-ordinary-board-notice'}};
 }
 if(typeof module==='object'&&module.exports)module.exports={route,jointPermission,plainBoardNotice};
 else {root.verifiedMeetingKindNoticeReview=route;root.verifiedAssociationJointPermission=jointPermission;root.verifiedPlainBoardNotice=plainBoardNotice;}
