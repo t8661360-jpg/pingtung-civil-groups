@@ -23,3 +23,23 @@ t('no guessing incomplete facts or mixing other group types',()=>{
  '一般協會會員大會有5人出席3人缺席，能成會嗎？'
  ])a.equal(f(q),null,q);
 });
+t('rejected separation is not the actual meeting type; direct fractional and numeral forms',()=>{
+ for(const q of [
+ '不是兩場分開，是協會兩邊一起開；理事十一個來了六個，監事三個只來一個，人湊一湊就過半嗎？',
+ '換一種講法：現在一般協會監事才1/3、理事本人6/11，召集人同意聯席，不是會員大會。可以投嗎？',
+ '不是分兩場，是一般協會理監事都到同一場聯席。11位理事出席6位、5位監事出席2位。能不能開、數字怎麼算、還要誰同意、通知多久、主持怎麼分、代簽或代理能不能補？'
+ ]){
+   const r=f(q);a.ok(r,q);a.equal(r.meetingSeparateQuorumContext.mode,'joint');
+   a.match(r.summary,/理事 11 名到 6 名.*聯席不能成會/);
+   a.match(JSON.stringify(r.steps),/不能委託/);
+ }
+ const r=f('不是聯席而是一般協會各開一場理事會和監事會，理事11人來6人、監事5人來2人，能成會嗎？');
+ a.equal(r.meetingSeparateQuorumContext.mode,'separate');
+ a.match(r.summary,/理事會已達門檻，監事會未達門檻/);
+});
+t('explicit roster labels and revised fractions preserve each denominator',()=>{
+ const a1=f('一般協會章程定理事11、監事3，理事出席6、監事出席1。已依法召集理監事聯席，能成會嗎？');
+ a.match(a1.summary,/理事 11 名到 6 名.*監事 3 名到 1 名.*聯席不能成會/);
+ const a2=f('一般協會同一場合法聯席，理事變成7/11本人出席、監事2/3也本人出席，這次能成會，票數合在一起算嗎？');
+ a.match(a2.summary,/理事 11 名到 7 名.*監事 3 名到 2 名.*兩邊都已過半/);
+});
