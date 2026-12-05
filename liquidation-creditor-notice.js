@@ -58,9 +58,39 @@ function liquidationFollowup(q){
   statutes:[law('民法','B0000001',41),law('民法','B0000001',42),law('公司法','J0080001',331)]};
  return null;
 }
+function registeredLiquidationBundle(q,priorQuestion){
+ if(q==='櫃檯確認清算登記:yes'&&typeof priorQuestion==='string'){
+  const previous=priorQuestion.normalize('NFKC').replace(/\s/g,'');
+  const ambiguous=/(?:不知道|不確定|不清楚)(?:有沒有)?(?:向|在)?法院(?:有無|有沒有|是否)?(?:完成|辦理|辦)?(?:社團)?(?:法人)?登記/;
+  if(!ambiguous.test(previous))return null;
+  q='已在法院完成社團法人登記；'+previous.replace(ambiguous,'');
+ }
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>450)return null;
+ const b=t.replace(/(?:不是|並非|非)(?:在問|指的是|指|要問)?(?:一般|普通|信用)?(?:合作社|信合社)(?:啦|喔|啊)?(?=$|[,，、;；。！？!?]|是)/g,'');
+ if(/合作社|信合社|財團法人|基金會|商業公會|工會|農會|漁會|公司|破產|管委會/.test(b.replace(/公司法/g,'')))return null;
+ if(/(?:不確定|不知道|沒|沒有|未|不是|尚未|還沒|是否|要不要).{0,8}(?:依法|向|經|在)?法院.{0,8}(?:登記|法人)|(?:沒有|尚未|還沒|未|不曾)(?:完成|辦理|辦過|辦)?(?:社團)?法人登記|僅.{0,5}立案|只.{0,5}立案/.test(b))return null;
+ const registered=/(?:法院.{0,6}(?:已|有|完成|辦妥).{0,5}(?:登記|法人)|(?:已經|已|有)(?:向|經|在|到)?法院.{0,8}(?:登記|法人)|法院登記的(?:一般)?(?:社團法人|協會)|(?:社團法人|協會).{0,9}(?:有|已經|已).{0,8}法院登記)/.test(b)&&/社團法人|協會|社會團體/.test(b);
+ if(!registered||/(?:沒有|並未|沒|不曾|尚未|還沒)(?:要|打算|想|經)?(?:作成|決議)?解散|只(?:是|想|要)停辦/.test(b))return null;
+ if(!/(?:大會|總會).{0,10}(?:決議|通過).{0,3}解散|已(?:經|依法)?(?:決議|通過)解散|(?:解散進入|正在|開始|已在)清算|清算人.{0,5}已(?:經)?就任/.test(b))return null;
+ const who=/誰.{0,6}(?:清算|當清算人|處理)|清算人.{0,6}(?:誰|怎麼選)|誰是清算人/.test(b);
+ const notice=/債權人.{0,12}(?:公告|通知|申報|催告)|(?:公告|通知|催告).{0,10}債權人/.test(b);
+ const filing=/(?:何時|多久|幾天|幾日|期限).{0,12}(?:報|法院)|(?:向|報|送)法院.{0,12}(?:報|聲報|多久|幾天|期限)|清算人.{0,7}(?:就任|上任).{0,14}(?:聲報|往法院)/.test(b);
+ const residue=/(?:先|可以|能不能|能否).{0,9}(?:分|發).{0,10}(?:會員|餘款|剩|賸)|(?:分|發).{0,6}會員|(?:餘款|餘產|剩下|賸餘).{0,10}(?:分|歸)/.test(b);
+ if([who,notice,filing,residue].filter(Boolean).length<2||!(notice||filing)||/清算(?:完結|完畢|完成|終結).{0,18}(?:期限|幾天|報|登記)/.test(b))return null;
+ const steps=[];
+ if(who||filing||notice)steps.push(['先確認誰是清算人','章程沒有另定、總會沒有另選時，由董事負責；仍不能確定，可依法由法院選任。由清算人盤點財產、收取應收款、處理未了事項與債務。']);
+ if(filing)steps.push(['解散報告與清算人就任聲報分開','依章程或總會決議解散，董事應於解散後15日內報告法院。清算人另外於就任後15日內向法院聲報，不是把兩件事都從會員大會當天起算。先向原法人登記法院核對書狀與附件。']);
+ if(notice)steps.push(['公告催告，加上已知債權人個別通知','清算人就任後應即公告至少三次，催告債權人在三個月內申報。公告應說明逾期未申報者原則不列入清算；已知的債權人不在此限，並應另外通知。不能用法院的法人登記公告代替。']);
+ if(residue)steps.push(['還沒依法處理債務，不能先分賸餘','債務按清算程序處理後，才按法律、章程或總會決議確定賸餘歸屬。以公益為目的的法人不得將賸餘歸任何自然人或營利團體；無適用規定或決議時，歸住所所在地的地方自治團體。不能因為是會員就先領。']);
+ return {direct:true,category:'社團法人｜解散與清算',title:'法院登記的社團法人：清算人、法院聲報及債權人程序分開',
+ summary:'已在法院登記的社團法人，解散後由清算人依法辦理，並受法院監督；不適用合作社的通知期限。'+(residue?'不要先把錢分給會員。':''),steps,
+ refs:[{title:'民法第37至44條：清算、法院監督及賸餘財產',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=B0000001'},{title:'公司法第83、327、334條：就任聲報及債權人程序',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=J0080001'}]};
+}
 function keepNoticeQuestion(q,normalize){return (subject(q)||courtRegistrationNotice(q)||liquidationFollowup(q))?String(q):normalize(q);}
-if(typeof module!=='undefined'&&module.exports){module.exports={courtRegistrationNotice,creditorNotice,liquidationFollowup,keepNoticeQuestion};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={courtRegistrationNotice,creditorNotice,liquidationFollowup,keepNoticeQuestion,registeredLiquidationBundle};return;}
 const previous=root.verifiedRoundAnswer,normalize=root.normalizeQuestion;
 root.verifiedRoundAnswer=function(q,ctx){return courtRegistrationNotice(q)||liquidationFollowup(q)||creditorNotice(q)||previous.call(this,q,ctx);};
+root.verifiedRegisteredLiquidationBundle=registeredLiquidationBundle;
 root.normalizeQuestion=function(q){return keepNoticeQuestion(q,normalize);};
 })(typeof window!=='undefined'?window:globalThis);
