@@ -303,6 +303,28 @@ function commercialFederationCommonAction(input){
  return {direct:true,guarded:true,category:'商業團體｜聯合會一致行為',title:comparison?'先分聯合會、縣商業會和單一同業公會':'聯合會一致行為要經代表大會並獲主管機關核准',summary:comparison?(federation?'聯合會須先經會員代表大會通過，再報目的事業主管機關核准。縣商業會、單一同業公會不能直接套第46條。':'不能直接套用。商業團體法第46條規範的是各級商業同業公會聯合會。'):(pending?'不能先辦。會員代表大會通過，以及目的事業主管機關核准，兩步都要完成。':'要經會員代表大會通過，再報該業務的目的事業主管機關核准，才可以辦。'),steps,refs:[{title:'商業團體法第46、59、60、62條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
 }
 
+
+function commercialFirstBoardClocks(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|不問|並非|而非|不是問)(?:一般|普通)?(?:人民團體|協會)/g,'').replace(/(?:不是|不問|並非)(?:往後|一般|平常)?(?:季度例會|每幾個月的例會)/g,'');
+ if(t.length>245||!/商業同業公會/.test(t)||/商業同業公會聯合會|商業會|工商公會|工業|協會|(?:不是|並非|而非|不問)(?:.*?的)?商業同業公會|合作社|撤免|臨時理事會|理事長拒|投票率|罷免|購置|房屋|賣|收支|決算|年度名冊/.test(t))return null;
+ const boardQuestion=/(?:第一次|首(?:次|場)|第一場|首回).{0,7}理事會|理事.{0,12}(?:第一次|首次|第一場|聚第一次)|(?:新理事|新一屆).{0,14}第一次/.test(t);
+ const newBoard=boardQuestion||/改選/.test(t)&&/任期|三年/.test(t)&&/簡歷冊/.test(t)&&/會議紀錄|理事會紀錄/.test(t);
+ const afterElection=/改選|新一屆|選完|本屆|這屆|閉幕|閉會|結束|散場|散會/.test(t);
+ const clocks=/任期|三年|起算|多久|幾天|多少天|十[五六八]天|十五日|1[568]天|何時|期限|核可|核准|試問|要報哪|哪一天/.test(t);
+ if(!newBoard||!afterElection&&!/第一次理事會.{0,6}(?:開|可|期限)/.test(t)||!clocks)return null;
+ const approved=/主管機關.{0,8}(?:已(?:正式|書面)?|確實|已經)(?:核可|核准)|(?:已(?:經)?|確實)報經主管機關核可/.test(t);
+ const late=/(?:第)?(?:1[6-9]|2\d|3\d|十[六七八九]|二十|三十)(?:天|日)/.test(t)&&!/第1[6-9]條/.test(t);
+ const files=/簡歷冊|職員名冊|新理監事.{0,5}(?:資料|送).{0,5}十五/.test(t);
+ const minutes=/紀錄|記錄/.test(t);
+ const steps=[['第一次理事會的期限','正常情形須在會員（代表）大會閉幕之日起十五日內召開本屆第一次理事會；沒有「一定要等到第7日」的下限。報經主管機關核可才可例外。'],
+ ['三年任期的起點不同','本屆理事、監事任期從召開本屆第一次理事會之日起算，不從選舉日或大會閉幕日自動起算。']];
+ if(files)steps.push(['職員簡歷冊：從就任後起算','理事、監事就任後十五日內造具職員簡歷冊，報團體主管機關備查。這是就任後的報件，不是會議紀錄；由主管機關依施行細則轉知目的事業主管機關。']);
+ if(minutes)steps.push(['正式會議紀錄：從每場會後起算','會員大會、理事會或監事會，各場會議後十五日內，各自分送各會員，並報團體主管機關及目的事業主管機關備查。這項不是統一從改選日或就任日開始。']);
+ const summary=approved?'已有主管機關核可，可依核可內容另期召開。新屆任期仍從實際召開本屆第一次理事會之日計，不自原改選日提前起算。':late?'若沒有主管機關核可，所述日期已超過閉幕後十五日的通常期限。不要把逾期召集視為已合規；先核對正式文件與主管機關規定程序，個案效力不能只憑日期判定。':'商業同業公會的本屆第一次理事會，通常應自會員（代表）大會閉幕之日起十五日內召開。理監事任期另從本屆第一次理事會當天起算。';
+ return {direct:true,guarded:true,category:'商業同業公會｜改選後第一次理事會',title:'第一次開會、就任資料與會議紀錄的起算',summary,steps,refs:[{title:'商業團體法施行細則第7、17、19、25條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'},{title:'商業團體法第23條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}],actions:[phone],questionState:{focus:'cross-explicit-answer-gate'}};
+}
+
 function commercialAnnualRoster(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)問理事改選報備(?=[,，;；。]|$)/g,'');
  if(!/商業同業公會/.test(t)||!/年度(?:會員|代表)?大會|每年.{0,8}大會|年度會員（代表）大會/.test(t)||
@@ -637,9 +659,10 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps,commercialAnnualRoster,associationDirectorResignationDenominator,commercialFederationCommonAction,commercialFirstBoardClocks};return;}
 root.verifiedAssociationDirectorResignationDenominator=associationDirectorResignationDenominator;
 root.verifiedCommercialFederationCommonAction=commercialFederationCommonAction;
+root.verifiedCommercialFirstBoardClocks=commercialFirstBoardClocks;
 root.verifiedCommercialAnnualRoster=commercialAnnualRoster;
 root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
