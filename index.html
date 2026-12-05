@@ -2259,6 +2259,8 @@ async function ask(q){
   if(explicitProxyQuorum){financeMeetingPlanner=null;initialAssemblyContext=explicitProxyQuorum.initialAssemblyContext;renderAnswer(originalAsk,explicitProxyQuorum);return;}
   const meetingProxyByOrg=window.verifiedMeetingProxyByOrg?.(originalAsk,heldMeetingProxyByOrg);
   if(meetingProxyByOrg){financeMeetingPlanner=null;meetingProxyByOrgContext=meetingProxyByOrg.meetingProxyByOrgContext;renderAnswer(originalAsk.replace(/^櫃檯確認大會代理:(association|commerce|profession)$/,(m,k)=>({association:"一般社會團體／協會",commerce:"商業同業公會",profession:"職業團體（非勞工工會）"})[k]),meetingProxyByOrg);return;}
+  const registeredLiquidation=window.verifiedRegisteredLiquidationBundle?.(originalAsk,heldAssociationLiquidationCash?.q);
+  if(registeredLiquidation){financeMeetingPlanner=null;renderAnswer(originalAsk==="櫃檯確認清算登記:yes"?"已辦法院社團法人登記":originalAsk,registeredLiquidation);return;}
   const liquidationCash=window.verifiedAssociationLiquidationCash?.(originalAsk,heldAssociationLiquidationCash);
   if(liquidationCash){financeMeetingPlanner=null;associationLiquidationCashContext=liquidationCash.associationLiquidationCashContext;renderAnswer(originalAsk.replace(/^櫃檯確認清算登記:(yes|no)$/,(m,k)=>k==="yes"?"已辦法院社團法人登記":"只有立案，未辦法院法人登記"),liquidationCash);return;}
   const wageLiability=window.verifiedEmployerWageLiability?.(originalAsk,heldWageLiability);
@@ -3541,7 +3543,7 @@ touch();
 <script src="association-year-end-dues-agenda.js?v=20261127-year-end"></script>
 <script src="association-fee-timing.js?v=1"></script>
 <script src="cooperative-address-proof.js?v=1"></script>
-<script src="liquidation-creditor-notice.js?v=20261202-r309"></script>
+<script src="liquidation-creditor-notice.js?v=20261205-registered-liquidation-bundle"></script>
 <script src="cooperative-stock-exit.js?v=20261204-confirm-refund-deadline-scope-ordinary-voluntary-exit"></script>
 <script src="cooperative-liquidation-residue.js?v=20261205-ordinary-coop-not-credit"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
