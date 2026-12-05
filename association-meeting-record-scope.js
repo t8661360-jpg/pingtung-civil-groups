@@ -4,6 +4,68 @@ const ref=(title,p,n)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle
 const act=n=>ref('人民團體法第'+n+'條','D0050091',n);
 const guide=n=>ref('人民團體會務輔導辦法第'+n+'條','D0020094',n);
 const guild=n=>ref('商業團體法施行細則第'+n+'條','D0050101',n);
+function commercialJointTally(input,prior){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>240||/工業|職業|合作社|一般協會|社會團體|社團法人|工會|退出|罷免|退費|候選|改選|董事會|會員大會代理/.test(raw))return null;
+ const follow=prior?.kind==='guild-joint-tally'&&/^(?:更正|補充|剛才說錯|改成)/.test(raw);
+ const t=raw.replace(/(?:不是|並非)(?:單獨|只有|只開)?(?:理事會|監事會)[，,。；;]?/g,'');
+ const joint=/聯席(?:會議|會)?/.test(t);
+ if(!(follow||joint&&/商業(?:同業)?公會|(?:做生意的|做買賣的)同業公會/.test(t))||/商業同業公會聯合會|不是(?:一場)?(?:理監事)?聯席|(?:另外|另問|換題).{0,8}另一家/.test(t))return null;
+ if(/商業會/.test(t))return null;
+ if(/買|購置/.test(t)&&/抵押|處分|賣掉/.test(t))return null;
+ const units={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+ const n=t.replace(/[零〇一二兩三四五六七八九十]{1,3}(?=[個位名人票席\/、，,；;。與和]|理事|監事|來|到|出席|同意|贊成|點頭|說好)/g,s=>{
+  if(!s.includes('十'))return String(units[s]??s);
+  const [a,b]=s.split('十');return String((units[a]??1)*10+(units[b]??0));
+ });
+ const buckets=follow?[...prior.numbers.map(x=>({...x}))]:[{},{},{}];
+ let stage=0, any=false, lastSolo=null, labeledOrder=follow||/理事(?:員額|總額|各有|有|共)?\d{1,3}(?:人|位|名|個|席)?[、,，]?監事/.test(n);
+ const votes=/同意|贊成|點頭|說好|[0-9]票|表決票/;
+ const attendees=/出席|實到|到場|親到|(?:有|只|才|真的|人|位|名|個)到|來(?=[0-9理監])|到(?=[0-9])|[0-9]到/;
+ const explicitTotal=/總額|全體|員額|編制|依法在任/;
+ for(const original of n.split(/[，,。；;]+/)){
+  const s=original.replace(/(?:而)?不是\d{1,3}(?:人|位|名|個|票)?(?:同意|贊成)?/g,'');
+  if(!/\d/.test(s))continue;
+  if(explicitTotal.test(s))stage=0;else if(votes.test(s))stage=2;else if(attendees.test(s))stage=1;
+  const dual=s.match(/(?:到|出席|贊成|同意|實到)?(\d{1,3})(?:位|名|人|票)?(?:\/|和|與)(\d{1,3})(?:位|名|人|票)?(?:到|同意|贊成)?/);
+  if(dual&&labeledOrder&&(stage===1||stage===2)){buckets[stage].理事=Number(dual[1]);buckets[stage].監事=Number(dual[2]);any=true;continue;}
+  const oral=s.match(/(理事|監事)(\d{1,3})(?:個|位|人)?來(\d{1,3})(?:個|位|人)?/);
+  if(oral){buckets[0][oral[1]]=Number(oral[2]);buckets[1][oral[1]]=Number(oral[3]);any=true;continue;}
+  const inline=follow&&s.match(/(理事|監事)(\d{1,3})(?:位|名|人)出席(?:其中)?(\d{1,3})(?:位|名|人|票)(?:同意|贊成|點頭)/);
+  if(inline){buckets[1][inline[1]]=Number(inline[2]);buckets[2][inline[1]]=Number(inline[3]);any=true;continue;}
+  const before=s.match(/(?:^|[^0-9理監事])(\d{1,3})(?:個|人|位|名|票|席)?理事(\d{1,3})(?:個|人|位|名|票|席)?監事/);
+  if(before){buckets[stage].理事=Number(before[1]);buckets[stage].監事=Number(before[2]);any=true;if(stage===0)labeledOrder=true;continue;}
+  const sole=follow&&lastSolo&&s.match(/^其中(\d{1,3})(?:位|名|人|票)(?:同意|贊成|點頭)/);
+  if(sole){buckets[2][lastSolo]=Number(sole[1]);lastSolo=null;any=true;continue;}
+  const ms=[...s.matchAll(/(理事|監事)(?:的)?(?:總額|員額|共|有|只有|只|出席|同意|贊成|點頭){0,2}(\d{1,3})(?!\d)/g)];
+  if(ms.length){lastSolo=stage===1&&ms.length===1?ms[0][1]:null;for(const m of ms){buckets[stage][m[1]]=Number(m[2]);any=true;}if(ms.length===2&&ms[0][1]==='理事'&&ms[1][1]==='監事'&&stage===0)labeledOrder=true;continue;}
+  for(const m of s.matchAll(/(\d{1,3})(?:個|人|位|名|票|席)?(理事|監事)(?!會|聯席|\d)/g)){buckets[stage][m[2]]=Number(m[1]);any=true;}
+ }
+ const [total,att,yes]=buckets;
+ if(follow&&!/其他.{0,7}(?:不變|沒變)|其餘.{0,7}(?:不變|沒變)/.test(t)){
+  const priorAttendance=prior.numbers[1];const changedTotal=['理事','監事'].some(k=>total[k]!==prior.numbers[0][k]);
+  const newVote=/同意|贊成|點頭|說好/.test(t);
+  if(!newVote&&(changedTotal||['理事','監事'].some(k=>att[k]!==priorAttendance[k])))delete yes.理事,delete yes.監事;
+ }
+ if(!any||!['理事','監事'].every(k=>Number.isInteger(total[k])&&total[k]>0&&Number.isInteger(att[k])))return null;
+ if(['理事','監事'].some(k=>att[k]>total[k]||(Number.isInteger(yes[k])&&yes[k]>att[k])))return null;
+ const min=k=>Math.floor(k/2)+1;
+ const wait=['理事','監事'].filter(k=>att[k]<min(total[k]));
+ const missingVote=['理事','監事'].filter(k=>!Number.isInteger(yes[k]));
+ const haveVotes=missingVote.length===0;
+ const fail=haveVotes&&['理事','監事'].filter(k=>yes[k]<min(att[k]));
+ const met=haveVotes&&!fail.length;
+ const summary=wait.length?'未達成會門檻。'+wait.join('及')+'出席不足，不能用另一組人數、代簽或事後補票補足。':!haveVotes?'兩組出席都達成會門檻。要判定是否通過，只需補'+missingVote.join('與')+'的有效同意票數。':met?'出席及表決的數字都達標；仍要核對召集、議程及其他法定條件。':'可以成會，但這案沒有通過。'+fail.join('及')+'的同意票不足。';
+ const steps=[['先算能否開會','理事 '+total.理事+' 人，至少 '+min(total.理事)+' 人出席，實到 '+att.理事+' 人；監事 '+total.監事+' 人，至少 '+min(total.監事)+' 人出席，實到 '+att.監事+' 人。兩組都要過半。']];
+ if(!wait.length)steps.push(['成會後再分開算同意票','理事實到 '+att.理事+' 人，至少 '+min(att.理事)+' 票；監事實到 '+att.監事+' 人，至少 '+min(att.監事)+' 票。'+(haveVotes?'實際理事同意 '+yes.理事+' 票、監事同意 '+yes.監事+' 票。':'')]);
+ steps.push(['按實際狀況記錄','各列應到、實到及同意票，沒成會或沒通過不得補寫成通過。理監事本人應出席，不得代理；未正式遞補的候補即使列席，也不補現任的出席或同意票。']);
+ const refs=[{...guild(30),source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'},guild(29),ref('商業團體法第25條','D0050100',25),ref('商業團體法第31條','D0050100',31)];
+ if(/購置|買新|買會館/.test(t)&&/大會|聯席/.test(t)){
+  steps.push(['若這是大會先授權聯席審議的特殊購置',wait.length||!met?'聯席未達成會或表決門檻前，不能依特殊購置程序先簽。大會的授權不等於聯席已通過；合法通過後才能辦理，辦理後仍須提大會追認並報主管機關備查。':'確認特殊需要、本案確在大會事前有效授權內，且聯席決議合法後才處理；買入後須提大會追認並報主管機關備查。']);
+  refs.push({title:'工商團體財務處理辦法第16條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050106'});
+ }
+ return {direct:true,guarded:true,category:'商業同業公會｜理監事聯席會議',title:'理事和監事分開算出席、分開算表決',summary,steps,refs,questionState:{focus:'guild-joint-tally'},meetingRecordsScopeContext:{type:'commerce',kind:'guild-joint-tally',numbers:buckets},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>340||/合作社|工業同業公會|工業會|職業工會|社會企業|教育會|同業公會的員工|本公司/.test(t))return null;
@@ -45,5 +107,5 @@ function route(q,prior){
  }
  return {direct:true,category:commerce?'商業同業公會｜聯席會議':'協會會務｜分開開會或聯席',title,summary,steps,refs,questionState:{focus:'cross-meeting-separate-or-joint'},meetingRecordsScopeContext:{type:commerce?'commerce':'association'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedMeetingRecordsScope=route;
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.commercialJointTally=commercialJointTally;}else{root.verifiedMeetingRecordsScope=route;root.verifiedCommercialJointTally=commercialJointTally;}
 })(typeof window==='object'?window:globalThis);
