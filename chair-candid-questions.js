@@ -264,6 +264,39 @@ function commercialOwnBusinessStop(input){
 /* Article 17(1)(4): individual bankruptcy, not company bankruptcy or association liquidation. */
 /* Mandatory membership enforcement under Article 63, not dues or discipline. */
 /* Article 23: separate chartered seats and renewal caps for each office. */
+/* Commercial Trade Groups Act Article 22: dual eligibility in each separate group. */
+function commercialResidenceCaps(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:商業同業公會的)?(?:理事長|普通會員代表)(?=[,，;；。]|$)/g,'');
+ if(!/商業同業公會/.test(raw)||/(?:不是|並非)商業同業公會/.test(raw)||!/國籍/.test(t)||!/住所/.test(t)||
+    /商業會|商業總會|工業|職業工會|合作社|一般協會|社會團體|另(?:一|個)公會|甲.*乙|乙.*甲|代理|監護|連任|罷免|破產/.test(t))return null;
+ const num='([0-9]{1,2}|[一二三四五六七八九十兩]{1,3})';
+ const unit='(?:名|位|個|席|人)';
+ const int=s=>{if(/^\d+$/.test(s))return +s;const d=x=>'零一二三四五六七八九'.indexOf(x==='兩'?'二':x);if(s.includes('十')){const [a,b]=s.split('十');return (a?d(a):1)*10+(b?d(b):0);}return d(s);};
+ function group(role){
+  const total=t.match(new RegExp('(?<!常務)'+role+'(?!長)(?:整組|組|總共|共|應有|有|計|名額為)?'+num+unit))||
+    t.match(new RegExp(num+unit+'(?:現任|有效)?'+role+'(?!長)'));
+  if(!total)return null;
+  const tail=t.slice(total.index+total[0].length).split(role==='理事'?/(?:另|[；;])|(?:[，,]監事)/:/(?:另|[；;])|(?:[，,]理事長)/)[0].slice(0,90);
+  if(/不確定|不知道|未確認/.test(tail))return null;
+  const yes=tail.match(new RegExp('(?:只有|僅|有|其中|中|[，,])'+num+unit+'(?:是本國籍(?:而且|且|又)(?:也)?在國內有住所|同時|皆|都|兩條件|符合)'))||
+    tail.match(new RegExp('(?:兩項|兩個)都符合的人'+num+unit));
+  if(!yes)return null;
+  const count=int(total[1]), n=int(yes[1]);if(count<1||count>39||n<1||n>count)return null;
+  const min=Math.ceil(count*2/3);return {role,count,n,min};
+ }
+ const info=['理事','監事'].map(group).filter(Boolean);
+ const chair=/理事長/.test(t)&&/(?:確定|確實|實際)?(?:沒有|無|未有)(?:在)?(?:中華民國)?(?:國內|境內|台灣|臺灣)(?:的)?住所/.test(t)&&!/不清楚|不確定|還不知道/.test(t);
+ if(!info.length&&!chair)return null;
+ const summary=info.map(({role,count,n,min})=>role+count+'席，至少'+min+'人同時具備兩項條件；'+n+'人'+(n<min?'未達，還差'+(min-n)+'人':'已達這項比例')+'。').join(' ')+(chair?' 理事長有國籍但確定沒有境內住所，不符合這一條的資格。':'');
+ const board=info.find(z=>z.role==='理事'),aud=info.find(z=>z.role==='監事');
+ const aside=board&&aud&&aud.count>Math.floor(board.count/3)?[['還有另一條席次限制','這組監事總席次超過理事總席次三分之一；即使身份比例符合，也不表示整體組成合法。']]:[];
+ return {direct:true,guarded:true,category:'商業同業公會｜國籍與住所資格',questionState:{focus:'cross-explicit-answer-gate'},title:'國籍和住所要同一人都符合，各組分開算',summary,
+ steps:[['每組分開、不能互補','理事、監事、常務理事、常務監事各以自身名額核算至少三分之二，同一人必須同時具有中華民國國籍與境內住所。理事長則本人須具備這兩項。'],
+ ['不把這條直接套給普通會員代表','普通會員代表另核商業團體法第16、17條所定資格；只算這裡的國籍及住所條件，仍應核對其他選任、名額與有效程序。'],...aside],
+ refs:[l('商業團體法','D0050100',16),l('商業團體法','D0050100',17),l('商業團體法','D0050100',20),l('商業團體法','D0050100',22)],actions:[phone]};
+}
+
 function commercialTermCaps(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
   .replace(/(?:不是|並非)(?:在)?(?:問)?(?:理事長已做幾屆|理事長|監事)(?=[,，;；。]|$)/g,'');
@@ -551,7 +584,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps,commercialResidenceCaps};return;}
+root.verifiedCommercialResidenceCaps=commercialResidenceCaps;
 root.verifiedCommercialTermCaps=commercialTermCaps;
 root.verifiedCommercialAdmissionNotice=commercialAdmissionNotice;
 root.verifiedCommercialRepresentativeBankruptcy=commercialRepresentativeBankruptcy;
