@@ -1581,6 +1581,7 @@ function smartFallback(q,kb){
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
 let individualMemberProxyContext=null;
+let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
@@ -2009,6 +2010,9 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const associationDirectorDenominator=window.verifiedAssociationDirectorResignationDenominator?.(originalAsk,associationDirectorDenominatorContext);
+  associationDirectorDenominatorContext=Boolean(associationDirectorDenominator);
+  if(associationDirectorDenominator){financeMeetingPlanner=null;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,associationDirectorDenominator);return;}
   const commercialAnnualRoster=window.verifiedCommercialAnnualRoster?.(originalAsk);
   if(commercialAnnualRoster){financeMeetingPlanner=null;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialAnnualRoster);return;}
   const commercialResidenceCaps=window.verifiedCommercialResidenceCaps?.(originalAsk);
@@ -3864,7 +3868,7 @@ touch();
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261202-winding-up-talk"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
-<script src="chair-candid-questions.js?v=20261206-commercial-annual-roster"></script>
+<script src="chair-candid-questions.js?v=20261206-association-director-denominator"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
 <script src="supervisor-convening.js?v=20261204-monitor-board-correction"></script>
