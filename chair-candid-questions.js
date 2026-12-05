@@ -145,6 +145,38 @@ function commercialBoardResignationVote(input){
 /* Ending a commercial guild's own undertaking does not dissolve the guild or change a member's status. */
 /* The five-household rule, single guild rule, and preparation/filing dates are separate. */
 /* Three separate deadlines: representative inquiry, written response, and assembly notice. */
+/* Three independent statutory recall gates for a commercial guild. */
+function commercialOfficerRecall(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
+ .replace(/(?:不是|並非)(?:一般|普通)?協會(?=[,;，；。]|$)/g,'')
+ .replace(/(?:不是|並非)(?:理事|監事)?(?:主動|自己)?請辭(?=[,;，；。]|$)/g,'');
+ if(!/商業同業公會|商業公會/.test(t)||!/罷免|罷掉/.test(t)||!/理事|監事/.test(t)||
+ /商業會|工業|職業工會|合作社|一般協會|普通協會|甲.*乙|乙.*甲|另案|(?:縣府|主管機關).{0,10}(?:撤免|解散)|(?:理事|監事).{0,5}(?:請辭|辭職)/.test(t))return null;
+ const word='(?:[0-9]{1,5}|[一二兩三四五六七八九十]{1,3})';
+ const parse=s=>{if(/^[0-9]+$/.test(s))return +s;
+ const d={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+ const [l,r]=s.split('十');return s.includes('十')?(l?(d[l]??NaN):1)*10+(r?(d[r]??NaN):0):d[s]??NaN;};
+ const find=patterns=>{const got=new Set();for(const p of patterns)for(const m of t.matchAll(new RegExp(p.replaceAll('@',word),'g'))){const k=parse(m[1]);if(Number.isFinite(k))got.add(k);}return got.size===1?[...got][0]:null;};
+ const total=find(['(?:全體合格|全體有效|有效應到|共有|全體|有)(@)(?:名|位|個)?(?:合格|有效)?(?:會員)?代表','全體合格(@)(?=[,，、;；。])','(?:^|[,，、;；。])(@)(?:名|位|個)(?:合格|有效)(?:會員)?代表']);
+ const proposal=find(['(@)(?:名|位|人|個)?(?:合格)?(?:會員)?(?:代表)?(?:提出|連署|提(?=[,，、;；。])|要把公會)','(?:提案|提出|連署)(?:有|是|為|共)?(@)(?:人|名|位)?(?=[,，、;；。]|$)']);
+ const attend=find(['(?:有效到會|有效出席|出席|到會|來)(@)(?:位|名|人|個)?(?=[,，、;；。]|$)','(@)(?:位|名|人|個)?(?:有效)?(?:出席|到會|到場)']);
+ const yes=find(['(?:同意|贊成)(@)(?:票|位|名|人|個)?(?=[,，、;；。]|$)','(@)(?:票|名|位|人|個)(?:同意|贊成)']);
+ if(total===null||[proposal,attend,yes].every(x=>x===null)||total<1||proposal!==null&&proposal>total||attend!==null&&attend>total||yes!==null&&attend!==null&&yes>attend)return null;
+ const p=Math.ceil(total/10),a=Math.ceil(total*2/3),v=attend===null?null:Math.ceil(attend*2/3);
+ const checks=[['提案',proposal,p],['出席',attend,a],['同意',yes,v]];
+ const missing=checks.filter(x=>x[1]===null||x[2]===null).map(x=>x[0]);
+ const failed=checks.filter(x=>x[1]!==null&&x[2]!==null&&x[1]<x[2]).map(x=>x[0]);
+ const summary=failed.length?'未達'+failed.join('、')+'門檻，不能用其他票數補足。':missing.length?'已知數字先算，仍要確認'+missing.join('、')+'，目前不能宣告通過。':'提案、出席與同意數字都達到門檻；不代表已確認罷免合法成立，仍須核實理由與會議程序。';
+ const fact=(got,min,unit)=>min===null?'先確認本案有效出席，才能算同意票。':'至少 '+min+' '+unit+'；'+(got===null?'尚未提供這一項的有效數字。':'已知 '+got+' '+unit+'，'+(got>=min?'達到':'未達')+'門檻。');
+ return {direct:true,guarded:true,category:'商業同業公會｜會員代表罷免理監事',title:'罷免提案、出席、同意三關各算',summary,steps:[
+ ['提案用全體代表十分之一',fact(proposal,p,'人')],
+ ['出席用全體代表三分之二以上',fact(attend,a,'人')],
+ ['同意用有效出席三分之二以上',fact(yes,v,'票')],
+ ['不把罷免、准辭與主管機關撤免混在一起','商業團體法第66條針對理監事執行職務時違背本法或營私舞弊的會員罷免，由主管機關依法處理。仍應核實所述事由、代表資格、召集程序及會議紀錄；尚有爭議不要先宣布職位已出缺。']
+ ],refs:[l('商業團體法','D0050100',66),l('商業團體法','D0050100',32),l('商業團體法','D0050100',67)],actions:[phone]};
+}
+
+
 function commercialReassignmentNotice(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
  .replace(/(?:不是|並非)(?:一般|普通)?協會(?=[,:;，：；。]|$)/g,'');
@@ -432,7 +464,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall};return;}
+root.verifiedCommercialOfficerRecall=commercialOfficerRecall;
 root.verifiedCommercialReassignmentNotice=commercialReassignmentNotice;
 root.verifiedCommercialGuildFormation=commercialGuildFormation;
 root.verifiedCommercialOwnBusinessStop=commercialOwnBusinessStop;
