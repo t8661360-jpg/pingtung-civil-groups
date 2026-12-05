@@ -48,6 +48,47 @@ function route(q,prior){
  }
  return {direct:true,category:'會務｜理監事出席與成會',title:'各類會議分開算出席、再算同意票',summary,steps,refs,meetingSeparateQuorumContext:{q:base,group},questionState:{focus:'cross-meeting-separate-quorum'},...(!group?{choiceHeading:'通知寫的是哪一種會議？',choices:Object.entries(menu).map(([k,label])=>({label,question:'櫃檯確認成會類型:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedSeparateQuorum=route;
+// Recognize two actual role counts instead of treating all numbers as one
+// denominator. Apply only to clearly scoped association board meetings.
+function knownAssemblySplit(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:一般|普通)?合作社(?:[，,。；;]|$)/g,'');
+ const amend=prior?.pairedAssociation===true&&/^(?:更正|補充|其實)/.test(t);
+ if(!t||t.length>420||!/協會|社會團體/.test(t)&&!amend||/合作社|同業公會|專業公會|工業會|工會|股東會|管委會|選舉|候選|改選|簽到表個資/.test(t))return null;
+ const withoutJoint=/(?:不是|並非|不成立|不開)(?:兩邊)?(?:理監事)?聯席(?:會議|會)?|各自開|分開辦|兩場分開|兩個不同會議/.test(t);
+ const explicitJoint=/理監事聯席|理事(?:和|與)?監事聯席|聯席會議|兩邊(?:同時|一起)開/.test(t)&&!withoutJoint;
+ const mode=withoutJoint?'separate':explicitJoint?'joint':amend?prior.mode:null;
+ if(!mode||!/開嗎|能不能開|能否開|開會|成會|表決|過半|合計|合算|一起算/.test(t))return null;
+ const dig='[0-9一二兩三四五六七八九十]{1,3}';
+ function numerals(x){return /^\d+$/.test(x)?+x:x.includes('十')?(x.split('十')[0]?n(x.split('十')[0]):1)*10+(x.split('十')[1]?n(x.split('十')[1]):0):n(x);}
+ function counts(role){
+  const regexes=[
+   new RegExp(role+'(?:總共|本來|共有|有|共|才|僅|只有)?('+dig+')(?:名|位|人|個)?(?:\\/|比)('+dig+')(?:人|名|位|個)?(?:本人)?(?:到場|到|出席)?'),
+   new RegExp(role+'(?:總共|本來|共有|有|共|才|僅|只有)?('+dig+')(?:名|位|人|個|席)?(?:[，,])?(?:實際|本人|有|只|僅|到場){0,4}(?:來|到|出席)(?:了)?('+dig+')'),
+   new RegExp(role+'(?:總共|本來|共有|有|共|才|僅|只有)?('+dig+')(?:名|位|人|個|席)?(?:實際|本人|有|只|僅){0,4}('+dig+')(?:名|位|人|個)?(?:本人)?(?:到|來|出席)')
+  ];
+  for(let i=0;i<regexes.length;i++){
+   const z=regexes[i].exec(t);if(!z)continue;
+   const a=numerals(z[1]),b=numerals(z[2]);const total=i===0?b:a,here=i===0?a:b;
+   if(total>=3&&total<=75&&here>=0&&here<=total)return {total,here};
+  }
+  const after=new RegExp('('+dig+')(?:名|位|人|個)'+role+'(?:實際|本人|有|只|僅){0,4}(?:來|到|出席)(?:了)?('+dig+')').exec(t);
+  if(after){const x=numerals(after[1]),y=numerals(after[2]);if(x>=3&&y>=0&&y<=x)return{total:x,here:y};}
+  return null;
+ }
+ let D=counts('理事'),S=counts('監事');
+ if((!D||!S)&&amend&&/人數一樣|人數不變|還是這個數|出席不變/.test(t)){D??=prior.D;S??=prior.S;}
+ if(!D||!S)return null;
+ const dn=Math.floor(D.total/2)+1,sn=Math.floor(S.total/2)+1,d=D.here>=dn,s=S.here>=sn;
+ const numbers='理事 '+D.total+' 名到 '+D.here+' 名，至少要 '+dn+' 名；監事 '+S.total+' 名到 '+S.here+' 名，至少要 '+sn+' 名。';
+ const conclusion=mode==='joint'?(d&&s?'兩邊都已過半。若已依法由理事長與監事會召集人同意召集，這組出席數可以成會。':'這場聯席不能成會，不能把兩邊相加。'):'不能把兩場人數加總。單看出席：理事會'+(d?'已達':'未達')+'門檻，監事會'+(s?'已達':'未達')+'門檻；各自另確認是否合法召集。';
+ const steps=[
+  ['先看是聯席或各自召集',mode==='joint'?'由理事長、監事會召集人分別同意後召集；除章程另定或會議另有決議外，兩人共同主持。':'不是聯席就分別由理事長和監事會召集人召集，不合併議程、出席、表決或紀錄。'],
+  ['通知、親自出席與決議分開','一般須於開會7日前通知；緊急事故召集臨時會議，以前一日送達才屬例外。理監事都要本人出席，不能委託。正常成會後，聯席的同意票也按理事和監事各組計算，不能合併。']
+ ];
+ if(/公開|上網|網路|群組/.test(t))steps.push(['只公開必要資料','不用為了證明成會而公開具名簽到或聯絡資料；對外可說明人數及結果，需依法送主管機關的資料另以正式管道處理。']);
+ return {direct:true,category:'一般協會｜聯席或分開成會',title:'分開算理事和監事，不合併出席',summary:numbers+conclusion,steps,refs:[a(11),link('人民團體法','D0050091',29),link('人民團體法','D0050091',31)],meetingSeparateQuorumContext:{pairedAssociation:true,mode,D,S},questionState:{focus:'cross-association-paired-quorum'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,knownAssemblySplit};return;}
+root.verifiedSeparateQuorum=route;root.verifiedAssociationPairedQuorum=knownAssemblySplit;
 })(typeof window!=='undefined'?window:globalThis);
