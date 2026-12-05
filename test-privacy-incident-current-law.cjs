@@ -42,3 +42,18 @@ assert.equal(coIncident('查到實際受影響800筆，決算原始帳可以刪�
 assert.match(coIncident(attachment.choices[1].question,attachment.privacyIncidentContext).summary,/已確認事故達1,000筆/);
 assert.equal(coIncident('一般合作社年度決算沒有寄出，社員可以查閱財務報表嗎？',attachment.privacyIncidentContext),null);
 assert.equal(coIncident('換個問題，屏東有幾個學術文化團體？',attachment.privacyIncidentContext),null);
+
+const wrong=require('./privacy-incident-guidance').routeWrongRecipient;
+const receipt=wrong('同一個一般協會，剛才是捐款收據附件誤寄給錯的人，含姓名住址。可不可以只請對方刪、不用留寄送證據、晚點等下次大會再通知當事人？');
+assert.match(receipt.title,/協會誤寄/);
+check(receipt,/停止使用.*不要再轉傳.*保留發現.*原始帳證不要因事故銷毀.*適當方式通知.*不要等下次大會/s);
+const cooperative=wrong('另問一個普通合作社，不是協會。員工把社員名冊附錯檔案寄給外部，怎麼止住再轉寄，何時通知，以及是否一律報？');
+assert.match(cooperative.title,/合作社誤寄/);
+check(cooperative,/1,000筆.*72小時/);
+const wrongCorrection=wrong('更正，沒有把整份名冊貼網路，是一般協會把一份會員資料寄錯了。已請對方刪但沒確認，還需要留哪些？');
+assert.match(wrongCorrection.title,/協會誤寄/);
+const less=wrong('一般協會把會員名冊寄給錯的人，確認這次受影響800筆。');
+check(less,/未達這項辦法.*仍應查明後依法通知/);
+const enough=wrong('普通合作社把社員名冊寄給錯的人，確認這次受影響1000筆。');
+check(enough,/已確認這次受影響達1,000筆/);
+for(const q of ['一般協會差點把有姓名住址的捐款收據寄給錯的人，但還沒寄出。','一般協會如果誤寄附件給錯的人，應怎麼預防？','一般協會會員大會的通知，寄給誰才有效？','普通合作社理監事選舉還沒發出社員名冊，公告如何辦？','店家把含姓名地址的收據寄給錯的人，與一般協會無關。','信用合作社把社員名冊寄給錯的人。'])assert.equal(wrong(q),null,q);
