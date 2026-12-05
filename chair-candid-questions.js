@@ -263,6 +263,36 @@ function commercialOwnBusinessStop(input){
 
 /* Article 17(1)(4): individual bankruptcy, not company bankruptcy or association liquidation. */
 /* Mandatory membership enforcement under Article 63, not dues or discipline. */
+/* Article 23: separate chartered seats and renewal caps for each office. */
+function commercialTermCaps(input){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
+  .replace(/(?:不是|並非)(?:在)?(?:問)?(?:理事長已做幾屆|理事長|監事)(?=[,，;；。]|$)/g,'');
+ if(!/商業同業公會|我們同業公會/.test(t)||/商業會|商業總會|工業|職業工會|合作社|一般協會|社會團體|甲.*乙|乙.*甲|另(?:一|個)公會|修章|辭職|解任|罷免|停權|首次理事會|第一次理事會/.test(t)||
+    !/章程/.test(t)||!/連任|續任|繼續當|繼續做/.test(t))return null;
+ const int=s=>{if(/^\d{1,2}$/.test(s))return +s;const digit=x=>'零一二三四五六七八九'.indexOf(x==='兩'?'二':x);
+   if(s.includes('十')){const [a,b]=s.split('十');return (a?digit(a):1)*10+(b?digit(b):0);}return digit(s);};
+ const number='([0-9]{1,2}|[一二三四五六七八九十兩]{1,3})';
+ function tally(role){
+  const prefix=t.match(new RegExp(role+'(?:的)?章程(?:席數|人數|名額)?[,，:：]?由(?:[0-9]{1,2}|[一二三四五六七八九十兩]{1,3})(?:席|名|個|人)改成'+number+'(?:席|名|個|人)'))||t.match(new RegExp('章程.{0,12}?'+role+'(?:的)?(?:人數|席數|名額)?(?:由|為|有|改成|規定)?'+number+'(?:席|名|個|人)'))||
+    t.match(new RegExp('章程.{0,12}?'+number+'(?:名|席|個|人)'+role))||
+    (role==='監事'&&/章程.{0,14}理事/.test(t)?t.match(new RegExp(number+'(?:名|席|個|人)監事')):null);
+  if(!prefix)return null;
+  const count=int(prefix[1]);if(count<1||count>39)return null;
+  const attempt=t.match(new RegExp(number+'(?:名|個|位|人)?(?:是)?(?:原來的|上屆|現任)?'+role+'(?:要|想|欲)?(?:在換屆時)?(?:連選)?(?:連任|續任|繼續當|繼續做)'))||
+    t.match(new RegExp(role+'(?:現任|原任)?'+number+'人(?:得票高)?(?:也)?(?:想|擬|要)(?:連選)?(?:連任|續任)'));
+  const n=attempt?int(attempt[1]):null, max=Math.floor(count/2);
+  return {role,count,max,n};
+ }
+ const info=['理事','監事'].map(tally).filter(Boolean);
+ if(!info.length)return null;
+ const chair=/理事長.{0,15}(?:已|曾).{0,8}連任(?:過)?(?:一|1)次/.test(t);
+ const render=({role,count,max,n})=>role+'章程有'+count+'席，最多'+max+'席可由現任連選連任'+(n!=null?'；'+n+'人'+(n>max?'超過上限':'就這項人數上限而言可以'):'')+'。';
+ const summary=info.map(render).join(' ')+(chair?' 理事長已連任一次，不能再連續當同一職。':'');
+ return {direct:true,guarded:true,category:'商業同業公會｜理監事續任席次',title:'理事、監事的續任席次分開算',summary,
+ steps:[['按章程席次，不按出席人數','商業團體法第23條與施行細則第18條，理事和監事分別計算，連選連任不得超過各自章程席次的一半。單數不能往上進位；依法按各自得票多寡決定。'],['和理事長連任分開','理監事法定任期為三年。理事長連任以一次為限，不把理事長的屆數限制當成理事或監事席次。這裡只算連任人數，仍須符合候選資格並依程序選舉。']],
+ refs:[l('商業團體法','D0050100',23),l('商業團體法施行細則','D0050101',18)],actions:[phone]};
+}
+
 function commercialAdmissionNotice(input){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'')
   .replace(/(?:不是|並非)(?:已加入後)?(?:沒繳|未繳)?(?:欠繳)?會費(?=[,，;；。]|$)|(?:不是|並非)欠費(?=[,，;；。]|$)/g,'');
@@ -521,7 +551,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship,commercialOwnBusinessStop,commercialGuildFormation,commercialReassignmentNotice,commercialOfficerRecall,commercialChangedTrade,commercialRepresentativeBankruptcy,commercialAdmissionNotice,commercialTermCaps};return;}
+root.verifiedCommercialTermCaps=commercialTermCaps;
 root.verifiedCommercialAdmissionNotice=commercialAdmissionNotice;
 root.verifiedCommercialRepresentativeBankruptcy=commercialRepresentativeBankruptcy;
 root.verifiedCommercialChangedTrade=commercialChangedTrade;
