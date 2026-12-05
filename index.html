@@ -2010,6 +2010,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const commercialJointTally=window.verifiedCommercialJointTally?.(originalAsk,heldMeetingRecordsScope);
+  if(commercialJointTally){financeMeetingPlanner=null;meetingRecordsScopeContext=commercialJointTally.meetingRecordsScopeContext;renderAnswer(originalAsk,commercialJointTally);return;}
   const commercialPropertyMortgage=window.verifiedCommercialPropertyMortgage?.(originalAsk,heldPropertySecurity);
   if(commercialPropertyMortgage){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;propertySecurityContext=commercialPropertyMortgage.propertySecurityContext;renderAnswer(originalAsk,commercialPropertyMortgage);return;}
   const commercialFirstBoard=window.verifiedCommercialFirstBoardClocks?.(originalAsk);
@@ -3613,7 +3615,7 @@ touch();
 <script src="cooperative-liquidation-residue.js?v=20261205-ordinary-coop-not-credit"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261205-ordinary-board-notice-short"></script>
-<script src="association-meeting-record-scope.js?v=20261202-meeting-oral-variants"></script>
+<script src="association-meeting-record-scope.js?v=20261206-commercial-joint-tally"></script>
 <script src="cooperative-assembly-calendar.js?v=20261205-cooperative-failed-assembly-close-oral"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
