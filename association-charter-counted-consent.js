@@ -429,7 +429,51 @@ function explicitCharterSpeechEvidence(q,last){
  if(!/(?:會員大會|現場|全體|應到)/.test(t))return null;
  return t!==clean?t:null;
 }
+// Interpret the spoken "total of X, Y came" as two different counts.
+function spokenCourtCharterCounts(q){
+ const input=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ const pickedRep=/;櫃檯法人修章會議類型:代表$/.test(input);
+ const norm=input.replace(/;櫃檯法人修章會議類型:代表$/,'');
+ if(!norm||norm.length>255||!/修章|修正章程|改章程/.test(norm)||!/會員大會|沒說採全體還代表大會/.test(norm))return null;
+ const t=norm.replace(/(?:不能|不要|不可以|不該)把只有(?:縣府|主管機關)立案的(?:三分之二|2\/3)(?:門檻|規定)?套(?:進來|用|上去)(?:吧|嗎)?/g,'')
+  .replace(/(?:並非|不是|而非)(?:會員)?代表大會(?=[,、;。!?？]|$)/g,'');
+ if(/合作社|公會|工會|農會|漁會|財團法人|罷免|除名|解散|代理|委託|視訊|財產|會費|會址|議程|理事會|監事會|異議|普通議案|送件|多久|幾日|其他議案/.test(t))return null;
+ if(/假如|如果已|如果是法人|可不可以辦|還沒查|約莫|大概|不確定|不是要修章|不是要改章程|不是(?:社團法人|法院登記)|不是全體會員大會/.test(t))return null;
+ const id=planCharterIdentity(t,null,null);
+ if(id!=='member'&&id!=='filed')return null;
+ const n='(\\d{1,6}|[一二兩三四五六七八九十百千零〇]{1,8})', u='(?:個人|個|人|位|名)';
+ const combo=t.match(new RegExp('會員大會(?:總共|共有|共|有)?'+n+u+'中(?:有效|實際)?(?:出席|來了?|到場)'+n+u+'|(?:有|總共|共有|全體)'+n+u+'(?:會員)?來了?'+n+u));
+ const read=(arr)=>arr.map(x=>t.match(new RegExp(x))?.[1]).find(x=>x!==undefined);
+ const toInt=(str)=>{
+  if(str==null)return null;
+  if(/^\d+$/.test(str))return Number(str);
+  const d={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},b={十:10,百:100,千:1000};
+  if(!/[十百千]/.test(str))return Number([...str].map(x=>d[x]).join(''));
+  let val=0,last=0;for(const x of str){if(x in b){val+=(last||1)*b[x];last=0;}else last=d[x];}return val+last;
+ };
+ const full=/確認是全體會員大會[。.!?？]?$/.test(t)||/全體會員大會/.test(t)&&!/沒說.{0,9}全體|不知.{0,9}全體|全體.{0,8}(?:還是|或)(?:會員)?代表大會/.test(t);
+ const rep=/(?:會員)?代表大會|會員代表制/.test(t);
+ const explicitUnknown=/沒說|沒講|不清楚|哪一種/.test(t)&&rep;
+ if(rep&&!explicitUnknown)return null;
+ const order=!!read([n+u+'有到(?=[,、;。!?？]|$)'])&&!!read(['會員總共'+n+u]);
+ if(!combo&&!order&&!explicitUnknown&&!/確認是全體會員大會[。.!?？]?$/.test(t))return null;
+ const total=toInt(combo?.[1]??combo?.[3]??read(['會員(?:總共|共|有)?'+n+u]));
+ const attended=toInt(combo?.[2]??combo?.[4]??read([n+u+'有到(?=[,、;。!?？]|$)','會員(?:總共|共|有)?(?:\\d{1,6}|[一二兩三四五六七八九十百千零〇]{1,8})'+u+'(?:到場|出席|到|來了?)'+n+'(?:'+u+'|(?=[,、;。!?？]|$))']));
+ const yes=toInt(read([n+'(?:票|'+u+')(?:說)?(?:贊成|同意)','(?:贊成|同意)(?:修章)?'+n+'(?:票|'+u+')']));
+ if(!Number.isInteger(total)||!Number.isInteger(attended)||total<1||attended<0||attended>total||yes!==null&&yes>attended)return null;
+ const corp=id==='member',needPresent=Math.floor(total/2)+1,needYes=Math.ceil(attended*(corp?3/4:2/3));
+ const status=corp?'已在法院完成社團法人登記':'只有主管機關立案';
+ const summary=(corp&&!full?'如果這場是全體會員大會，':'')+'應到 '+total+' 人，至少 '+needPresent+' 人出席；'+attended+' 人'+(attended>=needPresent?'達出席門檻。':'不足，這次不能作成修章決議。')+' 以 '+attended+' 人有效出席計，至少 '+needYes+' 票同意'+(yes===null?'。':'；'+yes+' 票'+(yes>=needYes?'達票數門檻。':'不足，不能記為修章通過。'));
+ if(pickedRep&&corp&&!full)return {direct:true,category:'協會｜修章表決',title:'法院登記社團法人：會員代表制先確認適用程序',summary:'你選的是會員代表制。不能直接把全體會員大會的四分之三門檻換算成代表席次。先向原主管機關及原登記法院核對有效章程、代表資格與適用表決程序。',steps:[['不要混用全體會員和代表名冊','本次要以適用的會議類型和合資格的表決人數計票，不用全體會員數或原先試算直接判定。']],refs:[c,p(28),reps],questionState:{focus:'cross-association-charter-vote-checked'}};
+ const steps=[['你的團體身分與適用規定',status+'。'+(corp?'全體會員大會適用民法第53條，出席者至少四分之三同意。':'適用人民團體法第27條，出席者至少三分之二同意。')+' 上述是人數試算，仍須核對召集程序及有效出席、表決紀錄。']];
+ if(corp)steps.push(['全體書面同意另計','若另循全體會員書面同意，至少 '+Math.ceil(total*2/3)+' 份有效書面同意；不能拿事後簽名補上原會議票數。']);
+ const choices=corp&&!full?[['確認是全體會員大會',norm.replace(/沒說採全體還代表大會[,、;。]?/g,'')+'。確認是全體會員大會。'],['採會員代表制',norm+'；櫃檯法人修章會議類型:代表']].map(([label,question])=>({label,question})):[];
+ return {direct:true,category:'協會｜修章表決',title:corp?'法院登記社團法人：核對修章票數':'一般立案協會：核對修章票數',summary,steps,refs:[corp?c:p(27),p(54),...(corp&&!full?[reps]:[])],
+ ...(choices.length?{choiceHeading:'請確認是全體會員大會或會員代表制；代表制不要套用上述票數。',choices}:{}),
+ charterVoteContext:{status:id,total,attended,yes,exactCharterTally:true},questionState:{focus:'cross-association-charter-vote-checked'}};
+}
 function explicitCharterMultiTally(q,last,normalized=false){
+ if(!normalized){const spoken=spokenCourtCharterCounts(q);if(spoken)return spoken;}
  if(!normalized){
   const normalizedText=explicitCharterSpeechEvidence(q,last);
   if(normalizedText){
