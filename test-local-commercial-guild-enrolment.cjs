@@ -1,0 +1,16 @@
+const a=require('node:assert/strict'),{route}=require('./local-commercial-guild-enrolment');
+const t=r=>[r?.summary,...(r?.steps??[]).flat()].join(' ');
+let r=route('一家在屏東已正式開業的登記行號，確定本縣有對應的商業同業公會。是行號還是老闆個人當會員？開業幾個月內要辦？加入另一縣的同業公會能取代嗎？');
+a.equal(r.localGuildContext.site,'local');a.match(t(r),/公司或行號本身.*一個月.*不能取代/);
+r=route('更正，只有一個營業項目，屏東縣已查證沒有成立該業商業同業公會。這家是屏東開業、證照齊全的行號。它是完全不用入會、還是應加入本地縣商業會？先加入鄰縣同業公會可以替代嗎？商業會能立刻開罰嗎、依法應先做哪一步、還可向誰確認適用公會？',r.localGuildContext);
+a.equal(r.localGuildContext.site,'none');a.match(t(r),/屏東縣商業會先書面通知.*不得少於三個月.*主管機關再通知於三個月內.*主管機關依法裁罰/);
+r=route('換新題：屏東一家登記公司只經營一業，在本地已有相符商業同業公會；開了六週仍沒入。公會還沒書面通知，縣府可否直接罰？應由何人先書面通知、初次期限最少多久、期滿不辦誰再通知、主管機關再給多久、最後誰才有權裁罰、是處罰公司還是員工？',r.localGuildContext);
+a.equal(r.localGuildContext.site,'local');a.match(t(r),/由該商業同業公會先書面通知/);
+r=route('換個案，屏東有兩家：甲是只做某一業的登記公司，確定縣內沒有該業商業同業公會；乙是另一家在屏東登記且已開業的公司，做兩業且縣內各有公會，另無特別法。兩家都沒收到任何正式通知。請分開說甲加入哪裡、可否改加隔壁縣、乙需至少加幾業、正常幾個月內入會、會員是公司還是員工、可否馬上裁罰、第一個書面通知由哪邊出、第一階段至少多久、逾期後由誰再通知幾個月、誰在第二次期限過後才能依規裁罰？',r.localGuildContext);
+a.equal(r.localGuildContext.site,'both');a.match(t(r),/至少選擇一業/);
+r=route('如果我現在只知道是屏東公司、已開業，但不知道本縣有沒有成立該業公會，先問哪個身分或條件、有哪些不同結果？',r.localGuildContext);
+a.equal(r.localGuildContext.site,null);a.equal(r.choices.length,2);
+a.equal(route(r.choices[0].question,r.localGuildContext).localGuildContext.site,'local');
+a.equal(route(r.choices[1].question,r.localGuildContext).localGuildContext.site,'none');
+a.equal(route(r.choices[1].question,null),null);
+for(const q of ['換新題：總公司在高雄，屏東分公司依法登記並實際經營，還要加入屏東商業同業公會嗎？','我是屏東合作社，可以加入商業同業公會嗎？','換問一般協會理事會連署','屏東公司還沒開業，要加入商業同業公會嗎？'])a.equal(route(q,r.localGuildContext),null,q);
