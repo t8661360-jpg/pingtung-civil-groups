@@ -1,0 +1,12 @@
+const a=require('node:assert/strict'), {route:f}=require('./voluntary-donation-vs-public-solicitation');
+const t=r=>[r?.summary,...(r?.steps??[]).flat()].join(' ');
+let r=f('我們是依法登記的公益性社團法人，這次沒有公開招募，只有一個外界人士自己捐給我們。要先申請公開勸募許可嗎？捐款要不要開收據？');
+a.match(t(r),/不用為這筆.*正式|不用為這筆.*開收據/); a.match(t(r),/年度終了後五個月內.*許可其設立、立案或監督/);
+a.deepEqual(r.refs.map(x=>x.title),['公益勸募條例第6條']); a.doesNotMatch(t(r),/這筆.*依第16條/);
+r=f('還是同一個團體，不是我們向外募集，是外面的人自己捐作公益。除了收據，要不要定期公開徵信、年度終了多久內送決算、要送哪一個機關？',r.voluntaryDonationContext);
+a.match(t(r),/定期公開徵信/);
+r=f('更正，不再是只等人自己捐，我們要主動在公開臉書向所有人募集；是否要先取得許可、可以先貼收款帳號嗎、收據要不要有許可文號、跟之前自發捐贈可不可以混為同一筆？',r.voluntaryDonationContext);
+a.match(t(r),/先取得勸募許可.*不能先貼帳號.*許可文號/);a.match(t(r),/跨兩個以上縣市向中央/);a.match(t(r),/活動期滿翌日起三十日/);
+r=f('換新題，不是公益性社團法人，只有屏東縣府立案的一般協會。要公開用社群向不特定人公益募款，是否有法定資格、能不能拿立案證書當許可、已有人沒有招募就主動送物資怎麼分、可以用理事長私人帳戶嗎？',r.voluntaryDonationContext);
+a.match(t(r),/不能以立案證書對外公開/);a.match(t(r),/實際收到的品項數量/);a.match(t(r),/不用理事長私人帳戶/);a.ok(!r.refs.some(x=>x.title==='公益勸募條例第6條'));
+for(const q of ['換新題，合作社會員要自己捐款，需要開收據嗎？','換題，有人主動捐公益物資，要開收據嗎？','公益性社團法人已經核准公開勸募，我們要變更用途如何報備？','公益性社團法人義賣可以開收據嗎？','公益性社團法人問理事會通知時間，謝謝'])a.equal(f(q,r.voluntaryDonationContext),null,q);
