@@ -1,0 +1,11 @@
+const a=require('node:assert/strict'),{route}=require('./association-tally-challenge');
+const t=r=>[r?.summary,...r.steps.flat()].join(' ');
+let r=route('一般協會會員大會改選理事，有人在開票當場說唱票錯，要向誰提出、要不要寫進會議紀錄、後面可以要求自己補投一張嗎？');
+a.match(r.summary,/當場.*主席或主持人/);a.match(t(r),/如實記錄|據實記錄/);a.ok(r.refs.some(x=>x.title==='人民團體選舉罷免辦法第25條'));
+r=route('再問，票已經開完結果也宣布了。今天過五天才發現少算我當天投的一票。要不要書面、到哪裡提、最多幾天、可以要求會後重新投我的那一票嗎？',r.associationTallyContext);
+a.match(r.summary,/結果宣布日起十五日內.*書面向該協會/);a.match(t(r),/協會收到異議書後.*十五日內查明.*書面回覆/);
+r=route('更正，我不是原本有投但少算，是當天根本沒投到，結果已宣布五天。群組留言能不能補投？選舉異議跟補投一張票一樣嗎？',r.associationTallyContext);
+a.match(r.summary,/不能事後在群組補投/);
+r=route('一般協會開票算錯但我沒有出席，結果已經宣布，還能提選舉異議嗎？');
+a.match(r.summary,/未出席.*不要套用/);
+for(const q of ['換新題，普通合作社社員大會改選開票錯了要怎麼提異議？','一般協會通訊選舉開票錯了，怎麼提異議？','一般協會下周要改選，誰可以當唱票員？','一般協會章程修改表決可不可以用選票？'])a.equal(route(q,r.associationTallyContext),null,q);
