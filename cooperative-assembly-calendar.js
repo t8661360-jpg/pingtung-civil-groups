@@ -193,5 +193,35 @@ function failedOrdinaryCoopAssembly(raw,prior){
   failedCoopContext:{scope:'failed-ordinary-coop',total,present},questionState:{focus:'compound'}};
 }
 
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
+function ordinaryCoopAssemblyTally(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?:不是|並非|不問)(?:普通|一般)?(?:協會|工會|理事會|監事會|社員代表大會)(?=[，,；;。：:]|是|而是|$)/g,'');
+ if(!t||t.length>240||!/合作社/.test(t)||/信用合作社|信合社|聯合社|保險合作社|一般協會|普通協會|社會團體|工會|漁會|農會|公會|社員代表大會|社務會|理事會|監事會|解散|合併|清算|罷免|選舉|除名|改選|年度決算|異議|撤銷|第[2二]次|第[一1]次|連續.+流會|通訊表決|通信表決/.test(t))return null;
+ const q=t.replace(/(?:沒有|沒|無|不含|未有|不計|不算)(?:任何|其他|書面|人)?(?:委託|代理)(?:出席)?/g,'');
+ if(/委託|代理|差不多|大約|估計|還不知道|不知道是不是|不確定.{0,6}(?:類型|社員大會)|與會以外|缺席.{0,4}投票/.test(q))return null;
+ if(!/社員大會|合作社.{0,40}(?:大會|普通案|一般案|一般議案|普通議案|社員.{0,8}(?:成會|出席|到場))/.test(q)&&!/(?:普通|一般)合作社/.test(q))return null;
+ if(!/成會|開會|開得|開成|有過|過半|達標|決議|通過|贊成|同意|門檻|另.{0,7}召集|重開/.test(q))return null;
+ const d={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};
+ const number=x=>{if(!/[十百千]/.test(x))return Number([...x].map(k=>d[k]).join(''));let a=0,b=0;for(const k of x){if(k in u){a+=(b||1)*u[k];b=0;}else b=d[k];}return a+b;};
+ const n=q.replace(/[零〇一二兩三四五六七八九十百千]{1,7}(?=[名位人個票、，,；;。]|社員|實到|出席|贊成|同意|點頭|說好)/g,s=>String(number(s))).replace(/(?:不是|原先|原本|原來)\d{1,5}(?:票|位|個|人)(?=(?:同意|、|，|,|。|；|;|$))/g,'');
+ const set=(str,ps)=>new Set(ps.flatMap(p=>[...str.matchAll(p)].map(m=>Number(m[1]))));
+ const total=set(n,[/(?:全體(?:社員)?|全社|社員總數|總社員|社員(?:還是|仍(?:是|有)?|有|共有|共計|總共|一共)|總共有?|總數|應出席|應到|社員大會共)(?:仍|還是|共有|總共|為|是|計|有|共|：|:){0,3}(\d{1,5})(?!\d)/g,/(?:合作社)(?:仍是?|仍有|有|共有|還是)(\d{1,5})(?:名|位|個|人)(?=社員|[，,。；;])/g,/社員(\d{1,5})(?:名|位|個|人)(?!出席|到場|贊成|同意)/g,/(\d{1,5})(?:名|位|個|人)全體/g]);
+ if(!total.size)for(const m of n.matchAll(/(\d{1,5})(?:名|位|個|人)?社員(?!出席|到場|親自|親到|贊成|同意)/g))total.add(Number(m[1]));
+ const actual=set(n,[/(?:實際(?:出席|到場|到)|實到|有效出席|出席(?:人數)?|到場|親自出席|親到|只到|到|來了?|只來)(?:剛好|有|僅|只有|才|為|是|仍|共計|共|：|:){0,3}(\d{1,5})(?!\d)/g,/(\d{1,5})(?:名|位|個|人)?(?:社員)?(?:親自到場|出席|到場|親到|實到|親到|親自出席|人到)(?!\d)/g]);
+ const votes=set(n,[/(?:同意|贊成|同票|點頭|說好)(?:僅|只有|為|有|是|改成|：|:){0,2}(\d{1,5})(?:票|名|位|人|個)?/g,/(\d{1,5})(?:票|位|名|人|個)(?:全數|都|皆|全|各自)?(?:同意|贊成|點頭|說好)/g]);
+ if(!total.size){const v=n.match(/(?:合作社|社員大會)(?:仍|仍是|共計|總數|有|共有)?(\d{1,5})(?:名|位|個|人)?(?=[，,、；;。]|之中|當天|到場|實到|出席)/);if(v)total.add(Number(v[1]));}
+ if(total.size!==1||actual.size!==1||votes.size>1)return null;
+ const [due]=total,[att]=actual;
+ let [yes]=votes;
+ if(yes===undefined&&/全票|全數(?:同意|贊成)|(?:大家|每個人|全部)(?:都)?(?:同意|贊成|說好|點頭)/.test(n))yes=att;
+ if(due<1||att>due||yes>att)return null;
+ const threshold=Math.floor(due/2)+1, voteMin=Math.floor(att/2)+1,valid=att>=threshold,passed=valid&&yes!==undefined&&yes>=voteMin;
+ const summary=!valid?'未成會。全體 '+due+' 人，至少須有 '+threshold+' 人有效出席；'+att+' 人不夠，就算現場全同意也不能作成決議。':yes===undefined?'已達成會門檻。'+att+' 人有效出席，若是普通議案，至少 '+voteMin+' 票同意才通過；還沒提供同意票，不能判定是否通過。':passed?'照題述的有效人數，已成會，普通議案的票數也達標：'+att+' 人出席至少需 '+voteMin+' 票，已有 '+yes+' 票。':'有成會，但普通議案沒有通過。'+att+' 人出席至少需 '+voteMin+' 票同意，只有 '+yes+' 票。';
+ const steps=[['兩道門檻分開','依合作社法第48條，全體 '+due+' 名社員過半至少 '+threshold+' 人，實到 '+att+' 人；成會後才用出席社員數計算普通議案同意門檻。「過半」是超過一半，不是等於一半。']];
+ if(!valid)steps.push(['照實記錄並依法另召集','本場未成會，不寫成已通過，也不能事後補現場票。另行召集社員大會時，依第46條在七日前書面通知召集事由及提議事項。']);
+ else steps.push(['把各議案與有效表決分開記載','確認社員名冊、簽到、有效出席和票數；還要核對議案性質、召集及適用章程。不要拿普通議案的同意票當作另一案已通過。']);
+ const charter=/改章|修章|章程案|章程.{0,9}(?:變更|修改|表決|決議)|變更.{0,5}(?:章程|登記)/.test(q);
+ if(charter)steps.push(['章程變更另看有效決議','未成會、章程案還沒依法決議或仍未通過，都不能拿這次資料當作已有章程決議送件。章程依法決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記。']);
+ return {direct:true,guarded:true,category:'普通合作社｜社員大會出席與表決',title:'先算成會，再算同意票',summary,steps,refs:[ref('社員大會出席及同意均須過半',48),...(!valid?[ref('另行召集社員大會的書面通知',46)]:[]),...(charter?[ref('章程變更與一個月書面申請',9)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
+}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
 })(typeof window==='object'?window:globalThis);
