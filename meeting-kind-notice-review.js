@@ -210,6 +210,23 @@ function route(raw,prior){
   ...(agendaOnly&&f==='assembly'?[supplement,['大會的法定程序仍要完成','原大會照有效通知召開；仍按人民團體法第26條報請主管機關派員列席。若原報送議程已有變動，可附補充資料向原承辦確認辦理方式，不用把這次補送當成改期。']]:[notice]),...(condition.change?[condition.date?[changed[0],changed[1].replace('需要算最晚哪天時，請提供改定的完整年月日。','')]:changed]:[]),...(scheduleNote(f,condition.date)?[scheduleNote(f,condition.date)]:[]),...(condition.missingChair&&f!=='supervisors'?[chairMissing]:[]),...(condition.annual?[annual]:[]),...(condition.charter?[charter]:[]),...(condition.expense?[book]:[]),...(hasInternal&&(condition.assemblyLater||condition.annual||condition.charter)?[assemblyNotice]:[]),record
  ],[act,meetings,...(agendaOnly&&f==='assembly'?[agendaRule]:[]),...(f==='assembly'&&condition.change?[delayRule]:[]),...(condition.annual||condition.expense?[finance]:[])]);
 }
-if(typeof module==='object'&&module.exports)module.exports={route,jointPermission};
-else {root.verifiedMeetingKindNoticeReview=route;root.verifiedAssociationJointPermission=jointPermission;}
+// Ordinary internal meeting notice, distinguished from receipt of an agency letter.
+function plainBoardNotice(raw, prior){
+ const q=norm(raw);
+ if(!q||q.length>310||other.test(q)||/合作社|聯席|監事會|改期|改地點|改時間|變更日期|公文|司法|法院|核銷|召集請求|連署|罷免|改選|財務|決算|年度預算|章程變更|停止.{0,8}會議|已經閉會/.test(q))return null;
+ const s=q.replace(/(?:不是|並非|不是要開)(?:一般協會)?會員(?:(?:\((?:會員)?代表\)|代表))?大會/g,'')
+          .replace(/(?:不是|並非|沒有|不屬於|不是真的|非)(?:真的|什麼|臨時)?(?:緊急事故|緊急事件|緊急通知|緊急|急事)/g,'');
+ if(/會員(?:(?:\((?:會員)?代表\)|代表))?大會|緊急事故|緊急事件|緊急召集|臨時理事會|\d{1,2}月\d{1,2}[日號]/.test(s))return null;
+ const meeting=/理事會(?:議)?|理事(?:們)?(?:開|要開|要召開)(?:個|一個)?(?:一般|例行|平常|定期)?(?:會|會議)/.test(s);
+ const clock=/(?:通知|消息|送達|收得到|到手).{0,16}(?:幾|多)(?:天|日)|(?:幾|多)(?:天|日).{0,16}(?:通知|到手|送達|送到|會前|才收到)|(?:幾|多)(?:天|日)前/.test(q);
+ const follow=prior?.mode==='ordinary-board-notice'&&/^(?:那|所以|補充|如果)/.test(q)&&/通知/.test(q)&&/(?:不足|不滿|只有|少於|不到)(?:七|7)(?:天|日)/.test(q);
+ if(!follow&&(!assoc.test(q)||!meeting||!clock))return null;
+ const steps=[['誰通知、通知什麼','由理事長召集；在開會前7日通知各應出席的理事，寫明會議種類、時間、地點和議程，保留可核對的通知證明。不要把一般會議排成會前一天臨時寄。'],
+ ['例外要同時符合兩個條件','只有因緊急事故召集臨時會議，且通知最遲在開會前一日送達，才不受通常7日限制。會前一日寄出不等於已送達。']];
+ if(/代理|委託/.test(s))steps.push(['理事應親自出席，不可委託','依人民團體法第31條，理事、監事要親自出席各自的會議；不能用同事或其他理事代理湊人數。']);
+ if(/紀錄|記錄|報備|報.{0,4}縣府/.test(s))steps.push(['例行理事會紀錄原則自行留存','依會務輔導辦法第12條留存、供會員或會員代表查閱；特定決議依法須報主管機關核辦才檢具資料。閉會後30日內報備是會員（會員代表）大會紀錄的通則。']);
+ return {direct:true,category:'一般協會｜理事會通知',title:'一般理事會：開會7日前通知理事',summary:follow?'不是緊急事故且原通知不足7日，應另訂能依法通知的日期，重新把本次資訊通知理事。':'不是因緊急事故召集臨時會議，就按通常程序：在開會7日前通知理事，不套用會員大會的15日，也不是問公文代簽。',steps,refs:[reference('人民團體會務輔導辦法第11、12條','D0020094'),reference('人民團體法第31條：理事親自出席','D0050091')],noticeReviewContext:{mode:'ordinary-board-notice'},questionState:{focus:'cross-association-ordinary-board-notice'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,jointPermission,plainBoardNotice};
+else {root.verifiedMeetingKindNoticeReview=route;root.verifiedAssociationJointPermission=jointPermission;root.verifiedPlainBoardNotice=plainBoardNotice;}
 })(typeof window==='object'?window:globalThis);
