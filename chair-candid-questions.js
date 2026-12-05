@@ -140,6 +140,29 @@ function commercialBoardResignationVote(input){
  return {direct:true,category:'商業同業公會｜理監事辭職表決',title:'公會准辭須另算出席與同意票',summary:text,steps,refs:[law(25),law(32)],actions:[phone]};
 }
 /* The adult representative requirement is separate from company membership and ordinary association rules. */
+/* Criminal proceedings and a final conviction currently being executed are distinct under Article 17. */
+function commercialRepresentativeJudgment(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般|普通)?(?:協會|社會團體|工業同業公會|商業同業公會|商業公會)(?=[,，;；。]|$)/g,'').replace(/(?:沒有|並未|未)被褫奪公權/g,'');
+ if(!/商業(?:同業)?公會/.test(t)||/縣商業會|工業(?:同業)?公會|醫師公會|職業工會|合作社|一般協會|社會團體|甲.{0,100}乙|兩家各|兩位.{0,10}(?:代表|員工)|(?:有|受到)監護宣告|(?:已遭|被)褫奪公權/.test(t)||
+ !/代表|派來|派任/.test(t)||!/判決|定讞|被起訴|刑事案件|法院.{0,12}(?:審|確定)|刑罰/.test(t)||
+ !/資格|失格|投票|表決|出席|當代表|代表公司|刪代表|補派|另派/.test(t))return null;
+ const noFinal=/(?:還沒|沒有|尚未|未|還未)(?:有(?:罪)?|判決|有罪判決){0,2}(?:確定|定讞)|判決(?:尚|還)?(?:未|沒有|沒)(?:確定|定讞)|(?:案件|刑事案件).{0,10}(?:還在|仍在|正在)審理/.test(t);
+ const noExec=/(?:還沒|沒有|尚未|未|沒|不)(?:在|開始)?執行|已(?:經)?執行完畢|不在執行中/.test(t);
+ const final=/判決(?:已(?:經)?|業已|確已)?確定|已(?:經)?定讞/.test(t)&&!noFinal;
+ const unsure=/(?:是否|不知道|不確定|聽說|有人說).{0,12}(?:判決.{0,4}確定|在執行|執行中|定讞)|判決(?:已)?確定(?:了)?嗎/.test(t);
+ const running=/(?:正在|目前在|目前正在|仍在|現正|正在服刑|確實在|現已在)(?:刑罰)?執行|(?:正在|目前|仍在)服刑|執行中/.test(t)&&!noExec;
+ const only=/(?:僅|只)(?:因|是|有)?(?:被)?起訴|案件.{0,10}(?:還在|仍在|正在)審理/.test(t);
+ const extra=/(?:另派|改派|派定後)/.test(t);
+ const note=final&&running&&!unsure?'依你說的，判決已確定且正在執行，不能繼續擔任商業同業公會的會員代表；會員公司應另派合格代表。':
+  noFinal||noExec||only?'僅被起訴、案件尚未確定，或沒有正在執行的事實，不等於符合這項限制。若你提到的是這些情形且沒有其他失格，不得只憑這一件事刪除代表或認定不能投票。':
+  '請先確認刑事判決是否已確定，以及現在是否正在執行；兩項都符合，才適用第17條這一款。無須提供姓名、案號或完整判決。';
+ const law=n=>l('商業團體法','D0050100',n),rule=l('商業團體法施行細則','D0050101',15);
+ return {direct:true,category:'商業同業公會｜代表資格與刑事程序',title:'起訴不等於判決確定且執行',summary:note,
+  steps:[['這一款要兩項同時成立','第17條第1項第1款要「犯罪經判決確定，在執行中」。另有尚未復權的褫奪公權、未撤銷的監護宣告、破產尚未復權等不同款項，不能把其中一款的答案當作所有資格都符合。'],
+  ['若已查實失格，核代表而非直接刪公司會籍','公會查實後提報理事會註銷代表資格，通知會員公司另派並報主管機關備查；這與註銷公司會籍是兩件事。若兼任理事、監事，喪失代表資格後依第25條即解任，缺額由同職候補依序遞補。'],
+  ...(extra?[['改派和刑事資格分開','公司依法可依業務需要改派；新代表依法派定後，原代表才因改派喪失該席的代表資格與票權。同一席不重複計算。']]:[])],refs:[law(16),law(17),law(18),law(25),rule],actions:[phone]};
+}
 function commercialRepresentativeAge(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:普通|一般)?(?:協會|社會團體|工業(?:同業)?公會|商業同業公會|商業公會|縣商業會)(?=[,，;；。]|$)/g,'');
@@ -304,7 +327,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment};return;}
+root.verifiedCommercialRepresentativeJudgment=commercialRepresentativeJudgment;
 root.verifiedCommercialRepresentativeAge=commercialRepresentativeAge;
 root.verifiedCommercialBoardResignationVote=commercialBoardResignationVote;
 root.verifiedCommercialDisputedMembership=commercialDisputedMembership;
