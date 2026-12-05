@@ -62,7 +62,9 @@ function knownAssemblySplit(q,prior){
  const joint=/理監事聯席|理事(?:和|與)?監事聯席|聯席會議|兩邊(?:同時|一起)開|同一場(?:合法)?聯席|同意聯席/.test(modes);
  if(separate&&joint)return null;
  const mode=separate?'separate':joint?'joint':amend?prior.mode:null;
- if(!mode||!/開嗎|能不能開|能否開|開會|成會|表決|過半|合計|合算|一起算|可以投嗎/.test(t))return null;
+ if(!mode||!/開嗎|能不能開|能否開|開會|成會|表決|過半|合計|合算|一起算|可以投嗎|哪(?:個|場|邊)(?:會)?(?:能|可以)開|(?:能不能|可不可以|能否|可否|可以)合併(?:兩份)?(?:會議)?[紀記]錄/.test(t))return null;
+ // Genuine group mergers are not combined minutes of two ordinary meetings.
+ if(/(?:把|讓)(?:這|那)?兩(?:個|家|間)(?:協會|團體)合併|(?:協會|團體)(?:的)?合併案|(?:合併|合成)成?(?:一個|一家)(?:協會|團體)/.test(t))return null;
  const dig='[0-9零〇一二兩三四五六七八九十]{1,3}';
  function numerals(x){return /^\d+$/.test(x)?+x:x.includes('十')?(x.split('十')[0]?n(x.split('十')[0]):1)*10+(x.split('十')[1]?n(x.split('十')[1]):0):x==='〇'?0:n(x);}
  function counts(role){
@@ -98,7 +100,7 @@ function knownAssemblySplit(q,prior){
  const conclusion=mode==='joint'?(d&&s?'兩邊都已過半。若已依法由理事長與監事會召集人同意召集，這組出席數可以成會。':'這場聯席不能成會，不能把兩邊相加。'):'不能把兩場人數加總。單看出席：理事會'+(d?'已達':'未達')+'門檻，監事會'+(s?'已達':'未達')+'門檻；各自另確認是否合法召集。';
  const steps=[
   ['先看是聯席或各自召集',mode==='joint'?'由理事長、監事會召集人分別同意後召集；除章程另定或會議另有決議外，兩人共同主持。':'不是聯席就分別由理事長和監事會召集人召集，不合併議程、出席、表決或紀錄。'],
-  ['通知、親自出席與決議分開','一般須於開會7日前通知；緊急事故召集臨時會議，以前一日送達才屬例外。理監事都要本人出席，不能委託。正常成會後，聯席的同意票也按理事和監事各組計算，不能合併。']
+  ['通知、親自出席與決議分開','一般須於開會7日前通知；緊急事故召集臨時會議，以前一日送達才屬例外。理監事都要本人出席，不能委託。'+(mode==='joint'?'正常成會後，聯席的同意票也按理事和監事各組計算，不能合併。':'兩場會議各依實際出席與表決結果記載；未成會的那場不要記成已表決通過。')]
  ];
  if(/公開|上網|網路|群組/.test(t))steps.push(['只公開必要資料','不用為了證明成會而公開具名簽到或聯絡資料；對外可說明人數及結果，需依法送主管機關的資料另以正式管道處理。']);
  return {direct:true,category:'一般協會｜聯席或分開成會',title:'分開算理事和監事，不合併出席',summary:numbers+conclusion,steps,refs:[a(11),link('人民團體法','D0050091',29),link('人民團體法','D0050091',31)],meetingSeparateQuorumContext:{pairedAssociation:true,mode,D,S},questionState:{focus:'cross-association-paired-quorum'}};

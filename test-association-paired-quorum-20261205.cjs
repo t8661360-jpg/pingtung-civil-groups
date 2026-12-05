@@ -43,3 +43,16 @@ t('explicit roster labels and revised fractions preserve each denominator',()=>{
  const a2=f('一般協會同一場合法聯席，理事變成7/11本人出席、監事2/3也本人出席，這次能成會，票數合在一起算嗎？');
  a.match(a2.summary,/理事 11 名到 7 名.*監事 3 名到 2 名.*兩邊都已過半/);
 });
+t('oral correction about combining minutes retains attendance, not organization merger',()=>{
+ const q='一般協會理監事聯席，理事9人來6人、監事5人來2人，能不能成會？';
+ const prior=f(q).meetingSeparateQuorumContext;
+ for(const [ask,ctx] of [
+  ['更正，我們不是聯席了，是一般協會理事跟監事各自開，出席人數不變。請問哪個會能開、能不能合併紀錄、監事缺席能不能代理、各要由誰召集？',prior],
+  ['一般協會不開聯席，分兩場開，監事5個來2個、理事9個來6個。可否合併會議記錄？',null],
+  ['更正為一般協會兩邊各自開，理事9人來6人、監事5人來2人，哪個會能開、能不能合併會議紀錄，誰分別召集？',null]]){
+   const r=f(ask,ctx);a.ok(r,ask);a.match(r.summary,/理事會已達門檻，監事會未達門檻/);
+   a.match(JSON.stringify(r.steps),/理事長和監事會召集人召集.*不合併議程、出席、表決或紀錄.*不能委託.*未成會/);
+ }
+ for(const ask of ['新題：我們想把兩個協會合併，要什麼決議？','一般協會理監事分開辦，理事9人來6人、監事5人來2人，要表決通過協會的合併案嗎？','一般協會理事跟監事各自開，可以合併會議紀錄嗎？','普通合作社分開開，理事9人來6人、監事5人來2人，可以合併會議紀錄嗎？'])
+  a.equal(f(ask),null,ask);
+});
