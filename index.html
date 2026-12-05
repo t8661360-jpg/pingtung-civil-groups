@@ -2023,6 +2023,8 @@ async function ask(q){
   if(confirmedInKindDues?.questionState?.focus==="cross-in-kind-dues-no-public-fundraising"){financeMeetingPlanner=null;inKindDonationSequenceContext=confirmedInKindDues.inKindDonationSequence;renderAnswer(originalAsk,confirmedInKindDues);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock?.numericBoardPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
+  const explicitEffectiveAssembly=window.verifiedExplicitEffectiveAssembly?.(originalAsk,heldAssociationSpecialTally);
+  if(explicitEffectiveAssembly){financeMeetingPlanner=null;associationSpecialTallyContext=explicitEffectiveAssembly.associationSpecialTallyContext;renderAnswer(originalAsk,explicitEffectiveAssembly);return;}
   const explicitAssemblyMotion=window.verifiedLiveAssemblyMotion?.(originalAsk,heldAssociationQuorumRecount);
   if(explicitAssemblyMotion){financeMeetingPlanner=null;associationQuorumRecountContext=explicitAssemblyMotion.associationQuorumRecount;renderAnswer(originalAsk.replace(/^櫃檯確認清點狀態:(confirmed|pending|notPassed)$/,(m,k)=>({confirmed:"已表決通過清點",pending:"有人提議，還沒表決",notPassed:"動議沒通過或沒提出"}[k])),explicitAssemblyMotion);return;}
   const explicitBoardCounts=window.verifiedSocialBoardCounts?.(originalAsk,heldBoardAttendance);
@@ -3540,7 +3542,7 @@ touch();
 <script src="association-record-disclosure.js?v=20261204-audit-public-privacy"></script>
 <script src="professional-guild-dues-status.js?v=20261202-550"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
-<script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance-special-proxy-count-followup-quorum-paper-20261205-spoken-expulsion"></script>
+<script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance-special-proxy-count-followup-quorum-paper-20261205-spoken-expulsion-effective-assembly-close-20261205"></script>
 <script src="association-membership-exit-sequence.js?v=20261202-546-r312-exit-citation-20261204"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261204-proxy-headcount-20261204-plain-quorum-paired-attendance-roles"></script>
