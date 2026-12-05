@@ -2007,6 +2007,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const commercialOwnBusinessStop=window.verifiedCommercialOwnBusinessStop?.(originalAsk);
+  if(commercialOwnBusinessStop){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialOwnBusinessStop);return;}
   const commercialRepresentativeGuardianship=window.verifiedCommercialRepresentativeGuardianship?.(originalAsk);
   if(commercialRepresentativeGuardianship){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialRepresentativeGuardianship);return;}
   const commercialRepresentativeJudgment=window.verifiedCommercialRepresentativeJudgment?.(originalAsk);
@@ -3841,7 +3843,7 @@ touch();
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261202-winding-up-talk"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
-<script src="chair-candid-questions.js?v=20261206-commercial-representative-guardianship"></script>
+<script src="chair-candid-questions.js?v=20261206-commercial-own-business-stop"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
 <script src="supervisor-convening.js?v=20261204-monitor-board-correction"></script>
