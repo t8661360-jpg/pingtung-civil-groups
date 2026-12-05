@@ -167,7 +167,7 @@ function failedOrdinaryCoopAssembly(raw,prior){
  if(/公會|工會|一般協會|普通協會|會員大會/.test(t))return null;
  const selection=t.match(/^櫃檯確認合作社流會:(one|twice)$/)?.[1];
  if(selection&&(!prior?.unknownFlow||prior.scope!=='failed-ordinary-coop'))return null;
- let communication=/(?:通訊|通信)(?:表決|投票)|(?:紙本|書面).{0,15}(?:表決|投票|勾|寄回)|(?:寄回|寄紙本|回寄).{0,15}(?:表決|投票|勾|社員)|書面.{0,7}(?:請|給)全體.{0,2}投|改(?:寄|用)紙本|寄回來.{0,5}投票|回寄[^，,。]{0,14}(?:代替|取代)/.test(t);
+ let communication=/(?:通訊|通信)(?:表決|投票)|(?:紙本|書面).{0,15}(?:表決|投票|勾|寄回)|(?:寄回|寄紙本|回寄).{0,15}(?:表決|投票|勾|社員)|書面.{0,7}(?:請|給)全體.{0,2}投|改(?:寄|用)紙本|寄回來.{0,5}投票|回寄(?:表決|投票)|改(?:用|成)(?:通訊|通信)(?:嗎|呢|[！？!?])|回寄[^，,。]{0,14}(?:代替|取代)|十(?:日|天).{0,5}寄回/.test(t);
  const follow=selection||(prior?.scope==='failed-ordinary-coop'&&/^(?:更正|補充|那|其實|剛才)/.test(t)&&(/同一(?:個普通合作社|家|間|場)|上一次|剛剛|還是/.test(t)||communication&&/前一場|一次|第二次|這次/.test(t)||prior.communication&&/前一場.{0,10}(?:延期|改期)|只有這次開不成/.test(t))&&!/換題|另問|另一家|新開/.test(t));
  if(!follow&&!/合作社/.test(t))return null;
  if(selection||follow&&prior?.communication&&/前一場.{0,10}(?:延期|改期)|只有這次開不成|只有一次|沒有第二次/.test(t))communication=true;
@@ -175,10 +175,14 @@ function failedOrdinaryCoopAssembly(raw,prior){
  if(!follow&&!/社員大會|社員.{0,19}(?:開|開了|第一次).{0,10}大會|合作社[^。！？!?]{0,12}[，,]?(?:社員)?大會/.test(t))return null;
  const failTerm=/流會|散了|未成會|沒(?:有)?成會|沒(?:有)?開成|開不成|不足成會|人(?:數)?[都也]?不足|人[都也]?湊不齊|只(?:到|來)一半/;
  if(!failTerm.test(t)&&!communication&&!selection)return null;
- const unknownFlow=!selection&&communication&&/(?:前一場|上一次|之前|第二次).{0,20}(?:不確定|不知道|不清楚|是不是|是否).{0,8}|(?:不確定|不知道|不清楚).{0,12}(?:之前|前一場|第二次|兩次|流會)/.test(t);
- const explicitOne=selection==='one'||/(?:只有|僅|只發生|才)(?:這|一|1)(?:回|次|場)|沒有第(?:二|2)次|前一場(?:只是|僅是)?(?:事先)?(?:改期|延期)/.test(t);
- const fact=t.replace(/(?:不是|並非)(?:已經)?(?:連續)?(?:兩|二|2)(?:場|次|回)(?:都)?(?:真)?(?:流會|未成會|沒(?:有)?開成)/g,'');
- const second=selection==='twice'||!explicitOne&&!unknownFlow&&(/(?:第(?:二|2)次|連續(?:兩|二|2)次|已(?:經)?(?:兩|二|2)次).{0,7}(?:流會|沒(?:有)?成會)|(?:流會|未成會)(?:已經|了)?(?:兩|二|2)次|(?:上一次|前一場)也沒(?:有)?成會/.test(fact)||communication&&/(?:兩|二|2)(?:次|回|場).{0,16}(?:流會|沒(?:有)?成會|沒(?:有)?開成|沒成|開不成|不夠|湊不齊)|流會(?:達)?(?:兩|二|2)(?:次|回)|先後.{0,8}(?:兩|二|2)(?:次|回).{0,12}(?:不足|不夠)/.test(fact));
+ const unknownFlow=!selection&&communication&&/(?:前一場|上一次|之前|前次|第二次).{0,20}(?:不確定|不知道|不清楚|是不是|是否).{0,8}|(?:不確定|不知道|不清楚).{0,12}(?:之前|前一場|前次|第二次|兩次|流會)/.test(t);
+ // A denied count cannot outrank an affirmed count. A meeting cancelled before
+ // it began is not an already-convened meeting that failed quorum.
+ const fact=t.replace(/(?:不是|並非|不只|不僅)(?:只有|只|僅|單單|單純|已經|真的)*(?:流會(?:了|過)?|沒開成(?:了)?)?(?:[一二兩12](?:回|次|場))(?:都|真的|才)?(?:流會|未成會|沒有開成|沒開成|改期|延期|取消)?/g,'');
+ const separatelyTwo=/(?:另有|後來又|另外|取消後).{0,8}(?:兩|二|2)(?:次|場|回).{0,7}(?:確實|都)?(?:流會|未成會|沒開成)/.test(fact);
+ const cancelled=!separatelyTwo&&/(?:前一場|前次|上一次|上回|(?:之前|先前)(?:有)?一場|其中(?:一場|一次|一回)|第一場).{0,12}(?:事先|提前|事前)?(?:取消|改期|延期)(?:並沒有開始開|根本沒召集|還沒開)?/.test(fact);
+ const explicitOne=selection==='one'||!unknownFlow&&(cancelled||/(?:只有|僅|只發生|才)(?:這|(?:最近|目前|本來)?一|1)(?:回|次|場)|(?:只|才|僅)(?:真(?:的|正)?|確實)?(?:流會|開不成|沒開成|沒成會)(?:了|過)?(?:一|1)(?:回|次|場)|沒有第(?:二|2)(?:回|次|場)|還沒.{0,8}開第(?:二|2)(?:回|次|場)/.test(fact));
+ const second=selection==='twice'||!explicitOne&&!unknownFlow&&(/(?:第(?:二|2)次|連續(?:兩|二|2)次|已(?:經)?(?:兩|二|2)次).{0,7}(?:流會|沒(?:有)?成會)|(?:流會|未成會)(?:已經|了)?(?:兩|二|2)(?:次|回)|(?:上一次|前一場)也沒(?:有)?成會/.test(fact)||communication&&/(?:兩|二|2)(?:次|回|場).{0,16}(?:流會|沒(?:有)?成會|沒(?:有)?開成|沒成|開不成|不夠|湊不齊)|流會(?:達)?(?:兩|二|2)(?:次|回)|先後.{0,8}(?:兩|二|2)(?:次|回).{0,12}(?:不足|不夠)/.test(fact));
  const first=explicitOne||/(?:第一次|第1次|首度)(?:就|已|舉行|開大會|開會)?(?:流會|先|沒(?:有)?成會|開大會|開會|[。,:、]|就)/.test(t);
  const failed=Boolean(selection)||failTerm.test(fact)&&!/(?:尚未|還沒|沒有)流會|不會流會|不是流會/.test(fact);
  const n='([0-9]{1,6}|[零〇一二兩三四五六七八九十百千]{1,8})',u='(?:位|名|人|個)';
