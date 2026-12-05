@@ -141,6 +141,41 @@ function commercialBoardResignationVote(input){
 }
 /* The adult representative requirement is separate from company membership and ordinary association rules. */
 /* Criminal proceedings and a final conviction currently being executed are distinct under Article 17. */
+/* Article 17(1)(3): the individual's active court declaration, not the company's membership. */
+function commercialRepresentativeGuardianship(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般|普通)?(?:協會|社會團體|工業同業公會|職業工會)(?=[,，;；。]|$)/g,'');
+ if(!/商業(?:同業)?公會/.test(t)||/商業會|工業(?:同業)?公會|職業工會|醫師公會|合作社|一般協會|社會團體|商業總會|甲.*乙|乙.*甲|兩家各|兩位|輔助宣告|褫奪公權|破產|起訴|刑事|判刑/.test(t)||
+    !/監護宣告/.test(t)||!/會員代表|公司代表|代表公司|當代表|公司派來|公司.{0,32}代表|代表.{0,19}資格/.test(t)||
+    !/代表|投票|另派|換人/.test(t))return null;
+ const unsure=/不確定|聽說|不知道|還沒確認|未確認|有人說/.test(t);
+ const noOrder=/法院.{0,14}(?:還沒|尚未|未曾|尚無|沒有)(?:作成|裁定|為|下)?監護宣告|只有聲請|僅有聲請/.test(t);
+ const active=/監護宣告.{0,16}(?:尚未|沒有|未曾|還沒|未)撤銷|監護宣告中|監護宣告仍(?:在|生效)|未撤銷的監護宣告/.test(t);
+ const revoked=/(?:法院|原監護宣告|監護宣告).{0,10}(?:已依法|已正式|已經|已|確定)撤銷|撤銷原監護宣告/.test(t)&&!active;
+ const reappointed=/依法重新派定|已(?:經)?正式重新(?:派任|指派)|依法重新指派/.test(t);
+ const state=unsure?'unknown':active?'active':revoked?'revoked':noOrder?'none':'unknown';
+ const summary={
+  active:'不能。個人的監護宣告仍有效且未撤銷，不能繼續當商業同業公會的會員代表，也不能用該身分投票。公司須另派合格代表，但不因這件事讓公司退會。',
+  revoked:reappointed?'法院已撤銷監護宣告，且公司依法重新派定，符合其他資格後可以擔任會員代表；原理事席不會自動恢復。':'法院依法撤銷監護宣告後，這一款失格原因已消失；仍要確認其他資格與公司正式派任，不會自動恢復原代表或原理事席。',
+  none:'僅有人聲請而法院尚未作成監護宣告，不能只因這一點刪除代表資格、拒絕其投票或要求公司退會；仍核對其他代表資格。',
+  unknown:'先確認法院是否作成監護宣告，以及宣告是否仍有效、尚未撤銷。不確定時不能只依傳聞取消投票資格。無須提供姓名、裁定案號或完整文件。'
+ }[state];
+ const law=n=>l('商業團體法','D0050100',n);
+ const steps=[
+  ['代表與公司會員分開','代表是個人，會員是公司或行號。第17條第1項第3款限制的是受監護宣告尚未撤銷的人，不是直接註銷會員公司會籍。'],
+  ['查實仍有效才辦資格異動','公會查明後提報理事會註銷代表資格、通知會員公司另派並報主管機關備查。代表若同時是理事或監事，依第25條即解任，依施行細則由同職候補依次遞補。'],
+  ...(state==='revoked'?[['有重新派任，不等於恢復原席','回到第16條成年及職務、正式派任等資格，也須不具其他失格事由。新派任的代表可依第18條行使代表權；原理監事席仍按選任及出缺程序，不會自動回復。']]:[])
+ ];
+ const choiceHeading=state==='unknown'?'目前確認到的是哪一種？':undefined;
+ const choices=state==='unknown'?[
+  {label:'監護宣告仍有效、未撤銷',question:'商業同業公會公司代表的監護宣告仍生效沒有撤銷，可以投票嗎？'},
+  {label:'法院尚未作成監護宣告',question:'商業同業公會的公司代表只有聲請，法院尚未作成監護宣告，可以投票嗎？'},
+  {label:'法院已撤銷監護宣告',question:'商業同業公會公司代表，法院已撤銷原監護宣告，可以投票嗎？'}
+ ]:undefined;
+ return {direct:true,category:'商業同業公會｜代表資格與監護宣告',title:'監護宣告要看目前是否仍有效',summary,steps,choiceHeading,choices,refs:[law(16),law(17),law(18),law(25),l('商業團體法施行細則','D0050101',15),l('商業團體法施行細則','D0050101',20)],actions:[phone]};
+}
+
+
 function commercialRepresentativeJudgment(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般|普通)?(?:協會|社會團體|工業同業公會|商業同業公會|商業公會)(?=[,，;；。]|$)/g,'').replace(/(?:沒有|並未|未)被褫奪公權/g,'');
@@ -327,7 +362,8 @@ function route(input){
  }
  return {direct:true,guarded:true,category:'協會｜先分屆期改選或任期中出缺',title:'理事長要換人，先分任期是不是到期',summary:introductory+'任期到了，通常先由會員大會選理監事，再由理事選理事長；若是任期中出缺，先確認出缺，只辦需要的補選或代理。',steps:noConvene?memberSteps:[],choiceHeading:'你們遇到哪一種？',choices:[{label:'任期快滿，要整屆改選',question:t+'；理事長流程確認:term'},{label:'任期還沒滿，理事長已出缺',question:t+'；理事長流程確認:vacancy'}],refs:[p(17),e(17),e(21),...(noConvene?memberRefs:[])],actions:[phone],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rotatingChair,conflictingMeetings,electionMonitorPay,commercialDuesEnforcement,commercialMemberClosure,commercialBoardResignationVote,commercialDisputedMembership,commercialRepresentativeAge,commercialRepresentativeJudgment,commercialRepresentativeGuardianship};return;}
+root.verifiedCommercialRepresentativeGuardianship=commercialRepresentativeGuardianship;
 root.verifiedCommercialRepresentativeJudgment=commercialRepresentativeJudgment;
 root.verifiedCommercialRepresentativeAge=commercialRepresentativeAge;
 root.verifiedCommercialBoardResignationVote=commercialBoardResignationVote;
