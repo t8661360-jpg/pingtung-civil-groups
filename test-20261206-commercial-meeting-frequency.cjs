@@ -19,3 +19,20 @@ test('剛好三月不說逾期；不誤套其他組織、其他事項或新題',
  const prev=f(group).commercialMeetingFrequencyContext;
  for(const q of [first.replace('屏東商業同業公會','醫師公會'),first.replace('屏東商業同業公會','同業公會'),first+'還有代理和表決門檻呢？','換一題：普通合作社召集社員大會要提前幾日書面通知？','只更正甲監事會其實才兩個月沒開。'])a.equal(f(q,prev),null,q);
 });
+test('不把超過、差幾天、矛盾、至少當成剛好',()=>{
+ const q=x=>'商業同業公會理事會'+x+'未開，監事會兩個月沒開，哪場逾期？';
+ for(const x of ['超過三個月','三個月又一天','逾三個月','已過三個月','三個月又多一天','三個月多了兩天'])a.equal(pattern(f(q(x))),'YN',x);
+ for(const x of ['差一天才滿三個月','不到三個月','未滿三個月','不滿三個月'])a.equal(pattern(f(q(x))),'NN',x);
+ for(const x of ['至少三個月','超過兩個月','不到四個月','差兩天剛滿三個月'])a.equal(pattern(f(q(x))),'?N',x);
+});
+test('單場未知時先判已知；更正只變該場、保持新題隔離',()=>{
+ const q='同業商業公會理事會三個月又一天未開，縣商業會監事會不清楚何時開。各場超過期限嗎，先答已知？';
+ const a1=f(q);
+ a.match(a1.steps[0][1],/已超過/);a.match(a1.steps[1][1],/只需補這場上一次實際/);
+ const changed=f('只更正縣商業會監事會差一天才滿三個月，其他不變。',a1.commercialMeetingFrequencyContext);
+ a.equal(pattern(changed),'YN');
+ const back=f('只再補充：縣商業會的監事會其實不知道上次日期，其他不變。',changed.commercialMeetingFrequencyContext);
+ a.equal(back.commercialMeetingFrequencyContext.items[1].n,null);
+ a.match(back.steps[1][1],/只需補這場/);
+ a.equal(f('換一題：一般社會團體非緊急監事會通知多久？',back.commercialMeetingFrequencyContext),null);
+});
