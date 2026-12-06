@@ -1587,6 +1587,7 @@ let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, 
 let associationElectionResultObjectionContext=null;
 let commercialCountyBoardCapsContext=null;
 let commercialResignationRecallContext=null;
+let cooperativeElectionPostmarkContext=null;
 let associationLimitedMarkAdoptionContext=null;
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
 let rosterSharingContext=null;
@@ -1812,6 +1813,7 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialCountyBoardCaps=commercialCountyBoardCapsContext;commercialCountyBoardCapsContext=null;
   const heldLimitedMarkAdoption=associationLimitedMarkAdoptionContext;associationLimitedMarkAdoptionContext=null;
@@ -2068,6 +2070,8 @@ async function ask(q){
   if(commercialRecallCounts){financeMeetingPlanner=null;commercialRecallCountsContext=commercialRecallCounts.commercialRecallCountsContext;renderAnswer(originalAsk,commercialRecallCounts);return;}
   const commercialClosureOral=window.verifiedCommercialClosureOral?.(originalAsk,heldCommercialClosureOral);
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
+  const cooperativeElectionPostmark=window.verifiedCooperativeElectionPostmark?.(originalAsk,heldCooperativeElectionPostmark);
+  if(cooperativeElectionPostmark){financeMeetingPlanner=null;cooperativeElectionPostmarkContext=cooperativeElectionPostmark.cooperativeElectionPostmarkContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社郵戳:(timely|late)$/,(m,k)=>k==="timely"?"會後第三日或更早":"會後第四日或更晚"),cooperativeElectionPostmark);return;}
   const heldAssociationElectionResult=associationElectionResultObjectionContext;
   associationElectionResultObjectionContext=null;
   const limitedMarkAdoption=window.verifiedAssociationLimitedMarkAdoption?.(originalAsk,heldLimitedMarkAdoption);
@@ -4012,6 +4016,7 @@ touch();
 <script src="association-political-donation.js?v=20261130-r1"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
+<script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
 <script src="commercial-resignation-and-recall.js?v=20261206-distinguish-resignation-and-recall"></script>
 <script src="commercial-county-board-seat-caps.js?v=20261206-county-guild-chamber-seats"></script>
 <script src="association-proxy-arrival.js?v=20261206-known-proxy-ballot-stage"></script>
