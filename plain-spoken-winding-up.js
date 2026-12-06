@@ -4,6 +4,24 @@ const l=(title,p,n)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.tw/
 const civil=n=>l('民法','B0000001',n), assocLaw=n=>l('人民團體法','D0050091',n), chamberLaw=n=>l('商業團體法','D0050100',n);
 const aid=l('人民團體會務輔導辦法','D0020094',27);
 const act={label:'聯絡承辦',view:'contact',sub:''};
+// An affirmatively voluntary activity pause does not establish a dissolution event.
+function explicitActivityPause(x){
+ const q=String(x??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>360||!/(?:一般|普通)協會|(?:一般|普通)社會團體/.test(q))return null;
+ if(/合作社|商業會|公會|工會|農會|漁會|基金會|財團法人|社區發展協會|不同團體|另一(?:個|家)(?:協會|團體)|限期整理|處分書|停止業務|勒令|命令|法院宣告|欠薪|補助|破產|訴願|撤回解散|重啟解散|選清算人/.test(q))return null;
+ const pause=/(?:只是|單純|僅|只有|這陣子|今年|暫時|先).{0,9}(?:暫停|停辦|不辦|取消|停一下).{0,11}(?:活動|課程)|(?:活動|課程).{0,8}(?:暫停|先不辦|停辦|先停一下)|(?:先不辦|不辦活動了).{0,6}先停一下/.test(q);
+ const negDissolve=/(?:不是|並非)(?:要|已經)?解散|(?:沒有|未曾|從沒|從未|尚未|不曾|根本沒|沒)議?決(?:議)?解散|(?:沒有|尚未|並未|沒)(?:要)?(?:解散|收掉協會)/.test(q);
+ const negPermit=/(?:沒有|並未|尚未|從未|沒)(?:被)?(?:縣府|主管機關)?(?:撤銷(?:或廢止)?|廢止)(?:立案|許可)?|立案(?:還在|仍在|有效)/.test(q);
+ const clean=q.replace(/(?:沒有|並未|尚未|從未|沒)(?:被)?(?:縣府|主管機關)?(?:撤銷(?:或廢止)?|廢止)(?:立案|許可)?/g,'')
+  .replace(/(?:不是|並非)(?:要|已經)?解散|(?:沒有|未曾|從沒|從未|尚未|不曾|根本沒|沒)議?決(?:議)?解散|(?:沒有|尚未|並未|沒)(?:要)?(?:解散|收掉協會)/g,'');
+ if(/(?:已經|已|正式|後來|依法).{0,8}(?:議決|決議|通過)?解散|(?:大會|股東會)(?:決議|議決|通過)解散|(?:遭|被)(?:縣府|主管機關)?(?:撤銷|廢止)|(?:縣府|主管機關)(?:已經|已|正式)(?:撤銷|廢止)|撤銷(?:或廢止)?立案|廢止(?:立案|許可)|(?:實際上|已經|已)開始清算/.test(clean))return null;
+ if(!pause||!(negDissolve||negPermit)||!/清算|會籍|會產|財產|錢|分給|分掉|會務/.test(clean))return null;
+ return {direct:true,guarded:true,category:'一般協會｜活動暫停與團體會務',
+  title:'暫停活動不等於解散協會',
+  summary:'依你說的情況，只是活動先停，不能當成協會已解散。不必因此開始清算、刪會員或把錢和設備分給會員。',
+  steps:[['協會本身仍在，會務繼續處理','原會員資格不因一項活動暫停而消失。按章程和適用法規辦例行會務、保留帳冊、憑證與名冊，不把停辦活動當成可以停止所有法定作業。'],['財產不是會員可自行分掉的錢','協會財產、借用物與個人墊款分開清點；協會自己的錢和物按用途、章程與有權決議保管或處理，不因活動暫停就分給個人。'],['日後真的解散，程序另走','若後續確有合法解散原因（例如大會有效決議、主管機關依法廢止許可），再依第59條及會務輔導辦法第27條確認清算程序與清算人；現在不憑這次停辦就清算。']],
+  refs:[assocLaw(59),aid],questionState:{focus:'compound',domain:'association-dissolution'}};
+}
 function route(x){
  const q=String(x??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>400)return null;
@@ -45,7 +63,7 @@ function route(x){
  const clarify=!sel&&!ended&&!paused;
  return {direct:true,guarded:true,category:chamber?'商業同業公會｜解散與財產':'協會｜停辦、解散與財產',title:'先別把器材或錢分掉：暫停和解散走不同程序',summary:spending&&sel!=='pause'&&!paused?'不要先拿剩下的錢辦春酒。先確認是真的解散還是暫停；如已解散，該清的債、限定用途和清算程序優先。':sel==='pause'||paused?'暫停活動不等於解散。先留著財產、核對章程和原用途，不要直接分給會員或送人。':chamber?'商業同業公會不能照出資分賸餘。若要正式解散，先依規定選清算人、清償債務，再查法定接收對象。':'不要把器材先分給會員或理監事。先盤點是團體所有、借用還是補助買的；只有正式解散才走清算，清債後再看誰依法可以接收。',steps,refs,actions:[act],questionState:{focus:'compound'},...(clarify?{choiceHeading:'現在是正式要解散，還是只暫停活動？',choices:[{label:'要正式解散或已決議',question:t+'；清算口語確認:formal'},{label:'只暫停活動，仍會存在',question:t+'；清算口語確認:pause'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-root.verifiedPlainSpokenWindingUp=route;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitActivityPause};return;}
+root.verifiedPlainSpokenWindingUp=route;root.verifiedExplicitActivityPause=explicitActivityPause;
 })(typeof window!=='undefined'?window:globalThis);
 
