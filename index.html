@@ -1584,6 +1584,7 @@ let individualMemberProxyContext=null;
 let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
+let associationElectionResultObjectionContext=null;
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
 let rosterSharingContext=null;
 let coopBallotContext=null;
@@ -2055,6 +2056,10 @@ async function ask(q){
   if(commercialRecallCounts){financeMeetingPlanner=null;commercialRecallCountsContext=commercialRecallCounts.commercialRecallCountsContext;renderAnswer(originalAsk,commercialRecallCounts);return;}
   const commercialClosureOral=window.verifiedCommercialClosureOral?.(originalAsk,heldCommercialClosureOral);
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
+  const heldAssociationElectionResult=associationElectionResultObjectionContext;
+  associationElectionResultObjectionContext=null;
+  const associationElectionResult=window.verifiedAssociationElectionResultObjection?.(originalAsk,heldAssociationElectionResult);
+  if(associationElectionResult){associationElectionResultObjectionContext=associationElectionResult.context;financeMeetingPlanner=null;renderAnswer(originalAsk,associationElectionResult);return;}
   const cooperativeAssessmentCurrent=window.verifiedCooperativeAssessmentCurrent?.(originalAsk);
   if(cooperativeAssessmentCurrent){financeMeetingPlanner=null;renderAnswer(originalAsk,cooperativeAssessmentCurrent);return;}
   const explicitPrivateContactSplit=window.verifiedPrivateContactSplit?.(originalAsk,heldSubjectAccess);
@@ -3869,6 +3874,7 @@ touch();
 <script src="guild-charter-deadline.js?v=20261204-guild-charter-deadline"></script>
 <script src="association-own-contact-priority.js?v=20261206-contact-data-holder"></script>
 <script src="cooperative-assessment-current.js?v=20261206-separate-draft"></script>
+<script src="association-election-result-objection.js?v=20261206-statutory-window"></script>
 <script src="commercial-closure-oral.js?v=20261206-1"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
