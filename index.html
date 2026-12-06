@@ -1608,6 +1608,7 @@ let localVenueContext=null;
 let borrowedEquipmentContext=null;
 let coopReconvenedElectionContext=null;
 let electionDualContext=null;
+let commercialMeetingFrequencyContext=null;
 let monitorAssemblyRequestContext=null;
 let dualMeetingRequestsContext=null;
 let ordinaryDecisionRemedyContext=null;
@@ -1899,6 +1900,7 @@ async function ask(q){
   const heldCharitablePermit=charitablePermitContext;charitablePermitContext=null;
   const priorMeetingSequence=associationMeetingSequenceContext;associationMeetingSequenceContext=null;
   const heldElectionDual=electionDualContext;electionDualContext=null;
+  const heldCommercialMeetingFrequency=commercialMeetingFrequencyContext;commercialMeetingFrequencyContext=null;
   const heldMonitorAssemblyRequest=monitorAssemblyRequestContext;monitorAssemblyRequestContext=null;
   const heldDualMeetingRequests=dualMeetingRequestsContext;dualMeetingRequestsContext=null;
   const heldOrdinaryDecisionRemedy=ordinaryDecisionRemedyContext;ordinaryDecisionRemedyContext=null;
@@ -2061,6 +2063,8 @@ async function ask(q){
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)$/,(m,k)=>k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記"),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
+  const commercialMeetingFrequency=window.verifiedCommercialMeetingFrequency?.(originalAsk,heldCommercialMeetingFrequency);
+  if(commercialMeetingFrequency){financeMeetingPlanner=null;commercialMeetingFrequencyContext=commercialMeetingFrequency.commercialMeetingFrequencyContext;renderAnswer(originalAsk,commercialMeetingFrequency);return;}
   const dualMeetingRequests=window.verifiedAssociationDualMeetingRequests?.(originalAsk,heldDualMeetingRequests);
   if(dualMeetingRequests){financeMeetingPlanner=null;dualMeetingRequestsContext=dualMeetingRequests.dualMeetingRequestsContext;renderAnswer(originalAsk.replace(/^櫃檯確認兩份會議請求:[01]([yn])$/,(m,k)=>k==='y'?'確認這份已收到':'仍未確認這份收件'),dualMeetingRequests);return;}
   const monitorAssemblyRequest=window.verifiedAssociationMonitorAssemblyRequest?.(originalAsk,heldMonitorAssemblyRequest);
@@ -4071,6 +4075,7 @@ touch();
 <script src="private-account-handover.js?v=20261202-private-account-handover"></script>
 <script src="founder-member-eligibility.js?v=20261202-550"></script>
 <script src="meeting-data-incident.js?v=20261205-explicit-no-incident"></script>
+<script src="commercial-meeting-frequency.js?v=20261206-meeting-frequency"></script>
 <script src="association-monitor-assembly-request.js?v=20261206-monitor-assembly"></script>
 <script src="association-dual-meeting-requests.js?v=20261206-dual-requests-receipt-target"></script>
 <script src="ordinary-decision-remedies.js?v=20261206-ordinary-decision"></script>
