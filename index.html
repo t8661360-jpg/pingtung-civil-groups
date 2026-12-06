@@ -2108,6 +2108,8 @@ async function ask(q){
   if(commercialFederationAction){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialFederationAction);return;}
   const conflictingAssemblyMinuteDays=window.verifiedConflictingAssemblyMinuteDays?.(originalAsk);
   if(conflictingAssemblyMinuteDays){financeMeetingPlanner=null;renderAnswer(originalAsk,conflictingAssemblyMinuteDays);return;}
+  const commercialVentureAccounts=window.verifiedCommercialVentureAccounts?.(originalAsk);
+  if(commercialVentureAccounts){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialVentureAccounts);return;}
   const commercialAssemblyClocks=window.verifiedCommercialAssemblyClocks?.(originalAsk,heldCommercialAssemblyClocks);
   if(commercialAssemblyClocks){financeMeetingPlanner=null;commercialAssemblyClocksContext=commercialAssemblyClocks.commercialAssemblyClocksContext;renderAnswer(originalAsk,commercialAssemblyClocks);return;}
   const commercialAssemblyNoticePlain=window.verifiedCommercialAssemblyNoticePlain?.(originalAsk);
@@ -3899,7 +3901,7 @@ touch();
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
-<script src="guild-grant-and-budget.js?v=1"></script>
+<script src="guild-grant-and-budget.js?v=20261206-venture-accounting"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
 <script src="association-court-account-attachment.js?v=1"></script>
 <script src="association-budget-assembly-vote.js?v=20261202-546-u45"></script>

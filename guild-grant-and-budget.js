@@ -18,6 +18,33 @@ const cost=/預算|工作計畫|沒編|未編|年底|決算|監事(?:會)?(?:沒
 const fees=/會費|會員.{0,7}(?:加繳|增繳|多收)|追加.{0,4}(?:會員費|費用)|臨時加繳/;
 const enterprise=/事業費|興辦事業|展示館|展館收益|長期經營|另立會計|分帳|不同帳/;
 const negAid=/(?:不是|沒有|沒|不問|不涉及|沒有任何|無)(?:任何|政府|縣府){0,2}補助/;
+// Keep statutory enterprise accounting separate from dues and from permission to operate.
+function commercialVentureAccounts(input){
+ const raw=norm(input);
+ if(!raw||raw.length>360||/補助|核銷|工業|職業公會|合作社|信合社|解散|清算|所得稅|營業稅|欠費|停權|罷免|選舉|廢止|會員資格|政府採購/.test(raw))return null;
+ const contrasts=/不是(?:一般|普通)?(?:社會團體|協會|同業公會|商業會)|不(?:是|屬於)商業同業公會/g;
+ const t=raw.replace(contrasts,'');
+ const explicitGuild=/商業(?:同業)?公會/.test(t);
+ const guild=explicitGuild||/同業公會/.test(t);
+ const chamber=/(?:屏東縣|縣\(?市\)?|縣)商業會/.test(t);
+ const ordinary=/(?:一般|普通)(?:社會團體)?協會|一般社會團體/.test(t);
+ const venture=/興辦(?:的)?事業|(?:固定|長期)(?:經營|販售|賣|業務)|販售|賣東西|事業會計|經營.{0,8}業務|固定業務/.test(t);
+ const accounting=/分帳|另立|一套|一起記|混記|帳.{0,12}(?:一起|合|同|混|分)|會計.{0,8}(?:一起|合|同|混|分)|第(?:38|三十八)條/.test(t);
+ if(!venture||!accounting||!guild&&!chamber&&!ordinary||ordinary&&(guild||chamber))return null;
+ if(/^(?:換個新題|換題|新題|另問)/.test(raw)&&ordinary&&!/第(?:38|三十八)條.*(?:規定|套)|(?:套|準用).*第(?:38|三十八)條/.test(t))return null;
+ const refs=[law('商業團體法第33、37、38、59、62、68條','D0050100')];
+ const direct=(title,summary,steps)=>({direct:true,guarded:true,category:'商業團體｜事業會計與會費',title,summary,steps,refs,questionState:{focus:'compound'}});
+ if(ordinary&&/第(?:38|三十八)條/.test(t))return direct('一般協會不直接套商業團體法第38條','不能直接套用。第38條是商業同業公會的興辦事業會計規定，商業會依第62條準用；一般社會團體協會不是這兩種。',[['下一步','一般社會團體依自己的財務規定與章程核對業務是否符合宗旨、帳務及必要核准。不能用分帳推定營業行為合法。']]);
+ if(ordinary)return null;
+ const noGuild=/同業公會.{0,7}(?:沒|未|不曾)(?:有)?(?:經營|興辦|販售)|同業公會.{0,7}只有.{0,8}(?:會費|收費)/.test(t);
+ const noChamber=/縣商業會.{0,7}(?:沒|未|不曾)(?:有)?(?:經營|興辦|販售)|縣商業會.{0,7}只有.{0,8}(?:會費|收費)/.test(t);
+ if(guild&&!chamber&&noGuild||chamber&&!guild&&noChamber)return null;
+ const steps=[];
+ if(guild)steps.push([explicitGuild?'商業同業公會':'若你指的是商業同業公會',noGuild?'你說這一邊沒有興辦事業，僅收常年會費，不因此另立第38條的事業會計。':'如屬依法興辦的事業，第38條要求另立會計。每年送監事會審核，再提會員大會通過，最後分報團體主管機關及目的事業主管機關備查。']);
+ if(chamber)steps.push(['縣商業會',noChamber?'你說這一邊沒有興辦事業，僅收常年會費，不因此另立事業會計。':'如屬依法興辦的事業，第62條準用第38條。每年先送監事會審核，再提會員代表大會通過，最後分報團體主管機關及目的事業主管機關備查。']);
+ steps.push(['分帳不是經營許可','第68條限制商業團體本身不得兼營營利事業。單從「固定販售」無法認定是依法興辦的事業，須先核對實際安排與主管規定；不能以另立會計當成允許兼營。目的事業主管機關看業別和管轄，不預設與團體主管機關同一窗口。']);
+ return direct('事業會計與常年會費分開',guild&&chamber&&(noGuild||noChamber)?(noGuild?'同業公會只收會費，不因而另立事業帳；縣商業會若屬依法興辦事業，就要另立會計。':'縣商業會只收會費，不因而另立事業帳；同業公會若屬依法興辦事業，就要另立會計。'):(!explicitGuild&&!chamber?'若你指的是商業同業公會，且確屬依法興辦的事業，不能和常年會費混在同一套事業帳。':'若是依法興辦的事業，不能和常年會費混在同一套事業帳。')+'另立會計之外，還要依團體類型分開審核與報送。',steps);
+}
 function parse(q,prior){
  const full=norm(q);if(!full||full.length>590)return null;
  const fresh=/^新題[:：]?/.test(full), raw=full.replace(/^新題[:：]?/,'');
@@ -86,6 +113,6 @@ function route(q,prev){
  const title=s.grant?'公會補助先看計畫，預算、會費與核銷要分開':s.list.length>1?'協會與公會的年度預決算各依規定':s.fees&&!s.budget?(s.list[0]==='i'?'工業同業公會常年會費依章程、按月繳納':'公會會費與事業費各按適用規定'):'年度預算或決算，依團體種類辦理';
  return out(title,summary);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedGuildGrantAndBudget=route;
+if(typeof module==='object'&&module.exports)module.exports={route,commercialVentureAccounts};
+else {root.verifiedGuildGrantAndBudget=route;root.verifiedCommercialVentureAccounts=commercialVentureAccounts;}
 })(typeof window==='object'?window:globalThis);
