@@ -364,6 +364,48 @@ function representationAndRecords(q,prior){
  if(/電話|個資|公開|群組/.test(t))steps.push(['報送及分送不等於公開個資','只按法定對象及必要範圍提供。沒有另有合法依據，不把整張名冊或電話貼到群組。']);
  return {direct:true,category:'公會會務｜代表續派與紀錄',title:(c?'商業':'工業')+'同業公會：先核對代表，再分開算紀錄期限',summary:(absence||follow?result+' ':'')+'會議紀錄在會後'+days+'內分送各會員並報兩類主管機關。',steps,refs:[c?commerce:industry,c?commerceRules:industryRules,...(/電話|個資|公開|群組/.test(t)?[ref('個人資料保護法第5、19、20條','I0050021')]:[])],guildRecordsContext:{representationAndRecords:true,orgs:[c?'c':'i']},questionState:{focus:'guild-representation-and-records'}};
 }
-if(typeof module==='object'&&module.exports)module.exports={route,representationAndRecords,industryBoardVotes,correctedRecords,uncertainRecordScope,industrialJointRecords};
-else {root.verifiedGuildMeetingRecords=route;root.verifiedGuildRepresentationAndRecords=representationAndRecords;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedUncertainGuildRecordScope=uncertainRecordScope;root.verifiedIndustrialJointRecords=industrialJointRecords;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
+// A commercial assembly's notification, adjournment and signature are distinct.
+function commercialAssemblyClocks(q, prior){
+ const raw=norm(q);if(!raw||raw.length>480)return null;
+ const t=raw.replace(/(?:不是|並非|不問|不談|不套|不要把它當)(?:一般|普通)?(?:協會|社會團體)(?=$|[，,。;；、]|而是)/g,'')
+  .replace(/(?:做同業的|同行的)商業公會/g,'商業同業公會');
+ if(/協會|社會團體|工業|職業公會|合作社|工會|聯合會|全國商業總會|理監事聯席|理事會|監事會|年度決算|財務報表|收支決算|罷免|票數|租借|抵押|保存期限/.test(t))return null;
+ const guild=/商業同業公會/.test(t)&&!/(?:不是|並非|不問)商業同業公會/.test(t), county=/(?:縣(?:市)?|市)商業會/.test(t)&&!/(?:不是|並非|不問)(?:縣(?:市)?|市)商業會/.test(t);
+ const named=[...(guild?['guild']:[]),...(county?['county']:[])];
+ const isCorrection=/^(?:只更正|更正|補充更正|修正)(?:[：:,，]|乙|甲)/.test(t)&&!/^換/.test(t);
+ const hasAssembly=/會員(?:代表)?大會|會員\(代表\)大會|(?:定期|臨時)大會/.test(t);
+ const hasRecords=/(?:會議|大會|會後)(?:的)?(?:紀錄|記錄|會議錄)|紀錄.{0,20}(?:幾天|多久|起算|給誰|交誰|送|備查)|(?:閉會|散會|開完).{0,20}(?:紀錄|記錄|送給|分送各會員)/.test(t);
+ const notHeld=/(?:還沒|尚未|根本沒|沒有)(?:正式)?(?:開會|召開|開完|閉會|散會)|(?:只|僅)(?:有|是)?(?:簽好|簽|寫好)(?:會議)?議程/.test(t);
+ const stageCorrection=isCorrection&&named.length===1&&notHeld&&/(?:會後)?(?:十五|15)(?:天|日)|起算/.test(t);
+ const ordinary=/定期/.test(t)&&!/不是定期|非定期/.test(t);
+ const genericDeadline=/(?:期限|幾天|幾日|多久|起算|第(?:幾|15)天|十五日|十五天|15日|15天|每場)/.test(t);
+ const asksClock=genericDeadline||/(?:給|送|報).{0,9}(?:會員|機關)|(?:會員|機關).{0,9}(?:分送|備查)/.test(t);
+ if(!named.length||!stageCorrection&&(!hasAssembly||!hasRecords||!asksClock))return null;
+ if(/委託|代理/.test(t)&&!/(?:只有|沒)[^，,。；;]{0,12}(?:紀錄|簽章)/.test(t))return null;
+ // Do not infer which entity ended a meeting without a fact about it.
+ const sameMeetingCorrection=stageCorrection&&prior?.scope==='commercial-assembly-clocks'&&prior.groups?.includes(named[0]);
+ const groups=sameMeetingCorrection?[...prior.groups]:named;
+ const label=k=>k==='guild'?'商業同業公會':'縣市商業會';
+ const titles=groups.map(label).join('與');
+ const closed=/都(?:已經?|已)?(?:開完|閉會|散會)|兩場.{0,9}(?:都|皆)(?:已)?(?:開完|散會|閉會)|確定.{0,7}(?:開完|閉會)/.test(t);
+ const states=sameMeetingCorrection?{...prior.states}:{};
+ if(closed&&!notHeld)for(const k of groups)states[k]='ended';
+ if(stageCorrection||notHeld&&groups.length===1)states[named[0]]='pending';
+ const preNeg=/只問會後|不是(?:問)?會前通知|不問會前|不談會前|不要把.{0,13}期限當成.{0,12}事前通知/.test(t);
+ const asksPre=!preNeg&&!stageCorrection&&/(?:會前|事前|提前|派員|列席|到場是可選|日(?:前|通知)|緊急|通知要寫|幾天通知)/.test(t);
+ const rules=ref('商業團體法施行細則第23、25、41條：通知內容、會後紀錄及商業會準用','D0050101');
+ const act=ref('商業團體法第28、62條：大會通知、派員列席與商業會準用','D0050100');
+ const refs=[rules,...(asksPre?[act]:[])];
+ const base='會議紀錄從實際會議結束後算十五日，不從主席補簽、蓋章或整理完成才起算；各場各算。';
+ const holders='分送各會員，不只發給到場者；另報團體主管機關與目的事業主管機關備查。目的事業主管機關依行業和管轄另核，不假定兩份都送同一單位。';
+ const pending=k=>label(k)+'還沒開會，會後十五日尚未起算。議程簽好不是閉會，也不是補簽會議紀錄。';
+ const steps=[];
+ if(asksPre)steps.push(['會前通知與請派員',titles+'的會員（代表）大會通常要於開會十五日前通知。通知及報請派員時寫明種類、時間、地點並附議程。得報請團體主管機關派員列席，不是一律必請。'+(ordinary&&!/緊急/.test(t)?'':'確有緊急事故召集臨時大會、通知已送達且可適時到會，才可不受十五日限制；沒有固定前一日下限，不等於可以不送達。')]);
+ for(const k of groups)steps.push([label(k)+'｜會後紀錄',states[k]==='pending'?pending(k)+' 開完才照一般規則：'+base+holders:base+holders]);
+ if(/出席名單.{0,9}(?:變|不清楚)|不要自己猜/.test(t))steps.push(['沒有資料就不判斷代表異動','是否有改派、出席或會籍異動，需另核對實際名冊與紀錄，不影響上述會議紀錄的起算規則。']);
+ const lead=states[named[0]]==='pending'?pending(named[0])+(sameMeetingCorrection&&groups.length>1?' 另一個團體的時間不變，照它自己的實際閉會起算。':''):(asksPre?'會前通知與會後紀錄是兩個不同的十五日。 ':'')+titles+'：'+base+' '+holders;
+ return {direct:true,guarded:true,category:'商業團體｜會員大會通知與會後紀錄',title:'分開會前通知、實際閉會與會後報送',summary:lead,steps,refs,commercialAssemblyClocksContext:{scope:'commercial-assembly-clocks',groups,states},questionState:{focus:'commercial-assembly-minutes-notice'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,commercialAssemblyClocks,representationAndRecords,industryBoardVotes,correctedRecords,uncertainRecordScope,industrialJointRecords};
+else {root.verifiedGuildMeetingRecords=route;root.verifiedCommercialAssemblyClocks=commercialAssemblyClocks;root.verifiedGuildRepresentationAndRecords=representationAndRecords;root.verifiedGuildRecordsCorrection=correctedRecords;root.verifiedUncertainGuildRecordScope=uncertainRecordScope;root.verifiedIndustrialJointRecords=industrialJointRecords;root.verifiedIndustrialBoardVotes=industryBoardVotes;}
 })(typeof window==='object'?window:globalThis);

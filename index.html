@@ -1613,6 +1613,7 @@ let bookkeeperReportingContext=null;
 let splitMortgageVoteContext=null;
 let commercialAssemblyVotesContext=null;
 let commercialProxyHeadcountContext=null;
+let commercialAssemblyClocksContext=null;
 let cooperativeAssemblyCalendarContext=null;
 let priorPlannedRecall=null;
 let priorSpokenRecall=null;
@@ -1883,6 +1884,7 @@ async function ask(q){
   const heldSplitMortgageVote=splitMortgageVoteContext;splitMortgageVoteContext=null;
   const heldCommercialAssemblyVotes=commercialAssemblyVotesContext;commercialAssemblyVotesContext=null;
   const heldCommercialProxyHeadcount=commercialProxyHeadcountContext;commercialProxyHeadcountContext=null;
+  const heldCommercialAssemblyClocks=commercialAssemblyClocksContext;commercialAssemblyClocksContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
   const heldCreditCoopFiling=creditCoopFilingContext;creditCoopFilingContext=null;
@@ -2036,6 +2038,8 @@ async function ask(q){
   if(commercialFirstBoard){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialFirstBoard);return;}
   const commercialFederationAction=window.verifiedCommercialFederationCommonAction?.(originalAsk);
   if(commercialFederationAction){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialFederationAction);return;}
+  const commercialAssemblyClocks=window.verifiedCommercialAssemblyClocks?.(originalAsk,heldCommercialAssemblyClocks);
+  if(commercialAssemblyClocks){financeMeetingPlanner=null;commercialAssemblyClocksContext=commercialAssemblyClocks.commercialAssemblyClocksContext;renderAnswer(originalAsk,commercialAssemblyClocks);return;}
   const commercialAssemblyNoticePlain=window.verifiedCommercialAssemblyNoticePlain?.(originalAsk);
   if(commercialAssemblyNoticePlain){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialAssemblyNoticePlain);return;}
   const commercialAssemblyNotice=window.verifiedCommercialAssemblyNoticeDelivery?.(originalAsk);
@@ -3812,7 +3816,7 @@ touch();
 <script src="commercial-mortgage-vote-split.js?v=20261206-commercial-identity-mixed"></script>
 <script src="commercial-assembly-votes.js?v=20261206-commercial-corrected-identity"></script>
 <script src="guild-charter-deadline.js?v=20261204-guild-charter-deadline"></script>
-<script src="guild-meeting-records.js?v=20261203-industrial-assembly-proxy"></script>
+<script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
 <script src="association-court-account-attachment.js?v=1"></script>
