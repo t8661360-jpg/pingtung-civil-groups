@@ -68,6 +68,58 @@ function route(q,prior){
  ['大會紀錄與章程異動送件分開','實際閉會後30日內報大會紀錄，未成會或未通過照實記；合法修章後另於30日內向原立案主管機關核備。'+(state==='member'?'受設立許可者另依民法第53條核對主管機關許可，之後再向原登記法院辦變更；未通過不得當成已通過辦登記。':'只有主管機關立案，無法院法人登記，不需向法院辦法人章程變更登記。')]
  ],[state==='member'?ci:pl,filing,mi]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;return;}
+function ordinaryAgenda(input,prior){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const selection=t.match(/^櫃檯確認普通或修章:(ordinary|charter)$/)?.[1];
+ if(!t||t.length>390||(selection&&prior?.kind!=='ordinary-vs-charter'))return null;
+ const amt='([0-9零〇一二兩三四五六七八九十百千]{1,7})';
+ const np='(?:位|名|個(?:人)?|人)';
+ const ordinary=/(?:普通|一般|例行|常規)(?:提|議|表決)?案|例行活動.{0,8}(?:時間|幾點|時段)/;
+ const chart=/(?:正式|實質)?(?:修章|改章程|變更章程|章程變更|章程修改|修改章程)/;
+ const questionUnclear=!selection&&/(?:不確定|不知道|還不清楚|還沒告訴|沒分清|還沒分).{0,18}(?:普通|一般|修章|章程)|普通(?:議|提)?案(?:還是|或)章程變更/.test(t);
+ const redact=t.replace(/(?:不是|並非|不問|不涉及)(?:要|正式)?(?:解散|修章|處分會產)(?:或|及|跟|和)(?:解散|修章|處分會產)(?=[,;、。!?]|$)/g,'').replace(/(?:不是|並非|不問|不涉及|不要算成)(?:要|在|真的|正式)?(?:修章|修改章程|章程變更|處分(?:會產|財產)|會產處分|財產處分|賣會館|解散|罷免|除名)(?=[,;、。!?]|也|而|或|$)/g,'')
+   .replace(/(?:不是|並非|不問)(?:法院法人|法院社團法人|合作社|職業公會|商業會|公會)(?=[,;、。!?]|而|$)/g,'');
+ const knownFiled=selection?prior.filed:filed.test(redact)&&!unknown.test(redact)&&!/已向法院登記|法院已登記/.test(redact);
+ const simultaneous=!selection&&!questionUnclear&&ordinary.test(redact)&&chart.test(redact)&&/(?:同一場|另外一案|另一案|另案|兩案)/.test(redact)&&!/(?:不是|並非)(?:真的)?普通(?:提|議)?案/.test(redact);
+ const confirmedOrdinary=selection==='ordinary'||!selection&&ordinary.test(redact)&&!chart.test(redact);
+ if(!selection){
+  if(!confirmedOrdinary&&!simultaneous&&!questionUnclear)return null;
+  if(!/(?:一般協會|普通協會|一般社會團體)/.test(redact)||!/會員大會|大會|應(?:出席|到)/.test(redact))return null;
+  if(/合作社|信合社|公會|工會|商業會|財團法人|農會|漁會|管委會|代理|委託|理事會|監事會|助款|清算|變更會址|會費|處分會產|賣會館|罷免|除名|解散|聲請撤銷/.test(redact))return null;
+ }
+ let total,att,yes,otherYes;
+ if(selection){({total,att,yes}=prior);}
+ else{
+  const q=redact;
+  total=counts(q,['(?:全體|應(?:出席|到)|總共有|總數(?:為|是)?|全部)'+amt+np,amt+np+'(?:應(?:出席|到)|要來|有資格的會員|合法應出席會員|正式會員)', '(?:會員大會有)'+amt+np+'(?:應出席|有表決權)']);
+  att=counts(q,['(?:有效出席|實際出席|實際到場|實到|到場|出席有)'+amt+np,amt+np+'(?:有效出席|有效到場|親自出席|到場|有到|來了?|實到|出席(?=[,;、。!?]|$))']);
+  const ordinaryPart=simultaneous?(q.split(/同一場另外一案|另外一案|另案|另一案/)[0]):q;
+  const voted=s=>counts(s,[amt+'票(?:是)?(?:同意|贊成|贊同|支持)',amt+np+'(?:同意|贊成|點頭|說好)', '(?:同意|贊成|點頭)(?:有|共|是)?'+amt+'票']);
+  yes=voted(ordinaryPart);
+  if(simultaneous){const v=q.match(/(?:同一場另外一案|另外一案|另一案)(.*)$/);otherYes=v&&(voted(v[1])??counts(v[1],['(?:另案|此案|該案)(?:也)?(?:只有|是|有)'+amt+'票(?=[,;、。!?]|$)']));}
+ }
+ if(!Number.isInteger(total)||!Number.isInteger(att)||!Number.isInteger(yes)||total<1||att<=0||att>total||yes<0||yes>att)return null;
+ if(simultaneous&&(!Number.isInteger(otherYes)||otherYes<0||otherYes>att))return null;
+ const need=Math.floor(total/2)+1, ordinaryNeed=Math.floor(att/2)+1, charterNeed=Math.ceil(att*2/3), corpNeed=Math.ceil(att*3/4);
+ const status=att>=need?'達成會門檻。':'沒有成會，不能作成本案決議。';
+ const qLine='應出席 '+total+' 人，至少 '+need+' 人才成會；有效出席 '+att+' 人，'+status;
+ const ordin='普通議案若以出席過半數計，至少 '+ordinaryNeed+' 票；'+yes+' 票'+(yes>=ordinaryNeed?'達標。':'不夠。');
+ const charterLine=(num)=>'僅主管機關立案的修章案至少 '+charterNeed+' 票；'+num+' 票'+(num>=charterNeed?'達標。':'未通過，還差 '+(charterNeed-num)+' 票。');
+ const choice=questionUnclear&&att>=need;
+ let summary=qLine;
+ if(att>=need){
+  if(choice)summary+=' 目前有 '+yes+' 票；普通議案與正式修章的門檻不同，先確認這是哪一種案。';
+  else if(simultaneous)summary+=' '+ordin+(knownFiled?' '+charterLine(otherYes):' 另案修章為 '+otherYes+' 票。僅立案需 '+charterNeed+' 票；法院登記若採全體社員大會需 '+corpNeed+' 票。這是兩種試算；若要判定修章結果，請確認法院登記及是否採會員代表大會。');
+  else if(selection==='charter')summary+=knownFiled?' '+charterLine(yes):' '+yes+' 票。僅立案的協會需要 '+charterNeed+' 票；已在法院登記並用其全體社員大會修章的，需要 '+corpNeed+' 票。若要判定結果，還須確認法人登記和是否採代表大會。';
+  else summary+=' '+ordin;
+ }
+ const steps=[['先算出席，再分別核對議案票數','這是依題述的有效人數計算。若採較多數的其他合法表決方式，或另有適用法規、有效章程規定，須按實際程序核對。' + (simultaneous?' 普通案與修章各記自己的結果，不用其中一案的票補另一案。':'')],
+ ['會議紀錄照實寫','記清各案實際決議。沒有成會、沒表決或票數不足，都不能寫成已通過；大會會議紀錄依規定自閉會後三十日內報主管機關備查。']];
+ return {direct:true,guarded:true,category:'一般協會｜會員大會普通案與修章',title:'分開計算成會與各議案的票數',summary,steps,refs:[l('人民團體法第27條：出席與普通、重大決議','D0050091',27),...((selection==='charter'||simultaneous)&&!knownFiled?[ci]:[]),mi],ordinaryAgendaContext:choice?{kind:'ordinary-vs-charter',total,att,yes,filed:knownFiled}:null,
+  ...(choice?{choiceHeading:'這次表決的是哪種議案？',choices:[{label:'普通議案',question:'櫃檯確認普通或修章:ordinary'},{label:'正式修章',question:'櫃檯確認普通或修章:charter'}]}:{}),questionState:{focus:'compound'}};
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.ordinaryAgenda=ordinaryAgenda;return;}
+root.verifiedAssociationOrdinaryAgenda=ordinaryAgenda;
 root.verifiedAssociationCharterTallyOrder=route;
 })(typeof window!=='undefined'?window:globalThis);
