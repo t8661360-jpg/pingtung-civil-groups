@@ -222,11 +222,52 @@ function failedOrdinaryCoopAssembly(raw,prior){
   questionState:{focus:'compound'}};
 }
 
+function cooperativeProxyAssemblyTally(raw){
+ let t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>350)return null;
+ t=t.replace(/(?:不是|並非|不問)(?:信用合作社|社員代表大會|選舉|改選)(?=[,，;；、。!?]|$|而是)/g,'');
+ if(!/(?:一般|普通)合作社/.test(t)||!/(?:社員大會|普通合作社[^。]{0,35}大會|一般合作社[^。]{0,35}大會)/.test(t)||!/委託|代理|受託|書面[^。]{0,20}代/.test(t)||!/成會|開會|開得成|成立|同意|贊成|到齊|算進|幾票|門檻/.test(t))return null;
+ if(/信用合作社|信合社|聯合社|公會|協會|社員代表大會|社務會|監事會|罷免|除名|選舉|改選|撤銷|異議|章程|合併|解散|處分會產|決算|補助|流會.{0,10}(?:再次|二次|兩次|通訊|通信)|不確定.{0,10}(?:是否|是不是).{0,8}(?:社員大會|理事會)/.test(t))return null;
+ const ds={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9}, units={十:10,百:100,千:1000};
+ t=t.replace(/[零〇一二兩三四五六七八九十百千]{1,7}(?=位|人|名|個|份|張|票|日|天|社員)/g,a=>{if(!/[十百千]/.test(a))return String(Number([...a].map(c=>ds[c]).join('')));let n=0,b=0;for(const c of a){if(c in units){n+=(b||1)*units[c];b=0;}else b=ds[c];}return String(n+b);});
+ const parts=t.split(/(?:(?:同(?:一|1)天|同日|另外|另有).{0,7}(?:另一場|另場|那場)?理事會|(?:同(?:一|1)天|同日)?(?:另有|另開)[^。?!]{0,7}(?=\d+名理事))/);
+ if(parts.length>2)return null;
+ const q=parts[0].replace(/(?:不是|不是說)(?:只有|才)?\d{1,5}(?:位|名|人|個)(?:已經)?(?:包含|含|包括)[^,，。;；]*/g,'');
+ const board=parts[1]||'';
+ if(/理事會/.test(q)||board&&!/理事|委託/.test(board))return null;
+ const unique=(s,x)=>{const set=new Set(x.flatMap(p=>[...s.matchAll(p)].map(m=>Number(m[1]))));return set.size===1?[...set][0]:null;};
+ const all=unique(q,[/(?:共有?|全體|有|總數(?:是|為)?|社員(?:共|有|共有)?)[：:]?(\d{1,5})(?:位|名|人|個)?(?:有表決權的)?社員/g,/(?:社員(?:總數|共|有|還是)?|合作社)[：:]?(\d{1,5})(?:位|名|人|個)(?=[，,。;；]|$)/g,/(?:^|[，,])(?:但|而是)?(\d{1,5})社員(?:裡|，|,|中)/g,/(?<!\d)(\d{1,5})(?:位|名|人|個)?(?:有表決權的)?社員(?=[，,、。;；]|的(?:一般|普通)合作社|$)/g]);
+ const personal=unique(q,[/(\d{1,5})(?:位|名|人|個人|個)(?:社員|人)?(?:是)?(?:親自(?:出席|到場|到)|親到|本人(?:親自)?(?:出席|到場)?|自己(?:來|到|出席))/g,/(?:親自(?:到場|出席|到)|親到|本人出席)(?:是|有|只有)?(\d{1,5})(?:位|名|人|個)/g]);
+ const reported=unique(q,[/(?:另有|另外|再加|外加|另|另外再加|還有|另加)[+＋]?(\d{1,5})(?:位(?:沒來|沒有到場|請假)?(?:的)?社員|位(?:沒來|沒有到場|請假)|個(?:沒來|沒有到場|請假|人)|人(?=用書面|書面|沒來|缺席)|份|張)/g,/(\d{1,5})(?:位|名|個|人)(?:缺席|沒來|沒有到場|請假)(?:的)?社員[^,，。;；]{0,32}委託/g,/(\d{1,5})(?:張|份)(?:有效)?書面委託/g]);
+ if(all===null||personal===null||reported===null||all<1||reported<1||personal+reported>all||!/書面|委託書/.test(q)||/口頭|空白|偽造|沒有書面|未書面|效力有爭議|沒到場的社員代理/.test(q))return null;
+ const same=/(?:同(?:一|1)(?:個|位|名)|同(?:一|1)人|都交給同(?:一|1)).{0,8}(?:在場|到場|已出席|社員|受託人|代理人)/.test(q)&&reported>1&&!/不同|各由/.test(q);
+ const distinct=/(?:分別給|各由|分給).{0,14}(?:不同|各自).{0,16}(?:到場|出席)|(?:不同|各自).{0,15}(?:到場|出席).{0,12}社員/.test(q);
+ const presentProxy=/已(?:經)?(?:到場|出席)|在場社員|到場社員|現場社員|到(?:了)?(?:場|現場)的社員|到場的社員|出席的社員/.test(q);
+ const onlyOne=/(?:只|單獨|最多|僅)(?:有)?代(?:理)?(?:他|1|這1|此人)|(?:沒有|沒|未)代(?:理)?其他人|只代這1位|有效/.test(q);
+ const max=same?1:reported, thresh=Math.floor(all/2)+1, counted=personal+max;
+ if(!same&&(!presentProxy||reported>1&&!distinct||reported===1&&!onlyOne))return null;
+ const voteMin=Math.floor(counted/2)+1;
+ const yes=unique(q,[/(\d{1,5})票(?:有效)?(?:同意|贊成)/g,/(?:同意|贊成)(?:有|共|為)?(\d{1,5})票/g]);if(yes!==null&&yes>counted)return null;
+ const intro=same?'同一位受託社員最多代一位，兩張不能全算。'+personal+' 位親自到場，加上最多一份有效委託，有效出席至多 '+counted+' 人。':'核對書面委託及受託資格有效後，'+personal+' 位親自到場加 '+reported+' 位合法代理，共 '+counted+' 人有效出席。';
+ const outcome=same&&counted>=thresh?'至少要 '+thresh+' 人；請核明依法可計入的那份委託，再用實際有效出席人數判斷成會、計算同意票。':counted<thresh?'至少要 '+thresh+' 人，這場未成會；不能表決普通案。':'全體 '+all+' 位至少要 '+thresh+' 人，依這組有效出席人數已達成會門檻；一般議案至少 '+voteMin+' 票同意。'+(yes===null?'未提供同意票數，不能判定是否通過。':yes>=voteMin?'已有 '+yes+' 票，票數達標。':'只有 '+yes+' 票，票數未達標。');
+ const steps=[['先查委託再算人數','依第50條，不到場的社員應書面委託其他社員，一位最多代一位。核對名冊、書面委託和親到簽到，受託者自己的出席只算一次。']];
+ const notice=/通知/.test(q);
+ if(notice)steps.push(['召集通知另行核對','依第46條，社員大會由理事會召集，於七日前書面通知，須寫明召集事由及提議事項。只寫日期不夠；票數達標也不會補正通知程序。']);
+ if(board){
+    const bAll=unique(board,[/(?:有|共|全體)?(\d{1,4})(?:位|名|個)?理事/g]),bPresent=unique(board,[/(?:只|僅)(?:有|到|來|到場){0,3}(\d{1,4})(?:位|名|人|個)/g]);
+    if(bAll===null||bPresent===null||bPresent>bAll)return null;
+    const req=Math.floor(bAll/2)+1;
+    steps.push(['同日另一場理事會要另外算','依第53條，'+bAll+' 位理事至少 '+req+' 位出席；你說 '+bPresent+' 位，'+(bPresent<req?'未成會':'已達出席門檻')+'。社員大會依第50條的書面委託不能挪來補理事會。']);
+ }
+ return {direct:true,guarded:true,category:'普通合作社｜社員大會有效出席',title:'分開算親自到場、有效委託、同意票',summary:intro+' '+outcome,steps,refs:[ref('社員大會出席及同意均須過半',48),ref('書面委託一人只可代一人',50),...(notice?[ref('召集通知及應載事項',46)]:[]),...(board?[ref('理事會出席與同意門檻',53)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
+}
+
 function ordinaryCoopAssemblyTally(raw){
+ const countedProxy=cooperativeProxyAssemblyTally(raw);if(countedProxy)return countedProxy;
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?:不是|並非|不問)(?:普通|一般)?(?:協會|工會|理事會|監事會|社員代表大會)(?=[，,；;。：:]|是|而是|$)/g,'');
  if(!t||t.length>240||!/合作社/.test(t)||/信用合作社|信合社|聯合社|保險合作社|一般協會|普通協會|社會團體|工會|漁會|農會|公會|社員代表大會|社務會|理事會|監事會|解散|合併|清算|罷免|選舉|除名|改選|年度決算|異議|撤銷|第[2二]次|第[一1]次|連續.+流會|通訊表決|通信表決/.test(t))return null;
  const q=t.replace(/(?:沒有|沒|無|不含|未有|不計|不算)(?:任何|其他|書面|人)?(?:委託|代理)(?:出席)?/g,'');
- if(/委託|代理|差不多|大約|估計|還不知道|不知道是不是|不確定.{0,6}(?:類型|社員大會)|與會以外|缺席.{0,4}投票/.test(q))return null;
+ if(/委託|代理|書面[^。]{0,20}代|差不多|大約|估計|還不知道|不知道是不是|不確定.{0,6}(?:類型|社員大會)|與會以外|缺席.{0,4}投票/.test(q))return null;
  if(!/社員大會|合作社.{0,40}(?:大會|普通案|一般案|一般議案|普通議案|社員.{0,8}(?:成會|出席|到場))/.test(q)&&!/(?:普通|一般)合作社/.test(q))return null;
  if(!/成會|開會|開得|開成|有過|過半|達標|決議|通過|贊成|同意|門檻|另.{0,7}召集|重開/.test(q))return null;
  const d={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};
