@@ -1608,6 +1608,7 @@ let localVenueContext=null;
 let borrowedEquipmentContext=null;
 let coopReconvenedElectionContext=null;
 let electionDualContext=null;
+let paperCustodyContext=null;
 let firstBoardTermContext=null;
 let sameElectionDualContext=null;
 let grantProcContext=null;
@@ -1895,6 +1896,7 @@ async function ask(q){
   const heldCharitablePermit=charitablePermitContext;charitablePermitContext=null;
   const priorMeetingSequence=associationMeetingSequenceContext;associationMeetingSequenceContext=null;
   const heldElectionDual=electionDualContext;electionDualContext=null;
+  const heldPaperCustody=paperCustodyContext;paperCustodyContext=null;
   const heldFirstBoardTerm=firstBoardTermContext;firstBoardTermContext=null;
   const heldSameElectionDual=sameElectionDualContext;sameElectionDualContext=null;
   const heldProcFacts=grantProcContext;grantProcContext=null;
@@ -2082,6 +2084,8 @@ async function ask(q){
   if(secondCoopFailure){financeMeetingPlanner=null;failedCoopContext=secondCoopFailure.failedCoopContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社第二次:(failed|canceled)$/,(m,k)=>k==="failed"?"第二次已確認出席不足而流會":"第二次事先取消，沒有確認出席"),secondCoopFailure);return;}
   const corporateLeaseVote=window.verifiedCorporateLeaseVote?.(originalAsk,heldResolutionConflict);
   if(corporateLeaseVote){financeMeetingPlanner=null;resolutionConflictContext=corporateLeaseVote.resolutionConflictContext;renderAnswer(originalAsk,corporateLeaseVote);return;}
+  const paperCustody=window.verifiedAssociationPaperCustody?.(originalAsk,heldPaperCustody);
+  if(paperCustody){financeMeetingPlanner=null;paperCustodyContext=paperCustody.paperCustodyContext;renderAnswer(originalAsk,paperCustody);return;}
   const firstBoardTerm=window.verifiedAssociationFirstBoardTerm?.(originalAsk,heldFirstBoardTerm);
   if(firstBoardTerm){financeMeetingPlanner=null;firstBoardTermContext=firstBoardTerm.firstBoardTermContext;renderAnswer(originalAsk,firstBoardTerm);return;}
   const sameElectionDual=window.verifiedAssociationSameElectionDualChoice?.(originalAsk,heldSameElectionDual);
@@ -3925,7 +3929,7 @@ touch();
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
 <script src="member-death-election-continuity.js?v=20261205-member-proxy-status"></script>
-<script src="election-objection-preservation.js?v=20261205-association-tally-objection"></script>
+<script src="election-objection-preservation.js?v=20261206-paper-custody-date"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
 <script src="commercial-mortgage-vote-split.js?v=20261206-commercial-identity-mixed"></script>

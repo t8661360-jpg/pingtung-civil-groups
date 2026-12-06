@@ -7,6 +7,53 @@ const association=/(?:一般|屏東|立案)?協會|社會團體|社團法人/;
 const coops=/合作社/;
 const election=/選舉|改選|開票|唱票|點票|投票|選票|選理|選社員代表|當選|算錯票|選務/;
 const problem=/異議|干擾.{0,8}圈寫|妨礙.{0,8}投票|無效|保全|銷毀|沒當場提|不能當場提|原始檔|證據|賄選|買票|換選票|拿錯.{0,6}(?:票|張)|兩張選票|不用封|換投|餽贈|饋贈|請客|請.{0,6}吃飯|公告.{0,12}(?:算錯|漏)|重算|監票.{0,8}(?:反映|說)|向主席.{0,9}(?:提|反映|說)|有疑義/;
+function announcedLate(t){
+ const duration='(?:第)?(十[六七八九]|二十[一二三四五六七八九]?|三十[一二三四五六七八九]?|1[6-9]|[2-9][0-9]|[1-9][0-9]{2,3})(?:天|日)';
+ const since='(?:結果(?:已經|已)?(?:正式)?(?:宣布|公布)|(?:正式)?(?:宣布|公布)(?:了)?(?:選舉)?結果)(?:之後|以後|之日起|起算|後|起|迄今|到今天|至今|到現在)?';
+ const elapsed='(?:已經|已|到|至|過了|滿)?(?:'+duration+'|超過(?:十五|15)(?:天|日)|逾(?:十五|15)(?:天|日))';
+ const startWithCount='(?:距(?:離)?|自|從)'+since.replace(/\(\?:之後.*$/,'')+'(?:算起|起算|至今|以來|過了|到現在|已經|已)?'+elapsed;
+ const gate=new RegExp('(?:'+since+elapsed+'|'+startWithCount+')');
+ return t.split(/[。！？；;?!，,]/).some(part=>gate.test(part)&&!/(?:尚未|還沒|沒有|未曾|不確定|不知道|不曉得|是否|假如|如果|倘若|預計|開票前|選前|備查後|網頁|網站|(?:天|日)(?:了)?嗎)/.test(part));
+}
+const bit=(source,yes,no)=>no.test(source)?false:yes.test(source)?true:null;
+function associationPaperCustody(raw,previous){
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const prior=previous?.scope==='association-paper-custody'?previous:null;
+ if(!t||t.length>440||/合作社|信用社|信合社|工會|公會|股東|公職|管委會|另一次|另一起|(?:電子|網路|線上)(?:選票|投票)|不是紙本/.test(t))return null;
+ const follow=prior&&/^(?:更正|只更正|只改|補充|確認)/.test(t)&&!/換(?:新)?題/.test(t);
+ const paper=/紙本|紙票|紙本票/.test(t)&&/選票|紙本票|紙票|改選|選舉|選理監事/.test(t);
+ const custody=/銷毀|清掉|丟掉|先封|只封|包封|保管|保存選票|選票已封/.test(t);
+ if(!follow&&!(association.test(t)&&paper&&custody))return null;
+ if(follow&&!/法院|爭訟|官司|選票|名冊|審定|寄票|任期|改選/.test(t))return null;
+ let litigation=bit(t,/(?:爭訟|官司).{0,10}(?:未結|沒(?:有)?結束|還沒結束|還沒完|沒完|進行中)|(?:正在|還在|仍在).{0,5}(?:法院|訴訟|打官司)|有未結.{0,8}(?:爭訟|訴訟)|(?:還|仍)有(?:法院)?(?:爭訟|官司|訴訟)|案件進法院/,/(?:完全)?(?:沒有|並無|確無|無任何)(?:在法院|相關|任何|選舉)?(?:爭訟|官司|訴訟)/);
+ if(/不確定.{0,8}(?:爭訟|官司)|不知道.{0,8}(?:爭訟|官司)|有無爭訟/.test(t))litigation=null;
+ const ended=bit(t,/任期已(?:經)?(?:屆滿|滿|到)|任期到(?:了)?|任期屆滿且/,/任期(?:還|尚)?(?:未|沒)(?:屆滿|滿|到)/);
+ const renewal=bit(t,/(?:已|已經|確實)(?:完成)?下一屆改選|新一屆已經選完|(?:新屆|下一屆)(?:已經|已|也)?(?:改選|選)(?:完|好)|(?:已|確實)?改選完(?:畢|成|了)?/,/(?:還沒|尚未|未曾)改選|下一屆尚未|下一屆還沒/);
+ const count=(p,k)=>{
+  const m=p.match(k);
+  if(!m||/不確定|不知道|不清楚|未知|還是/.test(p))return null;
+  return Number(m[1]);
+ };
+ const clauses=t.split(/[，,、。；;？！?!]/);
+ const nominate=clauses.map(p=>count(p,/開票(?:日)?前(\d{1,3})(?:天|日).{0,12}(?:審定|審名冊|審資格|審會員)/)??count(p,/(?:審定|審名冊|審資格|審會員).{0,10}開票(?:日)?前(\d{1,3})(?:天|日)/)).find(x=>x!==null);
+ const send=clauses.map(p=>count(p,/開票(?:日)?前(\d{1,3})(?:天|日).{0,12}(?:寄紙票|寄票|寄(?:出|送)?紙本|依名冊寄)/)??count(p,/^(\d{1,3})(?:天|日)前.{0,10}(?:寄紙票|寄票|寄(?:出|送)?紙本|依名冊寄)/)).find(x=>x!==null);
+ const persisted={litigation:litigation??(follow?prior.litigation:null),ended:ended??(follow?prior.ended:null),renewal:renewal??(follow?prior.renewal:null),nominate:nominate??(follow?prior.nominate:null),send:send??(follow?prior.send:null)};
+ const st=persisted, askObjection=/異議/.test(t)&&/十五|15|正式宣布|結果|期限/.test(t);
+ const comm=/章程.{0,12}(?:紙本)?通訊|章程訂.{0,5}採用通訊|紙本通訊選舉/.test(t)||Boolean(follow&&prior.comm);
+ const preserve=st.litigation===true?'不能自行銷毀：這次選舉爭訟還沒結，即使任期屆滿且下一屆改選已完成，也要保留封存的選票。':st.litigation===false&&st.ended===true&&st.renewal===true?'依你確認的三項事實（沒有爭訟、任期已屆滿、下一屆已完成改選），可由團體依規定自行銷毀。':'先保持封存。只有沒有爭訟，且任期屆滿、改選完畢，才可由團體依規定自行銷毀；任何一項未確認，先不要銷毀。';
+ const steps=[['紙票整批包封，不只封有效票','全部紙本選票都要包封；封面寫團體名稱、屆次、職稱、張數、年月日，會議主席與監票員共同驗簽後，交由該團體妥為保管。']];
+ const refs=[e(26)];
+ if(comm){
+  const list=st.nominate==null?'名冊須於開票日前至少45天由理事會審定；請確認實際提前幾天。':'開票前'+st.nominate+'天審定名冊，'+(st.nominate>=45?'符合45天的時點。':'不足45天。');
+  const letters=st.send==null?'紙本票須在開票日前至少30天依名冊寄出。':'開票前'+st.send+'天寄票，'+(st.send>=30?'符合30天的寄送時點。':'不足30天。');
+  steps.unshift(['紙本通訊選舉：審名冊與寄票分開',list+' '+letters+' 名冊供會員閱覽；選務辦法由理事會通過後實施，並報原主管機關備查。不能只憑達到某個時點判定整場是否合法。']);refs.push(e(23));
+ }
+ if(askObjection){
+  steps.push(['異議期限另從正式宣布結果算',announcedLate(t)?'依你提供的正式宣布後日數，通常已超過15日；仍應核實日期、末日及是否已當場提出，不能據此斷定其他權利全失。':'還不能說15日已過。若你是出席參加選舉的會員或代表，以正式宣布結果日起算15日內書面向辦選舉的協會提出；請先確認正式宣布日期，不拿寄票、備查或票件保存日代算。']);
+  refs.push(e(25));
+ }
+ return {direct:true,guarded:true,category:'一般協會｜紙本選票保存',title:'分清紙票封存、選務期限與銷毀條件',summary:preserve,steps,refs,questionState:{focus:'cross-association-paper-custody'},paperCustodyContext:{scope:'association-paper-custody',...st,comm}};
+}
 function route(q){
  const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s+/g,'');
  const classified=t.replace(/(?:不是|並非|非)(?:一般|普通)?(?:信用合作社|信合社|合作社|社會團體|協會)(?:的話)?/g,'');
@@ -34,7 +81,7 @@ function route(q){
  const notHere=marked?/出席確認:我沒出席/.test(t):/沒(?:有)?去|沒有到場|未出席|不在場|沒出席|未到場|沒在現場|我沒到/.test(t)&&!/比照沒|比照未|不是沒|不是未/.test(t);
  const here=marked?/出席確認:我有出席/.test(t):!notHere&&/我有到|我有去投|我有投票|當時我.{0,6}說|我去(?:了)?|我有出席|我在現場|我當時.{0,8}(?:監票|反映|主席)|當天我.{0,8}反映|我.{0,8}當場提/.test(t);
  const announced=/結果.{0,10}(?:宣布|公布|公告)|(?:宣布|公布|公告).{0,5}結果|開票後|點完票|開票完|已經開票|已開票|開票那天|出席確認/.test(t);
- const past=/十[六七八九](?:天|日)|二十(?:天|日)|[2-9]\d(?:天|日)|1[6-9](?:天|日)|超過(?:十五|15)(?:天|日)|逾(?:十五|15)(?:天|日)/.test(t)&&(announced||/已經第|第十[六七八九]/.test(t));
+ const past=announcedLate(t);
  const inProgress=!announced&&/現在正在|正在投票|還在投票|還沒開票|投票進行中|現場有人正在/.test(t);
  const paper=/紙票|紙本|拆封|封存/.test(t), electronic=/電子投票|電子選票|原始檔|電子紀錄/.test(t);
  const doubleRounds=/兩輪|兩場|兩個會|分兩次|理事又互選/.test(t);
@@ -177,8 +224,9 @@ function printedBallotStage(raw,prior){
  refs:[6,8,10,20,25,26].map(n=>cite('人民團體選舉罷免辦法','D0050093',n)).concat(report?[cite('人民團體會務輔導辦法','D0020094',12)]:[]),
  questionState:{focus:'cross-association-printed-ballot-stage'},printedBallotContext:{combined,report},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(!phase?{choiceHeading:'發現印錯時，選務到哪一步？',choices:[['還沒發票','unissued'],['已發票或有人投票，但還沒公布','issued'],['已開票並公布結果','published']].map(([label,key])=>({label,question:'確認協會選票印錯階段:'+key}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,follow,attendanceDispute,printedBallotStage};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,follow,attendanceDispute,printedBallotStage,associationPaperCustody,announcedLate};return;}
 root.verifiedElectionObjectionPreservation=route;
+root.verifiedAssociationPaperCustody=associationPaperCustody;
 root.verifiedAttendanceDispute=attendanceDispute;
 root.isElectionObjectionFactReply=follow;
 root.verifiedAssociationPrintedBallotStage=printedBallotStage;
