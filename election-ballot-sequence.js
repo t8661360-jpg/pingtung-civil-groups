@@ -31,8 +31,8 @@ function route(q,prev){
  const group=choice||(hasCoop?'coop':hasAssoc?'assoc':follow?prev.group:null);
  // Only decide an ordinary association's single raw selection ballot here.
  // Keep mixed counting, objections and other organizations on their own routes.
- if(group==='assoc' && /選票|原票|選.{0,10}(?:理事|監事)|(?:理事|監事).{0,8}(?:選舉|選票)/.test(t)
-  && !/罷免|會費|修章|補助|決算|不具.{0,4}投票權|發錯票|蓋章|沒蓋|印錯|選務.{0,4}人員|同票|候補|申訴|異議|公告日期|拆封|重算|[二兩2]次/.test(t)){
+ if(group==='assoc' && /選票|原票|一張.{0,8}圈|選.{0,10}(?:理事|監事)|(?:理事|監事).{0,8}(?:選舉|選票)|改選.{0,40}(?:票|一格|其餘)|這組.{0,8}上限/.test(t)
+  && !/(?:乙|丙|丁)票|罷免|會費|修章|補助|決算|不具.{0,4}投票權|發錯票|蓋章|沒蓋|印錯|選務.{0,4}人員|候補|申訴|異議|公告日期|拆封|重算|[二兩2]次/.test(t) && (!/同票/.test(t) || /認定.{0,14}(?:正反|表決)|正反(?:意見)?同票/.test(t))){
   const N='([0-9一二兩三四五六七八九十]+)',unit='(?:個|位|名|席|格|人)';
   const num=(x)=>{
    if(/^\d+$/.test(x))return Number(x);
@@ -41,17 +41,19 @@ function route(q,prev){
    return p[x]||0;
   };
   const markRe=new RegExp('(?:圈(?:選)?|勾(?:選)?|畫|劃|填|寫|戳)(?:了|有|選了|寫了)?'+N+unit,'g');
-  const capRe=new RegExp('(?:最多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|至多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|(?:可以|可|限|只能|只給|只准)(?:圈(?:選)?|勾(?:選)?|選|寫|戳|劃)?|連記上限(?:是|為)?)'+N+unit,'g');
+  const capRe=new RegExp('(?:最多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|至多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|(?:可以|可|限|只能|只給|只准)(?:圈(?:選)?|勾(?:選)?|選|寫|戳|劃)?|(?:連記|合法|圈選|每張)?上限(?:是|為)?)'+N+unit,'g');
   const declared=t.split(/[，,。；;！？?!]/).filter(x=>!/(?:不是|並非|沒有)(?:只)?(?:圈|勾|畫|劃|多圈|超圈|超選)|不(?:知道|確定)|不清楚|忘了/.test(x)).join('，');
   const foundCaps=[...declared.matchAll(capRe)].map(m=>num(m[1]));
-  const reported=declared.replace(capRe,'');
+  const reported=declared.replace(capRe,'').replace(/(?:不知道|不確定|不清楚|忘了)[^，,。；;！？?!]*/g,'');
   const total=reported.match(new RegExp('(?:合計|合共|總共|共)'+N+unit+'(?:不同|候選人)'));
   const marks=total?num(total[1]):[...reported.matchAll(markRe)].map(m=>num(m[1])).at(-1);
   const unknown=(/(?:不(?:知道|確定)|不清楚|忘了).{0,22}(?:名額|應選|限制連記|上限|(?:最多|可以|能)圈|圈幾個)|(?:最高|最多|上限).{0,12}(?:不知道|不確定|不清楚)/.test(t))&&!foundCaps.length;
   const ordinary=declared.match(new RegExp('(?:應選(?:出)?|要選)'+N+unit+'(?:不同)?(?:理事|監事)?'));
   const known=foundCaps.at(-1)??(ordinary&&!/限制連記/.test(t)?num(ordinary[1]):0);
-  const unclear=/(?:一|這|那)格.{0,16}(?:無法辨認|不知是誰|看不[出清]|辨別不出)|位置無法辨認|跨在兩個名字|看不出選誰/.test(declared);
-  const corrected=/(?:不是|並非|沒有)(?:多圈|超圈|超選|圈[0-9一二兩三四五六七八九十])/.test(t);
+  const negativePosition=/(?:不是|並非|沒有)(?:只有|只|一格|有一格)?(?:有位置|位置|有圈選)?(?:模糊|看不[出清]|無法辨認|不能辨認)[^，,。；;！？?!]{0,8}/g;
+  const factual=declared.replace(negativePosition,'');
+  const unclear=/(?:一|這|那)格.{0,16}(?:模糊|無法辨認|不知是誰|看不[出清]|辨別不出)|位置(?:無法辨認|不能辨認|不明)|跨在兩個名字|看不出選誰|圈選位置.{0,6}不能辨識/.test(factual);
+  const corrected=/(?:不是|並非|沒有|沒|未|不曾)(?:多圈|超圈|超選|圈過頭|超出|超額|超過.{0,5}上限)(?!了)/.test(t);
   const judgment=/(?:有效|無效|廢|超圈|算|認定|可不可以|判|要不要|怎麼計)/.test(t);
   const actual=unknown&&marks&&judgment?'unknown':known>0&&marks>known&&!unclear?'over':unclear&&judgment&&(corrected||(marks&&known>=marks))?'partial':'';
   if(actual){
