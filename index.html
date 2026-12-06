@@ -1610,6 +1610,7 @@ let coopReconvenedElectionContext=null;
 let electionDualContext=null;
 let annualFinanceAssemblyBranchesContext=null;
 let virtualAssetRegistrationContext=null;
+let socialNoticeTimelineContext=null;
 let commercialMeetingFrequencyContext=null;
 let monitorAssemblyRequestContext=null;
 let dualMeetingRequestsContext=null;
@@ -1904,6 +1905,7 @@ async function ask(q){
   const heldElectionDual=electionDualContext;electionDualContext=null;
   const heldAnnualFinanceAssemblyBranches=annualFinanceAssemblyBranchesContext;annualFinanceAssemblyBranchesContext=null;
   const heldVirtualAssetRegistration=virtualAssetRegistrationContext;virtualAssetRegistrationContext=null;
+  const heldSocialNoticeTimeline=socialNoticeTimelineContext;socialNoticeTimelineContext=null;
   const heldCommercialMeetingFrequency=commercialMeetingFrequencyContext;commercialMeetingFrequencyContext=null;
   const heldMonitorAssemblyRequest=monitorAssemblyRequestContext;monitorAssemblyRequestContext=null;
   const heldDualMeetingRequests=dualMeetingRequestsContext;dualMeetingRequestsContext=null;
@@ -2067,6 +2069,8 @@ async function ask(q){
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)$/,(m,k)=>k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記"),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
+  const socialNoticeTimeline=window.verifiedSocialNoticeTimeline?.(originalAsk,heldSocialNoticeTimeline);
+  if(socialNoticeTimeline){financeMeetingPlanner=null;socialNoticeTimelineContext=socialNoticeTimeline.socialNoticeTimelineContext;renderAnswer(originalAsk,socialNoticeTimeline);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
@@ -3998,7 +4002,7 @@ touch();
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
 <script src="association-recall-address-agenda.js?v=20261204-recall-real-attendance"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
-<script src="association-notice-dispatch-delivery.js?v=20261205-plain-board-emergency"></script>
+<script src="association-notice-dispatch-delivery.js?v=20261206-social-notice-timeline"></script>
 <script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
@@ -4084,7 +4088,7 @@ touch();
 <script src="founder-member-eligibility.js?v=20261202-550"></script>
 <script src="meeting-data-incident.js?v=20261205-explicit-no-incident"></script>
 <script src="annual-finance-assembly-branches.js?v=20261206-annual-assembly-branches"></script>
-<script src="virtual-asset-registration.js?v=20261206-virtual-asset-registration"></script>
+<script src="virtual-asset-registration.js?v=20261206-virtual-asset-topic-reset"></script>
 <script src="commercial-meeting-frequency.js?v=20261206-meeting-frequency-boundary"></script>
 <script src="association-monitor-assembly-request.js?v=20261206-monitor-assembly"></script>
 <script src="association-dual-meeting-requests.js?v=20261206-dual-requests-receipt-target"></script>
