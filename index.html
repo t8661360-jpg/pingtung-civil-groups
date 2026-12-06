@@ -1672,6 +1672,7 @@ let termContractContext=null;
 let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
+let wageAndDissolutionContext=null;
 let associationEquipmentEstateContext=null;
 let clubMembershipContext=null;
 let permitStatusContext=null;
@@ -2030,6 +2031,9 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
+  const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
+  if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)$/,(m,k)=>k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記"),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const confirmedStalledMonitor=window.verifiedConfirmedStalledMonitor?.(originalAsk,heldStalledBoard);
@@ -3810,7 +3814,7 @@ touch();
 <script src="association-grant-financial-readiness.js?v=1"></script>
 <script src="association-guest-greeting.js?v=1"></script>
 <script src="association-grant-equipment-disposition.js?v=1"></script>
-<script src="association-unpaid-wage-triage.js?v=1"></script>
+<script src="association-unpaid-wage-triage.js?v=20261206-wage-dissolution"></script>
 <script src="association-bank-switch.js?v=1"></script>
 <script src="association-chair-resignation-deadlock.js?v=1-explicit-pending-oral-status"></script>
 <script src="association-chair-bank-succession.js?v=20261130-bank-succession"></script>
