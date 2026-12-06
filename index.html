@@ -2030,6 +2030,8 @@ async function ask(q){
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
   const associationOwnContactPriority=window.verifiedAssociationOwnContactPriority?.(originalAsk,heldSubjectAccess);
   if(associationOwnContactPriority){financeMeetingPlanner=null;subjectAccessContext=associationOwnContactPriority.subjectAccessContext;renderAnswer(originalAsk,associationOwnContactPriority);return;}
+  const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
+  if(associationPetitionClock?.numericMemberPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const commercialConvenerMeetings=window.verifiedCommercialConvenerMeetings?.(originalAsk);
   if(commercialConvenerMeetings){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialConvenerMeetings);return;}
   const catchupFinal=window.verifiedCatchupFinal?.(originalAsk);
@@ -2128,8 +2130,6 @@ async function ask(q){
   if(rosterReviewTime){financeMeetingPlanner=null;renderAnswer(originalAsk,rosterReviewTime);return;}
   const corporateDecisionRemedy=window.verifiedCorporateDecisionRemedy?.(originalAsk,heldMeetingObjection);
   if(corporateDecisionRemedy){financeMeetingPlanner=null;meetingObjectionContext=corporateDecisionRemedy.meetingObjectionContext;renderAnswer(originalAsk,corporateDecisionRemedy);return;}
-  const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
-  if(associationPetitionClock?.numericMemberPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const courtPrerequisite=window.verifiedAssociationCourtPrerequisite?.(originalAsk);
   if(courtPrerequisite){financeMeetingPlanner=null;renderAnswer(originalAsk,courtPrerequisite);return;}
   const courtCertificateClock=window.verifiedAssociationCourtCertificateClock?.(originalAsk);
@@ -3949,7 +3949,7 @@ touch();
 <script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>
 <script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261205-paired-minutes-spoken"></script>
-<script src="requested-extraordinary-meeting.js?v=20261205-board-petition-separate-roster-and-president-substitute-20261205-member-roll-receipt"></script>
+<script src="requested-extraordinary-meeting.js?v=20261206-member-petition-receipt-oral"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
 <script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
