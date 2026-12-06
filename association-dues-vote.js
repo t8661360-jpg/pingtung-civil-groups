@@ -97,7 +97,39 @@ function duesAssemblyChange(question,prior){
    ...(/追溯|追收|補收|欠繳|之前|以前|去年|上月|當月|這月/.test(t)?[['舊欠費與新費率分開','舊期已發生的欠費，按當時有效規定核對。新費率先確認合法決議、核備及適用日期，不因有人提案或現場同意就倒回去補收。']]:[])
  ],refs:[p(27),p(33),p(54),refs[5]],associationDuesVoteContext:{kind:'dues-assembly-counts'},questionState:{focus:'association-dues-assembly-known-attendance'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={duesVote,duesAssemblyChange};return;}
-root.verifiedAssociationDuesVote=duesVote;
+// Scope to the ordinary association's member meeting, not commercial guild
+// arrears or questions asking how to conduct an expulsion vote.
+function memberMeetingRights(input,prior){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>390)return null;
+ const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:合作社|商業同業公會|工會|公會)(?=[,;、。!?]|$|而是)/g,'');
+ if(/合作社|信合社|商業會|公會|農會|漁會|工會|管委會|法院已登記|已登記為法人|法院判決|自動退會|視為退會|視同退會|逾章程.{0,8}視同/.test(t))return null;
+ const cont=prior?.kind==='member-meeting-rights'&&/^(?:再更正|更正|補充|同一(?:個)?|其實)/.test(t)&&!/新案|換題|另問|另一團體/.test(t);
+ if(!(/普通協會|一般協會|一般社會團體|我們(?:的)?協會|(?:只|僅)立案(?:的)?協會/.test(t)&&(/會員(?:代表)?大會|大會|自動出會|喪失(?:會員)?資格/.test(t)||/名冊|名單/.test(t)&&/在籍|出席|進場|表決/.test(t))||cont))return null;
+ if(!/名冊|名單|刪名|出席|參加|進去|進場|門口|投票|表決|選舉權|自動出會|喪失資格/.test(t)||!/欠費|欠.{0,5}會費|沒繳|未繳|欠年費|除名|開除會員|仍在籍|退會|沒出會/.test(t))return null;
+ if(/(?:多少|幾)(?:票|席)|投票門檻|(?:兩|三)分之(?:二|三)|擬出.{0,4}除名流程/.test(t))return null;
+ const pending=/(?:理事會|會裡).{0,8}(?:還只是|只是|僅|剛|還在)(?:提議|提案)|(?:會員(?:代表)?大會|大會).{0,7}(?:尚未|還沒|沒有|未)(?:作成|做|做出|有)?(?:除名|決議)|(?:除名|決議).{0,7}(?:不確定|尚未|還沒|仍未|未)生效/.test(t);
+ const doubt=/(?:不確定|沒有說|不清楚|沒證據|沒有.{0,6}資料).{0,14}(?:是否|有無|有沒有|會議|依法除名|停表決|停投票)|是否已合法除名/.test(t);
+ const safe=t.replace(/(?:不是|並非|沒有|尚未|未曾|並未|未)(?:經|依法|曾經|做過|被|作成|決議){0,4}(?:除名|開除會員|開除|退會|失去會籍)/g,'')
+    .replace(/(?:還沒|尚未|不確定是否|沒有說是否)生效/g,'');
+ const closed=!pending&&!doubt&&/(?:經|由|在)(?:會員(?:代表)?大會|大會).{0,9}(?:合法|依法).{0,10}(?:除名|開除)|(?:會員(?:代表)?大會|大會)(?:已(?:經)?)?(?:合法|依法).{0,7}(?:決議)?(?:除名|開除)/.test(safe)&&/(?:確定|確已|已經|已|正式)生效/.test(safe);
+ const knownOnly=/(?:只(?:有|是|規定|能)?|僅(?:是|規定|能)?|只是)(?:依法|合法|依章程|欠費期間|暫時|暫行|這次){0,4}(?:暫停|停|不能|不准|不得|停止)(?:投票|表決|表決權|行使表決權)|章程.{0,8}(?:只|僅).{0,6}(?:不能投票|停表決|暫停表決權|停止表決權)/.test(t)
+   &&!/(?:不確定|沒證據|說不清).{0,10}(?:表決|停權)|(?:同時|另外|也)(?:停止|限制)出席/.test(t)&&!closed;
+ const omitted=/(?:是否|有沒有|有無|不確定|沒說|沒有說|不知道|不清楚|沒證據).{0,14}(?:章程|停表決|停權|停止出席|合法除名)|沒說章程|沒有說章程|欠費是否自動|欠費是不是自動/.test(t);
+ if(!closed&&!knownOnly&&!pending&&!omitted)return null;
+ const general='欠費不等於已出會；不能只因欠費就從應出席名冊刪名。';
+ const summary=closed?'照你更正的情況，會員大會依法除名且已生效，就不是現任會員：下次大會不以這個會籍列入應出席名冊，也不能以會員身分出席或投票。保留會籍異動及決議紀錄，不是把舊紀錄刪掉。':pending?'只有提議、尚未依法決議並生效，不等於已除名。不能先刪應出席名冊或單憑提案拒絕入場；若沒有其他合法限制，仍按會員資格參加及投票。':knownOnly?'只限制表決權、沒有停止出席，而且仍是在籍會員：可以依會員資格出席會員大會，不得因此刪除應出席名冊。應註明依法受限的是表決權，不能擴張成拒絕出席。':general+' 先請協會核對章程的具體條文、有無合法且已生效的會籍處分，以及本次資格審定有沒有分別限制出席或表決。';
+ const rules={title:'人民團體會務輔導辦法第10條：大會應出席名冊與權利限制',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=10'};
+ const data={title:'個人資料保護法第20條：非公務機關個資利用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=20'};
+ const privacy=/公開|貼.{0,4}(?:群組|網路)|手機|住址|地址|身分證|電話/.test(t);
+ const steps=[
+  ['先用合法的應出席名冊','依人民團體會務輔導辦法第10條，由理事會於大會十五日前審定應出席資格並造冊；保留審定依據和會籍異動，依法註明權利受限的範圍，不以拒絕入場代替正式程序。'],
+  ['會籍與權利分開核對',closed?'核對生效日期與相關決議、通知等資料。過去的會議紀錄仍照當時事實保留；不自行回溯改票或改簽到。':'理事會造冊不等於有權作成紀律除名。若章程或處分效力仍有爭議，先依法核對及更正，不把會費收據、提案和會員大會的生效決議視為一樣。'],
+  ...(privacy?[['法定會員閱覽不等於公布','只按適用法規提供會員閱覽；不要把含電話、住址、證號或簽名的整份資料貼公開群組或網路。若需公示，另確認合法依據、用途及必要範圍。']]:[])
+ ];
+ return {direct:true,guarded:true,category:'一般協會｜會籍、出席及表決權',title:'先確認會籍，再分開看出席和表決',summary,steps,refs:[p(14),p(15),p(16),p(27),rules,...(privacy?[data]:[])],questionState:{focus:'member-meeting-rights'},associationDuesVoteContext:{kind:'member-meeting-rights'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={duesVote,duesAssemblyChange,memberMeetingRights};return;}
+root.verifiedAssociationDuesVote=duesVote;root.verifiedMemberMeetingRights=memberMeetingRights;
 root.verifiedAssociationDuesAssemblyChange=duesAssemblyChange;
 })(typeof window!=='undefined'?window:globalThis);
