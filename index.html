@@ -1612,6 +1612,7 @@ let decisionSupervisionContext=null;
 let bookkeeperReportingContext=null;
 let splitMortgageVoteContext=null;
 let commercialAssemblyVotesContext=null;
+let commercialProxyHeadcountContext=null;
 let cooperativeAssemblyCalendarContext=null;
 let priorPlannedRecall=null;
 let priorSpokenRecall=null;
@@ -1881,6 +1882,7 @@ async function ask(q){
   const heldSpokenRecall=priorSpokenRecall;priorSpokenRecall=null;
   const heldSplitMortgageVote=splitMortgageVoteContext;splitMortgageVoteContext=null;
   const heldCommercialAssemblyVotes=commercialAssemblyVotesContext;commercialAssemblyVotesContext=null;
+  const heldCommercialProxyHeadcount=commercialProxyHeadcountContext;commercialProxyHeadcountContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
   const heldCreditCoopFiling=creditCoopFilingContext;creditCoopFilingContext=null;
@@ -2042,8 +2044,8 @@ async function ask(q){
   if(associationOneProxy){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,associationOneProxy);return;}
   const mixedCommercialAssembly=window.verifiedCommercialAssemblyAndCountyRepresentative?.(originalAsk);
   if(mixedCommercialAssembly){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,mixedCommercialAssembly);return;}
-  const commercialProxyHeadcount=window.verifiedCommercialProxyHeadcount?.(originalAsk);
-  if(commercialProxyHeadcount){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialProxyHeadcount);return;}
+  const commercialProxyHeadcount=window.verifiedCommercialProxyHeadcount?.(originalAsk,heldCommercialProxyHeadcount);
+  if(commercialProxyHeadcount){commercialProxyHeadcountContext=commercialProxyHeadcount.commercialProxyHeadcountContext||null;financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialProxyHeadcount);return;}
   const commercialProxyDelivery=window.verifiedCommercialProxyMeetingDelivery?.(originalAsk);
   if(commercialProxyDelivery){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialProxyDelivery);return;}
   const associationDirectorDenominator=window.verifiedAssociationDirectorResignationDenominator?.(originalAsk,associationDirectorDenominatorContext);
@@ -3913,7 +3915,7 @@ touch();
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261202-winding-up-talk"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
-<script src="chair-candid-questions.js?v=20261206-commercial-arrears-roster"></script>
+<script src="chair-candid-questions.js?v=20261206-guild-proxy-isolation"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
 <script src="supervisor-convening.js?v=20261204-monitor-board-correction"></script>

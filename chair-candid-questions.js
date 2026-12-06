@@ -467,21 +467,35 @@ function commercialAssemblyAndCountyRepresentative(input){
  if(!county||!/名額|人數|派(?:幾個|幾人|多少)|分攤|固定1|固定一/.test(t))return null;
  return {direct:true,guarded:true,category:'縣市商業會｜會員代表',title:'公會團體會員的代表名額，不是每家一位',summary:'公會作為商業會的團體會員，名額按經費分攤比例和該商業會章程；一位上限只適用於直接加入的公司、行號會員。',steps:county.parts,refs:county.refs,actions:[phone],questionState:{focus:'county-representative-quota-only'}};
 }
-function commercialProxyHeadcount(input){
+function commercialProxyHeadcount(input,prior){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>255)return null;
- const t=raw.replace(/(?:不是在問|不是問|不是|不問|並非)(?:單獨|只問)?(?:理事會|監事會)(?=[，,、。；;]|是|而是)/g,'');
- if(!/商業同業公會/.test(t)||/商業同業公會聯合會|(?:不是|並非)商業同業公會|商業會|協會|合作社|工業|職業|工會|聯席|罷免|改選|改派|修章|財產|報備|時限|通知|停權|(?:合計|已)含(?:了)?(?:代理|委託)|不是(?:本人|親自)出席/.test(t))return null;
+ const t=raw.replace(/(?:不是在問|不是問|不是|不問|並非)(?:單獨|只問)?(?:理事會|監事會)(?=[，,、。；;]|是|而是)/g,'').replace(/(?:做同業的|同行的)商業公會/g,'商業同業公會');
+ const social=/(?:一般|普通)(?:協會|社會團體)/.test(t)&&/會員(?:代表)?大會/.test(t);
+ const compareOnly=/(?:而非|不是|並非|非)商業同業公會|(?:商業同業公會|商業團體法)(?:的)?(?:半數|一半|上限)/.test(t)&&!/另外.{0,10}商業同業公會|(?:甲|乙|兩場|兩家|分別|另一場).{0,8}商業同業公會|兩種.{0,10}比較/.test(t);
+ if(social&&compareOnly&&/代理|委託/.test(t)&&/半數|一半|上限|照樣/.test(t)&&!/理事會|監事會|罷免|改選|工業|合作社|縣商業會/.test(t)){
+  return {direct:true,guarded:true,category:'一般社會團體｜會員大會代理',title:'不套商業同業公會的半數上限',summary:'不適用。一般社會團體會員大會依人民團體法第42條，書面委託同一團體的其他會員，每人最多代理一位；不因代理張數大於本人出席的一半，就依商業團體法扣掉。',steps:[['先驗各份委託，再核出席','確認代理人、被代理人資格、書面效力，以及沒有把本人和代理重複計算；章程及適用的其他規定需另核。只看委託上限並不能直接確定開會或決議是否達標。']],refs:[l('人民團體法','D0050091',42)],actions:[phone],questionState:{focus:'social-does-not-inherit-commercial-cap'}};
+ }
+ if(social||!/商業同業公會/.test(t)||/商業同業公會聯合會|(?:不是|並非)商業同業公會|商業會|協會|合作社|工業|職業|工會|聯席|罷免|改選|改派|修章|財產|報備|時限|通知|停權|(?:合計|已)含(?:了)?(?:代理|委託)|不是(?:本人|親自)出席/.test(t))return null;
+ const continued=prior?.scope==='commercial-assembly-proxy'&&/^(?:只更正|更正|修正)[:：,，]/.test(t)&&/同一(?:個|場).{0,10}會員(?:代表)?大會/.test(t)&&/原本.{0,8}各自合格|其他.{0,8}不變/.test(t);
  const board=/理事會|監事會/.test(t);
  const assembly=/會員(?:[(（]?代表[)）]?)?大會|代表(?:大會|會)|(?:開|辦|召開)大會|商業同業公會(?:的)?大會/.test(t);
- if(!assembly||!/(?:委託|受託|代理上限)/.test(t)||!/(?:幾份|幾張|幾位|幾個|幾人|多少|上限|認列|算|加起來|合計|總出席|最多)/.test(t))return null;
+ if(!assembly||!continued&&!/(?:委託|受託|代理|代人投的紙|能代的紙本)/.test(t)||!/(?:幾份|幾張|幾位|幾個|幾人|多少|上限|認列|算|加起來|合計|總出席|最多)/.test(t))return null;
  if(/約有|大約|超過\d|至少\d|估計|預計|還沒確定|不清楚|沒有確定|(?<!否)不確定是/.test(t))return null;
  const u={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
- const n=t.replace(/[零〇一二兩三四五六七八九十]{1,3}(?=(?:個|位|人|名|張|份|是|書面|委託|，[0-9]|[,，。；;])|親自|本人)/g,s=>{if(!s.includes('十'))return String(u[s]??s);const [a,b]=s.split('十');return String((u[a]??1)*10+(u[b]??0));});
+ // A separately named board meeting cannot supply the assembly's proxy count.
+ const boundary=board?t.search(/[,，。；;、](?:另外|另|再問|分開答|至於|還有|而)(?:那場|另一場|有|有人|一場|一位|該場|那次)?(?:商業同業公會(?:的)?)?(?:理事(?:會)?|監事(?:會)?)/):-1;
+ const forCounts=(boundary>=0?t.slice(0,boundary):t)
+  .replace(/^(?:並)?不是[零〇一二兩三四五六七八九十\d]{1,5}(?:個|位|人|名)人?(?:親到|親自出席)[,，]而是(?=[零〇一二兩三四五六七八九十\d])/,'')
+  .replace(/[,，;；](?:並)?不是[零〇一二兩三四五六七八九十\d]{1,5}(?:個|位|人|名)(?=[,，;；。!?])/g,'');
+ const n=forCounts.replace(/[零〇一二兩三四五六七八九十]{1,3}(?=(?:個|位|人|名|張|份|是|書面|委託|，[0-9]|[,，。；;])|親自|本人)/g,s=>{if(!s.includes('十'))return String(u[s]??s);const [a,b]=s.split('十');return String((u[a]??1)*10+(u[b]??0));});
  const rhead=/(?:親自(?:出席(?:人數)?|到場|來了?|到)|親到|本人(?:出席(?:人數)?|到場|到|來了?)?|自個兒(?:來了?|到場|到)|自己(?:來了?|到場|到))(?:的|有|算|改成|為|等於|是|了|只有|共|：|:){0,4}(\d{1,4})(?!\d)/g;
- const lhead=/(\d{1,4})(?:名|位|個|人|位代表|名代表)(?:代表)?(?:本人(?:出席|到場|來|到)|親自(?:出席|到場|來|到)|親到)/g;
+ const lhead=/(\d{1,4})(?:名|位|個|人|位代表|名代表)(?:人|會員代表|代表)?(?:是)?(?:自己(?:來了?|到場|到)|本人(?:出席|到場|來|到)|親自(?:出席|到場|來|到)|親到)/g;
  const head=new Set([...n.matchAll(rhead),...n.matchAll(lhead)].map(x=>Number(x[1])));
- const paper=new Set([...n.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各(?:由)?(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)/g)].map(x=>Number(x[1]??x[2])));
+ const paper=new Set([...n.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各(?:由)?(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)|(\d{1,4})(?:張|份)(?:分別|各自|各|都是|原本各自)?(?:確認)?(?:合格代理|合法代理|合規代理|書面代理|有效(?:的)?書面代理|原本各自合格|還是原本各自合格|代人投的紙)|(?:送來|另有)(\d{1,4})(?:張|份)[^,，。；;]{0,23}(?:書面委託|書面代理)/g)].map(x=>Number(x[1]??x[2]??x[3]??x[4])));
+ const colloquialPaper=n.match(/(?:能代的紙本|可代理的紙本)(?:有|共)(\d{1,4})(?:張|份)/);
+ if(!paper.size&&colloquialPaper)paper.add(Number(colloquialPaper[1]));
+ if(continued&&paper.size===0&&Number.isInteger(prior.submitted))paper.add(prior.submitted);
  if(!paper.size&&/代理上限/.test(t)){
   const named=n.match(/(\d{1,4})(?:份|張)(?:都|各|均|且|的|由|已|確認|是){0,5}(?:合格|不同.{0,4}合格|各不同的合格|由各不同的合格)[^，,。；;]{0,14}(?:代表|受託|不同人|簽收|持有|拿)/);
   if(named)paper.add(Number(named[1]));
@@ -489,6 +503,9 @@ function commercialProxyHeadcount(input){
  // An explicit two-sheet duplicate is a feature of the reported batch, not a second batch total.
  const duplicate=/(?:同1(?:個|位|人|名)|1(?:位|個)?(?:受託)?(?:人|代表))(?:持有|持|帶|收|拿|同時拿|一次拿)2(?:張|份)|2(?:張|份)(?:都|由|是)?同1(?:個|位|名|人)|(?:同1(?:個|位|名)?(?:受託人|人|代表))(?:有|拿|持有)2(?:張|份)/.test(n);
  if(duplicate&&paper.size===2&&paper.has(2))paper.delete(2);
+ if(!head.size&&paper.size===1&&/(?:還沒說|沒提供|不清楚|不知道).{0,7}(?:本人|親自).{0,5}(?:出席|到)|本人出席幾人/.test(t)){
+  return {direct:true,guarded:true,category:'商業同業公會｜大會代理與出席',title:'先算本人出席，再核書面代理',summary:'每位合格受託代表只能代理一位，全場上限是親自出席人數的一半，遇小數不進位。還缺這場會員大會親自出席的人數；請只補這個數字。',steps:[['先後順序','依受託代表簽到順序，在上限內核列有效書面代理。超額不算代理，但受託人本人的出席仍計。']],refs:[l('商業團體法','D0050100',19),l('商業團體法施行細則','D0050101',16)],actions:[phone],questionState:{focus:'guild-proxy-request-personal-count'}};
+ }
  if(head.size!==1||paper.size!==1)return null;
  const [att]=head,[submitted]=paper;
  if(!Number.isInteger(att)||!Number.isInteger(submitted)||att<0||submitted<0)return null;
@@ -507,7 +524,7 @@ function commercialProxyHeadcount(input){
  if(nonRep)steps.push(['會計、員工若不是合格會員代表','不能只憑工作身分代為出席或投票，該份不計。']);
  if(independentInvalid)steps.push(['先扣這兩張，再套總上限','同一人第二張和另外非代表持有的一張不能計。'+(ascertainedRest?'按題述其餘皆有效，從 '+submitted+' 份先排除 2 份，再與 '+cap+' 份總上限比較。':'其餘委託仍須逐份核對。')]);
  if(board)steps.push(['另一場理事會或監事會','理事、監事應本人出席，不能把上午會員代表大會委託書帶過去代簽、代投或算出席。']);
- return {direct:true,guarded:true,category:'商業同業公會｜大會代理與出席',title:'書面代理先審資格，再加到本人出席',summary:sum,steps,refs:[l('商業團體法','D0050100',19),{...l('商業團體法施行細則','D0050101',16),source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'},...(board?[l('商業團體法施行細則','D0050101',29)]:[])],actions:[phone],questionState:{focus:'guild-proxy-headcount'}};
+ return {direct:true,guarded:true,category:'商業同業公會｜大會代理與出席',title:'書面代理先審資格，再加到本人出席',summary:sum,steps,refs:[l('商業團體法','D0050100',19),{...l('商業團體法施行細則','D0050101',16),source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'},...(board?[l('商業團體法施行細則','D0050101',29)]:[])],actions:[phone],commercialProxyHeadcountContext:{scope:'commercial-assembly-proxy',submitted},questionState:{focus:'guild-proxy-headcount'}};
 }
 function commercialProxyMeetingDelivery(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
