@@ -438,7 +438,49 @@ function annualReturnParty(raw,prior){
  return null;
 }
 
+// Distinguish an actual closed assembly with no vote from a cancelled assembly.
+function spokenAssemblyStage(raw,prior){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>410)return null;
+ const follow=prior?.spokenAssemblyStage===true&&/^(?:更正|其實|補充|那|所以)/.test(q);
+ if(!follow&&!/(?:一般|普通)協會|(?:一般|普通)?社會團體|我們(?:是|的)?協會/.test(q))return null;
+ if(/合作社|商業會|公會|工會|社區發展協會|農會|漁會|基金會|補助|核銷|罷免|改選|解散|章程修正|居民個資/.test(q))return null;
+ if(!follow&&!/決算|年度.{0,4}會計報告|去年的?(?:帳|財報|收支)/.test(q))return null;
+ if(!/報|交|送|備查|追認|紀錄|記錄|期限|多久|起算/.test(q))return null;
+ const body=q.replace(/(?:不是|並非)(?:會員(?:代表)?大會)?(?:開了|開完|散會)(?:但|卻|後)?(?:沒(?:有)?|未)(?:正式)?(?:表決|投票)(?=[,.。;!?、]|而是|$)/g,'');
+ const parts=body.split(/[,.。;!?、]/).filter(c=>!/(?:如果|假如|假設|不確定|不知道|不清楚|不曉得|是否有|是不是有)/.test(c));
+ const noVote=/(?:票|表決票)(?:根本|壓根|都|一張都|從頭到尾)?(?:沒(?:有)?|未)(?:投|拿來投)|(?:沒(?:有)?|未)(?:正式)?(?:投票|表決)|連票都沒投/;
+ const yesVote=/(?:大會|會員).{0,12}(?:正式|依法|已經|確實)(?:投票|表決|決議)?(?:通過|追認)|(?:後來|更正|其實).{0,14}(?:投票|表決|決議)(?:後)?(?:確實|依法|正式|已)?通過/;
+ const noMeet=/(?:會員(?:代表)?大會|大會)(?:其實|當天|後來|至今|根本|完全|還|尚|壓根){0,4}(?:沒(?:有)?|未)(?:如期)?(?:召開|開(?!完|過|了|的)|舉行)|(?:根本|完全|到現在)(?:沒(?:有)?|未)(?:開|召開)(?:會員(?:代表)?大會|大會)/;
+ const held=/(?:會員(?:代表)?大會|大會)(?:確實|實際|已經|已|真的|當天)?(?:開完|開了|閉會|散會)|(?:該場|這場|那場)(?:已經|確實|已)?(?:閉會|散會)/;
+ const mentionsVote=parts.some(c=>noVote.test(c)&&!/(?:不是|並非).{0,10}(?:沒投|沒表決|沒投票)/.test(c)
+  &&(!/(?:理事會|監事會|聯席會)/.test(c)||/(?:理事會|監事會|聯席會).{0,12}(?:會員(?:代表)?大會|大會)/.test(c)));
+ if(/(?:兩場|兩次|另一次|另場).{0,10}(?:會員(?:代表)?大會|大會)|(?:會員(?:代表)?大會|大會).{0,8}(?:兩場|兩次|各場)/.test(body)&&!/理事會|監事會/.test(body))return null;
+ const hasNotMet=parts.some(c=>noMeet.test(c)&&!/(?:不是|並非).{0,12}(?:沒開|沒有開|未召開)/.test(c));
+ const bothClosed=/理事會|監事會/.test(body)&&/會員(?:代表)?大會/.test(body)&&parts.some(c=>/兩場(?:都|皆)(?:有)?(?:實際|確實)?(?:閉會|散會|開完)/.test(c));
+ const hasMet=parts.some(c=>held.test(c))||bothClosed;
+ if(parts.some(c=>yesVote.test(c)))return null;
+ if(hasNotMet&&hasMet)return null;
+ const unheld=hasNotMet&&(follow||/追認|理事會.{0,14}監事會|理監事|聯席/.test(body));
+ const notVoted=(hasMet||follow&&prior.stage==='rejected')&&mentionsVote&&!hasNotMet&&/(?:票.{0,8}沒投|連票都沒投|紀錄|記錄)/.test(body);
+ if(!unheld&&!notVoted)return null;
+ const steps=unheld?[
+  ['年度決算','確實未能如期召開，依第11條可先由理事會與監事會分別正式通過，或經合法召開的理監事聯席會議通過；仍須由會員（代表）大會追認，追認後再報原主管機關備查。'],
+  ['沒有實際開會，不起算大會紀錄30日','先保留取消或延期事實，不補寫不存在的決議或閉會日。之後實際召開的大會，會議紀錄從那場實際閉會後30日內報備。']
+ ]:[
+  ['大會紀錄照實送','寫明討論過、未表決，不要寫成否決或通過。這場的大會紀錄另自實際閉會後30日內報原主管機關備查，不等下次決算審議。'],
+  ['年度決算另處理','按程序確認監事會審核後，再提會員（代表）大會，合法通過後才報決算備查。不能用送大會紀錄、主席簽名或理監事的決議代替。']
+ ];
+ if(!unheld&&/兩場|兩份|兩個會議|理事會.{0,10}紀錄|監事會.{0,10}紀錄/.test(body))steps.push(['理事會、監事會紀錄另處理','一般應留存，不把大會閉會後30日的期限套在所有理事會、監事會紀錄；有另需報備的決議或主管機關依法要求，再按其規定辦理。']);
+ return {direct:true,guarded:true,category:'一般協會｜決算與大會紀錄',
+ title:unheld?'大會沒開：決算要等大會追認':'大會已開、沒有投票：決算還沒通過',
+ summary:unheld?'既然這場會員大會沒有召開，不能直接報決算，也沒有這場大會的閉會日起算。':'大會紀錄要照實報；決算沒表決，就不能當成大會已通過報備。',
+ steps,refs:[ref(11,'社會團體財務處理辦法第11條：決算通過與追認'),ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094')],
+ annualAccountsContext:{raw:q,stage:unheld?'unheld':'rejected',spokenAssemblyStage:true},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+}
+
 function annualVoteStatus(raw,prior){
+ const spoken=spokenAssemblyStage(raw,prior);if(spoken)return spoken;
  const returned=annualReturnParty(raw,prior);if(returned)return returned;
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>420)return null;
@@ -524,5 +566,5 @@ function route(q,prior){
  return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(minutesOwn?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.ordinaryFiscalClocks=ordinaryFiscalClocks;module.exports.failedAssemblyAccounts=failedAssemblyAccounts;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedOrdinaryFiscalClocks=ordinaryFiscalClocks;root.verifiedAnnualVoteStatus=annualVoteStatus;root.verifiedFailedAssemblyAccounts=failedAssemblyAccounts;root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.verifiedOrdinaryAnnualFilingClock=explicitFilingClock;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.spokenAssemblyStage=spokenAssemblyStage;module.exports.ordinaryFiscalClocks=ordinaryFiscalClocks;module.exports.failedAssemblyAccounts=failedAssemblyAccounts;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedSpokenAssemblyStage=spokenAssemblyStage;root.verifiedOrdinaryFiscalClocks=ordinaryFiscalClocks;root.verifiedAnnualVoteStatus=annualVoteStatus;root.verifiedFailedAssemblyAccounts=failedAssemblyAccounts;root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.verifiedOrdinaryAnnualFilingClock=explicitFilingClock;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
 })(typeof window==='object'?window:globalThis);
