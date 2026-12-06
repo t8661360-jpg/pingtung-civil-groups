@@ -1612,6 +1612,7 @@ let decisionSupervisionContext=null;
 let bookkeeperReportingContext=null;
 let splitMortgageVoteContext=null;
 let commercialAssemblyVotesContext=null;
+let commercialSeparatedTallyContext=null;
 let commercialProxyHeadcountContext=null;
 let commercialAssemblyClocksContext=null;
 let cooperativeAssemblyCalendarContext=null;
@@ -1883,6 +1884,7 @@ async function ask(q){
   const heldSpokenRecall=priorSpokenRecall;priorSpokenRecall=null;
   const heldSplitMortgageVote=splitMortgageVoteContext;splitMortgageVoteContext=null;
   const heldCommercialAssemblyVotes=commercialAssemblyVotesContext;commercialAssemblyVotesContext=null;
+  const heldCommercialSeparatedTally=commercialSeparatedTallyContext;commercialSeparatedTallyContext=null;
   const heldCommercialProxyHeadcount=commercialProxyHeadcountContext;commercialProxyHeadcountContext=null;
   const heldCommercialAssemblyClocks=commercialAssemblyClocksContext;commercialAssemblyClocksContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
@@ -2028,6 +2030,8 @@ async function ask(q){
   if(catchupPlain){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,catchupPlain);return;}
   const catchupCompound=window.verifiedPriorityCompound?.(originalAsk);
   if(catchupCompound){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,catchupCompound);return;}
+  const separatedTally=window.verifiedCommercialSeparatedTallies?.(originalAsk,heldCommercialSeparatedTally);
+  if(separatedTally){financeMeetingPlanner=null;commercialSeparatedTallyContext=separatedTally.commercialSeparatedTallyContext;renderAnswer(originalAsk,separatedTally);return;}
   const commercialJointTally=window.verifiedCommercialJointTally?.(originalAsk,heldMeetingRecordsScope);
   if(commercialJointTally){financeMeetingPlanner=null;meetingRecordsScopeContext=commercialJointTally.meetingRecordsScopeContext;renderAnswer(originalAsk,commercialJointTally);return;}
   const commercialMortgageVoteSplit=window.verifiedCommercialMortgageVoteSplit?.(originalAsk,heldSplitMortgageVote);
@@ -3816,6 +3820,7 @@ touch();
 <script src="commercial-mortgage-vote-split.js?v=20261206-commercial-identity-mixed"></script>
 <script src="commercial-assembly-votes.js?v=20261206-commercial-corrected-identity"></script>
 <script src="guild-charter-deadline.js?v=20261204-guild-charter-deadline"></script>
+<script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
 <script src="guild-grant-and-budget.js?v=1"></script>
 <script src="former-officer-meeting-expense.js?v=1"></script>
