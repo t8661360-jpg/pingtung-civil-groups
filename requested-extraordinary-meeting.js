@@ -5,6 +5,30 @@ const p=n=>law('人民團體法','D0050091',n), m=n=>law('人民團體會務輔�
 const actForDisclosure=()=>law('個人資料保護法','I0050021',5);
 const opts={assembly:'一般協會的會員（代表）大會',board:'一般協會的理事會或監事會',coop:'普通合作社的社員大會',coopboard:'普通合作社的理事會或監事會'};
 const num=s=>/^\d+$/.test(s??'')?Number(s):s==='兩'?2:'零一二三四五六七八九'.indexOf(s);
+// Establish registered status and a member request before the directory or registration routes.
+function registeredMemberMeeting(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>330||/合作社|工會|公會|公司|理事會|監事會|銀行|統編|法院撤銷|修章|改章程|改選|罷免|監察人|選舉|登記應備|如何登記|不是(?:已)?(?:向)?法院登記(?:的|為)?社團法人|不確定.{0,12}(?:法人|登記)|尚未.{0,12}(?:法人|登記)/.test(t))return null;
+ const subject=t.replace(/不是只在縣府立案/g,'');
+ const official=/(?:已經?|已辦妥|確定已|已完成)向?法院登記(?:的|為)?(?:社團法人|法人|協會)|法院登記的?社團法人|已法院登記的協會|去法院辦好法人登記|法院(?:已)?辦妥法人登記|法院完成法人登記/.test(subject);
+ const hasGoal=/總會|會員大會|召集|沒開會|自己開|叫大家開/.test(subject);
+ if(!official||!hasGoal||!/請求|書面|簽(?:的|名|署)|目的|為什麼要開/.test(subject))return null;
+ const total=subject.match(/(?:全體|共有|一共|總共|共|有|會員|社員)(?:共)?(\d{1,4})(?:位|名|個|人)?(?:有效)?(?:社員|會員)/)??subject.match(/(?:會員|社員)(?:共|有)?(\d{1,4})(?:名|人|個|位)/)??subject.match(/(?:^|[^\d])(\d{1,4})(?:名|位|個|人)(?:有效)?(?:社員|會員)(?=[,。;]|中|$)/);
+ const signed=subject.match(/(\d{1,4})(?:名|個|位|人){1,2}(?:有效)?(?:社員|會員)?(?:依法|正式|合法|已經|原本){0,2}(?:表明|請求|把|書面|簽|連署|已送|提出)/);
+ if(!total||!signed||signed.index<total.index+total[0].length&&total.index<signed.index+signed[0].length)return null;
+ const all=Number(total[1]),yes=Number(signed[1]);
+ if(all<1||yes<1||yes>all)return null;
+ const min=Math.ceil(all/10);
+ const month=/(?:收件|收到|送達|實收)/.test(subject)&&!/(?:是否|不確定|未確認|不知道|還沒|未證實).{0,8}(?:收到|收件|送達)/.test(subject)&&/(?:收件|收到|送達|已|過了)(?:已|後|超過|逾|滿|過了){0,2}(?:一|1)(?:個)?月|超過(?:一|1)個月/.test(subject)&&!/未滿|還沒滿|不到一個月|期限未到/.test(subject);
+ const noCall=/仍未召集|沒有召集|還沒召集|不召集|都沒召集|不肯開|不為召集/.test(subject);
+ const eligible=yes>=min;
+ if(/已(?:經)?取得法院許可|後來已召集|其實已經召集/.test(t))return null;
+ const steps=[['先保留書面及收件證明','由有權社員表明總會的會議目的與召集理由，向董事提出。保存名冊、請求和實際送達證明；只算有效請求人。']];
+ if(eligible)steps.push(['滿一個月仍未召集才走法院','從董事收到有效請求起算一個月，不一律當30日。達人數不等於已獲許可；原請求人須先聲請法院許可，獲准後才能在許可範圍內召集，不是請縣府指定理事。']);
+ else steps.push(['不足不能靠等候補足','不能靠先前送件或時間經過取代門檻。若另提出符合條件的請求，再核對董事實際收到該有效請求的日期。']);
+ if(/通知|前一天|議程|告知/.test(t))steps.push(['日後合法召集仍要通知','民法第51條原則是30日前通知各社員，並載明會議目的事項；章程另有規定要核對，也要遵照法院許可的範圍。不因法院獲准就能只在前一天通知。']);
+ return {direct:true,guarded:true,category:'社團法人｜少數社員請求召集總會',title:eligible?'達書面請求人數，不等於可逕自召集':'這次人數不足，不能憑這份請求自行召集',summary:'全體 '+all+' 名有效社員，十分之一至少 '+min+' 人。'+yes+' 人'+(eligible?'達到人數門檻。':'未達門檻，不能以這次請求走本條的自行召集程序。')+(eligible&&month&&noCall?'依所述已收件滿一個月仍未召集，由原請求人向法院聲請許可；不能先自行開會。':eligible?'仍須核對有效收件和是否已滿一個月；未獲法院許可不能自行召集。':''),steps,refs:[law('民法','B0000001',51)],questionState:{focus:'compound'}};
+}
 function petitionEvidenceForRefusal(t){return /書面|連署|簽名|簽[了書]|(?:誰|要怎麼).{0,8}召集/.test(t);}
 function route(question,last){
  const coopDeadline=root.verifiedCoopAnnualClosing?.(question,null);if(coopDeadline?.coopDeadlinePriority)return null;
@@ -332,7 +356,8 @@ function qualifiedAssemblyReceipt(input,prior){
  return {direct:true,guarded:true,category:'一般協會｜連署簽收與逾期',title,summary,steps,refs:[m(15),p(25),p(32),...(m12?[m(12)]:[])],receiptScope:{kind:'member-receipt-scope',all,signed,days,unsureReceipt,notComplete,filed:true},questionState:{focus:'compound'}};
 }
 
-if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock,plainAssociationMemberRequest,exactBoardPetitionCounts,qualifiedAssemblyReceipt};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock,plainAssociationMemberRequest,exactBoardPetitionCounts,qualifiedAssemblyReceipt,registeredMemberMeeting};return;}
+root.verifiedRegisteredMemberMeeting=registeredMemberMeeting;
 root.verifiedQualifiedAssemblyReceipt=qualifiedAssemblyReceipt;
 root.verifiedRequestedMeeting=route;
 root.verifiedAssociationPetitionClock=explicitAssociationPetitionClock;
