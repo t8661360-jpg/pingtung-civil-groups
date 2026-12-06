@@ -1608,6 +1608,7 @@ let localVenueContext=null;
 let borrowedEquipmentContext=null;
 let coopReconvenedElectionContext=null;
 let electionDualContext=null;
+let annualFinanceAssemblyBranchesContext=null;
 let commercialMeetingFrequencyContext=null;
 let monitorAssemblyRequestContext=null;
 let dualMeetingRequestsContext=null;
@@ -1900,6 +1901,7 @@ async function ask(q){
   const heldCharitablePermit=charitablePermitContext;charitablePermitContext=null;
   const priorMeetingSequence=associationMeetingSequenceContext;associationMeetingSequenceContext=null;
   const heldElectionDual=electionDualContext;electionDualContext=null;
+  const heldAnnualFinanceAssemblyBranches=annualFinanceAssemblyBranchesContext;annualFinanceAssemblyBranchesContext=null;
   const heldCommercialMeetingFrequency=commercialMeetingFrequencyContext;commercialMeetingFrequencyContext=null;
   const heldMonitorAssemblyRequest=monitorAssemblyRequestContext;monitorAssemblyRequestContext=null;
   const heldDualMeetingRequests=dualMeetingRequestsContext;dualMeetingRequestsContext=null;
@@ -2063,6 +2065,8 @@ async function ask(q){
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)$/,(m,k)=>k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記"),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
+  const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
+  if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
   const commercialMeetingFrequency=window.verifiedCommercialMeetingFrequency?.(originalAsk,heldCommercialMeetingFrequency);
   if(commercialMeetingFrequency){financeMeetingPlanner=null;commercialMeetingFrequencyContext=commercialMeetingFrequency.commercialMeetingFrequencyContext;renderAnswer(originalAsk,commercialMeetingFrequency);return;}
   const dualMeetingRequests=window.verifiedAssociationDualMeetingRequests?.(originalAsk,heldDualMeetingRequests);
@@ -4075,6 +4079,7 @@ touch();
 <script src="private-account-handover.js?v=20261202-private-account-handover"></script>
 <script src="founder-member-eligibility.js?v=20261202-550"></script>
 <script src="meeting-data-incident.js?v=20261205-explicit-no-incident"></script>
+<script src="annual-finance-assembly-branches.js?v=20261206-annual-assembly-branches"></script>
 <script src="commercial-meeting-frequency.js?v=20261206-meeting-frequency-boundary"></script>
 <script src="association-monitor-assembly-request.js?v=20261206-monitor-assembly"></script>
 <script src="association-dual-meeting-requests.js?v=20261206-dual-requests-receipt-target"></script>
