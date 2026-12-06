@@ -2074,7 +2074,7 @@ async function ask(q){
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
-  if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
+  if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':k==='rejected'?'大會已開但決算未通過':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
   const commercialMeetingFrequency=window.verifiedCommercialMeetingFrequency?.(originalAsk,heldCommercialMeetingFrequency);
   if(commercialMeetingFrequency){financeMeetingPlanner=null;commercialMeetingFrequencyContext=commercialMeetingFrequency.commercialMeetingFrequencyContext;renderAnswer(originalAsk,commercialMeetingFrequency);return;}
   const dualMeetingRequests=window.verifiedAssociationDualMeetingRequests?.(originalAsk,heldDualMeetingRequests);
@@ -4087,7 +4087,7 @@ touch();
 <script src="private-account-handover.js?v=20261202-private-account-handover"></script>
 <script src="founder-member-eligibility.js?v=20261202-550"></script>
 <script src="meeting-data-incident.js?v=20261205-explicit-no-incident"></script>
-<script src="annual-finance-assembly-branches.js?v=20261206-annual-assembly-branches-oral"></script>
+<script src="annual-finance-assembly-branches.js?v=20261206-annual-assembly-branches-oral-rejected"></script>
 <script src="virtual-asset-registration.js?v=20261206-virtual-asset-oral-boundaries"></script>
 <script src="commercial-meeting-frequency.js?v=20261206-meeting-frequency-boundary"></script>
 <script src="association-monitor-assembly-request.js?v=20261206-monitor-assembly"></script>
