@@ -1587,6 +1587,7 @@ let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, 
 let associationElectionResultObjectionContext=null;
 let commercialCountyBoardCapsContext=null;
 let commercialResignationRecallContext=null;
+let commercialWarningStageContext=null;
 let cooperativeElectionPostmarkContext=null;
 let associationLimitedMarkAdoptionContext=null;
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
@@ -1815,6 +1816,7 @@ async function ask(q){
   const originalAsk=q;
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
+  const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
   const heldCommercialCountyBoardCaps=commercialCountyBoardCapsContext;commercialCountyBoardCapsContext=null;
   const heldLimitedMarkAdoption=associationLimitedMarkAdoptionContext;associationLimitedMarkAdoptionContext=null;
   const heldIndividualMemberProxy=individualMemberProxyContext;individualMemberProxyContext=null;
@@ -2064,6 +2066,8 @@ async function ask(q){
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
   if(commercialPairedAdmission){financeMeetingPlanner=null;localGuildContext=commercialPairedAdmission.localGuildContext;renderAnswer(originalAsk,commercialPairedAdmission);return;}
+  const commercialWarningStage=window.verifiedCommercialWarningStage?.(originalAsk,heldCommercialWarningStage);
+  if(commercialWarningStage){financeMeetingPlanner=null;commercialWarningStageContext=commercialWarningStage.commercialWarningStageContext;renderAnswer(originalAsk,commercialWarningStage);return;}
   const commercialResignationAndRecall=window.verifiedCommercialResignationAndRecall?.(originalAsk,heldCommercialResignationRecall);
   if(commercialResignationAndRecall){financeMeetingPlanner=null;commercialResignationRecallContext=commercialResignationAndRecall.commercialResignationRecallContext;renderAnswer(originalAsk,commercialResignationAndRecall);return;}
   const commercialRecallCounts=window.verifiedCommercialRecallCounts?.(originalAsk,heldCommercialRecallCounts);
@@ -4031,6 +4035,7 @@ touch();
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261206-activity-pause"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
+<script src="commercial-dues-warning-stage.js?v=20261206-warning-stage"></script>
 <script src="chair-candid-questions.js?v=20261206-guild-proxy-isolation"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
