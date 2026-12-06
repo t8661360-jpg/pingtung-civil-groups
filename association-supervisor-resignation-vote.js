@@ -5,6 +5,26 @@ const read=(q,patterns)=>{for(const pattern of patterns){const m=q.match(new Reg
 const assoc=/(?:一般|普通)(?:協會|社會團體|社團)|(?:咱|我們的?)協會/;
 const exclude=/工會|公會|商業會|工業會|合作社|社區發展協會|財團法人|法人登記|監察人|聯席|監事會召集人(?:辭|請辭)|常務監事(?:辭|請辭)|辭理事|理事長|罷免|除名|解散|個資|決算|各場|兩(?:個|家)團體|補選理事|扣除特定席次|利害關係/;
 const law=(name,p,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
+function proceduralResignation(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非|不問)(?:要|在問|要問)?(?:罷免)?理事長(?:要下台|下台|請辭|辭職)?(?=[,;、。!?]|而|$)/g,'').replace(/(?:不是|並非)(?:商業同業公會|商業公會|工會|公會)(?=[,;、。!?]|而|$)/g,'');
+ if(t.length>405||!/(?:協會|社會團體)/.test(t)||!/監事/.test(t)||/工會|公會|商業會|工業會|合作社|社區發展協會|財團法人|法人登記|監察人|罷免|除名|解散|總辭|監事會召集人|常務監事|理事任期|補選理事/.test(t))return null;
+ const formal=/自(?:願|請)|自己.{0,12}(?:不做|辭|寫)|書面.{0,7}(?:辭|請辭)|辭呈|辭職書/;
+ const hasVol=formal.test(t)&&/辭職|辭任|辭呈|請辭|不做/.test(t)&&!/(?:我|他|本人|監事)(?:也)?(?:沒有|沒|未|並未)(?:主動|自願|自請)(?:提)?辭職/.test(t);
+ const absence=/(?:連續|連著|連兩次)[二兩2]?(?:次)?(?:都)?(?:無故|沒有正當理由).{0,10}(?:缺席|沒到|不來|未到|未出席)|連續[二兩2]次.{0,9}(?:缺席|沒到|不來|未到|未出席)/.test(t)&&!/不是連續|並非連續/.test(t);
+ const properLeave=/(?:正當理由|合法).{0,6}請假|請假.{0,8}正當理由/.test(t);
+ if(!hasVol&&!absence&&!properLeave)return null;
+ if(/(?:全體|現任|在任|實到|應出席|同意|贊成)[0-9一二兩三四五六七八九十]+(?:位|名|人|票)|[0-9一二兩三四五六七八九十]+(?:位|名|人|票)(?:親自出席|出席|到場|同意|贊成)/.test(t))return null;
+ if(/理事(?:另|也|甲|乙|自己).{0,9}(?:辭職|不做)|一位理事.{0,9}自請辭職/.test(t))return null;
+ const steps=[];
+ if(hasVol)steps.push(['主動請辭','監事以書面提出辭職。光是會長簽收、批示，或理事會同意，都不能代替監事會決議；依法經監事會決議准辭後解任，於會員（代表）大會報告。']);
+ if(absence||properLeave)steps.push(['視同辭職是另一種情形',properLeave?'其中一次有正當理由請假，就不符合連續兩次無故缺席；不能只憑這兩次缺席把監事當成辭職。':'先用開會通知、出缺席和請假紀錄查明，確實連續兩次無故缺席才符合視同辭職；有請假的情況先核對是否具正當理由，依法仍須由監事會決議後解任。']);
+ steps.push(['真的出缺才遞補、再報異動','候補監事依序遞補；尚未正式遞補，不能當監事簽到或表決。選任職員簡歷冊或負責人名冊如實際異動，依法於異動後30日內報主管機關核備；這不是把每一場監事會紀錄一律套大會的30日。']);
+ const summary=(hasVol?'會長簽收辭呈不等於解任；監事提出書面辭職，須經監事會決議准辭。':'')+(properLeave?' 有正當理由請假的那次不能算無故缺席。':absence?' 連續兩次無故缺席與自願書面辭職是兩件事，依法視同辭職後也要由監事會決議。':'');
+ return {direct:true,guarded:true,title:'監事辭職要由監事會決議，候補不能先投票',category:'一般協會｜監事請辭與遞補',summary:summary.trim(),steps,
+ refs:[law('人民團體法','D0050091',23),law('人民團體法','D0050091',31),law('人民團體法','D0050091',54),law('人民團體會務輔導辦法','D0020094',9),law('人民團體選舉罷免辦法','D0050093',27)],questionState:{focus:'compound'}};
+}
+
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/个/g,'個').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非|不問)(?:要問|在問)?(?:理事長|理事)(?=也不是|也並非|[，,;、。!?]|而是|$)/g,'').replace(/(?:不是|並非|不問)(?:要問)?(?:商業同業公會|商業公會|同業公會|工業同業公會|公會)(?=[,;、。!?]|而是|$)/g,'');
@@ -36,6 +56,7 @@ function route(q,prior){
  ];
  return {direct:true,category:'一般協會｜監事會准辭與成會',title:'先判斷成會，再看監事能不能准辭',summary,steps,refs:[law('人民團體法','D0050091',29),law('人民團體法','D0050091',31),law('人民團體法','D0050091',23),law('人民團體會務輔導辦法','D0020094',9),law('人民團體選舉罷免辦法','D0050093',27),law('人民團體會務輔導辦法','D0020094',12),law('人民團體法','D0050091',54)],associationSupervisorVoteContext:{group:'ordinary-supervisor-resignation',total,present,written,yes:msg?null:yes}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;return;}
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.proceduralResignation=proceduralResignation;return;}
 root.verifiedAssociationSupervisorResignationVote=route;
+root.verifiedAssociationSupervisorProcedure=proceduralResignation;
 })(typeof window!=='undefined'?window:globalThis);
