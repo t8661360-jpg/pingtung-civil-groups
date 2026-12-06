@@ -2257,7 +2257,7 @@ async function ask(q){
   const explicitChairStage=window.verifiedPreciseAssociationChairStatus?.(originalAsk,heldResignationTerm);
   if(explicitChairStage){financeMeetingPlanner=null;resignationTermContext=explicitChairStage.resignationTermContext;renderAnswer(originalAsk,explicitChairStage);return;}
   const explicitPendingChair=window.verifiedAssociationChairResignationDeadlock?.(originalAsk);
-  if(explicitPendingChair?.explicitPendingChair){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitPendingChair);return;}
+  if(explicitPendingChair?.explicitPendingChair||explicitPendingChair?.explicitEffectiveChairOnly){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitPendingChair);return;}
   const spokenRecall=window.verifiedAssociationSpokenTally?.(originalAsk,heldSpokenRecall);
   if(spokenRecall){financeMeetingPlanner=null;priorSpokenRecall=spokenRecall.spokenRecallContext;renderAnswer(originalAsk,spokenRecall);return;}
   const plannedRecall=window.verifiedPlannedAssociationRecall?.(originalAsk,heldPlannedRecall);
@@ -3848,7 +3848,7 @@ touch();
 <script src="association-grant-equipment-disposition.js?v=1"></script>
 <script src="association-unpaid-wage-triage.js?v=20261206-wage-dissolution"></script>
 <script src="association-bank-switch.js?v=1"></script>
-<script src="association-chair-resignation-deadlock.js?v=1-explicit-pending-oral-status"></script>
+<script src="association-chair-resignation-deadlock.js?v=20261206-effective-chair-only"></script>
 <script src="association-chair-bank-succession.js?v=20261130-bank-succession"></script>
 <script src="association-deceased-handover.js?v=1"></script>
 <script src="coop-board-proxy-quorum.js?v=1"></script>
