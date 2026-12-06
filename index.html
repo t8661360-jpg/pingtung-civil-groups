@@ -2082,10 +2082,10 @@ async function ask(q){
   if(associationContactAndRecords){financeMeetingPlanner=null;ownContactAndRecordsContext=associationContactAndRecords.ownContactAndRecordsContext;renderAnswer(originalAsk,associationContactAndRecords);return;}
   const venueOfficeRecords=window.verifiedAssociationVenueOfficeRecords?.(originalAsk,lastAssociationVenueOffice);
   if(venueOfficeRecords){financeMeetingPlanner=null;associationVenueOfficeContext=venueOfficeRecords.associationVenueOfficeContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會會址:(same|changed)$/,(m,k)=>k==="same"?"只換會場，會址不變":"正式會址也改了"),venueOfficeRecords);return;}
-  const closedRecordsAndNotice=window.verifiedAssociationClosedRecordNotice?.(originalAsk,lastClosedRecordNotice);
-  if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const socialNoticeTimeline=window.verifiedSocialNoticeTimeline?.(originalAsk,heldSocialNoticeTimeline);
   if(socialNoticeTimeline){financeMeetingPlanner=null;socialNoticeTimelineContext=socialNoticeTimeline.socialNoticeTimelineContext;renderAnswer(originalAsk,socialNoticeTimeline);return;}
+  const closedRecordsAndNotice=window.verifiedAssociationClosedRecordNotice?.(originalAsk,lastClosedRecordNotice);
+  if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
@@ -4021,7 +4021,7 @@ touch();
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
 <script src="association-recall-address-agenda.js?v=20261204-recall-real-attendance"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
-<script src="association-notice-dispatch-delivery.js?v=20261206-social-notice-timeline-oral"></script>
+<script src="association-notice-dispatch-delivery.js?v=20261206-notice-day"></script>
 <script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
