@@ -2060,6 +2060,8 @@ async function ask(q){
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
   const heldAssociationElectionResult=associationElectionResultObjectionContext;
   associationElectionResultObjectionContext=null;
+  const statedElectionBallot=window.verifiedStatedElectionBallotStage?.(originalAsk);
+  if(statedElectionBallot){financeMeetingPlanner=null;associationProxyArrivalContext=statedElectionBallot.associationProxyArrival;renderAnswer(originalAsk,statedElectionBallot);return;}
   const associationElectionResult=window.verifiedAssociationElectionResultObjection?.(originalAsk,heldAssociationElectionResult);
   if(associationElectionResult){associationElectionResultObjectionContext=associationElectionResult.context;financeMeetingPlanner=null;renderAnswer(originalAsk,associationElectionResult);return;}
   const cooperativeAnnualAuditDeadlines=window.verifiedCooperativeAnnualAuditDeadlines?.(originalAsk);
@@ -3998,7 +4000,7 @@ touch();
 <script src="association-political-donation.js?v=20261130-r1"></script>
 <script src="association-live-quorum-recount.js?v=20261202-live-quorum-recount-20261205-assembly-recount-negation-first"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
-<script src="association-proxy-arrival.js?v=20261202-assoc-proxy-arrival-oral"></script>
+<script src="association-proxy-arrival.js?v=20261206-known-proxy-ballot-stage"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261202-546-u35"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots-scope-mark"></script>

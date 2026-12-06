@@ -4,6 +4,21 @@ const ref=(p,n,title)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.t
 const labels={unissued:'還沒發選票',issued:'已發票，還沒投',cast:'已投進票匭'};
 const tag=/^櫃檯確認代理投票:(unissued|issued|cast)$/;
 const assoc=/一般協會|普通協會|社區(?:發展)?協會|人民團體.{0,6}社會團體|一般社會團體|(?:我們|本)協會|(?:我們是|是)協會|(?:^|[:：])協會(?=改選|開大會|選理事|選監事)/;
+function statedElectionBallotStage(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'')
+  .replace(/(?:不是|並非)(?:還沒|尚未|未|沒)(?:把我的|替我|幫我|為我)?(?:領(?:選)?票|投(?:票)?)(?=[,。;]|是)/g,'');
+ if(!t||t.length>290||!assoc.test(t)||/合作社|公會|工會|農會|漁會|理事會|監事會|視訊|遠距|電子投票|章程|除名|罷免|董事會|書面罷免|已經宣布結果/.test(t))return null;
+ if(!/改選|選舉|選理事|選監事/.test(t)||!/委託|代理|幫我投/.test(t)||!/我(?:剛|才|也|已|現在)?(?:本人)?(?:來|到場|到了|趕到|到(?=[,。;]|$))|本人.{0,7}(?:到場|出席|趕到)|自己(?:也)?到/.test(t))return null;
+ if(/不確定|有沒有|不知道|如果|假如|未確認/.test(t))return null;
+ const notYet=/(?:還沒|尚未|還未|未|沒有|沒)(?:替我|幫我|為我)?(?:領(?:我(?:的)?|我的那張)?(?:選)?票|拿(?:我(?:的)?)?(?:選)?票|發(?:給我的)?(?:選)?票)/.test(t);
+ const filed=/(?:代理人|受託人|朋友|他).{0,17}(?:早已|已(?:經)?|剛(?:剛)?|先)(?:替我|為我|幫我|把)?(?:投進|投下|投完|投了)/.test(t)||/(?:我的|替我|幫我).{0,6}(?:選)?票(?:已(?:經)?|剛)投(?:進|下|完|了)/.test(t);
+ const issued=/已經?領(?:我(?:的)?|到)?(?:選)?票|已經?發(?:出|給)?(?:選)?票/.test(t)&&/(?:還沒|尚未|沒有|未)(?:替我|幫我|為我)?投/.test(t);
+ if(![notYet,filed,issued].filter(Boolean).length||[notYet,filed,issued].filter(Boolean).length!==1)return null;
+ // Force only the recognized state through the existing legal response; unknown facts get the old selectors.
+ const pick=notYet?'unissued':filed?'cast':'issued';
+ const base=t+(!/會員(?:代表)?大會|會員(?:代表)?開大會/.test(t)?'。會員大會改選。':'')+(!/本人/.test(t)?'本人已到場。':'');
+ return route('櫃檯確認代理投票:'+pick,{text:base});
+}
 function route(q,ctx){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>260)return null;
@@ -46,5 +61,5 @@ function route(q,ctx){
  }
  return {direct:true,title:elect?'會員大會選舉：委託後本人到場，先核對選票狀態':'會員大會一般議案：本人和代理不重複計',category:'一般協會｜會員大會代理',summary,steps,refs,associationProxyArrival:{text:raw===t?t:(next?ctx.text:raw)},questionState:{focus:'compound'},...(elect&&!voteStage?{choiceHeading:'原受託人的選票進行到哪一步？',choices:Object.entries(labels).map(([k,label])=>({label,question:'櫃檯確認代理投票:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;else root.verifiedAssociationProxyArrival=route;
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.statedElectionBallotStage=statedElectionBallotStage;}else {root.verifiedAssociationProxyArrival=route;root.verifiedStatedElectionBallotStage=statedElectionBallotStage;}
 })(typeof window==='object'?window:globalThis);
