@@ -2030,6 +2030,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const confirmedStalledMonitor=window.verifiedConfirmedStalledMonitor?.(originalAsk,heldStalledBoard);
+  if(confirmedStalledMonitor){financeMeetingPlanner=null;stalledBoardContext=confirmedStalledMonitor.stalledBoardContext;renderAnswer(originalAsk,confirmedStalledMonitor);return;}
   const associationSupervisorVote=window.verifiedAssociationSupervisorResignationVote?.(originalAsk,heldAssociationSupervisorVote);
   if(associationSupervisorVote){financeMeetingPlanner=null;associationSupervisorVoteContext=associationSupervisorVote.associationSupervisorVoteContext;renderAnswer(originalAsk,associationSupervisorVote);return;}
   const associationAnnualReview=window.verifiedAssociationAnnualReviewOrder?.(originalAsk,heldAssociationAnnualReview);
@@ -3987,7 +3989,7 @@ touch();
 <script src="in-kind-donation-distinction.js?v=20261202-donation-steps-oral-20261204-dues-and-prior-batch"></script>
 <script src="meeting-convening-distinction.js?v=20261202-550"></script>
 <script src="commercial-convener-meetings.js?v=20261206-commercial-convener-meetings"></script>
-<script src="stalled-board-meeting.js?v=20261205-confirmed-three-failures"></script>
+<script src="stalled-board-meeting.js?v=20261206-monitor-failures"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261128-360-lease"></script>
 <script src="question-understanding.js?v=20261202-550"></script>

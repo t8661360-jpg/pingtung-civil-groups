@@ -69,5 +69,42 @@ function confirmedFailures(q,previous){
  if(/公開|貼群組|貼到群組|群組證明/.test(t))steps.push(['佐證交有權審核的人，不貼整冊','留存原通知與紀錄；依法提供主管機關必要部分。群組如要說明，可用不含姓名、電話和簽名的出席總數，不能只為證明流會而公開整份具名名冊。']);
  return {direct:true,title:directNoCall?'逾兩會次無故不召集，交主管機關處理':'有依法通知卻三次流會，不等於無故不召集',category:'一般協會｜理事會是否成會',summary:directNoCall?'照您更正的情況，如果確實無正當理由、也已超過兩個會次，屬第30條的召集人職務處理，不是三次都有通知卻沒成會。':'依法通知、出席沒過半而流會，不等於理事長無正當理由沒開會。連三次以上未能成會，可報請主管機關依法指定一位理事召集；不能用委託補出席。',steps,refs:[...refs.filter(x=>/第(30|31|32|14)條|不等於無故/.test(x.title)),act(29,'理監事出席門檻'),...(/公開|群組/.test(t)?[ref('個人資料保護法第5與20條','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021')]:[])],questionState:{focus:'cross-stalled-board-confirmed-failures'},stalledBoardContext:{knownAssociationBoard:true,kind:directNoCall?'noCall':'noQuorum'}};
 }
-if(typeof module==='object'&&module.exports){module.exports=answer;module.exports.confirmedFailures=confirmedFailures;}else {root.verifiedStalledBoardMeeting=answer;root.verifiedConfirmedStalledBoard=confirmedFailures;}
+// Only ordinary associations' own supervisor sessions. Attendance and the
+// number of failed summons are different facts; never change the appointee.
+function confirmedMonitorFailures(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/兩個人/g,'兩人').replace(/\s/g,'');
+ if(!raw||raw.length>360)return null;
+ const t=raw.replace(/(?:不是|並非|不問)(?:在問|要問|開)?(?:會員代表大會|會員大會|理事會|一般協會以外的合作社)(?=[,;、。!?]|$|也不是|而是)/g,'');
+ const same=prior?.knownAssociationMonitorFailure===true&&!/新案|換題|另問|另一協會|另一團體/.test(t)&&/^(?:同一|還是同一|我更正|其實|更正|再更正|補充)/.test(t);
+ if(/合作社|同業公會|公會|工會|農會|漁會|法人商業|管委會|理事會|會員(?:代表)?大會|聯席|請辭|辭呈|停權|罷免|表決票/.test(t) || !same&&(!/協會|一般社會團體/.test(t)||!/監事會|監事(?:們)?(?:自己|各自)?開會/.test(t)))return null;
+ const countWords='[0-9一二三四五六七八九十兩倆]{1,2}',asN=x=>/^\d+$/.test(x)?+x:({一:1,二:2,兩:2,倆:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10}[x]??null);
+ const find=ps=>{for(const p of ps){const m=t.match(new RegExp(p));if(m){const k=asN(m[1]);if(k!==null)return k;}}return null;};
+ const nt='('+countWords+')',u='(?:名|個(?:人)?|位|人)';
+ const failed=/流會|未成會|不成會|沒成(?:會)?|沒開成|未能成會|開不成|開不了|開不開得成|出席不足|人數不夠|不夠人|沒湊夠|叫了.{0,8}都沒開/.test(t);
+ const cycle=find(['(?:只是|只)?(?:連續|連著|一連|連)(?:召集|叫了)?'+nt+'(?:個)?(?:次|回|會次)','(?:叫了|召集了|第)'+nt+'(?:個)?(?:次|回|會次)',nt+'(?:次|回|會次)(?:依法|合法|都|均|全|仍).{0,12}(?:流會|未成會|開不成|沒成)'])??(same?prior.cycle:null);
+ const asks=/指定|請機關|請縣府|呈報|提報|紀錄|照實|三次|3次|三回/.test(t);
+ if(!asks||(!(failed&&cycle!==null)&&!same))return null;
+ if(/去開其餘|一場臨時.*逾期|書面連署.*多久|拒絕通知.*解除職務/.test(t))return null;
+ const unknownCall=/沒說是否|沒有說是否|不確定.{0,7}(?:依法|法定|召集|通知)|尚不知.{0,5}(?:召集|通知)|不清楚.{0,7}(?:依法|通知|召集)/.test(t);
+ const legal=!unknownCall&&/依法.{0,3}(?:召集|通知)|合法.{0,4}(?:召集|通知)|(?:通知|召集).{0,5}(?:都|均)?依法|(?:都有|每次都)提前(?:依法)?(?:七|7)天/.test(t);
+ const noEvidence=/不是依法|沒有依法召集|沒按章程通知|沒有發通知|從未召集/.test(t);
+ const called=unknownCall?null:noEvidence?false:legal?true:same?prior.called:null;
+ const total=find(['(?:全體|在任|共|共有|總共|法定應出席|應出席)(?:監事)?(?:共|有|是|仍|為)?'+nt+u,nt+u+'(?:監事)?(?:都在任|在任|應出席|應到|有權出席)','監事(?:仍|共|有|共計)?'+nt+u+'(?:應出席|在任|(?=[,;。]))'])??(same?prior.total:null);
+ const here=find(['(?:每次|每回|每場)?(?:只有|只來|實到|到場|親自到)(?:了)?'+nt+u+'(?:親到|到場|出席|來|到)?',nt+u+'(?:本人|親自|實際)?(?:親到|到場|出席)(?=[,;。!?.]|$)'])??(same?prior.here:null);
+ const sane=total!==null&&total>0&&here!==null&&here<=total;
+ const min=sane?Math.floor(total/2)+1:null, short=sane&&here<min;
+ const count=sane?'應出席監事 '+total+' 人，至少 '+min+' 位本人出席；實到 '+here+' 位，'+(short?'未達成會門檻，不能決議。':'出席達門檻；若依法召集且具資格，不能當成出席不足的流會。'):'監事會須由應出席監事過半數親自出席，不能以委託補人數。';
+ let summary=count+' ';
+ if(sane&&!short)summary+='先校對實際出席及各次紀錄，不認定已達連續三次未成會。';
+ else if(cycle!==null&&cycle<3)summary+='連續 '+cycle+' 次不足三次，不能僅依「連續三次未成會」指定召集。';
+ else if(called===false)summary+='若未依法召集，不把這些會次直接當作三次依法召集而未成會。';
+ else if(cycle!==null&&cycle>=3&&called===true)summary+='可把連續 '+cycle+' 次依法召集卻未成會的事實送原主管機關；機關核實後得指定一名監事召集，不是指定理事，也不是一定會指定。';
+ else summary+='若三次都是依法召集且確實未成會，原主管機關核實後，得指定一名監事召集；不是一定指定。先確認各次是否合法發通知及實際出席，不用提供個人證號。';
+ const steps=[
+  ['先保留佐證，不把流會寫成已決議','保存各次通知與送達證明、有效出席或簽到資料及未成會紀錄，並向原立案主管機關說明。只把依法查核需要的資料交主管機關；不要把具名簽到或聯絡資料貼公開群組。'],
+  ['指定是個案召集，不是解任','這是會務輔導辦法第14條的程序；依法召集卻人數不足，不等於原召集人無正當理由不召集，也不能由個別監事自行召集。另一種合法連署後逾15日仍未開完，應按不同條件查核。']
+ ];
+ return {direct:true,title:'監事會未成會：先核實，再按本會指定召集',category:'一般協會｜監事會流會與指定召集',summary,steps,refs:[act(29,'過半數出席'),act(31,'親自出席'),act(32,'指定召集'),rules(12,'會議紀錄'),rules(13,'另有書面連署程序'),rules(14,'指定召集條件'),rules(16,'未達成會門檻')],questionState:{focus:'cross-stalled-monitor-confirmed'},stalledBoardContext:{knownAssociationMonitorFailure:true,cycle,called,total,here}};
+}
+if(typeof module==='object'&&module.exports){module.exports=answer;module.exports.confirmedFailures=confirmedFailures;module.exports.confirmedMonitorFailures=confirmedMonitorFailures;}else {root.verifiedStalledBoardMeeting=answer;root.verifiedConfirmedStalledBoard=confirmedFailures;root.verifiedConfirmedStalledMonitor=confirmedMonitorFailures;}
 })(typeof window==='object'?window:globalThis);
