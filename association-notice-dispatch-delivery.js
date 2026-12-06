@@ -142,7 +142,7 @@ const timingOther=/合作社|工會|公會|縣(?:市)?商業會|股份有限公�
 const timingOrdinary=/不是(?:什麼|真正的|因為|有|發生)?緊急|非緊急|無緊急|不緊急|沒有(?:任何)?緊急|沒(?:有)?急事|不急|全都不急|都不急|非急|只是來不及|(?:定期|例行)/;
 const timingUncertainty=/還(?:沒|未|不)確認|未確認|不確定|不知道|不清楚|沒核實|未核實|尚未核實|還沒核對|不知是否|尚無法確認/;
 const timingSend='(?:寄出去(?:了)?|寄(?:出)?(?:開會)?通知|掛號寄出|郵寄|寄出|寄發|寄了|發了|發出|發送|發(?:送)?(?:開會)?通知|通知(?:已)?發出|(?:已)?寄給|交寄|發信|送出(?:通知|開會單)|先寄|才寄|寄(?=[、，,。；;]|$)|發(?=[、，,。；;]|$)|(?:寄|發)(?=(?:前)?(?:[0-9]{1,2}|[一二三四五六七八九十])(?:日|天)(?:前)?(?:才|就)?(?:收到|收|到)))';
-const timingReceived='(?:送達|送到|送至|收到|拿到|收到了|已收|獲送達|到了|到(?=[，,。；;！？?]|$)|收(?=[，,。；;]|$))';
+const timingReceived='(?:送達|送到|送至|收到|拿到|收件(?=[，,。；;！？?、」』]|$)|收到了|已收|獲送達|到了|到(?=[，,。；;！？?]|$)|收(?=[，,。；;]|$))';
 const timingNumber='(?:[1-9][0-9]?|十[一二三四五六七八九]?|[一二三四五六七八九]|兩)';
 const timingDays='(?:(?:至少)?(?:提前|提早|開會前|會前|距開會|先於開會|前)('+timingNumber+')(?:天|日|週|周|星期)(?:以前|前)?|('+timingNumber+')(?:天|日|週|周|星期)(?:以前|前))';
 function timingNum(s){
@@ -165,14 +165,14 @@ function timingDay(s,verb){
  return b?numeric(b):null;
 }
 const receiptIsKnown='(?:送達|送到|送至|收到|拿到|收件|收到通知)';
-const factUnknown='(?:尚未(?:能)?確認|未(?:能)?確認|無法確認|不能確認|不確定|不清楚|還沒確認|還沒弄清楚|還在查|還在核對|尚未核實|沒核實|未核實|待查|不曉得|不知道|未明)';
+const factUnknown='(?:(?:尚未(?:能)?|仍未|未能|無法|無從|不能|還沒(?:有)?)(?:確認|確定|核實|核對|查證|查清|證實)|不確定|不清楚|還沒弄清楚|還在查|還在核對|沒(?:確認|核實|查證)|未(?:確認|核實|查證)|待(?:查|核實|查證)|不曉得|不知道|未明)';
 const receiptSubject='(?:是否|有沒有|到底有沒有|是不是|到底|有沒有人|何時|哪(?:一)?天)';
 const notReceiptFact=new RegExp(
  factUnknown+'[^。；;！？?，,]{0,18}'+receiptSubject+'[^。；;！？?，,]{0,37}'+receiptIsKnown+
  '|'+factUnknown+'(?:實際|確實|確定|會前一日|前一日|各位|全體|各應出席者|是否){0,5}'+receiptIsKnown+
  '|'+receiptSubject+'[^。；;！？?]{0,42}'+receiptIsKnown+'[^。；;！？?]{0,26}'+factUnknown+
  '|(?:不是|並非)(?:說)?(?:有人|各位|全體)?(?:已)?(?:確定|確認|證實)[^。；;！？?]{0,38}'+receiptIsKnown+
- '|'+receiptIsKnown+'(?:的)?(?:日|日期|時間|時點)(?:[，,、：:]|目前|至今){0,4}'+factUnknown
+ '|'+receiptIsKnown+'(?:[」』])?(?:的)?(?:日期|日|時間|時點|資料|證明|情形|狀況)(?:[，,、：:]|目前|至今){0,4}'+factUnknown
 );
 const urgentCauseUnknown=new RegExp(
  '(?:是否|是不是|有沒有)(?:確實|確有|真的是|真|因為|確因|因|存在|發生){0,3}(?:緊急事故|急事)(?:而|要|才|召集|召開|開|屬實|的|，|,|目前|仍|也|還){0,9}'+factUnknown+
@@ -225,11 +225,11 @@ function socialNoticeTimeline(raw,prior){
   const k=wasLabel||(first&&timingKey(first[0]));
   if(!k||!Object.hasOwn(held.states,k)||(first&&wasLabel&&timingKey(first[0])!==k))return null;
   const tail=t.slice((wasLabel||order)?0:(first?.index??0),hits[1]?.index??t.length).split(/[；;。]/)[0];
-  if(!/寄|發|通知|送[達到]|收到|拿到|收件日|緊急事故/.test(tail))return null;
+  if(!/寄|發|通知|送[達到]|收到|拿到|收件|緊急事故/.test(tail))return null;
   states={...held.states,[k]:timingState(tail,held.states[k])};records=held.records;labels=held.labels||{};otherRecords=held.otherRecords||[];
  }else{
   if(!/(?:一般|普通)(?:立案)?(?:社會團體|協會)|社會團體|我們(?:的)?協會|同一(?:個)?協會/.test(t)||!hits.length||!asks)return null;
-  if(!/(?:寄出|寄通知|寄了|交寄|掛號|郵寄|寄了|送達|送到|送至|發出|發了|才收到|才拿到|拿到通知|通知.{0,10}拿到|(?:開會|會議)(?:當天|當日)(?:才|已|就)?到|發送|發信|發通知|前收|[天日]收(?=[；;，,。]|$)|收到|沒收到|沒確認|收的|寄的|寄信)/.test(t)||!new RegExp(timingDays+'|緊急事故|緊急(?:的)?臨時').test(t))return null;
+  if(!/(?:寄出|寄通知|寄了|交寄|掛號|郵寄|寄了|送達|送到|送至|發出|發了|才收到|才拿到|拿到(?:開會)?通知|[天日]收件(?=[，,。；;！？?、」』]|$)|通知.{0,10}拿到|(?:開會|會議)(?:當天|當日)(?:才|已|就)?到|發送|發信|發通知|前收|[天日]收(?=[；;，,。]|$)|收到|沒收到|沒確認|收的|寄的|寄信)/.test(t)||!new RegExp(timingDays+'|緊急事故|緊急(?:的)?臨時').test(t))return null;
   if(hits.length===1&&!/(?:寄|發).{0,40}(?:收|送達|後|到)|(?:收|送達).{0,35}(?:寄|發)|(?:前一日|前一天|一天前).{0,20}(?:當天|當日).{0,6}(?:收到|送達|送到)|(?:緊急|有急事).{0,45}(?:前一日|前一天|一天前|開會當天|會議當日)/.test(t))return null;
   if(hits.length>5)return null;
   const k=hits.map(h=>timingKey(h[0]));
