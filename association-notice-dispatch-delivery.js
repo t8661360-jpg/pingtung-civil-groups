@@ -170,13 +170,16 @@ function timingState(s,old,common){
  const fact=s.replace(timingNegativeReceipt,'');
  const retracted=fact!==s;
  const received=doubt?null:timingDay(fact,timingReceived);
- const unknownSend=/(?:還不知道|不知道|還不確定|不確定|尚未核實|無法確認|還沒核對).{0,12}(?:寄出|發出|發送|發信|郵寄)(?:的)?(?:日期|日|時間|時點|何時)|(?:寄出|發出|發送)(?:日|日期|時間)(?:未知|查不到|還不知道)/.test(s);
- const sent=unknownSend?null:timingDay(s.replace(/(?:不是|並非|沒有)(?:在|於)?(?:開會前|會前|前)(?:[0-9]+|[一二三四五六七八九十]+)(?:天|日|週|周|星期)(?:已經|已|確實|實際)*(?:寄出|寄發|發出|發送|寄|發)/g,''),timingSend);
+ const unknownSend=/(?:還不知道|不知道|還不確定|不確定|尚未核實|無法確認|還沒核對).{0,12}(?:寄出|發出|發送|發信|郵寄)(?:的)?(?:日期|日|時間|時點|何時)|(?:寄出|發出|發送|寄發|發信)(?:日|日期|時間)(?:未知|查不到|還不知道|還要查|待查|還在查|沒核對)/.test(s);
+ const negativeSend=new RegExp('(?:不是|並非|沒有|沒在|並未|未在)(?:在|於)?'+timingDays+'(?:已經|已|確實|實際|才|就){0,4}(?:寄出|寄發|發出|發送|發信|郵寄|寄(?:了|通知)?|發(?:了|通知)?)','g');
+ const sendFacts=s.replace(negativeSend,'');
+ const retractedSend=sendFacts!==s;
+ const sent=unknownSend?null:timingDay(sendFacts,timingSend);
  const uncertainDate=/(?:不確定|還沒核實|還在查|還不知道|不清楚|記錯|說錯|沒把握).{0,12}(?:哪天|哪一日|哪一天|收件日|送達日|是否在會前|實際.*收到)|(?:收到|收件|送達)(?:日|時點|時間|日期|是哪一天).{0,10}(?:還在查|待查|不確定|說錯|沒把握|記錯)/.test(s);
  const all=new RegExp(timingAllRecipients+'[^。；;]{0,14}'+timingReceived+'|'+timingReceived+'[^。；;]{0,8}'+timingAllRecipients) .test(fact)||/(?:確定|確實|已證實)(?:已)?(?:送達|送到)/.test(fact);
  const incomplete=/部分|有一位沒|還有.{0,8}沒收到|只有(?:一位|一人|少數)/.test(fact);
  const clear=doubt||uncertainDate||(retracted&&received==null);
- return {mode,sent:unknownSend?null:sent??old?.sent??null,received:clear?null:received??old?.received??null,confirmed:!clear&&(received!=null?all&&!incomplete:!!old?.confirmed)};
+ return {mode,sent:unknownSend||(retractedSend&&sent==null)?null:sent??old?.sent??null,received:clear?null:received??old?.received??null,confirmed:!clear&&(received!=null?all&&!incomplete:!!old?.confirmed)};
 }
 const historicalAfter=/^(?:(?:和|與|及|、)(?:會員(?:代表)?大會|理事會|監事會|理監事聯席會))?(?:都|也|均)?(?:已經|已實際|已確實|已|前次|實際|確實|正式){0,3}(?:開完|閉會|開成|開過|結束|散會)[^。；;]{0,22}(?:紀錄|記錄)/;
 function socialNoticeTimeline(raw,prior){
