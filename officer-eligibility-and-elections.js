@@ -121,6 +121,41 @@ function route(q,prev){
  const summary=x.c&&x.former&&!x.cross&&!x.sameC?'原任理事的責任是否已依法解除，與目前是否符合社員及監事候選資格，要分開核對。':x.cross?'同一團體選出兩職、跨團體資格、以及替誰簽約，要分成不同問題；不同團體不自動互斥，但合作社有具體競業限制。':x.sameA||x.sameC?'先依團體類型及選舉方式處理。不要因兩邊都得票就同時就任。':'依你描述的名額與身分先核資格，不把兩位監事或非社員人選當成已符合規定。';
  return a(title,summary,steps,[...new Map(refs.map(r=>[r.title,r])).values()]);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedOfficerEligibilityAndElections=route;
+function associationSameElectionDualChoice(raw,last){
+ const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const prev=last?.scope==='same-election-dual'?last:null;
+ if(!q||q.length>360||/合作社|商業(?:同業)?公會|工業會|職業公會|工會|不同(?:團體|協會)|兩(?:家|間)協會|兼任兩|簽約|停權|罷免|解職|理事長|辭職|任期中|換(?:新)?題/.test(q))return null;
+ const follow=prev&&/^(?:更正|只更正|只改|如果改成|現在改成)/.test(q);
+ if(!follow&&!/協會|社會團體|人民團體/.test(q))return null;
+ const t=q.replace(/不是兩個候選人同票|不是(?:兩|二)人同票|不是一席只是候補/g,'');
+ if(!/理事/.test(t)||!/監事/.test(t))return null;
+ const chunks=t.split(/(?:[；;。]|，)(?=乙(?:是|正式|當選|另|也))/);
+ if(chunks.length>2)return null;
+ const main=chunks[0];
+ const actualSame=/同一(?:個|位)?(?:人|會員)|(?:兩|二)邊都(?:選)?上|兩職都當選/.test(main)||Boolean(follow&&prev?.both);
+ const actualBoth=actualSame&&(/(?:正式|當選|選上).{0,22}理事.{0,16}(?:正式|也|當選|選上|票)[^。；;]{0,8}監事|(?:正式|當選|選上).{0,22}監事.{0,16}(?:正式|也|當選|選上|票)[^。；;]{0,8}理事|兩邊都(?:選)?上/.test(main)||Boolean(follow&&prev?.both));
+ if(!actualBoth||/兩個(?:不同)?候選人|最後一席|末席|候補/.test(main))return null;
+ const N='([0-9]{1,4}|[一二兩三四五六七八九十]{1,4})';
+ const val=tt=>{if(!tt)return null;if(/^\d+$/.test(tt))return Number(tt);const d='零一二三四五六七八九',x=tt.replace('兩','二');const [l,r]=x.split('十');return r!==undefined?(l?d.indexOf(l):1)*10+(r?d.indexOf(r):0):d.indexOf(l);};
+ const votes=(title)=>val(main.match(new RegExp('(?:正式)?'+title+'(?:得|拿到|有)?'+N+'票'))?.[1]);
+ const director=votes('理事')??(follow?prev.director:null),sup=votes('監事')??(follow?prev.sup:null);
+ const absent=!/(?:不是|並非)(?:不在場|未在場|沒到場)/.test(main)&&/(?:不在場|未在場|沒(?:有)?到場|沒有在現場|在場但(?:未能|沒有|沒)擇定|未能擇定|無法當場擇定)/.test(main);
+ const onSite=main.match(/(?:當場|現場|在場).{0,14}(?:選擇|選|想做|決定要做)(監事|理事)/)?.[1];
+ const neither=/沒(?:有)?選過|不是(?:在場選|當場選)|還未(?:選|擇定)|(?:不想|不願|沒有|不能)(?:選|做)(?:監事|理事)/.test(main);
+ if(!absent&&(!onSite||neither)||absent&&!(Number.isInteger(director)&&Number.isInteger(sup)))return null;
+ const other=chunks[1];
+ let separate='';
+ if(other){
+  const form=other.match(/正式(?:當選)?(理事|監事)/)?.[1],alt=other.match(/候補(理事|監事)/)?.[1];
+  if(!form||!alt||form===alt)return null;
+  separate='乙是另一位，正式'+form+'、候補'+alt+'，以正式'+form+'為準。';
+ }
+ const result=absent?director===sup?'他沒有在場擇定，理事和監事同為'+director+'票，依法要抽籤決定保留哪一職。':
+ '他沒有在場擇定，以得票較多的職位為準：理事'+director+'票、監事'+sup+'票，保留'+(director>sup?'理事':'監事')+'。':
+ '他在場已明確選擇'+onSite+'，保留'+onSite+'。不是先比較票數，也不能兩職同時就任。';
+ const refs=[{title:'人民團體選舉罷免辦法第16條：同一人雙重當選',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050093&flno=16'}];
+ return {direct:true,guarded:true,category:'一般協會｜同一人雙職當選',title:'在場由當選人擇一，不能擇定才比票',summary:(other?'甲：':'')+result+(separate?' '+separate:''),steps:[['逐人、逐職照實記錄','留存原始票數與在場擇定或抽籤紀錄。正式與候補是不同身分；本案也不是兩位不同候選人爭同一名次的抽籤。']],refs,questionState:{focus:'cross-assoc-same-election-dual'},sameElectionDualContext:{scope:'same-election-dual',director,sup,both:true}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route,associationSameElectionDualChoice};
+else {root.verifiedOfficerEligibilityAndElections=route;root.verifiedAssociationSameElectionDualChoice=associationSameElectionDualChoice;}
 })(typeof window==='object'?window:globalThis);
