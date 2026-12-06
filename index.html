@@ -2254,6 +2254,8 @@ async function ask(q){
   }
   const officialMinutesLetter=window.verifiedOfficialMinutesSupplementLetter?.(originalAsk);
   if(officialMinutesLetter){financeMeetingPlanner=null;renderAnswer(originalAsk,officialMinutesLetter);return;}
+  const explicitActivityPause=window.verifiedExplicitActivityPause?.(originalAsk);
+  if(explicitActivityPause){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitActivityPause);return;}
   const explicitChairStage=window.verifiedPreciseAssociationChairStatus?.(originalAsk,heldResignationTerm);
   if(explicitChairStage){financeMeetingPlanner=null;resignationTermContext=explicitChairStage.resignationTermContext;renderAnswer(originalAsk,explicitChairStage);return;}
   const explicitPendingChair=window.verifiedAssociationChairResignationDeadlock?.(originalAsk);
@@ -3996,7 +3998,7 @@ touch();
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots-scope-mark"></script>
 <script src="election-incident-clock.js?v=20261206-coop-attendance-facts"></script>
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
-<script src="plain-spoken-winding-up.js?v=20261202-winding-up-talk"></script>
+<script src="plain-spoken-winding-up.js?v=20261206-activity-pause"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
 <script src="chair-candid-questions.js?v=20261206-guild-proxy-isolation"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
