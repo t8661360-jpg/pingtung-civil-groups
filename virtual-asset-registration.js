@@ -19,8 +19,10 @@ function status(s){
 }
 const ref=(n,title)=>({title:'洗錢防制登記辦法第'+n+'條：'+title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0400162&flno='+n});
 function answer(raw,prior){
- const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>450||/^(?:換(?:新)?(?:一)?題|新題|另問|改問)/.test(t)||out.test(t))return null;
+ let t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const reset=/^(?:換個題|換個問題|換(?:新)?(?:一)?題|新題|新問題|另問|改問)[：:，,]*/;
+ if(reset.test(t)){prior=null;t=t.replace(reset,'');}
+ if(!t||t.length>450||out.test(t))return null;
  const held=prior?.scope==='virtual-asset-registration'?prior:null;
  const correction=t.match(/^(?:只更正|更正|只改|只補充|補充)[：:，,]?(?:只有)?([甲乙丙])/);
  let states;

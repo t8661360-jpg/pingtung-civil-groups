@@ -135,7 +135,99 @@ function ordinaryAssemblyNoticeOrganization(q){
  const steps=cooperative?[['理事會自行召集的正常流程','提前七日通知、書面交代為什麼開以及要討論哪些提案。你只問提前幾天，不用先提供實際會議日期。']]:[['通知事項和例外','通知應寫明會議種類、時間、地點與議程，章程要求的方式也要遵循。只有因緊急事故召集臨時會議，並於開會前一日送達通知，才另依例外。']];
  return {direct:true,category:cooperative?'普通合作社｜社員大會通知':'一般協會｜會員大會通知',title:cooperative?'社員大會：七日前書面通知':'會員大會：十五日前通知',summary:notice,steps,refs:cooperative?[{title:'合作社法第46條：社員大會通知',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=46'}]:[refs[0],refs[1]],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt,ordinaryAssemblyNoticeOrganization,plainBoardEmergency};return;}
+const timingNames={assembly:'會員（代表）大會',board:'理事會',supervisors:'監事會',joint:'理監事聯席會'};
+const timingMeeting=/(?:確(?:實|有)?因緊急事故(?:召集)?的?|因緊急事故(?:召集)?的?|緊急事故的?|緊急|非緊急的?|不緊急的?)?(?:一般|定期|臨時)?(?:(?:會員(?:（會員代表）|代表)?)?(?:臨時)?大會|(?:理(?:事)?監事)?聯席(?:會議|會)|理事會(?:議)?|監事會(?:議)?)/g;
+const timingKey=s=>/聯席/.test(s)?'joint':/監事/.test(s)?'supervisors':/理事/.test(s)?'board':'assembly';
+const timingOther=/合作社|工會|公會|縣(?:市)?商業會|股份有限公司|社員|股東|公寓|管委會|法院|公文|行政處分|消費爭議|報價|採購|更正會址|議程(?:變更|追加)|提案(?:表決|門檻)|章程修正|罷免|換屆|選舉|改選|請求召集|(?:連署|聯署)|未召集|授權書|解散|補助|捐款|費用|核銷|財報|決算|財務|退會|開除|退信|寄錯|群組|公告(?:地址|欄)|不是(?:一般|普通)協會|(?:不是|不問|不談|並非|而非)(?:會員(?:代表)?大會|理事會|監事會|理監事聯席會)/;
+const timingOrdinary=/不是(?:什麼|真正的|因為)?緊急|非緊急|無緊急|不緊急|沒有(?:任何)?緊急|沒(?:有)?急事|不急|全都不急|都不急|非急|只是來不及|(?:定期|例行)/;
+const timingUncertainty=/還(?:沒|未|不)確認|未確認|不確定|不知道|不清楚|沒核實|未核實|尚未核實|還沒核對|不知是否|尚無法確認/;
+const timingSend='(?:掛號寄出|寄出|發出|發送|發(?:送)?(?:開會)?通知|通知(?:已)?發出|(?:已)?寄給|交寄|發信|送出(?:通知|開會單)|先寄|寄(?=[，,。；;]|$)|發(?=[，,。；;]|$))';
+const timingReceived='(?:送達|送到|送至|收到|拿到|收到了|獲送達)';
+const timingNumber='(?:[1-9][0-9]?|十[一二三四五六七八九]?|[一二三四五六七八九]|兩)';
+const timingDays='(?:提前|提早|開會前|會前|前)?('+timingNumber+')(?:天|日)前?';
+function timingNum(s){
+ const n='零一二三四五六七八九';
+ return /^\d+$/.test(s)?Number(s):s==='兩'?2:s.charAt(0)==='十'?10+(n.indexOf(s.charAt(1))||0):n.indexOf(s);
+}
+function timingDay(s,verb){
+ const tail='(?:確實|真的|確定|才|就|已先|已經|已|有|依章程|按章程|照章程|用掛號|以掛號|個別|書面|把通知|給大家){0,5}';
+ const zone='(?:，|,)?';
+ const a=new RegExp(timingDays+zone+tail+verb).exec(s);
+ if(a)return timingNum(a[1]);
+ const b=new RegExp(verb+'(?:在|都在|時間為|日期是|是|於|只在)?'+timingDays).exec(s);
+ return b?timingNum(b[1]):null;
+}
+function timingState(s,old,common){
+ const mode=timingUncertainty.test(s)&&/(?:是不是|是否|有沒有).{0,5}緊急|緊急.{0,8}(?:沒核實|不確定|未知)/.test(s)?'unknown':timingOrdinary.test(s)?'ordinary':/緊急(?:事故|臨時)|臨時.{0,6}(?:緊急|突發)|確因緊急/.test(s)?'urgent':old?.mode||common||'ordinary';
+ const doubt=/(?:還沒|還未|未|沒有|不|尚不|不知|沒)\s*(?:確認|核對|確定|知道).{0,9}(?:實際)?(?:送達|送到|送至|收到)|(?:未|尚未|還沒|沒有|沒)(?:確實|實際)?(?:送達|送到|收到)|(?:是不是|是否|有沒有)(?:實際)?(?:送達|收到).{0,8}(?:不知|不清楚|沒確認|不確定)|(?:收到|送達)(?:時間|日|證明)?(?:還沒核對|還沒確定|還不確定)/.test(s);
+ const received=doubt?null:timingDay(s,timingReceived);
+ const sent=timingDay(s,timingSend);
+ const all=/(?:全體|各|所有|每位|全部)(?:應出席|人員|理事|監事|人|會員)|確定.*送達|已確實送達|確實送達|前一天已送到|前一日已送達/.test(s);
+ return {mode,sent:sent??old?.sent??null,received:doubt?null:received??old?.received??null,confirmed:!doubt&&(received!=null?all:!!old?.confirmed)};
+}
+function socialNoticeTimeline(raw,prior){
+ const reset=/^(?:換個題|換個問題|換新題|換一題|換題|新題|新問題|另問|改問)[，,：:\s]*/;
+ let t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(reset.test(t)){t=t.replace(reset,'');prior=null;}
+ if(!t||t.length>485||timingOther.test(t))return null;
+ const held=prior?.scope==='social-notice-timeline'?prior:null;
+ const correction=held&&/^(?:只更正|更正|只改|只補充|補充)/.test(t);
+ const hits=[...t.matchAll(timingMeeting)].filter(h=>{
+    const tail=t.slice(h.index+h[0].length);
+    if(/^(?:的)?(?:會議)?(?:紀錄|記錄)/.test(tail))return false;
+    return true;
+ });
+ const asks=/(?:(?:請|分別|分開)(?:說|判斷|回答|分答)|分答|分[三四五七十]項|各自|可(?:以|否)|是不是|怎麼(?:判|算)|夠不夠|算(?:寄|發|收)|期限|會不會|能(?:否|不能)|是否)/.test(t);
+ let states, records=false;
+ if(correction){
+  const first=hits[0];
+  if(!first)return null;
+  const k=timingKey(first[0]);
+  if(!Object.hasOwn(held.states,k))return null;
+  const tail=t.slice(first.index,hits[1]?.index??t.length).split(/[；;。]/)[0];
+  if(!/寄|發|通知|送[達到]|收到|緊急事故/.test(tail))return null;
+  states={...held.states,[k]:timingState(tail,held.states[k])};records=held.records;
+ }else{
+  if(!/(?:一般|普通)(?:立案)?(?:社會團體|協會)|社會團體|我們(?:的)?協會|同一(?:個)?協會/.test(t)||!hits.length||!asks)return null;
+  if(!/(?:寄出|交寄|掛號|送達|送到|送至|發出|才收到|才拿到|發送|發信|發通知|收到|沒收到|沒確認|收的|寄的|寄信)/.test(t)||!new RegExp(timingDays+'|緊急事故').test(t))return null;
+  if(hits.length===1&&!/(?:寄|發).{0,30}(?:收|送達|後|到)|(?:收|送達).{0,30}(?:寄|發)|緊急.{0,30}(?:前一日|前一天|一天前)/.test(t))return null;
+  if(hits.length>5)return null;
+  const k=hits.map(h=>timingKey(h[0]));
+  if(new Set(k).size!==k.length)return null;
+  const common=/(?:三|兩|二|四|五)場都(?:不是緊急|不緊急|不急)|都沒有緊急事故/.test(t)?'ordinary':null;
+  states={};
+  for(let i=0;i<hits.length;i++){
+   const h=hits[i],end=hits[i+1]?.index??t.length;
+   const start=i===0&&h.index<24?0:h.index;
+   states[k[i]]=timingState(t.slice(start,end),null,common);
+  }
+  records=/(?:開完|閉會|已開|實際開過).{0,15}(?:會員(?:代表)?大會)?.{0,5}(?:紀錄|記錄)|(?:會員(?:代表)?大會)(?:紀錄|記錄).{0,10}(?:多久|幾天|要送)/.test(t);
+ }
+ const steps=Object.entries(states).map(([k,r])=>{
+  const n=k==='assembly'?15:7;
+  const ordinary='一般通知是開會 '+n+' 日前發出；按章程或大會通過的方式通知應出席者，並留存寄發、對象及退信等證明。';
+  let result;
+  if(r.mode==='urgent'){
+   const actual=r.received!=null?'你提供的是會前 '+r.received+' 日收到。':'目前還不能確認會前一日已送達。';
+   result='確因緊急事故召集的臨時會，通知最晚須在開會前一日確實送達各應出席者，光寄出不夠。'+actual+(r.received>=1&&r.confirmed?'按已說明的實際送達時點，可用緊急通知例外。':r.received>=1?'還要確認是否已送達所有應出席者。':'在核對送達前，不把緊急通知當作完成。');
+  }else if(r.mode==='unknown'){
+   result=ordinary+' 若要改用前一日送達例外，還要先確認是否確有緊急事故而召集臨時會議。';
+  }else if(r.sent!=null){
+   result=ordinary+(r.sent>=n?' 所述會前 '+r.sent+' 日發出，按發送時點符合一般期限；若有效通知，不能僅因較晚收到就說逾期。':' 所述會前 '+r.sent+' 日才發出，未達一般 '+n+' 日通知期；非緊急不能靠前一日收到補足。');
+  }else if(r.received!=null&&r.received>=n){
+   result=ordinary+' 依所述會前 '+r.received+' 日已送達，該時點並未晚於一般期限；仍須確保應出席者均獲有效通知。';
+  }else{
+   result=ordinary+' 只知道'+(r.received!=null?'會前 '+r.received+' 日才收到':'是否收到仍不清楚')+'，不宜先判通知期限；請確認實際何時發出，以及是否依適用方式通知。';
+  }
+  return [timingNames[k],result];
+ });
+ if(records)steps.push(['已閉會的會員（代表）大會紀錄','另從實際閉會起 30 日內報主管機關備查，不用發出通知或收到通知日期起算。']);
+ const sources=[refs[0],refs[1],{title:'行政院公報：第10、11條說明及發送時點',source:'https://gazette2.nat.gov.tw/EG_FileManager/eguploadpub/eg029163/ch02/type1/gov10/num2/images/AA.pdf#page=5'}];
+ if(records)sources.push({title:'人民團體會務輔導辦法第12條：會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'});
+ return {direct:true,guarded:true,category:'一般協會｜各場會議的通知期限',title:'一般通知看發出日期，緊急例外看實際送達',summary:(correction?'只更新你指定的那一場，其他場次保留。':'每場會議分開看，不能把緊急開會的送達方式套進一般通知。')+'下列只判通知條件，不逕認定會議或決議有效、無效。',steps,refs:sources,questionState:{focus:'social-notice-timeline'},socialNoticeTimelineContext:{scope:'social-notice-timeline',states,records}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt,ordinaryAssemblyNoticeOrganization,plainBoardEmergency,socialNoticeTimeline};return;}
 root.verifiedAssemblyNoticeOrganization=ordinaryAssemblyNoticeOrganization;root.verifiedBoardNoticeReceipt=boardNoticeReceipt;root.verifiedPlainBoardEmergency=plainBoardEmergency;root.verifiedAssociationNoticeDispatch=route;
 root.verifiedHandbookNotice=handbookNotice;
+root.verifiedSocialNoticeTimeline=socialNoticeTimeline;
 })(typeof window!=='undefined'?window:globalThis);
