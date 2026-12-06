@@ -38,34 +38,52 @@ function ordinaryCoopResult(raw,last){
  const t=(marker?last?.question:raw);
  if(!t||marker&&last?.issue!=='coop-result')return null;
  const s=t.replace(/(?:不是|而非|並非)(?:剛才的|一般|普通)?(?:協會|社會團體)(?=$|[，,、。；;]|是)/g,'');
+ const scope=s.replace(/(?:也)?(?:不是(?:要|想)?|不(?:是)?問|不談|只是不涉及)(?:重開大會|決議方法|召集程序|一般決議)(?=[，,、。；;]|$)/g,'')
+   .replace(/(?:不是|並非|不問)(?:理事)?(?:選舉|改選)(?:結果|異議)?(?=[，,、。；;]|$)/g,'');
+
  const continuation=!fresh&&last?.issue==='coop-result'&&/^(?:更正|補充|其實|不是|那|我[有没沒未不]|原來)/.test(s);
- if(!/合作社/.test(s)&&!continuation||/信用合作社|信合社|農會|漁會|公會|工會|罷免|電子投票|通訊投票|線上選舉|通訊選舉|一般決議|財務決算|補助|修章|股金/.test(s)||/協會|社會團體/.test(s))return null;
- const election=/選舉|改選|選(?:理事|監事|理監事|社員代表)|開票|投票/.test(s);
- const result=/選舉結果|開票結果|改選結果|宣布(?:了|的)?(?:選舉|改選)?結果|公布(?:了|的)?(?:選舉|改選)?結果|唸完誰選上|念完誰選上|(?:主席|現場).{0,10}(?:唸|念|宣布|公布).{0,10}(?:當選|誰選上|結果)|選舉.{0,14}有異議|(?:理監事|理事|監事)選舉.{0,25}(?:有出席|沒有出席|當天有到).{0,20}(?:等|兩週|再寫|反映)/.test(s);
- const issue=/異議|抗議|不服|有問題|算錯|不認同|反映|提出|寄哪|寄給|寄.{0,5}信|等.{0,12}再|幾天/.test(s);
+ if(!/合作社/.test(s)&&!continuation||/信用合作社|信合社|農會|漁會|公會|工會|罷免|電子投票|通訊投票|線上選舉|通訊選舉|一般決議|財務決算|補助|修章|股金/.test(scope)||/協會|社會團體/.test(s))return null;
+ const election=/選舉|改選|選(?:理事|監事|理監事|社員代表)|開票|投票/.test(scope);
+ const result=/選舉結果|開票結果|改選結果|宣布(?:了|的)?(?:選舉|改選)?結果|公布(?:了|的)?(?:選舉|改選)?結果|唸完誰選上|念完誰選上|(?:主席|現場).{0,10}(?:唸|念|宣布|公布).{0,10}(?:當選|誰選上|結果)|選舉.{0,14}有異議|(?:理監事|理事|監事)選舉.{0,25}(?:有出席|沒有出席|當天有到).{0,20}(?:等|兩週|再寫|反映)/.test(scope);
+ const issue=/異議|抗議|不服|有(?:問題|意見)|算錯|不認同|反映|提出|寄哪|寄給|寄.{0,5}信|等.{0,12}再|幾天/.test(s);
  // Mailing a challenge after a meeting is not voting by mail.
  const postMeetingResult=/(?:會後|散會(?:後)?|會議(?:結束|散了)後|(?:沒去|沒出席).{0,15}後來).{0,28}(?:看到|知道|聽到|聽說|才看|收到|宣布|公布|公告).{0,16}(?:結果|選出|當選|誰選上|理事.{0,5}(?:出來|選上))/.test(s);
  const directMailChallenge=/(?:郵戳|書面|異議|抗議|不服|提出|寄.{0,8}(?:信|反映)|(?:提出|意見|反映).{0,10}(?:郵寄|寄))/;
  const isOutcome=result||postMeetingResult&&directMailChallenge.test(s)&&!/要怎(?:麼|樣)投|怎麼寄選票|補投|還能投票|能不能投票|寄票投/.test(s);
- if(!(election&&isOutcome&&issue)&&!((marker||continuation)&&/在場|出席|有去|沒去|到場|拆.{0,5}票封|包好的選票/.test(s)))return null;
+ const meetingProcedure=/(?:大會|會議).{0,9}(?:召集程序|決議方法).{0,10}(?:不合法|違反|違法|有瑕疵|不符)|也(?:想|要)爭.{0,7}(?:召集程序|決議方法)/.test(scope);
+ const distinct=election&&isOutcome&&issue&&meetingProcedure&&/分別|兩件|各自|各問|也想|另外/.test(s);
+ const generalOnly=!election&&meetingProcedure&&/合作社/.test(s)&&/多久|幾(?:日|天|個月)|從.{0,8}算|書面|主管機關/.test(s);
+ if(!(election&&isOutcome&&issue)&&!generalOnly&&!((marker||continuation)&&/在場|出席|有去|沒去|到場|拆.{0,5}票封|包好的選票/.test(s)))return null;
+
  if(/(?:尚未|還沒|還未)(?:開票|宣布|公布)|未宣布|未公布/.test(s))return null;
  const beforeAfter=s.replace(/(?:我)?(?:不是|並非)(?:有去|在場|有出席|出席|有到場|有參加)(?=[，,；;。]|$)/g,'');
- const attendanceFacts=beforeAfter.replace(/(?:沒有|沒|未)(?:另外|另外去|去)?(?:投票|領票|圈選)/g,'');
- const no=/(?:沒有|沒|未|不曾|未曾)(?:親自)?(?:出席|到場|參加|去)|不在場/.test(attendanceFacts);
- const yes=/我(?:那天|當天|當時)?(?:確實|有|也有|已)?(?:出席|到場|參加|去|坐在現場|在現場|在場)|本人(?:有)?(?:出席|在場)/.test(beforeAfter.replace(/(?:沒有|沒|未|不曾|未曾)(?:親自)?(?:出席|到場|參加|去)/g,''));
+ const notStated=/(?:還沒|沒|尚未)(?:先)?(?:說|提|交代).{0,5}(?:有沒有|是否|有無)(?:親自)?(?:出席|到場|去)|(?:不知道|不清楚|不確定).{0,5}(?:有沒有|是否|有無)(?:親自)?(?:出席|到場|去)/;
+ const attendanceFacts=beforeAfter.replace(/(?:沒有|沒|未)(?:另外|另外去|去)?(?:投票|領票|圈選)/g,'')
+   .replace(/(?:不能把我當|不是說我|別記成我|不能當成我)(?:沒有|未曾?|沒)(?:親自)?(?:出席|到場|去|參加)/g,'')
+   .replace(/(?:未|沒|沒有)出席者(?:的)?(?:三|3)日|(?:未|沒|沒有)出席的(?:三|3)日/g,'');
+ const no=/(?:沒有|沒|未|不曾|未曾)(?:親自)?(?:出席|到場|參加|去|到(?=$|[，,。；;、!？?]))|不在場/.test(attendanceFacts);
+ const yes=/我(?:那天|當天|當時)?(?:其實|確實|有|也有|已){0,3}(?:出席|到場|參加|去|坐在現場|在現場|在場|有到)(?!底)/.test(attendanceFacts.replace(/(?:沒有|沒|未|不曾|未曾)(?:親自)?(?:出席|到場|參加|去|到)/g,''))||/本人(?:有)?(?:出席|在場)/.test(attendanceFacts.replace(/(?:沒有|沒|未)(?:親自)?(?:出席|在場)/g,''));
  const both=yes&&no&&/(?:另|如果|假如|若|沒有出席的|沒出席的|未出席的)/.test(beforeAfter);
- const mode=marker||(both?'both':no?'no':yes?'yes':continuation?last.attendance||'unknown':'unknown');
+ const mode=marker||(notStated.test(s)?'unknown':both?'both':no?'no':yes?'yes':continuation?last.attendance||'unknown':'unknown');
  const attendee='出席的選舉人或被選舉人，對主席當場宣布的選舉結果有異議，應當場向會議主席提出。不能等散會兩週，也不能改用未出席者的三日程序。';
  const absentee='未出席的選舉人或被選舉人，應在會議後三日內，以書面向原主管機關提出；郵寄以郵戳為準，不是等收到公告或向合作社口頭反映。';
- const summary=mode==='yes'?attendee:mode==='no'?absentee:attendee+' '+absentee;
+ const procedural=make('合作社法','D0050112','49-1');
+ if(generalOnly){
+  return {direct:true,guarded:true,category:'普通合作社｜社員大會程序',title:'大會程序撤銷不套選舉三日',summary:'普通合作社社員大會的召集程序或決議方法若違反法令或章程，社員可於決議後一個月內，以書面向該管主管機關請求撤銷。'+(mode==='no'?'你沒有出席，不受當場異議限制；仍須說明程序違法或違章程的理由。':'有出席卻未當場提出程序異議者，不得依這一條請求。'),steps:[['先保留實際程序紀錄','留會議通知、議程、實際出席與決議、適用章程及相關證明。選舉結果異議另走不同規定。']],refs:[procedural],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'coop-assembly-procedure-not-election'}};
+ }
+ const yesNo=mode==='yes'&&/(?:但|卻|事後|散會|當時).{0,8}(?:沒(?:有)?|未)(?:在)?當場(?:說|提|表示|講|異議)|(?:沒(?:有)?|未)(?:在)?當場(?:說|提|表示|講|異議)/.test(s);
+ const electionSummary=mode==='yes'?(yesNo?'不能用未出席者的三日書面程序。你有出席，對宣布結果的異議應當場向主席提出；當場沒提，會後才提出不予受理。':attendee):mode==='no'?absentee:attendee+' '+absentee;
+ const procedureSummary='若同場另外主張社員大會召集程序或決議方法違法或違章程，依合作社法第49條之1，社員在決議後一個月內以書面向該管主管機關請求撤銷。出席未當場對程序提出異議者，不得依此請求。';
+ const summary=distinct?'兩件事分開，不能把一般決議的一個月套用到選舉結果。 '+electionSummary+' '+procedureSummary:electionSummary;
  const seal=/拆.{0,8}(?:封|票)|票封|包好.{0,8}選票|票袋/.test(s);
  const q=marker?last.question:election&&isOutcome?t:last?.question??t;
  const steps=[
   ['先照實際身分與出席處理','這裡是普通合作社現場選舉，不適用一般協會的十五日。出席者會後才提、未出席者逾期才提，依第37條的選舉結果異議程序不予受理；若當場已反映或程序受阻，保留證明，另向主管機關核對，不假定延長期限。'],
+  ...(distinct?[['另案：社員大會程序','依第49條之1以書面請求撤銷，從決議起算；兩條期限及理由分開處理，不互相取代。'+(mode==='no'?'未出席者不受當場異議的限制。':'')]]:[]),
   ...(seal?[['不要自行拆封原票','主席與監票員依第29條分別包封有效及無效選票、共同簽章，交合作社依法保存。請保留原始開票和反映紀錄，不要自行拆封或重算。']]:[])
  ];
  const choices=mode==='unknown'?[{label:'我有出席選舉',question:'櫃檯確認合作社選舉在場:yes'},{label:'我沒有出席',question:'櫃檯確認合作社選舉在場:no'}]:null;
- return {direct:true,guarded:true,category:'普通合作社｜現場選舉結果異議',title:'選舉結果有異議：出席和未出席要走不同程序',summary,steps,refs:seal?[c(37),c(29)]:[c(37)],ballotIssueContext:{group:'coop',issue:'coop-result',question:q,attendance:mode},questionState:{focus:'verified-ballot-issue-clock'},...(choices?{choiceHeading:'這場選舉你有出席嗎？',choices}:{})};
+ return {direct:true,guarded:true,category:'普通合作社｜現場選舉結果異議',title:'選舉結果有異議：出席和未出席要走不同程序',summary,steps,refs:[c(37),...(seal?[c(29)]:[]),...(distinct?[procedural]:[])],ballotIssueContext:{group:'coop',issue:'coop-result',question:q,attendance:mode},questionState:{focus:'verified-ballot-issue-clock'},...(choices?{choiceHeading:'這場選舉你有出席嗎？',choices}:{})};
 }
 function route(input,last){
  const fee=associationElectionFee(input);if(fee)return fee;
