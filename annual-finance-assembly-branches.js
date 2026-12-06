@@ -1,0 +1,96 @@
+'use strict';
+(function(root){
+const groups='(?:屏東)?縣(?:市)?商業會|商業同業公會|同業商業公會|同業公會|一般(?:立案)?(?:社會團體|協會)|(?:只是|只有|僅)?(?:縣府|主管機關)立案(?:的)?協會';
+const key=x=>/商業會/.test(x)?'chamber':/同業/.test(x)?'guild':'social';
+const labels={chamber:'縣（市）商業會',guild:'商業同業公會',social:'一般社會團體'};
+const excluded=/合作社|工會|工業|職業公會|同業公會聯合會|直轄市商業會|全國商業|有限(?:責任|公司)|行政法人|公益信託|監事(?:出缺|卸任|辭)|否決|未通過|沒通過|遭退回|未(?:經)?(?:審核|查核)|不通過|利益迴避|利益衝突|詐欺|監事會或監事拒|會計師|董事會|補助|專戶|興辦事業|另立會計|募款|稅務|國稅|選舉|罷免|解散|扣繳|報表有哪些|欄位|填法|怎麼填/;
+const annual=/年度(?:決算|收支決算|財務|財報|會計|帳|終了)|去年度(?:財務|決算|帳)|去年.{0,14}(?:財務|整年|收支|決算|帳|年度)|去年整年的帳|上年度.{0,10}(?:財務|決算|會計)|兩邊.{0,8}(?:決算|編表)|(?:年終|年底).{0,8}決算/;
+const goal=/編|弄完|做完|收支|審|報(?:備|送|主管機關)|備查|期限|幾月|月底|及時|如期|追認|延期|代表大會|會員大會/;
+const groupList=t=>Array.from(t.matchAll(new RegExp(groups,'g')));
+const phase=s=>{
+ // Remove hypothetical recovery or comparison: it is not a finding that a meeting happened.
+ const t=s.replace(/(?:如果|假如|若)(?:乙|甲)?(?:會員|代表)?(?:大會)?[^。；;，,]{0,35}(?:如期|及時|正常)[^。；;，,]{0,20}/g,'');
+ if(/(?:還沒核實|還不確定|不確定|不清楚|沒有確認|尚待確認).{0,12}(?:大會|開完|開了|如期|能開)|(?:是否|有沒有).{0,13}(?:如期|真的開完|已開完|通過決算)|(?:開完|開成|如期開).{0,10}(?:還沒核實|不確定|還不清楚|尚待確認)/.test(t))return 'unknown';
+ if(/(?:沒辦法|無法|不能|未能|趕不及|沒能|沒)(?:及時|如期|正常)?(?:召開|開成|開會|開|舉行)|(?:大會|開會|會議)(?:因故|確實|也|都|原定|仍|只|還是|也確定|已確定|已|得|的|不){0,5}(?:延期|延後|開不了|開不成|開不下去)|大會.{0,6}(?:確定|確實)(?:沒開|未開)|(?:如期|及時)(?:開不了|開不成|開不下去)|(?:大會|會議)(?:仍|也|還是)?(?:沒開|未開|有延期)|確定(?:沒開|未開)/.test(t))return 'late';
+ if(/(?:如期|及時|正常)(?:召開|開完|開成|開)(?:並|且|也|並已|而)?(?:已)?(?:通過|通過決算)|(?:如期|正常|照期)(?:通過|開)|(?:開完|開成)(?:並|且|也|並已|而)?(?:已)?通過|大會(?:能|可以)(?:及時|如期|正常)(?:開|召開)|大會可(?:如期|正常)開/.test(t))return 'regular';
+ return null;
+};
+const art=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
+function finance(raw,prior){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>460||/^(?:換(?:新)?(?:一)?題|另問|改問)/.test(q))return null;
+ const held=prior?.scope==='annual-finance-assembly-branches'?prior:null;
+ const chip=q.match(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late)$/);
+ let states,minute,aliases;
+ if(chip){if(!held||!Object.hasOwn(held.states,chip[1])||held.states[chip[1]]!=='unknown')return null;states={...held.states,[chip[1]]:chip[2]};minute=held.minute;aliases=held.aliases;}
+ else {
+  const t=q.replace(/(?:不是|並非|不問)(?:社會團體的)?(?:一般(?:立案)?(?:協會|社會團體)|工商團體|商業同業公會|一般協會的年度決算)(?=[，,；;。也而]|$)/g,'');
+  if(excluded.test(t)||/(?:今年|本年度).{0,8}(?:期中|迄今|本月|最近|截至.{0,12}開會)/.test(t))return null;
+  const found=groupList(t);
+  const follow=held&&/^(?:只更正|更正|(?:只)?(?:再)?補充|只改)/.test(t);
+  if(follow){
+   const named=t.match(/^(?:只更正|更正|(?:只)?(?:再)?補充|只改)[：:，,]?(甲|乙)/)?.[1];
+   const label=found[0];aliases=held.aliases;
+   const target=named&&aliases?.[named]|| (label?key(label[0]):null);
+   if(!target||!Object.hasOwn(held.states,target))return null;
+   const start=named&&aliases?.[named]?0:label.index;
+   const finish=found.find(x=>x.index>start&&key(x[0])!==target)?.index??t.length;
+   const one=t.slice(start,finish).split(/(?:，|,)(?:其他|其餘|甲(?:還|原|不)|乙(?:還|原|不))/)[0];
+   const next=phase(one);
+   if(!next)return null;
+   states={...held.states,[target]:next};minute=held.minute;
+  }else{
+   const clearlyBothCommercial=found.length>=2&&found.every(x=>key(x[0])!=='social')&&/決算/.test(t)&&/如期通過決算|通過年度收支決算/.test(t);
+   if(!found.length||(!annual.test(t)&&!clearlyBothCommercial)||!goal.test(t))return null;
+   if(!/(?:商業同業公會|同業商業公會|縣(?:市)?商業會)/.test(t)&&!/不是工商團體|不適用工商/.test(q))return null;
+   states={};aliases={};
+   for(const [i,x] of found.entries()){
+    const k=key(x[0]);const label=t.slice(Math.max(0,x.index-4),x.index).match(/(甲|乙)(?:是|為|屬於)?$/)?.[1];
+    if(label)aliases[label]=k;
+    const sub=t.slice(x.index,found[i+1]?.index??t.length);
+    const status=phase(sub);
+    if(!Object.hasOwn(states,k)||states[k]===null)states[k]=status;
+    else if(status!==null&&status!==states[k])states[k]='unknown';
+   }
+   const explicitSharedDelay=new RegExp('(?:'+groups+')(?:與|和|及|跟)(?:'+groups+')都[^。；;]{0,55}(?:大會|各大會)[^。；;]{0,14}(?:如期開不了|未能如期開|沒如期開|不能如期開|無法開|沒辦法及時開)').test(t);
+   if(explicitSharedDelay||/(?:兩邊|兩者|雙方|甲乙|兩個團體).{0,12}(?:會員|代表)?大會.{0,10}(?:都|皆)(?:確定|原定|仍){0,4}(?:未能|無法|不能|開不了|不會|沒辦法)|兩邊.{0,16}(?:都|皆)(?:無法|不能)(?:及時|如期)?(?:召開|開)|兩邊(?:都|皆)[^。；;]{0,28}(?:但|且)(?:會員|代表)?大會[^。；;]{0,10}(?:如期開不了|未能如期開|沒如期開|不能如期開|沒辦法及時開)/.test(t)){
+    for(const k of Object.keys(states))if(states[k]===null)states[k]='late';
+   }
+   // Only consider minutes when the question actually asks about them (rather than saying "not minutes").
+   const m=t.replace(/(?:不是|不問|不用問)(?:要問|要算|要看|開會|大會)?會議(?:紀錄|記錄)/g,'');
+   minute=/大會紀(?:錄|錄)|大會記錄|會議紀錄|閉會.{0,5}(?:三十|30)|(?:閉會|沒開|未開).{0,18}(?:三十|30)(?:天|日).{0,10}(?:紀錄|記錄)/.test(m);
+  }
+ }
+ const steps=[];
+ const keys=Object.keys(states);
+ for(const k of keys){
+   const st=states[k],label=labels[k];
+   if(k==='social'){
+    const normal='大會如期並通過後報主管機關備查；第11條未訂同一個五月底期限。';
+    const late='因故未能如期開會員（代表）大會，可先由理事會和監事會各正式通過，或由合法理監事聯席會議通過；事後由大會追認，追認後再報主管機關備查。不能只讓理事會看過就送。';
+    steps.push([label+'｜按社會團體財務處理辦法第11條','理事會在年度終了後 3 個月內編上年度工作報告及會計報告，監事會先審核，再提大會。'+(st==='regular'?normal:st==='late'?late:normal+' '+late)]);
+   }else{
+    const normal='會員（代表）大會如期通過後，於次年五月底前報請主管機關備查。';
+    const late='會員（代表）大會因故未能及時開，應先報主管機關，之後再提請大會追認，不能等追認後才第一次報。';
+    steps.push([label+'｜按工商團體財務處理辦法第12條','理事會在年度終了後 3 個月內編工作報告及決算相關報表，由監事會審核、出具意見送還理事會，再由理事會提會員（代表）大會。'+(st==='regular'?normal:st==='late'?late:normal+' 若非如此：'+late)]);
+   }
+ }
+ if(minute){
+  const lines=['別把大會紀錄和年度決算報備當成同一個期限。未實際召開、未閉會，不能從原定日期起算閉會後期限。'];
+  if(keys.includes('social'))lines.push('一般社會團體的會員（代表）大會紀錄，自實際閉會後 30 日內報主管機關備查。');
+  if(keys.includes('guild'))lines.push('商業同業公會則依施行細則第25條於會議後 15 日內分送會員，並報主管機關與目的事業主管機關備查。');
+  if(keys.includes('chamber')&&keys.length>1)lines.push('如果也在問縣商業會的某場紀錄，請只補是哪一場及是否實際開完，我們再另核其會務規定。');
+  steps.push(['大會紀錄是另一份文件',lines.join(' ')]);
+ }
+ const refs=[];
+ if(keys.some(x=>x!=='social'))refs.push(art('工商團體財務處理辦法第12條：編造及備查','D0050106',12));
+ if(keys.includes('social'))refs.push(art('社會團體財務處理辦法第11條：決算及大會追認','D0050097',11));
+ if(minute&&keys.includes('social'))refs.push(art('人民團體會務輔導辦法第12條：大會會議紀錄','D0020094',12));
+ if(minute&&keys.includes('guild'))refs.push(art('商業團體法施行細則第25條：會議紀錄','D0050101',25));
+ const unknown=keys.filter(x=>states[x]==='unknown');
+ const choices=unknown.length===1?[{label:labels[unknown[0]]+'如期召開且通過',question:'櫃檯確認年度大會:'+unknown[0]+'regular'},{label:labels[unknown[0]]+'不能及時召開',question:'櫃檯確認年度大會:'+unknown[0]+'late'}]:null;
+ return {direct:true,guarded:true,category:'團體財務｜年度決算與大會延期',title:'編造、審核、決議和備查是不同時點',summary:'年度收支按上一完整曆年（1 月 1 日至 12 月 31 日），不填到開會當天。'+(followUp(held,q)?'只更新你更正的團體，其他條件不變。':'')+(unknown.length===1?'只需確認'+labels[unknown[0]]+'的大會是否及時召開且通過決算。':''),steps,refs,questionState:{focus:'cross-annual-finance-assembly-branches'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states,minute,aliases},...(choices?{choiceHeading:'只確認這一個團體的大會狀態',choices}:{})};
+}
+function followUp(h,q){return Boolean(h&&/^(?:只更正|更正|補充|只補充|櫃檯確認)/.test(q));}
+if(typeof module==='object'&&module.exports)module.exports=finance;else root.verifiedAnnualFinanceAssemblyBranches=finance;
+})(typeof window==='object'?window:globalThis);
