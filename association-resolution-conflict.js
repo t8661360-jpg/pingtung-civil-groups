@@ -99,5 +99,29 @@ function corporateMemberDebtVote(q){
  return {...config,category:'社團法人｜總會表決',title:'免除會員本人欠款的表決迴避',summary,steps,refs:[vote]};
 }
 
-if(typeof module!=='undefined'&&module.exports)module.exports={route,corporateVotePriority,corporateMemberDebtVote};else {root.verifiedAssociationResolutionConflict=route;root.verifiedCorporateVotePriority=corporateVotePriority;root.verifiedCorporateMemberDebtVote=corporateMemberDebtVote;}
+function corporateLeaseVote(q,previous){
+ const t=String(q??'').normalize('NFKC').trim().replace(/\s+/g,'');
+ const prior=previous?.scope==='corp-lease-vote';
+ if(!t||t.length>360||cross.test(t)||reset.test(t)||/工會|理事會|監事會|簽(?:約|契約)|代表.{0,7}簽|起訴|撤銷|列入人數|分母|出席人數|作成決議的票數|選舉|改選|罷免/.test(t))return null;
+ if(/(?:不是|尚未|還沒|沒有|未辦理|未辦|僅立案)[^，,。；;]{0,8}(?:法院(?:法人)?登記|(?:登記為)?社團法人)|(?:只|僅).{0,6}縣府立案/.test(t))return null;
+ const corp=/法院(?:辦理|辦)?(?:法人)?登記(?:的)?(?:社團法人|協會)|(?:有|已|去).{0,6}法院(?:辦理|辦)?法人登記|(?:已|經)法院登記/.test(t);
+ const follow=prior&&/^(?:更正|只改|只更正|補充)/.test(t);
+ if(!(corp||follow)||!/租約|租他的|租用|租場地|店面|房東/.test(t)||!/投票|投.{0,6}(?:自己|一票|兩票|他人|別人)|代投|委託(?:的)?票|表決|能投|他.{0,4}能投/.test(t))return null;
+ const knownReplacement=/(?:改(?:為|成|向|表決向)|真正(?:是|由)|這次是).{0,11}(?:無關|無利害|獨立|不相關)的?第三人/.test(t)&&/(?:沒有|無|不具).{0,8}(?:利害|損害.{0,4}(?:社團|協會))/.test(t);
+ const statement={...config,category:'社團法人｜租約表決迴避',resolutionConflictContext:{scope:'corp-lease-vote',status:'corp',type:'conflict'},refs:[vote]};
+ const eligible='若他仍具社員表決資格，且章程沒有另行限制，可以投自己的一票；接受合規書面委託時至多代一位社員。';
+ if(knownReplacement){
+   return {...statement,title:'改成無利害關係的第三人，不因職稱排除表決',summary:'在你更正的情況下，他對本案沒有自身利害，不必只因是理事長而迴避。'+eligible,steps:[['只改這一案','照實確認新租約對方與是否另有利害，按本案資格與有效委託記錄。']]};
+ }
+ const direct=/(?:理事長|會長).{0,13}(?:本人|個人|當房東|是房東|自己)|(?:向|跟|和|與)(?:理事長|會長).{0,9}(?:本人|自家|自己的|租他的)|(?:房東|出租人).{0,5}(?:是|為)(?:理事長|會長)/.test(t);
+ const detrimental=!/(?:如果|假設|不確定|不知道|會不會|是否會)[^，,。；;]{0,10}(?:損害|吃虧|受損)/.test(t)&&/(?:損害.{0,5}(?:協會|社團)(?:利益)?|(?:社團|協會).{0,8}(?:吃虧|受損)|(?:對|使)(?:協會|社團).{0,8}(?:不利|吃虧)|損害.{0,6}之虞)/.test(t)&&!/(?:沒有|不會|無|不致).{0,8}(?:損害|吃虧|受損)/.test(t);
+ if(!direct||!detrimental)return null;
+ const paired=/(?:另一|另一個|第二|另一是|另有).{0,15}會費|會費案.{0,14}(?:另一|沒有.{0,5}利益)/.test(t)
+   && /(?:沒(?:有)?|無)(?:任何)?(?:個別|個人|特殊|另外的|自身)(?:利害|利益|關係)/.test(t);
+ if(/另一|另有|第二案/.test(t)&&!paired)return null;
+ return {...statement,title:'對租約有自身利害且有損害之虞，本人和代投都要迴避',
+ summary:'理事長以個人身分當房東，且按題意有損害協會利益之虞。這個租約案不能投自己的一票，也不能代理別的社員投票，即使拿到合規書面委託也一樣。'+(paired?'另一個沒有個別利害的普通會費案不因此一併排除。'+eligible:''),
+ steps:[['只針對該案迴避','照實記載利害揭露、迴避及有效票，不因本案迴避就刪除會員資格或剝奪其他議案表決。租約另核會議權限及簽署授權。']]};
+}
+if(typeof module!=='undefined'&&module.exports)module.exports={route,corporateVotePriority,corporateMemberDebtVote,corporateLeaseVote};else {root.verifiedCorporateLeaseVote=corporateLeaseVote;root.verifiedAssociationResolutionConflict=route;root.verifiedCorporateVotePriority=corporateVotePriority;root.verifiedCorporateMemberDebtVote=corporateMemberDebtVote;}
 })(typeof window!=='undefined'?window:globalThis);
