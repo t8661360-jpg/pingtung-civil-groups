@@ -2070,6 +2070,8 @@ async function ask(q){
   if(commercialRecallCounts){financeMeetingPlanner=null;commercialRecallCountsContext=commercialRecallCounts.commercialRecallCountsContext;renderAnswer(originalAsk,commercialRecallCounts);return;}
   const commercialClosureOral=window.verifiedCommercialClosureOral?.(originalAsk,heldCommercialClosureOral);
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
+  const secondCoopFailure=window.verifiedCooperativeSecondFailureVote?.(originalAsk,heldCoopFailed);
+  if(secondCoopFailure){financeMeetingPlanner=null;failedCoopContext=secondCoopFailure.failedCoopContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社第二次:(failed|canceled)$/,(m,k)=>k==="failed"?"第二次已確認出席不足而流會":"第二次事先取消，沒有確認出席"),secondCoopFailure);return;}
   const cooperativeElectionPostmark=window.verifiedCooperativeElectionPostmark?.(originalAsk,heldCooperativeElectionPostmark);
   if(cooperativeElectionPostmark){financeMeetingPlanner=null;cooperativeElectionPostmarkContext=cooperativeElectionPostmark.cooperativeElectionPostmarkContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社郵戳:(timely|late)$/,(m,k)=>k==="timely"?"會後第三日或更早":"會後第四日或更晚"),cooperativeElectionPostmark);return;}
   const heldAssociationElectionResult=associationElectionResultObjectionContext;
@@ -3742,6 +3744,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261205-ordinary-board-notice-short"></script>
 <script src="association-meeting-record-scope.js?v=20261206-commercial-joint-tally"></script>
+<script src="cooperative-second-failure-vote.js?v=20261206-second-failure"></script>
 <script src="cooperative-assembly-calendar.js?v=20261206-coop-assembly-proxy-tally"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
