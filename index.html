@@ -1585,6 +1585,7 @@ let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let associationElectionResultObjectionContext=null;
+let associationLimitedMarkAdoptionContext=null;
 let electionObjectionContext=null, charityQuestionContext=null,attendanceDisputeContext=null;
 let rosterSharingContext=null;
 let coopBallotContext=null;
@@ -1809,6 +1810,7 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldLimitedMarkAdoption=associationLimitedMarkAdoptionContext;associationLimitedMarkAdoptionContext=null;
   const heldIndividualMemberProxy=individualMemberProxyContext;individualMemberProxyContext=null;
   const heldReportWasPrevious=verifiedReportWasPrevious,heldAccrualWasPrevious=verifiedAccrualWasPrevious;
   verifiedReportWasPrevious=false;verifiedAccrualWasPrevious=false;
@@ -2060,6 +2062,8 @@ async function ask(q){
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
   const heldAssociationElectionResult=associationElectionResultObjectionContext;
   associationElectionResultObjectionContext=null;
+  const limitedMarkAdoption=window.verifiedAssociationLimitedMarkAdoption?.(originalAsk,heldLimitedMarkAdoption);
+  if(limitedMarkAdoption){financeMeetingPlanner=null;associationLimitedMarkAdoptionContext=limitedMarkAdoption.limitedMarkAdoptionContext;renderAnswer(originalAsk.replace(/^櫃檯確認限制連記:(pending|held)$/,(m,k)=>k==="pending"?"還沒表決，只是提議":"有表決，補充同意人數"),limitedMarkAdoption);return;}
   const statedElectionBallot=window.verifiedStatedElectionBallotStage?.(originalAsk);
   if(statedElectionBallot){financeMeetingPlanner=null;associationProxyArrivalContext=statedElectionBallot.associationProxyArrival;renderAnswer(originalAsk,statedElectionBallot);return;}
   const associationElectionResult=window.verifiedAssociationElectionResultObjection?.(originalAsk,heldAssociationElectionResult);
@@ -4003,6 +4007,7 @@ touch();
 <script src="association-proxy-arrival.js?v=20261206-known-proxy-ballot-stage"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261202-546-u35"></script>
+<script src="association-limited-mark-adoption.js?v=20261206-mark-consent-stage"></script>
 <script src="election-ballot-sequence.js?v=20261202-first-validate-ballots-scope-mark"></script>
 <script src="election-incident-clock.js?v=20261206-coop-attendance-facts"></script>
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
