@@ -1673,6 +1673,7 @@ let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
 let wageAndDissolutionContext=null;
+let ordinaryAgendaContext=null;
 let associationEquipmentEstateContext=null;
 let clubMembershipContext=null;
 let permitStatusContext=null;
@@ -2042,6 +2043,9 @@ async function ask(q){
   if(associationSupervisorVote){financeMeetingPlanner=null;associationSupervisorVoteContext=associationSupervisorVote.associationSupervisorVoteContext;renderAnswer(originalAsk,associationSupervisorVote);return;}
   const associationAnnualReview=window.verifiedAssociationAnnualReviewOrder?.(originalAsk,heldAssociationAnnualReview);
   if(associationAnnualReview){financeMeetingPlanner=null;associationAnnualReviewContext=associationAnnualReview.associationAnnualReviewContext;renderAnswer(originalAsk,associationAnnualReview);return;}
+  const heldOrdinaryAgenda=ordinaryAgendaContext;ordinaryAgendaContext=null;
+  const ordinaryAgenda=window.verifiedAssociationOrdinaryAgenda?.(originalAsk,heldOrdinaryAgenda);
+  if(ordinaryAgenda){ordinaryAgendaContext=ordinaryAgenda.ordinaryAgendaContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯確認普通或修章:(ordinary|charter)$/,(m,k)=>k==="ordinary"?"普通議案":"正式修章"),ordinaryAgenda);return;}
   const associationCharterTally=window.verifiedAssociationCharterTallyOrder?.(originalAsk,heldAssociationCharterTally);
   if(associationCharterTally){financeMeetingPlanner=null;associationCharterTallyContext=associationCharterTally.associationCharterTallyContext;renderAnswer(originalAsk,associationCharterTally);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
@@ -3695,7 +3699,7 @@ touch();
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
 <script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>
 <script src="association-resignation-term.js?v=20261205-chair-corrected-half-month"></script>
-<script src="association-charter-tally-order.js?v=20261206-2"></script>
+<script src="association-charter-tally-order.js?v=20261206-ordinary-agenda"></script>
 <script src="association-annual-review-order.js?v=20261206-1"></script>
 <script src="association-supervisor-resignation-vote.js?v=20261206-2"></script>
 <script src="office-resignation-scope.js?v=20261201-supervisor-qualified-negation"></script>
