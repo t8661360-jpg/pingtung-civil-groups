@@ -96,7 +96,31 @@ function countyCommerceDues(raw,prior){
   steps:lessons,refs:[law(59),law(60),law(33),law(15),...(nums?[law(29)]:[])],
   questionState:{focus:'county-commerce-dues'},localGuildContext:{scope:'county-commerce-dues',nums}};
 }
+// Direct-company representatives of a county commercial association are not guild delegates.
+function countyCommerceRepresentatives(raw,prior){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>420||/全國|省商業會|直轄市商業會|工業會|工會|合作社|社團法人|一般協會|普通協會|罷免|解散|停業|欠費|分公司|分店|跨縣|職缺|任用|聘僱|總幹事|裁罰|改派通知|監護|破產|被判刑|未成年|章程修正|表決門檻|代理|委託/.test(q))return null;
+ const fixed=/屏東縣商業會|本縣商業會|縣(?:[（(]市[）)])?商業會/.test(q)&&!/(?:不是|並非|不問)(?:屏東縣|本縣|縣(?:[（(]市[）)])?)商業會/.test(q);
+ const follow=prior?.scope==='county-commerce-representatives'&&/^(?:那|更正|補充|其實)/.test(q)&&!/換題|新題|另問/.test(q);
+ if(!(fixed||follow))return null;
+ const direct=/直接(?:入會|加入|會員)|公司會員|公司.{0,10}(?:成為|是)(?:屏東縣商業會)?(?:公司)?會員|依法直接|(?:不派|改派).{0,16}經理人/.test(q);
+ const named=/經理(?:人)?|負責人|員工|職員/.test(q);
+ const selecting=/派|充任|當(?:會員)?代表|代表(?:名額|席次)|幾(?:個|位|名)代表/.test(q);
+ if(!(direct||follow&&prior.direct)||!named||!selecting||/如果當地有同業公會|能不能先加入|(?:如果|若|假如)可以直接加入|可(?:不可以|否)直接加入|能不能直接加入/.test(q))return null;
+ const guild=/(?:商業)?同業公會/.test(q.replace(/(?:沒有|沒|無).{0,13}(?:商業)?同業公會/g,''))&&/商業同業公會.{0,23}(?:會員|人員|派|職員)|另一(?:個|邊).{0,23}(?:同業公會|現任職員)|兩邊|二人都/.test(q);
+ const fixedCountyOne=/(?:改派|只派|決定派)(?:一(?:名|位))?(?:公司)?的?經理人/.test(q)&&!/(?:不是|並非|不派|不能派|不會派)(?:一(?:名|位))?(?:公司)?的?經理人/.test(q)&&!/(?:兩|二|2)(?:名|位)經理人/.test(q.replace(/不派兩名/g,''));
+ const steps=[
+  ['屏東縣商業會的直接公司會員：一家一位','依第60條，公司、行號直接會員只限派一位，由負責人或經理人充任。一般職員若不是負責人或經理人，不能只憑員工身分受派；就算兩人都具經理人資格，仍不能同時派兩人代表同一公司。'+(fixedCountyOne?'依更正的一位經理人，若確為公司經理人且其他資格合規，可由公司派為該會的一個代表。':'')],
+  ...(guild?[['各業商業同業公會：席次、成年與資格分開','依第15至18條，會員公司先按會費等級與章程核准一至七人；負責人、經理人或成年現任職員符合法定條件時，都可依程序受派，每名合格代表各有一權。'+(/三(?:名|位|席)|3(?:名|位|席)/.test(q)?'若該公司在這個同業公會確有三席，三位現任職員都已成年且符合其他資格，可派三人，各自有一票。':'')]]:[]),
+  ...(/團體會員/.test(q)?[['縣商業會的團體會員不是公司直接會員','團體會員的代表名額依負擔經費比例及該會章程，不能套直接公司會員的一人限制。']]:[])
+ ];
+ return {direct:true,guarded:true,category:'商業團體｜公司會員代表資格',
+ title:guild?'縣商業會與商業同業公會，派代表各按自己的規則':'縣商業會直接公司會員只派一位，須是負責人或經理人',
+ summary:fixedCountyOne?'公司若依法是縣商業會的直接會員，派一位具資格的公司經理人可以。'+(guild?'另一個同業公會照原本已確認的席次及代表資格辦理。':''):'縣商業會的直接公司會員只能派一位負責人或經理人，不能派兩位，也不能只以一般員工身分當代表。'+(guild?'商業同業公會則允許符合法定資格的成年現任職員。':''),
+ steps,refs:[law(55),law(60),...(guild?[law(15),law(16),law(17),law(18)]:[])],localGuildContext:{scope:'county-commerce-representatives',direct:true},questionState:{focus:'county-commerce-membership',domain:'membership'}};
+}
 function countyCommerce(raw,prior){
+ const representatives=countyCommerceRepresentatives(raw,prior);if(representatives)return representatives;
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>320||/財產|出售|賣會館|借場地|會費|解散|欠費|罷免|會議通知|報備|開罰|裁罰|分公司|分店|兼營|工業會|職業工會|社員|合作社/.test(q))return null;
  const t=q.replace(/(?:不是|並非)(?:(?:屏東|本)?縣(?:[（(]市[）)])?商業會|全國商業總會)(?=$|[,，。;；!?])/g,'');
@@ -177,5 +201,5 @@ function route(raw, prior){
   const summary=site==='none'?'應加入屏東縣商業會，不是免入會，也不能以鄰縣同業公會代替。':site==='local'?'由公司或行號加入所在地的商業同業公會。':site==='both'?'兩家公司分開：沒有相符公會者加入屏東縣商業會；已有相符公會者加入屏東的商業同業公會。這一步不猜公司名稱對應。':'要先確認實際業別及屏東有無相符的商業同業公會，不用猜。';
   return {direct:true, guarded:true, title:'屏東公司、行號的商業團體入會',category:'商業團體｜入會對象與通知程序',summary,steps,refs,questionState:{focus:'compound'},localGuildContext:{site,unknown:!site,asksProcedure,businessMany},...(!site?{choiceHeading:'先選屏東是否已設有相符的公會',choices:Object.keys(labels).map(k=>({label:labels[k],question:command+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,countyCommerce,countyCommerceDues};return;}root.verifiedLocalCommercialGuildEnrolment=route;root.verifiedCountyCommerceMembership=countyCommerce;root.verifiedCountyCommerceDues=countyCommerceDues;
+if(typeof module!=='undefined'&&module.exports){module.exports={route,countyCommerce,countyCommerceDues,countyCommerceRepresentatives};return;}root.verifiedLocalCommercialGuildEnrolment=route;root.verifiedCountyCommerceMembership=countyCommerce;root.verifiedCountyCommerceDues=countyCommerceDues;
 })(typeof window!=='undefined'?window:globalThis);
