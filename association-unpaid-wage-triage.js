@@ -47,31 +47,78 @@ function route(q){
    refs:[labor(2),labor(22),labor(23),labor(74),law('勞資爭議處理法','N0020007',9),channel,...(outside?[]:[pingtung]),...(/無給職|志工|津貼/.test(t)?[guide]:[]),...(capital?[coopLaw]:[])],
    actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'}};
 }
+const wageScope=/欠薪|欠工資|欠薪水|薪水|薪資|工資/;
+const dissolutionScope=/解散|清算|關掉協會|關協會|(?:協會|理事長|理事會|會員).{0,20}(?:乾脆收掉|直接收掉|說.{0,3}收掉)|(?:乾脆|直接|自己)收掉/;
+const wageActor=/總幹事|幹事|員工|受僱|勞工|工作人員|薪水未付|薪資未付|工資未付/;
+const statusNeg=/未(?:經|辦|曾|向|有)?(?:向)?法院.{0,8}(?:登記|法人)|(?:沒有|並未|未曾|還沒|尚未|沒).{0,8}(?:法院(?:法人)?登記|法院(?:辦|完成|做).{0,8}(?:法人|登記)|向法院.{0,7}(?:登記|辦)|法人登記)|(?:只(?:有)?|僅(?:有)?)(?:在|向)?(?:縣府|主管機關)?立案|無法人登記|(?:還沒|沒|尚未|沒有)辦法院法人(?![，,。；;]嗎)/;
+const statusPos=/法院(?:已|早已)?登記(?:為|成)社團法人|法院社團法人|法院登記的社團法人|(?:已經|已|辦妥|確實已|真的已).{0,7}(?:向?法院).{0,8}(?:法人|登記)|登記完成|法人登記已完成|法院(?:完成|辦妥).{0,6}(?:社團法人)?登記/;
+function wageRegistration(s){
+ const t=s.replace(/(?:不是|並非|不只是)(?:只有|僅有|只在|只|僅)(?:在|向)?(?:縣府|主管機關)?立案/g,'');
+ if(/(?:不知道|不清楚|不確定|不記得|不明|未確認).{0,17}(?:法院|法人登記|登記成功)|有沒有.{0,9}法院登記/.test(t))return 'unknown';
+ const a=statusNeg.test(t);
+ const p=t.replace(/(?:沒有|沒|未經|還沒|尚未|並未|未曾|不是)(?:在|向)?法院[^，,。；;、]{0,20}(?:登記|法人)(?:為|成)?(?:社團法人)?/g,'').replace(/(?:沒|沒有|還沒|尚未)(?:完成|辦妥)法人登記/g,'');
+ const b=statusPos.test(p);
+ return a===b?'unknown':a?'filed':'court';
+}
 function wageAndDissolution(input,prior){
- const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
- const picked=t.match(/^櫃檯補充協會欠薪解散:(filed|court)$/)?.[1];
- if(!t||t.length>340||(picked&&!prior?.wageAndDissolution))return null;
- if(!picked){
+ let t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const reset=/^(?:另問|新題|新問題|換(?:新)?(?:一)?題|換個題|換個問題)[，,：:]*/;
+ if(reset.test(t)){t=t.replace(reset,'');prior=null;}
+ if(!t||t.length>495)return null;
+ const held=prior?.wageAndDissolution?prior:null;
+ const picked=t.match(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/);
+ let states,more=false;
+ if(picked){
+  const k=picked[2]||'one';if(!held?.states||held.states[k]!=='unknown')return null;
+  states={...held.states,[k]:picked[1]};more=true;
+ }else{
   const admitted=t.replace(/(?:不是|並非|不問)(?:商業同業公會|商業會|工會|合作社|信合社)(?=[,;、。!?]|$|而是)/g,'');
-  if(!/協會|一般社會團體/.test(admitted)||/合作社|商業會|公會|工會|漁會|農會|管委會/.test(admitted))return null;
-  if(!/解散|清算|關掉協會|關協會/.test(t)||!/薪水|薪資|工資|欠薪/.test(t)||!/總幹事|幹事|員工|受僱|勞工|工作人員|薪水未付|薪資未付|工資未付/.test(t))return null;
-  if(!/欠|積欠|拖欠|沒.{0,8}(?:發|付|拿|領)|不出|還沒付|未.{0,6}(?:發|付)|不到.{0,4}發薪/.test(t))return null;
-  if(/(?:沒有|未曾|不是)(?:實際|真的)?(?:受僱|聘僱)|退會|追討會費|工資墊償基金|資遣費如何算|復職|支付命令|強制執行|董事.{0,5}連帶|欠薪人有沒有個人責任/.test(t))return null;
+  if(/合作社|商業會|公會|工會|漁會|農會|管委會|退會|追討會費|工資墊償基金|資遣費如何算|復職|支付命令|強制執行|董事.{0,5}連帶|欠薪人有沒有個人責任/.test(admitted))return null;
+  if(/(?:沒有|未曾|不是)(?:實際|真的)?(?:受僱|聘僱)|(?:已無|沒有任何|不欠)(?:積欠的)?(?:工資|薪水|薪資|欠薪)/.test(t))return null;
+  const correction=t.match(/^(?:只更正|更正|只改|只補充|補充)[，,：:]?(?:只有)?(甲|乙)?/);
+  if(correction&&held?.states&&/法人登記|法院.{0,12}(?:登記|法人)|(?:法院|縣府).{0,6}立案/.test(t)){
+   const k=correction[1]||'one';if(!Object.hasOwn(held.states,k))return null;
+   const fact=t.slice(correction[0].length).split(/[，,；;。](?:其他|其餘|甲|乙)/)[0];
+   const value=wageRegistration(fact);
+   if(value==='unknown'&&!/不知道|不確定|不清楚|未確認|還未知/.test(fact))return null;
+   states={...held.states,[k]:value};more=true;
+  }else{
+   if(!/協會|(?:一般|普通)社會團體/.test(admitted)||!wageScope.test(t)||(!wageActor.test(t)&&!(held&&/^(?:這次|更正|只更正|補充)/.test(t))))return null;
+   if(!dissolutionScope.test(t)&&!(held&&/這次|更正|補充/.test(t)&&/表決|(?:總會|會員).{0,10}同意|一起清/.test(t)&&/法院|法人/.test(t)))return null;
+   if(!/欠|積欠|拖欠|沒.{0,12}(?:發|付|拿|領)|不出|還沒付|未.{0,6}(?:發|付)|不到.{0,4}發薪/.test(t))return null;
+   const m=[...t.matchAll(/(?:^|[；;。，,、：:]|與|和)(甲|乙)(?=(?:是|為|這間|協會|普通|以|有|沒|一般|只|已|還|也|同樣|又|未|尚|不))/g)];
+   const named={};for(const [i,x] of m.entries()){
+    const k=x[1];if(Object.hasOwn(named,k))continue;
+    const facts=t.slice(x.index+x[0].length,m[i+1]?.index??t.length).split(/[。；;]/)[0];
+    named[k]=wageRegistration(facts);
+   }
+   states=Object.hasOwn(named,'甲')&&Object.hasOwn(named,'乙')?named:{one:wageRegistration(t)};
+  }
  }
- const explicitUnknown=!picked&&/(?:不知道|不清楚|不確定|不記得).{0,14}(?:法院|法人登記)|有沒有.{0,9}法院登記/.test(t);
- const filed=picked==='filed'||!picked&&!explicitUnknown&&/(?:未辦|沒有|未曾|還沒|尚未).{0,7}(?:法院登記|法人登記)|(?<!不是)(?<!並非)(?:只(?:有)?|僅(?:有)?)(?:縣府|主管機關)?立案/.test(t)&&!/(?:不是|並非)(?:只有|只|僅)(?:縣府)?立案/.test(t);
- const court=picked==='court'||!picked&&!explicitUnknown&&!filed&&/(?:法院(?:已|早已)?登記為社團法人|法院社團法人|法院登記的社團法人|(?:已經|已|辦妥).{0,5}(?:法院法人登記|法院登記|法院登記為社團法人|社團法人登記|向法院登記))/.test(t);
- const assoc=n=>law('人民團體法','D0050091',n), civil=n=>law('民法','B0000001',n);
+ const assoc=n=>law('人民團體法','D0050091',n),civil=n=>law('民法','B0000001',n);
+ const ordinaryVote='依人民團體法第27條，會員（會員代表）大會須過半數出席，並有出席者三分之二以上同意解散，不是理事長或理事會可自行宣布。';
+ const courtGuide='人民團體的會務解散決議先核對人民團體法第27條：過半數出席、出席者三分之二以上同意。再分開確認法院的法人解散登記；民法第57條及法院公開申辦指引另有全體社員三分之二以上的要求，不能把出席者當全體。實際送件前，以登記法院的要求、適用特別法及章程核對，不只靠出席三分之二推定法院一定受理。';
+ const courtClear='法人解散後，在清算範圍內仍存續；由清算人依法清償債務並受法院監督。由章程、決議或法律決定清算人；依章程或總會決議解散時，董事應於十五日內報告法院。資產確實不足清償時，請向法院或法律專業人員確認破產與清算程序。';
+ const filedClear='清算依章程或大會決議；章程沒規定或會員大會不能召開，由理事長或依章程的代理人擔任清算人。無法產生清算人時，由主管機關選任並準用民法清算規定。';
  const steps=[
-  ['先列出積欠的工資，不等解散才處理','總幹事如果實際受僱、工資已到期，協會應足額給付。把各月應付與實付、帳戶餘額、應收款及其他債務分開列明，保留契約、出勤、薪資明細及付款紀錄。受僱者可向勞務提供地的勞工主管機關申請勞資爭議調解，也可諮詢欠薪申訴；不要簽與實收不符的清償文件。'],
-  ['自願解散及處理欠薪是兩件事','協會自行解散要依法由會員或會員代表大會決議，不是理事長或理事會單方面宣布，也不是帳戶沒錢就算已破產。不要先把錢或資產分掉、轉名或關戶；清算要列入尚未支付的工資，由清算程序依法處理。'],
-  ...(court?[['已向法院登記：走法人清算','法人解散後仍在清算所需範圍內存續，清算包括清償債務並受法院監督。由章程、決議或法律決定清算人；依章程或總會決議解散時，董事應於十五日內報告法院。資產確實不足清償，請立即向法院或法律專業人員確認破產及清算程序，不用一句「沒錢」代替資產與負債查核。']]:filed?[['只有主管機關立案：先按章程或大會決議辦理','清算依章程或大會決議；章程沒規定或會員大會不能召開，由理事長或依章程的代理人擔任清算人。無法產生清算人時，由主管機關選任並準用民法清算規定。請帶大會決議、財產與債務清冊向原立案主管機關確認後續。']]:[['法院登記只影響後面的清算路徑','沒有法院法人登記，先看章程或大會決議，必要時請原立案主管機關確認清算人；已在法院登記，依民法由清算人處理債權債務並受法院監督。欠薪兩邊都不能直接當作付清。']]),
-  ...(court||filed?[['清算時不要把所有工資順位講成一樣','雇主實際歇業、清算或宣告破產時，勞基法第28條對一定範圍的工資債權設有受償順序；是否能領回、實際金額及其他債權順位，仍須按事實和程序核對。']]:[])
+  ['先列出積欠的工資，不等解散才處理','總幹事如果實際受僱、工資已到期，協會應足額給付。把各月應付與實付、帳戶餘額、應收款及其他債務分開列明，保留契約、出勤、薪資明細及付款紀錄。受僱者可向勞務提供地的勞工主管機關申請勞資爭議調解或詢問欠薪申訴。'],
+  ['自願解散及處理欠薪是兩件事','協會自行解散要依法由會員或會員代表大會決議，不是理事長或理事會單方面宣布，也不是帳戶沒錢就算已破產。不要先把錢或資產分掉、轉名或關戶；清算要列入尚未支付的工資，由清算程序依法處理。']
  ];
+ const keys=Object.keys(states);
+ for(const k of keys){
+  const type=states[k],tag=k==='one'?'':k+'｜';
+  if(type==='court')steps.push([tag+'已向法院登記：表決與法人清算分開看',courtGuide+' '+courtClear]);
+  else if(type==='filed')steps.push([tag+'只有主管機關立案：先按章程或大會決議辦理',ordinaryVote+' '+filedClear+' 帶大會決議及資產債務清冊向原立案主管機關確認。']);
+  else steps.push([tag+'確認法院法人登記，欠薪債務不受影響',ordinaryVote+' 沒有法院法人登記時，清算先依章程或大會決議；如有法院登記，另確認民法第57條的全體社員門檻與法院申辦資料，再由清算人清理債務。']);
+ }
+ steps.push(['不要把所有工資順位講成一樣','雇主實際歇業、清算或宣告破產時，勞基法第28條對一定範圍的工資債權設有受償順序。是否能領回、金額及其他債權順位，要按事實和程序確認。']);
+ const court=Object.values(states).includes('court'),unknown=keys.filter(k=>states[k]==='unknown'),single=unknown.length===1?unknown[0]:null;
+ const refs=[labor(22),labor(23),labor(28),assoc(27),assoc(59),law('人民團體會務輔導辦法','D0020094',27),...(court||unknown.length?[civil(38),civil(40),civil(42),civil(57),{title:'法務部函：人民團體解散程序先核對人民團體法',source:'https://mojlaw.moj.gov.tw/LawContentExShow.aspx?etype=etype5&id=FE348483&kw=&type=E'},{title:'地方法院法人解散登記申辦指引（士林地院示例）',source:'https://sld.judicial.gov.tw/tw/dl-17945-2ea191c6617d42ee877d10f35a851306.html#page=14'}]:[]),law('勞資爭議處理法','N0020007',9)];
+ const suffix=single&&single!=='one'?':'+single:'';
  return {direct:true,guarded:true,category:'一般協會｜欠薪與解散清算',title:'協會不能用解散免掉欠薪',
-  summary:'不能只因沒錢就由理事長或理事會宣布解散，也不能把解散當成清償。實際受僱、已到期的工資仍是協會的債務；要保留證明、另依合法解散及清算程序處理。',
-  steps,refs:[labor(22),labor(23),...(court||filed?[labor(28)]:[]),assoc(27),assoc(59),law('人民團體會務輔導辦法','D0020094',27),...(court?[civil(38),civil(40),civil(42)]:[]),law('勞資爭議處理法','N0020007',9)],wageAndDissolutionContext:{wageAndDissolution:true},
-  ...(!court&&!filed?{choiceHeading:'協會有沒有向法院登記為社團法人？',choices:[{label:'只有縣府立案，沒有法院法人登記',question:'櫃檯補充協會欠薪解散:filed'},{label:'已向法院登記為社團法人',question:'櫃檯補充協會欠薪解散:court'}]}:{}),questionState:{focus:'compound'}};
+  summary:(more?'只更新你更正或確認的團體；其餘條件不變。':'')+'不能只因沒錢就由理事長或理事會宣布解散，也不能把解散當成清償。實際受僱、已到期的工資仍是協會的債務；要保留證明、另依合法解散及清算程序處理。',
+  steps,refs,wageAndDissolutionContext:{wageAndDissolution:true,states},
+  ...(single?{choiceHeading:single==='one'?'協會有沒有向法院登記為社團法人？':'只確認'+single+'是否已向法院登記',choices:[{label:'只有縣府立案，沒有法院法人登記',question:'櫃檯補充協會欠薪解散:filed'+suffix},{label:'已向法院登記為社團法人',question:'櫃檯補充協會欠薪解散:court'+suffix}]}:{}),questionState:{focus:'compound'}};
 }
 
 if(typeof module!=='undefined'&&module.exports){module.exports={route,wageAndDissolution};return;}
