@@ -2062,6 +2062,7 @@ async function ask(q){
   const heldMeetingSpeaking=meetingSpeakingContext;meetingSpeakingContext=null;
   const heldCharityQuestion=charityQuestionContext;charityQuestionContext=null;
   const heldAttendanceDispute=attendanceDisputeContext;attendanceDisputeContext=null;
+  const heldAssociationElectionResult=associationElectionResultObjectionContext;associationElectionResultObjectionContext=null;
   const priorElectionObjection=electionObjectionContext;electionObjectionContext=null;
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
@@ -2124,14 +2125,12 @@ async function ask(q){
   if(sameElectionDual){financeMeetingPlanner=null;sameElectionDualContext=sameElectionDual.sameElectionDualContext;renderAnswer(originalAsk,sameElectionDual);return;}
   const cooperativeElectionPostmark=window.verifiedCooperativeElectionPostmark?.(originalAsk,heldCooperativeElectionPostmark);
   if(cooperativeElectionPostmark){financeMeetingPlanner=null;cooperativeElectionPostmarkContext=cooperativeElectionPostmark.cooperativeElectionPostmarkContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社郵戳:(timely|late)$/,(m,k)=>k==="timely"?"會後第三日或更早":"會後第四日或更晚"),cooperativeElectionPostmark);return;}
-  const heldAssociationElectionResult=associationElectionResultObjectionContext;
-  associationElectionResultObjectionContext=null;
   const limitedMarkAdoption=window.verifiedAssociationLimitedMarkAdoption?.(originalAsk,heldLimitedMarkAdoption);
   if(limitedMarkAdoption){financeMeetingPlanner=null;associationLimitedMarkAdoptionContext=limitedMarkAdoption.limitedMarkAdoptionContext;renderAnswer(originalAsk.replace(/^櫃檯確認限制連記:(pending|held)$/,(m,k)=>k==="pending"?"還沒表決，只是提議":"有表決，補充同意人數"),limitedMarkAdoption);return;}
   const statedElectionBallot=window.verifiedStatedElectionBallotStage?.(originalAsk);
   if(statedElectionBallot){financeMeetingPlanner=null;associationProxyArrivalContext=statedElectionBallot.associationProxyArrival;renderAnswer(originalAsk,statedElectionBallot);return;}
   const associationElectionResult=window.verifiedAssociationElectionResultObjection?.(originalAsk,heldAssociationElectionResult);
-  if(associationElectionResult){associationElectionResultObjectionContext=associationElectionResult.context;financeMeetingPlanner=null;renderAnswer(originalAsk,associationElectionResult);return;}
+  if(associationElectionResult){associationElectionResultObjectionContext=associationElectionResult.context;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯確認協會選務出席:(present|absent)$/,(m,k)=>k==="present"?"有出席參加":"沒有出席參加"),associationElectionResult);return;}
   const cooperativeAnnualAuditDeadlines=window.verifiedCooperativeAnnualAuditDeadlines?.(originalAsk);
   if(cooperativeAnnualAuditDeadlines){
     const extraCooperativeAssessment=window.verifiedCooperativeAssessmentCurrent?.(originalAsk);
@@ -3970,7 +3969,7 @@ touch();
 <script src="association-own-contact-priority.js?v=20261206-contact-data-holder"></script>
 <script src="cooperative-assessment-current.js?v=20261206-separate-draft"></script>
 <script src="cooperative-annual-audit-deadlines.js?v=20261206-two-clocks"></script>
-<script src="association-election-result-objection.js?v=20261206-objection-oral"></script>
+<script src="association-election-result-objection.js?v=20261206-objection-record"></script>
 <script src="association-closed-records-and-notice.js?v=20261206-1"></script>
 <script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
