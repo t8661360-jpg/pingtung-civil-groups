@@ -1634,6 +1634,7 @@ let commercialAssemblyVotesContext=null;
 let commercialSeparatedTallyContext=null;
 let commercialRecallCountsContext=null;
 let commercialClosureOralContext=null;
+let commercialMemberBusinessContext=null;
 let commercialRepChangeSeatsContext=null;
 let commercialChamberActorContext=null;
 let commercialProxyHeadcountContext=null;
@@ -1935,6 +1936,7 @@ async function ask(q){
   const heldCommercialRecallCounts=commercialRecallCountsContext;commercialRecallCountsContext=null;
   const heldCommercialChamberActor=commercialChamberActorContext;commercialChamberActorContext=null;
   const heldCommercialRepChangeSeats= commercialRepChangeSeatsContext;commercialRepChangeSeatsContext=null;
+  const heldCommercialMemberBusiness=commercialMemberBusinessContext;commercialMemberBusinessContext=null;
   const heldCommercialClosureOral=commercialClosureOralContext;commercialClosureOralContext=null;
   const heldCommercialProxyHeadcount=commercialProxyHeadcountContext;commercialProxyHeadcountContext=null;
   const heldCommercialAssemblyClocks=commercialAssemblyClocksContext;commercialAssemblyClocksContext=null;
@@ -2115,6 +2117,8 @@ async function ask(q){
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
   if(commercialPairedAdmission){financeMeetingPlanner=null;localGuildContext=commercialPairedAdmission.localGuildContext;renderAnswer(originalAsk,commercialPairedAdmission);return;}
+  const commercialMemberBusiness=window.verifiedCommercialMemberBusinessStages?.(originalAsk,heldCommercialMemberBusiness);
+  if(commercialMemberBusiness){financeMeetingPlanner=null;commercialMemberBusinessContext=commercialMemberBusiness.commercialMemberBusinessContext;renderAnswer(originalAsk,commercialMemberBusiness);return;}
   const commercialWarningStage=window.verifiedCommercialWarningStage?.(originalAsk,heldCommercialWarningStage);
   if(commercialWarningStage){financeMeetingPlanner=null;commercialWarningStageContext=commercialWarningStage.commercialWarningStageContext;renderAnswer(originalAsk,commercialWarningStage);return;}
   const commercialResignationAndRecall=window.verifiedCommercialResignationAndRecall?.(originalAsk,heldCommercialResignationRecall);
@@ -3991,6 +3995,7 @@ touch();
 <script src="association-closed-records-and-notice.js?v=20261206-1"></script>
 <script src="commercial-chamber-actor-seats.js?v=20261206-1"></script>
 <script src="commercial-rep-change-and-chamber-seats.js?v=20261206-1"></script>
+<script src="commercial-member-business-stages.js?v=20261206-1"></script>
 <script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
