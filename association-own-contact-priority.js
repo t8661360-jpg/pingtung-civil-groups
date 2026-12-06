@@ -1,0 +1,42 @@
+(function(root){
+'use strict';
+const pd=n=>({title:'個人資料保護法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno='+n});
+const rosterRef={title:'人民團體會務輔導辦法第10條：會員大會應出席名冊',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=10'};
+const publicRef={title:'政府資訊公開法第18條：限制與可分部分',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0020026&flno=18'};
+const contact=/(?:電話|手機|住址|地址|聯絡資料|個人資料|個資|資料|複本|副本)/;
+const self=/(?:我本?人的?|我的|我自己的?|我自己|自己(?:的)?|本人(?:的)?)(?:在[^，,。；;]{0,11})?[^，,。；;]{0,10}(?:手機|電話|門牌|地址|住址|聯絡資料|個人資料|個資|資料|複本|副本)|(?:我就是本人|我是本人|自家(?:的)?(?:住址|地址|電話|手機))/;
+function route(raw,last){
+ const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');if(!q||q.length>465||/^(?:換(?:一|新)?題|另問|再問另一)|(?:(?:已經|已|不小心)(?:被|把)?.{0,11}(?:外流|外洩|誤寄|誤傳|貼到公開|寄錯))|通報|遭外洩|遭外流|資料外洩|銀行|股金|收據|發票|退費|聲請閱卷|戶籍謄本|醫療|病歷|掛號回執|法院法人|選舉人名冊|罷免名冊|員工名簿/.test(q))return null;
+ const clean=q.replace(/(?:不是|不是在問|不是要問|不談|不問)(?:商業(?:同業)?公會|公會|合作社|工會|信用合作社)(?=[,，、;；。]|$)/g,'');
+ if(/合作社|工會|公會|不是協會|(?:我|替|幫)(?:朋友|配偶|家人)|不是本人/.test(clean))return null;
+ const assoc=/協會|一般社會團體/.test(clean);
+ const follow=!!(last?.ownContactPriority&&/^(?:只)?(?:更正|補充)(?:上一題|剛才|前面|同一件)/.test(clean));
+ if(!assoc&&!follow||!self.test(clean)&&!follow)return null;
+ const t=clean.replace(/^(?:只)?(?:更正|補充)(?:上一題|剛才|前面|同一件)[^,，。;；]{0,9}[,，。;；]/,'');
+ const negRead=/(?:不是|並非|不要|不想|不用|沒有要|不必)(?:要|在)?(?:查閱|查詢|查|看|索取|拿|取)(?:資料|副本|複本|複製本|影本|整份名冊|同一筆資料)?(?=[,，、。;；]|$)/g;
+ const negFix=/(?:不是|並非|不要|沒有要|不想|不請|不用|不必)(?:要|我|申請)?(?:請求)?(?:更正|修改|改|糾正|補正)(?:自己的|本人的|我的)?(?:資料|地址|住址|電話)?(?=[,，、。;；]|$)/g;
+ const scope=t.replace(negRead,'').replace(negFix,'').replace(/(?:不是|沒有要|不想)(?:要|申請|給我)?(?:整本|整份)(?:名冊|資料|會員名冊)(?:要|的)?(?:副本|複本|複製本|影本)?(?=[,，、。;；]|$)/g,'');
+ const personalPieces=scope.split(/(?:第二[件項]|第三[件項]|另外(?:仍|還|要看|我也是)|其餘|旁邊另有)/);
+ const mine=personalPieces[0];
+ const onlyReading=/(?:不是要|不請|不想|不用|現在不是要)(?:更正|改)(?:本人的|自己的|資料)?[,，].{0,15}只(?:要|想|問)/.test(t);
+ const fix=!onlyReading&&/更正|補正|登錯|記錯|寫錯|打錯|資料有誤|改一改|請(?:協會|他|會方)改/.test(mine)&&contact.test(mine);
+ const read=/(?:查(?:詢|閱|看)?|閱覽|看(?!到)|索取|拿|給我|申請)[^，,。;；]{0,10}(?:我本人的|我的|本人(?:的)?|自己的|同一筆(?:本人)?)(?:原本的|原本)?(?:資料|電話|地址|原本|個資|複本|副本)|(?:資料|個資)(?:的)?(?:複本|副本|複製本)|查本人(?=[及與、，,。]|$)|只要.{0,9}(?:複本|副本)/.test(mine)&&!/(?:不想|不是要|沒有要)(?:索取|拿|要)(?:副本|複本|影本)/.test(mine);
+ const checkRoster=/大會|會前/.test(scope)&&/應出席|資格審定|審定資格|查名冊|閱覽名冊|閱覽應出席|(?:查|看)[^。；;]{0,18}名冊/.test(scope);
+ const gov=/(?:向|跟|請|由|找)縣府/.test(scope)&&/(?:一般民眾|申請資訊|政府資訊|公眾調閱|申請.{0,12}名冊|提供未遮蔽)/.test(scope)&&/名冊|其他會員|第三人/.test(scope);
+ if(!fix&&!read||!contact.test(mine)||!self.test(mine)&&!follow)return null;
+ if(/(?:整份|整本)(?:名冊|會員名冊|聯絡資料)/.test(scope)&&!checkRoster&&!gov)return null;
+ const disputed=fix&&/資料.{0,12}有爭議|有爭議|沒釐清|可能沒錯|爭議時/.test(mine);
+ const onlyFollow=follow&&/只(?:要|答|問)|第一件事/.test(t)&&!fix&&read;
+ const who='透過持有資料的協會正式管道申請，說明要改哪裡或查哪一欄，私下核對身分；不在公開群組、小屏或轉傳連結貼證件，也不用交整本名冊。';
+ const lines=[];
+ if(fix)lines.push(['更正你本人的資料','由持有資料的協會受理；說明錯的是哪個欄位並適當釋明。受理後 30 日內作成准駁，必要時最多再延 30 日，應書面通知原因。這是准駁期限，不是限期保證修改。']);
+ if(read)lines.push(['查詢、閱覽或取得本人副本','受理後 15 日內作成准駁；必要時最多再延 15 日，書面通知原因。這只限本人留存資料，依法有不提供的例外時另核對。']);
+ if(!onlyFollow)lines.push(['安全核對身分',who]);
+ if(disputed)lines.push(['資料正確性有爭議，先停用','正確性尚有爭議的部分，原則應主動或依請求停止處理或利用。因執行職務或業務確有必要，或經你書面同意，並註明有爭議，才得例外；不要把有疑義的資料當確定資料轉發。']);
+ if(!onlyFollow&&checkRoster)lines.push(['會員大會名冊另走會員閱覽','理事會應在會員（代表）大會召開 15 日前審定應出席資格、造冊供會員閱覽。可在會所或有身分驗證的管道閱覽依法應記載的欄位；不要以保護個資拒絕法定閱覽，也不要把整份可下載轉傳的名冊貼到公開網路或群組。']);
+ if(!onlyFollow&&gov)lines.push(['向縣府申請公開，不等同會內閱覽','先查縣府是否持有這份資料；不能假定縣府都有協會會員名冊。有持有時也應依法核對：涉及第三人住址、電話等有侵害隱私之虞的，原則限制；法定公益、生命身體健康必要或當事人同意等例外另審查。能分開提供的其餘部分，依法評估分離後提供，不直接交付未遮蔽整份。']);
+ return {direct:true,guarded:true,category:'一般協會｜本人聯絡資料',title:'本人資料請求與名冊查閱要分開',summary:fix&&read?'更正本人的資料：受理後 30 日內准駁。查閱本人資料或取副本：受理後 15 日內准駁。兩件事向持有資料的協會分開提出。':fix?'可以向持有資料的協會請求更正你本人的資料，受理後 30 日內作成准駁。':'本人查閱或取得副本，受理後 15 日內作成准駁；必要時最多延長 15 日，須書面通知原因。',steps:lines,refs:[pd(3),...(fix?[pd(11)]:[]),...(read?[pd(10)]:[]),pd(13),...(!onlyFollow&&checkRoster?[rosterRef]:[]),...(!onlyFollow&&gov?[publicRef]:[])],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ownContactPriority:true,ask:read,fix},questionState:{focus:'cross-association-own-contact-priority'}};
+}
+if(typeof module==='object'&&module.exports)module.exports={route};
+else root.verifiedAssociationOwnContactPriority=route;
+})(typeof window!=='undefined'?window:globalThis);
