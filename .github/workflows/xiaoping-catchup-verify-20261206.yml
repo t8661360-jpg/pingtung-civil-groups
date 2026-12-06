@@ -1,19 +1,19 @@
 name: 小屏停用缺失修復後固定題複驗
 on:
   push:
-    branches: [main]
-    paths: ['.github/workflows/xiaoping-catchup-verify-20261206.yml']
+    branches: [main, 'audit/catchup-20261206-0755']
+    paths: ['.github/workflows/xiaoping-catchup-verify-20261206.yml', 'scripts/catchup-verify-20261206.mjs', 'scripts/catchup-gap-20261206-0755.json']
   workflow_dispatch:
 permissions:
   contents: read
   issues: write
 concurrency:
-  group: xiaoping-catchup-verify-20261206
+  group: xiaoping-catchup-verify-20261206-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       max-parallel: 4
@@ -68,20 +68,21 @@ jobs:
             const {owner,repo}=context.repo;
             const files=fs.existsSync('reports')?fs.readdirSync('reports').filter(x=>/^verify-(local|published)-\d+\.json$/.test(x)):[];
             const reports=files.map(x=>JSON.parse(fs.readFileSync('reports/'+x,'utf8')));
-            const report=['## 2026-12-06 修復後固定題複驗','版本：'+context.sha,'保留原78個基準不符題、15個待覆核題，另1個口語變形。每種環境各94題。'];
+            const report=['## 2026-12-06 固定題＋未觀察到快測時段補測','測試提交：'+context.sha,'網站來源版本：7ef5942a8c2a2fdab19f9d287b60dd37dbf71e30','06:25–07:50 共18個已結束時段，按固定版本題庫重放234次選題；去重146筆；與固定94題重疊44筆。不是歷史時段實際執行。'];
             let ok=true;
             for(const target of ['local','published']){
               const r=reports.filter(x=>x.target===target);
               const result=r.flatMap(x=>x.results);
               const pass=result.filter(x=>x.status==='PASS').length;
-              const unique=new Set(result.map(x=>x.q)).size;
-              const complete=r.length===4&&r.every(x=>x.commit===context.sha&&!x.versionError&&x.results.length===x.expected)&&result.length===94&&unique===94;
-              ok=ok&&complete&&pass===94;
-              report.push('- '+target+'：'+pass+'/94 通過，'+(result.length-pass)+' 不符或執行錯誤，'+(94-result.length)+' 未取得；版本及分片完整性：'+(complete?'確認':'未確認'));
+              const unique=new Set(result.map(x=>JSON.stringify([x.q,x.want]))).size;
+              const fixed=result.filter(x=>x.fixed),gap=result.filter(x=>x.gapSlots?.length),slots=r[0]?.gapSlots||[];
+              const complete=r.length===4&&new Set(r.map(x=>x.shard)).size===4&&r.every(x=>x.commit===context.sha&&!x.versionError&&x.results.length===x.expected&&x.sourceCommit==='7ef5942a8c2a2fdab19f9d287b60dd37dbf71e30'&&JSON.stringify(x.gapSlots)===JSON.stringify(slots))&&result.length===196&&unique===196&&fixed.length===94&&gap.length===146&&slots.length===18&&slots.every(s=>gap.filter(t=>t.gapSlots.includes(s)).length===13);
+              ok=ok&&complete&&pass===196;
+              report.push('- '+target+'：固定題 '+fixed.filter(x=>x.status==='PASS').length+'/94；漏測補測 '+gap.filter(x=>x.status==='PASS').length+'/146；合計 '+pass+'/196 文字片段符合，'+result.filter(x=>x.status==='REVIEW').length+' 澄清基準需覆核，'+result.filter(x=>x.status==='FAIL').length+' 基準不符，'+result.filter(x=>x.status==='ERROR').length+' 執行錯誤，'+(196-result.length)+' 未取得；版本及分片完整性：'+(complete?'確認':'未確認'));
               for(const x of r.filter(x=>x.versionError))report.push('  - '+x.shard+'：'+x.versionError);
               for(const x of result.filter(x=>x.status!=='PASS'))report.push('  - '+x.status+'｜'+x.q+'｜'+(x.missing?.join('、')||x.error||x.title));
             }
-            report.push('這是固定問題的文字及瀏覽器分流複驗，不等於全部法規已人工審定或全部歷史通過題完成整站回歸。不自動關閉原 Issue。');
+            report.push('這是固定問題的文字及瀏覽器分流複驗；FAIL 為基準不符，不直接認定法律錯答；REVIEW 為僅命中澄清或選單基準，仍需語意覆核。版本異常與執行錯誤另列。不是全面法規審定。不自動關閉原 Issue。');
             const body=report.join('\n');
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,body+'\n');
             const marker='<!-- xiaoping-catchup-verify:'+context.runId+' -->';
