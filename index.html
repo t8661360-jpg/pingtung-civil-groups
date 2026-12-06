@@ -2028,6 +2028,8 @@ async function ask(q){
   if(commercialRecallCounts){financeMeetingPlanner=null;commercialRecallCountsContext=commercialRecallCounts.commercialRecallCountsContext;renderAnswer(originalAsk,commercialRecallCounts);return;}
   const commercialClosureOral=window.verifiedCommercialClosureOral?.(originalAsk,heldCommercialClosureOral);
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
+  const associationOwnContactPriority=window.verifiedAssociationOwnContactPriority?.(originalAsk,heldSubjectAccess);
+  if(associationOwnContactPriority){financeMeetingPlanner=null;subjectAccessContext=associationOwnContactPriority.subjectAccessContext;renderAnswer(originalAsk,associationOwnContactPriority);return;}
   const commercialConvenerMeetings=window.verifiedCommercialConvenerMeetings?.(originalAsk);
   if(commercialConvenerMeetings){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialConvenerMeetings);return;}
   const catchupFinal=window.verifiedCatchupFinal?.(originalAsk);
@@ -3828,6 +3830,7 @@ touch();
 <script src="commercial-mortgage-vote-split.js?v=20261206-commercial-identity-mixed"></script>
 <script src="commercial-assembly-votes.js?v=20261206-commercial-corrected-identity"></script>
 <script src="guild-charter-deadline.js?v=20261204-guild-charter-deadline"></script>
+<script src="association-own-contact-priority.js?v=20261206-1"></script>
 <script src="commercial-closure-oral.js?v=20261206-1"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
