@@ -4,7 +4,34 @@ const law=(name,p,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/
 const election=n=>law('人民團體選舉罷免辦法','D0050093',n);
 const oral={title:'內政部：理事長於會員大會口頭辭職',source:'https://www.moi.gov.tw/News_Content.aspx?Create=1&n=14119&s=219866'};
 const clock={title:'內政部：理事長准辭及補選如何起算',source:'https://www.moi.gov.tw/News_toggle3.aspx?PageSize=30&n=174&page=82&sms=9015'};
+// A formally effective chair resignation is distinct from a recall and a director vacancy.
+function effectiveChairOnly(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:要問|在問)?(?:辭(?:去)?理事(?:職務|席次)?|罷免(?:理事長|會長)?)(?=[,.。;!?、]|而是|$)/g,'');
+ if(!t||t.length>300||!/(?:一般|普通)協會|(?:一般|普通)社會團體/.test(t)||!/理事長|會長/.test(t))return null;
+ if(/合作社|公會|工會|商業會|工業會|農會|漁會|基金會|社區發展協會|罷免|免職|死亡|過世|撤回|收回辭呈|監事|總辭|同時辭|銀行|用印|公文|決算|會員除名|帳冊|對外|解散|失聯|欠薪|補助|超過.{0,5}一個月/.test(t))return null;
+ if(/(?:尚未|仍未|未曾|還沒|沒有|未經|不確定|不知道|不清楚|是否已|有沒有).{0,12}(?:生效|准辭|辭職|卸任|出缺)|只(?:有|是)(?:口頭|收到辭呈)|另一次|另場|另家|兩場|如果|假如|假設/.test(t))return null;
+ const asked=/補選|誰.{0,9}(?:選|接)|哪(?:個|一個|場).{0,8}會議|多少天|多久|哪天|何日起|起算|天內/.test(t);
+ const only=/只(?:有|是|不過)?辭.{0,3}(?:理事長|會長)|辭去(?:理事長|會長)(?:職務|一職)|(?:理事|常務理事)(?:仍|還)(?:然|是|在){1,3}(?:任|理事)?|仍(?:保有|保留|擔任)(?:常務)?理事|(?:還是|還留|仍留)(?:一般|普通|常務)?理事/.test(t);
+ const roleResignation=/書面(?:辭職|請辭|辭去)|辭呈|只辭.{0,3}(?:會長|理事長)|辭去(?:會長|理事長)|辭職.{0,6}生效/.test(t);
+ const effective=/(?:已|已經|確實)(?:依法|正式|經理事會)?(?:依法|正式)?(?:准辭|出缺|解任|卸任)|(?:辭職|請辭|准辭)(?:已|已經|也|確實|正式|確定|已依法){0,3}生效|理事會.{0,8}決議准辭/.test(t);
+ if(!asked||!only||!roleResignation||!effective)return null;
+ const short=/(?:任期|所遺|尚|還)?剩(?:下|餘)?(?:不到|不足|未滿|少於)(?:6|六)個月|(?:剩|還有|尚有)(?:[1-5]|一|二|兩|三|四|五)個月(?!半|多|又|零|以上)/.test(t);
+ const notShort=!short&&/(?:剩|還有|尚有)(?:[6-9]|1[0-9]|六|七|八|九|十)個月(?!不到|未滿)|(?:剩餘|所遺)任期(?:6|六)個月以上/.test(t);
+ const steps=[
+  ['誰選新理事長','依通常規則，由理事會辦理。設常務理事，由理事就常務理事中選出一人；未設，則由理事互選。若有主管機關核准的不同選任方式，依核准章程。'],
+  ['一個月從實際出缺日算','因書面請辭而出缺，從理事會決議准辭之日起算，不是辭呈收件日，也不用等到在會員（代表）大會報告才起算。'],
+  ['只辭理事長，不補沒有出缺的理事席','據實保留理事席次，不能把仍在任者當成理事已出缺或叫候補直接頂替。']
+ ];
+ if(!notShort)steps.push(['不足六個月才有代理例外','所遺任期不足六個月，得在出缺後一個月內依章程規定，或由常務理事互推一人代理；未設常務理事，由理事互推。若恰好六個月，不屬不足六個月。']);
+ return {direct:true,guarded:true,explicitEffectiveChairOnly:true,category:'一般協會｜理事長出缺補選',
+ title:'只辭理事長：從准辭日起算，不動理事席次',
+ summary:short?'出缺只在理事長一職。依你所說剩餘任期不足六個月，可在出缺後一個月內依法採代理，不一定要補選。':'出缺只在理事長一職。原則由理事會依法在出缺日起一個月內補選，不是走罷免程序。',
+ steps,refs:[law('人民團體法','D0050091',17),law('人民團體法','D0050091',41),election(17),election(27),{title:'內政部：理事長准辭及補選起算日',source:'https://www.moi.gov.tw/News_toggle3.aspx?PageSize=200&_CSN=1633&n=8361&page=1&sms=9015'}],questionState:{focus:'compound',domain:'association-chair-status'}};
+}
+
 function route(q){
+ const effective=effectiveChairOnly(q);if(effective)return effective;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>260||/合作社|公會|工會|基金會|農會|漁會|管委會|管理委員會|公司|過世|往生|死亡|身故|撤回|收回辭呈|辭呈.撤回|辭去理事職/.test(t))return null;
  const plainAssociation=/(?:一般|普通)協會|(?:我們|本會)是協會|協會的理事長/.test(t);
@@ -41,6 +68,6 @@ function route(q){
  summary:approved?(noShortTerm?'您說的剩餘任期不符合「不足六個月」的代理例外，應在一個月內補選。':'若只剩不到六個月，可在期限內依法互推代理，不一定得補選。')+'期限從准辭決議日算，不是收辭呈或大會報告的日期。':verbal||pendingStated?(verbal?'只口頭說不做，不因這句話就卸任。':'尚未由理事會決議准辭，不能視為辭職已生效。')+' 若無其他合法出缺原因，不能直接以出缺辦補選。':'理事長辭職要書面提出，由理事會決議准辭。條文未明定不准辭或久不議的效果，不能因此說理事會可無限期拒絕，也不能把最高票理事直接當接任人。',
  steps:approved?[next,oralStep]:verbal||pendingStated?[oralStep,hold,next]:[hold,oralStep,next],refs:[election(27),election(17),oral,clock],explicitPendingChair:pendingStated&&!approved&&!/不開會|不召集|過半.{0,8}連署|連署.{0,8}過半|另問/.test(t),questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,effectiveChairOnly};return;}
 root.verifiedAssociationChairResignationDeadlock=route;
 })(typeof window!=='undefined'?window:globalThis);
