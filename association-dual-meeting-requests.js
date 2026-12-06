@@ -31,7 +31,7 @@ function parse(q,prior){
    if(prior?.scope!=='dual-meeting-requests'||prior.dates[+chip[1]]!==null)return null;
    dates=[...prior.dates];dates[+chip[1]]=chip[2]==='y'?true:null;
  }else if(prior?.scope==='dual-meeting-requests'&&/^(?:只更正|更正|補充|只改)/.test(s)){
-   const head=s.replace(/^(?:只更正|更正|補充|只改)[：:，, ]?/,'').split(/[；;。]|(?:，|,)(?:其餘|其他|理事連署那封仍|監事會那封仍|臨時理事會的書面連署|臨時會員大會的正式函)/)[0];
+   const head=s.replace(/^(?:只更正|更正|補充|只改)[：:，, ]?/,'').split(/[；;。]|(?:，|,)(?:其餘|其他|理事連署那封仍|監事會那封仍|理事(?:的)?(?:書面)?(?:連署|聯名)(?:不變|一樣|仍)|監事會(?:的)?(?:正式)?函(?:不變|一樣|仍)|臨時理事會的書面連署|臨時會員大會的正式函)/)[0];
    const target=[/臨時理事會|理事(?:的)?(?:書面)?(?:連署|聯名)|理事那封/.test(head),/會員(?:代表)?(?:臨時)?大會|監事會.{0,7}(?:那封|正式|發函)|監事.{0,3}函/.test(head)];
    if(target.filter(Boolean).length!==1||(!received.test(head)&&!unseen.test(head)))return null;
    dates=[...prior.dates];dates[target[0]?0:1]=receipt(head);
