@@ -1645,6 +1645,7 @@ let associationQuorumRecountContext=null;
 let budgetApprovalContext=null;
 let filingCorrectionContext=null;
 let requestedMeetingContext=null;
+let associationSupervisorVoteContext=null;
 let recordAccessRoleContext=null;
 let ballotIssueContext=null;
 let subjectAccessContext=null;
@@ -1942,6 +1943,7 @@ async function ask(q){
   const heldBudgetApproval=budgetApprovalContext;budgetApprovalContext=null;
   const heldFilingCorrection=filingCorrectionContext;filingCorrectionContext=null;
   const heldRequestedMeeting=requestedMeetingContext;requestedMeetingContext=null;
+  const heldAssociationSupervisorVote=associationSupervisorVoteContext;associationSupervisorVoteContext=null;
   const heldRecordAccessRole=recordAccessRoleContext;recordAccessRoleContext=null;
   const heldBallotIssue=ballotIssueContext;ballotIssueContext=null;
   const heldSubjectAccess=subjectAccessContext;subjectAccessContext=null;
@@ -2024,6 +2026,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const associationSupervisorVote=window.verifiedAssociationSupervisorResignationVote?.(originalAsk,heldAssociationSupervisorVote);
+  if(associationSupervisorVote){financeMeetingPlanner=null;associationSupervisorVoteContext=associationSupervisorVote.associationSupervisorVoteContext;renderAnswer(originalAsk,associationSupervisorVote);return;}
   const commercialRecallCounts=window.verifiedCommercialRecallCounts?.(originalAsk,heldCommercialRecallCounts);
   if(commercialRecallCounts){financeMeetingPlanner=null;commercialRecallCountsContext=commercialRecallCounts.commercialRecallCountsContext;renderAnswer(originalAsk,commercialRecallCounts);return;}
   const commercialClosureOral=window.verifiedCommercialClosureOral?.(originalAsk,heldCommercialClosureOral);
@@ -3673,6 +3677,7 @@ touch();
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
 <script src="counter-intent-clusters.js?v=20261201-meaning-clusters"></script>
 <script src="association-resignation-term.js?v=20261205-chair-corrected-half-month"></script>
+<script src="association-supervisor-resignation-vote.js?v=20261206-1"></script>
 <script src="office-resignation-scope.js?v=20261201-supervisor-qualified-negation"></script>
 <script src="association-revocation-winddown.js?v=20261201-cross-r43"></script>
 <script src="association-employee-insurance.js?v=20261130-employee-insurance"></script>
