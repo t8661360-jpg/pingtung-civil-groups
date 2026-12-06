@@ -2082,6 +2082,8 @@ async function ask(q){
   const heldQualifiedAssemblyReceipt=qualifiedAssemblyReceiptContext;qualifiedAssemblyReceiptContext=null;
   const qualifiedAssemblyReceipt=window.verifiedQualifiedAssemblyReceipt?.(originalAsk,heldQualifiedAssemblyReceipt);
   if(qualifiedAssemblyReceipt){qualifiedAssemblyReceiptContext=qualifiedAssemblyReceipt.receiptScope||null;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充大會收件:(filed|court)$/,(m,k)=>k==="court"?"已向法院登記為社團法人":"只有立案，沒有法院法人登記"),qualifiedAssemblyReceipt);return;}
+  const registeredMemberMeeting=window.verifiedRegisteredMemberMeeting?.(originalAsk);
+  if(registeredMemberMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registeredMemberMeeting);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock?.numericMemberPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const commercialConvenerMeetings=window.verifiedCommercialConvenerMeetings?.(originalAsk);
@@ -4016,7 +4018,7 @@ touch();
 <script src="fundraising-use-change.js?v=20261202-purpose-and-remainder"></script>
 <script src="election-first-board.js?v=20261202-first-board-notice-quorum"></script>
 <script src="meeting-separate-quorum.js?v=20261205-paired-minutes-spoken"></script>
-<script src="requested-extraordinary-meeting.js?v=20261206-actual-receipt-date"></script>
+<script src="requested-extraordinary-meeting.js?v=20261206-corporate-member-petition"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
 <script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
