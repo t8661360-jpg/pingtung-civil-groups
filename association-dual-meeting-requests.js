@@ -8,10 +8,16 @@ const both=[board,assembly];
 const directors=/(?:過半(?:數)?|逾半(?:數)?|超過(?:一)?半|多於一半).{0,5}(?:理事|董事)|(?:理事|董事).{0,7}(?:過半(?:數)?|逾半(?:數)?|超過(?:一)?半)/;
 const written=/書面|連署|聯署|聯名/;
 const notice=/發函|函請|書面(?:函|請|要|要求)|正式(?:的)?函|正式來函/;
-const unseen=/(?:不確定|不知道|不清楚|未知|未確認|沒有確認|尚未|還沒|沒|未|沒有).{0,15}(?:收到|收件|送達)|(?:收件|收到|送達).{0,6}(?:還不知道|不確定|未確認|不明|未知|不知道)|不知道收件日/;
-const received=/收到|收件|收到了|送達|收訖|交(?:給|到)理事長/;
+const receiptWord='(?:收到|收件|簽收|送達|收訖|收(?=[了，,。；;、]|$))';
+const unseen=new RegExp('(?:不確定|不知道|不清楚|未知|未確認|沒有確認|是否|有沒有|尚未|還沒|沒|未|沒有)[^，,。；;：:？?]{0,13}'+receiptWord+'|'+receiptWord+'[^，,。；;：:？?]{0,8}(?:還不知道|不確定|未確認|不明|未知|不知道|沒有(?=[，,。；;？?]|$))|不知道收件日');
+const future=/(?:明天|後天|下(?:週|禮拜|月)|預定|預計)[^，,。；;：:？?]{0,15}(?:收到|收件|簽收|送達)|(?:要等|等到|等他|將由|預計|假如|如果|若|一旦|待|請理事長)[^，,。；;：:？?]{0,10}(?:收到|收件|簽收|送達)|(?:簽收|收到|收件|送達)(?:之)?後(?:才|再|起算|怎|幾|多久)/;
+const receiptDate='(?:(?:[0-9]{2,4}年)?[0-9]{1,2}月[0-9]{1,2}[日號]|[0-9]{1,2}/[0-9]{1,2}|[一二三四五六七八九十]+月[一二三四五六七八九十]+[日號])';
+const received=new RegExp('(?:理事長|主席)(?:已|也|於|在){0,3}'+receiptDate+receiptWord+'|(?:理事長|主席)(?:也|確實|確定|已經|已|當天|當日|剛|正式|有|在回執上|在回執)(?:也|確實|已經|已|有){0,3}'+receiptWord+'|(?:已|有|確實|確認|確定|真的|剛)(?:經|由理事長|由主席|給理事長|拿到他的|在回執上){0,2}'+receiptWord+'|(?:理事長|主席)'+receiptWord+'(?:了)?(?=[，,。；;、]|$)|也(?:已經|已|有)?'+receiptWord+'(?=[了，,。；;、]|$)|實際(?:簽收|收到|收件)了|交到理事長(?:手裡|手上|手中)');
 const source=(n,p='D0020094')=>({title:(p==='D0020094'?'人民團體會務輔導辦法':'人民團體法')+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
-const receipt=s=>unseen.test(s)?null:received.test(s)?true:null;
+const receipt=s=>{
+ const portions=s.split(/[，,。；;：:？?、]/);
+ return unseen.test(s)?null:portions.some(p=>!future.test(p)&&received.test(p))?true:null;
+};
 function parse(q,prior){
  const s=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!s||s.length>390||excluded.test(s)||/^(?:換(?:新)?(?:一)?題|另一題|另問|改問)/.test(s))return null;
@@ -25,13 +31,13 @@ function parse(q,prior){
    if(prior?.scope!=='dual-meeting-requests'||prior.dates[+chip[1]]!==null)return null;
    dates=[...prior.dates];dates[+chip[1]]=chip[2]==='y'?true:null;
  }else if(prior?.scope==='dual-meeting-requests'&&/^(?:只更正|更正|補充|只改)/.test(s)){
-   const head=s.replace(/^(?:只更正|更正|補充|只改)[：:]?/,'').split(/[；;。]|(?:，|,)(?:其餘|其他|理事連署那封仍|監事會那封仍|臨時理事會的書面連署|臨時會員大會的正式函)/)[0];
-   const target=[/臨時理事會|理事(?:的)?(?:連署|聯名)|理事那封/.test(head),/會員(?:代表)?(?:臨時)?大會|監事會.{0,7}(?:那封|正式|發函)|監事.{0,3}函/.test(head)];
+   const head=s.replace(/^(?:只更正|更正|補充|只改)[：:，, ]?/,'').split(/[；;。]|(?:，|,)(?:其餘|其他|理事連署那封仍|監事會那封仍|臨時理事會的書面連署|臨時會員大會的正式函)/)[0];
+   const target=[/臨時理事會|理事(?:的)?(?:書面)?(?:連署|聯名)|理事那封/.test(head),/會員(?:代表)?(?:臨時)?大會|監事會.{0,7}(?:那封|正式|發函)|監事.{0,3}函/.test(head)];
    if(target.filter(Boolean).length!==1||(!received.test(head)&&!unseen.test(head)))return null;
    dates=[...prior.dates];dates[target[0]?0:1]=receipt(head);
  }else{
-   if(!assoc.test(s)||!both.every(x=>x.test(s))||!/分別|兩(?:封|件|邊)|各.{0,6}(?:多久|幾|怎)|同時|另(?:有|一|由|函)/.test(s))return null;
-   const clauses=s.split(/[；;。]|[，,](?=乙|甲|監事會另|理事會另)|(?<=已收到|也收到|不知道收件日)[，,](?=另一)/);
+   if(!assoc.test(s)||!both.every(x=>x.test(s))||!/分別|兩(?:封|件|邊)|各.{0,6}(?:多久|幾|怎)|各算各的|同時|另(?:有|一|由|函|外|還)/.test(s))return null;
+   const clauses=s.split(/[；;。]|[，,](?=乙|甲|監事會另|理事會另|另外(?:過半|監事|理事)|另有(?:過半|監事|理事))|(?<=已收到|也收到|不知道收件日)[，,](?=另一)/);
    const a=clauses.find(x=>board.test(x)&&directors.test(x)&&written.test(x));
    const b=clauses.find(x=>assembly.test(x)&&/監事會/.test(x)&&notice.test(x));
    if(!a||!b||a===b||/沒有書面|未連署|未過半|不足半數|未正式發函|不是監事會(?:正式)?發函|監事個人/.test(a+'；'+b))return null;

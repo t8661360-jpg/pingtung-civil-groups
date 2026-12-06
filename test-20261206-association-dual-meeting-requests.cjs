@@ -28,3 +28,23 @@ test('single expressly compares against 30 without implying a second request',()
  const r=f('一般協會，逾半數理事依法書面連署要求開臨時理事會，理事長已收，跟會員大會要三十天一樣嗎？如果只寄通知沒開完怎麼辦？');
  a.ok(r);a.match(r.summary,/15 日內開完/);a.equal(r.dualMeetingRequestsContext,undefined);
 });
+const check=(q,dates,prior)=>a.deepEqual(f(q,prior)?.dualMeetingRequestsContext?.dates,dates,q);
+test('口語、已收、簽收均作明確事實，不重問',()=>{
+ check('一般協會，過半數理事書面要求召開臨時理事會，理事長已收；監事會正式發函請求召開臨時會員大會，也已由理事長簽收。兩件要幾天開完？',[true,true]);
+ check('一般協會這邊，理事超過一半的人聯名要開臨時理事會，理事長收到了；另外監事會也發函說要開臨時會員大會，理事長也收到了。是不是要各算各的？',[true,true]);
+});
+test('仍未簽收、只寄出、將來簽收、詢問簽收不得被猜成已收',()=>{
+ for(const person of ['理事長還沒有簽收','還不知道理事長有沒有簽收','預計理事長明天才簽收','理事長是否簽收','那封只寄出','如果理事長有簽收，之後怎麼辦']){
+  check(one.replace('理事長也收到',person),[true,null]);
+ }
+});
+test('回執已簽確認 A，保留 B；兩封互不污染',()=>{
+ const q='一般協會，監事會的正式函要開臨時會員大會，已由理事長簽收；另外過半理事已書面連署要求臨時理事會，但那封只寄出，沒收到。要分別多久開完，只缺哪一件收件？';
+ const held=f(q)?.dualMeetingRequestsContext;
+ a.deepEqual(held?.dates,[null,true]);check('只更正，理事長已在回執上簽收了理事的連署，其他不變。',[true,true],held);
+});
+test('明示收件日是已收件；保留另一份缺項，支援單獨更正',()=>{
+ const r=f('一般協會過半理事書面請求臨時理事會，理事長 12 月 1 日收到；監事會另有正式書面請求臨時會員大會，寄出了但不知道收件日。兩件事各多久開完、怎麼起算？');
+ a.deepEqual(r?.dualMeetingRequestsContext?.dates,[true,null]);
+ check('更正，只是監事會那封信理事長在12月5日收到，理事連署那封仍是12月1日，兩個分別怎麼算？',[true,true],r.dualMeetingRequestsContext);
+});
