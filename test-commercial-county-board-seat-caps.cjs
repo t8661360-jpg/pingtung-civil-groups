@@ -1,0 +1,19 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{route}=require('./commercial-county-board-seat-caps');
+const cross='兩邊有效會員代表都55名，屏東某業的縣商業同業公會想選22位理事；屏東縣商業會想選27位理事。各有沒有超過法定名額？';
+const mixed='屏東縣商業會有效會員代表55人、理事想設27、監事9，直接入會的公司行號若當上理事的有10位、監事4位是否超過？另有屏東縣的商業同業公會有效會員代表也是55人，想選理事22。';
+test('county guild 21 and county commercial association 27 share a different upper limit',()=>{
+ const base=route('屏東縣的商業同業公會共有有效會員代表55人，章程想訂理事22席，依商業團體法可以嗎？');a.match(base.summary,/理事最多21席.*擬設理事22席，超過/);
+ const both=route(cross);a.equal(both.steps.length,2);a.match(both.steps[0][1],/理事最多21席/);a.match(both.steps[1][1],/理事最多27席.*27席，未超過/);
+ const oral=route('我們是屏東同一行的商業公會，全部代表五十五個，想排二十二張理事椅子。半數沒有超過吧，這樣行嗎？');
+ a.match(oral.summary,/有效會員代表55人.*擬設理事22席，超過/);
+});
+test('direct company members use the lawful seats per office, not company delegates',()=>{
+ const both=route(mixed);a.match(both.steps[0][1],/監事最多9席.*所問10席超過上限.*所問4席超過上限/);
+ const newer=route('更正前題只改縣商業會的公司行號直接會員產生的理事是9位、監事改3位；該商業會理事27席、監事9席不變。這兩個人數還超過嗎？另外同業公會並未改。',both.commercialCountyBoardCapsContext);
+ a.match(newer.steps[0][1],/所問9席未超過.*所問3席未超過/);a.match(newer.steps[1][1],/理事最多21席/);
+ const cap=route('再更正只有縣商業會的有效會員代表變49人，不是55；縣商業會還能設27席理事嗎？',newer.commercialCountyBoardCapsContext);a.match(cap.steps[0][1],/理事最多24席.*27席，超過.*先依法調整/);a.doesNotMatch(cap.steps[0][1],/所問9席未超過/);a.match(cap.steps[1][1],/55人/);
+});
+test('missing facts, other organizations, and standalone new administrative subjects',()=>{
+ const r=route('屏東縣商業會想設23席理事，可以嗎？');a.match(r.summary,/補這個團體的全體有效會員代表總人數/);
+ for(const s of ['高雄市商業會有效會員代表55人，理事上限？','縣商業會與普通合作社會員代表55名，理事27席能設嗎？','縣商業會公司直接會員每家可派幾位代表？','換新題：縣商業會會員代表大會通知幾天？'])a.equal(route(s,r.commercialCountyBoardCapsContext),null,s);
+});
