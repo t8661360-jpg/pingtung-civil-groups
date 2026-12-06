@@ -1,0 +1,51 @@
+(function(root){
+'use strict';
+const scope='association-contact-and-notice-split';
+const other=/合作社|工會|公會|縣(?:市)?商業會|農會|漁會|基金會|管委會|法院|行政處分|政府資訊公開法|縣府持有|態樣外洩|個資外洩|帳冊|財報|決算|退信|寄錯|寄到舊|選舉名冊|不是(?:一般|普通)協會/;
+const normalize=s=>String(s??'').normalize('NFKC').replace(/\s/g,'');
+const reset=/^(?:換題|換一題|換個問題|換新問題|換個題|新問題|另問|改問)/;
+const correction=/^(?:只更正|更正|只改|只補充|補充)/;
+const contactChoice=/^櫃檯確認查閱對象:(?:own|roster)$/;
+const nextNotice=/(?:例行|緊急|下次|本次|下一次|下一場|這次|這一場|會前|開會前).{0,18}(?:理事會|監事會|聯席會|通知|發出|寄出|寄|送達|收到)|(?:理事會|監事會|聯席會).{0,25}(?:通知|發出|寄出|寄|送達|收到)/;
+const privateAsk=/(?:查|看|閱覽|核對|更正|改|公布|公開).{0,15}(?:電話|手機|地址|住址|個資|聯絡資料|名冊)|(?:電話|手機|地址|住址|個資|聯絡資料|名冊).{0,12}(?:查|看|閱覽|核對|更正|公布|公開)/;
+const oldAssembly=/(?:會員(?:代表)?大會).{0,7}(?:已(?:經)?|都)?(?:閉會|散會|開完|開過|已開|結束).{0,12}(?:紀錄|記錄)|(?:已閉會|已散會|已開完)的?(?:會員(?:代表)?大會).{0,5}(?:紀錄|記錄)|(?:前次|上次|上回)(?:會員(?:代表)?大會).{0,9}(?:紀錄|記錄)/;
+const hasTime=r=>Object.values(r?.socialNoticeTimelineContext?.states??{}).some(s=>s.sent!=null||s.received!=null);
+function combine(contact,notice){
+ // The dedicated notices component owns procedural facts, including the identification of previous meetings.
+ const n=notice.steps;
+ const nctx=notice.socialNoticeTimelineContext;
+ const meetingRefs=notice.refs;
+ const contactSteps=contact.steps.filter(([k])=>!k.startsWith('理事會、監事會或聯席會議紀錄')&&!(nctx.records&&k.startsWith('團體的前次')));
+ const steps=[...n,...contactSteps];
+ const refs=[...new Map([...meetingRefs,...contact.refs].map(x=>[x.source,x])).values()];
+ return {direct:true,guarded:true,title:'會議通知、紀錄和資料查閱分開算',category:'一般協會｜會務與個資',summary:'先按不同事項處理。會議通知以各場自己的時點判斷，團體紀錄的報備期限與會員的個資請求期限不互相影響。',steps,refs,...(contact.choices?.length?{choiceHeading:contact.choiceHeading,choices:contact.choices}:{}),associationContactNoticeSplitContext:{scope,notice,contact},questionState:{focus:scope}};
+}
+function route(raw,prior,contactRoute,noticeRoute){
+ const t=normalize(raw);
+ if(!t||t.length>430||reset.test(t)||other.test(t)||typeof contactRoute!=='function'||typeof noticeRoute!=='function')return null;
+ const old=prior?.scope===scope?prior:null;
+ if(old&&contactChoice.test(t)){
+  const contact=contactRoute(t,old.contact.ownContactAndRecordsContext);
+  return contact?combine(contact,old.notice):null;
+ }
+ if(correction.test(t)){
+  if(!old||!nextNotice.test(t)||!/(?:理事會|監事會|聯席會)/.test(t))return null;
+  // If this turn also asks to alter a contact fact, don't preserve it by assumption.
+  if(/(?:同時|另外|並且)(?:也|把|要|改|想|要改)?.{0,12}(?:更正|改|改成|不是)(?:本人|手機|地址|名冊|查閱)/.test(t))return null;
+  const notice=noticeRoute(t,old.notice.socialNoticeTimelineContext);
+  return hasTime(notice)?combine(old.contact,notice):null;
+ }
+ if(!nextNotice.test(t)||!privateAsk.test(t)||!oldAssembly.test(t)||!/(?:一般|普通)(?:立案)?(?:協會|社會團體)|我們(?:的)?協會/.test(t))return null;
+ let contact=contactRoute(t);
+ const notice=noticeRoute(t);
+ if(!hasTime(notice)||!contact?.ownContactAndRecordsContext||!notice.socialNoticeTimelineContext.records)return null;
+ const c=contact.ownContactAndRecordsContext;
+ if(!(c.rd||c.fx||c.roster||c.publicRoster||c.unclear))return null;
+ if((c.rd||c.fx)&&/(?:不是|並非)(?:要|想)?(?:看|查|閱覽)(?:其他會員|別人|他人)/.test(t)&&!/公開|公布|上網|社群|名冊/.test(t)){
+  contact={...contact,steps:contact.steps.filter(([name])=>!name.startsWith('不要把他人聯絡資料整份公開'))};
+ }
+ return combine(contact,notice);
+}
+if(typeof module==='object'&&module.exports)module.exports={route};
+else root.verifiedAssociationContactNoticeSplit=(q,p)=>route(q,p,root.verifiedAssociationContactAndRecords,root.verifiedSocialNoticeTimeline);
+})(typeof window==='undefined'?globalThis:window);

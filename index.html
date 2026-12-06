@@ -1614,6 +1614,7 @@ let socialNoticeTimelineContext=null;
 let closedRecordNoticeContext=null;
 let associationVenueOfficeContext=null;
 let ownContactAndRecordsContext=null;
+let associationContactNoticeSplitContext=null;
 let commercialMeetingFrequencyContext=null;
 let monitorAssemblyRequestContext=null;
 let dualMeetingRequestsContext=null;
@@ -1911,6 +1912,7 @@ async function ask(q){
   const heldElectionDual=electionDualContext;electionDualContext=null;
   const heldAnnualFinanceAssemblyBranches=annualFinanceAssemblyBranchesContext;annualFinanceAssemblyBranchesContext=null;
   const heldVirtualAssetRegistration=virtualAssetRegistrationContext;virtualAssetRegistrationContext=null;
+  const heldAssociationContactNoticeSplit=associationContactNoticeSplitContext;associationContactNoticeSplitContext=null;
   const lastOwnContactAndRecords=ownContactAndRecordsContext;ownContactAndRecordsContext=null;
   const lastAssociationVenueOffice=associationVenueOfficeContext;associationVenueOfficeContext=null;
   const lastClosedRecordNotice=closedRecordNoticeContext;closedRecordNoticeContext=null;
@@ -2082,6 +2084,8 @@ async function ask(q){
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
+  const associationContactNoticeSplit=window.verifiedAssociationContactNoticeSplit?.(originalAsk,heldAssociationContactNoticeSplit);
+  if(associationContactNoticeSplit){financeMeetingPlanner=null;associationContactNoticeSplitContext=associationContactNoticeSplit.associationContactNoticeSplitContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactNoticeSplit);return;}
   const associationContactAndRecords=window.verifiedAssociationContactAndRecords?.(originalAsk,lastOwnContactAndRecords);
   if(associationContactAndRecords){financeMeetingPlanner=null;ownContactAndRecordsContext=associationContactAndRecords.ownContactAndRecordsContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactAndRecords);return;}
   const venueOfficeRecords=window.verifiedAssociationVenueOfficeRecords?.(originalAsk,lastAssociationVenueOffice);
@@ -3990,6 +3994,7 @@ touch();
 <script src="cooperative-assessment-current.js?v=20261206-separate-draft"></script>
 <script src="cooperative-annual-audit-deadlines.js?v=20261206-two-clocks"></script>
 <script src="association-election-result-objection.js?v=20261206-objection-record"></script>
+<script src="association-contact-and-notice-split.js?v=20261206-1"></script>
 <script src="association-contact-and-records.js?v=20261206-scope"></script>
 <script src="association-venue-office-records.js?v=20261206-1"></script>
 <script src="association-closed-records-and-notice.js?v=20261206-1"></script>
