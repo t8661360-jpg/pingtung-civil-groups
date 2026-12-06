@@ -164,9 +164,25 @@ function timingDay(s,verb){
  const b=new RegExp(verb+'(?:在|都在|時間為|日期是|是|於|只在)?'+timingDays).exec(s);
  return b?numeric(b):null;
 }
+const receiptIsKnown='(?:送達|送到|送至|收到|拿到|收件|收到通知)';
+const factUnknown='(?:尚未(?:能)?確認|未(?:能)?確認|無法確認|不能確認|不確定|不清楚|還沒確認|還沒弄清楚|還在查|還在核對|尚未核實|沒核實|未核實|待查|不曉得|不知道|未明)';
+const receiptSubject='(?:是否|有沒有|到底有沒有|是不是|到底|有沒有人|何時|哪(?:一)?天)';
+const notReceiptFact=new RegExp(
+ factUnknown+'[^。；;！？?，,]{0,18}'+receiptSubject+'[^。；;！？?，,]{0,37}'+receiptIsKnown+
+ '|'+factUnknown+'(?:實際|確實|確定|會前一日|前一日|各位|全體|各應出席者|是否){0,5}'+receiptIsKnown+
+ '|'+receiptSubject+'[^。；;！？?]{0,42}'+receiptIsKnown+'[^。；;！？?]{0,26}'+factUnknown+
+ '|(?:不是|並非)(?:說)?(?:有人|各位|全體)?(?:已)?(?:確定|確認|證實)[^。；;！？?]{0,38}'+receiptIsKnown+
+ '|'+receiptIsKnown+'(?:的)?(?:日|日期|時間|時點)(?:[，,、：:]|目前|至今){0,4}'+factUnknown
+);
+const urgentCauseUnknown=new RegExp(
+ '(?:是否|是不是|有沒有)(?:確實|確有|真的是|真|因為|確因|因|存在|發生){0,3}(?:緊急事故|急事)(?:而|要|才|召集|召開|開|屬實|的|，|,|目前|仍|也|還){0,9}'+factUnknown+
+ '|'+factUnknown+'(?:是否|是不是|有沒有)(?:確實|確有|真的是|真|因為|確因|因|存在|發生){0,3}(?:緊急事故|急事)'+
+ '|(?:緊急事故|緊急事由|是否緊急)(?:是否屬實|有無|目前|仍|也|還|，|,){0,5}'+factUnknown
+);
 function timingState(s,old,common){
- const mode=timingUncertainty.test(s)&&/(?:是不是|是否|有沒有).{0,5}緊急|緊急.{0,8}(?:沒核實|不確定|未知)/.test(s)?'unknown':timingOrdinary.test(s)?'ordinary':/緊急(?:事故|的?臨時)|臨時.{0,6}(?:緊急|突發)|確因緊急|真的有急事|確有急事|因實際急事/.test(s)?'urgent':old?.mode||common||'ordinary';
- const doubt=/(?:還沒|還未|未|沒有|不|尚不|不知|沒)\s*(?:確認|核對|確定|知道).{0,9}(?:實際)?(?:送達|送到|送至|收到)|(?:未|尚未|還沒|沒有|沒)(?:確實|實際)?(?:送達|送到|收到)|(?:是不是|是否|有沒有)(?:實際)?(?:送達|收到).{0,8}(?:不知|不清楚|沒確認|不確定)|(?:收到|送達)(?:時間|日|證明)?(?:還沒核對|還沒確定|還不確定)/.test(s);
+ const receiptDoubt=notReceiptFact.test(s);
+ const mode=urgentCauseUnknown.test(s)?'unknown':timingOrdinary.test(s)?'ordinary':/緊急(?:事故|的?臨時)|臨時.{0,6}(?:緊急|突發)|確因緊急|真的有急事|確有急事|因實際急事/.test(s)?'urgent':old?.mode||common||'ordinary';
+ const doubt=receiptDoubt||/(?:還沒|還未|未|沒有|不|尚不|不知|沒)\s*(?:確認|核對|確定|知道).{0,9}(?:實際)?(?:送達|送到|送至|收到)|(?:未|尚未|還沒|沒有|沒)(?:確實|實際)?(?:送達|送到|收到)|(?:是不是|是否|有沒有)(?:實際)?(?:送達|收到).{0,8}(?:不知|不清楚|沒確認|不確定)|(?:收到|送達)(?:時間|日|證明)?(?:還沒核對|還沒確定|還不確定)/.test(s);
  const fact=s.replace(timingNegativeReceipt,'');
  const retracted=fact!==s;
  const received=doubt?null:timingDay(fact,timingReceived);
@@ -237,7 +253,7 @@ function socialNoticeTimeline(raw,prior){
   const ordinary='一般通知是開會 '+n+' 日前發出；按章程或大會通過的方式通知應出席者，並留存寄發、對象及退信等證明。';
   let result;
   if(r.mode==='urgent'){
-   const actual=r.received===0?'依你提供的情況，開會當天才送達，未符合這項緊急通知例外。':r.received!=null?'你提供的是會前 '+r.received+' 日收到。':'目前還不能確認會前一日已送達。若只說「當天收到」，請確認指寄出的那一天，還是開會那一天。';
+   const actual=r.received===0?'依你提供的情況，開會當天才送達，未符合這項緊急通知例外。':r.received!=null?'你提供的是會前 '+r.received+' 日收到。':'目前還不能確認會前一日已送達。請核對實際送達日，以及是否已送達各應出席者。';
    result='確因緊急事故召集的臨時會，通知最晚須在開會前一日確實送達各應出席者，光寄出不夠。'+actual+(r.received>=1&&r.confirmed?'按已說明的實際送達時點，可用緊急通知例外；前提是已確實送達各應出席者。':r.received>=1?'按已說明的時點是在期限內；還要確認是否已送達所有應出席者。':r.received===0?'':'在核對送達前，不把緊急通知當作完成。');
   }else if(r.mode==='unknown'){
    result=ordinary+' 若要改用前一日送達例外，還要先確認是否確有緊急事故而召集臨時會議。';
