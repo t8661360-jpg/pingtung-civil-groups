@@ -2079,7 +2079,7 @@ async function ask(q){
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const associationContactAndRecords=window.verifiedAssociationContactAndRecords?.(originalAsk,lastOwnContactAndRecords);
-  if(associationContactAndRecords){financeMeetingPlanner=null;ownContactAndRecordsContext=associationContactAndRecords.ownContactAndRecordsContext;renderAnswer(originalAsk,associationContactAndRecords);return;}
+  if(associationContactAndRecords){financeMeetingPlanner=null;ownContactAndRecordsContext=associationContactAndRecords.ownContactAndRecordsContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactAndRecords);return;}
   const venueOfficeRecords=window.verifiedAssociationVenueOfficeRecords?.(originalAsk,lastAssociationVenueOffice);
   if(venueOfficeRecords){financeMeetingPlanner=null;associationVenueOfficeContext=venueOfficeRecords.associationVenueOfficeContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會會址:(same|changed)$/,(m,k)=>k==="same"?"只換會場，會址不變":"正式會址也改了"),venueOfficeRecords);return;}
   const socialNoticeTimeline=window.verifiedSocialNoticeTimeline?.(originalAsk,heldSocialNoticeTimeline);
@@ -3982,7 +3982,7 @@ touch();
 <script src="cooperative-assessment-current.js?v=20261206-separate-draft"></script>
 <script src="cooperative-annual-audit-deadlines.js?v=20261206-two-clocks"></script>
 <script src="association-election-result-objection.js?v=20261206-objection-record"></script>
-<script src="association-contact-and-records.js?v=20261206-1"></script>
+<script src="association-contact-and-records.js?v=20261206-scope"></script>
 <script src="association-venue-office-records.js?v=20261206-1"></script>
 <script src="association-closed-records-and-notice.js?v=20261206-1"></script>
 <script src="commercial-rep-change-and-chamber-seats.js?v=20261206-1"></script>
