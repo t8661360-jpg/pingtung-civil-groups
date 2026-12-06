@@ -298,7 +298,42 @@ function explicitAssociationPetitionClock(q,last){
  if(!board&&!filed)steps.push(['已辦法院法人登記要另分','如果已完成法院法人登記，會員請求召集另涉及民法第51條的一個月與聲請法院許可；不要直接用一般行政立案的30日處理。']);
  return {direct:true,category:'會務｜書面請求與會期',title:board?'臨時理事會的15日是開完，不是寄通知':'臨時會員大會的30日是開完，不是寄通知',summary,steps,refs:board?[m(11),m(13),m(14),p(32)]:[p(25),p(26),p(32),m(15),...(!filed?[law('民法','B0000001',51)]:[])],requestedMeetingContext:{clock:true,group:board?'board':'assembly',all,signed,filed},questionState:{focus:'cross-requested-extraordinary'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock,plainAssociationMemberRequest,exactBoardPetitionCounts};return;}
+function qualifiedAssemblyReceipt(input,prior){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ const selected=t.match(/^櫃檯補充大會收件:(filed|court)$/)?.[1];
+ if(!t||t.length>355||(selected&&prior?.kind!=='member-receipt-scope'))return null;
+ const follow=!selected&&prior?.kind==='member-receipt-scope'&&/^(?:更正|補充|同一)/.test(t)&&!/另案|換題|另一個協會/.test(t);
+ const unsure=!selected&&/(?:不確定|不知道|不清楚|尚不知|沒說).{0,10}(?:法院|法人登記)|是否.{0,3}有(?:到|向)法院/.test(t);
+ const explicitFiled=selected==='filed'||!selected&&!unsure&&/(?:只(?:有|在|向)?|僅(?:在|向)?)(?:屏東)?(?:縣府|主管機關|內政部)立案|(?:不是|並非)(?:法院(?:登記)?(?:的)?(?:社團)?法人|法院社團法人)|(?:未|沒有|尚未|沒)(?:到|在|向|辦理?|完成){0,3}法院(?:法人|社團法人)?登記/.test(t)&&!/(?:不是|並非)只有縣府立案/.test(t);
+ if(!selected&&!explicitFiled&&!unsure&&!(follow&&prior.filed))return null;
+ if(!selected&&!follow&&(!/一般協會|普通協會|一般社會團體/.test(t)||!/臨時會員(?:代表)?大會|臨時大會/.test(t)||!/連署|聯署|聯名|(?:個|位|人)簽[,;、。!?]/.test(t)||!/雙掛號|簽收|收件|收到|回執|實收/.test(t)))return null;
+ if(!selected&&/合作社|信合社|公會|工會|基金會|農會|漁會|財團法人|管委會|(?:監事會|理事會)[^,;。!?]{0,9}(?:函請|發函|書面連署|聯席)|(?:另場|另開|另一場|同日).{0,10}(?:理事會|監事會)|口頭連署|不是書面|沒有書面|(?:確已|已經|已|確定有)(?:到|在|向)?法院(?:辦好|辦理|完成)?(?:社團法人|法人)?登記/.test(t))return null;
+ const n='([0-9零〇一二兩三四五六七八九十百千]{1,7})', h='(?:位|名|人|個(?:人)?)';
+ const parse=x=>{if(/^\d+$/.test(x))return Number(x);if(!x)return null;const d={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9},u={十:10,百:100,千:1000};let num=0,a=0;if(!/[十百千]/.test(x))return Number([...x].map(c=>d[c]).join(''));for(const c of x){if(c in u){num+=(a||1)*u[c];a=0;}else a=d[c];}return num+a;};
+ const one=(s,ps)=>{const ns=new Set(ps.flatMap(p=>[...s.matchAll(new RegExp(p,'g'))].map(m=>parse(m[1]))));return ns.size===1?[...ns][0]:null;};
+ const fact=t.replace(/(?:不是|並非)(?:只有|原來的)?[0-9零〇一二兩三四五六七八九十百千]+(?:人|位|名|個)(?:會員|連署)?(?=[,;、。!?]|而是|$)/g,'');
+ const all=selected?prior.all:one(fact,[n+h+'(?:核定|有資格(?:的)?|合格|有效|全體|應出席|一般協會|一般社會團體|名冊上的合格)?(?:會員|名冊)(?=[,;、。!?]|裡|中|內|有|$)', '(?:核定會員|會員總數|名冊|會員|應到)(?:有|共|是|為)?'+n+h+'(?!有效|書面|連署|簽|人連署|人簽)(?=[,;、。!?]|有|$)']);
+ const signed=selected?prior.signed:one(fact,[n+h+'(?:當事人|會員|有效|合格|具名|依法|書面|以書面|都|有|正式|已經|已|共同|一起){0,6}(?:連署|聯署|聯名|簽名|簽(?=[,;、。!?]|$))','(?:連署共|書面連署有|連署人數為)'+n+h]);
+ if(!Number.isInteger(all)||!Number.isInteger(signed)||all<1||signed>all)return null;
+ const unsureReceipt=selected?prior.unsureReceipt:/(?:還沒|還未|未|不確定|不清楚|不知道|尚無|還無法|無法|沒有|沒).{0,9}(?:證明|看見|拿到|收到|收件|簽收|送達|回執|實收)|只是寄出|僅寄出|(?:是|由|交給)(?:秘書|總幹事|其他人|門衛|家人)(?:代)?(?:簽收|收件|收到)/.test(fact);
+ const days=selected?prior.days:unsureReceipt?null:one(fact,['(?:實際|確實|確定|正式|有|已經|已|剛|逾|超過|收件)?(?:簽收|收件|收到了|已收|收到|實收)(?:已經|已|已有|已逾|超過|滿|了|已有|確實){0,3}'+n+'(?:日|天)(?!前寄)',n+'(?:日|天)前(?:理事長|會長)?(?:已|確實|才)?(?:簽收|收到|收件)','(?:理事長|會長|主席)(?:已|確實|實際){0,3}(?:收到了|簽收|收到)[,，]'+n+'(?:日|天)(?:了|仍|還)']);
+ const notComplete=selected?prior.notComplete:/(?:還沒|一直沒|至今沒|一直未|仍未|還未|尚未|沒有|未|沒)(?:能|把|依法|真正|在期限內)?(?:開完|開(?:臨時|會員)|召開|召集)|還不開/.test(fact);
+ if(!selected&&!unsure&&!unsureReceipt&&days===null)return null;
+ const limit=selected==='court'?Math.ceil(all/10):Math.ceil(all/5);
+ const counted='依最近一次審定名冊，題述有資格會員 '+all+' 人，書面連署 '+signed+' 人。';
+ const title='臨時會員大會：簽收才開始算';
+ const m12=/(?:會議|大會)(?:的)?紀錄|閉會後/.test(t);
+ if(unsure)return {direct:true,guarded:true,category:'會務｜臨時大會連署',title,summary:counted+' 目前不知有沒有法院法人登記，不能先套其中一套程序；也不能從寄信日推定已送達。先核對登記身分與收件回執，不必重報人數。',steps:[['先保留原書面及送達證據','目前尚不能證明逾期，也不能以連署自己發正式召集通知。']],refs:[m(15),law('民法','B0000001',51)],receiptScope:{kind:'member-receipt-scope',all,signed,days,unsureReceipt,notComplete},
+ choiceHeading:'這個協會是否已向法院登記為社團法人？',choices:[{label:'只有立案，沒有法院法人登記',question:'櫃檯補充大會收件:filed'},{label:'已向法院登記為社團法人',question:'櫃檯補充大會收件:court'}],questionState:{focus:'compound'}};
+ if(selected==='court')return {direct:true,guarded:true,category:'社團法人｜臨時總會連署',title:'法人要看實收滿一個月及法院許可',summary:counted+' 全體十分之一至少 '+limit+' 人。'+(signed<limit?'這份人數不足。':'依題述已達人數門檻。')+' 另核書面載明目的、理由與實際送達；理事收到後一個月內不召集，才由原請求社員向法院聲請許可，獲准才能自己召集。無簽收日期不判定屆期，也不把一個月當成固定 30 日。',steps:[],refs:[law('民法','B0000001',51)],questionState:{focus:'compound'}};
+ const summary=counted+' 至少 '+limit+' 人，'+(signed<limit?'這份書面連署人數不足，不能從這次請求起算。':unsureReceipt?'人數達標，但只知道寄出或還沒證明實收，不能判定30日已過。':days!==null&&days>30&&notComplete?'人數達標；依你說的實收已 '+days+' 日、仍未開完，已超過實收後30日。可請原主管機關核實並決定是否指定一位理事召集。':days!==null&&days>30?'人數達標且實收後已 '+days+' 日。若臨時大會仍未依法開完，可請原主管機關核實並決定是否指定一位理事召集。':days!==null&&days<=30&&notComplete?'人數達標；依你說實收 '+days+' 日，現在不能認定已超過30日。期限內要開完，不是只發通知。':'人數達標；先確認實收日期和是否已依法開完，再判斷30日是否經過。')+' 會員不能只憑連署自己召集。';
+ const steps=[['用回執核對實收日','書面連署以雙掛號送理事長，取得掛號回執後，連同書面送原主管機關備查。只有寄件收據不代表理事長已收；民眾不自行發正式召集通知。']];
+ if(m12)steps.push(['大會紀錄是另一個30日','日後依法召開並實際閉會時，大會紀錄從該次閉會後起算30日內報原主管機關備查，不從本次連署寄送或簽收之日算。']);
+ return {direct:true,guarded:true,category:'一般協會｜連署簽收與逾期',title,summary,steps,refs:[m(15),p(25),p(32),...(m12?[m(12)]:[])],receiptScope:{kind:'member-receipt-scope',all,signed,days,unsureReceipt,notComplete,filed:true},questionState:{focus:'compound'}};
+}
+
+if(typeof module!=='undefined'&&module.exports){module.exports={route,explicitAssociationPetitionClock,plainAssociationMemberRequest,exactBoardPetitionCounts,qualifiedAssemblyReceipt};return;}
+root.verifiedQualifiedAssemblyReceipt=qualifiedAssemblyReceipt;
 root.verifiedRequestedMeeting=route;
 root.verifiedAssociationPetitionClock=explicitAssociationPetitionClock;
 })(typeof window!=='undefined'?window:globalThis);
