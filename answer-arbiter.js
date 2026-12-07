@@ -45,7 +45,7 @@ function candDomain(a){const d=a.questionState&&a.questionState.domain;if(d)retu
 // 答案是否「回應了問法」：數量題要有數字，期限題要有時間單位，可否題要有明確可／不可
 const HAS_NUM=/[0-9０-９]|[一二三四五六七八九十百千]+(?:人|名|位|分之|個|張|次|席|年|月|日|天)/;
 const HAS_TIME=/每(?:年|月|季|半年|[一二三四五六]個月)|至少.{0,4}次|\d+\s*(?:日|天|個月|月|年|小時)|(?:一|二|三|四|五|六|七|八|九|十|十五|三十)(?:日|天|個月|月|年)|屆滿|任期內|之前|以前|以內|內/;
-const HAS_YESNO=/可以|不可以|不得|不能|得|應|須|禁止|允許|沒有限制|無限制|不需要|需要/;
+const HAS_YESNO=/可以|不可以|不得|不能|得|應|須|禁止|允許|沒有限制|無限制|不需要|需要|(?:^|\n|｜)(?:要|不用|不必)[。，,]/; /* 理解把關第58輪：「要。改選後…」開頭直接回答要不要，也算有回答 */
 function answersAsk(type,a){const t=text(a);if(type==='quantity')return HAS_NUM.test(t);if(type==='time')return HAS_TIME.test(t);if(type==='permission')return HAS_YESNO.test(t);return true;}
 
 function bg2(x){const t=norm(x);const r=[];for(let i=0;i<t.length-1;i++)r.push(t.slice(i,i+2));return r;}

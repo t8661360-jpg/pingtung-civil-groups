@@ -833,7 +833,7 @@ async function saveChunked(coll,rows,metaExtra){
 async function loadAll(force){
   if(loadPromise&&!force)return loadPromise;
   loadPromise=(async()=>{
-    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261207-574";
+    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261207-575";
     const jf=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
     const jgz=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const b=new Uint8Array(await r.arrayBuffer());if(b[0]!==31||b[1]!==139)return JSON.parse(new TextDecoder().decode(b));if(typeof DecompressionStream==="undefined")throw new Error("gzip unsupported");const text=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();return JSON.parse(text)};
     const [d,s,k,f]=await Promise.allSettled([jf(base+"directory.json"+DV),jf(base+"staff.json"+DV),jgz(base+"knowledge.json.gz"+DV).catch(()=>jf(base+"knowledge.json"+DV)),jf(base+"forms-catalog.json?v=20261105-5")]);
@@ -941,6 +941,7 @@ function specificName(q){
     const suf=cand.match(new RegExp("("+SUFFIX+")$"));const pre=suf?cand.slice(0,-suf[1].length):cand;
     if(!pre&&/^屏東縣/.test(full)&&suf&&!/^(協會|學會|公會|合作社|社區發展協會)$/.test(suf[1]))return full;
     if(!pre||pre.length<2||GENERIC_PREFIX.test(pre))continue;
+    if(/^(我家|我們家|家裡|家裡的|隔壁|旁邊|對面|樓下|樓上|鄰居|附近的?那)/.test(pre))continue; /* 理解把關第58輪：「我家旁邊的協會晚上唱卡拉OK很吵」是在陳情，不是團體名稱 */
     if(/^(我是|我們是|本身是|我也是|他是|她是|我在|我們在|我有在|他在|她在)/.test(pre))continue; /* 理解把關1202-46：「我在甲協會當監事」是在說身分 */ /* 理解把關 2026-12-01 第42輪：「我是合作社社員，也想參加協會」是在說身分，不是團體名稱 */
     if(/(可以|能不能|可不可以|能否|是否|要不要|怎麼|如何|加入|參加|申請|檢舉|投訴|陳情|舉報|魅力社區|要問|找誰|電話是|多少錢|有什麼|差在哪|不一樣|差別|有沒有立案|可以有|幾個|成立|籌組|跟|要查|一個村|一個里|是協會|算不算|算人民團體|一個|哪個|某個|朋友|我們|每年|第一步|兩個|合併|改制|改成|改為|轉型|改組|轉為|變成|升格|重算|屆次|負責|欠錢|債務|聯絡方式|一個人|換地址|別的鄉鎮|幾個協會|未滿|未成年|\d+歲|十八歲|幫我|幫忙|請幫|代寫|寫一份|擬一份|做一份|一份|一篇|一封|接手|剛接|接任|新任|上任)/.test(pre))continue;
     if(/(人數|上限|下限|名額|各是|各要|各幾|各多|各有|幾人|幾位|理事|監事|理監事)/.test(pre))continue; /* 理解把關 2026-11-30 第3輪：「…跟職業工會的理事人數上限各是多少」是比較題，不是團體名稱 */
@@ -1559,7 +1560,7 @@ function smartFallback(q,kb){
   const twn=townOf(q);
   if(twn&&/統編|統一編號|國稅|扣繳|所得稅|免稅|報稅/.test(q)){const tr=STORE.kn.rows.find(r=>r.cat==="國稅轄區"&&r.text.includes(twn));if(tr)parts.where=[`${twn}的國稅窗口：`+tr.text,...(parts.where||[])]}
   /* 規則型問句（要不要、可不可以、需要…）沒有查詢名冊的字眼時，不要退回列名冊，改走「難倒小屏」交承辦補答案 */
-  if(!kb&&!parts.summary&&!PROCESS_RE.test(q)&&ENTITY_RE.test(q)&&STORE.dir.rows.length&&!(/要不要|需不需要|需要|可不可以|可以|能不能|能否|是否|一定要|必須|必要|會不會|為什麼|為何|怎樣|怎麼|如何|嗎|呢|誰要|誰來|誰負責|誰出|誰付|找誰|壞了|壞掉|故障|維修|修理|要做|要辦|要幾|幾件|幾次|做什麼|要什麼|是什麼|什麼意思|是啥|好處|目的|意義|看什麼|評比|評鑑|優點|缺點|用途|遺失|不見了|弄丟|丟掉|掉了|找不到|壞掉|過期|被偷|被搶|檢舉|投訴|陳情|舉報|亂丟|亂倒/.test(q)&&!QUERY_RE.test(q))&&!PUBLIC_WORKS_RE.test(q)&&!NON_GROUP_EDU_RE.test(q)&&!/(保險|受傷|出事|意外|跌倒)/.test(q)){ /* 理解把關1202-46：「巡守隊員受傷有沒有保險」不是查名冊 */ /* 理解把關1201-32：「社區巷口有人亂丟垃圾要檢舉」是公共事務檢舉，不是查社區發展協會名冊 */
+  if(!kb&&!parts.summary&&!PROCESS_RE.test(q)&&ENTITY_RE.test(q)&&STORE.dir.rows.length&&!(/要不要|需不需要|需要|可不可以|可以|能不能|能否|是否|一定要|必須|必要|會不會|為什麼|為何|怎樣|怎麼|如何|嗎|呢|誰要|誰來|誰負責|誰出|誰付|找誰|壞了|壞掉|故障|維修|修理|要做|要辦|要幾|幾件|幾次|做什麼|要什麼|是什麼|什麼意思|是啥|好處|目的|意義|看什麼|評比|評鑑|優點|缺點|用途|遺失|不見了|弄丟|丟掉|掉了|找不到|壞掉|過期|被偷|被搶|檢舉|投訴|陳情|舉報|亂丟|亂倒|很吵|吵鬧|噪音|擾民|停車|亂停|佔用|占用|鞭炮|很亂/.test(q)&&!QUERY_RE.test(q))&&!PUBLIC_WORKS_RE.test(q)&&!NON_GROUP_EDU_RE.test(q)&&!/(保險|受傷|出事|意外|跌倒)/.test(q)){ /* 理解把關1202-46：「巡守隊員受傷有沒有保險」不是查名冊 */ /* 理解把關1201-32：「社區巷口有人亂丟垃圾要檢舉」是公共事務檢舉，不是查社區發展協會名冊 */
     const t=detectType(q),c=detectCat(q),d=townOf(q);
     if((c||t||d)&&!dirQueryFrom(q,{}).rule){const r=searchDir({kw:"",d,c,t},10);
       if(r.total&&!parts.groups){parts.groups=r.rows.slice(0,6);parts.dirMeta=dirMetaLine();
@@ -3752,7 +3753,7 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261207-574"></script>
+<script src="round-fixes.js?v=20261207-575"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -3779,10 +3780,10 @@ touch();
 <script src="association-shared-account.js?v=20261130-dues-offset"></script>
 <script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
 <script src="association-meeting-video-vote.js?v=20261201-charter-percent-u41"></script>
-<script src="association-dues-voting-status.js?v=20261207-574"></script>
+<script src="association-dues-voting-status.js?v=20261207-575"></script>
 <script src="association-record-disclosure.js?v=20261204-audit-public-privacy"></script>
 <script src="election-roster-sharing.js?v=20261205-actual-review-time"></script>
-<script src="association-venue-use-and-grants.js?v=20261207-574"></script>
+<script src="association-venue-use-and-grants.js?v=20261207-575"></script>
 <script src="association-in-kind-mixed-sales.js?v=1"></script>
 <script src="association-tax-registration-split.js?v=20261201-pay-withholding-r302"></script>
 <script src="association-employment-exit.js?v=2"></script>
@@ -3795,7 +3796,7 @@ touch();
 <script src="activity-fuel-safety.js?v=20261129a"></script>
 <script src="activity-electrical-safety.js?v=20261129c"></script>
 <script src="activity-earthquake-elevator.js?v=20261129a"></script>
-<script src="activity-flood-safety.js?v=20261207-574"></script>
+<script src="activity-flood-safety.js?v=20261207-575"></script>
 <script src="flood-equipment-aftercare.js?v=20261129a"></script>
 <script src="activity-head-injury.js?v=20261129-fall-phrasing"></script>
 <script src="activity-older-adult-fall.js?v=20261129b"></script>
@@ -3803,7 +3804,7 @@ touch();
 <script src="activity-choking-safety.js?v=20261129b"></script>
 <script src="activity-scald-safety.js?v=20261129a"></script>
 <script src="activity-crowd-safety.js?v=20261129a"></script>
-<script src="association-fee-charter.js?v=20261207-574"></script>
+<script src="association-fee-charter.js?v=20261207-575"></script>
 <script src="association-sponsor-ballot.js?v=20261127-sponsor"></script>
 <script src="association-finance-inventory-download.js?v=20261129-statement-scope"></script>
 <script src="association-joint-final-accounts.js?v=20261203-board-counted-final-accounts"></script>
@@ -3811,7 +3812,7 @@ touch();
 <script src="association-year-end-dues-agenda.js?v=20261127-year-end"></script>
 <script src="association-fee-timing.js?v=1"></script>
 <script src="cooperative-address-proof.js?v=1"></script>
-<script src="liquidation-creditor-notice.js?v=20261207-574"></script>
+<script src="liquidation-creditor-notice.js?v=20261207-575"></script>
 <script src="cooperative-stock-exit.js?v=20261204-confirm-refund-deadline-scope-ordinary-voluntary-exit"></script>
 <script src="cooperative-liquidation-residue.js?v=20261205-ordinary-coop-not-credit"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
@@ -3840,13 +3841,13 @@ touch();
 <script src="association-chair-grant-authority.js?v=20261130-chair-grant"></script>
 <script src="association-former-member-access.js?v=20261203-member-status-correction"></script>
 <script src="association-record-disclosure.js?v=20261204-audit-public-privacy"></script>
-<script src="professional-guild-dues-status.js?v=20261207-574"></script>
+<script src="professional-guild-dues-status.js?v=20261207-575"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance-special-proxy-count-followup-quorum-paper-20261205-spoken-expulsion-effective-assembly-close-20261205-distinct-proxy-tally-spoken-shortfall"></script>
 <script src="association-membership-exit-sequence.js?v=20261202-546-r312-exit-citation-20261204"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261204-proxy-headcount-20261204-plain-quorum-paired-attendance-roles"></script>
-<script src="mail-election-organization.js?v=20261207-574"></script>
+<script src="mail-election-organization.js?v=20261207-575"></script>
 <script src="association-handover-refusal.js?v=20261205-chair-handover-clock"></script>
 <script src="association-account-close.js?v=20261205"></script>
 <script src="association-sameday-finance.js?v=1"></script>
@@ -3855,10 +3856,10 @@ touch();
 <script src="association-venue-only-proxy.js?v=20261205-venue-fixed-office"></script>
 <script src="association-corporate-member-officers.js?v=1"></script>
 <script src="association-cpa-independence.js?v=1"></script>
-<script src="representative-system-transition.js?v=20261207-574"></script>
+<script src="representative-system-transition.js?v=20261207-575"></script>
 <script src="grant-and-missing-meeting-record.js?v=2"></script>
 <script src="village-office-and-association.js?v=20261128-r37"></script>
-<script src="association-borrowed-equipment.js?v=20261207-574"></script>
+<script src="association-borrowed-equipment.js?v=20261207-575"></script>
 <script src="association-local-venue.js?v=1"></script>
 <script src="grant-evidence-and-privacy.js?v=20261202-546-u43"></script>
 <script src="cooperative-conflicts-and-contracts.js?v=2"></script>
@@ -3869,11 +3870,11 @@ touch();
 <script src="association-required-worktime.js?v=20261129a"></script>
 <script src="association-work-injury-followup.js?v=20261129a"></script>
 <script src="charitable-fundraising-closeout.js?v=20261129a-cash"></script>
-<script src="staff-relative-conflicts.js?v=20261207-574"></script>
+<script src="staff-relative-conflicts.js?v=20261207-575"></script>
 <script src="association-pickup-and-service.js?v=1"></script>
 <script src="grant-accrual-assets.js?v=1"></script>
 <script src="grant-project-closeout.js?v=20261204-grant-member-gift-clause"></script>
-<script src="association-shared-office.js?v=20261207-574"></script>
+<script src="association-shared-office.js?v=20261207-575"></script>
 <script src="event-found-property.js?v=2"></script>
 <script src="elder-safeguarding.js?v=20261129b"></script>
 <script src="child-safeguarding.js?v=1"></script>
@@ -3892,10 +3893,10 @@ touch();
 <script src="staff-records-handover.js?v=1-private"></script>
 <script src="association-registration-privacy.js?v=20261201-vendor"></script>
 <script src="cooperative-petition-assembly.js?v=20261206-member-count-and-timely-notice"></script>
-<script src="association-branch-formation.js?v=20261207-574"></script>
+<script src="association-branch-formation.js?v=20261207-575"></script>
 <script src="branch-correspondence.js?v=2"></script>
 <script src="meeting-proxy-scope.js?v=20261129-association-member-proxy"></script>
-<script src="event-fees-and-fundraising.js?v=20261207-574"></script>
+<script src="event-fees-and-fundraising.js?v=20261207-575"></script>
 <script src="volunteer-team-governance.js?v=20261202-546-r308"></script>
 <script src="grant-multiple-sources.js?v=20261201-licensed-dual-r307"></script>
 <script src="grant-procurement-threshold.js?v=20261129-amounts"></script>
@@ -3914,7 +3915,7 @@ touch();
 <script src="vehicle-gift-and-registry.js?v=20261201-fuel-cost"></script>
 <script src="election-staff-objection.js?v=2"></script>
 <script src="election-ballot-staff-roles.js?v=1"></script>
-<script src="association-ballot-authentication.js?v=20261207-574"></script>
+<script src="association-ballot-authentication.js?v=20261207-575"></script>
 <script src="candidate-membership-tenure.js?v=1"></script>
 <script src="guild-liquidation-residue.js?v=1"></script>
 <script src="association-term-convocation.js?v=20261201-reelection-pending"></script>
@@ -3935,15 +3936,15 @@ touch();
 <script src="association-food-donation-safety.js?v=3"></script>
 <script src="association-harassment-triage.js?v=1"></script>
 <script src="association-payment-order.js?v=20261204-debt-order-service-priority"></script>
-<script src="association-activity-lease.js?v=20261207-574"></script>
+<script src="association-activity-lease.js?v=20261207-575"></script>
 <script src="vendor-transfer-fraud-safety.js?v=20261129a"></script>
 <script src="volunteer-transport-crash.js?v=20261129b"></script>
 <script src="association-court-representation.js?v=20261202-550-governance-context"></script>
 <script src="community-association-continuity.js?v=1"></script>
-<script src="cooperative-charter-membership.js?v=20261207-574"></script>
+<script src="cooperative-charter-membership.js?v=20261207-575"></script>
 <script src="cooperative-meeting-ballots.js?v=20261130-representative-minimum"></script>
 <script src="association-fine-liability.js?v=20261129-execution"></script>
-<script src="association-permit-status.js?v=20261207-574"></script>
+<script src="association-permit-status.js?v=20261207-575"></script>
 <script src="association-post-removal-election.js?v=20261129-1320-r301"></script>
 <script src="record-access-triage.js?v=20261205-existing-grant-document-oral"></script>
 <script src="association-grant-financial-readiness.js?v=1"></script>
@@ -3962,7 +3963,7 @@ touch();
 <script src="association-fiscal-cases.js?v=1"></script>
 <script src="association-coop-quorum-volunteer-grant.js?v=20261127-coop-formula"></script>
 <script src="association-postponed-proxy.js?v=20261204-ordinary-date-limit-negation"></script>
-<script src="association-representative-quorum.js?v=20261207-574"></script>
+<script src="association-representative-quorum.js?v=20261207-575"></script>
 <script src="coop-farm-verified-split.js?v=1"></script>
 <script src="association-filing-and-donation-scope.js?v=1"></script>
 <script src="association-leave-and-court-stages.js?v=1"></script>
@@ -3984,7 +3985,7 @@ touch();
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>
 <script src="member-death-kind-clarification.js?v=2"></script>
 <script src="member-death-election-continuity.js?v=20261207-561-u53"></script>
-<script src="election-objection-preservation.js?v=20261206-paper-custody-date"></script>
+<script src="election-objection-preservation.js?v=20261207-575-u58"></script>
 <script src="professional-guild-meeting-rules.js?v=20261201-commercial-reassignment-roles"></script>
 <script src="board-resignation-type.js?v=20261201-resignation"></script>
 <script src="commercial-mortgage-vote-split.js?v=20261206-commercial-identity-mixed"></script>
@@ -4036,7 +4037,7 @@ touch();
 <script src="association-charter-written-after-quorum.js?v=20261127-written-quorum"></script>
 <script src="association-recall-address-agenda.js?v=20261204-recall-real-attendance"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
-<script src="association-notice-dispatch-delivery.js?v=20261207-574-u57"></script>
+<script src="association-notice-dispatch-delivery.js?v=20261207-575-u57"></script>
 <script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
@@ -4044,7 +4045,7 @@ touch();
 <script src="cooperative-council-quorum.js?v=20261201-council-offset"></script>
 <script src="representative-election-method.js?v=20261201-rep-elect-nl"></script>
 <script src="association-party-role.js?v=20261201-party-role-appointment"></script>
-<script src="association-meeting-record-audit.js?v=20261207-574-u56"></script>
+<script src="association-meeting-record-audit.js?v=20261207-575-u56"></script>
 <script src="association-charter-term.js?v=20261201-charter-term"></script>
 <script src="community-village-funding.js?v=20261201-village-funding-mixed"></script>
 <script src="community-visit-privacy.js?v=20261201-visit-privacy"></script>
@@ -4070,7 +4071,7 @@ touch();
 <script src="association-expulsion-agenda-guild-collection.js?v=20261129-board-removal"></script>
 <script src="verified-clause-routing.js?v=20261206-audit-staff-voting"></script>
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
-<script src="association-audit-borrowing.js?v=20261207-574"></script>
+<script src="association-audit-borrowing.js?v=20261207-575-u58"></script>
 <script src="association-finance-report-kind.js?v=20261204-monthly-cash-period"></script>
 <script src="association-minutes-filing-kind.js?v=20261130-retention-u41-20261203-selection-letter-20261204-election-omission"></script>
 <script src="association-decision-audit.js?v=1"></script>
@@ -4081,7 +4082,7 @@ touch();
 <script src="guild-practice-registration.js?v=3"></script>
 <script src="association-quorum-withdrawal.js?v=1"></script>
 <script src="association-qr-donation.js?v=20261127-qr"></script>
-<script src="charity-sale-fundraising.js?v=20261207-574"></script>
+<script src="charity-sale-fundraising.js?v=20261207-575"></script>
 <script src="donation-receipt-identity.js?v=1"></script>
 <script src="association-withdrawal-election.js?v=20261127-coop-fees"></script>
 <script src="association-charter-address.js?v=1"></script>
@@ -4119,7 +4120,7 @@ touch();
 <script src="supervisor-convening.js?v=20261204-monitor-board-correction"></script>
 <script src="union-finance-audit.js?v=20261202-union-audit-language"></script>
 <script src="private-account-handover.js?v=20261202-private-account-handover"></script>
-<script src="founder-member-eligibility.js?v=20261207-574"></script>
+<script src="founder-member-eligibility.js?v=20261207-575"></script>
 <script src="meeting-data-incident.js?v=20261205-explicit-no-incident"></script>
 <script src="annual-finance-assembly-branches.js?v=20261206-annual-assembly-branches-oral-rejected"></script>
 <script src="virtual-asset-registration.js?v=20261206-virtual-asset-oral-boundaries"></script>
@@ -4149,20 +4150,20 @@ touch();
 <script src="clan-association-scope.js?v=1"></script>
 <script src="association-director-lecture-fee.js?v=1"></script>
 <script src="in-kind-donation-distinction.js?v=20261202-donation-steps-oral-20261204-dues-and-prior-batch"></script>
-<script src="meeting-convening-distinction.js?v=20261207-574"></script>
+<script src="meeting-convening-distinction.js?v=20261207-575"></script>
 <script src="commercial-convener-meetings.js?v=20261206-commercial-convener-meetings"></script>
 <script src="stalled-board-meeting.js?v=20261206-monitor-failures"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>
-<script src="answer-arbiter.js?v=20261128-360-lease"></script>
-<script src="question-understanding.js?v=20261207-574"></script>
+<script src="answer-arbiter.js?v=20261207-575-u58"></script>
+<script src="question-understanding.js?v=20261207-575"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261207-574"></script>
-<script src="keyword-menu.js?v=20261207-574"></script>
-<script src="ai-assist.js?v=20261207-574"></script>
+<script src="counter-upgrade.js?v=20261207-575"></script>
+<script src="keyword-menu.js?v=20261207-575-u58"></script>
+<script src="ai-assist.js?v=20261207-575"></script>
 <script src="ai-understand.js?v=1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
-<script src="answer-guard.js?v=20261207-574-u57-fallback1"></script>
-<script src="festive.js?v=20261207-574" defer></script>
+<script src="answer-guard.js?v=20261207-575-u58-fallback1"></script>
+<script src="festive.js?v=20261207-575" defer></script>
 </body>
 </html>
 
