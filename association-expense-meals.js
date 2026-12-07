@@ -21,7 +21,7 @@ function route(q,prior){
  if(!meal.test(t)&&!follow&&!chosen)return null;
  const privateParty=/個人.{0,5}(?:生日|慶生)|(?:理事長|主委|會長|主席).{0,5}(?:生日|慶生)|私人(?:請客|慶生)/.test(t);
  const family=/家屬/.test(t);
- const official=/會員大會.{0,4}(?:便當|午餐|餐點)|年度志工表揚|正式.{0,9}(?:活動|會議).{0,6}(?:午餐|便當|餐點)|議程.{0,8}(?:餐|便當)|會議工作(?:便當|餐)/.test(t)&&!privateParty;
+ const official=/(?:會員)?大會.{0,4}(?:便當|午餐|餐點)|理事會.{0,4}(?:便當|午餐|餐點)|年度志工表揚|正式.{0,9}(?:活動|會議).{0,6}(?:午餐|便當|餐點)|議程.{0,8}(?:餐|便當)|會議工作(?:便當|餐)/.test(t)&&!privateParty;
  const source=chosen||(/補助/.test(t)&&/自籌|會員會費|一半/.test(t)?'both':/(?:不是|不用|沒有|沒用)補助/.test(t)?'self':/補助/.test(t)?'grant':/會員會費|自籌|會費/.test(t)?'self':follow?prior.source:'unknown');
  const paid=/已經付|已付款|已付了|想補帳|補做帳/.test(t);
  const authorizedOnly=/只(?:准|核定|核准).{0,6}講師費|講師費.{0,5}不含餐/.test(t);

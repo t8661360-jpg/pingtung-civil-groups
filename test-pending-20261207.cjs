@@ -26,4 +26,11 @@ must(['協會去年沒開大會，今年可以一次補開，合併審兩年度�
 not(['兩個協會合併要開大會嗎','合作社去年沒開社員大會今年一次補開兩年報告可以嗎','去年沒開會員大會今年補開可以嗎'],'先經理事會及監事會通過');
 {const x=ans('協會去年沒開大會，今年可以一次補開，合併審兩年度報告嗎');assert(x.direct===true&&x.statutes.length===3&&!/合併或分立/.test(x.title));}
 assert(!/[^改]選後為幹部/.test(require('fs').readFileSync('association-expense-meals.js','utf8')),'錯字「選後為」應已修正');
+/* 待確認處理 2026-12-07 19:56 台北：V-52 志工隊意外險可否用會費、V-51 大會便當錢可否用會費 */
+{const vg=require('./volunteer-team-governance.js').route;
+ for(const q of ['志工隊隸屬協會，志工的意外險可以用會費買嗎','協會的志工隊，志工的意外險可以用會費付嗎','志工隊的志工傷害險可以用會費買嗎','志工的意外險要用預算買嗎','附設在協會的志工隊，意外險能用會費支出嗎','志工隊員的保險費可以拿會費付嗎'])assert(!vg(q,null),'志工保險用會費應讓給直接答案：'+q);
+ const em=require('./association-expense-meals.js');
+ for(const q of ['協會開大會的便當錢可以用會費支出嗎','協會開大會的便當可以用會費買嗎','大會便當錢用會費可以嗎','協會理事會開會的便當可以用會費買嗎','協會召開大會訂便當，費用可以用會費付嗎','開會員大會的午餐可以用會費嗎'])assert(/正式活動餐費/.test(em(q).title),'大會便當應答正式活動餐費：'+q);
+ assert(/先分活動目的/.test(em('協會理事長請朋友吃飯可以用會費嗎').title)||/私人/.test(em('協會理事長請朋友吃飯可以用會費嗎').title),'一般聚餐不受影響');
+}
 console.log('test-pending-20261207 ok');
