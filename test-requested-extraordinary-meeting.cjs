@@ -81,3 +81,15 @@ assert.equal(exactBoardPetitionCounts('普通合作社九個理事五個連署�
  const follow=earlyMemberPetitionClock('更正只有20個社員簽，其他條件不變，全體仍81。即使已過十日未通知，這一次能用呈報後自召嗎，還差幾人？',early.requestedMeetingContext);
  assert.match(follow.summary,/20 人未達，還差 1 人/);
 }
+
+{
+ const {earlyMemberPetitionClock:f}=require('./requested-extraordinary-meeting');
+ const a=f('普通合作社全體有82名社員，21人聯名書面請求理事會召集臨時社員大會。要幾人、十天內做什麼、開會至少幾個人到？');
+ assert.match(a.summary,/82 名社員.*至少 21 人。21 人達/);
+ assert.match(JSON.stringify(a.steps),/至少 42 人/);
+ const b=f('還是上題，先不要算開完。信早提出且十天沒通知，先向誰呈報、能不能自行召集、通知幾日前、只寫時間地點夠嗎、票數要照連署計嗎？',a.requestedMeetingContext);
+ assert.match(JSON.stringify(b),/先呈報原主管機關.*七日前.*不算同意票/);
+ assert.equal(f('不是普通合作社，是信用合作社。全體82社員有21人書面請求臨時社員大會，十日要照搬嗎？',a.requestedMeetingContext),null);
+ const d=f('另起一題，普通合作社不是信用合作社。全體社員82、21人正式書面寫理由及議案，理事會收到並十天沒發召集通知。請問臨時社員大會怎麼開、最低出席、普通決議實到42人要幾票？');
+ assert.match(JSON.stringify(d.steps),/至少 42 人.*至少 22 票/);
+}
