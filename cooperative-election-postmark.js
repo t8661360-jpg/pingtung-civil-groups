@@ -16,7 +16,24 @@ function num(t,rs,omitNeg=true){
  }
  return null;
 }
-const deadline=[ '(?:郵戳|郵局(?:章|戳章)|郵件戳記)(?:標示|日期)?(?:也|確定)?(?:是|為|寫|在|蓋在)?(?:會議後|會後|散會後|開完後)?'+date, '會(?:議)?後'+date+'(?:的)?(?:郵戳|郵局章)' ];
+const postmark='(?:郵戳|郵局(?:章|戳章)|郵件戳記)';
+const afterMeeting='(?:會議後|會後|散會後|開完會後|開完後)?';
+const receipt='(?:才|已|就|又)?(?:(?:主管機關|縣政府|縣府|機關)(?:才|已|就)?)?(?:收到|收件|收受|送到|送達|到(?:了)?(?:主管機關|縣政府|縣府|機關)|拿到|簽收)';
+function postalDay(t){
+ const counts=new Set();
+ const forms=[
+  afterMeeting+date+'(?:的|才蓋|蓋)?'+postmark,
+  postmark+'(?:標示|日期)?(?:也|確定)?(?:是|為|寫|在|蓋在)?'+afterMeeting+date+'(?!'+receipt+')'
+ ];
+ for(const part of clause(t)){
+  if(negating.test(part))continue;
+  const affirmative=part.replace(/(?:不是|並非)(?:會議後|會後|散會後)?第?[0-9一二兩三四五六七八九十]+(?:日|天)(?:的)?(?:郵戳|郵局章)/g,'');
+  for(const pat of forms)for(const hit of affirmative.matchAll(new RegExp(pat,'g'))){
+   const d=toN(hit[1]);if(d>=1)counts.add(d);
+  }
+ }
+ return counts.size===1?[...counts][0]:null;
+}
 const absent=/(?:我|本人).{0,33}(?:沒(?:有)?(?:去|出席|到場)|未(?:曾)?(?:出席|到場)|人不在|人沒到|都沒到場)/;
 const attended=/(?:我|本人)(?:其實|確實|當天|那天|當時)?(?:有|已|也有|曾)?(?:出席|到場|在現場)/;
 const explicitScope=/普通合作社|一般合作社/;
@@ -34,7 +51,7 @@ function route(raw,p){
  const a=absent.test(t)||!!(changed||picked)&&p.absent;
  if(attended.test(t.replace(/(?:不是|並非)我(?:本人)?(?:有|已)?(?:出席|到場)/g,''))||!a)return null;
  // If the date is not verified by a postmark, ask for that one fact; do not substitute receipt date.
- const day=num(t,deadline);
+ const day=postalDay(t);
  const combined=/(?:一般(?:的)?(?:議案|決議)|大會.{0,8}一般(?:議案|決議)|(?:同(?:一)?場|另有|另外|同時).{0,19}(?:表決|決議))/.test(t)&&/召集程序|決議方法|表決(?:方法|程序)/.test(t)&&/違章|違法|違反/.test(t);
  const decisionDay=combined?num(t,['決議後'+date]):null;
  const delivered=combined&&/已(?:書面)?(?:交|送|向|提出)|已書面交|已送到/.test(t);
