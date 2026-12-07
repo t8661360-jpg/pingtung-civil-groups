@@ -496,7 +496,11 @@ function commercialProxyHeadcount(input,prior){
  const rhead=/(?:親自(?:出席(?:人數)?|到場|來了?|到)|親到|本人(?:出席(?:人數)?|到場|到|來了?)?|自個兒(?:來了?|到場|到)|自己(?:來了?|到場|到))(?:的|有|算|改成|為|等於|是|了|只有|共|：|:){0,4}(\d{1,4})(?!\d)/g;
  const lhead=/(\d{1,4})(?:名|位|個|人|位代表|名代表)(?:人|會員代表|代表)?(?:是)?(?:自己(?:來了?|到場|到)|本人(?:出席|到場|來|到)|親自(?:出席|到場|來|到)|親到)/g;
  const head=new Set([...n.matchAll(rhead),...n.matchAll(lhead)].map(x=>Number(x[1])));
- const paper=new Set([...n.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各(?:由)?(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)|(\d{1,4})(?:張|份)(?:分別|各自|各|都是|原本各自)?(?:確認)?(?:合格代理|合法代理|合規代理|書面代理|有效(?:的)?書面代理|原本各自合格|還是原本各自合格|代人投的紙)|(?:送來|另有)(\d{1,4})(?:張|份)[^,，。；;]{0,23}(?:書面委託|書面代理)/g)].map(x=>Number(x[1]??x[2]??x[3]??x[4])));
+ // A denied old quantity or a single last-arriving authorization is not the total batch.
+ const batchText=n.replace(/(?:不是|並非|不只)(?:就|僅|只有)?\d{1,4}(?:張|份)(?:正式|合格|有效|書面)?(?:代理|委託(?:書)?)(?=[,，。；;])/g,'')
+  .replace(/最後(?:才)?(?:簽到|到場|到|送達)(?:的)?(?:那|這)?\d{1,3}(?:張|份)(?:有效|合格|書面)?(?:代理|委託(?:書)?)/g,'');
+ const paper=new Set([...batchText.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各(?:由)?(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)|(\d{1,4})(?:張|份)(?:分別|各自|各|都是|原本各自)?(?:確認)?(?:合格代理|合法代理|合規代理|書面代理|有效(?:的)?書面代理|原本各自合格|還是原本各自合格|代人投的紙)|(?:送來|另有)(\d{1,4})(?:張|份)[^,，。；;]{0,23}(?:書面委託|書面代理)/g)].map(x=>Number(x[1]??x[2]??x[3]??x[4])));
+ for(const m of batchText.matchAll(/(?:^|[,，。；;])(?:本場|全場|合計|總共有?|共有?|總計)?(?:收到|收了|收|提交)?(?:的)?(?:書面)?(?:代理|委託書)(?:總共|共|是|有|：|:)?(\d{1,4})(?:張|份)(?!\d)/g))paper.add(Number(m[1]));
  const colloquialPaper=n.match(/(?:能代的紙本|可代理的紙本)(?:有|共)(\d{1,4})(?:張|份)/);
  if(!paper.size&&colloquialPaper)paper.add(Number(colloquialPaper[1]));
  if(continued&&paper.size===0&&Number.isInteger(prior.submitted))paper.add(prior.submitted);
@@ -521,9 +525,10 @@ function commercialProxyHeadcount(input,prior){
  if(duplicate&&submitted>=2)remaining--;
  if(independentInvalid&&remaining>=1)remaining--;
  const admissible=Math.min(cap,remaining);
- const certain=(!duplicate&&!nonRep&&/(?:都|均|皆|全數)(?:已確認)?(?:合格|有效|合法)|(?:有效|合格|合法)(?:的)?(?:書面)?委託|(?:不同|各自|各人).{0,10}(?:合格|有效)|(?:合格|有效).{0,12}不同/.test(n))||independentInvalid&&ascertainedRest;
+ const certain=(!duplicate&&!nonRep&&/(?:都|均|皆|全數)(?:已確認)?(?:合格|有效|合法)|(?:有效|合格|合法)(?:的)?(?:書面)?(?:委託|代理)|(?:不同|各自|各人).{0,10}(?:合格|有效)|(?:合格|有效).{0,12}不同/.test(n))||independentInvalid&&ascertainedRest;
  const sum='親自出席 '+att+' 人，全場代理上限 '+cap+' 份。'+(certain?'按題述核對有效資格後，最多認列 '+admissible+' 份，出席合計 '+(att+admissible)+' 人。':'按所提供的張數及已知的排除情形，最多認列 '+admissible+' 份，出席合計最多 '+(att+admissible)+' 人；須逐份確認資格和書面效力，不能當成已核定的實到數。');
  const steps=[['先核資格，再依受託人簽到順序','不能親自出席的會員代表，可書面委託同一公會另一位合格會員代表。每位受託代表最多代理一位；先確認委託與受託身分、書面及委託人未親到，再依受託代表簽到先後認列至本人出席半數；超額代理不計，但不扣受託代表本人。']];
+ if(submitted>cap&&/最後|簽到在後|晚到/.test(t)&&!duplicate&&!nonRep)steps.push(['只扣末位超額代理，不扣本人','若這批 '+submitted+' 份原本都合格，前 '+cap+' 份依受託代表簽到順序認列；其餘代理無效。受託代表本人有有效簽到，仍算本人出席。']);
  if(duplicate)steps.push(['同一人持兩份','不能兩份都算；先確認哪一份可有效認列，不逕把兩張都算或依同一人兩張的順序決定。']);
  if(nonRep)steps.push(['會計、員工若不是合格會員代表','不能只憑工作身分代為出席或投票，該份不計。']);
  if(independentInvalid)steps.push(['先扣這兩張，再套總上限','同一人第二張和另外非代表持有的一張不能計。'+(ascertainedRest?'按題述其餘皆有效，從 '+submitted+' 份先排除 2 份，再與 '+cap+' 份總上限比較。':'其餘委託仍須逐份核對。')]);
