@@ -89,7 +89,27 @@ assert.equal(exactBoardPetitionCounts('普通合作社九個理事五個連署�
  assert.match(JSON.stringify(a.steps),/至少 42 人/);
  const b=f('還是上題，先不要算開完。信早提出且十天沒通知，先向誰呈報、能不能自行召集、通知幾日前、只寫時間地點夠嗎、票數要照連署計嗎？',a.requestedMeetingContext);
  assert.match(JSON.stringify(b),/先呈報原主管機關.*七日前.*不算同意票/);
- assert.equal(f('不是普通合作社，是信用合作社。全體82社員有21人書面請求臨時社員大會，十日要照搬嗎？',a.requestedMeetingContext),null);
+ const creditChange=f('不是普通合作社，是信用合作社。全體82社員有21人書面請求臨時社員大會，十日要照搬嗎？',a.requestedMeetingContext);
+ assert.match(creditChange.summary,/信用合作社.*不要直接用普通合作社/);
+ assert.equal(creditChange.requestedMeetingContext,null);
  const d=f('另起一題，普通合作社不是信用合作社。全體社員82、21人正式書面寫理由及議案，理事會收到並十天沒發召集通知。請問臨時社員大會怎麼開、最低出席、普通決議實到42人要幾票？');
  assert.match(JSON.stringify(d.steps),/至少 42 人.*至少 22 票/);
+}
+
+{
+ const early=require('./requested-extraordinary-meeting').earlyMemberPetitionClock;
+ const credit=early('更正，不是普通合作社，是信用合作社。照剛才社員83人和21人聯名，遇董事會沒動靜能不能直接照普通合作社做？要先問哪一個機關，不要給我一般合作社的窗口。');
+ require('node:assert/strict').match(credit.summary,/信用合作社.*不要直接用普通合作社/);
+ require('node:assert/strict').match(credit.steps[0][1],/金管會.*縣市政府.*金融監理/);
+ for(const q of [
+  '我們普通合作社的監事翻帳看到有問題，想找社員來開一次臨時大會，得先找四分之一的人簽名喔？',
+  '不是社員揪人請求開會。我們是一般合作社，現在是監事看帳後認為有必要要開社員大會，是不是還要先有社員四分之一聯名？',
+  '另問，我不是信用合作社也不是要用社員聯名，是普通合作社的監事查帳發現問題，想自己召開臨時社員大會。要先湊到社員四分之一嗎？要多久前通知、可以只口頭說一聲嗎？'
+ ]){
+  const r=early(q);
+  require('node:assert/strict').match(r.summary,/監事為執行監查.*不必先湊/);
+  require('node:assert/strict').match(r.steps[0][1],/七日前.*書面/);
+ }
+ const other=early('信用合作社存款利率跟銀行一樣嗎？');
+ require('node:assert/strict').equal(other,null);
 }
