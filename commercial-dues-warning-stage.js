@@ -22,7 +22,13 @@ function read(s,id,prev){
 }
 function route(raw,last){
  const prior=last?.scope==='commercial-warning-stage'?last:null;
- const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const input=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const oral=guild.test(input)&&/年費拖|還沒警告過|從未發警告|不是問停業或退會/.test(input);
+ const q=oral?input.replace(/^(?:不是問|不是要問)停業(?:或退會)?[,:;。]/,'')
+   .replace(/常年費拖|年費拖/g,'會費欠')
+   .replace(/還沒警告過/g,'尚未警告')
+   .replace(/從未發警告/g,'未曾發警告')
+   .replace(/停掉(?:它|他|該公司)?的權利/g,'停權'):input;
  if(!q||q.length>330||/名冊|分母|核算座席|停權(?:確定|決議)?已(?:經)?生效|已(?:依法|正式)?遭?停權|罷免|改選|解散|修章|銷毀|已(?:經)?(?:補)?繳清|補繳完|補繳清|合作社|社團法人|社會團體|協會|工業會|職業公會|未入會|尚未加入|未加入|依法應入/.test(q))return null;
  if(!/停權|解職|解任|不用做|不能任職/.test(q)||!/欠|未繳|沒繳|不繳|沒交|仍不繳/.test(q))return null;
  const change=q.match(/^(?:更正只改|更正|只改)(甲|乙)[:：，,]/)?.[1];
