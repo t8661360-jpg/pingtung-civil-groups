@@ -116,16 +116,37 @@ function confirmedMonitorFailures(q,prior){
  const t=raw.replace(/(?:不是|並非|不問)(?:在問|要問|開)?(?:會員代表大會|會員大會|理事會|一般協會以外的合作社)(?=[,;、。!?]|$|也不是|而是)/g,'');
  const same=prior?.knownAssociationMonitorFailure===true&&!/新案|換題|另問|另一協會|另一團體/.test(t)&&/^(?:同一|還是同一|我更正|其實|更正|再更正|補充)/.test(t);
  if(/合作社|同業公會|公會|工會|農會|漁會|法人商業|管委會|理事會|會員(?:代表)?大會|聯席|請辭|辭呈|停權|罷免|表決票/.test(t) || !same&&(!/協會|一般社會團體/.test(t)||!/監事會|監事(?:們)?(?:自己|各自)?開會/.test(t)))return null;
+ const premise=t.split(/[?？]/)[0].replace(/(?:不是|並非)(?:真的|完全)?(?:無故)?(?:完全)?(?:沒(?:有)?召集|未召集|沒通知)(?:[,;。]|而是|是)/g,'');
+ const mandatoryMissed=/超過(?:兩|二|2)(?:個)?會次|(?:連續|連|整整)(?:三|3)(?:個)?(?:會次|場|次)|(?:三|3)(?:個)?(?:會次|場|次)都/.test(premise);
+ const noCall=/沒有召集|完全沒召集|沒召集|不召集|未召集|沒發通知|從未召集|都沒通知|沒召開/.test(premise);
+ const cause=/無故|無正當理由|沒有正當理由|沒有原因|沒有理由/.test(premise);
+ const knownCalled=/都有.{0,8}通知|依(?:法|規定).{0,5}(?:通知|召集)|發了通知|有通知但/.test(premise);
+ const asksRole=/解除|改推|換掉|失去|席次|資格|可不可以換/.test(t);
+ if(mandatoryMissed&&noCall&&cause&&!knownCalled&&asksRole&&/召集人|常務監事/.test(premise)&&!/連署|聯署|代理|罷免|不是無故|理由未明|不確定|尚不知|可能|只聽說|到底有沒有/.test(premise)){
+  return {direct:true,title:'監事會無正當理由未召集：先核對會次',category:'一般協會｜監事會召集',summary:'若無正當理由不召開監事會超過兩個會次，依人民團體法第30條由主管機關解除監事會召集人職務，再依法改推。不是會員自行解除，也不會因此自動失去原本的監事席次。',steps:[
+   ['保留實際會次與事由','對照章程、原應開的會次及是否曾發通知，將必要紀錄送原立案主管機關核實。依法召集但人數不足是不同情況，不能只憑流會解除召集人。'],
+   ['監事會定期召開','一般社會團體的監事會每六個月至少一次；章程規定更頻繁就從其規定。理事會不能抵算監事會。']
+  ],refs:[act(30,'解除召集人職務'),act(32,'指定監事召集'),act(43,'監事會召開頻率')],questionState:{focus:'cross-stalled-monitor-confirmed'},stalledBoardContext:{knownAssociationMonitorFailure:true,cycle:3,called:false}};
+ }
+ // Questions about truly not calling a meeting must not go to a generic
+ // recall answer when a valid reason is stated or remains unconfirmed.
+ const missedOnlyTwo=/(?:連續|連|剛好|只有)(?:兩|二|2)(?:個)?(?:會次|場|次)/.test(premise);
+ const affirmedReason=/(?:因|確實|有說明)有正當理由/.test(premise)&&!cause;
+ if(asksRole&&!knownCalled&&noCall&&/召集人|常務監事/.test(premise)&&
+    (affirmedReason&&mandatoryMissed||missedOnlyTwo&&cause)&&!/不確定|聽說|連署|聯署|代理|罷免/.test(premise)){
+  const summary=affirmedReason?'若確實有正當理由，就不能單憑未召集超過兩個會次依人民團體法第30條解除召集人。':'若只是兩個會次，還不到人民團體法第30條「超過二個會次」的門檻，不能只因這兩次依該條解除召集人。';
+  return {direct:true,title:'監事會未召集：先查理由與會次',category:'一般協會｜監事會召集',summary,steps:[['保留通知及原因','把實際會次、已知原因和章程送原立案主管機關核對，不宜自行解除職務；若依法召集卻連續三次未成會，指定監事召集是另一個程序。']],refs:[act(30,'解除召集人職務'),act(32,'指定監事召集'),rules(14,'指定召集條件')],questionState:{focus:'cross-stalled-monitor-confirmed'},stalledBoardContext:{knownAssociationMonitorFailure:true,called:false,cycle:affirmedReason?3:2}};
+ }
  const countWords='[0-9一二三四五六七八九十兩倆]{1,2}',asN=x=>/^\d+$/.test(x)?+x:({一:1,二:2,兩:2,倆:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10}[x]??null);
  const find=ps=>{for(const p of ps){const m=t.match(new RegExp(p));if(m){const k=asN(m[1]);if(k!==null)return k;}}return null;};
  const nt='('+countWords+')',u='(?:名|個(?:人)?|位|人)';
- const failed=/流會|未成會|不成會|沒成(?:會)?|沒開成|未能成會|開不成|開不了|開不開得成|出席不足|人數不夠|不夠人|沒湊夠|叫了.{0,8}都沒開/.test(t);
- const cycle=find(['(?:只是|只)?(?:連續|連著|一連|連)(?:召集|叫了)?'+nt+'(?:個)?(?:次|回|會次)','(?:叫了|召集了|第)'+nt+'(?:個)?(?:次|回|會次)',nt+'(?:次|回|會次)(?:依法|合法|都|均|全|仍).{0,12}(?:流會|未成會|開不成|沒成)'])??(same?prior.cycle:null);
+ const failed=/流會|未成會|不成會|沒成(?:會)?|沒開成|未能成會|開不成|開不了|開不開得成|出席不足|人數不夠|人太少|不夠人|沒湊夠|叫了.{0,8}都沒開/.test(t);
+ const cycle=find(['(?:只是|只)?(?:連續|連著|一連|連)(?:召集|叫了)?'+nt+'(?:個)?(?:次|回|會次)','(?:叫了|召集了|第)'+nt+'(?:個)?(?:次|回|會次)',nt+'(?:次|回|會次)(?:依法|合法|都|均|全|仍).{0,22}(?:流會|未成會|開不成|沒成)'])??(same?prior.cycle:null);
  const asks=/指定|請機關|請縣府|呈報|提報|紀錄|照實|三次|3次|三回/.test(t);
  if(!asks||(!(failed&&cycle!==null)&&!same))return null;
  if(/去開其餘|一場臨時.*逾期|書面連署.*多久|拒絕通知.*解除職務/.test(t))return null;
  const unknownCall=/沒說是否|沒有說是否|不確定.{0,7}(?:依法|法定|召集|通知)|尚不知.{0,5}(?:召集|通知)|不清楚.{0,7}(?:依法|通知|召集)/.test(t);
- const legal=!unknownCall&&/依法.{0,3}(?:召集|通知)|合法.{0,4}(?:召集|通知)|(?:通知|召集).{0,5}(?:都|均)?依法|(?:都有|每次都)提前(?:依法)?(?:七|7)天/.test(t);
+ const legal=!unknownCall&&/(?:依法|依規定).{0,3}(?:召集|通知)|合法.{0,4}(?:召集|通知)|(?:通知|召集).{0,5}(?:都|均)?依法|(?:都有|每次都)提前(?:依法)?(?:七|7)天/.test(t);
  const noEvidence=/不是依法|沒有依法召集|沒按章程通知|沒有發通知|從未召集/.test(t);
  const called=unknownCall?null:noEvidence?false:legal?true:same?prior.called:null;
  const total=find(['(?:全體|在任|共|共有|總共|法定應出席|應出席)(?:監事)?(?:共|有|是|仍|為)?'+nt+u,nt+u+'(?:監事)?(?:都在任|在任|應出席|應到|有權出席)','監事(?:仍|共|有|共計)?'+nt+u+'(?:應出席|在任|(?=[,;。]))'])??(same?prior.total:null);
