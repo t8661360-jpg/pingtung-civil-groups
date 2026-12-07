@@ -51,9 +51,51 @@ function pairedShop(t){
  summary:'是兩件事。縣內商業同業公會本身依法加入縣商業會。'+(affirmative?direct:'公司、行號是否直接加入，則要看該業別在縣內有沒有相符公會。'),
  steps:[guildMembership,company],docs:[],laws:[],refs:[law(12),law(55),law(63),law(67)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
 }
+// First-time opening is independent of certificate issue and of existing-member suspension.
+function startupWindow(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>225||/工業|工會|合作社|(?:普通|一般)協會|代表|會費|停業|歇業|復業|搬遷|曾經開業|之前(?:已)?開業|先前(?:已)?營業|以前(?:已)?開店|兼營|不知道.{0,8}(?:開業|營業)|不確定.{0,8}(?:開業|營業)/.test(t))return null;
+ if(!/(?:入會|加入公會|加入商業會|加入的?一個月|要入誰|開罰)/.test(t))return null;
+ const before=/(?:還|尚)?(?:未|沒|沒有)(?:開始|實際|正式|真的)?(?:開業|開張|開店(?:營業)?|營業|做生意)|門都還沒開.{0,4}沒做生意/;
+ const registration=/(?:登記|領照|領證|拿到(?:了)?(?:證|執照)|證(?:已)?經拿到)/;
+ const noNotice=/(?:從未|還沒|尚未|未曾|沒有|沒)(?:收到|接到|經過|經)(?:任何|書面|公會的?)?(?:入會)?(?:書面)?通知|不經(?:書面)?通知/;
+ const open=/(?:已(?:經)?|確實|正式)(?:實際|對外)?(?:開業|開張|開店(?:營業)?|營業)/;
+ const pair=/(?:甲(?:是|為)?[^。！？?!]{0,22}(?:商業)?同業公會|甲仍是尚未入會的公會)/.test(t)&&/乙/.test(t);
+ const local=/(?:本縣|縣內|當地|所在地)(?:已)?有(?:相符|對應)?的?(?:同行|商業同業|同業)?公會/.test(t);
+ const form={direct:true,guarded:true,category:'商業團體｜入會起算與通知',docs:[],laws:[],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ const never=before.test(t);
+ if(never&&registration.test(t)&&/(?:從領|起算|開始算|開始了|一個月|現在入|逾期|開罰)/.test(t)){
+  const cleaned=t.replace(/(?:不是|並非)(?:已(?:經)?|確實|正式)?(?:實際|對外)?(?:開業|開張|開店(?:營業)?|營業)/g,'');
+  if(open.test(cleaned)&&!/(?:更正|剛才)/.test(t))return null;
+  const applies=local?'日後實際開業，依第12條在一個月內加入當地相符同業公會。':'等實際開業後，再依實際業別及當地是否有相符公會判斷入會對象，不一律假定已有公會。';
+  const program='尚未實際開業，就還沒有開始算這一個月；不是從登記、領照或拿到證的那一天算。';
+  const company=['公司或行號｜實際開業才起算',program+applies+' 若是登記證照列的業別尚未經營，可向相關工商團體提出資料，經理事會查明確實後得決議暫緩入會。'];
+  return {...form,title:pair?'公會入會與公司尚未開業要分開':'還沒實際開業，不從領證日算入會期限',summary:pair?'甲若是題述縣內商業同業公會，仍應加入所在地縣（市）商業會，走團體的通知程序。乙'+program:program,steps:pair?[guildMembership,company]:[company],refs:pair?[law(12),law(55),law(63),law(67),{title:'內政部函：尚未實際經營登記業別',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219938'}]:[law(12),{title:'內政部函：尚未實際經營登記業別',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219938'}]};
+ }
+ if(!never&&!pair&&actorCompany.test(t)&&registration.test(t)&&open.test(t)&&/(?:合法|已有|有)相符(?:的)?(?:商業)?(?:同業)?公會/.test(t)&&noNotice.test(t)&&/(?:罰|處分)/.test(t)){
+  return {...form,title:'逾入會期限也不能跳過兩次通知直接裁罰',
+   summary:'不能不經通知直接罰。已依法登記且實際開業、有相符公會的公司或行號，原則應於開業後一個月內入會；逾期未加入仍要依第63條第1項先走通知程序。',
+   steps:[['先由公會書面通知','應加入的同業公會先以書面通知限期入會，此次期限至少三個月（施行細則第42條）。'],['再由主管機關另行通知','公會通知期限過後仍未入會，才報請主管機關另通知三個月。再逾期不入會，才由主管機關依法處1,500元至10,000元罰鍰，不是自動按月罰。']],refs:[law(12),law(63),rules(42)]};
+ }
+ return null;
+}
+// 只問「公司、行號沒加入公會會不會被罰」
+function companyPenalty(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>60||!/公司|行號|商號/.test(t)||!/公會/.test(t)||!/(?:沒有|沒|不|未)(?:去)?(?:加入|參加|入|加)(?:當地|所在地)?(?:的)?(?:商業同業|商業|同業)?公會/.test(t)||!/罰|處分|後果|會怎/.test(t))return null;
+ if(/商業會|商會|工業|工廠|工會|合作社|協會|醫|護理|律師|會計師|建築師|技師|地政士|社工|會費|代表|理事|監事|退出|退會|停業|歇業|解散|輸出/.test(t))return null;
+ return {direct:true,guarded:true,category:'商業團體｜公司、行號未加入公會',title:'公司、行號沒加入商業同業公會：通知後仍不加入會被罰鍰',
+  summary:'會，但不是一沒加入就馬上罰。公會先書面通知限期入會（期限不得少於三個月）；逾期不入會，報請主管機關通知三個月內入會；再逾期不入會，由主管機關處新臺幣1,500元以上10,000元以下罰鍰（商業團體法第63條第1項）。',
+  steps:[['原本什麼時候要加入','依公司法或商業登記法取得登記證照的公司、行號，應於開業後一個月內加入該地區商業同業公會；兼營兩種以上商業者，除其他法律另有規定外，至少選一業加入（第12條）。'],
+   ['個案怎麼確認','當地有沒有相符的公會、要加入哪一個，請洽縣府社會處承辦人員，縣府總機 08-7320415。']],
+  docs:[],laws:[],refs:[law(12),law(63),rules(42)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const stage=startupWindow(q);if(stage)return stage;
+ const fine=companyPenalty(q);if(fine)return fine;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>240||/工業|工會|合作社|(?:普通|一般)協會|全國商業總會|直轄市|高雄市|台北市|臺北市|成立第二|籌組|成立公會|退出|退會|代表|理事|監事|選舉|會費|經費|幾人|幾位|名額/.test(raw))return null;
+ if(/(?:^|[。；;，,])(?:我|我們|本團體|本會|這個團體)(?:並)?不是(?:縣內|本縣|屏東)?(?:商業)?同業公會(?=[。；;，,！？?!]|$)/.test(raw))return null;
  // Treat a comparison with a company's penalty as a comparison, not a second applicant.
  // Do not remove an actual independent question about a shop, or outside the explicit guild→chamber scope.
  const guildNotice=/(?:商業(?:同業)?公會|公會(?:本身|自己|自身)).{0,24}(?:尚未|還沒|沒有|沒|未|不)(?:有)?(?:加入|入|加|參加)(?:屏東縣|縣|本縣)?商業會/.test(raw);
@@ -88,6 +130,38 @@ function route(q){
   const member=noRelevant?'若這家行號已在屏東依法登記並實際開業，且確實沒有該業同業公會，又沒有其他已符合的兼營入會情形，應加入屏東縣商業會，不是自願選項（第55條第2款、第62條準用第12條及內政部函釋）。':'若該行號已依法登記並實際開業，且當地已有相符公會，應自實際開業後一個月內加入該同業公會（第12條）。';
   const company=['公司、行號：和團體的程序不同',member+' 原則自實際開業後一個月內辦理。依法應加入而未加入時，由應加入的商業團體先以書面通知限期至少三個月；逾期才報主管機關另通知三個月，仍未入會才依法處理罰鍰，不是自動按月罰（第63條第1項、細則第42條）。'];
   return {direct:true,guarded:true,category:'商業團體｜入會義務分開判斷',title:'先分清楚誰要加入哪一個團體',summary:(guildActor?'屏東縣商業同業公會本身應加入縣商業會，不套公司的罰鍰。':'')+member,steps:guildActor?[guildMembership,company]:[company],docs:[],laws:[],refs:[law(12),law(55),law(62),law(63),law(67),rules(42),noGuildOpinion],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
+ }
+ // Match the subject before removing a comparison with a company or shop.
+ const tail=t
+   .replace(/(?:[。；;，,！？?!]|^)(?:我|我們)?(?:不是|並非)(?:在)?問(?:底下|旗下|會員)?(?:店家|公司|行號)(?:要(?:不要)?加入哪裡|要(?:不要)?加入公會|怎麼入會)?(?=[。；;，,！？?!]|$)/g,'')
+   .replace(/(?:[。；;，,！？?!]|^)(?:跟|和|與)(?:底下|旗下)?(?:店家|公司|行號)(?:入|加入|加)(?:該|當地)?(?:同行會|同業公會|公會)(?:那題|這題|那件事)?(?:無關|沒有關係)(?=[。；;，,！？?!]|$)/g,'');
+ const guildSubject=/(?:商業同業公會|同業公會)(?:自己|本身|自身)?|公會(?:自己|本身|自身)/;
+ const guildQuestion=/(?:要不要|是不是(?:也)?要|一定要|是否(?:也)?要|必須|應不應|應否|依法須|依法應|須|要|得)(?:也)?(?:加入|入|進|加)(?:屏東縣|本縣|縣(?:市)?)?商業會/;
+ if(tail.length<=100&&guildSubject.test(tail)&&guildQuestion.test(tail)&&!actorCompany.test(tail)&&!/(?:為什麼|怎麼辦|如何辦|程序|申請|罰|後果|哪一縣|不是.{0,10}(?:同業)?公會|只是.{0,10}公會|但|另外|另問|同時)/.test(tail)){
+  return {direct:true,guarded:true,category:'商業團體｜公會加入商業會',
+   title:'商業同業公會本身應加入所在地縣（市）商業會',
+   summary:'要。問的是商業同業公會本身，不是旗下店家。縣內同業公會依商業團體法第55條第1款應加入所在地縣（市）商業會。未依法加入時，由商業會報請主管機關通知限期入會（第63條第2項），不直接套用公司罰鍰。',
+   steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ }
+ const both=t.match(/甲(?:是|為)[^。；;！？?!]{0,16}(?:商業)?同業公會[^。！？?!]{0,25}[，,；;]乙(?:是|為)?([^。！？?!]{1,75})/);
+ const explicitPair=both&&actorCompany.test(both[1])&&/(?:各.{0,5}加入|分開.{0,10}加入|分別答加入|各加哪|另直接加入|另外加入|甲要入誰.{0,6}乙要入誰)/.test(t);
+ const missingParty=both&&/(?:縣內|本縣|當地)(?:確實)?(?:沒有|確無|無)(?:乙這一行|該業|相符|對應)的?(?:商業)?(?:同業)?公會/.test(both[1]);
+ const existingParty=both&&/(?:縣內|本縣|當地)(?:已)?有相符(?:的)?(?:商業)?(?:同業)?公會/.test(both[1]);
+ if(explicitPair&&missingParty!==existingParty&&!/(?:可能沒有|不確定|未確認|有沒有|不是.{0,3}沒有|還沒開|尚未開|未開業|沒開始營業|兼營|代表|改選)/.test(t)){
+  const company=missingParty
+   ?'乙如果已在縣內依法登記並實際開業，且確定沒有相符公會，則依第55條第2款、第62條準用第12條，應加入縣（市）商業會，不是自願選項。'
+   :'乙是公司或行號，縣內有相符的商業同業公會，乙應加入該公會，不因甲入會就要以同一業別再直接加入縣商業會。';
+  const notice=/(?:罰|限期|催告|通知)/.test(t);
+  return {direct:true,guarded:true,category:'商業團體｜公會與公司分流',title:missingParty?'都加入縣商業會，但會員身分不同':'公會加入縣商業會，公司加入相符同業公會',
+   summary:'甲是公會本身，應加入所在地縣（市）商業會。'+company,
+   steps:[guildMembership,['公司以實際開業起算','依法登記且實際開業後一個月內加入應加入的商業團體。'+(notice?'應入會卻未加入的公司或店家，由該商業團體先書面通知至少三個月；逾期再報主管機關另通知三個月。仍不加入，才依法由主管機關罰1,500元至10,000元；不是自動按月罰款。':'')]],
+   docs:[],laws:[],refs:missingParty?[law(12),law(55),law(62),law(63),law(67),rules(42),noGuildOpinion]:[law(12),law(55),law(63),law(67),rules(42)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ }
+ if(actorCompany.test(t)&&/(?:已有|有合法|有相符|有對應)(?:合法|相符|對應)?的?(?:商業)?(?:同業)?公會/.test(t)&&/(?:已加入|已經加入)(?:該|這個|該地區)?(?:商業)?(?:同業)?公會/.test(t)&&/(?:同一行業|同一業別).{0,25}(?:再入|再加|另外加).{0,8}商業會/.test(t)&&!/(?:不確定|沒有|兼營|還沒加入|未加入|退出)/.test(t)){
+  return {direct:true,guarded:true,category:'商業團體｜公司加入哪個團體',
+   title:'同一業別已有相符公會，不需再直接加入縣商業會',
+   summary:'不用。該公司已加入所在地相符的同業公會，就同一業別，不另依第55條第2款直接加入縣（市）商業會。',
+   steps:[['公司和公會是兩個身分','公司依第12條加入同業公會；同業公會本身則依第55條第1款加入所在地縣（市）商業會。']],docs:[],laws:[],refs:[law(12),law(55)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
  }
  const paired=pairedShop(t);if(paired)return paired;
  const solo=/^(?:換(?:一件事|題)|另問|新問題|更正)[：:,，]?/.test(t)||/(?:是這家|這(?:家|間)公司|這家公司|(?:本縣|縣內).{0,5}登記.{0,7}(?:營業|開店)|我店在縣內)/.test(t);
