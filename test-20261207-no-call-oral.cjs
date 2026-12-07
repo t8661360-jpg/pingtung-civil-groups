@@ -1,1 +1,20 @@
-Y29uc3QgdGVzdD1yZXF1aXJlKCdub2RlOnRlc3QnKSwgYXNzZXJ0PXJlcXVpcmUoJ25vZGU6YXNzZXJ0L3N0cmljdCcpOwpjb25zdCBmPXJlcXVpcmUoJy4vc3RhbGxlZC1ib2FyZC1tZWV0aW5nJykuY29uZmlybWVkRmFpbHVyZXM7CnRlc3QoJ21pc3NlZCBjb252ZW5pbmc6IFRhaXdhbmVzZSBwYXJhcGhyYXNlcywgbmVnYXRpb24sIGFuZCB0d28gdnMgdGhyZWUnLCgpPT57CiBjb25zdCBjYXNlcz1bCiAgJ+S4gOiIrOekvuacg+WcmOmrlOeQhuS6i+mVt+eEoeato+eVtueQhueUsei2hemBjuS6jOWAi+acg+asoeS4jeWPrOmWi+Wumuacn+eQhuS6i+acg++8jOS+neazleaHieeUseiqsOino+mZpOS7gOm6vOiBt+WLme+8nycsCiAgJ+aZrumAmuWNlOacg++8jOeQhuS6i+mVt+mAo+S4ieWgtOipsumWi+eahOeQhuS6i+acg+mDveaykueZvOmAmuefpe+8jOS5n+ism+S4jeWHuueQhueUseOAguiqsOiDveaKiuS7lueQhuS6i+mVt+aPm+aOie+8jOaYr+S4jeaYr+mAo+eQhuS6i+S5n+aykuS6hu+8nycsCiAgJ+S4jeaYr+avj+asoeacieWPrOmbhuS9hua1geacg+WWlOOAguaYr+S4gOiIrOWNlOacg+eQhuS6i+mVt+S4ieasoeaHiemWi+eahOeQhuS6i+acg+aykumAmuefpe+8jOaykuacieato+eVtueQhueUse+8jOaHieeUseiqsOiZleeQhuS7lueahOeQhuS6i+mVt+iBt+WLme+8nycsCiAgJ+S4gOiIrOWNlOacg+eQhuS6i+mVt+eEoeaVhea8j+mWi+S4ieWAi+aHieWPrOmWi+eahOeQhuS6i+acg++8jOS4u+euoeapn+mXnOWPr+S7peino+mZpOS7lueahOiBt+WLmeWXjuOAgeaYr+ino+mZpOeQhuS6i+mVt+mChOaYr+mAo+eQhuS6i+S4gOi1t+ino+OAgeeroOeoi+aykuioguabtOWvhueahOipseeQhuS6i+acg+iHs+WwkeWkmuS5hemWi+S4gOasoe+8nycKIF07CiBmb3IgKGNvbnN0IHEgb2YgY2FzZXMpIGFzc2VydC5tYXRjaChmKHEpPy5zdW1tYXJ5Pz8nJywv55Sx5Li7566h5qmf6Zec6Kej6Zmk55CG5LqL6ZW36IG35YuZ5Lim5Y+m6KGM5pS56YG444CCLirkuI3nlbbnhLblpLHljrvnkIbkuovluK3mrKEvKTsKIGNvbnN0IHI9ZihjYXNlc1szXSk7YXNzZXJ0Lm1hdGNoKHIuc3VtbWFyeSwv5YWt5YCL5pyILyk7CiBhc3NlcnQubWF0Y2goZign5pu05q2j77yM5LiN5piv5LiJ5YCL77yM5piv5Ymb5aW95YWp5YCL5pyD5qyh5rKS5pyJ5Y+s6ZaL77yb5YW25LuW5qKd5Lu26YO95rKS6K6K44CC5Y+v5Lul5Zug54K65YWp5qyh5bCx6Kej6Zmk55CG5LqL6ZW35ZeO77yfJyxyLnN0YWxsZWRCb2FyZENvbnRleHQpPy5zdW1tYXJ5Pz8nJywv5Ymb5aW95YWp5YCL5pyD5qyh6YKE5LiN56ym5ZCILyk7CiBjb25zdCB0d289J+aIkeWAkeS4gOiIrOWNlOacg+WWlO+8jOeQhuS6i+mVt+aykueQhueUse+8jOipsumWi+eahOeQhuS6i+acg+a8j+mWi+WJm+WlveWFqeasoeOAgumAmeaoo+e4o+W6nOWwseWPr+S7peaKiuS7lueQhuS6i+mVt+ino+aOieS6huWXju+8n+eQhuS6i+acg+acgOWwkemalOWkmuS5heWwseW+l+mWi++8nyc7CiBjb25zdCBhPWYodHdvKTthc3NlcnQubWF0Y2goYT8uc3VtbWFyeT8/JycsL+WFqeWAi+acg+asoemChOS4jeespuWQiC4q5YWt5YCL5pyILyk7CiBjb25zdCBiPWYoJ+WQjOS4gOWAi+aZrumAmuWNlOacg++8jOWJm+iqqumMr++8jOS4jeaYr+aykumWi++8jOaYr+S4ieasoemDveacieeFp+imj+WumueZvOmAmuefpe+8jOS9huavj+asoeS6uuS4jeWkoOa1geacg+OAguWPr+S7peaLv+aykuWPrOmbhuacg+itsOeahOimj+WumuaLlOaOieeQhuS6i+mVt+WXju+8n+e4o+W6nOiDveaMh+WumuiqsOWPrOmWi++8n+aIkeWAkeW+l+WFiOeVmeS4i+WTquS6m+izh+aWme+8nycsYS5zdGFsbGVkQm9hcmRDb250ZXh0KTsKIGFzc2VydC5tYXRjaChiPy5zdW1tYXJ5Pz8nJywv5LiN6IO95Y+q5oaR5rWB5pyD6Kej6Zmk55CG5LqL6ZW3LirlvpfmjIflrprkuIDlkI3nkIbkuosvKTsKIGFzc2VydC5tYXRjaChKU09OLnN0cmluZ2lmeShiLnN0ZXBzKSwv57C95Yiw5oiW5pyJ5pWI5Ye65bit5Lq65pW4Lyk7CiBhc3NlcnQuZXF1YWwoZign5o+b5LiA6aGM77ya5bGP5p2x5ZWG5qWt5ZCM5qWt5YWs5pyD55CG5LqL5pyD5ZKM55uj5LqL5pyD5ZCE5aSa5LmF6ZaL5LiA5qyh77yfJyxiLnN0YWxsZWRCb2FyZENvbnRleHQpLG51bGwpOwogYXNzZXJ0LmVxdWFsKGYoJ+abtOato++8jOeQhuS6i+mBjuWNiuabuOmdoumAo+e9sueahOiHqOaZgueQhuS6i+acg++8jOaUtuS7tuWNgeS6lOaXpeaykumWi+WujO+8m+WmguS9leaMh+Wumu+8nycsYi5zdGFsbGVkQm9hcmRDb250ZXh0KSxudWxsKTsKfSk7Cg==
+const test=require('node:test'), assert=require('node:assert/strict');
+const f=require('./stalled-board-meeting').confirmedFailures;
+test('missed convening: Taiwanese paraphrases, negation, and two vs three',()=>{
+ const cases=[
+  '一般社會團體理事長無正當理由超過二個會次不召開定期理事會，依法應由誰解除什麼職務？',
+  '普通協會，理事長連三場該開的理事會都沒發通知，也講不出理由。誰能把他理事長換掉，是不是連理事也沒了？',
+  '不是每次有召集但流會喔。是一般協會理事長三次應開的理事會沒通知，沒有正當理由，應由誰處理他的理事長職務？',
+  '一般協會理事長無故漏開三個應召開的理事會，主管機關可以解除他的職務嗎、是解除理事長還是連理事一起解、章程沒訂更密的話理事會至少多久開一次？'
+ ];
+ for (const q of cases) assert.match(f(q)?.summary??'',/由主管機關解除理事長職務並另行改選。.*不當然失去理事席次/);
+ const r=f(cases[3]);assert.match(r.summary,/六個月/);
+ assert.match(f('更正，不是三個，是剛好兩個會次沒有召開；其他條件都沒變。可以因為兩次就解除理事長嗎？',r.stalledBoardContext)?.summary??'',/剛好兩個會次還不符合/);
+ const two='我們一般協會喔，理事長沒理由，該開的理事會漏開剛好兩次。這樣縣府就可以把他理事長解掉了嗎？理事會最少隔多久就得開？';
+ const a=f(two);assert.match(a?.summary??'',/兩個會次還不符合.*六個月/);
+ const b=f('同一個普通協會，剛說錯，不是沒開，是三次都有照規定發通知，但每次人不夠流會。可以拿沒召集會議的規定拔掉理事長嗎？縣府能指定誰召開？我們得先留下哪些資料？',a.stalledBoardContext);
+ assert.match(b?.summary??'',/不能只憑流會解除理事長.*得指定一名理事/);
+ assert.match(JSON.stringify(b.steps),/簽到或有效出席人數/);
+ assert.equal(f('換一題：屏東商業同業公會理事會和監事會各多久開一次？',b.stalledBoardContext),null);
+ assert.equal(f('更正，理事過半書面連署的臨時理事會，收件十五日沒開完；如何指定？',b.stalledBoardContext),null);
+});
