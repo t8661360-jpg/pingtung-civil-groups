@@ -62,3 +62,24 @@ for(const q of [
  '我們是工業同業公會自己要加入縣商業會嗎，公會裡的店家要再跟著加嗎？',
  '我們這間公司暫時找不到同業公會，能直接加入屏東縣商業會嗎？'
 ])assert.equal(route(q),null,q);
+
+require('node:test').test('明示公會未入縣商業會時，公司只作罰鍰對照',()=>{
+ const {route}=require('./commercial-chamber-join.js'), assert=require('node:assert/strict');
+ const variants=[
+  '屏東縣的商業同業公會本身尚未加入屏東縣商業會，依規定該由誰通知加入，可否直接依公司行號未入會的罰鍰處理？',
+  '不是我們會員公司，是屏東的商業同業公會自己還沒加縣商業會。縣商業會能自己開罰，還是要報縣府叫公會入會？',
+  '屏東縣商業同業公會沒入縣商業會，三個月是誰通知？會用公司罰鍰罰公會嗎？',
+  '我們是屏東的商業同業公會，不是公司。我們這個公會沒加入縣商業會，有誰會通知？跟公司被罰一樣嗎？'
+ ];
+ for(const q of variants){
+  const result=route(q);assert.ok(result,q);
+  assert.match(result.summary,/商業會報請主管機關/);
+  assert.match(result.summary,/第63條第2項/);
+  assert.match(result.steps[1][1],/不是對公會/);
+ }
+ assert.equal(route('屏東縣的職業工會尚未加入縣商業會，可以直接罰鍰嗎？'),null);
+ assert.equal(route('縣商業會如何回覆同業公會的會員公司，它欠會費能不能直接開罰？'),null);
+ assert.equal(route('屏東的商業同業公會自己還沒加縣商業會。另問公司辦理哪種商業登記？'),null);
+ const shop=route('更正，是這家公司在屏東依法開業，有相符的同業公會。它沒入會誰要先通知？之前只加縣商業會。');
+ assert.ok(shop);assert.match(shop.steps[0][1],/先以書面通知限期入會/);
+});
