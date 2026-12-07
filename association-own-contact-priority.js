@@ -49,7 +49,7 @@ function explicitPrivateContactSplit(raw,prior){
  const ownUnclear=!choose&&/(?:不確定|不清楚|還不知|不知道|不知).{0,15}(?:要先|要|是|資料|自己|申請)/.test(t)
    &&/(?:自己|本人).{0,3}(?:個資|資料)/.test(t)&&/縣(?:市)?(?:政)?府/.test(t)&&minutes.test(t);
  const minutesOwn=!choose&&!county&&minutes.test(t)&&/(?:同一|這個|本|我們)協會.{0,14}(?:已|正式|大會)|(?:想|要|請求)(?:查閱|閱覽|看).{0,12}(?:會員|大會)|會員(?:代表)?(?:可以|想|要).{0,8}(?:查閱|閱覽)/.test(t);
- const prep=t.replace(/^(?:我要|我再|我|再)?更正(?:上一題|剛才|前面|只改一點)?[,:;。！？!?]+/,'');
+ const prep=t.replace(/^(?:我要|我再|我|再|只)?更正(?:上一題|剛才|前面|只改一點)?(?:的(?:目的|請求|意思))?[,:;。！？!?]+/,'');
  const pieces=prep.split(/(?:[。;；!?！？]|另(?:有一件|外(?:我|要)?|問|案)|第[二三23]件)/).filter(Boolean);
  const doingFix=/(?:更正|補正|修改|修正|改回去|(?:他|協會|會方)(?:幫我)?改|把.{0,10}(?:改過來|改正))/;
  const doingRead=/(?:查閱|查詢|查一下|瀏覽|閱覽|(?:想|要|先|請求)看|索取|取得|(?:要|拿|申請).{0,6}(?:影本|副本|複本)|看(?:它|原本|本人|我自己|我的))/;
@@ -63,7 +63,7 @@ function explicitPrivateContactSplit(raw,prior){
   if((publicAsk.test(piece)||minutes.test(piece))&&!selfItem.test(piece))continue;
   const own=selfItem.test(piece)||selfItem.test(prep)&&pieces.length===1;
   if(!own)continue;
-  const s=piece.replace(denyNoun,'').replace(denyFix,'').replace(denyRead,'');
+  const s=piece.replace(/(?:並非|不是|不想|不用|不請)(?:要|再|想)?改(?=[,、]|但|而是|只(?:想|要)|$)/g,'').replace(denyNoun,'').replace(denyFix,'').replace(denyRead,'');
   denied||=s!==piece;
   if(doingFix.test(s))fix=true;
   if(doingRead.test(s))read=true;
@@ -76,7 +76,7 @@ function explicitPrivateContactSplit(raw,prior){
  if(fix&&!ownUnclear)steps.push(['向持有錯誤資料的協會更正','適當說明哪一項不正確並提供必要佐證。受理後 30 日內作准駁；必要時最多再延 30 日，應以書面通知原因。']);
  if(minutesOwn)steps.push(['如果你是會員：協會自己的會議紀錄另向該協會查閱','會員或會員代表可依規定查閱依法留存的會議紀錄；這不等於可取得全體會員的住址、電話、簽名或公開傳閱原始簽到資料。']);
  if(county||ownUnclear)steps.push(['縣府手上的既有紀錄另向縣府申請','依政府資訊公開法提出，無須是該協會的會員，但仍須符合法定申請資格，且確實為機關持有。縣府受理後 15 日內作准駁，必要時最多延 15 日；涉及應限制或不予提供的個人隱私須依法審查，可以分離時提供其他部分，不發未遮蔽整份名冊。']);
- if(read||fix||ownUnclear)steps.push(['用正式管道、不貼個資','不用把證號、完整電話地址、會員名冊或簽到表貼到小屏或群組。若要查閱及更正，兩件請求各從被受理時起算，不共用最早的詢問日期。']);
+ if(read||fix||ownUnclear)steps.push(['用正式管道、不貼個資','不用把證號、完整電話地址、會員名冊或簽到表貼到小屏或群組。'+(read&&fix?'查閱及更正各從被受理時起算，不共用最早的詢問日期。':'')]);
  const fast=ownUnclear?'看自己聯絡資料，要找實際持有的協會；若要申請縣府已持有的會議紀錄，則找縣府。你要哪一種？':[
  read?'查閱本人資料：受理後 15 日內准駁。':'',fix?'更正本人資料：受理後 30 日內准駁。':'',minutesOwn?'會員大會會議紀錄是另一件事，可向協會提出查閱。':'',county?'縣府所持會議紀錄另向縣府申請，受理後 15 日內准駁。':''
  ].filter(Boolean).join(' ');
