@@ -53,6 +53,21 @@ function answer(raw,prior){
  const follow=prior?.scope==='commercial-meeting-frequency'&&/^(?:只更正|更正|(?:只)?(?:再)?補充|只改)/.test(t);
  const collective=t.match(/(?:兩邊|兩家|兩個團體|兩會)(?:都)(?:是|想|要|打算|規劃)?(?=(?:理事會|監事會|理監事會))/);
  let items=scan(t);
+ // 合開不是兩場；只接單一明示商業團體、只問開會頻率的問法。
+ const explicitGroups=[...new Set([...t.matchAll(new RegExp(groupPattern,'g'))].map(m=>key(m[0])))];
+ const onlyJoint=/(?:只(?:有|開|搞|辦)|能否|可否|可以).{0,24}(?:聯席|合開|同一桌)|(?:聯席|合開|同一桌).{0,28}(?:算|就好|取代)/.test(t);
+ let jointHandled=false;
+ const bothRoles=/(?:理事會|理事).{0,10}(?:監事會|監事)|理監事會/.test(t);
+ if(!follow&&!items.length&&explicitGroups.length===1&&['guild','chamber'].includes(explicitGroups[0])&&onlyJoint&&bothRoles&&
+    /一季|每季|整季|三個月|定期/.test(t)&&!/紀錄|通知|寄|送|報備|權限|票數|法定人數|辭職/.test(t)){
+  items=['理事會','監事會'].map(role=>({group:explicitGroups[0],role,n:null,mode:'rule'}));
+  jointHandled=true;
+ }
+ // 只在兩種商業團體共用一個明確的計畫頻率時複製到四場。
+ const common=t.match(/兩邊都(?:是|想|要|打算|規劃)?每?(半年|六個月|三個月)(?:才)?各開一次理事(?:會)?[與和及跟、/]監事會/);
+ if(!follow&&!items.length&&common&&explicitGroups.length===2&&explicitGroups.includes('guild')&&explicitGroups.includes('chamber')&&!/紀錄|通知|報備|權限|票數|辭職/.test(t)){
+  items=explicitGroups.flatMap(group=>['理事會','監事會'].map(role=>({group,role,n:common[1]==='三個月'?3:6,mode:'plan'})));
+ }
  if(!follow&&collective){
   const groupHits=[...new Set([...t.slice(0,collective.index).matchAll(new RegExp(groupPattern,'g'))].map(m=>key(m[0])))];
   if(groupHits.length===2&&groupHits.includes('guild')&&groupHits.includes('chamber')){
@@ -66,7 +81,7 @@ function answer(raw,prior){
   if(candidates.length!==1||candidates[0].mode==='rule')return null;
   const v=candidates[0],idx=prior.items.findIndex(x=>x.group===v.group&&x.role===v.role);if(idx<0)return null;
   items=prior.items.map((x,i)=>i===idx?v:x);
- }else if(!timeIntent.test(t)||!/(?:商業同業公會|同業商業公會|縣(?:市)?商業會|市商業會)/.test(t)||!items.some(x=>x.group==='guild'||x.group==='chamber'))return null;
+ }else if((!timeIntent.test(t)&&!jointHandled)||!/(?:商業同業公會|同業商業公會|縣(?:市)?商業會|市商業會)/.test(t)||!items.some(x=>x.group==='guild'||x.group==='chamber'))return null;
  if(items.length>8||new Set(items.map(x=>x.group+x.role)).size!==items.length)return null;
  const groups=new Set(items.map(x=>x.group));
  const purpose=t.match(/合(?:併|成)|同一(?:場|個)|一次就算兩個|開同一場/);
@@ -74,6 +89,7 @@ function answer(raw,prior){
   const {label,max}=data[group];const header=label+'｜'+role;
   const cadence='法定至少每 '+max+' 個月開一次。';
   if(mode==='rule')return [header,cadence];
+  if(mode==='plan')return [header,cadence+(n>max?'若照規劃每 '+n+' 個月才開一次，會超過法定頻率。':'每 '+n+' 個月開會符合頻率，但仍應按實際日期分別排會。')];
   if(mode==='unknown'||n===null)return [header,cadence+'這場資料不足，只需補這場上一次實際召開日期；其他場次可先按已知資料判斷。'];
   const span=(mode==='less'?'少於 ':mode==='more'?'超過 ':mode==='atLeast'?'至少 ':'')+n+' 個月';
   let judgement;
