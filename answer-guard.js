@@ -1738,6 +1738,19 @@
     return menu2(q, similar(q, 7), '');
   }
   if (typeof window !== 'undefined') window.__dualRoleResign63 = dualRoleResign63;
+  /* 理解把關第64輪：問「已經退會／退出後，欠的會費還要不要繳（可不可以除名）」，答案標題卻沒談到退會（例如只答「會費怎麼收」「會員除名門檻」）→ 選單 */
+  function exitedDues64(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|兩件事|分開/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼') return null;
+    const raw = NFK(q);
+    if (!/(退會|退出|出會|退社)(了|[^，,。？?]{0,4}(之後|以後|後))/.test(raw) || !/(會費|欠費|年費)/.test(raw)) return null;
+    if (!/(還要繳|要不要繳|要繳嗎|還要不要|要追|追討|追繳|催繳|除名|開除|還得繳|繳不繳|需不需要繳|還需要繳)/.test(raw) || /(公開|公布|公佈|張貼|貼在|個資|網路|網站|股金)/.test(raw)) return null;
+    if (/(再入會|重新入會|再加入|重新加入|退費|退還|拿回)/.test(raw)) return null;
+    if (/(退會|退出|出會|退社)/.test(String(a.title))) return null;
+    return menu2(q, similar(q, 7), '');
+  }
+  if (typeof window !== 'undefined') window.__exitedDues64 = exitedDues64;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} try { const h57 = crossHalf57(q, a); if (h57) return h57; } catch (e) {} try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {} try { const t60 = untilHalf60(q, a); if (t60) return t60; } catch (e) {} return null; }
@@ -1784,6 +1797,7 @@
     try { const u41 = understandingGuard41(q, a); if (u41) return u41; } catch (e) {}
     try { const u42 = understandingGuard42(q, a); if (u42) return u42; } catch (e) {}
     try { const d63 = dualRoleResign63(q, a); if (d63) return d63; } catch (e) {}
+    try { const x64 = exitedDues64(q, a); if (x64) return x64; } catch (e) {}
     try { const u56 = understandingGuard56(q, a); if (u56) return u56; } catch (e) {}
     try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {}
     try { const t60 = untilHalf60(q, a); if (t60) return t60; } catch (e) {}

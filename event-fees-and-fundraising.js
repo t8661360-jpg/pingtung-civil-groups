@@ -40,6 +40,7 @@ function parse(q,prev){
  /* 交叉巡檢 1130 第13輪：只問「要不要先申請勸募許可」、沒問收據或收費的，交給義賣／勸募許可模組 */
  if(!correction&&/(?:要|需要|先|須)(?:先)?申請|申請(?:勸募)?許可|許可嗎|申請嗎/.test(t)&&!receipts&&!fee&&!ad&&!gift)return null;
  const org=c?'c':a?'a':correction?prev.org:null;
+ if(!correction&&/繳稅|營業稅|稅籍|統一發票|開發票|要不要報稅/.test(t)&&!/捐|贊助|勸募|收據|抵稅/.test(t))return null; /* 理解把關第64輪：活動收入要不要繳稅、開發票，交給 round-fixes 營業稅那一則 */
  if(!correction&&!((fee||publicFund||gift||ad||sale)&&any||/收錢|收費|收活動.{0,4}錢/.test(t)&&receipts))return null;
  if(!correction&&!org&&!/費用|固定|一定要|學員|親子課|收錢|收活動|報名|合作社/.test(t))return null;
  return {org,fee,public:publicFund,ad,gift,tax:taxAsk,sale,selfDonate,already,mismatch,other,hasCorp,receipts,food:/便當|餐盒|餐點/.test(t),community:/社區發展協會|社區協會/.test(t)};
