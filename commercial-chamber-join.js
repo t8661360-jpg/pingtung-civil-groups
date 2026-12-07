@@ -53,7 +53,19 @@ function pairedShop(t){
 function route(q){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>240||/工業|工會|合作社|(?:普通|一般)協會|全國商業總會|直轄市|高雄市|台北市|臺北市|成立第二|籌組|成立公會|退出|退會|代表|理事|監事|選舉|會費|經費|幾人|幾位|名額/.test(raw))return null;
- const t=raw
+ // Treat a comparison with a company's penalty as a comparison, not a second applicant.
+ // Do not remove an actual independent question about a shop, or outside the explicit guild→chamber scope.
+ const guildNotice=/(?:商業(?:同業)?公會|公會(?:本身|自己|自身)).{0,24}(?:尚未|還沒|沒有|沒|未|不)(?:有)?(?:加入|入|加|參加)(?:屏東縣|縣|本縣)?商業會/.test(raw);
+ let notice=raw;
+ if(guildNotice){
+  notice=notice
+   .replace(/(?:^|[，,。；;])(?:不是|並非)(?:我們|本會|任何)?(?:的)?(?:會員)?(?:公司(?:、?行號)?|店家|行號)(?=[，,。；;？！?!]|$)/g,'')
+   .replace(/(?:可否|能否|可以|會不會)?直接(?:依|按|用)(?:公司(?:、?行號)?|行號)(?:未入會)?(?:的)?罰鍰(?:處理)?/g,'可否直接罰鍰')
+   .replace(/(?:會不會|會|能否|是否)?(?:用|照|套)(?:公司(?:、?行號)?|行號)(?:的)?罰鍰(?=罰公會|處罰公會|[，,。；;？！?!]|$)/g,'能否罰鍰')
+   .replace(/(?:跟|和|與)(?:公司(?:、?行號)?|店家|行號)(?:被罰|的罰鍰|一樣被罰)(?:一樣)?(?=嗎|[，,。；;？！?!]|$)/g,'直接罰鍰')
+   .replace(/((?:尚未|還沒|沒有|沒|不|未))加(?=(?:屏東縣|縣|本縣)?商業會)/g,'$1加入');
+ }
+ const t=notice
    .replace(/(?:屏東縣|本縣|縣)商會/g,m=>m.replace(/商會$/,'商業會'))
    .replace(/(?:要不要|還要|要|須|得)(?:進|進入)(?=(?:屏東縣|本縣|縣)商業會)/g,m=>m.replace(/進(?:入)?$/,'加入'))
    .replace(/(?:要不要|還要|要|須|得)加(?=縣商業會)/g,m=>m+'入')
@@ -70,7 +82,7 @@ function route(q){
  const pair=mixed(t);if(pair)return pair;
  if(t.length>110||(!hasGuild.test(t)&&!/公會(?:本身|自己|自身)/.test(t))||!hasChamber.test(t))return null;
  if(!/(?:加入|入會|不入|沒入|未入|入(?=(?:屏東縣|本縣|縣(?:市)?)?商業會)|加(?=(?:屏東縣|本縣|縣(?:市)?)商業會)).{0,10}商業會|商業會.{0,6}(?:加入|入會)|(?:本身|自己|自身).{0,12}(?:成為|是).{0,8}(?:縣(?:市)?商業會).{0,8}(?:團體)?會員/.test(t))return null;
- if(actorCompany.test(t)||/直接|沒有.{0,6}公會|無.{0,6}公會|未組織/.test(t))return null;
+ if(actorCompany.test(t)||/(?:直接(?:加入|入會|會員))|沒有.{0,6}公會|無.{0,6}公會|未組織/.test(t)||(!guildNotice&&/直接/.test(t)))return null;
  const penalty=/罰|處分|後果|會怎/.test(t);
  return {direct:true,guarded:true,category:'商業團體｜公會加入商業會',
   title:penalty?'公會沒加入商業會：有處分程序，但不是直接罰錢':'商業同業公會要依法加入商業會，不加入有處分程序',
