@@ -128,7 +128,34 @@ function propertyDeal(t,prior,raw){
  }
  return fn('一般協會出租和抵押：不是同一種授權','同一間會館也要分開處理。一般出租先查章程和租約授權；設定抵押須先履行不動產議決程序，再辦書面與地政登記。',[splitLease,land,['借款與租約分別留好文件','各自留章程、會議通知、議案、決議、租約和抵押借款文件。正式核對借款人、借款用途、抵押範圍及還款安排，不把租約簽署權當作抵押權。'],...(funding?[grant]:[])],[auth.land,auth.vote,auth.registration,...(funding?[auth.grant]:[])],{kind:'association-land',sale:false});
 }
+// Association mortgages: a signed approval for an individual case is not a venue move or unsecured loan.
+function associationMortgageAuthorization(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>295||/商業會|商業(?:同業)?公會|工業|公會|工會|合作社|信用合作社|基金會|清算|私人|借名|拍賣|外洩|解散|出租出售|[0-9]票|已(?:經)?簽約/.test(t))return null;
+ const follow=prior?.kind==='association-mortgage-authorization'&&/^(?:更正|只改|我更正|補充|那如果)/.test(t)&&!/換題|另問/.test(t);
+ if(!follow&&!/(?:一般|普通|我們(?:這個|這間)?|本)(?:立案)?(?:協會|社會團體)/.test(t))return null;
+ const clean=t.replace(/(?:不是|並非|不問)(?:單純)?(?:借錢|借款|要賣|出售|賣會館|設定抵押)(?=[,。;]|也|而是)/g,'');
+ if(/(?:要|想|擬|打算)(?:出售|賣掉|轉讓)|不(?:辦|做|設定|要)(?:抵押|他項權利)|不用(?:房地|會所)抵押/.test(clean))return null;
+ const landMarked=/(?:會館|會所|房地|不動產|土地|所有的房屋)/.test(clean);
+ const mortgage=/(?:設定|登記|登)?抵押|(?:會館|會所|房地).{0,13}(?:抵給|押給)銀行|(?:跟|和|給)銀行抵一下/.test(clean);
+ if(!follow&&(!landMarked||!mortgage)||follow&&!mortgage)return null;
+ const noAuth=/(?:沒有|還沒|尚未|未(?:曾)?|無)(?:經|取得|經過)?(?:會員(?:代表)?大會|大會)(?:的|事前)?(?:有效|明確|具體)?授權|(?:會員(?:代表)?大會|大會).{0,5}(?:還沒|尚未|沒有|沒|未)(?:明確|具體|事前)?授權/.test(clean);
+ const authYes=!noAuth&&/(?:會員(?:代表)?大會|大會).{0,22}(?:明確授權|具體授權|事前授權|已授權|曾針對這一案明確授權)/.test(clean);
+ const specials=/(?:特殊|特別)需要|確有急需/.test(clean)&&!/(?:沒有|無|不是)(?:(?:特殊|特別)需要|急需)/.test(clean);
+ const withoutMonitor=/(?:監事會|監事那邊).{0,4}(?:未過|沒過|沒通過|未通過|不同意)/.test(clean);
+ const yesBoards=!withoutMonitor&&!/(?:未|沒|沒有|尚未)(?:依法|合法|分別){0,3}(?:表決|決議|通過)|(?:未|沒有)(?:合法)?聯席/.test(clean)&&/(?:理事會.{0,8}(?:過了|同意|通過).{0,8}監事會.{0,8}(?:同意|通過|過了)|理監事.{0,10}(?:依法|合法|分別).{0,9}(?:表決通過|正式通過|都通過|通過)|(?:依法|合法)理監事聯席會議.{0,10}(?:已(?:經)?)?(?:同意|通過))/.test(clean);
+ if(!noAuth&&!authYes&&!withoutMonitor)return null;
+ const shortVenue=/(?:借給|借用|借別的|借他人|短借).{0,12}(?:一天|一日|一場)|(?:開會空間|會議場地|場地).{0,8}(?:借給|借用)/.test(clean)||!!(follow&&prior.shortVenue);
+ const summary=noAuth?'不能只憑理事和監事同意先抵押。這筆不動產抵押沒有大會事前授權，應先由會員（代表）大會依法通過。':
+  withoutMonitor?'不能只憑理事會同意先設定。監事會未通過時，不能當成理事會和監事會都已通過；有大會授權也要把該走的決議程序辦完。':
+  authYes&&specials&&yesBoards?'可以依這件抵押的有效授權處理，不必再先開一場大會；辦理後仍須提會員（代表）大會追認。':
+  '有大會授權不等於已能設定抵押；仍先核對特殊需要，以及理事會和監事會分別通過或合法理監事聯席會議通過。條件成立，才處理並提報大會追認。';
+ const s=[land,['把借款與設定抵押分開','抵押是以房地設定物權，不能當成普通借款或單純更換會址。借款本身的權限、借款人、用途、預算與合約另按章程及文件核對。']];
+ if(shortVenue)s.push(['短期外借會議空間是另一件事','若只是借用一天，沒有移轉所有權或設定不動產物權，不用套抵押的表決和登記程序；仍依章程、場地使用條件及內部授權辦理。']);
+ return {...fn('一般協會會館抵押：大會授權與追認怎麼分',summary,s,[auth.land,auth.vote,auth.registration],{kind:'association-mortgage-authorization',shortVenue}),guarded:true};
+}
 function commercialPropertyMortgage(input,prior){
+ const association=associationMortgageAuthorization(input,prior);if(association)return association;
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>250)return null;
  const t=raw.replace(/(?:不是|並非)(?:在問|要問)?(?:一般協會|社會團體|普通合作社)(?=[，,。；;：:]|而是)/g,'');
