@@ -821,9 +821,26 @@ function rotatingChair(raw){
  ];
  return {direct:true,guarded:true,category:'協會｜理事長、代理與活動主持',title,summary,steps,refs:[p(17),e(17),e(27),g(13),p(54)],questionState:{focus:'cross-chair-rotation-authority'},actions:[phone]};
 }
+// Resolve the stated status before asking for eligibility again or using the
+// generic “yes, if a member” answer for a known nonmember.
+function plainAssociationProxyIdentity(t){
+ if(!/一般協會|普通協會|一般社會團體/.test(t)||!/會員(?:代表)?大會/.test(t))return null;
+ if(/公會|商業會|工會|合作社|法院法人|監事會|理事會|選舉罷免|候選人|改期|原通知|議程變更|欠費|停權|退會|跨會|補選|改選|選舉|職業團體/.test(t))return null;
+ if(!/委託書|書面委託|(?:簽|寫)的紙/.test(t)||!/可以|可否|能否|能不能|能不|可不|嗎|代投|投票|表決/.test(t))return null;
+ const unsure=/不確定|不知道|未確認|是否是會員|不清楚|可能是會員|(?:我|本人|委託人)(?:才)?(?:不是|並非|還不是|沒有入會|還沒入會)|不是非會員|並非非會員/.test(t);
+ if(unsure)return null;
+ const non=/(?:非|不是|並非|還不是)(?:同一(?:個)?協會|本會|本協會|這個協會|該協會)?(?:的)?(?:正式)?會員|(?:沒|未)(?:有)?入會|(?:還沒|沒|未)(?:有)?加入(?:這個|本會|這間|這一家|同一個)?(?:一般|普通)?協會/.test(t);
+ const yes=!non&&/(?:同一|本|這個)(?:個)?協會[^,。;!?]{0,12}(?:合格|具有資格|正式)(?:的)?會員|(?:同一|本)協會(?:有表決權|合法|具資格)的?會員/.test(t);
+ if(!non&&(!yes||!/(?:只|僅)(?:收|受|接受|拿|有)[^,。;!?]{0,10}(?:一|1)(?:份|張)(?:書面)?委託/.test(t)||/[二兩2](?:張|份)|撤回|重複/.test(t)))return null;
+ return {direct:true,guarded:true,category:'一般協會｜大會書面委託',title:'先看受託人是不是同一協會的合格會員',
+  summary:non?'不可以。你說的受託人不是這個協會的會員，即使有你簽的書面委託書，也不能代理你在會員大會投票或表決。':'可以。依你所述，受託者是同一協會的合格會員、只受這一份有效書面委託，可依會議程序代理你投票。',
+  steps:[['門檻是同一團體的合格會員','不能親自出席的會員可書面委託同一團體的合格會員，會員代表大會則核相應會員代表資格；每位受託人最多代理一人。'+(non?'若需要代理，改請符合資格且沒受別人委託的本會會員。':'開會時交由會務核對資格、委託書及出席紀錄。')]],
+  refs:[p(42)],questionState:{focus:'association-member-proxy-identity'},actions:[phone]};
+}
 function associationOneProxyTally(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>175)return null;
+ const identity=plainAssociationProxyIdentity(raw);if(identity)return identity;
  const t=raw.replace(/(?:也)?(?:不是|並非)(?:要問|在問)?(?:理監事會議|理監事會|理事會|監事會|商業同業公會|商業公會|縣商業會|商業會|公會)(?=[，,。；;：:]|也不是|$)/g,'');
  if(!/協會|社會團體|社團法人/.test(t)||!/(?:會員(?:[(（]?代表[)）]?)?大會|協會(?:要)?(?:召)?開大會)/.test(t))return null;
  if(/理事會|監事會|理監事會|公會|商業會|工會|合作社|農會|漁會|授權書|委託貸款|財團法人|會議紀錄|通知期限|罷免|章程|贊助會員|雙重會籍|哪(?:一)?(?:張|份)先|優先/.test(t))return null;
