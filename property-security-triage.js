@@ -29,7 +29,8 @@ function propertyVote(t,prior,raw){
  const statusWords=word.replace(/(?:不是|並非)(?:社團)?法人(?:也|且)?(?:不是公會)?|(?:未|尚未|沒有|沒)(?:向|在)?法院(?:完成|辦理|辦)?(?:(?:社團)?法人)?登記/g,'');
  if(type==='association'&&(/(?:法院.{0,8}(?:登記|法人)|(?:社團)?法人登記|社團法人)/.test(statusWords)||/(?:不確定|不知道|不清楚|不曉得).{0,16}(?:法院|法人登記|社團法人)|(?:有沒有|是否)(?:向|在)?法院.{0,5}(?:登記|法人)/.test(word)))return null;
  if(!/房子|會所|會館|不動產|廠房|土地|房屋|自有建物|會議室|場地|把會自己的房/.test(word)&&!carried)return null;
- const transaction=word.replace(/(?:原本|上次|之前|上一題)(?:的)?出售(?:題|案)/g,'').replace(/(?:不是要?|並非要?|不打算|沒有要|不)(?:賣掉|出售|賣房|賣|抵押|借人家(?:的)?|借用|設定(?:他項權利|抵押權))/g,'').replace(/(?:套用?|適用|比照)出售(?:的不動產)?(?:的)?(?:條件|門檻|規定|流程)/g,'');
+ // A specifically rejected mortgage is not the transaction being voted on.
+ const transaction=word.replace(/^(?:(?:我)?更正[，,:：]?)?(?:不是|並非)(?:要)?(?:把|將)?(?:公會的?|自有的?)?(?:會館|會所|房屋|房地|不動產)?(?:拿去|設定)?抵押[，,、](?=是|而是)/,'').replace(/(?:原本|上次|之前|上一題)(?:的)?出售(?:題|案)/g,'').replace(/(?:不是要?|並非要?|不打算|沒有要|不)(?:賣掉|出售|賣房|賣|抵押|借人家(?:的)?|借用|設定(?:他項權利|抵押權))/g,'').replace(/(?:套用?|適用|比照)出售(?:的不動產)?(?:的)?(?:條件|門檻|規定|流程)/g,'');
  if(type==='commerce'&&/縣(?:市)?商業會|直轄市商業會|兩(?:個|案|邊)|另一邊|另一個團體/.test(word))return null;
  const sale=fixed==='sell'||fixed!=='borrow'&&(type==='commerce'&&/賣(?:自己(?:的)?(?:公會|本會)?(?:的)?|公會(?:的)?|本會(?:的)?)?(?:會館|會所)/.test(transaction)||/賣掉|出售|賣房|賣自己的(?:會館|會所|房地|房屋|土地)|處分土地|房賣掉|賣(?:自己的|我們|本會|會裡)?(?:的)?自有(?:會館|會所|房地|房屋|不動產|土地)|賣(?:商業同業公會|工業同業公會|一般協會)?(?:自己|協會|本會)(?:本來|原本)?(?:名下|持有|所有)的(?:會館|會所|房地|房子|土地)/.test(transaction));
  const mortgage=/抵押|設定他項權利/.test(transaction);
@@ -40,13 +41,13 @@ function propertyVote(t,prior,raw){
  const reuse=carried&&prior.numericVote&&/^(?:更正|不是)/.test(clean)&&/其餘(?:條件|數字)(?:都)?不變|其他(?:數字|人數).{0,16}(?:一樣|不變|照舊)/.test(clean)&&!/[0-9]|變成.{0,5}(?:人|票)/.test(clean);
  // A leading denial is not attendance evidence; if no replacement follows, keep attendance unknown.
  const eventNumber='[0-9零〇一二兩三四五六七八九十百千]+';
- const tallyWord='(?:親自(?:出席|到場|到)|出席|到場|實到|現場(?:有)?來)';
+ const tallyWord='(?:親自(?:出席|到場|到)|(?:有效)?(?:出席|到場|實到)|現場(?:有)?來)';
  const negatedAttendance=new RegExp('^(?:(?:我)?更正[，,：:]?)?(?:不是(?:說|指|講)?|並非)(?:說|指|講)?(?:有)?(?:'+tallyWord+'(?:有|是)?'+eventNumber+'(?:人|位|名)?|'+eventNumber+'(?:人|位|名)'+tallyWord+')[。；，,;、]');
  const cleanCount=type==='commerce'?word.replace(negatedAttendance,''):word;
  const slash=type==='commerce'&&prior?.type==='commerce'&&prior?.exactPropertyVote&&!/^(?:另問|另外問|換題|換個問題|換新題)/.test(clean)?clean.match(/(?:^|[^0-9])([0-9]{1,5})[/／]([0-9]{1,5})[/／]([0-9]{1,5})(?![0-9])/):null;
  const restated=slash&&[prior.numericVote?.eligible,prior.numericVote?.present,prior.numericVote?.yes].every((v,i)=>v===Number(slash[i+1]))?prior.numericVote:null;
- const eligible=(type==='commerce'?n(N+'(?:個|位|名|人)(?:會員)?代表'):null)??n('(?:應到|全體(?:有效)?(?:會員(?:代表)?|代表)?|全會(?:有效)?(?:會員(?:代表)?)?|總共|共有|總數(?:是|為)?)(?:有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n('(?:有效)?會員(?:代表)?'+N+'(?:個|位|名|人)')??n(N+'(?:個|位|名)?(?:有效|合格)?會員(?:代表)?')??n('會員代表應算'+N+'(?:個|位|名|人)')??(reuse?prior.numericVote.eligible:null)??restated?.eligible??null;
- const present=n('(?:實到|實際到|到場(?:的有)?|(?<!應)(?<!要)(?<!預)(?:實際)?到|來了|來|出席(?:人數)?)(?:為|是|有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n(N+'(?:人|個|位|名)?(?:到場|出席|有來|到(?=[，,。;；、!?！？]|$))')??(reuse?prior.numericVote.present:null)??restated?.present??null;
+ const eligible=(type==='commerce'?(n(N+'(?:個|位|名|人)(?:會員)?代表')??n('全體(?:有效)?(?:會員代表|代表)?'+N+'(?=[，,。；;、])')):null)??n('(?:應到|全體(?:有效)?(?:會員(?:代表)?|代表)?|全會(?:有效)?(?:會員(?:代表)?)?|總共|共有|總數(?:是|為)?)(?:有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n('(?:有效)?會員(?:代表)?'+N+'(?:個|位|名|人)')??n(N+'(?:個|位|名)?(?:有效|合格)?會員(?:代表)?')??n('會員代表應算'+N+'(?:個|位|名|人)')??(reuse?prior.numericVote.eligible:null)??restated?.eligible??null;
+ const present=n('(?:實到|實際到|到場(?:的有)?|(?<!應)(?<!要)(?<!預)(?:實際)?到|來了|來|出席(?:人數)?)(?:為|是|有)?'+N+'(?:個|位|名|人|[,，。；;、])')??(type==='commerce'?n('有效(?:出席|到場|實到)(?:有|為|是)?'+N+'(?:個|位|名|人|[,，。；;、])')??n(N+'(?:人|個|位|名)?有效(?:到場|出席|實到|到(?=[，,。;；、!?！？]|$))'):null)??n(N+'(?:人|個|位|名)?(?:到場|出席|有來|到(?=[，,。;；、!?！？]|$))')??(reuse?prior.numericVote.present:null)??restated?.present??null;
  const yes=(type==='commerce'?(n('(?:同意票|贊成票)(?:改成|改為|有|為|是)?'+N+'(?:票|張)')??n('(?:同意|贊成)(?:賣|出售)(?:公會|本會)?會館(?:的)?(?:只有|共有|有|是)?'+N+'(?:票|張|個|位|人)')):null)??n(N+'(?:人|票|個|位|名)(?:的)?(?:說好|點頭|(?:說)?(?:同意|贊成|贊同))')??n('(?:同意|贊成)(?:票數|的有)?'+N+'(?:人|票)')??n('[、，,；;]'+N+'(?:同意|贊成)(?=[、，,；;。！？!?]|$)')??(reuse?prior.numericVote.yes:null)??restated?.yes??null;
  const provenSingle=/(?:兩|二|2)(?:張|份)(?:委託書?)?(?:由)?同一(?:位|名)?(?:受託人|會員|人)(?:拿|受託|代理)?[，,、]?(?:且|但|其中|只|僅)(?:只|僅)?(?:確認)?(?:一|1)(?:張|份)(?:已|確認)?有效/;
  if(type==='association'&&sale&&!mortgage&&provenSingle.test(word)&&!/未確認|其餘|還有.{0,5}份|法院登記|社團法人/.test(word)){
@@ -76,12 +77,14 @@ function propertyVote(t,prior,raw){
  if(sale&&!mortgage&&(quorumKnown||fixed==='sell')&&(type==='association'||type==='commerce')){
   const trade=type==='commerce', min=trade?Math.ceil(eligible*2/3):Math.floor(eligible/2)+1, votes=Math.ceil(present*2/3);
   const passed=valid&&present>=min&&yes>=votes;
+  const asksMinutes=trade&&/紀錄.{0,17}(?:多久|何時|幾[天日]|十五日|15日|分送|機關|送哪|要報|仍需送|還是要報|要送)/.test(word);
   const head=valid?('應到'+eligible+'人，至少'+min+'人出席；實到'+present+'人，至少要'+votes+'票同意。現在'+yes+'票，'+(passed?'出席和票數均達法定門檻。':'本案未通過，不能依這次表決簽約。')):quorumKnown?('應到'+eligible+'人，至少'+min+'人出席；實到'+present+'人，'+(present<min?'未達成會門檻，不能認定出售案已通過。':'已達出席門檻；若要試算出售案是否通過，還需要確定有效贊成票數。')):'先由會員（代表）大會有效決議，還不能只憑理事長或理監事決定就簽約。';
   return answer(trade?'商業同業公會出售房地：分開核對出席與票數':'一般協會出售房地：分開核對出席與票數',head,[
    ['以上按題述人數均有效計算',trade?'財產處分須全體會員代表三分之二以上出席、出席代表三分之二以上同意。':'須全體合格會員（代表）過半數出席、出席者三分之二以上同意。'],
    ['有效決議後再處理',trade?'不能先出售再追認；特殊購置的例外不適用出售。有效決議後，仍須核對議案、章程及代表簽署權限，再辦理並報團體主管機關備查；實際機關依公會層級而定。':'若沒有有效通過，不得把未過案當作授權。依法另列議案、重新召集及表決；僅在有特殊需要、會員大會事前有效授權且依法經理監事程序時，才可能走追認途徑。'],
-   ['按實況留會議紀錄','分別記載標的、出席、同意票和有無通過，不把不足的票補寫為同意。']
-  ],trade?[guildVote,tradeLaw]:[auth.vote,auth.land]);
+   ['按實況留會議紀錄','分別記載標的、出席、同意票和有無通過，不把不足的票補寫為同意。'],
+   ...(asksMinutes?[['會議紀錄依實際結果另辦','依商業團體法施行細則第25條，從會議結束後十五日內分送各會員並報團體主管機關及目的事業主管機關備查。即使這筆出售沒通過仍要照實作成紀錄；不把紀錄備查當成財產處分已通過。']]:[])
+  ],trade?[guildVote,tradeLaw,...(asksMinutes?[law('商業團體法施行細則第25條：會後紀錄','D0050101',25)]:[])]:[auth.vote,auth.land]);
  }
  if(mortgage&&!sale&&type==='industry')return answer('工業同業公會拿自有房地抵押：先經會員大會','設定抵押不是單純借場地，也不是購置。理監事口頭同意不夠，不能先設定再補大會。',[['大會通過後再辦並備查','把標的與擔保條件列入會員（代表）大會議案，依法通過後才能處理，並報團體主管機關備查。特殊購置例外不適用於抵押。'],['紀錄和地政文件分開留','會議紀錄如實寫出席、票數與決議；另外核對簽署權、書面設定及地政登記。實際附件與主管機關依公會層級確認。']],[tradeLaw,auth.registration]);
  if(mortgage&&!sale&&type==='association'&&carried)return answer('改成設定抵押，原出售票不能沿用','不能照舊簽。即使同一個房地，原來表決出售的票不能當作已同意設定抵押。',[['抵押要另外列議案','原則先取得會員（代表）大會對本次抵押的有效決議；特殊需要也要先有針對本案的大會授權及合法理監事決議，不能先做再補。'],['紀錄分開，地政另外辦','留下本次標的、抵押條件、出席與本案的表決紀錄，不抄用出售票數。另核對書面設定、授權及地政登記。'],...(/補助/.test(word)?[grant]:[])],[auth.land,auth.registration,...(/補助/.test(word)?[auth.grant]:[])]);
