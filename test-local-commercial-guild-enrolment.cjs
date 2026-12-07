@@ -14,3 +14,12 @@ a.equal(route(r.choices[0].question,r.localGuildContext).localGuildContext.site,
 a.equal(route(r.choices[1].question,r.localGuildContext).localGuildContext.site,'none');
 a.equal(route(r.choices[1].question,null),null);
 for(const q of ['換新題：總公司在高雄，屏東分公司依法登記並實際經營，還要加入屏東商業同業公會嗎？','我是屏東合作社，可以加入商業同業公會嗎？','換問一般協會理事會連署','屏東公司還沒開業，要加入商業同業公會嗎？'])a.equal(route(q,r.localGuildContext),null,q);
+
+const ambiguousCompany='換題，只問屏東的公司開門營業還沒入當地該行同業公會，應找縣商業會還是同業公會？';
+a.equal(route(ambiguousCompany).localGuildContext.site,null);
+a.equal(route(ambiguousCompany,{site:'none'}).localGuildContext.site,null);
+const clearCompany='我們公司已在屏東開業，縣內確定有本業的商業同業公會，公司尚未加入。應加入縣商業會，還是應加入該同業公會？';
+a.equal(route(clearCompany).localGuildContext.site,'local');
+a.equal(route(clearCompany.replace('確定有','確定沒有')).localGuildContext.site,'none');
+a.equal(route(clearCompany.replace('確定有','可能有')).localGuildContext.site,null);
+a.equal(route(clearCompany.replace('縣內確定有','我不是說縣內確定有').replace('公司尚未加入','還沒查清')).localGuildContext.site,null);

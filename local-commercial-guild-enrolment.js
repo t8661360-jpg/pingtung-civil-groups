@@ -280,7 +280,10 @@ function route(raw, prior){
   const remainder=clauses.filter(x=>!rejectedLocal.test(x)).join('。');
   const statedCorrection=!multi&&!unknown&&clauses.some(x=>rejectedLocal.test(x))&&
     /^(?:而?是|其實)?(?:屏東(?:縣)?|本縣|當地|本地|縣內)(?:相符|對應|該業|本業)(?:的)?(?:商業)?(?:同業)?公會(?:沒成立|尚未成立|未成立)$/.test(clauses[clauses.findIndex(x=>rejectedLocal.test(x))+1]||'');
-  const no=statedCorrection||trueNone.test(q), yes=statedCorrection?trueLocal.test(remainder.replace(/(?:相符|對應|該業|本業)(?:的)?(?:商業)?(?:同業)?公會(?:沒成立|尚未成立|未成立)/g,'該業組織未設')):trueLocal.test(q);
+  // A company not yet joining a guild is not evidence that the guild does not exist.
+  const existenceFacts=q.replace(/(?:還沒|尚未|沒有|未曾|沒|未)(?:完成|正式)?(?:加入|入會|入)(?=(?:當地|本地|本縣|縣內|該行|該業|該|商業|同業|公會)|[，,。；;！？!?]|$)/g,'會員手續未完成');
+  const explicitExisting=/(?:^|[，,。；;：:？！!?])(?:在)?(?:屏東(?:縣)?|縣內|本縣|當地|本地)(?:確定|已經|確實|明確)?(?:已有|有)(?:本業|這一行|該行|該業|相符|對應)(?:的)?(?:商業)?(?:同業)?公會/.test(existenceFacts);
+  const no=statedCorrection||trueNone.test(existenceFacts), yes=statedCorrection?trueLocal.test(remainder.replace(/(?:相符|對應|該業|本業)(?:的)?(?:商業)?(?:同業)?公會(?:沒成立|尚未成立|未成立)/g,'該業組織未設')):(trueLocal.test(existenceFacts)||explicitExisting);
   const site=chosen||(unknown?null:multi?(no&&yes?'both':null):no&&!yes?'none':yes&&!no?'local':carry?.site||null);
   const asksProcedure=/通知|通知書|開罰|裁罰|罰鍰|處罰|直接罰/.test(q)||Boolean(carry?.asksProcedure);
   const steps=[],refs=[law(12)];
