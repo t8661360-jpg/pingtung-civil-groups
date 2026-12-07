@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),{explicitPrivateContactSplit:s}=require('./association-own-contact-priority.js');
+const neg=s('我沒有要求改地址，也不想看其他會員的資料。只問普通協會手上的我本人聯絡資料，請它讓我看或給複本時，多久要處理？');
+assert.match(neg.summary,/15 日內准駁/);
+assert.doesNotMatch(JSON.stringify(neg),/30 日內/);
+const both=s('一般協會要給本人看名冊裡自己的電話，還有人順便要看所有會員的住址、手機。本人查閱是幾天、有理由延長要不要通知、另一份完整名冊能不能直接寄給他？');
+assert.match(both.summary,/本人查閱.*15日內准駁.*不能用本人個資查閱/);
+assert.match(JSON.stringify(both.steps),/最多再延15日.*書面通知原因/);
+const other=s('換題。這次不是我要看自己的資料，我只想向普通協會索取每個會員的住址和電話，協會有義務15天內把整份給我嗎？');
+assert.match(other.summary,/不能用本人個資查閱的15日規則/);
+assert.doesNotMatch(other.summary,/受理後15日內准駁/);
+assert.match(JSON.stringify(other.steps),/會務輔導辦法第10條/);
+const fix=s('我想改自己留在普通協會的電話，沒有要查閱或拿複本。多久內要准駁？');
+assert.match(fix.summary,/30 日內准駁/);assert.doesNotMatch(JSON.stringify(fix),/15 日內/);
+assert.equal(s('換題：一般協會的會員想依法閱覽下次會員大會應出席名冊，不用下載，這是第10條會前供會員看嗎？'),null);
+console.log('Own copy vs correction and mixed/third-party roster cases passed.');
