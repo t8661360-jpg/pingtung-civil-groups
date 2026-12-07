@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),x=require('./requested-extraordinary-meeting.js');
+const a='普通協會100位有資格的會員，20位書面連署開臨時會員大會。理事長昨天已簽收，請問連署有達標嗎，三十天是從哪天起算？';
+const b='我們是一般協會，一百個會員裡有二十個一起簽名。理事長昨天收到那封雙掛號，我們叫他臨時開會員大會，這樣夠不夠？他有多久要開完？';
+for(const q of [a,b])assert.match(x.explicitAssociationPetitionClock(q).summary,/至少要 20 人.*20 人達人數門檻/);
+const neg='一般協會100位有資格會員、20位有效書面連署，原先說昨天收到，其實只有雙掛號交寄，沒有簽收回執。成數夠不夠、期限現在能不能起算、之後超過30日還是沒開能自己召集嗎？';
+assert.match(x.explicitAssociationPetitionClock(neg,x.explicitAssociationPetitionClock(a).requestedMeetingContext).summary,/達人數門檻.*只憑寄出不能起算/);
+assert.match(x.explicitAssociationPetitionClock(a.replace('20位','19位')).summary,/19 人不足.*不啟動30日/);
+const over='普通協會只有縣府立案，100名有資格的會員裡20人書面連署開臨時會員大會。理事長已收件超過30天，仍沒開完。人數有到嗎、誰能召集？之後大會開完的紀錄又多久要報？';
+const r=x.qualifiedAssemblyReceipt(over);
+assert.match(r.summary,/已超過30日.*指定一位理事/);
+assert.match(JSON.stringify(r.steps),/閉會後起算30日/);
+assert.doesNotMatch(r.summary,/不能認定已超過/);
+assert.ok(!x.explicitAssociationPetitionClock(a.replace('普通協會','普通協會已到法院辦理法人登記'))?.numericMemberPetition);
+console.log('Petition: spoken amounts, receipt correction, filing and overdue test passed.');
