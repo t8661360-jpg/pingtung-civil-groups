@@ -18414,6 +18414,39 @@ function cross1207r60(t){
    statutes:[OP(25),OP(58),OP(26)]});}
  return null;
 }
+function cross1207r62(t){
+ if(cross1207r62._busy)return null;
+ const FQ={focus:'cross-1207r62'};
+ const NOT=/(合作社|社員|工會|農會|漁會|基金會|寺廟|宮廟)/;
+ const OP=n=>({title:'人民團體法第'+n+'條',source:LAW+'D0050091'});
+ const GD=n=>({title:'人民團體會務輔導辦法第'+n+'條',source:LAW+'D0020094'});
+ const WK=n=>({title:'社會團體工作人員管理辦法第'+n+'條',source:LAW+'D0050096'});
+ const ER=n=>({title:'人民團體選舉罷免辦法第'+n+'條',source:LAW+'D0050093'});
+ const base={direct:true,category:'人民團體會務說明',notes:[],questionState:FQ,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const via=(q,re)=>{cross1207r62._busy=true;let a=null;try{a=verifiedRoundAnswer(normalizeQuestion(q),{});}catch(e){a=null}finally{cross1207r62._busy=false}return a&&a.summary&&re.test(a.title||'')?Object.assign({},a,{direct:true,questionState:FQ}):null;};
+ if(NOT.test(t))return null;
+ /* 1. 退會＋入會費要退（原本答成章程怎麼寫會費） */
+ if(/(退會|退出|出會)/.test(t)&&/入會費/.test(t)&&/(退|還)/.test(t)&&!/(解散|清算|補助|理事|監事|職務|代表資格|參加|投票|選舉權|開業|再加入|重新|公會|再入會|可以免|免收)/.test(t)&&/(章程沒|章程未|要求|說他|他說|說要)/.test(t)){
+  const a=via('退會後會費要退嗎',/會費要不要退/);if(a)return a;}
+ /* 2. 非理事的會員想查帳／看財務報表（原本答成監事會查核） */
+ if(/(不是理事|不是監事)/.test(t)&&/(看|查|閱|調)/.test(t)&&/(財務報表|財報|帳目|查帳|收支|帳冊)/.test(t)&&/(申請|怎麼|如何)/.test(t)&&!/(監事會|拒絕|不肯)/.test(t)){
+  const a=via('協會會員可以看財務報表嗎',/決算要不要給會員看/);if(a)return a;}
+ /* 3. 大會臨時動議改選理事長＋沒事先通知（理事長不是大會選的；前提錯） */
+ if(/臨時動議/.test(t)&&/(改選|選理事長|換理事長|選舉)/.test(t)&&/(大會|議程)/.test(t)&&/(理事長|會長)/.test(t)&&/(通知|事先|公告)/.test(t)&&!/(撤換|罷免|解任)/.test(t)){
+  return Object.assign({},base,{title:'大會臨時動議改選理事長：理事長不是大會選的，改選也要事先通知',
+   summary:'不建議，而且程序上走不通：\n\n1. 理事長不是會員大會直接選的。會員大會選的是理事、監事；理事長是由理事（設常務理事的由常務理事）互相選舉產生（人民團體法第17條第2項）。所以不能在大會上用臨時動議直接改選理事長。\n2. 會員大會要在十五日前通知會員，只有因緊急事故召集的臨時會議，才可以在開會前一日送達通知（人民團體法第26條）。\n3. 選舉理事、監事，理事會要在開會十五日前審定會員資格、造具名冊提供會員閱覽（人民團體選舉罷免辦法第5條）。沒有事先通知就臨時改選，程序上有瑕疵，容易被會員質疑選舉無效。\n4. 大會臨時動議能不能提、怎麼提，法規沒有專條，要看章程。\n\n個案情形請洽承辦人員或縣府總機 08-7320415。',
+   statutes:[OP(17),OP(26),ER(5)]});}
+ /* 4. 聘的會計不是會員，薪水要不要縣府核准（原本答成理事不能兼工作人員） */
+ if(/(會計|總幹事|幹事|秘書|出納|工作人員)/.test(t)&&/(不是會員|非會員|外聘|外面請|外面聘)/.test(t)&&/(薪水|薪資|薪給|月薪)/.test(t)&&/(縣府|核准|核定|報)/.test(t)){
+  return Object.assign({},base,{title:'聘非會員當會計、薪水要不要縣府核准：由理事會訂定，提會員大會通過，沒有規定要縣府核准',
+   summary:'依社會團體工作人員管理辦法：\n\n1. 聘僱：工作人員的職稱、員額、資格條件由理事會訂定，依資格條件遴選後，提經理事會通過聘僱（第3條）。\n2. 薪水：薪給支給基準、福利、保險等，不得違反勞動法令，由團體視財務狀況由理事會訂定，再提會員（代表）大會通過後實施（第7條）。所以不是理事會決定就好，還要大會通過。\n3. 縣府：上述條文沒有規定薪水要報縣府核准。\n4. 提醒：工作人員不能由理事、監事擔任（第4條）。\n\n個案情形請洽承辦人員或縣府總機 08-7320415。',
+   statutes:[WK(3),WK(7),WK(4)]});}
+ /* 5. 醫師公會、護理師公會的會員資格審核與退會（原本誤答商業團體法） */
+ if(/(醫師公會|護理師公會|護理人員公會|護士公會|牙醫師公會|藥師公會)/.test(t)&&/(誰審核|誰來審|怎麼審|審核|同一種公會)/.test(t)&&!/(開業|會費|入會費|不收|免收)/.test(t)){
+  const sum='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～\n\n醫師、護理師等專門職業的公會，會員資格與退會另依各自的專門法律及章程辦理，縣府總機 08-7320415。';
+  return Object.assign({},base,{category:'其他',title:'抱歉，這個問題難倒小屏了',summary:sum,statutes:[]});}
+ return null;
+}
 function cross1207r61(t){
  if(cross1207r61._busy)return null;
  const FQ={focus:'cross-1207r61'};
@@ -19993,7 +20026,7 @@ function queue1207(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=cross1207r62(norm(q))||cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol320(norm(q))||patrol319(norm(q))||patrol318(norm(q))||patrol317(norm(q))||patrol316(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=pending1207(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol315(norm(q))}catch(e){x=null}
