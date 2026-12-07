@@ -3,6 +3,8 @@ import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
   // 每日巡檢 2026-12-08（review/daily）
+  ['外縣市的會員入會費和常年會費可以跟本地會員不一樣嗎', '外縣市或外國籍會員的會費可不可以不一樣'],
+  ['外籍會員的會費可以收比較高嗎', '外縣市或外國籍會員的會費可不可以不一樣'],
   ['協會沒錢了怎麼辦', '沒錢不會自動解散'],
   ['沒錢了', '您是不是要問'],
   ['理監事全部不想做', '理監事全部想辭職'],
