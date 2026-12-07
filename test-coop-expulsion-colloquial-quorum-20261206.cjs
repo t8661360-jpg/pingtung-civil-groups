@@ -15,3 +15,15 @@ t('passes the precise oral expulsion motion ahead of generic quorum rules',()=>{
  a.equal(r.numericPriority('普通合作社12位理監事、社務會8位到，5票通過普通案，不是除名。'),null);
  a.equal(r.numericPriority('甲普通合作社社務會除名，乙一般協會會員大會除名；甲12位理監事，8位出席、5票同意。'),null);
 });
+
+t('known insufficient yes votes should not be swallowed by generic meeting rules when total is missing',()=>{
+ const q='更正，不是自己申請退，是一般合作社依章程想把社員除名。社務會有效出席理監事共8人、5人同意，可以嗎、還差幾票、該通知誰及如何通知、要向哪個大會報告、股金是否自動全扣、再入社可不可以？';
+ const x=r.numericPriority(q);
+ a.match(x.summary,/實際出席.*至少要6票.*5票不足/);
+ a.match(x.steps.flat().join(' '),/書面通知被除名的社員.*社員大會報告/);
+ a.match(x.steps.flat().join(' '),/重新申請/);a.match(x.steps.flat().join(' '),/部分或全部股金/);
+ a.equal(r.numericPriority('普通合作社社務會有效出席理監事共8人、5人同意，不是除名，是普通議案。'),null);
+ const pending=r.numericPriority('普通合作社除名，社務會有效出席理監事共8人、6人同意。');
+ a.match(pending.summary,/6票達同意票門檻.*還要確認全體理監事合計人數/);
+ a.doesNotMatch(pending.summary,/已依法除名/);
+});
