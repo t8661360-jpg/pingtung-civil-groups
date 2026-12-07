@@ -22,6 +22,8 @@ function facts(t){
 function route(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/个/g,'個').replace(/\s/g,'');
  if(!t||t.length>380||prohibited.test(t))return null;
+ // "甲業/乙業" of one company is not the two-company case.
+ if(/(?:公司|行號|商號)(?:的)?甲(?:業|項業務)/.test(t)&&/乙(?:業|項業務)/.test(t)&&/(?:尚|還|仍)?(?:未|沒)(?:有|實際|正式|真的)?(?:開始|開張|開業|營運|經營)/.test(t)&&!/兩(?:家|間)|兩家公司|另一家|另一間|甲公司|乙公司|甲行號|乙行號/.test(t))return null;
  const correction=!fresh.test(t)&&prior?.pairAdmission===true&&/^(?:只更正|只改|更正|補充|更改)/.test(t);
  const carry=correction&&/照舊|不變|只.{0,3}(?:更正|改)|其他|其餘/.test(t);
  const singleCorrection=t.match(/^(?:只更正|只改|更正|補充)(?:公司|行號)?([甲乙])(?:這邊|案|這一家|公司|行號)?[:，,、]?/)?.[1];

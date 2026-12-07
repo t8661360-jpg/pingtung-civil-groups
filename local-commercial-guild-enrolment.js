@@ -214,9 +214,37 @@ function countyCommerce(raw,prior){
  if(many||!status)steps.push(['只在資料不足時核業別與章程','請確認實際業別、縣內是否有相符的同業公會、縣商業會的有效章程與團體會員經費分攤。沒有章程及各團體負擔比例，不猜某團體名額。']);
  return info('縣商業會與商業同業公會：誰是會員、誰當代表',summary,steps,[law(55),law(60),law(12),law(15)],{scope:'county-commerce-membership',status});
 }
+function soonToOpen(q, prior){
+  const adjust=/^(?:只改|只更正|更正|補充)/.test(q)&&prior?.scope==='commercial-registered-not-open';
+  if(q.length>180||/縣(?:市)?商業會|商業會會員|聯合會|分公司|總公司|分店|工業|職業|合作社|一般協會|社會團體|兩(?:家|間)(?:公司|商號)|別家公司|永久停業|貸款|罰鍰|退會|改選|理監事/.test(q)||!/(?:入會|加入|先加|要加|開業後多久|暫緩)/.test(q))return null;
+  if(!adjust&&(!/屏東|本縣/.test(q)||!/公司|行號|商號/.test(q)))return null;
+  const noMatch=/(?:沒有|找不到|尚無|沒|無)(?:成立)?(?:相符|對應|該業)(?:的)?(?:商業)?(?:同業)?公會/.test(q);
+  const matches=/有(?:相符|對應|該業|商業同業公會)|(?:有|已有)同業公會|相符的同業公會/.test(q)&&!noMatch;
+  const registered=/登記|領(?:到|得)?證照/.test(q)||adjust;
+  if(/未辦登記|沒有登記|沒有領照|無照/.test(q))return null;
+  const status=q.replace(/(?:也)?(?:不是|並非)(?:已經|已)?開業後(?:沒有|沒|未)入會(?=[，,。；;])/g,'').replace(/(?:以|用)[『「]?(?:尚未|還沒)(?:實際)?(?:經營|營業)[』」]?(?:的情況)?暫緩/g,'以暫緩理由');
+  const notOpen=/(?:未|沒|沒有|尚未|還未|還沒)(?:實際|正式|真的|真正)?(?:開張|開業|營運|營業|經營|開始(?:實際)?(?:經營|做|營業|營運)?)/.test(status);
+  const opened=/(?:已(?:經)?|確實|確定)(?:實際|正式|真的)?(?:開張|開業|營運|營業|開始經營)/.test(status);
+  const preOpen=(registered||matches)&&notOpen&&!/(?:不確定|不知道|還在查)(?:[^，,；;。]{0,10})(?:開業|經營|開張)/.test(q);
+  const twoTrades=/(?:原本|舊|另一)(?:的)?(?:一項|一)?(?:業務|業|生意|項目)|甲業|乙業|新登記/.test(q);
+  if(noMatch||!/(?:同業公會|該業公會|公會)/.test(q)&&!adjust)return null;
+  const guide={title:'商業團體法施行細則第9條：尚未開始經營的業務',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=9'};
+  const explicitlySeparate=/(?:甲業|原本(?:的)?(?:一項|一個|那一|另一)?業(?:別|務)?|舊業(?:務)?)[^，,。；;]{0,20}(?:已(?:經)?|仍|正在)(?:實際)?(?:開業|開張|入(?:會|公會)|經營|營運)/.test(q)&&/(?:乙業|新(?:登記的?)?業(?:別|務)?)[^。；;]{0,60}(?:尚未|還沒|未|沒)(?:開始|實際經營|開業|開張)/.test(q);
+  if(preOpen&&(!opened||explicitlySeparate)&&!/(?:原本|先前)(?:說|以為).{0,9}(?:未|沒)開/.test(q)){
+   return {direct:true,guarded:true,category:'商業團體｜登記與實際開業',title:'這項業務還未開始：由該業公會理事會查明是否暫緩',
+    summary:(!registered?'若已依法登記但尚未開始實際經營，':matches?'已登記不等於已經營。':'如果屏東有該業對應的商業同業公會，')+'尚未開始經營的登記業務，應由該業商業同業公會的理事會查明屬實後，才得決議暫緩入會；不是公司自行宣布免入會。',
+    steps:[['先找這一業的公會','可帶公司或商業登記與目前開業情況，請該業公會查核、由理事會決議；未確定是哪個公會時，先查業別和所在地有無成立該業公會。'],['開始營業時核對時點','在該業已有相符公會時，一般從實際開業日起算一個月，不從領照日起算。'],...(twoTrades?[['原有業別不混算','如果原本那一業仍在經營且已有會籍，不會只因新增業務尚未經營就自動取消。單一公司兼營多業，除其他法律另有規定外，原則至少選一業加入；已同時加入多個公會，會費依各該部分的業務狀況分別計。']]:[])],
+    refs:[guide,law(12),...(twoTrades?[law(14),law(34)]:[])],questionState:{focus:'commercial-registered-not-open'},localGuildContext:{scope:'commercial-registered-not-open',matches}};
+  }
+  if(opened&&!notOpen&&!noMatch&&(adjust||/(?:暫緩|尚未經營)/.test(q))&&(matches||adjust&&prior.matches)&&!/已停業|延長期限|沒有經營/.test(q)){
+   return {direct:true,guarded:true,category:'商業團體｜登記與實際開業',title:'已實際開業，不用未經營的暫緩規定',summary:'這一業已實際開業，不能再用尚未經營作為暫緩理由。依第12條，一般由公司或行號在實際開業後一個月內加入相符公會，不由員工個人代替。',refs:[guide,law(12)],questionState:{focus:'commercial-registered-not-open'}};
+  }
+  return null;
+}
 function route(raw, prior){
   const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
   if(!q||q.length>440)return null;
+  const opening=soonToOpen(q,prior);if(opening)return opening;
   const chosen=q.startsWith(command)?q.slice(command.length):null;
   const continuing=!/(?:換新題|換個案|另問|換題|換一題)/.test(q.slice(0,12))&&/^(?:更正|補充|那如果|那剛才|這家公司|這家行號)/.test(q);
   const carry=prior&&(chosen||continuing)?prior:null;
