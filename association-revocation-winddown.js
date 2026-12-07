@@ -21,6 +21,8 @@
   if(reset.test(raw))previous=null;
   const q=raw.replace(reset,'');
   if(!q||q.length>360||other.test(q.replace(deny,'')))return null;
+  /* 交叉巡檢第64輪：欠稅會不會撤銷立案是稅務＋人民團體法第58條的問題，交給 round-fixes */
+  if(/欠稅|欠繳稅|漏稅|逃稅|稅(?:金)?(?:沒|未)繳|沒(?:有)?繳稅/.test(q)&&!previous)return null;
   /* 交叉巡檢第40輪：尚未解散、只問「清算人誰當＋剩餘財產可否分給會員」交給 round-fixes 的清算人＋剩餘財產答案 */
   if(!previous&&/清算人/.test(q)&&/(?:剩下|剩餘|賸餘)/.test(q)&&/(?:誰|分給|分配|歸屬)/.test(q)&&!/廢止|撤銷|被解散|已.{0,4}解散|清算(?:已|已經)?(?:完成|終結)|還在清算|清算中/.test(q))return null;
   /* 交叉巡檢第43輪：尚未被廢止、只問「清算人是誰＋理事長不想當」交給 round-fixes 的清算人產生順序答案 */
