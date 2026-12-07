@@ -33,9 +33,18 @@ function route(q,prior){
  let proof=clean.replace(/(?:不是|並非|沒有|尚未|還沒|未)(?:是|已(?:經)?|已向|曾經)?(?:向|在)?(?:辦妥|辦(?:理)?|完成)?(?:法院(?:法人)?登記|社團法人登記|法人登記)(?:的社團法人)?/g,'');
  proof=proof.replace(/(?:不確定|沒有說|沒說|未說|不知道|不清楚)(?:是否|有無|是否有|有沒有)?(?:辦理?|已(?:經)?|向|有){0,4}(?:法院(?:的)?(?:法人)?登記|法人登記|登記法人)/g,'').replace(/(?:不是|並非|沒有|並未|尚未|還沒)(?:已(?:經)?|有|辦理|完成|向){0,4}法院(?:已(?:經)?)?(?:法人)?登記(?:的)?(?:社團)?法人/g,'');
  const represent=/會員代表(?:大會|制|會議)|採代表制/.test(clean);
- const state=suffix?.[1]||(unknown.test(clean)?'unknown':corp.test(proof)?(represent?'rep':'member'):filed.test(clean)?'filed':carry?prior.state:'unknown');
+ // Do not promote filing a court application to a completed registration. Explicitly
+ // completed relative clauses, including after a rejected 'only filed' premise, are evidence.
+ const pendingCourt=/(?:法院|地院)(?:目前|現在|這邊|那邊)?(?:只|僅)(?:收件|受理)|還在審|(?:還沒|還未|尚未)完成(?:法院|法人)登記/.test(clean);
+ const completedCourt=/社團法人(?:已經?|確已)(?:向|在)(?:法院|地院)登記(?=[,:;、。!?]|$)|(?:法院|地院)的?(?:社團)?法人登記(?:早就|已經|已|確實已)完成|(?:已|已經)(?:到|去|向|在)(?:法院|地院)(?:辦妥|完成)?登記(?:成|為)(?:社團)?法人|(?:已|已經|早就|同樣|確實)完成(?:法院|地院)登記(?:的協會|[,:;、。!?]|$)/.test(proof);
+ const statedCourt=corp.test(proof)||completedCourt;
+ const knownFiled=/(?:只有|只(?:在|向)?|僅(?:在|向)?)(?:屏東縣政府|屏東縣府|縣府|主管機關)(?:核准)?立案|(?:縣府|主管機關)(?:早已|已經|已)(?:核准)?立案/.test(clean.replace(/(?:不是|並非)(?:只有|只(?:在|向)?|僅(?:在|向)?)(?:屏東縣政府|屏東縣府|縣府|主管機關)(?:核准)?立案/g,''));
+ const courtPositive=!pendingCourt&&statedCourt;
+ const state=suffix?.[1]||(unknown.test(clean)?'unknown':courtPositive?(represent?'rep':'member'):pendingCourt&&knownFiled?'filed':pendingCourt?'unknown':filed.test(clean)?'filed':carry?prior.state:'unknown');
+ const votesText=clean.replace(new RegExp('(?:贊成|同意)(?:票)?從'+ni+'票(?:更正為|改為|改成)'+ni+'票','g'),(_,old,v)=>'贊成'+v+'票');
  if(represent&&state==='member'&&!suffix)return null;
  const total=counts(clean,[
+ '(?:^|[:,;、。!?])(?:人有|人數有|總人數有)'+ni+hu+'(?=[,;、。!?]|$)',
  '(?:全體(?:有表決權)?(?:會員|社員)?|會員(?:總數|總共|共有|共|有|一共)?|社員(?:總數|總共|共有|共|有|一共)?|總共|一共|共計)[:是為有]?'+ni+hu+'(?=[,;、。!?]|$|過半|有|只有|只來|只到|其中|出席|到場|來|到)',
  '(?:^|[:,;、。!?]|協會|社團法人|同樣)(?:都|一共有|共有|總共)?'+ni+hu+'(?=(?:過半(?:出席|到)|有'+ni.replace('(','(?:')+'(?:位|人|名|個)?(?:出席|到|來)))',
  '(?:^|[:,;、。!?]|協會|社團法人|同樣)'+ni+hu+'(?=[,;、。!?]'+ni.replace('(','(?:')+'(?:位|人|名|個)?(?:出席|到|來))',
@@ -45,7 +54,8 @@ function route(q,prior){
  '(?:只來|只到|出席(?:現在)?(?:為|改為|改成)|實到(?:目前)?|出席|到場|來了|參與的有)'+ni+hu+'?(?=[,;、。!?]|$|當中|其中|有|同意)',
  ni+hu+'?(?:合法|有效|親自|在場|確實){0,4}(?:出席|到場|實到|到(?:了)?|來了?|在場)(?=[,;、。!?0-9零〇一二兩三四五六七八九十]|$|參加)',
  '(?:合法出席|出席|到場|實到|在場|到了?|來了?|現場)(?:有|共|是|為)?'+ni+hu+'?(?=[,;、。!?]|$|合法|出席|在場|同意|贊成)'])??(carry?prior.attended:null);
- const yes=counts(clean,[
+ const yes=counts(votesText,[
+ '(?:改章程|修章|變更章程)(?:有|是)'+ni+hu+'(?:點頭|說好)(?=[,;、。!?]|$)',
  ni+'(?:位|名|人)(?:都|全數|全部)(?:同意|贊成)',
  '(?:同意|贊成)'+ni+'票',
  '(?:拿到|拿|有投|投贊成的剛好|投贊成的|贊成(?:票|的)?(?:剛好|有|是)?|同意(?:票|的)?(?:剛好|有|是)?)'+ni+'(?:張|票|位|名|人)?(?=[,;、。!?]|$|票|贊成|同意|章程)',
