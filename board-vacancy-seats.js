@@ -191,7 +191,48 @@ function associationDirectorSeats(q,prior) {
  return mk(short?'低於門檻要補選足額':'達門檻不等於必須再補選',summary,[basics,...(both?[initialKey]:[]),...(askMinutes?[deadline]:[])],'vacancy',total,askMinutes?[ordinaryFill,ordinaryOrder,ordinary,faq,minutes]:undefined);
 }
 
+const increasedSeats=ref('人民團體選舉罷免辦法第14條：修章增加理監事席次','D0050093',14);
+function charterSeatChange(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>340||/合作社|社員|商業會|公會|工會|農會|漁會|保留席|理事長|主席/.test(t))return null;
+ const fresh=/(?:^換題|^換一題|^換個問題|^另問|^新題)/.test(t);
+ const held=!fresh&&prior?.charterSeatChange&&/^(?:更正|補充|同一件|同一場|我說|那)/.test(t)?prior.charterSeatChange:null;
+ if(!held&&!/協會|人民團體|社會團體/.test(t))return null;
+ if(!/(?:候補|補選|遞補|還要補)/.test(t))return null;
+ const roles=[...new Set([...t.matchAll(/(?:候補)?(理事|監事)(?!會|長)/g)].map(m=>m[1]))];
+ if(roles.length>1)return null;
+ const role=roles[0]||held?.role;
+ if(!role)return null;
+ const nums='(['+cnums+']{1,4})';
+ const units='(?:席|位|名|個|人)';
+ const get=p=>{const m=t.match(new RegExp(p));return m?num(m[1]):null;};
+ const alt=get('(?:只有|僅有|還有|現有|有)'+nums+units+'(?:仍|具資格的?|有資格的?|合格的?|可遞補的?){0,3}候補')??
+  get('候補(?:理事|監事)?(?:只有|只剩|剩下|有|共)'+nums+units)??(/(?:沒有|無|全無|已無)(?:任何|合格|具資格的?)?候補/.test(t)?0:null);
+ const negative=/沒(?:有)?(?:修章增|增加(?:席|理事|監事|員額|名額))|(?:不是|並非)(?:修章)?(?:增額|增加席位|增加名額)/.test(t);
+ if(negative&&/(?:辭職|出缺|解任).{0,7}(?:生效|確定)|確實出缺|已(?:辭職|出缺)/.test(t)){
+  const total=get('(?:原本|原定|章程(?:所定)?(?:是|有)?)'+nums+units),cur=get('(?:只剩|現任(?:只剩|還有|有)?|剩下)'+nums+units);
+  if(total===null||cur===null||alt===null||total<1||cur>=total)return null;
+  const count=Math.min(total,cur+alt);
+  const must=count*3<total*2;
+  return {...cfg,guarded:true,title:'確有原席出缺：先遞補，再看三分之二',summary:'不是修章增額。章程定 '+total+' 席，在任 '+cur+' 席；依序遞補後為 '+count+' 席。'+(must?'未達章程名額三分之二，應補選足額。':'已達章程名額三分之二，第17條不因此強制補選。'),
+   steps:[fillOrder,['分清兩種事由','這裡適用第17條原有席次出缺；如章程另有合法規定，仍須核對。第14條的章程增額不同。']],refs:[ordinaryFill,increasedSeats],boardSeatContext:{org:'association',seat:{role,total}}};
+ }
+ if(negative||/(?:還沒|尚未)(?:生效|通過)|未生效|草案|還在討論|尚在討論/.test(t))return null;
+ const pair=t.match(new RegExp('(?:從|由|自)'+nums+units+'(?:增為|增加到|增到|加到|擴成|改為)'+nums+units));
+ const from=pair?num(pair[1]):held?.from,to=pair?num(pair[2]):held?.to;
+ if(!held&&!/修(?:改)?章|章程.{0,14}(?:增|多|調整)/.test(t))return null;
+ if(!Number.isInteger(from)||!Number.isInteger(to)||from<1||to<=from||to>150)return null;
+ const add=to-from, available=alt??held?.alt;
+ const known=Number.isInteger(available)&&available>=0&&available<=150;
+ const filled=known?Math.min(available,add):null;
+ return {...cfg,guarded:true,title:'章程合法增加席次：先遞補，再補選剩餘名額',
+  summary:'若會員（代表）大會已依法修章、且在法定名額內生效，從 '+from+' 席增至 '+to+' 席，新增 '+add+' 席。'+(known?'先由 '+filled+' 名具資格的同職候補依序遞補，'+(filled===add?'新增席全數補足，不須為這些席次再補選。':'剩下 '+(add-filled)+' 席再辦補選。'):'先按同職候補名次遞補，仍有缺額再辦補選；要算精確席數，只需補仍有幾名合格候補。'),
+  steps:[fillOrder,['增額不是原有席次出缺','法定名額內因修章新增的席次用第14條，即使遞補後已達三分之二，新增席仍有缺額就補選。若是原席次辭職或出缺，才另按第17條處理。不要越過有資格的候補先補選。']],
+  refs:[increasedSeats,ordinaryFill],boardSeatContext:{org:'association',charterSeatChange:{role,from,to,alt:known?available:null}}};
+}
+
 function route(q,prior){
+ const change=charterSeatChange(q,prior);if(change)return change;
  const director=associationDirectorSeats(q,prior);if(director)return director;
  const direct=directCoopFill(q);if(direct)return direct;
  const s=String(q||'').normalize('NFKC').trim().replace(/\s+/g,'');

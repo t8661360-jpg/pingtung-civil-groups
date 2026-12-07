@@ -47,6 +47,7 @@ function route(q,prior){
 }
 function courtPrerequisite(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(/(?:清算人|章程.{0,10}清算|已(?:依法)?解散|解散後).{0,155}(?:由誰|選任|直接選|分錢|債務|清算)|清算人完全產生不了/.test(t))return null;
  if(!t||t.length>420||/合作社|公會|工會|財團法人|基金會|駁回|訴願|撤銷|法院判決|稅籍|報稅|統編|開戶|負責人更換/.test(t))return null;
  if(!/法院|社團法人|法人(?:身分|登記)/.test(t)||!/協會|社會團體|成立大會|籌備|籌組|縣府/.test(t))return null;
  const clean=t.replace(/(?:不是|並非|沒有說)(?:指|說)?(?:已(?:經)?完成)?(?:法院)?(?:已(?:經)?)?(?:法人)?登記/g,'');

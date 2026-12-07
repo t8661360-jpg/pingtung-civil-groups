@@ -11,6 +11,12 @@ const fees=law('社會團體財務處理辦法第14條：會費與退費','D0050
 const choices={yes:'已辦法院社團法人登記',no:'只有立案，未辦法院法人登記'};
 function cashRoute(q,previous){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const activity=root.verifiedSingleActivityWithoutDissolution?.(q);
+ if(activity)return activity;
+ const early=/^(?:更正|同一團體|換題|兩(?:案|個協會|邊))/.test(raw)&&/解散|清算/.test(raw);
+ const actors=early&&root.verifiedPostDissolutionActors?.(q,previous?.actors);
+ if(actors)return {...actors,associationLiquidationCashContext:{q:raw,actors:actors.liquidationPathContext}};
+
  if(!raw||raw.length>385)return null;
  const sel=raw.match(/^櫃檯確認清算登記:(yes|no)$/)?.[1];
  const base=sel?previous?.q:raw;if(!base)return null;

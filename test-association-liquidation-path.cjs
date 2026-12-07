@@ -79,3 +79,55 @@ for(const [q,ctx] of [[x1,firstScoped.liquidationPathContext],[x2,null]]){const 
 const branchScoped=scoped(x3);assertScoped.equal(branchScoped.choices?.length,2);
 for(const [i,pat] of [[0,/不自作主張移交/],[1,/留歸還證明/]]){const ans=scoped(branchScoped.choices[i].question,branchScoped.liquidationPathContext);assertScoped(scopedFocus(ans));assertScoped.match(JSON.stringify(ans.steps),pat);assertScoped(!ans.choices);}
 for(const q of ['另問，本次協會真的解散，有法院法人登記，補助和工資怎麼清算？','換一題，協會的補助計畫不是結束，是搬到別的點、房租改報器材','一般合作社的縣府補助據點停辦，租金押金和借用器材怎麼辦？','現在改問去年年度預算報告','協會不會停止據點，原補助的器材如何核銷'])assertScoped(!scopedFocus(scoped(q,firstScoped.liquidationPathContext)),q);
+
+{
+ const assert=require('node:assert/strict'), f=require('./association-liquidation-path.js').route;
+ const first=f('一般協會已在法院登記社團法人，已依法解散，章程和大會沒有另選人，原任理事都能辦。清算由誰、要先清什麼、剩餘財產能先發給會員嗎？');
+ assert.match(first.summary,/理事為清算人.+法院選任/);
+ const carried=f('同一團體不是要重新成立，已解散但廠商請款和帳戶裡的錢都還在。可先分錢嗎、誰依法處理、原任理事完全不能擔任時由誰選、清算沒完法人是否對這些事還視為存在、是否由縣府任命？',first.liquidationPathContext);
+ assert.equal(carried.liquidationPathContext.reg,'registered');
+ assert.match(carried.steps[0][1],/必要範圍內視為存續/);
+ const fixed=f('更正，這不是有法人登記的協會，只有一般縣府立案；章程沒有定清算、大會開不了，現有理事長確能處理。先由誰、是否要法院直接選、債務誰處、可否先分、清算人完全產生不了要找誰？',carried.liquidationPathContext);
+ assert.equal(fixed.liquidationPathContext.reg,'unregistered');
+ assert.match(fixed.steps[0][1],/原主管機關選任/);
+ assert.match(fixed.steps[1][1],/不先分錢/);
+ const paired=f('換題：甲只有縣府立案的協會已依法解散，乙法院登記的公益社團法人也已依法解散。各自誰擔任清算人？不要引用合作社程序。',fixed.liquidationPathContext);
+ assert.match(paired.steps[0][1],/法院依法選任/);
+ assert.match(paired.steps[1][1],/主管機關選任/);
+ assert.match(paired.steps[3][1],/不得歸自然人/);
+ assert.equal(f('換題：普通合作社已解散，清算人由誰選任？',fixed.liquidationPathContext),null);
+}
+
+{
+ const a=require('node:assert/strict'),v=require('node:vm'),fs=require('node:fs');
+ const context=v.createContext({});
+ for(const file of ['association-formation-stage.js','association-liquidation-cash.js','association-liquidation-path.js']){
+  v.runInContext(fs.readFileSync(require('node:path').join(__dirname,file),'utf8'),context);
+ }
+ const corrected='更正，這不是有法人登記的協會，只有一般縣府立案；章程沒有定清算、大會開不了，現有理事長確能處理。先由誰、是否要法院直接選、債務誰處、可否先分、清算人完全產生不了要找誰？';
+ a.equal(context.verifiedAssociationCourtPrerequisite(corrected),null);
+ const result=context.verifiedAssociationLiquidationCash(corrected);
+ a.match(result.summary,/如果已依法解散.+由理事長或章程所定代理人/);
+ a.equal(result.associationLiquidationCashContext.actors.reg,'unregistered');
+}
+
+{
+ const check=require('node:assert/strict'),f=require('./association-liquidation-path.js').route;
+ for(const q of [
+  '一般協會只取消本週一堂課，協會仍正常運作，沒有會員大會解散決議、也沒有主管機關解散處分。需要選清算人嗎？',
+  '不是把協會關掉，是這一場課收掉而已。協會照常運作，預收的課程費先找誰核對，會計帳簿需要交清算人嗎？',
+  '更正，停課不是解散；即使原來有收到課程報名費，也沒有自行或被命令解散。需要拿著立案證書、圖記去法院辦清算嗎？'
+ ])check.match(f(q).summary,/不用選清算人.+不用.+法院/);
+ const mix=f('只有一般協會一堂課取消，不是整個協會解散，這期課費、一般會費、核定補助還沒核銷。分別先找誰核對、要不要啟動清算、補助能不能當作可退課費？');
+ check.match(mix.steps[1][1],/退款/);
+ check.match(mix.steps[2][0],/會費/);
+ check.match(mix.steps[3][1],/不把補助餘款當作/);
+ const positive=f('更正，不是只停課。法院已登記的協會已依法解散，章程與總會都沒有指定清算人，理事都可以辦。需要清算嗎，誰先處理？',mix.liquidationPathContext);
+ check.match(positive.summary,/理事為清算人/);
+}
+{
+ const a=require('node:assert/strict'),f=require('./association-liquidation-path.js').route;
+ const v=f('換題：一般協會只是交通中斷取消一堂課、沒有自行或被命令解散，還有一期會費、預收課程費、補助和欠款。是否須選清算人、可否因為這一堂取消把團體當已解散、報名費如何核對、補助要去哪確認、縣府是否要安排法院清算？');
+ a.match(v.title,/不辦清算/);
+ a.match(v.steps.at(-1)[1],/原補助機關/);
+}

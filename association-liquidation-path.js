@@ -128,8 +128,57 @@ function voluntaryPause(q,prior){
   refs:[by('人民團體法第25、54、58、59條','D0050091'),by('人民團體會務輔導辦法第8、12條','D0020094'),{title:'人民團體選舉罷免辦法第21條：改選及展延',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?flno=21&pcode=D0050093'}],
   questionState:{focus:'association-voluntary-pause'},liquidationPathContext:{mode:'voluntary-pause'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function postDissolutionActors(q,prior){
+ const t=norm(q).replace(/(?:不要|不必|不能|請勿|勿)(?:引用|套用|照搬|混用)(?:普通|一般)?合作社(?:的)?(?:清算|解散)?(?:規定|程序|法規|規則)/g,'');
+ if(!t||t.length>410||excluded.test(t)||/破產|補助|勞工|欠薪|資遣|指定用途|去法院辦登記嗎|還沒解散|打算解散|想解散|停辦活動/.test(t))return null;
+ const reassess=/^(?:更正|更正一下|不是|同一團體)/.test(t)&&!/(?:另問|換題)/.test(t);
+ const knownClosed=/(?:已(?:經)?(?:依法|正式|決議|確認)?解散|解散後|解散了|正在清算|清算中)/.test(t)||reassess&&prior?.actorsClosed===true;
+ const conditional=/(?:更正|重新確認)/.test(t)&&/(?:章程(?:沒有|沒|未)(?:定|寫|規定)清算|理事長確能處理)/.test(t)&&/清算/.test(t)&&/(?:縣府立案|沒有(?:辦)?法人登記|不是有法人登記)/.test(t);
+ const closed=knownClosed||conditional;
+ const judicialReg=/(?:法院登記的公益社團法人|法院登記的社團法人|法院已登記的協會|已(?:在|向)法院登記(?:為)?社團法人|已辦法院法人登記|有辦法院法人登記)/.test(t);
+ const filed=/(?:只(?:有|是|辦)|僅(?:有|辦)?)(?:一般)?(?:縣府|主管機關)?立案|沒有(?:辦)?法人登記|未辦(?:法院)?法人登記/.test(t);
+ const explicitlyNeg=!/^(?:換題|另問)/.test(t)&&/(?:不是|並非)(?:有|已辦)(?:法院)?法人登記/.test(t);
+ const hasBoth=judicialReg&&filed&&/(?:甲.{0,155}乙|兩(?:邊|個|家|團體|案)|各自)/.test(t)&&!explicitlyNeg;
+ const appointment=/(?:清算由誰|清算人|誰依法處理|由誰|先由誰|理事長確能處理|法院直接選|法院聲請)/.test(t);
+ if(!closed||!appointment||(!assoc.test(t)&&!reassess)||!/(?:章程|總會|大會|理事|法院|主管機關|縣府)/.test(t))return null;
+ if(!judicialReg&&!filed&&!explicitlyNeg&&!reassess)return null;
+ const carryReg=reassess&&!filed&&!judicialReg&&!explicitlyNeg?prior?.reg:null;
+ const registered=hasBoth||(!filed&&!explicitlyNeg&&judicialReg)||carryReg==='registered';
+ const unregistered=hasBoth||filed||explicitlyNeg||carryReg==='unregistered';
+ const unknown=!registered&&!unregistered;
+ const reg=['法院已登記的社團法人','民法第37、38條：章程無特別規定且總會未另選，原則由董事（理事）清算；依該順序不能定出清算人時，由法院依法選任，不是縣府直接任命。依第40條，清算終結前在清算必要範圍內視為存續，不是可以繼續新會務。'];
+ const unreg=['只有立案、未辦法院法人登記','人民團體會務輔導辦法第27條：先看章程或大會決議；章程未規定或大會無法召開，由理事長或章程所定代理人擔任清算人。兩者均無法依法產生，才由原主管機關選任並準用民法清算規定；不直接套法人法院選任或解散登記。若不確定代理人，先核對有效章程、代理順位及資格，不需提供個資。'];
+ const debt=['各案都先處理現務、債權和債務','先結清現有事務、收應收及清償應付，整理文件和財產清冊，不先分錢。只有清償債務後的真正賸餘才依法律、章程或合法決議移交。'];
+ const balance=['公益社團法人餘產不可分給個別會員','民法第44條：以公益為目的之法人，賸餘財產不得歸自然人或營利團體；未登記團體的賸餘處理依其適用規定、章程或決議，並向原主管機關確認。'];
+ const state={org:true,actorsClosed:!!knownClosed,reg:registered&&!unregistered?'registered':unregistered&&!registered?'unregistered':null,realized:true};
+ return {direct:true,category:'協會會務｜解散後誰辦清算',title:hasBoth?'兩個協會各自確認清算人，不先分財產':unregistered?'只有立案：先查章程、大會及理事長':'解散之後先定清算人，再處理財產',
+  summary:conditional&&!knownClosed?'如果已依法解散，只有立案且章程未規定或大會無法召開時，由理事長或章程所定代理人擔任清算人；無法產生時由原主管機關選任。若尚未依法解散，先查解散程序，不把大會開不了當成已解散。':hasBoth?'已登記法人從章程、總會及理事順序確認；只有立案的團體按章程、大會及理事長或章定代理人確認。兩案皆先清償債務。':unregistered?'只有立案的團體，先查有效章程和大會決議。章程未定或大會開不了，才由理事長或章程所定代理人擔任；不能產生時找原主管機關，不直接找法院任命。':registered?'章程及總會未另定時，以理事為清算人；不能產生才由法院選任。先處理債務，不先把錢分掉。':'先保全帳冊、款項及債權資料，不先分錢。只需確認協會是否曾向法院辦法人登記；清算人依下列兩種情形分流。',
+  steps:[...(registered||unknown?[reg]:[]),...(unregistered||unknown?[unreg]:[]),debt,...(registered||unknown?[balance]:[])],refs:[guide,civil],liquidationPathContext:state,
+  questionState:{focus:'cross-association-liquidation',domain:'association-dissolution-estate'},
+  ...(unknown?{choiceHeading:'協會有辦法院法人登記嗎？',choices:[{label:'有法院法人登記',question:'更正，協會已在法院登記為社團法人，依法已解散。請說明清算人。'},{label:'只有主管機關立案',question:'更正，協會只有縣府立案，依法已解散。請說明清算人。'}]}:{}),actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+function singleActivityWithoutDissolution(q){
+ const t=norm(q);
+ if(!t||t.length>410||!assoc.test(t)&&!/^更正/.test(t)||excluded.test(t)||/(?:已(?:經)?(?:依法|正式|決議)?解散|主管機關(?:已經|已)命令解散|不是只停課.{0,18}解散)/.test(t.replace(/(?:當成|當作|當)已(?:經)?解散/g,'')))return null;
+ const activity=/(?:只|僅|這次|本週|本周|這(?:一|1)場|這(?:一|1)堂).{0,18}(?:取消|停課|停辦|課(?:程|費)|活動)|(?:停課|取消|停辦).{0,8}(?:一|1|單)(?:堂|場)|停課不是解散|(?:課程|活動)(?:收掉|取消|停辦)/.test(t);
+ const noDiss=/(?:不是|並非|沒有|不曾|未)(?:把)?(?:整個|把|自行或被命令|自行或受命|經主管機關|大會解散決議、也){0,3}(?:協會|團體)?(?:正式|自行|被命令|受命令|要|辦){0,3}(?:解散|關掉)|沒有(?:會員(?:代表)?大會)?解散決議|協會(?:仍|還|照常)正常運作|協會照常運作|停課不是解散/.test(t);
+ if(!activity||!noDiss||!/清算|補助|當(?:已|作|成)?解散|要(?:去|向)法院/.test(t))return null;
+ const fees=/課(?:程|費)|報名費|預收/.test(t);
+ const dues=/(?:一般|常年|這期|一期)?會費/.test(t);
+ const subsidy=/補助|核銷/.test(t);
+ const steps=[
+  ['不用選清算人或走法院','只取消一場活動，不是人民團體法第59條列的解散。繼續以協會名義按規定保管立案證書、圖記與帳簿，不要當作已進入清算。'],
+  ...(fees?[['先找協會主辦人核對這一堂的費用','保留原通知、報名條件及付款證明，確認改期、補課或退款的方式與金額；不要把課費和一般會費混算。']]:[]),
+  ...(dues?[['一般會費另按章程及退費原則','停課不等於會員退會，也不當然退整期會費。由協會核對章程及已通過的退費原則。']]:[]),
+  ...(subsidy?[['補助按原核定條件處理','核對核定函、已支用未核銷及未用款，向原補助機關承辦確認停課、變更和核銷。不把補助餘款當作可直接退課費的自有款。']]:[])
+ ];
+ return {direct:true,category:'協會活動｜單場取消，不是團體解散',title:'單場停課不等於協會解散，不辦清算',
+ summary:'不用選清算人，也不用因這一堂課取消而去法院辦清算。協會仍正常運作；課程收費、一般會費和補助依原規定各自處理。',steps,refs:[people,...(subsidy?[grants]:[]),...(dues?[societyFinance]:[])],questionState:{focus:'cross-association-liquidation',domain:'association-activity-only'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
+ const activity=singleActivityWithoutDissolution(q);if(activity)return activity;
  const pause=voluntaryPause(q,prior);if(pause)return pause;
+ const actors=postDissolutionActors(q,prior);if(actors)return actors;
  if(prior?.mode==='voluntary-pause')prior=null;
  const funded=fundedSiteClose(q,prior);if(funded)return funded;
  if(prior?.mode==='funded-site')prior=null;
@@ -175,5 +224,5 @@ function route(q,prior){
  return make(reg?'已辦社團法人登記：按法院和主管機關兩條程序':'僅立案、未辦法院登記：按團體章程及主管機關程序',reg?'這是法院已登記的社團法人。解散表決、法院登記、清算和最後資產歸屬是不同步驟；不要先移轉財產。':'你說只有立案，沒有辦法院法人登記。先走適用的會員大會解散及原主管機關程序，不照搬社團法人法院登記；不要先關戶、轉款或分財產。',steps,[people,guide,moi,...(reg?[civil,civilProcedure,court,view]:[]),...(s.written&&!reg?[view]:[]),...(s.grant?[grants]:[]),...(s.staff?[labor]:[])]);
 }
 if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedAssociationLiquidationPath=route;
+else {root.verifiedAssociationLiquidationPath=route;root.verifiedPostDissolutionActors=postDissolutionActors;root.verifiedSingleActivityWithoutDissolution=singleActivityWithoutDissolution;}
 })(typeof window==='object'?window:globalThis);
