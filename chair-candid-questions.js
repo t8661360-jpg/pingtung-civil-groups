@@ -129,15 +129,15 @@ function commercialBoardResignationVote(input){
  const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般協會|普通協會|商業同業公會|商業公會|工業同業公會|工業公會|縣商業會)(?=[,，;；。]|$)/g,'').replace(/(?:不是|並非|不問)(?:在問|要問|問)?(?:辭的是)?理事長(?:的)?(?:職務|辭職|請辭)?(?=[,，;；。：:]|而是|$)/g,'');
  const asksBoardProxy=/(?:理事|監事)(?:不能來|沒來|未到|缺席|沒出席|不能出席)(?:的)?(?:話|時)?(?:能|可|可否|能否|能不能|可不可以|可以)?(?:請|找)?(?:人|其他人|別人)?(?:書面)?(?:代理|委託)|(?:沒來|未到|缺席|不能到的)(?:那位|的)?(?:理事|監事)(?:能|可|可否|能否|能不能|可不可以|可以)(?:請|找)?(?:人|別人)?(?:代理|委託)/.test(t);
  if(!/商業(?:同業)?公會/.test(t)||/商業會|工業(?:同業)?公會|普通協會|一般協會|合作社|工會|醫師公會|理事長|召集人|理監事聯席|罷免|解職|總辭|全部.{0,4}辭|出席身分不明|代簽|代投|分開開兩場|兩個團體|會員代表/.test(t)||(/代理|委託/.test(t)&&!asksBoardProxy)||
- !/辭職|請辭|准辭|辭任|想辭|要辭|自請辭|不做了|不當了/.test(t)||!/理事|監事/.test(t)||!/出席|到場|來了|同意|點頭|贊成|通過|夠不夠|准不准/.test(t))return null;
+ !/辭職|請辭|准辭|辭任|想辭|要辭|自請辭|不做了|不當了/.test(t)||!/理事|監事/.test(t)||!/出席|到場|來了|親自來|同意|點頭|贊成|通過|夠不夠|准不准/.test(t))return null;
  let type=/監事/.test(t)?'監事':'理事';
  if(type==='監事'&&/理事/.test(t))return null;
  let num='(\\d{1,2}|[一二兩三四五六七八九十]{1,3})',people='(?:個|位|名|席|人){0,2}';
  const value=s=>{if(s===undefined)return null;if(/^\d+$/.test(s))return Number(s);s=s.replace(/兩/g,'二');const digs='〇一二三四五六七八九';if(!s.includes('十'))return digs.indexOf(s);const [a,b]=s.split('十');return (a?digs.indexOf(a):1)*10+(b?digs.indexOf(b):0);};
  const first=patterns=>{for(const pattern of patterns){const m=t.match(new RegExp(pattern));if(m)return value(m[1]);}return null;};
  const total=first([num+people+'(?:有效|在任|現任)'+type,type+'會'+num+people+type, type+'會?'+num+people+'在任', '(?:現有|現任|在任|總共|一共|共有|應有)'+num+people+type, type+'(?:會|仍|有|本來有)?'+num+people+'(?=來了|、|，|,|。|;|；|在任|總共)',num+people+type+'(?=總數|在任|[、，,。;；]|[0-9一二兩三四五六七八九十]+(?:位|名|人|個)?(?:出席|到場|到))',num+'(?:個人|位理事|名理事|位監事|名監事)(?:中|裡)?有'+num+people+'到']);
- const present=first(['(?:實際親自到場|親自來了?|本人到了?|實到|親自到場(?:共|有)?)'+num+people,num+people+'(?:親自出席|到場|實際出席|出席|到(?=[、，,。;；]|$))','(?:出席(?:仍|有|是)?|到場(?:仍|是|有)?|來了|到會|親到|到)'+num+people]);
- const yes=first([num+'(?:張|位|個|名|人)?(?:人)?(?:票)?(?:同意|贊成|贊同|點頭|說好)', '(?:同意|贊成|贊同)(?:票數|票)?(?:仍|是|改成|改為|只有|有)?'+num+'(?:票|位|人)', '(?:每案|各有|都是)'+num+'票']);
+ const present=first(['(?:實際親自到場|親自來了?|本人到了?|實到|親自到場(?:共|有)?)'+num+people,num+people+'(?:親自出席|本人出席|親自到場|(?:都|有)?親自來|到場|實際出席|出席|到(?=[、，,。;；]|$))','(?:出席(?:仍|有|是)?|到場(?:仍|是|有)?|來了|到會|親到|到)'+num+people]);
+ const yes=first([num+'(?:張|位|個|名|人)?(?:人)?(?:票)?(?:同意|贊成|贊同|點頭|說好)', '(?:同意|贊成|贊同)(?:票數|票)?(?:仍|是|改成|改為|只有|有)?'+num+'(?:票|位|人)', '(?:每案|各有|都是)'+num+'票', num+'票(?=准辭(?:[、，,。;；？?]|這樣|算|夠|有沒有|可以|$))']);
  const mixed=/普通會務|一般議案|一般決議|普通案/.test(t);
  if(mixed&&!/(?:每案|兩案(?:都|各)|同樣|各有)\d+票|(?:每案|兩案(?:都|各)|同樣|各有)[一二兩三四五六七八九十]+票/.test(t))return null;
  if(total!==null&&(total<1||total>99)||present!==null&&(present<0||present>99)||yes!==null&&(yes<0||yes>99)||total!==null&&present!==null&&present>total||present!==null&&yes!==null&&yes>present)return null;
