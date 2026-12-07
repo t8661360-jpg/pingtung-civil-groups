@@ -58,23 +58,37 @@ function render(cases,changed=false){
  return {direct:true,guarded:true,title:'欠費、實際停業與預計停業分開處理',category:'商業團體｜各公司會籍',summary:cases.length===1&&cases[0].state==='short'?'暫停營業未滿一年，不會自動失去會籍，也不能依第65條先註銷。':(changed?'只更新你指定的公司；其他公司保留。':'按各公司的已知狀態分別判斷。')+'欠費處分不是停業註銷。',steps,refs:[...(isFee?[ref(64,'欠費處分的三個階段')]:[]),...(isClosure?[ref(65,'停業滿一年尚未復業')]:[])],commercialMemberBusinessContext:{scope,cases},questionState:{focus:scope}};
 }
 
-function sameGuildRelocation(q){
- const guild=/商業(?:同業)?公會/;
- if(!guild.test(q)||q.length>250||/商業會|工業|職業工會|合作社|聯合會|分公司|總公司|法院|甲.{0,60}乙|乙.{0,60}甲|改業|轉業|不同業別|停權|選舉|表決/.test(q))return null;
- if(!/(?:公司|商號|行號|店家|店面|商業同業公會會員)/.test(q)||!/(?:退(?:會|掉)|會籍|重新加|重辦|要不要重新入會)/.test(q))return null;
- if(!/(?:同一|同個|原|本)(?:一個)?(?:公會)?(?:的)?(?:組織區域|管轄區域|區域|區內)|在(?:原|同一|該)?區內|還在(?:這個|原本|同一)公會(?:的)?(?:地盤|區域|管轄)|(?:沒|沒有|不是|並非|不曾)(?:有)?(?:移|遷|搬)出(?:原|這個)?公會/.test(q))return null;
- if(!/搬(?:家|店|門市|址|到|遷)|換(?:個|一條|一個|營業)?(?:地址|門牌|店面|街|址)|遷址/.test(q))return null;
- const facts=q.replace(/(?:不是|並非)(?:公會搬會址|公會遷址|搬出公會管轄|搬出公會組織區域|遷出原公會組織區域)|(?:沒有|沒有真的|沒|未)(?:關店|停業|歇業|廢業|搬出|遷出)/g,'');
- if(/真的遷出|(?:已|正式|確實)(?:搬出|遷出)|(?:已|確實)(?:廢業|受永久停業)|尚不確定|不知道是否|不確定是不是|不確定.{0,10}(?:同區|原區)/.test(facts))return null;
+function sameGuildRelocation(q,prior){
+ const correction=/^(?:只|再)?更正[，,：:]?/.test(q)&&prior?.relocation===true;
+ if(q.length>270||/商業會|工業|職業工會|合作社|聯合會|分公司|總公司|法院|甲.{0,60}乙|乙.{0,60}甲|改業|轉業|不同業別|停權|選舉|表決/.test(q))return null;
+ const explicit=/商業(?:同業)?公會/.test(q);
+ const localGuild=/屏東.{0,5}同業公會|原(?:來)?同業公會|本(?:地)?同業公會/.test(q);
+ if(!explicit&&!localGuild&&!correction)return null;
+ if(!/(?:公司|商號|行號|店家|店面|會員|原本就有加|店搬)/.test(q)&&!correction)return null;
+ if(!/退(?:會|掉)|會籍|重新加|重辦|名冊|入會|重派/.test(q))return null;
+ if(/(?:公會自己|公會本身).{0,8}(?:搬|遷|改址)|還不確定|尚不確定|不知道是否|不確定是不是|不確定.{0,10}(?:同區|原區)|聽說|如果已遷出/.test(q))return null;
+ const neg=/(?:沒|沒有|未|不是|並非|不曾)(?:有)?(?:移|遷|搬)出(?:原|這個)?公會[^，。！；;!?]*/g;
+ const facts=q.replace(neg,'');
+ const movedOut=/(?:已經|已|真的|正式|確實)(?:搬|遷)出(?:原|這個)?公會.{0,11}(?:區域|範圍|管轄)/.test(facts);
+ const same=/(?:同一|同個|原|本)(?:一個)?(?:公會)?(?:的)?(?:組織區域|管轄區域|區域|區內)|在(?:原|同一|該)?區內|(?:還|仍)在原(?:來)?公會.{0,13}(?:區域|範圍)|還在(?:這個|原本|同一)公會(?:的)?(?:地盤|區域|管轄)|原(?:來)?同業公會(?:的區域|管的地方)/.test(q)||new RegExp(neg.source).test(q);
+ if(movedOut&&same&&!correction)return null;
+ if(/(?:已|確實)(?:廢業|受永久停業)|實際停業滿/.test(facts))return null;
+ if(!movedOut&&!/搬(?:家|店|門市|址|到|一下|遷|去)|換(?:個|一條|一個|營業)?(?:地址|門牌|店面|街|址)|遷址|(?:變更|改)(?:公司(?:的)?)?登記地址|登記地址(?:變更|改|換)|地址已改登記/.test(q))return null;
+ const refs=[ref(12,'所在地區加入公會'),ref(14,'退會事由'),{title:'商業團體法施行細則第13條：會籍平時異動',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=13'}];
+ if(movedOut&&correction)return {direct:true,guarded:true,category:'商業同業公會｜搬出原區',title:'確實搬出原公會組織區域：向原會退會，再確認新址入會',
+  summary:'既然已遷出原公會章程所定的組織區域，不是只改原會地址。依商業團體法第14條，向原公會辦退會；業別不變也不取消這項義務。',
+  steps:[['新址另查','新址如已依法登記並實際營業，且有相符地區及業別的同業公會，依第12條向新公會辦入會，期限以新址實際開業情形核對，不直接拿原遷址登記日替代。找不到相符公會時，確認該地商業會可否依第55條或第57條辦公司、行號會員。']],refs:[...refs,ref(55,'縣商業會直接會員條件'),ref(57,'直轄市商業會直接會員條件')],commercialMemberBusinessContext:{relocation:true}};
+ if(!same||movedOut)return null;
  const items=[['更新而非重辦','請核對新址實際仍在原公會組織區域、營業業別及登記事項。按公司或商業登記規定辦地址異動，再通知原公會更新會員會籍資料，不必因單純換門牌重辦入會。']];
- if(/欠|會費/.test(q))items.push(['既有欠費另外核對','照原公會章程的費期與繳納紀錄核對；地址變更本身不會讓已發生的會費自動消失，也不因搬址就直接停權。']);
+ if(/代表/.test(q))items.push(['代表沒有換人','只因公司地址變更，不等於更換會員代表；原代表仍符合資格、授權不變，就不需要重派。若代表自己的戶籍或通訊資料也變，分開向原公會更新。']);
+ if(/入會費/.test(q))items.push(['沒有重新入會，不另繳一次','入會費是在入會時繳納。同區域、同業別單純改址，不因地址異動再繳一次入會費。']); 
+ if(/欠|常年費|常年會費/.test(q))items.push(['既有欠費另外核對','照原公會章程的費期與繳納紀錄核對；地址變更本身不會讓已發生的會費自動消失，也不因搬址就直接停權。']);
  return {direct:true,guarded:true,category:'商業同業公會｜會員同區換址',title:'同公會區域內搬店，會籍不因換址消失',
-  summary:'如果是同一家公司、行號在原公會組織區域內換地址，持續同一業別，單純換址不必退會或重新入會。確實遷出、廢業或受永久停業處分，才另按第14條辦理退會。',
-  steps:items,refs:[ref(12,'所在地區加入公會'),ref(14,'退會事由'),{title:'商業團體法施行細則第13條：會籍平時異動',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=13'}],commercialMemberBusinessContext:null};
+  summary:'如果是同一家公司、行號在原公會組織區域內換地址，持續同一業別，單純換址不必退會或重新入會。確實遷出、廢業或受永久停業處分，才另按第14條辦理退會。',steps:items,refs:[...refs,...(/入會費/.test(q)?[ref(33,'入會費及常年會費')]:[])],commercialMemberBusinessContext:{relocation:true}};
 }
 function route(raw,prior){
  const original=String(raw??'').normalize('NFKC').replace(/\s/g,'');
- const moving=sameGuildRelocation(original);if(moving)return moving;
+ const moving=sameGuildRelocation(original,prior);if(moving)return moving;
  // Remove only clearly disclaimed alternative statuses; subsequent affirmative facts remain.
  const feeOnly=/(?:會費|常年費)(?:已|整整|拖了)?(?:[1-9][0-9]?|[一二兩三四五六七八九十]{1,2})個?月(?:沒交|沒繳|未繳)/.test(original)&&/停權|解職/.test(original);
  const scoped=feeOnly?original.replace(/(^|[，,、；;。])(?:不是(?:在問|問)?|並非)(?:公司)?(?:歇業|停業|廢業)(?=[，,、；;。])/g,'$1'):original;
