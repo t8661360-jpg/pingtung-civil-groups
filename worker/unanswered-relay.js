@@ -226,7 +226,7 @@ async function handleReview(req, env, cors) {
   const out = (verdict, why) => new Response(JSON.stringify({ ok: true, verdict, why: why || "" }), { headers: J });
   if (env.REVIEW_ENABLED !== "1" || !env.ANTHROPIC_API_KEY || !env.RATE) return out("skip", "off");
   let b; try { b = await req.json(); } catch { return new Response("bad json", { status: 400, headers: cors }); }
-  const q = maskPII(b && b.q).slice(0, 200), title = maskPII(b && b.title).slice(0, 200), summary = maskPII(b && b.summary).slice(0, 800);
+  const q = maskPII(b && b.question).slice(0, 200), title = maskPII(b && b.title).slice(0, 200), summary = maskPII(b && b.summary).slice(0, 800);
   if (q.length < 4 || !title) return out("skip", "short");
   try {
     const ip = req.headers.get("CF-Connecting-IP") || "x", k = `v:${ip}:${Math.floor(Date.now() / 60000)}`;

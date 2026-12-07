@@ -17,6 +17,11 @@
 - 讓使用者能在不影響民眾的情況下實測（Worker 只接受 github.io 來源，測試分支沒有網頁可開）。
 - 接上 AI 後用考題比較誤擋與漏擋。
 
+## 2026-12-08 第 2 次：測試開關
+- 只有網址帶 ?review=1 才啟用；畫面顯示「測試模式｜AI 判斷」。meta 已填 Worker 網址。
+- 送出欄位改為 question，舊版 Worker 只回 400，不會開 Issue（取代上面的部署順序限制）。
+- 知道網址參數的人都能使用，靠每日上限控管用量。尚未併入 main。
+
 ## Cloudflare 設定（實測前，需使用者操作）
 1. Workers & Pages → pingtung-unanswered → 先把目前程式複製備份。
 2. 確認有 KV 綁定 RATE、Secret ANTHROPIC_API_KEY（不要貼到聊天）。

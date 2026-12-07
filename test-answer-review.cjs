@@ -8,7 +8,7 @@ const handle=new Function('fetch',part+';return handleReview')(fakeFetch);
 const kv=()=>{const m=new Map();return {get:async k=>m.get(k),put:async(k,v)=>{m.set(k,v)}}};
 const req=(body,origin='https://t8661360-jpg.github.io')=>new Request('https://x/review',{method:'POST',headers:{Origin:origin},body:JSON.stringify(body)});
 const env=o=>({REVIEW_ENABLED:'1',ANTHROPIC_API_KEY:'fake',RATE:kv(),...o});
-const body={q:'理事長電話0912-345-678想向兒子公司買設備可以嗎',title:'親屬可以同時當理事',summary:'沒有親等限制'};
+const body={question:'理事長電話0912-345-678想向兒子公司買設備可以嗎',title:'親屬可以同時當理事',summary:'沒有親等限制'};
 (async()=>{
   const v=async(r)=>(await (await r).json()).verdict;
   assert.equal(await v(handle(req(body),env({REVIEW_ENABLED:''}),{})),'skip');
