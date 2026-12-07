@@ -44,6 +44,7 @@ function counts(t){
  const compactAttendance=compact?read(compact[2]):null;
  const statedSum=t.match(new RegExp('(?:當天|現場|這場|本次|社務會)(?:合法|實際|有效)?(?:到了?|出席)(?:'+num+')(?:名|位|人|個)?理事(?:'+num+')(?:名|位|人|個)?監事[，,、]?(?:共|合計)('+num+')(?:位|人|名|個)'));
  const attendance=compactAttendance??(statedSum?read(statedSum[1]):null)??find(t,[
+  '社務會(?:本次|當天|現場)?(?:有效|合法|實際)?出席(?:的)?(?:理監事|理事(?:與|和|及|、)?監事)(?:一共|合計|共有|共|總共|有)?#(?:位|人|名|個)(?=[，,、；;。!?？！]|$)',
   '(?:社務會(?:只(?:有)?|實際|合法)?|(?:合法|有效|實際))(?:到|到場|出席)#(?:位|人|名|個)',
 
   '(?:合格|合法|有效|實際)(?:出席)?(?:的)?#(?:位|人|名|個)(?:理監事)?(?:真正(?:有權)?的)?(?:出席|到場|到會|到)(?=[，,、；;。!?？！]|$)',
@@ -225,7 +226,11 @@ function numericPriority(q){
  if(!(/(?:一般|普通)合作社/.test(neutral)||context)||/信用合作社|信合社|協會|公會|不是(?:一般|普通)?合作社/.test(neutral)||/(?:不是|不問|並非)除名/.test(neutral)&&!ordinaryContrast(neutral))return null;
  const a=answer(neutral);
  const x=counts(neutral);
- return a&&(a.canCorrectCoopCounts||x.attendance>0&&x.total>0&&x.attendance<Math.ceil(x.total*2/3))?a:null;
+ // When the count is explicit, settle the vote threshold first without inventing quorum.
+ const fixedVoteFacts=/社務會(?:本次|當天|現場)?(?:有效|合法|實際)?出席(?:的)?(?:理監事|理事(?:與|和|及|、)?監事)(?:一共|合計|共有|共|總共|有)?[0-9〇零一二兩三四五六七八九十百千]+(?:位|人|名|個)/.test(neutral)&&
+  !/(?:假設|假如|如果|若是|尚未|還沒)(?:合法|有效|實際|依法)?(?:有|出席|表決|投票|投完|到|開會|議決)|(?:票數|同意票)(?:未確認|不確定|還不知道)/.test(neutral);
+ const knownVotes=fixedVoteFacts&&x.attendance>0&&x.total===null&&x.ayes!==null&&x.ayes>=0&&x.ayes<=x.attendance;
+ return a&&(a.canCorrectCoopCounts||knownVotes||x.attendance>0&&x.total>0&&x.attendance<Math.ceil(x.total*2/3))?a:null;
 }
 function correctedCount(previous,q){
  if(!previous)return null;

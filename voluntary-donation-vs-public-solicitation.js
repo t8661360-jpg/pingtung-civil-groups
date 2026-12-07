@@ -18,6 +18,7 @@ function route(q,prior){
  if(!org)return null;
  if(/廢止|撤銷|期間展延|必要支出比率|活動結束後.{0,8}(?:結案|銷戶)|變更(?:核准)?用途/.test(text))return null;
  const t=text.replace(negPublic,'')
+  .replace(/(?:沒有|沒有要|並未|從未|不曾|不)(?:對外|向外|向(?:公眾|大眾|社會大眾|不特定(?:人|對象)|所有人))(?:公開)?(?:募集(?:物資|款項|捐款|財物)?|募款|勸募|喊(?:捐款|捐物|捐)?|邀捐|請捐)(?=[,，。；;!?！？]|$)/g,'')
   .replace(/(?:不是|並非|不再)(?:只(?:收|接受|等))?(?:民眾|外界人士|陌生人|對方)(?:自己|自行|自發|主動)(?:送|捐)(?:來|物資|米)?(?=[,，。；;]|而是)/g,'')
   .replace(/(?:不是|並非)只(?:收|接受)[^,，。；;]{1,20}(?=[,，。；;](?:而|其實)?是)/g,'')
   .replace(/(?:不是|並非|不問)(?:要|在)?(?:只)?(?:收|接受)?(?:會員的東西|會員捐贈|外界自發捐贈|自發捐贈|公益勸募|公開募款|公開邀募|公開向外募款)(?=[,，。；;]|而是)/g,'')
@@ -29,13 +30,19 @@ function route(q,prior){
  // to launch a public appeal. Separate clauses only when action is explicit.
  const approved=org==='qualified'&&/(?:已(?:經)?取得|已(?:經)?拿到|已(?:經)?獲准|已核准|已獲).{0,25}(?:勸募許可|許可勸募|公開勸募|公開邀募)/.test(t)&&!/(?:未|尚未|還沒|未曾)(?:依法)?(?:獲准|核准|取得許可|拿到許可)/.test(t);
  const cleaned=t.replace(/(?:申請|取得|需要|要不要|有沒有|是否要).{0,5}(?:公開)?勸募許可/g,'');
- const wantsPublic=approved||publicIntent.test(cleaned);
+ const licensedCloseout=org==='qualified'&&/(?:另(?:一筆|一案)|乙(?:筆|案)|另一個活動|這項公開勸募)[^，,。；;!?！？]{0,12}(?:已有許可|有許可|取得許可|獲准勸募|已獲許可)(?=[，,。；;、!?！？]|但|而|且|的|$)/.test(t)&&/活動(?:已|已經)?(?:期滿|結束)|(?:使用)?計畫(?:仍|還|尚)?(?:沒|未)做完/.test(t)&&!/假設|如果|若乙|可能有許可|不知道|不確定/.test(t);
+ const wantsPublic=approved||licensedCloseout||cleaned.split(/[。；;!?！？]/).some(clause=>publicIntent.test(clause));
  const wantsPastReceipt=spontaneous&&(!/不再是只等/.test(text)||/之前|先前|原來那筆|混為/.test(text));
  const actionable=/許可|收據|結報|決算|徵信|帳戶|帳號|專戶|收支|資格|公文|要送|報哪|報給|核備|備查|報備|哪(?:一)?個機關|多久報/.test(text);
  if(!actionable||(!wantsPublic&&!spontaneous))return null;
  // Do not make a legal-status determination based only on a bare "association".
  const steps=[],refs=[];
- if(org==='qualified'&&wantsPublic){
+ if(licensedCloseout){
+  steps.push(['已有許可、活動期滿後先報收支','勸募活動期滿的翌日起30日內，公告並公開徵信捐贈資料、活動所得及收支報告，並報主管機關備查。不等使用計畫做完。'],
+   ['使用計畫真正做完後再報成果','等核准使用計畫執行完竣，再於30日內把使用情形提經理事會或董事會通過、公告並公開徵信，附成果、支出明細與相關證明報主管機關備查；有正當理由可申請延長，至多30日。計畫未完成時這第二個30日尚未起算。']);
+  refs.push(law(18),law(20));
+ }
+ if(org==='qualified'&&wantsPublic&&!licensedCloseout){
   steps.push(approved?['已許可的活動按核准範圍辦','這一件既已取得許可，可依核准對象、期間與方式辦理。活動只在一個縣市由所在地縣市主管機關管轄；跨縣市由中央衛生福利部主管。']:['公開向不特定人邀捐，要先取得許可','公益性社團法人屬法定勸募團體，但資格不是活動許可。先送勸募活動與財物使用計畫，取得許可後，才依核准期間與方式發布邀捐及收款資訊；不能先發文貼帳號開始募。活動只在一個縣市，由活動所在地縣市主管機關受理；跨兩個以上縣市向中央主管機關申請。若只說在網路公開，先向主管機關確認活動範圍，不僅憑帳號或粉絲位置認定。'],
    ['公開勸募用專戶，開始後七日內報備','依第13條，應於郵局或金融機構開立捐款專戶，並在活動開始後七日內報該活動的主管機關備查；不是從許可日或活動結束日起算。'],
    ['許可勸募收據才有這次許可文號','依第16條開立收據，載明這次勸募許可文號、捐贈人、金額或物品及捐贈日期。活動所得另行管理。第18條規定活動期滿翌日起三十日內，公告、公開徵信捐贈資料、所得與收支報告，並報主管機關備查；不拿這個期限算真正自發捐贈。']);
@@ -56,7 +63,7 @@ function route(q,prior){
   refs.push(finance(16),finance(17));
  }
  if(!steps.length)return null;
- const summary=org==='ordinary'&&wantsPublic?'只有縣府立案，不能以立案證書對外公開公益勸募。若有人真正自發捐贈，那是另一件事。':org==='ordinary'?'確認不是你們先公開邀募後，再把這筆按協會的財務規定記錄。':wantsPublic?(approved?'這件已取得許可，依核准範圍開募；自活動開始後七日內報專戶。':'要先取得勸募許可，不能先貼帳號邀捐。')+(wantsPastReceipt?' 另有的真正自發捐贈或會員內募，不併進許可活動。':''):'不用為這筆申請公開勸募許可，但仍要開收據、定期公開徵信，並在年度終了後五個月內報備。';
+ const summary=licensedCloseout?(wantsPastReceipt?'自發捐贈不用申請公開勸募許可，須開收據與定期徵信，年度終了後五個月內報備；另一筆已許可活動，另算期滿翌日與計畫完竣後各30日。':'已許可活動分兩次報：活動期滿翌日起30日內先報收支；使用計畫完成後30日內再報成果。'):org==='ordinary'&&wantsPublic?'只有縣府立案，不能以立案證書對外公開公益勸募。若有人真正自發捐贈，那是另一件事。':org==='ordinary'?'確認不是你們先公開邀募後，再把這筆按協會的財務規定記錄。':wantsPublic?(approved?'這件已取得許可，依核准範圍開募；自活動開始後七日內報專戶。':'要先取得勸募許可，不能先貼帳號邀捐。')+(wantsPastReceipt?' 另有的真正自發捐贈或會員內募，不併進許可活動。':''):'不用為這筆申請公開勸募許可，但仍要開收據、定期公開徵信，並在年度終了後五個月內報備。';
  return {direct:true,guarded:true,title:'公開邀捐與自發捐贈分開辦',category:'公益勸募｜先看有沒有主動向外邀募',summary,steps,refs,questionState:{focus:'compound'},voluntaryDonationContext:{org}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
