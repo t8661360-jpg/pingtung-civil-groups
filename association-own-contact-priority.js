@@ -16,11 +16,22 @@ function plainOwnReading(t){
  if(/更正|補正|修改|登錯|寫錯|打錯|另外|同時|順便|改(?:電話|地址|資料|手機)|名冊|他人|別人|其他會員|全體|夫妻|家人|刪除|停止|不(?:想|要)看/.test(q))return null;
  return {direct:true,guarded:true,category:'一般協會｜只查閱本人聯絡資料',title:'只看本人聯絡資料：向持有資料的協會申請',summary:'只查閱你本人的電話或地址，向持有資料的協會申請，受理後 15 日內作成准駁。',steps:[['用正式管道，私下核對身分','可指出想看的是哪個本人聯絡欄位，不用提供整份名冊。不要在小屏或公開群組貼證件、完整電話或門牌。'],['期限只算查閱，不是更正','必要時最多再延 15 日，應以書面通知原因；是否能提供仍須按依法不予提供的例外判斷。']],refs:[pd(3),pd(10),pd(13)],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ownContactPriority:true,ask:true,fix:false},questionState:{focus:'cross-association-own-contact-priority'}};
 }
+// A member's colloquial request for their own copy is not a change of the association's address.
+function narrowPersonalCopy(t){
+ if(t.length>175||!/協會|一般社會團體/.test(t)||/縣(?:市)?(?:政)?府|合作社|工會|公會|公司|會址|章程|會議紀錄|查帳|選舉|外洩|通報|醫療|銀行|家人|親友|委託/.test(t))return null;
+ const q=t.replace(/(?:不是|不要|只要本人不查|不查|沒要|不用)(?:要|查|看|索取)?(?:一?整份|整本|全部)(?:的)?(?:會員)?名冊(?=[,，、。;；]|$)/g,'').replace(/(?:其他人|別人)的?(?:不用|不需要|不查)(?=[,，、。;；]|$)/g,'');
+ const own=/(?:我本人的?|我自己的?|我自己|我留在|我的|本人的?|自己的?)[^,，。;；？?]{0,16}(?:電話|手機|家裡地址|住址|地址|聯絡資料|連絡資料)/;
+ const wantsCopy=/(?:想|就想|只要|請|要|可以|打算).{0,11}(?:向|跟|請|要|拿|取|申請|調)[^。;；]{0,18}(?:一份|副本|複本|複製本)|(?:想|就想|只要|請|要|可以|打算)[^。;；]{0,36}(?:副本|複本|複製本)|(?:想|要|拿|調|申請)[^。;；]{0,45}(?:紀錄|記錄)/;
+ if(!own.test(q)||!wantsCopy.test(q)||!/受理|收件|收到了|接受申請|幾天|幾日|多久|答覆|准駁|給不給/.test(q))return null;
+ if(/更正|補正|改(?:電話|住址|地址|手機)|修正|寫錯|登錯|搬家|刪除|停用|停止|名冊|其他會員|第三人|順便|還要|另(?:問|有一件)|不是要|不再要|不想要|不需要/.test(q))return null;
+ return {direct:true,guarded:true,category:'一般協會｜本人聯絡資料副本',title:'自己的聯絡資料，向持有資料的協會申請副本',summary:'向持有資料的協會正式申請你本人的聯絡資料副本。受理後 15 日內作成准駁；必要時最多再延 15 日，須書面通知原因。',steps:[['只核對本人和必要欄位','請用協會正式管道私下核對身分，指出要取哪項資料，不用在公開群組或小屏貼證號、電話或門牌。是否提供仍須核對個資法第10條的例外。'],...(/(?:費用|收費|多少錢|免費)/.test(q)?[['必要費用','依個人資料保護法第14條，製給複製本可酌收必要成本費用。']]:[])],refs:[pd(3),pd(10),pd(13),...(/(?:費用|收費|多少錢|免費)/.test(q)?[pd(14)]:[])],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ownContactPriority:true,ask:true,fix:false},questionState:{focus:'cross-association-own-contact-priority'}};
+}
 function route(raw,last){
  const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');if(!q||q.length>465||/^(?:換(?:一|新)?題|另問|再問另一)|(?:(?:已經|已|不小心)(?:被|把)?.{0,11}(?:外流|外洩|誤寄|誤傳|貼到公開|寄錯))|通報|遭外洩|遭外流|資料外洩|銀行|股金|收據|發票|退費|聲請閱卷|戶籍謄本|醫療|病歷|掛號回執|法院法人|選舉人名冊|罷免名冊|員工名簿/.test(q))return null;
  const clean=q.replace(/(?:不是|不是在問|不是要問|不談|不問)(?:商業(?:同業)?公會|公會|合作社|工會|信用合作社)(?=[,，、;；。]|$)/g,'');
  if(/合作社|工會|公會|不是協會|(?:我|替|幫)(?:朋友|配偶|家人)|不是本人/.test(clean))return null;
  const bare=plainOwnReading(clean);if(bare)return bare;
+ const simpleCopy=narrowPersonalCopy(clean);if(simpleCopy)return simpleCopy;
  const assoc=/協會|一般社會團體/.test(clean);
  const follow=!!(last?.ownContactPriority&&/^(?:只)?(?:更正|補充)(?:上一題|剛才|前面|同一件)/.test(clean));
  if(!assoc&&!follow||!self.test(clean)&&!follow)return null;
