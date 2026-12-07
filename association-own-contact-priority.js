@@ -5,10 +5,22 @@ const rosterRef={title:'人民團體會務輔導辦法第10條：會員大會應
 const publicRef={title:'政府資訊公開法第18條：限制與可分部分',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0020026&flno=18'};
 const contact=/(?:電話|手機|住址|地址|聯絡資料|個人資料|個資|資料|複本|副本)/;
 const self=/(?:我本?人的?|我的|我自己的?|我自己|自己(?:的)?|本人(?:的)?)(?:在[^，,。；;]{0,11})?[^，,。；;]{0,10}(?:手機|電話|門牌|地址|住址|聯絡資料|個人資料|個資|資料|複本|副本)|(?:我就是本人|我是本人|自家(?:的)?(?:住址|地址|電話|手機))/;
+// Colloquial own-contact reading, with explicit privacy and scope guards.
+function plainOwnReading(t){
+ if(!/(?:想|只想|要|可以)瞧(?:一下|一眼)?/.test(t))return null;
+ if(!/協會|一般社會團體/.test(t)||/縣(?:市)?(?:政)?府|合作社|公會|工會|公司|會議紀錄|查帳|選舉|出席|個資外洩|通報|病歷|銀行|公文|聲請閱卷/.test(t))return null;
+ let q=t.replace(/(?:不是|並非|不要|沒有要|沒要|不要求|未要求|不用|不想)(?:要|想|申請|請求|要求)?(?:更正|修改|補正|改)(?:本人|我的|自己的)?(?:個資|地址|住址|電話|手機|資料)?(?=[,、。;!?]|而是|只是|$)/g,'');
+ q=q.replace(/(?:不是|不要|不查|沒要|並非)(?:要看|要查|要|想看|想查)?(?:全體|全份|整份|整本|所有)(?:會員)?(?:聯絡)?名冊(?=[,、。;!?]|$)/g,'');
+ if(!/(?:我本?人的?|我的|我自己(?:的)?|自己(?:的)?|本人(?:的)?)[^,。;!?]{0,16}(?:電話|手機|地址|住址|欄位|那筆)/.test(q))return null;
+ if(!/查詢|查閱|閱覽|想瞧|只要看|只想看|只申請看|想看|想查|要查|想弄清楚|給我看/.test(q)||!/申請|受理|多久|幾日|幾天|時限|期限|准駁|答覆|找誰/.test(q))return null;
+ if(/更正|補正|修改|登錯|寫錯|打錯|另外|同時|順便|改(?:電話|地址|資料|手機)|名冊|他人|別人|其他會員|全體|夫妻|家人|刪除|停止|不(?:想|要)看/.test(q))return null;
+ return {direct:true,guarded:true,category:'一般協會｜只查閱本人聯絡資料',title:'只看本人聯絡資料：向持有資料的協會申請',summary:'只查閱你本人的電話或地址，向持有資料的協會申請，受理後 15 日內作成准駁。',steps:[['用正式管道，私下核對身分','可指出想看的是哪個本人聯絡欄位，不用提供整份名冊。不要在小屏或公開群組貼證件、完整電話或門牌。'],['期限只算查閱，不是更正','必要時最多再延 15 日，應以書面通知原因；是否能提供仍須按依法不予提供的例外判斷。']],refs:[pd(3),pd(10),pd(13)],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ownContactPriority:true,ask:true,fix:false},questionState:{focus:'cross-association-own-contact-priority'}};
+}
 function route(raw,last){
  const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');if(!q||q.length>465||/^(?:換(?:一|新)?題|另問|再問另一)|(?:(?:已經|已|不小心)(?:被|把)?.{0,11}(?:外流|外洩|誤寄|誤傳|貼到公開|寄錯))|通報|遭外洩|遭外流|資料外洩|銀行|股金|收據|發票|退費|聲請閱卷|戶籍謄本|醫療|病歷|掛號回執|法院法人|選舉人名冊|罷免名冊|員工名簿/.test(q))return null;
  const clean=q.replace(/(?:不是|不是在問|不是要問|不談|不問)(?:商業(?:同業)?公會|公會|合作社|工會|信用合作社)(?=[,，、;；。]|$)/g,'');
  if(/合作社|工會|公會|不是協會|(?:我|替|幫)(?:朋友|配偶|家人)|不是本人/.test(clean))return null;
+ const bare=plainOwnReading(clean);if(bare)return bare;
  const assoc=/協會|一般社會團體/.test(clean);
  const follow=!!(last?.ownContactPriority&&/^(?:只)?(?:更正|補充)(?:上一題|剛才|前面|同一件)/.test(clean));
  if(!assoc&&!follow||!self.test(clean)&&!follow)return null;
@@ -58,6 +70,7 @@ function explicitPrivateContactSplit(raw,prior){
  if(!t||t.length>440||choose&&prior?.kind!=='contact-holder-split')return null;
  if(!choose&&(!/協會|社會團體/.test(t)||/合作社|信合社|公會|工會|醫療|病歷|失竊|已外洩|通報|法院閱卷|勞動事件|原告/.test(t)))return null;
  const explicitRoster=!choose&&explicitRosterContacts(t);if(explicitRoster)return explicitRoster;
+ const bare=!choose&&plainOwnReading(t);if(bare)return bare;
  const minutes=/(?:會員(?:代表)?大會|大會|已備查|已閉會|會議)(?:的)?(?:會議)?紀錄|會議決議內容/;
  const publicAsk=/(?:向|跟|找|請|由)縣(?:市)?(?:政)?府(?:那邊)?(?:申請|請求|要求|拿|索取|調閱|查閱)|縣(?:市)?(?:政)?府(?:持有|收到|手上|已備查|已收)/;
  const actor=/會員|本人|自己|申請人/;
