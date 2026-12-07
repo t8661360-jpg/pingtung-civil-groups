@@ -30,6 +30,15 @@ function route(raw,last){
    .replace(/還沒警告過/g,'尚未警告')
    .replace(/從未發警告/g,'未曾發警告')
    .replace(/停掉(?:它|他|該公司)?的權利/g,'停權'):input;
+ // Only normalize a clearly excluded business-status clause in a single guild dues question.
+ const explicitGuildDues=guild.test(q)&&!chamber.test(q)&&/會費|常年費/.test(q)&&/停權|解職|解任/.test(q)
+   &&!/另(?:一|有)|兩(?:家|邊)|聯合會|合作社|社團法人|社會團體|協會|工業會|職業公會/.test(q);
+ if(explicitGuildDues){
+   q=q.replace(/^(?:不是在問|不是要問|不是問)(?:公司)?(?:停業|歇業)(?:或退會)?[，,；;。]/,'')
+     .replace(/(^|[，,；;。])(?:不是|並非|沒|沒有)(?:停業|歇業)(?:也(?:沒有|沒)(?:停業|歇業))?(?=[，,；;。])/g,'$1')
+     .replace(/([1-9][0-9]?|十二|十一|十|九)個?月(?:都)?(?:沒繳|沒交|未繳)(?:章程的?)?(會費|常年費)/g,'欠$2$1個月');
+   if(!/警告/.test(q)) q=q.replace(/只有口頭(?:催過繳費|催過|提醒過|提醒|催繳)/g,'只有勸告，尚未警告');
+ }
  const singleMember=(guild.test(q)!==chamber.test(q))&&/(?:會員公司|公司會員)/.test(q)&&!/另(?:一|有)|兩(?:家|邊)|中華民國|聯合會|報價|貨款|貨費|貸款|借款|罰款|捐款|租金|保證金/.test(q);
  if(singleMember&&/先勸|勸告|正式警告/.test(q)&&/沒繳錢|權利停掉|沒補繳/.test(q)){
    q=q.replace(/([一二兩三四五六七八九十\d]+個?月)沒繳錢/g,'欠會費$1')
