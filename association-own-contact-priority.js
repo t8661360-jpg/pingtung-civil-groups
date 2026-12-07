@@ -26,9 +26,41 @@ function narrowPersonalCopy(t){
  if(/更正|補正|改(?:電話|住址|地址|手機)|修正|寫錯|登錯|搬家|刪除|停用|停止|名冊|其他會員|第三人|順便|還要|另(?:問|有一件)|不是要|不再要|不想要|不需要/.test(q))return null;
  return {direct:true,guarded:true,category:'一般協會｜本人聯絡資料副本',title:'自己的聯絡資料，向持有資料的協會申請副本',summary:'向持有資料的協會正式申請你本人的聯絡資料副本。受理後 15 日內作成准駁；必要時最多再延 15 日，須書面通知原因。',steps:[['只核對本人和必要欄位','請用協會正式管道私下核對身分，指出要取哪項資料，不用在公開群組或小屏貼證號、電話或門牌。是否提供仍須核對個資法第10條的例外。'],...(/(?:費用|收費|多少錢|免費)/.test(q)?[['必要費用','依個人資料保護法第14條，製給複製本可酌收必要成本費用。']]:[])],refs:[pd(3),pd(10),pd(13),...(/(?:費用|收費|多少錢|免費)/.test(q)?[pd(14)]:[])],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ownContactPriority:true,ask:true,fix:false},questionState:{focus:'cross-association-own-contact-priority'}};
 }
+// A request to correct one's own entry and request others' contacts has two holders/rights, not a second venue.
+function correctionAndRoster(t){
+ const publicHolder=/(?:縣(?:市)?(?:政)?府|縣府)(?:承辦(?:處|單位|科)?|這邊|那邊|手上)?(?:目前|實際|已|所)?(?:持有|保有|保存|保管|存有)/.test(t);
+ const uncertain=/不(?:知道|清楚|確定|知|明).{0,22}(?:誰|持有|保管|名冊|縣府)|(?:可能|未確認|還在查).{0,9}(?:是|持有)/.test(t);
+ const privateHolder=/協會.{0,12}(?:自存|自己存的|自行(?:保管|保存)|自己保管|保管|持有|留存)/.test(t)&&!/不是協會.{0,12}(?:自存|自己存|保管|持有)/.test(t);
+ if((!uncertain&&publicHolder===privateHolder)||/不問名冊|不(?:想|要|用)(?:申請|取得|索取|看|拿)[^,。;!?]{0,13}(?:全體|全部|所有|整份)|(?:也想|另外想|順便想)(?:刪除|停止)|(?:擷取|公開)證件/.test(t))return null;
+ const split=t.match(/(?:另外(?:還)?|同時(?:也)?|順便|[,。;]還(?:想|要)|跟向(?:機關|縣府)申請).{0,22}(?:拿|看|查閱|取得|索取|提供).{0,12}(?:全部|全體|所有|每位|其他|全份|整份)(?:的)?(?:會員|名冊)/);
+ if(!split||!/(?:電話|手機|地址|住址|聯絡資料)/.test(t.slice(split.index)))return null;
+ const mine=t.slice(0,split.index);
+ if(!/(?:我的|我本人|本人(?:的)?|我自己|我在協會|只要改自己的)/.test(mine)||
+    !/(?:電話|手機|地址|住址|通訊資料|聯絡資料|個資)/.test(mine)||
+    !/(?:錯(?:了)?[^,。;!?]{0,10}(?:改|補正)|寫錯|登錯|更正|只要改自己的)/.test(mine)||
+    /(?:不是要|不想|不要|不必|不用)(?:更正|改|查閱)|會議紀錄|目錄|簽到|應出席|查帳/.test(t))return null;
+ if(uncertain)return {direct:true,guarded:true,category:'本人個資更正與他人名冊',
+  title:'先確認是哪一方保管寫錯的資料',summary:'不論哪一方保管，都只更正你本人的資料，受理後 30 日內作成准駁；不是取得其他會員完整地址或電話的依據。',
+  steps:[['那份名冊是由協會還是縣府保管？','請先核對資料來源，再向實際持有該份資料的一方正式提出。必要時最多再延 30 日，須書面說明；不要在小屏貼個資。']],
+  refs:[pd(3),pd(11),pd(13)],subjectAccessContext:{kind:'correction-roster-choose-holder'},
+  choiceHeading:'這份資料放在哪裡？',choices:[{label:'協會保管',question:'櫃檯確認本人聯絡更正:協會'},{label:'縣府保管',question:'櫃檯確認本人聯絡更正:縣府'}],
+  questionState:{focus:'compound'}};
+ const holder=publicHolder?'持有那一份資料的縣府機關':'持有資料的協會';
+ return {direct:true,guarded:true,category:'本人個資更正與他人名冊',title:'更正自己的資料，和索取全體會員名冊不同',
+ summary:'更正本人的資料，向'+holder+'正式提出，受理後 30 日內作成准駁；更正自己不等於可以取得其他會員的完整地址或電話。',
+ steps:[['只更正本人的聯絡資料','向'+holder+'說明哪一欄錯了，按需要私下核對身分、提供必要佐證。必要時最多再延 30 日，須書面告知原因；不要在小屏或群組貼證件、電話、地址或名冊。'],
+  publicHolder?['若另向縣府申請其持有的名冊','公開政府資訊是另一項申請。縣府應依法審核第三人隱私；有侵害隱私之虞原則限制，不逕交完整未遮蔽名冊；可分離時提供其餘可公開部分。']:['若另向協會索取他人聯絡資料','本人個資權不及於他人的完整名冊。依會務規定在特定場合可以查閱應出席名冊，也不等於能拿走可轉傳的全部地址或電話；另有合法提供依據時，也只提供必要範圍。']],
+ refs:[pd(3),pd(11),pd(13),...(publicHolder?[publicRef]:[pd(5),pd(20),rosterRef])],
+ subjectAccessContext:{own:true,assoc:!publicHolder,ordinaryPrivateContact:!publicHolder,ownContactPriority:!publicHolder,ask:false,fix:true},questionState:{focus:'compound'}};
+}
 function route(raw,last){
- const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');if(!q||q.length>465||/^(?:換(?:一|新)?題|另問|再問另一)|(?:(?:已經|已|不小心)(?:被|把)?.{0,11}(?:外流|外洩|誤寄|誤傳|貼到公開|寄錯))|通報|遭外洩|遭外流|資料外洩|銀行|股金|收據|發票|退費|聲請閱卷|戶籍謄本|醫療|病歷|掛號回執|法院法人|選舉人名冊|罷免名冊|員工名簿/.test(q))return null;
+ const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const chosen=q.match(/^櫃檯確認本人聯絡更正:(協會|縣府)$/)?.[1];
+ if(chosen)return last?.kind==='correction-roster-choose-holder'?correctionAndRoster(chosen==='協會'
+  ?'我的聯絡資料在協會保管的名冊寫錯，另外要拿所有會員電話。'
+  :'我的聯絡資料在縣府持有的名冊寫錯，另外要拿所有會員電話。'):null;if(!q||q.length>465||/^(?:換(?:一|新)?題|另問|再問另一)|(?:(?:已經|已|不小心)(?:被|把)?.{0,11}(?:外流|外洩|誤寄|誤傳|貼到公開|寄錯))|通報|遭外洩|遭外流|資料外洩|銀行|股金|收據|發票|退費|聲請閱卷|戶籍謄本|醫療|病歷|掛號回執|法院法人|選舉人名冊|罷免名冊|員工名簿/.test(q))return null;
  const clean=q.replace(/(?:不是|不是在問|不是要問|不談|不問)(?:商業(?:同業)?公會|公會|合作社|工會|信用合作社)(?=[,，、;；。]|$)/g,'');
+ if(!/合作社|工會|公會|(?:我|替|幫)(?:朋友|配偶|家人)|不是本人/.test(clean)){const split=correctionAndRoster(clean);if(split)return split;}
  if(/合作社|工會|公會|不是協會|(?:我|替|幫)(?:朋友|配偶|家人)|不是本人/.test(clean))return null;
  const bare=plainOwnReading(clean);if(bare)return bare;
  const simpleCopy=narrowPersonalCopy(clean);if(simpleCopy)return simpleCopy;
