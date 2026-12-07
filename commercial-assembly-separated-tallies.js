@@ -18,7 +18,7 @@ const keys=[
 ];
 function tally(t){
  return keys.map((k,i)=>{
-  const lead=k+'(?:共|有|為|是|只有|改為|改成)?'+num+'(?:位|人|名|個|席|票)?(?='+sep+'|$|(?:代表|會議))';
+  const lead=k+'(?:共|有|為|是|只有|改為|改成)?'+num+'(?:位|人|名|個|席|票)?(?='+sep+'|$|(?:代表|會議|能過|會過|算過))';
   const leadWord=i===2?'(?:有|共)?'+num+'(?:位|人|名|個|票)(?:代表)?(?:說好|同意|贊成)(?='+sep+'|$)':'(?!)';
   const all=new Set([...[...t.matchAll(new RegExp(lead,'g'))].map(m=>integer(m[1])),...[...t.matchAll(new RegExp(leadWord,'g'))].map(m=>integer(m[1]))]);
   return all.size===1?[...all][0]:null;
@@ -33,7 +33,26 @@ function report(x,kind,v){
 }
 function route(q,last){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(!t||t.length>300||/合作社|工業|職業公會|協會|(?:法規|團體法)修|停權|罷免|除名|財產|會費|代理|委託|通知|紀錄|理事會|監事會|章程議案以外|另場|別場|不同(?!意).{0,3}票|兩案各不|棄權|入會|手續|送件|核備|備查|核准|已登記|補選|改選|補簽|補票|抵押|契約|不知道|不確定/.test(t))return null;
+ if(!t||t.length>300||/合作社|工業|職業公會|協會|(?:法規|團體法)修|停權|罷免|除名|財產|會費|代理|委託|通知|理事會|監事會|章程議案以外|另場|別場|不同(?!意).{0,3}票|兩案各不|棄權|入會|手續|送件|核備|備查|核准|已登記|補選|改選|補簽|補票|抵押|契約/.test(t))return null;
+ const singleOrdinary=/縣(?:市)?商業會/.test(t)&&!/商業同業公會|商業公會|同業公會|(?:不是|並非)(?:縣(?:市)?)?商業會|各案|兩案/.test(t)&&/(?:普通|一般)(?:提案|議案|案)/.test(t);
+ if(singleOrdinary){
+  const minutes=/會議紀錄|議事紀錄|大會紀錄/.test(t);
+  const ordinaryText=t.replace(/(?:不是|不問|並非)(?:修章(?:案)?|修改章程)/g,'');
+  if(!/不是|不問|並非|章程|修章/.test(ordinaryText)&&/過了|能過|會過|通過|過嗎|有過|門檻|至少/.test(ordinaryText)){
+   const v=tally(ordinaryText.replace(/([0-9一二兩三四五六七八九十百千]+)(?:位)?代表到(?=[，,、；;。！？!?])/g,'實到$1位').replace(/([0-9一二兩三四五六七八九十百千]+)(?:位)?應到(?=[，,、；;。！？!?])/g,'應到$1位'));
+   const complete=v.every(n=>n!==null);
+   const missing=v[0]>0&&v[1]===null&&v[2]!==null&&/實際出席幾位我不知道|實到(?:人數)?(?:未知|不確定|不知道)/.test(t);
+   if(complete||missing){
+    const steps=complete?[report('commerce','ordinary',v)]:[['縣商業會｜普通案','至少需要 '+(Math.floor(v[0]/2)+1)+' 位有效出席。您已給同意票數，還缺實際有效出席人數，現在不能判斷是否通過。']];
+    if(minutes)steps.push(['會後紀錄','會議後 15 日內分送各會員，並報主管機關及目的事業主管機關備查；不套一般協會會員大會 30 日。']);
+    const refs=[{title:'商業團體法第29、62條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}];
+    if(minutes)refs.push({title:'商業團體法施行細則第25、41條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'});
+    return {direct:true,guarded:true,category:'商業團體｜大會表決',title:'縣商業會普通案：先看出席，再看同意票',summary:steps[0][1],steps,refs,commercialSeparatedTallyContext:complete?{commerce:v}:null};
+   }
+  }
+ }
+ if(/紀錄|不知道|不確定/.test(t))return null;
+
  const how=modes(t), hasVoteQuestion=/門檻|能過|會過|通過|過了|過嗎|夠|幾票|至少|過沒|各有沒有過|各過|算過|過了沒/.test(t);
  if(!hasVoteQuestion||!(how.charter||how.ordinary)||/不是|不問|沒有要|並非/.test(t))return null;
  const locations=[...t.matchAll(groups)];
