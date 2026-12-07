@@ -295,7 +295,9 @@
   // 細節主題：問句提到、答案完全沒提到 → 答案沒有在答這個細節
   const DETAILS = [
     group(['報錯', '寫錯', '填錯', '弄錯', '打錯', '名冊有錯', '名單有錯'], ['更正', '錯誤', '寫錯', '報錯', '填錯', '弄錯', '打錯', '有錯', '改正', '補正', '訂正', '修正']), // 理解把關1201-39：問報錯的名冊怎麼更正，答案完全沒談更正
-    group(['颱風', '停班', '停課', '天災', '地震', '豪雨', '停電', '淹水'], ['颱風', '停班', '停課', '天災', '地震', '豪雨', '停電', '淹水', '不可抗力', '緊急事故', '延期', '延後', '改期']),
+    /* 理解把關第57輪：「今年颱風沒辦法開，大會可以延到明年嗎」真正在問能不能跨年度不開；答案談到「每年一定要開一次」就是在回答，不必提颱風 */
+    { ask: /^(?!.*(明年|隔年|下一年|下個年度|跨年度)).*(颱風|停班|停課|天災|地震|豪雨|停電|淹水)/, ans: /颱風|停班|停課|天災|地震|豪雨|停電|淹水|不可抗力|緊急事故|延期|延後|改期/ },
+    { ask: /(颱風|停班|停課|天災|地震|豪雨|停電|淹水).*(明年|隔年|下一年|下個年度|跨年度)|(明年|隔年|下一年|下個年度|跨年度).*(颱風|停班|停課|天災|地震|豪雨|停電|淹水)/, ans: /每年|每一年|一年.{0,4}一次|年度|颱風|天災|不可抗力|延期|延後|改期/ },
     group(['住院', '中風', '開刀', '失智', '昏迷', '重病', '病倒'], ['住院', '中風', '開刀', '失智', '昏迷', '重病', '生病', '因故', '不能視事', '不能執行', '無法執行', '不能行使', '出缺', '請假', '代理', '代行', '辭職', '監護', '輔助宣告']),
     group(['典禮', '儀式', '布達', '剪綵', '揭牌']),
     group(['共用', '合用', '共同使用'], ['共用', '合用', '共同使用', '同一', '共同', '一起']),
@@ -1588,6 +1590,40 @@
     if (ask2.length > 14 || !/(報|送|申請|登記)(給)?(哪|那)(個|一個|裡)?(單位|機關)|(向|跟|給)(誰|哪個單位|哪個機關)(報|申報|報告)/.test(NFK(ask2)) || /(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(textOf(a))) return null;
     return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
   }
+  /* 理解把關第57輪：交叉巡檢規則免檢，但一句問兩件事、後半是另一個獨立的短問題（「…費用可以從會費出嗎，非會員可以參加嗎」），
+     交叉答案完全沒談到後半、後半單獨又配得到已核對答案 → 兩件事分開回答（原本只答會費那一半） */
+  function crossHalf57(q, a) {
+    if (!a || a.guarded || !a.summary || a.unanswered || /兩件事|分開|難倒|您是不是要問|想先確認|不是這個櫃檯/.test(a.title || '')) return null;
+    const parts = splitAsk(q); if (!parts || parts.length !== 2 || parts[1].bg || parts[1].tail) return null;
+    const asks = [String(parts[0].ask || ''), String(parts[1].ask || '')];
+    const gt = typesOf(NFK(q));
+    const ACT57 = /(旅遊|活動|聚餐|講座|課程|尾牙|研習|郊遊|參訪|春酒|運動會)/;
+    const look = (p, other) => { let x = typesOf(p).length || gt.length !== 1 ? p : gt[0] + p;
+      const good = B => B && B.title && B.title !== a.title && askCov56(B, p) >= 0.6 ? B : null;
+      let B = good(resolvePart(x));
+      if (!B && /參加(嗎|呢)?$/.test(NFK(p)) && ACT57.test(NFK(q))) B = good(resolvePart(x.replace(/參加(嗎|呢)?$/, '參加活動嗎')));
+      return B; };
+    const ok = p => { const n = NFK(p); return !COMPARE.test(n) && n.length >= 6 && n.length <= 20 && /(可以|可不可以|能不能|能否|嗎)/.test(n) && !/^(那|但是?|可是|不過)?(如果|假如|萬一|要是|若)/.test(n) && !/^.{0,4}(也|一樣|同樣|還)/.test(n); };
+    if (!asks.every(ok)) return null;
+    const c = [askCov56(a, asks[0]), askCov56(a, asks[1])];
+    const Bs = [look(asks[0], asks[1]), look(asks[1], asks[0])];
+    // 某一半原答案幾乎沒談到（字詞涵蓋不到六成）、有專門答案明顯更貼近那一半，而另一半原答案比較貼近 → 原答案只答到另一半
+    // 那一半的關鍵詞（去掉虛詞後的整段，例如「非會員」）原答案完全沒出現、專門答案有出現
+    const segs = p => NFK(p).replace(/[^一-鿿0-9a-z]/gi, '').split(new RegExp(STOP56.source, 'g')).filter(x => x && x.length >= 2);
+    const keyMiss = (i, B) => { const at = textOf(a), bt = textOf(B); return segs(asks[i]).some(x => !at.includes(x) && bt.includes(x)); };
+    const miss = [0, 1].filter(i => Bs[i] && c[i] < 0.6 && askCov56(Bs[i], asks[i]) - c[i] >= 0.25 && c[1 - i] >= askCov56(Bs[i], asks[1 - i]) && keyMiss(i, Bs[i]));
+    if (miss.length !== 1) {
+      return null; // 後半沒有專門答案時不動交叉答案（交叉巡檢規則已逐題核對），避免誤擋
+    }
+    const i = miss[0]; const B = Bs[i];
+    const L = i === 1 ? [a, B] : [B, a];
+    const block = (n, x) => '第' + n + '個問題：' + x.title + '\n' + x.summary;
+    const seen = new Set(); const st = L.flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
+    return { ...a, direct: true, guarded: true, category: a.category === B.category ? a.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
+      summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', L[0]) + '\n\n' + block('二', L[1]), steps: [], docs: [], laws: [], statutes: st,
+      notes: [...new Set(L.flatMap(x => x.notes || []))], questionState: { focus: 'compound' } };
+  }
+  if (typeof window !== 'undefined') window.__crossHalf57 = crossHalf57;
   /* 理解把關第56輪：一句問兩件事，兩半單獨都配不到已核對答案，整句答案又兩半都沒談到（只是在答前面的背景）→ 明講兩半都沒把握，保留背景的一般規定
      （「協會要請專職人員，薪水可以用政府補助來付嗎，還有要報縣府嗎」原本只答聘僱程序） */
   const STOP56 = /可不可以|可以|能不能|能否|是否|怎麼辦|怎麼|如何|怎樣|什麼|甚麼|要不要|需不需要|有沒有|會不會|還要|還有|還是|的話|或是|或者|以及|另外|請問|幾|多少|多久|嗎|呢|或|和|跟|與|的|了|要|是|又|也|他|她|我們|協會/;
@@ -1628,7 +1664,7 @@
   if (typeof window !== 'undefined') window.__understandingGuard56 = understandingGuard56;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
-    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} return null; }
+    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} try { const h57 = crossHalf57(q, a); if (h57) return h57; } catch (e) {} return null; }
     try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
     try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) { let c2 = null; try { c2 = termAndRenew30(q, c); } catch (e) {} return c2 || c; } } catch (e) {}
