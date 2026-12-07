@@ -63,23 +63,27 @@ function finance(raw,prior){
  if(reset.test(q)){q=q.replace(reset,'');prior=null;}
  if(!q||q.length>460)return null;
  const held=prior?.scope==='annual-finance-assembly-branches'?prior:null;
- const chip=q.match(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected)$/);
+ const chip=q.match(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected|approved-late)$/);
  let states,minute,aliases,explicitStatusUnclear=false;
- if(chip){if(!held||!Object.hasOwn(held.states,chip[1])||held.states[chip[1]]!=='unknown')return null;states={...held.states,[chip[1]]:chip[2]};minute=held.minute;aliases=held.aliases;}
+ if(chip){const priorStage=held?.states?.[chip[1]];if(priorStage==='approved-undated'){if(chip[1]!=='guild'||!['regular','approved-late'].includes(chip[2]))return null;}else if(priorStage!=='unknown'||chip[2]==='approved-late')return null;states={...held.states,[chip[1]]:chip[2]};minute=held.minute;aliases=held.aliases;}
  else {
   const t=q.replace(/(?:不是(?:問)?|並非|不問)(?:社會團體的)?(?:(?:一般|普通)(?:立案)?(?:協會|社會團體)|工商團體|商業同業公會|(?:屏東)?縣(?:市)?商業會|商業會|(?:今年|本年度)(?:的)?期中(?:報表|收支)|一般協會的年度決算)(?=[，,；;。也而:：]|$)/g,'');
   if(excluded.test(t)||/(?:今年|本年度).{0,8}(?:期中|迄今|本月|最近|截至.{0,12}開會)/.test(t))return null;
   const found=groupList(t);
   // A precise correction may reverse the known state for this same guild.
   // Do not infer a group when the turn names another one or resets the context.
-  const guildRejectionCorrection=held&&!found.length&&Object.keys(held.states).length===1&&held.states.guild==='late'&&
+  const guildMeetingCorrection=held&&!found.length&&Object.keys(held.states).length===1&&held.states.guild==='late'&&
    /^(?:(?:更正|補充)[：:，,]?)?(?:不是|並非)(?:開不了|開不成|不能開|沒開)[，,：:]?(?:而)?是/.test(t)&&
-   /(?:會員(?:代表)?大會|代表大會|大會)/.test(t)&&/決算|年度財報/.test(t)&&
-   !/如果|假如|假設|其他團體|另一個|另問|換題/.test(t)&&(isRejected(t)||/(?:會員(?:代表)?大會|代表大會|大會)(?:已開|有開|開完)[，,]?(?:但|卻)(?:沒通過|沒有通過|未通過)(?:上年度|去年|年度)?決算/.test(t));
-  const explicit=guildRejectionCorrection?{phase:'rejected',text:t}:explicitGuildDeadline(t);
+   /大會/.test(t)&&/決算|年度財報/.test(t)&&!/如果|假如|假設|其他團體|另一個|另問|換題/.test(t);
+  const guildRejectionCorrection=guildMeetingCorrection&&(isRejected(t)||/(?:會員(?:代表)?大會|代表大會|大會)(?:已開|有開|開完)[，,]?(?:但|卻)(?:沒通過|沒有通過|未通過)(?:上年度|去年|年度)?決算/.test(t));
+  const confirmedGuildApproval=guildMeetingCorrection&&!guildRejectionCorrection&&
+   /^(?:(?:更正|補充)[：:，,]?)?(?:不是|並非)(?:開不了|開不成|不能開|沒開)[，,：:]?(?:而)?是(?:會員(?:代表)?大會|代表大會|大會)(?:(?:在)?(?:五|5)月底前(?:已經|已|就已經|就已|確實)|(?:已經|已|確實)(?:如期|按時|及時|(?:在)?(?:五|5)月底前)?)(?:召開|開完|開了)[，,]?(?:而且|並且|並|且|也)?(?:已經|已)?(?:正式)?通過(?:了)?(?:上年度|去年|年度)?(?:決算|年度財報)(?=[，,。；;！!]|$)/.test(t)&&
+   !/(?:後來|嗣後|但其後).{0,9}(?:否決|廢止|撤銷|取消|不通過)/.test(t);
+  const provenOnTime=confirmedGuildApproval&&/大會(?:(?:已經|已|確實)(?:在)?(?:五|5)月底前|(?:在)?(?:五|5)月底前(?:已經|已|就已經|就已|確實))(?:召開|開完|開了)/.test(t);
+  const explicit=guildRejectionCorrection?{phase:'rejected',text:t}:confirmedGuildApproval?{phase:provenOnTime?'regular':'approved-undated',text:t}:explicitGuildDeadline(t);
   if(explicit){
    states={guild:explicit.phase};aliases={};explicitStatusUnclear=explicit.phase==='unknown';
-   minute=Boolean(guildRejectionCorrection&&held.minute)||/紀錄|記錄/.test(explicit.text);
+   minute=Boolean((guildRejectionCorrection||confirmedGuildApproval)&&held.minute)||/紀錄|記錄/.test(explicit.text);
   }else{
 
   if(/(?:假設|如果|假如).{0,19}(?:決算|財報).{0,14}(?:沒過|不通過|否決)/.test(t))return null;
@@ -147,6 +151,12 @@ function finance(raw,prior){
       :'會員（代表）大會已開，但沒有通過年度決算，不適用沒開大會先報的例外。依內政部台(85)內社字第8522961號函，理事會按大會決議重新編造或修正，送監事會審核，再提下次會員（代表）大會；審議通過後才報主管機關備查。不要把否決的版本當成正式通過，也不要自行認定原期限延長。';
     steps.push([label+'｜大會已開但決算未通過',advise]);continue;
    }
+   if(k==='guild'&&/^(?:approved-undated|approved-late)$/.test(st)){
+    const when=st==='approved-late'
+      ?'若當初確實來不及開，後來通過不會補回「應先報主管機關」這一步。據實向主管機關補充實際日期、通過的決算和大會紀錄；若當時未先報，不倒填，也不要自行當成已如期送件。'
+      :'若大會如期召開且通過，按正常流程於次年五月底前報請主管機關備查，不用另走延期追認。若當時確實未能及時召開，先報後追認的時序仍要核對；把實際日期、通過的決算及大會紀錄據實送原主管機關，不能用日後通過回填已先報。';
+    steps.push([label+'｜已開且通過，另核有沒有如期',when]);continue;
+   }
    if(k==='social'){
     const normal='大會如期並通過後報主管機關備查；第11條未訂同一個五月底期限。';
     const late='因故未能如期開會員（代表）大會，可先由理事會和監事會各正式通過，或由合法理監事聯席會議通過；事後由大會追認，追認後再報主管機關備查。不能只讓理事會看過就送。';
@@ -173,8 +183,9 @@ function finance(raw,prior){
  if(minute&&keys.includes('guild'))refs.push(art('商業團體法施行細則第25條：會議紀錄','D0050101',25));
  const onlyCommercialDelay=keys.length===1&&keys[0]!=='social'&&states[keys[0]]==='late'&&/幾月|哪個月|月底|什麼時候.{0,6}報|何時.{0,6}報|報備期限|報送期限|何日前|先報|第一次報|追認/.test(q);
  const unknown=keys.filter(x=>states[x]==='unknown');
- const choices=unknown.length===1?[{label:labels[unknown[0]]+'如期召開且通過',question:'櫃檯確認年度大會:'+unknown[0]+'regular'},{label:labels[unknown[0]]+'不能及時召開',question:'櫃檯確認年度大會:'+unknown[0]+'late'},...((explicitStatusUnclear||keys.some(k=>states[k]==='rejected'))?[{label:labels[unknown[0]]+'已開但決算未通過',question:'櫃檯確認年度大會:'+unknown[0]+'rejected'}]:[])]:null;
- return {direct:true,guarded:true,category:'團體財務｜年度決算與大會延期',title:'編造、審核、決議和備查是不同時點',summary:(onlyCommercialDelay?'工商團體決算通常在次年五月底前報備。大會確實來不及開，要先報主管機關，再提大會追認；不要等追認才第一次報，也不要自行認定期限順延。 ':'')+(/前年|以前的年度|指定年度/.test(q)?'年度收支按所問的完整會計年度':'年度收支按上一完整曆年')+'（1 月 1 日至 12 月 31 日），不填到開會當天。'+(followUp(held,q)?'只更新你更正的團體，其他條件不變。':'')+(unknown.length===1?'只需確認'+labels[unknown[0]]+'的大會是否及時召開且通過決算。':''),steps,refs,questionState:{focus:'cross-annual-finance-assembly-branches'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states,minute,aliases},...(choices?{choiceHeading:'只確認這一個團體的大會狀態',choices}:{})};
+ const approvedUndated=states.guild==='approved-undated';
+ const choices=approvedUndated?[{label:'五月底前已開並通過',question:'櫃檯確認年度大會:guildregular'},{label:'五月底後才開並通過',question:'櫃檯確認年度大會:guildapproved-late'}]:unknown.length===1?[{label:labels[unknown[0]]+'如期召開且通過',question:'櫃檯確認年度大會:'+unknown[0]+'regular'},{label:labels[unknown[0]]+'不能及時召開',question:'櫃檯確認年度大會:'+unknown[0]+'late'},...((explicitStatusUnclear||keys.some(k=>states[k]==='rejected'))?[{label:labels[unknown[0]]+'已開但決算未通過',question:'櫃檯確認年度大會:'+unknown[0]+'rejected'}]:[])]:null;
+ return {direct:true,guarded:true,category:'團體財務｜年度決算與大會延期',title:'編造、審核、決議和備查是不同時點',summary:(approvedUndated?'已開且通過，不是未開會或未通過。只需再確認大會是否在五月底前召開並通過。 ':states.guild==='approved-late'?'大會逾期才通過，送件要保留實際日期。 ':'')+(onlyCommercialDelay?'工商團體決算通常在次年五月底前報備。大會確實來不及開，要先報主管機關，再提大會追認；不要等追認才第一次報，也不要自行認定期限順延。 ':'')+(/前年|以前的年度|指定年度/.test(q)?'年度收支按所問的完整會計年度':'年度收支按上一完整曆年')+'（1 月 1 日至 12 月 31 日），不填到開會當天。'+(followUp(held,q)?'只更新你更正的團體，其他條件不變。':'')+(unknown.length===1?'只需確認'+labels[unknown[0]]+'的大會是否及時召開且通過決算。':''),steps,refs,questionState:{focus:'cross-annual-finance-assembly-branches'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states,minute,aliases},...(choices?{choiceHeading:'只確認這一個團體的大會狀態',choices}:{})};
 }
 function followUp(h,q){return Boolean(h&&/^(?:只更正|更正|補充|只補充|櫃檯確認)/.test(q));}
 if(typeof module==='object'&&module.exports)module.exports=finance;else root.verifiedAnnualFinanceAssemblyBranches=finance;
