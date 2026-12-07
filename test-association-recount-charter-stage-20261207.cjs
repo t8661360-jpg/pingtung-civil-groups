@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const {liveAssemblyMotion:run}=require('./association-live-quorum-recount.js');
+const a='一般協會還沒做法院法人登記，會員大會40人應出席。開場27人簽到，修章表決前依法通過清查動議並清點為25人在場，有18票贊成，修章過了嗎？會議紀錄多久報？';
+const b='我們一般協會只在縣府立案，四十位會員要出席，會員大會一開始到二十六位，到要改章程時依法清點後剩二十四人，有十五票說好，這樣過了嗎？';
+const c='一般協會會員大會四十人應到，開場二十六人簽到，這是縣府立案沒有法院登記的。要改章程時依法清查後二十四人，十五人點頭。';
+const x=run(a);
+assert.match(x.summary,/25 人.*21 人.*17 票.*18 票達到/);
+assert.match(JSON.stringify(x.steps),/實際閉會後30日/);
+for(const q of [b,c])assert.match(run(q).summary,/24 人.*16 票.*還差 1 票/);
+assert.match(run('更正，表決前依法清查後在場二十六人，不是二十四人，票數還是十五。',run(c).associationQuorumRecount).summary,/26 人.*18 票.*還差 3 票/);
+assert.match(run(b.replace('二十四人','二十人')).summary,/只剩 20 人.*宣布散會/);
+assert.match(run(b.replace('，有十五票說好','')).summary,/只要再確認.*有效同意/);
+for(const q of [a.replace('還沒做法院法人登記','已經完成法人登記'),a.replace('依法通過清查動議並清點為','還沒通過清查動議，私下估算為'),a.replace('一般協會','商業同業公會'),a.replace('會員大會','會員代表大會'),a.replace('依法通過清查動議並清點為','如果依法清查後為')])assert.ok(!run(q)?.associationQuorumRecount?.charterRecount,q);
+assert.equal(run('換題：商業同業公會會員大會已閉會，只問會議紀錄多久送？',run(c).associationQuorumRecount),null);
+console.log('Charter recount: original, oral, correction, unknown, quorum, filing and negative controls passed.');
