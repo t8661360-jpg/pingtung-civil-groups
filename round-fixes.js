@@ -19748,6 +19748,15 @@ function patrol312(t){
   statutes:[P(12),{title:'人民團體選舉罷免辦法第5條',source:LAW+'D0050093'},{title:'人民團體會務輔導辦法第10條',source:LAW+'D0020094'},P(58)],
   notes:[],questionState:{focus:'patrol-312-member-flood',domain:'social'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function pending1207(t){
+ /* 待確認處理 V-43：合作社社員大會可否由理事會代替；原被「社員書面委託代理」答案接走而誤答「可以。」 */
+ if(!/社員大會/.test(t))return null;
+ if(!/(社員大會.{0,10}(?:由|讓|給)?(?:理事會|理事).{0,6}(?:代替|取代|代行|替代|頂替|代理|代為)|(?:理事會|理事).{0,10}(?:代替|取代|代行|替代|頂替).{0,6}社員大會)/.test(t))return null;
+ if(/(召集|開會人數|出席人數|通知|臨時)/.test(t)&&!/(代替|取代|代行|替代|頂替)/.test(t))return null;
+ return{direct:true,category:'合作社會務',title:'合作社的社員大會可以由理事會代替嗎：合作社法沒有這樣的規定，理事會的角色是召集社員大會',
+ summary:'合作社法沒有規定理事會可以代替社員大會。法條的安排是：\n\n• 社員大會每年至少要召開一次（合作社法第45條）。\n• 社員大會由理事會「召集」，要在七日前，以書面載明召集事由和提議事項，通知社員（第46條）。\n• 社員大會要有全體社員過半數出席才能開會，出席社員過半數同意才能決議（第48條）。\n• 理事會需要時，可以召集臨時社員大會；社員全體四分之一以上也可以書面請求理事會召集（第47條）。\n• 理事會自己開會，是理事過半數出席、出席理事過半數同意才能決議（第53條）；這是理事會的決議，不是社員大會的決議。\n\n社員不能到場，可以書面委託其他社員代理，同一個代理人不能代理二位以上的社員（第50條）；社員大會流會二次以上，理事會可以用書面請全體社員在不少於十日的期限內通信表決（第51條）。\n\n哪些事項一定要提社員大會決議，請看合作社法與貴社章程；個案請洽縣府社會處，縣府總機 08-7320415。',
+ statutes:[C(45),C(46),C(47),C(48),C(50),C(51),C(53)],notes:[],questionState:{focus:'pending-1207',domain:'social'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function queue1207(t){
  const BT=n=>({title:'商業團體法第'+n+'條',source:LAW+'D0050100'});
  /* #731 答錯回報：問「商業同業公會（團體）要不要加入商業會」，原本答成「公司、行號要加入同業公會」 */
@@ -19762,6 +19771,7 @@ function queue1207(t){
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=patrol316(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=pending1207(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol315(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=queue1207(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol313(norm(q))}catch(e){x=null}
