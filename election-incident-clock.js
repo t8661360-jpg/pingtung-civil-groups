@@ -43,13 +43,19 @@ function ordinaryCoopResult(raw,last){
 
  const continuation=!fresh&&last?.issue==='coop-result'&&/^(?:更正|補充|其實|不是|那|我[有没沒未不]|原來)/.test(s);
  if(!/合作社/.test(s)&&!continuation||/信用合作社|信合社|農會|漁會|公會|工會|罷免|電子投票|通訊投票|線上選舉|通訊選舉|財務決算|補助|修章|股金/.test(scope)||/協會|社會團體/.test(s))return null;
- const election=/選舉|改選|選(?:出)?(?:理事|監事|理監事|社員代表)|開票|開出票|唱票|選票唱|投票/.test(scope);
+ const followsMail=!fresh&&last?.issue==='coop-result'&&last.attendance==='no'&&/^同一(?:個)?合作社/.test(s)&&/郵戳|郵寄/.test(s);
+ const election=/選舉|改選|選(?:出)?(?:理事|監事|理監事|社員代表)|開票|開出票|唱票|選票唱|投票/.test(scope)||followsMail;
  const result=/選舉結果|開票結果|改選結果|宣布(?:了|的)?(?:選舉|改選)?結果|公布(?:了|的)?(?:選舉|改選)?結果|(?:已|剛|當場)?(?:公布|宣布)(?:了)?(?:理事|監事|當選)(?:名單|選舉結果)|(?:選完|開完票|開出票|唱完).{0,12}(?:名單|當選|結果)|唸完誰選上|念完誰選上|(?:主席|現場).{0,10}(?:唸|念|宣布|公布).{0,10}(?:當選|誰選上|結果)|選舉.{0,14}有異議|(?:理監事|理事|監事)選舉.{0,25}(?:有出席|沒有出席|當天有到).{0,20}(?:等|兩週|再寫|反映)/.test(scope);
  const issue=/異議|抗議|不服|有(?:問題|意見)|算錯|不認同|名單.{0,4}(?:不對|不認)|反映|提出|寄哪|寄給|寄.{0,5}信|寫給誰|郵戳|等.{0,12}再|幾(?:天|日)/.test(s);
  // Mailing a challenge after a meeting is not voting by mail.
  const postMeetingResult=/(?:會後|散會(?:後)?|會議(?:結束|散了)後|(?:沒去|沒出席).{0,15}後來).{0,28}(?:看到|知道|聽到|聽說|才看|收到|宣布|公布|公告).{0,16}(?:結果|選出|當選|誰選上|理事.{0,5}(?:出來|選上))/.test(s);
  const directMailChallenge=/(?:郵戳|書面|異議|抗議|不服|提出|寄.{0,8}(?:信|反映)|(?:提出|意見|反映).{0,10}(?:郵寄|寄))/;
- const isOutcome=result||postMeetingResult&&directMailChallenge.test(s)&&!/要怎(?:麼|樣)投|怎麼寄選票|補投|還能投票|能不能投票|寄票投/.test(s);
+ // A resident may say they had voting rights but missed the meeting, and ask
+ // about the mailed challenge without repeating "announced election result".
+ const mailCase=/郵戳|去郵局寄|郵寄/.test(s)&&/異議|逾期|期限|在三天內|收到/.test(s)&&/會後|散會|開完會後/.test(s)&&/沒去|沒到|沒出席|未出席/.test(s)
+    &&(/選舉|改選/.test(s)||followsMail)&&/主管機關|管這個社的機關/.test(s)
+    &&!/是甚麼|不是郵戳|郵戳不明|選舉資格.{0,8}有爭議|想(?:補投|寄選票)|寄(?:紙本)?選票/.test(s);
+ const isOutcome=result||mailCase||postMeetingResult&&directMailChallenge.test(s)&&!/要怎(?:麼|樣)投|怎麼寄選票|補投|還能投票|能不能投票|寄票投/.test(s);
  const meetingProcedure=/(?:召集程序|決議方法).{0,10}(?:不合法|違反|違法|有瑕疵|不符|有問題)|也(?:想|要)爭.{0,7}(?:召集程序|決議方法)/.test(scope);
  const distinct=election&&isOutcome&&issue&&meetingProcedure&&/分別|兩件|各自|各問|也想|另外|另有|各向|各幾|也涉嫌|也要|決議.{0,15}也/.test(s);
  const generalOnly=!election&&meetingProcedure&&/合作社/.test(s)&&/多久|幾(?:日|天|個月)|從.{0,8}算|書面|主管機關/.test(s);
@@ -77,11 +83,16 @@ function ordinaryCoopResult(raw,last){
  const yesNo=mode==='yes'&&/(?:但|卻|事後|散會|當時).{0,8}(?:沒(?:有)?|未)(?:在)?當場(?:向主席|向會議主席|找主席|跟主席)?(?:說|提|表示|講|反映|異議)|(?:沒(?:有)?|未)(?:在)?當場(?:向主席|向會議主席|找主席|跟主席)?(?:說|提|表示|講|反映|異議)/.test(s);
  const electionSummary=mode==='yes'?(yesNo?'不能用未出席者的三日書面程序。你有出席，對宣布結果的異議應當場向主席提出；當場沒提，會後才提出不予受理。':attendee):mode==='no'?absentee:attendee+' '+absentee;
  const procedureSummary='若同場另外主張社員大會召集程序或決議方法違法或違章程，依合作社法第49條之1，社員在決議後一個月內以書面向該管主管機關請求撤銷。出席未當場對程序提出異議者，不得依此請求。';
- const summary=distinct?'兩件事分開，不能把一般決議的一個月套用到選舉結果。 '+electionSummary+' '+procedureSummary:electionSummary;
+ const mailedThird=/(?:郵戳(?:是|在)?|去郵局寄).{0,10}(?:會後|散會(?:後)?|開完會後)(?:第)?(?:三|3)(?:天|日)|(?:會後|散會(?:後)?|開完會後)(?:第)?(?:三|3)(?:天|日).{0,10}(?:郵戳|(?:就)?去郵局寄)/.test(s);
+ const mailedFourth=/(?:郵戳(?:是|在)?)(?:會後|散會(?:後)?|開完會後)?第(?:四|4)(?:天|日)|(?:會後|散會(?:後)?|開完會後)第(?:四|4)(?:天|日).{0,7}郵戳/.test(s);
+ const directPost=mode==='no'&&mailCase&&(mailedThird!==mailedFourth)&&!/未寄|還沒寄|(?:不是|並非)第?(?:三|3|四|4)(?:天|日)|打算|可能|假如|如果|不確定|郵戳(?:是)?哪|郵戳.{0,10}(?:不清楚|不知道)/.test(s);
+ const postVerdict=directPost?mailedThird?'如果郵戳確為會後第三日，就在三日內；不能只因主管機關第五日才收到就算逾期。': '如果依法計算的三日期限沒有因休假或其他事由順延，會後第四日的郵戳已逾期；請保留郵戳與送件證明供主管機關核對。':'';
+ const summary=distinct?'兩件事分開，不能把一般決議的一個月套用到選舉結果。 '+electionSummary+' '+procedureSummary:(postVerdict?postVerdict+' '+electionSummary:electionSummary);
  const seal=/拆.{0,8}(?:封|票)|票封|包好.{0,8}選票|票袋/.test(s);
  const q=marker?last.question:election&&isOutcome?t:last?.question??t;
  const steps=[
   ['先照實際身分與出席處理','這裡是普通合作社現場選舉，不適用一般協會的十五日。出席者會後才提、未出席者逾期才提，依第37條的選舉結果異議程序不予受理；若當場已反映或程序受阻，保留證明，另向主管機關核對，不假定延長期限。'],
+  ...(directPost&&/抄寄|再寄|自動|撤掉|撤銷結果/.test(s)?[['補寄與選舉效力分開','第37條的書面異議向主管機關提出，不以另寄合作社為要件。提出異議本身不會自動撤銷選舉結果。請保留郵戳與寄送證明，等主管機關審查。']]:[]),
   ...(distinct?[['另案：社員大會程序','依第49條之1以書面請求撤銷，從決議起算；兩條期限及理由分開處理，不互相取代。'+(mode==='no'?'未出席者不受當場異議的限制。':'')]]:[]),
   ...(seal?[['不要自行拆封原票','主席與監票員依第29條分別包封有效及無效選票、共同簽章，交合作社依法保存。請保留原始開票和反映紀錄，不要自行拆封或重算。']]:[])
  ];
