@@ -3,6 +3,7 @@
 'use strict';
 const law=n=>({title:'商業團體法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno='+n});
 const rules=n=>({title:'商業團體法施行細則第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno='+n});
+const noGuildOpinion={title:'內政部函釋：縣內無相符同業公會時應加入所在地商業會',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219420'};
 const hasGuild=/(?:商業(?:同業)?公會|同業公會)/;
 const hasChamber=/(?:商業會(?!員)|商業會會員)/;
 const actorCompany=/(?:公司|行號|商號|店家)/;
@@ -66,12 +67,28 @@ function route(q){
    .replace(/((?:尚未|還沒|沒有|沒|不|未))加(?=(?:屏東縣|縣|本縣)?商業會)/g,'$1加入');
  }
  const t=notice
+   .replace(/(?:縣裡的|縣內的|本縣的)商業會/g,'縣商業會')
+   .replace(/((?:尚未|還沒|沒|未|不))(?:進|加)(?=(?:屏東縣|本縣|縣)商業會)/g,'$1加入')
    .replace(/(?:屏東縣|本縣|縣)商會/g,m=>m.replace(/商會$/,'商業會'))
    .replace(/(?:要不要|還要|要|須|得)(?:進|進入)(?=(?:屏東縣|本縣|縣)商業會)/g,m=>m.replace(/進(?:入)?$/,'加入'))
    .replace(/(?:要不要|還要|要|須|得)加(?=縣商業會)/g,m=>m+'入')
    .replace(/(?:^|[，,。；;])(?:不是|並非|不)(?:在)?(?:問)?(?:店家|公司|行號|商號)(?:怎麼入會|要不要(?:入會|入公會|加(?:入)?公會)|加入公會)?(?:啦|喔)?(?=[，,。；;！!？?]|$)/g,'')
    .replace(/(?:^|[，,。；;！!？?])(?:也)?(?:不是|並非)(?:在)?(?:問)?(?:商業同業)?公會(?:本身|自身|自己)?(?:要不要加入|要不要入會)?(?=[，,。；;！!？?]|$)/g,'')
    .replace(/(?:[，,。；;])沒有任何(?:商業同業)?公會(?:沒加|未加入|沒加入)商業會(?=[，,。；;]|$)/g,'');
+ // Route only explicit actor-to-chamber obligation questions, not names, voting, or unrelated company tasks.
+ const obligation=/(?:一定|必須|非加不可|選擇|自願|強制|應不應|要不要|誰還是|得不得)/.test(t);
+ const asksChamber=/(?:縣|屏東|本縣)(?:縣)?商業會/.test(t);
+ const guildActor=/(?:商業同業公會|縣內公會|同業公會)(?:本身|自己)?(?:還未|還沒|尚未|沒有|未|沒)(?:加入|入|參加).{0,8}商業會/.test(t)||/行號和原本那個屏東縣商業同業公會/.test(t);
+ const namedBusiness=/(?:屏東|縣內|本縣|剛開業).{0,18}(?:公司|行號|商號)|(?:公司|行號|商號).{0,18}(?:屏東|開業|營業|本縣)/.test(t);
+ const operation=/(?:剛|已|確實有|有|實際|一)開業|(?:依法登記|政府核給).{0,9}(?:營業|領照)|開業[，,。]|實際營業/.test(t);
+ const noRelevant=/(?:本縣|縣內)(?:沒有|確無|無)(?:其業別的|跟它業別相符的|相符的|對應的)同業公會/.test(t);
+ const knownRelevant=/(?:當地|縣內|本縣)(?:有對應同業公會|有它這一業的公會|有相符的同業公會)/.test(t);
+ const noScope=/(?:兼營|不是.{0,4}(?:公司|行號)|不確定|尚未確認|還沒查|未開業|沒開業|未營業|可否成立|變更登記)/.test(t);
+ if(asksChamber&&namedBusiness&&operation&&!noScope&&((guildActor&&(knownRelevant||noRelevant)&&/(?:各|兩邊|分開|和原本)/.test(t))||(!guildActor&&noRelevant&&obligation))){
+  const member=noRelevant?'若這家行號已在屏東依法登記並實際開業，且確實沒有該業同業公會，又沒有其他已符合的兼營入會情形，應加入屏東縣商業會，不是自願選項（第55條第2款、第62條準用第12條及內政部函釋）。':'若該行號已依法登記並實際開業，且當地已有相符公會，應自實際開業後一個月內加入該同業公會（第12條）。';
+  const company=['公司、行號：和團體的程序不同',member+' 原則自實際開業後一個月內辦理。依法應加入而未加入時，由應加入的商業團體先以書面通知限期至少三個月；逾期才報主管機關另通知三個月，仍未入會才依法處理罰鍰，不是自動按月罰（第63條第1項、細則第42條）。'];
+  return {direct:true,guarded:true,category:'商業團體｜入會義務分開判斷',title:'先分清楚誰要加入哪一個團體',summary:(guildActor?'屏東縣商業同業公會本身應加入縣商業會，不套公司的罰鍰。':'')+member,steps:guildActor?[guildMembership,company]:[company],docs:[],laws:[],refs:[law(12),law(55),law(62),law(63),law(67),rules(42),noGuildOpinion],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
+ }
  const paired=pairedShop(t);if(paired)return paired;
  const solo=/^(?:換(?:一件事|題)|另問|新問題|更正)[：:,，]?/.test(t)||/(?:是這家|這(?:家|間)公司|這家公司|(?:本縣|縣內).{0,5}登記.{0,7}(?:營業|開店)|我店在縣內)/.test(t);
  const roles=/公會(?:本身|自身|自己)|(?:商業(?:同業)?公會|同業公會)(?:尚未|未|沒)(?:加入|入會).{0,10}(?:商業會)/.test(t);
