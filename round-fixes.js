@@ -19705,9 +19705,21 @@ function patrol312(t){
   statutes:[P(12),{title:'人民團體選舉罷免辦法第5條',source:LAW+'D0050093'},{title:'人民團體會務輔導辦法第10條',source:LAW+'D0020094'},P(58)],
   notes:[],questionState:{focus:'patrol-312-member-flood',domain:'social'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function queue1207(t){
+ const BT=n=>({title:'商業團體法第'+n+'條',source:LAW+'D0050100'});
+ /* #731 答錯回報：問「商業同業公會（團體）要不要加入商業會」，原本答成「公司、行號要加入同業公會」 */
+ if(!/商業會|縣商會|商會/.test(t)||!/(同業公會|商業同業|公會)/.test(t))return null;
+ if(/(工會|總工會|醫師|社工師|護理|律師|會計師|建築師|理事|監事|代表|名額|任期|選舉|會費|經費)/.test(t))return null;
+ if(!/(一定要加入|必須加入|一定要入|可以不加入|不加入|沒加入|要不要加入|要加入|需要加入|要入會|可不可以不)/.test(t))return null;
+ if(/(公司|行號|商號|店家|開店|開業)/.test(t)&&!/公會.{0,4}(要|一定|必須|可以不|不)/.test(t))return null;
+ return{direct:true,category:'職業團體',title:'商業同業公會要不要加入商業會：商業會的會員包括同業公會，但條文沒有寫「一定要加入」',
+ summary:'要先分清楚誰加入誰：\n\n• 縣（市）商業會，是由縣（市）內各業商業同業公會，以及縣內沒有該業同業公會的公司、行號組成（商業團體法第55條）。所以商業同業公會可以是商業會的團體會員。\n• 同業公會「一定要」加入商業會嗎？本站查到的條文沒有明文寫「一定要」，只有第63條第2項提到：商業團體對「不依法加入為會員之團體」，應報請主管機關通知限期入會，逾三個月仍不入會的，依第67條處分。實際做法個案請洽縣府社會處。\n• 法律明確要求「一定要加入」的，是公司、行號加入所在地區的商業同業公會（第12條），不是同業公會加入商業會。\n\n您問的是哪一種？若是問公司、行號要不要加入同業公會，請直接問「公司一定要加入商業同業公會嗎」。',
+ statutes:[BT(55),BT(63),BT(12)],notes:['同業公會是否要加入商業會，個案請洽縣府社會處，縣府總機 08-7320415。'],questionState:{focus:'queue-1207',domain:'social'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=patrol315(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=queue1207(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol313(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol312(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol311(norm(q))}catch(e){x=null}
