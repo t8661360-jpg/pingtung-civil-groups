@@ -16,3 +16,16 @@ t('no spillover from this route to cooperative election or ordinary resolutions'
  a.equal(f('換個新題，普通合作社的現場選舉，我是有出席的社員選舉人。對主席昨天宣布的選舉結果有異議，能套沒出席的三日書面異議嗎？'),null);
  a.equal(f('一般協會理事會的普通決議程序不對，我有出席，能異議嗎？'),null);
 });
+
+t('oral first-person attendance and alleged election charter breach do not route to charter amendment',()=>{
+ const q='我是一般協會這次改選有到場投票的會員，宣布結果後第六天，才發現開票過程疑似違反章程。現在還能提異議嗎？書面要交給誰？';
+ for(const x of [q,'書面要交給誰？我是一般協會這次選舉有到場投票的會員，開票疑似違反章程，宣布結果後第六天還能提異議嗎？']){
+  const m=f(x);a.match(m?.summary||'',/第 6 天.*15 日.*書面向.*協會/);
+  a.match(JSON.stringify(m.steps),/15 日內查明.*書面回覆/);
+ }
+ const phone=f(q+'能只打電話嗎？');
+ a.match(JSON.stringify(phone?.steps),/電話可以先詢問，不代替會後正式書面異議/);
+ const absent=f('更正，這場協會改選我沒有到場投票，可以書面提出異議嗎？',phone.context);
+ a.match(absent?.summary||'',/沒有出席.*不能直接套用/);
+ a.equal(f('普通協會的章程修正案沒有過，我有到場投票，書面要交給誰？'),null);
+});
