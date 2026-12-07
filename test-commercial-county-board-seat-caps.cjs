@@ -17,3 +17,13 @@ test('missing facts, other organizations, and standalone new administrative subj
  const r=route('屏東縣商業會想設23席理事，可以嗎？');a.match(r.summary,/補這個團體的全體有效會員代表總人數/);
  for(const s of ['高雄市商業會有效會員代表55人，理事上限？','縣商業會與普通合作社會員代表55名，理事27席能設嗎？','縣商業會公司直接會員每家可派幾位代表？','換新題：縣商業會會員代表大會通知幾天？'])a.equal(route(s,r.commercialCountyBoardCapsContext),null,s);
 });
+
+test('company delegate count is never a city chamber total, and corrections retain seats',()=>{
+ const q='屏東縣商業會有團體會員與公司行號會員。章程是團體按負擔經費比例派代表，公司想派兩名經理，且公司會員這類想選到4名理事和2名監事；本會應有理事12名、監事3名，分別可行嗎？那麼與商業同業公會公司代表一至七人有何差別？';
+ const z=route(q);
+ a.match(z.summary,/不能派2位代表.*理事12席.*最多產生4席理事.*4席未超過.*監事3席.*最多產生1席監事.*2席超過/);
+ a.doesNotMatch(z.summary,/有效會員代表1人|理事最多0席/);
+ const f=route('更正，商業會的公司會員只派一位負責人而非兩名經理，其他條件不變。那個代表人數現在可以嗎？公司會員選上兩席監事仍可行嗎？',z.commercialCountyBoardCapsContext);
+ a.match(f.summary,/派一位負責人.*2席超過/);
+ a.equal(route('換新題：一般協會公司想派兩位經理，可以嗎？',z.commercialCountyBoardCapsContext),null);
+});

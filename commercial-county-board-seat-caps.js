@@ -33,10 +33,46 @@ function parse(s){
  const read=(v,job)=>number(v,[job+'(?:想設|計畫設|原來是|規劃|名額(?:是|為)?|總數(?:為|是)?|想選|有|改為|改成|是|的有|設|變為|變成|改|想排)?'+N+U,'(?:想訂|想設|想選|能設|可設|想排|設|選|排|定)'+N+'(?:席|位|名|個|人|張)'+job]);
  return {rep:number(clean,repRe),director:read(ordinary,'理事'),monitor:read(ordinary,'監事'),cd:company?read(company,'理事'):null,cm:company?read(company,'監事'):null};
 }
+// Company delegates, seats won by that class, and the chamber's total seats are distinct.
+function companyChamberFacts(text){
+ const clause=text.split(/[，。；！？]/).filter(Boolean);
+ const company=(c)=>/公司(?:、?行號)?(?:會員)?(?:這類|這一類|直接會員|合計)?(?:想派|只派|改派|派|只能派|限派|想選到|想選|選上|產生)/.test(c);
+ const scoped=clause.find(c=>company(c)&&/(?:派|代表)/.test(c));
+ const sending=scoped?number(scoped,['(?:想派|只派|改派|派|只能派|限派)'+N+'(?:位|名|人|個)(?:負責人|經理人?|職員|員工|出席代表|會員代表|代表)']):null;
+ const totals=clause.filter(c=>/(?:本會|該會|商業會)(?:法定|合法|應設|應有|核定|總額)/.test(c)).join('，');
+ const companySeats=clause.filter(c=>/公司(?:、?行號)?會員(?:這類|這一類|直接會員|合計)?(?:想選到|想選|選上|產生)/.test(c)).join('，');
+ if(sending===null&&!companySeats)return null;
+ const director=number(totals,['理事(?:總額|席次|名額)?(?:有|為|是)?'+N+U]);
+ const monitor=number(totals,['監事(?:總額|席次|名額)?(?:有|為|是)?'+N+U]);
+ const cd=number(companySeats,[N+'(?:人|位|名|席)理事','理事'+N+U]);
+ const cm=number(companySeats,[N+'(?:人|位|名|席)監事','監事'+N+U]);
+ const role=scoped?.match(/(?:想派|只派|改派|派|只能派|限派)[0-9零一二兩三四五六七八九十百]+(?:位|名|人|個)(負責人|經理人?|職員|員工)/)?.[1]??null;
+ return {sending,director,monitor,cd,cm,role};
+}
+function companyChamberAnswer(f,old){
+ if(!f)return null;
+ const d={...old};for(const [k,v] of Object.entries(f))if(v!==null)d[k]=v;
+ if(d.sending===undefined||d.cd===undefined&&d.cm===undefined)return null;
+ const steps=[['先區分兩種會員代表','團體會員依負擔經費比例並依商業會章程產生代表；公司、行號直接會員每家限一人，由負責人或經理人充任。公司派幾人不是整會的代表總數。']];
+ const result=[d.sending>1?'一家公司不能派'+d.sending+'位代表。':d.sending===1&&/負責人|經理/.test(d.role||'')?'若已是縣商業會合法的直接會員，派一位'+d.role+'符合代表名額和職務條件。':d.sending===1?'每家公司最多一位；還要確認是否由負責人或經理人充任。':'沒派代表就不計該公司的到會代表。'];
+ for(const [k,total,label] of [['cd','director','理事'],['cm','monitor','監事']]){
+  if(d[k]===undefined)continue;
+  if(!d[total])result.push('還需確認商業會合法應有'+label+'總席次，不能用一家公司派的人數當分母。');
+  else{const cap=Math.floor(d[total]/3);result.push('若'+label+d[total]+'席是合法應有總數，公司、行號直接會員合計最多產生'+cap+'席'+label+'；所問'+d[k]+'席'+(d[k]>cap?'超過':'未超過')+'。');}
+ }
+ steps.unshift(['按您提供的數字分開算',result.join('')]);
+ steps.push(['商業同業公會是另一套','同業公會的公司、行號會員依會費等級及章程派一至七人，須為成年負責人、經理人或現職員，並符合其他法定資格。不要把這個範圍套到縣商業會的直接會員。']);
+ return {direct:true,category:'商業團體｜代表與席次',title:'公司派一位代表，不等於全會只有一個代表',summary:result.join(''),steps,refs:[refs.companies,refs.chamber,{title:'商業團體法第15、16條：同業公會代表',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}],commercialCountyBoardCapsContext:{companyChamber:d},questionState:{focus:'cross-commercial-county-board-seat-caps'}};
+}
 function route(input,prev){
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/[,.!?;:]/g,c=>({',':'，','.':'。','!':'！','?':'？',';':'；',':':'：'})[c]);
  if(!t||t.length>520||/工業同業公會|普通合作社|一般協會|職業公會|工會|聯合會|全國|省商業會|直轄市|高雄市|臺北市|台北市|罷免|辭職|解任|當選無效|候補|常務|監事會召集人|會費|勸募|股金|年資|國籍|表決|怎麼(?:修章|修改章程)|幾天(?:前)?通知|出席門檻|出席(?:夠|不足)|買賣|財產|決算|預算/.test(t))return null;
  const follow=prev&&/^(?:再更正|更正|補充|其實|只改)/.test(t)&&!/另問|換題|換新題|新題/.test(t);
+ if((new RegExp(C).test(t)||follow&&prev?.companyChamber)&&!/另有.{0,18}商業同業公會.{0,14}(?:理事|監事)/.test(t)){
+  const mixed=companyChamberAnswer(companyChamberFacts(t),follow?prev?.companyChamber:undefined);
+  if(mixed)return mixed;
+ }
+
  if(!/理事|監事/.test(t)||!/上限|席|名額|理事想設|可行|超過|當上|代表變|代表是/.test(t))return null;
  const parts=[...t.matchAll(new RegExp('(?<guild>'+G+')|(?<chamber>'+C+')','g'))];
  if(!parts.length)return null;
