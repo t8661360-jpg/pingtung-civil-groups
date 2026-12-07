@@ -30,3 +30,23 @@ test('own activity is not member closure and unrelated organizations are outside
  assert.match(a.summary,/會員大會決議.+由公會承擔.+不等於公會本身解散/);
  for(const q of ['工業同業公會會員停業滿一年，何時註銷？','普通合作社停業一年未復業，社員要先退會嗎？','商業同業公會會員受永久停業處分，則怎麼退會？','商業同業公會代表更換後，理事席次和罷免的票數怎麼算？','只更正乙，停業十一個月。'])assert.equal(route(q),null,q);
 });
+
+{
+ const route=require('./commercial-member-business-stages.js').route;
+ for(const q of [
+ '縣內商業同業公會的商號搬到同一公會組織區域內另一地址，業別沒變也繼續營業，是否必須退會？',
+ '我們是商業同業公會的店家，就換一條街，還在這個公會的地盤，生意還是原本那行。要不要退掉重新加？',
+ '不是搬出公會管轄，也沒關店，是商業同業公會會員原區內換個門牌。原本會籍可以留嗎？'
+ ]){
+ const out=route(q);
+ require('node:assert/strict').match(out.summary,/單純換址不必退會或重新入會/);
+ require('node:assert/strict').match(out.steps[0][1],/通知原公會更新會員會籍/);
+ }
+ const mixed=route('我們公司是縣內商業同業公會會員，是在區內搬店不是公會搬會址，行業沒改；會員要不要重辦、要不要更新登記和公會名冊、以前欠的會費怎麼辦？');
+ require('node:assert/strict').match(mixed.steps[1][1],/地址變更本身不會讓已發生的會費自動消失/);
+ for(const q of [
+ '更正，這次這間商號是真的遷出原商業同業公會組織區域，新地點同業已開業。原來要不要退、新地有對應公會要不要入？',
+ '商業同業公會不是會員的店家，公會本身在區內搬會址，會員會籍要怎麼辦？',
+ '商業同業公會會員搬到不同業別，跟另一縣市的分公司要不要退會？'
+ ])require('node:assert/strict').equal(route(q),null,q);
+}
