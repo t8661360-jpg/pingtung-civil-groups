@@ -19883,10 +19883,10 @@ function patrol315(t){
  if(/(監事.{0,4}(當|兼|同時|擔任|做).{0,3}(理事|事務員|技術員)|理事.{0,4}(當|兼|同時|擔任|做).{0,3}監事)/.test(t)&&!/(經理|職員|聘|協會|公會)/.test(t))
   return R('合作社監事不可以兼任理事、事務員或技術員','不可以。合作社法規定，監事不得兼任理事、事務員或技術員（合作社法第40條第1項）；曾任理事的社員，在責任還沒有解除前，也不能當選為監事（同條第2項）。',[C(40)],'supervisor-concurrent');
  if(/((多久|幾年|每幾年|多少年|幾年一次).{0,4}(改選|選舉|換屆|選一次|換一次)|(改選|選舉|換屆).{0,4}(多久|幾年|間隔|多少年))/.test(t)&&!/(報|縣府|期限|日內|名冊|公告|辦理)/.test(t)){
-  const a=verifiedRoundAnswerCore(norm('合作社理事任期幾年'),{});if(a&&a.title)return Object.assign({},a,{direct:true,questionState:{focus:'patrol-315-term',domain:'coop'}});
+  const a=verifiedRoundAnswer(normalizeQuestion('合作社理事任期幾年'),{});if(a&&a.title)return Object.assign({},a,{direct:true,questionState:{focus:'patrol-315-term',domain:'coop'}});
  }
  if(/(社員大會|大會|開會)/.test(t)&&/(出席|到的人|來的人|人數|人)[^，。？]{0,4}(不夠|不足|不到|沒過半|不過半|太少|不滿)/.test(t)&&!/(協會|公會|理事會|代理|委託)/.test(t)){
-  const a=verifiedRoundAnswerCore(norm(normalizeQuestion('合作社社員大會流會怎麼辦')),{});if(a&&a.title)return Object.assign({},a,{direct:true,questionState:{focus:'patrol-315-quorum',domain:'coop'}});
+  const a=verifiedRoundAnswer(normalizeQuestion('合作社社員大會流會怎麼辦'),{});if(a&&a.title)return Object.assign({},a,{direct:true,questionState:{focus:'patrol-315-quorum',domain:'coop'}});
  }
 /* 解散報縣府：整併到既有「合作社解散：一個月內向主管機關聲請解散登記」答案（觸發詞補報縣府、主管機關等） */
  if(/合併/.test(t)&&/(可以|能不能|可不可以|能否|怎麼|如何|要經過|要不要|條件|門檻|程序)/.test(t)&&!/(協會|公會|公司)/.test(t))
