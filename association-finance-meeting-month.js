@@ -578,8 +578,29 @@ function narrowLedgerYearOrOpen(q){
  return {direct:true,guarded:true,category:'一般協會｜年度收支決算',title:'按這份報表的年度填期間',summary:'這份決算表填'+label+y+'年1月1日至12月31日；理事會應於'+label+(y+1)+'年3月31日前編造工作報告及會計報告。這是編製期限，不是開會日或一律送件期限。',steps:[core],refs:[refs[0],refs[1],lv],questionState:{focus:'cross-finance-reporting-period'}};
 }
 
+// Separate the accounting year from the timing of compiling or filing reports.
+function spokenAnnualCashWindow(t){
+ if(t.length>280||!/(?:一般|普通)協會|一般社會團體/.test(t)||/國際性|合作社|公會|工會|公司|基金會|勸募|補助|核銷|換屆|成立大會|選舉|所得稅|不確定.{0,8}年度|農曆/.test(t))return null;
+ if(/(?:只問|不是要問|不問)(?:今年|上年度|去年)?(?:年度決算|去年決算|期中收支)/.test(t)&&!/兩張|分開/.test(t))return null;
+ const cash=/(?:上(?:一|個)年度|上一年|去年).{0,14}(?:錢進來(?:跟|和|還有)花出去|收了多少(?:又|和|跟)花了多少|進(?:來|帳)的錢(?:跟|和)花掉的錢|收入(?:和|跟)支出)/.test(t);
+ const prior=/去年|上(?:一|個)年度/.test(t);
+ const cross=/(?:加(?:進去)?|算(?:進去)?|混|合併|包含|也要填|一起填|一起算|一併).{0,8}今年|今年.{0,26}(?:也加|也算|一起填|一起算|加進去|算進去)/.test(t);
+ const pair=prior&&/(?:收支決算|年度決算)/.test(t)&&/今年(?:一|1)至(?:四|4)月(?:的)?實際收支/.test(t)&&/兩張|分別|分開/.test(t);
+ if(!(cash&&cross||pair))return null;
+ const wantMinutes=/會議紀錄/.test(t);
+ const intro='去年的年度收支決算只填去年1月1日至12月31日；屬於今年的收入與支出不併進那張表。';
+ const steps=[];
+ if(pair)steps.push(['今年另做期中表','若已結帳到4月30日，題述的今年1至4月表填今年1月1日至4月30日；還沒結帳則只到最近已結帳的日期，不能先把未結帳日寫成已完成。']);
+ else steps.push(['今年的收支另外列','今年的實際收支可另做期中表，列到已結帳日。應按款項應歸屬年度核對，不把年度決算混成截至開會日的現金收支。']);
+ if(pair||/編|三月底|備查|報送/.test(t))steps.push(['三月底是編造上年度資料，不是任何表的統一送件日','理事會於會計年度終了後三個月內編造上年度工作報告、會計報告；年度決算先送監事會審核，提會員（代表）大會通過後報主管機關備查。']);
+ if(wantMinutes)steps.push(['大會紀錄是另一項','會員（代表）大會實際閉會後30日內報主管機關備查；不從編造帳表或補寫紀錄日起算。']);
+ return {direct:true,guarded:true,category:'一般協會｜年度決算與期中收支',title:'去年的決算不合併今年款項',summary:intro,steps,
+  refs:[...refs,...(wantMinutes?[law('人民團體會務輔導辦法','D0020094',12)]:[])],questionState:{focus:'cross-finance-reporting-period'}};
+}
+
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
  const t=clean(q);
+ const cashWindow=spokenAnnualCashWindow(t);if(cashWindow)return cashWindow;
  const narrow=narrowLedgerYearOrOpen(q);if(narrow)return narrow;
  const closing=statedClosingFacts(q,now,wasReport);if(closing)return closing;
  const contrast=contrastAnnualScope(t);if(contrast)return contrast;
