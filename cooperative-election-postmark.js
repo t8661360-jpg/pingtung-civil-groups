@@ -35,18 +35,19 @@ function route(raw,p){
  if(attended.test(t.replace(/(?:不是|並非)我(?:本人)?(?:有|已)?(?:出席|到場)/g,''))||!a)return null;
  // If the date is not verified by a postmark, ask for that one fact; do not substitute receipt date.
  const day=num(t,deadline);
- const combined=/(?:一般(?:的)?(?:議案|決議)|大會.{0,8}一般(?:議案|決議))/.test(t)&&/召集程序|決議方法/.test(t)&&/違章|違法|違反/.test(t);
+ const combined=/(?:一般(?:的)?(?:議案|決議)|大會.{0,8}一般(?:議案|決議)|(?:同(?:一)?場|另有|另外|同時).{0,19}(?:表決|決議))/.test(t)&&/召集程序|決議方法|表決(?:方法|程序)/.test(t)&&/違章|違法|違反/.test(t);
  const decisionDay=combined?num(t,['決議後'+date]):null;
  const delivered=combined&&/已(?:書面)?(?:交|送|向|提出)|已書面交|已送到/.test(t);
- const next={scope:true,absent:true,decisionDay:combined?decisionDay:changed?p.decisionDay:null,delivered:combined?delivered:changed?p.delivered:false};
+ const carry=!!(changed||picked);
+ const next={scope:true,absent:true,hasDecision:!!(combined||carry&&(p.hasDecision||p.decisionDay!=null)),decisionDay:combined?decisionDay:carry?p.decisionDay:null,delivered:combined?delivered:carry?p.delivered:false};
  const base='普通合作社的現場選舉，未出席的選舉人或被選舉人，要在會議後 3 日內書面向原主管機關提出。郵寄看郵戳，不看主管機關收件日。';
  const has=day!==null||!!picked, timely=picked?picked==='timely':day!==null&&day<=3;
- const electionAnswer=!has?'只看主管機關哪天收到，不能判有沒有逾期。請確認信封上是會後第幾天的郵戳。':picked?(timely?'依這個郵戳屬於 3 日內，若其他要件具備，未因較晚送達而逾期。':'依這個郵戳已超過 3 日，若無法定順延等特殊情形，已逾該選舉異議期限。'):
-  '郵戳是會後第 '+day+' 日，'+(timely?'在 3 日內；即使第 4 日才送到，也不因收件較晚而逾期。':'超過 3 日；若沒有法定順延等特殊情形，這件選舉結果異議已逾期。');
+ const electionAnswer=!has?'未確認實際郵戳前，不能判有沒有逾期。請確認信封上是會後第幾天的郵戳。':picked?(timely?'依這個郵戳屬於 3 日內，若其他要件具備，未因較晚送達而逾期。':'依這個郵戳已超過 3 日，若無法定順延等特殊情形，已逾該選舉異議期限。'):
+  '郵戳是會後第 '+day+' 日，'+(timely?'在 3 日內；不因收件較晚而逾期。':'超過 3 日；若沒有法定順延等特殊情形，這件選舉結果異議已逾期。');
  const steps=[['現場選舉結果異議',base+electionAnswer]];
- if(combined||next.decisionDay!==null){
+ if(next.hasDecision){
   const d=next.decisionDay;
-  const oneMonth='一般議案若是召集程序或決議方法違反法令或章程，社員得在決議後一個月內書面請原主管機關撤銷；這不是選舉結果異議。';
+  const oneMonth='一般議案若是召集程序或決議方法違反法令或章程，社員得在決議後一個月內書面請原主管機關撤銷；有出席但未當場就程序表示異議者，不適用此途徑。這不是選舉結果異議。';
   steps.push(['一般議案程序撤銷',oneMonth+(d!==null&&d<=27&&next.delivered?'您是決議後第 '+d+' 日已書面提出，尚在一個月內；是否准予撤銷仍看理由與證據。':'先核實際決議日與書面提出情形，不能用選舉三日的時鐘代算。')]);
  }
  const refs=steps.length===2?[law,assemblyLaw]:[law];
