@@ -60,7 +60,20 @@ function countyCommerceFeeCap(t,prior) {
 // Chapter V's commerce associations are not the same legal actor as a trade guild.
 // Explicit county commerce association annual dues only; membership
 // obligations, fines and procedures must be answered by their own routes.
+function federationAnnualFee(t){
+ const withoutNegation=t.replace(/(?:，|,|。)(?:不是|並非)(?:縣(?:市)?商業會|縣商會)(?=[，,。]|$)/g,'');
+ if(!/各級商業同業公會聯合會|(?:省|全國)(?:各業)?商業同業公會聯合會|同業公會聯合會/.test(withoutNegation)||/縣(?:市)?商業會|(?:不是|並非)(?:各級|省|全國)?商業同業公會聯合會|罰|欠費|停權|入會|表決|退費|退會|工業|職業|個資|解散|公司|行號/.test(withoutNegation))return null;
+ if(!/(?:所屬|旗下)(?:的)?(?:各|全體)?(?:團體|公會)|團體會員|會員公會/.test(withoutNegation)||!/(?:原|原有|自身|自己的)?(?:常年)?會費/.test(withoutNegation)||!/(?:可以|能否|超過|在範圍|上下限|要收|怎麼收)/.test(withoutNegation))return null;
+ const vals=[...withoutNegation.matchAll(/(\d{1,3}(?:\.\d+)?)%|百分之([五十]|二十|二十五)(?![零一二兩三四五六七八九十])/g)];
+ if(vals.length!==1)return null;
+ const n=vals[0][1]!=null?Number(vals[0][1]):({五:5,十:10,二十:20,二十五:25})[vals[0][2]];
+ const message=n<5?'低於法定 5% 下限。':n>20?'高於法定 20% 上限。':'落在法定 5% 至 20% 的範圍，仍須依聯合會章程訂定。';
+ return {direct:true,guarded:true,category:'商業團體｜同業公會聯合會會費',title:'聯合會團體會員常年會費：5% 至 20%',summary:'依題述 '+n+'%，'+message,steps:[['先確認收費的是聯合會','商業團體法第43條以所屬團體會員自身的常年會費作基準。這不是縣商業會按第59條收費，縣商業會團體會員下限是10%。']],refs:[law(43),law(59)],questionState:{focus:'federation-article43-fee'}};
+}
 function countyAnnualRatio(t,prior){
+ t=t.replace(/^(?:(?:不是|不問|並非)(?:全國(?:的)?)?(?:各級)?(?:商業)?同業公會聯合會)[，,。；;](?=(?:而)?是縣(?:市)?商業會)/,'');
+ t=t.replace(/屏東商業會(?=(?:向|對|收|的|章程))/g,'屏東縣商業會').replace(/常年費/g,'常年會費').replace(/公會團體(?=(?:的)?(?:常年會費|年費|繳|收))/g,'公會團體會員');
+
  if(!t||t.length>245||/未入會|沒入會|沒入(?:縣|走)|誰入會|如何入會|不加入|應不應加入|是否應加入|要不要入會|要不要加入|入會程序|欠費|停權|罰鍰|開罰|裁罰|連任|選舉|資本額|營業額|表決|聯席|開會|直轄市|合作社|工業會|全國/.test(t))return null;
  const next=/^(?:我|再)?更正|^只更正/.test(t)&&prior?.scope==='county-article59-explicit-ratio'&&!/換題|另問/.test(t);
  const county=/(?:縣(?:[（(]市[）)])?(?:的)?商業會|縣商會)/.test(t)&&!/(?:不是|不問|並非)(?:要問)?(?:屏東)?縣(?:市)?商業會/.test(t);
@@ -96,6 +109,7 @@ function countyCommerceDues(raw,prior){
  const t=q.replace(/(?:不是|並非)(?:一般)?(?:協會|社會團體|(?:商業)?同業公會|縣商業會)(?=$|[,，。;；!?]|而是)/g,'');
  const county=/(?:屏東縣|(?:本|各)?縣(?:[（(]市[）)])?)(?:的)?商業會/.test(t);
  const guild=/商業同業公會|同業公會|自己行業公會|公司繳(?:它自己行業的?)?公會/.test(t);
+ const federation=federationAnnualFee(t);if(federation)return federation;
  const ratio=countyAnnualRatio(t,prior);if(ratio)return ratio;
  const feeCap=countyCommerceFeeCap(t,prior);
  if(feeCap)return feeCap;
