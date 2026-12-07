@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),{test}=require('node:test');
+const {route}=require('./commercial-assembly-separated-tallies');
+const chamber='屏東縣商業會60名會員代表、40出席、27同意，自有會館要出售';
+const guild='屏東另一商業同業公會也是60名會員代表、40出席、26同意，同樣出售會館';
+const q='另外兩場分開算：'+chamber+'；'+guild+'。兩場的出席和同意門檻各是多少，兩案各通過嗎，通過後需不需要報主管機關？';
+const change='更正剛才的兩場，只改縣商業會那場：同意從27改26、總代表60、出席40、依然是出售會館。縣商業會這件現在還算通過嗎？';
+test('雙團體出售不動產分開判斷；只更正一場且核對已知原數字',()=>{
+ const one=route(q);
+ assert.match(one.steps[0].join(' '),/縣市商業會.*至少 40.*至少要 27.*實得 27.*達標.*主管機關備查/);
+ assert.match(one.steps[1].join(' '),/商業同業公會.*實得 26.*未通過/);
+ assert.match(route('兩場：'+guild+'；'+chamber+'。兩案各通過嗎？').steps[0][0],/公會/);
+ const fixed=route(change,one.commercialSeparatedTallyContext);
+ assert.equal(fixed.steps.length,1);
+ assert.match(fixed.summary,/縣市商業會.*實得 26.*未通過/);
+ assert.deepEqual(fixed.commercialSeparatedTallyContext.sale.guild,[60,40,26]);
+ assert.equal(route(change),null);
+ assert.equal(route(change.replace('出席40','出席39'),one.commercialSeparatedTallyContext),null);
+ assert.equal(route(q.replace('出售會館','拿去抵押')),null);
+ assert.equal(route(q.replace('26同意','沒說同意票')),null);
+ assert.equal(route(q.replace('商業同業公會','普通協會')),null);
+});

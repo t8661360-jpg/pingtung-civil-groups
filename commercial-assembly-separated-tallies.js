@@ -31,8 +31,61 @@ function report(x,kind,v){
  const quorum=need(total), pass=need(present);
  return [label(x)+'｜'+name,'全體 '+total+' 位，須至少 '+quorum+' 位有效出席；實到 '+present+' 位。'+(present<quorum?'出席不足，這一案不能通過，同意票不能補足出席。':'出席達標；同意至少 '+pass+' 票，'+yes+' 票'+(yes<pass?'未達，還差 '+(pass-yes)+' 票。':'也達標。只就所給的有效人數與票數，可通過。'))];
 }
+const saleCase=/(?:(?:出售|賣掉)(?:自有|自己(?:的)?)?(?:會館|會所|不動產|房地|辦公室)|(?:自有|自己(?:的)?)(?:會館|會所|不動產|房地|辦公室)(?:要|擬|想)(?:出售|賣掉))/;
+const saleLabels=/(?:屏東(?:縣|市)商業會|縣商業會|(?:屏東(?:縣)?(?:的)?(?:另一(?:個|家)?|這(?:個|家)?)?)?商業同業公會)/g;
+function saleFigures(segment){
+ const fields=[[
+  new RegExp(num+'(?:名|位|人|個)?(?:有效)?會員代表'),
+  new RegExp('(?:總(?:會員)?代表|全體(?:有效)?(?:會員)?代表|應到)'+num+'(?:名|位|人|個)?')
+ ],[
+  new RegExp(num+'(?:名|位|人|個)?(?:有效)?出席'),
+  new RegExp('(?:實際)?(?:有效出席|出席|實到)'+num+'(?:名|位|人|個)?')
+ ],[
+  new RegExp(num+'(?:名|位|人|個|票)?(?:代表)?(?:同意|贊成)'),
+  new RegExp('(?:同意|贊成)(?:票)?'+num+'(?:票|位|人)?')
+ ]];
+ return fields.map(f=>{
+  const found=new Set(f.flatMap(p=>[...segment.matchAll(new RegExp(p.source,'g'))].map(m=>integer(m[1]))));
+  return found.size===1?[...found][0]:null;
+ });
+}
+function saleAnswer(t,last){
+ if(!saleCase.test(t)||/不是|不問|並非|合作社|工業|協會|職業|抵押|購置|借|出租|修章|代理|委託|理事會|監事會/.test(t)||
+   !/門檻|通過|過嗎|夠不夠|各過/.test(t))return null;
+ const groupsFound=[...t.matchAll(saleLabels)];
+ const change=/^(?:只)?更正/.test(t);
+ const counts={};
+ let order=[];
+ if(change){
+  const switchVote=t.match(new RegExp('(?:同意|贊成)(?:票)?從'+num+'(?:票)?改(?:成|為)?'+num+'(?:票)?'));
+  if(groupsFound.length<1||new Set(groupsFound.map(g=>id(g[0]))).size!==1||!/(?:只改|只更正)/.test(t)||!switchVote||!last?.sale)return null;
+  const k=id(groupsFound[0][0]), before=last.sale[k];
+  const v=saleFigures(t.replace(switchVote[0],''));
+  if(!before||v[0]!==before[0]||v[1]!==before[1]||integer(switchVote[1])!==before[2])return null;
+  counts[k]=[v[0],v[1],integer(switchVote[2])];order=[k];
+ }else{
+  if(groupsFound.length!==2||!/(?:兩|二|2)場|各(?:自|案|通過)/.test(t))return null;
+  for(let i=0;i<groupsFound.length;i++){
+   const g=groupsFound[i],k=id(g[0]),part=t.slice(g.index+g[0].length,groupsFound[i+1]?.index??t.length);
+   if(counts[k]||!saleCase.test(part))return null;
+   const figures=saleFigures(part);if(figures.some(v=>v===null))return null;
+   counts[k]=figures;order.push(k);
+  }
+ }
+ const steps=order.map(k=>{
+  const [total,present,yes]=counts[k],needPresent=Math.ceil(total*2/3),needYes=Math.ceil(present*2/3);
+  if(total<1||present>total||yes>present)return [label(k)+'｜出售會館','人數和票數互相矛盾，請先核對有效名冊及投票紀錄。'];
+  const summary='全體 '+total+' 位，至少 '+needPresent+' 位有效出席；實到 '+present+' 位。現場至少要 '+needYes+' 票同意，實得 '+yes+' 票。';
+  if(present<needPresent||yes<needYes)return [label(k)+'｜出售會館',summary+(present<needPresent?'出席未達門檻，':'同意票未達門檻，')+'此案未通過，不可按通過案出售或報備。'];
+  return [label(k)+'｜出售會館',summary+'出席及同意票都達標。核對議案、章程與簽署權限後始得辦理，並報團體主管機關備查。'];
+ });
+ return {direct:true,guarded:true,category:'商業團體｜會產表決',title:'出售會館：按團體各自計算出席與同意票',summary:steps.map(s=>s.join('：')).join(' '),steps,
+  refs:[{title:'商業團體法第29、62條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},{title:'工商團體財務處理辦法第16條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050106'}],
+  commercialSeparatedTallyContext:{sale:{...(change?last.sale:{}),...counts}},questionState:{focus:'cross-commercial-separated-tallies'}};
+}
 function route(q,last){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(t&&t.length<=300){const sale=saleAnswer(t,last);if(sale)return sale;}
  if(!t||t.length>300||/合作社|工業|職業公會|協會|(?:法規|團體法)修|停權|罷免|除名|財產|會費|代理|委託|通知|理事會|監事會|章程議案以外|另場|別場|不同(?!意).{0,3}票|兩案各不|棄權|入會|手續|送件|核備|備查|核准|已登記|補選|改選|補簽|補票|抵押|契約/.test(t))return null;
  const singleOrdinary=/縣(?:市)?商業會/.test(t)&&!/商業同業公會|商業公會|同業公會|(?:不是|並非)(?:縣(?:市)?)?商業會|各案|兩案/.test(t)&&/(?:普通|一般)(?:提案|議案|案)/.test(t);
  if(singleOrdinary){
