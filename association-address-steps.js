@@ -47,8 +47,32 @@ function explicitMeetingSite(q,prev){
  }
  return null;
 }
+
+const courtRules=law('法人及夫妻財產制契約登記規則','B0010017',28);
+const courtChange=law('法人及夫妻財產制契約登記規則','B0010017',22);
+function courtAddressAfterFiling(t,prev){
+ const selected=t.match(/^櫃檯確認會址團體:(assoc|legal)$/)?.[1];
+ const follow=prev?.courtMove===true&&/^(?:所以|那|補問|接著問)/.test(t)&&/證書|登記簿|縣府回函/.test(t)&&!/換題|另[一個]|合作社|公會|改選/.test(t);
+ if(follow)t=prev.q+'；'+t;
+ if(!selected&&!follow){
+  if(!/協會|社會團體|社團法人|(?:法院|地院)的?法人登記證書|(?:法院|地院).{0,8}法人登記.{0,24}會址/.test(t)||/合作社|公會|農會|漁會|只換會場|只改通訊|同時改選|同時換理事長|跨縣市|移出組織區域/.test(t))return null;
+  if(!/(?:正式會址|登記地址|原址|舊址|舊門牌|主事務所|會址|地址|辦公室).{0,17}(?:搬|變更|改|換|移)|法院(?:簿|資料|登記).{0,9}(?:仍|還)(?:是|留)?(?:舊址|舊地址)|(?:新會址|會址備查).{0,24}(?:法院|地院).{0,14}(?:舊址|舊地址)|(?:正式搬家|搬家|搬遷|換辦公室|正式搬|遷址|搬址|搬了)|(?:換|搬).{0,8}(?:會址|辦公室|地址)/.test(t))return null;
+  if(!/縣府.{0,9}(?:已|備查|收到|收件|收妥)|(?:已報|已經報|報完|報了|已送|送了|已經送).{0,8}縣府|(?:會址|公文).{0,8}備查好了|縣政府.{0,7}備查/.test(t)||!/法院|地院/.test(t))return null;
+ }
+ if(selected&&!prev?.courtMove)return null;
+ const unknown=/(?:不清楚|不確定|不知道|忘了|還沒查).{0,8}(?:有沒有|是否|有無|到底有沒).{0,13}(?:法院|地院|法人登記)/.test(t);
+ const affirmative=/(?:法院|地院)(?:的)?(?:法人)?登記證書.{0,10}(?:有了|拿到|在手)|(?:已|早就|以前有|有去).{0,11}(?:法院|地院).{0,10}(?:法人|登記)|早(?:就|已).{0,5}(?:法院|地院).{0,9}(?:登記|辦理)|法院(?:已|早已|已經)登記|(?:協會|社團).{0,6}是法院登記過的法人/.test(t);
+ const negative=/(?:未辦|未做|沒有做|沒辦|從沒|未曾).{0,14}(?:法院|地院|法人登記)|只有縣府立案/.test(t)&&!/(?:不|並非)是?只有縣府立案/.test(t);
+ const status=selected==='legal'?'yes':selected==='assoc'?'no':unknown?'unknown':affirmative?'yes':negative?'no':null;
+ if(!status)return null;
+ const result={direct:true,category:'協會會務｜法院法人地址',title:'協會搬址：縣府備查和法院變更分開',refs:[office,civil(29),civil(31),law('民法','B0000001',48),courtChange,courtRules,court],associationAddressContext:{courtMove:true,q:selected?prev.q:t},questionState:{focus:'compound'}};
+ if(status==='yes')return {...result,summary:'要另辦。已在法院登記的協會正式搬址，須向管轄地方法院登記處聲請變更；縣府備查不等於法院已經變更。',steps:[['先核對法院登記地址','以實際生效的會址變更和所需證明聲請，不用把縣府備查當作法院已完成。登記處辦完後會換發法人登記證書，核對新證書所載的地址；不以舊證書或縣府函代替。']]};
+ if(status==='no')return {...result,summary:'不用到法院辦變更。這個協會沒有辦過法院法人登記，沒有既存的法院法人地址可改；和向縣府辦的會址備查是不同程序。'};
+ return {...result,summary:'縣府備查不能用來判斷有沒有法院法人登記。先找法院核發的法人登記證書或查法院法人登記：已有登記且正式地址有異動，要另辦法院變更；從未登記則不用。',choiceHeading:'是否已有法院法人登記？',choices:[{label:labels.legal,question:'櫃檯確認會址團體:legal'},{label:labels.assoc,question:'櫃檯確認會址團體:assoc'}]};
+}
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const courtMove=courtAddressAfterFiling(raw,prev);if(courtMove)return courtMove;
  const onlyContact=/(?:只|僅)(?:是)?(?:改|變更|更新|換)(?:收信|通訊|聯絡)(?:地址|資料)/.test(raw)&&/(?:不|沒(?:有)?|未)(?:更動|變更|改|搬)(?:章程(?:和|及|與))?(?:正式|登記)?會址|(?:正式|登記)會址(?:不變|不動|沒變|沒有改)/.test(raw);
  if(onlyContact&&/一般協會|普通協會|社會團體|協會/.test(raw)&&!/公會|合作社|會址.{0,8}(?:也改|一起改|也搬|一起搬)/.test(raw)){
    return {direct:true,category:'一般協會｜通訊與正式會址',title:'只改收信地址，不當成正式會址遷移',summary:'正式會址和章程都沒變，不因只改通訊地址就辦理正式遷址或修章。先請原立案主管機關核對是否有獨立通訊欄位，再更新收信資料。',steps:[['保留原會址與文件','通知仍會寄件的機關或相關對象更新聯絡地址。若不能再使用原正式會址，才另核第8條的正式變更程序。']],refs:[office],questionState:{focus:'compound'}};
