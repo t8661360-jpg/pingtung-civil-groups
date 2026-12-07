@@ -27,6 +27,7 @@ function parse(q,prev){
  const t=raw.replace(/(?:不是|並非|不問|不談)(?:一般|普通)?(?:協會|合作社|社會團體|人民團體|縣府補助)/g,'');
  const c=typeC.test(t),a=typeA.test(t);
  if(c&&a)return null;
+ if(!prev&&/(前任|卸任|舊|上一任|上屆|原任)(的)?理事長/.test(t)&&/(不肯|不願意?|拒絕|不)(交|給|還|移交)|扣著|霸(佔|占|著)|要不回/.test(t)&&!/(對不上|不平|差額|短少|自掏|墊)/.test(t))return null; /* 理解把關第59輪：前任理事長拒不移交，交給「前任理事長不移交」答案 */
  const org=c?'c':a?'a':correction?prev.org:undefined;
  if(!(finance.test(t)&&(negative.test(t)||/實際收到|只簽|都對得上|能否先簽|自掏|補上/.test(t))&&(transfer.test(t)||correction)))return null;
  const match=/都(?:對得上|相符)|(?:銀行|餘額).{0,7}(?:對得上|無差異|一致)|沒有.{0,4}(?:差額|差異)/.test(t);

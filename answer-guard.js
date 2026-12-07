@@ -87,7 +87,8 @@
     const chunks = raw.split(/[?？。；;！!,，]+|另外|還想問|還有(?=.{4})|順便問|再請問|以及(?=.{6})/).map(x => x.trim().replace(/^(那|那麼|請問|想請問|想問|然後|而且|又|再來|也想知道|想知道)/, '')).filter(x => x.length >= 2);
     const parts = []; let bg = '';
     /* 理解把關1202-46：「好幾年沒改選」「十幾年沒開會」是背景描述，不是在問幾年（同 deq39） */
-    const bgYears = c => c.replace(/(十|好|最近|這|(?<![提之以])前|(?<!最)近|過去|已經)幾(年|個月|次|屆)|幾(年|個月)(前|來|了)/g, '');
+    /* 理解把關第59輪：「前任什麼都沒交接」「誰都不肯接」的「什麼都／誰都」是在描述狀況，不是問句 */
+    const bgYears = c => c.replace(/(十|好|最近|這|(?<![提之以])前|(?<!最)近|過去|已經)幾(年|個月|次|屆)|幾(年|個月)(前|來|了)/g, '').replace(/(什麼|甚麼|啥|誰|哪裡)(都|也)(沒|不|要|找不到)/g, '');
     /* 理解把關1207-55：「合作社跟協會的理事長是同一人，可以嗎，要報哪個單位」：單獨的「可以嗎／行嗎」是在問前一句，不是背景 */
     const TAG55 = /^(可以|可不可以|能不能|行不行|好不好|對不對|合法|違法|可|行|能|好|對|OK|ok)(嗎|嘛|麼|呢)?$/;
     for (const c of chunks) { if (ASK.test(bgYears(c)) && c.length >= 4) { parts.push({ bg, ask: c }); bg = ''; } else if (TAG55.test(c) && bg.length >= 4 && !ASK.test(bgYears(bg))) { parts.push({ bg: '', ask: bg + c }); bg = ''; } else bg += c; }
@@ -719,7 +720,9 @@
       const parts = splitParts(q).map(p => ({ p, ts: topicsIn(p) })).filter(x => x.ts.length);
       if (parts.length >= 2) {
         /* 理解把關第58輪：這一半在問「要報縣府」，答案完全沒談到縣府、備查 → 不算答到（「協會改選完要報縣府，另外銀行印鑑也要換嗎」原本只答銀行） */
-        const cov = x => (/(報|送)(給)?(縣府|縣政府|主管機關|社會處)/.test(x.p) && !/(報|送|陳報|函報)(請)?(給)?(縣府|縣政府|主管機關|社會處)|備查|核備|核准/.test(at)) ? 0 : x.ts.filter(g => g.re.test(at)).length / x.ts.length;
+        /* 理解把關第59輪：這一半問的是「理監事名冊」，答案談到選任職員簡歷冊或負責人名冊就算答到（「大會紀錄要報縣府，還有新的理監事名冊也要嗎」） */
+        const roster59 = x => /(理監事|理事|監事|職員|負責人|當選)(的)?(名冊|名單|簡歷冊)/.test(x.p) && /(職員|負責人|理監事|理事|監事)[^，。；]{0,4}(名冊|簡歷冊)/.test(at);
+        const cov = x => roster59(x) ? 1 : (/(報|送)(給)?(縣府|縣政府|主管機關|社會處)/.test(x.p) && !/(報|送|陳報|函報)(請)?(給)?(縣府|縣政府|主管機關|社會處)|備查|核備|核准/.test(at)) ? 0 : x.ts.filter(g => g.re.test(at)).length / x.ts.length;
         const miss = parts.filter(x => cov(x) < 0.6), hit = parts.filter(x => cov(x) >= 0.6);
         if (miss.length && hit.length) {
           /* 理解把關第58輪：兩半各一件事，原答案答了前半；沒答到的那一半單獨問有專門答案、而且答案談到那一半的主題 → 兩件事分開回答，不出選單
@@ -1610,7 +1613,9 @@
     if (!a || a.guarded || !a.summary || a.unanswered) return null;
     const parts = splitAsk(q); if (!parts || parts.length !== 2 || parts[1].bg) return null;
     const ask2 = parts[1].ask || '';
-    if (ask2.length > 14 || !/(報|送|申請|登記)(給)?(哪|那)(個|一個|裡)?(單位|機關)|(向|跟|給)(誰|哪個單位|哪個機關)(報|申報|報告)/.test(NFK(ask2)) || /(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(textOf(a))) return null;
+    /* 理解把關第59輪：後半只問「要報縣府嗎／要不要報備」（「公會會員是公司，公司換負責人，會員代表也要換嗎，要報縣府嗎」原本只答會員代表資格） */
+    const file59 = /^(那|那麼)?(也|還|另外)?(要|需要|需不需要|要不要|用不用|是否要|是不是要|得)(再|另外)?(報|送|陳報|函報)(給)?(縣府|縣政府|主管機關|社會處|備查|核備|備)(備查|核備)?(嗎|呢)?$/.test(NFK(ask2));
+    if (ask2.length > 14 || !(file59 || /(報|送|申請|登記)(給)?(哪|那)(個|一個|裡)?(單位|機關)|(向|跟|給)(誰|哪個單位|哪個機關)(報|申報|報告)/.test(NFK(ask2))) || /(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備|許可|核准/.test(textOf(a))) return null;
     return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
   }
   /* 理解把關第57輪：交叉巡檢規則免檢，但一句問兩件事、後半是另一個獨立的短問題（「…費用可以從會費出嗎，非會員可以參加嗎」），
@@ -1647,6 +1652,21 @@
       notes: [...new Set(L.flatMap(x => x.notes || []))], questionState: { focus: 'compound' } };
   }
   if (typeof window !== 'undefined') window.__crossHalf57 = crossHalf57;
+  /* 理解把關第59輪：一句問兩件事，後半短問「（會議）可以一起開／合併開／同一天開嗎」，答案完全沒談到合併或分開開會 → 明講後半沒把握
+     （「協會跟合作社理事長是同一人，可以嗎？開會可以一起開嗎」原本只答兼任） */
+  function jointHalf59(q, a) {
+    if (!a || a.guarded || !a.summary || a.unanswered || /兩件事|分開回答|難倒|您是不是要問|想先確認|不是這個櫃檯/.test(a.title || '')) return null;
+    const parts = splitAsk(q); if (!parts || !parts.length || parts.length > 2) return null;
+    const JOINT = /(一起|合併|同一天|同一場|聯合|合在一起)(開|召開|舉行)/;
+    if (/(一起|合併|聯合|同一天|同時|同一場)[^，。；]{0,4}(開|召開|舉行)|聯席|同日|同一日|同一天|分兩場|分場|合成一/.test(textOf(a))) return null;
+    /* 只有一個問句（前面是背景，或整句就是問合併開會）：答案完全沒談合併開會 → 是配錯，出選單 */
+    if (parts.length === 1) { const one = (parts[0].bg || '') + parts[0].ask; if (one.length > 40 || !JOINT.test(NFK(parts[0].ask))) return null; return menu(q, null); }
+    if (parts[1].bg) return null;
+    const ask2 = parts[1].ask || '';
+    if (ask2.length > 16 || !JOINT.test(NFK(ask2))) return null;
+    return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+  }
+  if (typeof window !== 'undefined') window.__jointHalf59 = jointHalf59;
   /* 理解把關第56輪：一句問兩件事，兩半單獨都配不到已核對答案，整句答案又兩半都沒談到（只是在答前面的背景）→ 明講兩半都沒把握，保留背景的一般規定
      （「協會要請專職人員，薪水可以用政府補助來付嗎，還有要報縣府嗎」原本只答聘僱程序） */
   const STOP56 = /可不可以|可以|能不能|能否|是否|怎麼辦|怎麼|如何|怎樣|什麼|甚麼|要不要|需不需要|有沒有|會不會|還要|還有|還是|的話|或是|或者|以及|另外|請問|幾|多少|多久|嗎|呢|或|和|跟|與|的|了|要|是|又|也|他|她|我們|協會/;
@@ -1687,7 +1707,7 @@
   if (typeof window !== 'undefined') window.__understandingGuard56 = understandingGuard56;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
-    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} try { const h57 = crossHalf57(q, a); if (h57) return h57; } catch (e) {} return null; }
+    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} try { const h57 = crossHalf57(q, a); if (h57) return h57; } catch (e) {} try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {} return null; }
     try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
     try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) { let c2 = null; try { c2 = termAndRenew30(q, c); } catch (e) {} return c2 || c; } } catch (e) {}
@@ -1731,6 +1751,7 @@
     try { const u41 = understandingGuard41(q, a); if (u41) return u41; } catch (e) {}
     try { const u42 = understandingGuard42(q, a); if (u42) return u42; } catch (e) {}
     try { const u56 = understandingGuard56(q, a); if (u56) return u56; } catch (e) {}
+    try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;

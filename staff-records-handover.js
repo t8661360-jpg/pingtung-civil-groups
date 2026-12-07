@@ -23,6 +23,7 @@ function parse(q,prior){
  if(/信合社|信用合作社|公會|工會|農會|漁會|管委會|家長會|財團法人|勞資調解|離職預告|離職證明|資遣費|解散|清算/.test(t))return null;
  const c=/合作社/.test(t),a=/協會|社會團體|社團法人|社團/.test(t);
  if(c&&a)return null;
+ if(/(前任|卸任|舊|上一任|上屆|原任)(的)?理事長/.test(t)&&!/離職|辭職的(總幹事|會計|出納)/.test(t)&&!prior)return null; /* 理解把關第59輪：前任理事長不交帳本印章，交給「前任理事長不移交」答案 */
  const pick=raw.match(/^確認是(一般協會|一般合作社)，接著處理離職交接$/);
  const items=raw.match(/^確認主要要交還(財務帳冊|銀行實體物品|網銀存取權限)$/);
  const prefix=/^(?:確認|更正|補充|其實|不是|沒改選|剛才|剛剛|他|那)/.test(raw);
