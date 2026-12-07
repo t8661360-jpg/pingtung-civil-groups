@@ -42,3 +42,10 @@ test('真正的同業公會欠費問法不被較前的停業路由截走',()=>{
  assert.equal(business(q),null);
  assert.match(route(q).summary,/不能依第64條直接停權/);
 });
+
+test('換題和句中頓號的否定仍是會費問題，保留實際停業反例',()=>{
+ const {route:business}=require('./commercial-member-business-stages.js');
+ const q='換題，屏東商業同業公會的會員公司還有營業、不是歇業。會費九個月沒交，還沒警告能不能停權？';
+ assert.equal(business(q),null);assert.match(route(q)?.summary,/不能依第64條直接停權/);
+ assert.equal(route('換題，屏東商業同業公會的會員公司確實停業九個月。會費九個月沒交，現要不要停權或註銷？'),null);
+});
