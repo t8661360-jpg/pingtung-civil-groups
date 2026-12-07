@@ -91,3 +91,19 @@ test('唱票口語和倒序問句定位協會選舉異議，非改選期或縣�
   '公寓大廈管委會開票我覺得不對，想寫信，期限幾天？'
  ]) assert.ok(!route(q)?.associationTallyObjectionPriority,q);
 });
+
+{
+ const q='我只知道是理監事改選，結果已宣布，但不知對方是協會還是合作社。我可以先怎麼保留證據，你只要問我哪個關鍵問題？';
+ const a=route(q);
+ assert.equal(a.associationTallyObjectionPriority,true);
+ assert.equal(a.choices.length,2);
+ assert.doesNotMatch(txt(a),/應於十五日|應於會議後三日|書面向該協會提出/);
+ assert.match(txt(route(a.choices[0].question)),/十五日/);
+ const coop=route(a.choices[1].question);
+ assert.match(txt(coop),/當場向主席提出.*會議後三日內書面向主管機關提出/);
+ assert.equal(coop.choices.length,2);
+ assert.match(txt(route(coop.choices[1].question)),/你沒出席.*以郵戳為準/);
+ const b=route('更正，是普通合作社選舉，結果已宣布，不是人民團體的協會。可否沿用十五日，應向誰以何形式提出？');
+ assert.equal(b.coopElectionPriority,true);
+ assert.match(b.summary,/會議後三日內書面向主管機關/);
+}
