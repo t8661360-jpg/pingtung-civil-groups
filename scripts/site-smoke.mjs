@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
+  ['公司沒加入商業同業公會會被罰嗎', '通知後仍不加入會被罰鍰'],
   ['商業同業公會未加入商業會會有罰則嗎', '公會沒加入商業會'],
   ['商業同業公會一定要加入商業會會員嗎', '要依法加入商業會'],
   // 理解把關 2026-12-07 第64輪：監事要不要來理事會、成立要幾個人才能申請、也想當協會理事不是團體名稱、活動收費繳稅開發票、公會退出後欠費

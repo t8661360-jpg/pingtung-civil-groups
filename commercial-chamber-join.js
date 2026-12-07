@@ -51,7 +51,19 @@ function pairedShop(t){
  summary:'是兩件事。縣內商業同業公會本身依法加入縣商業會。'+(affirmative?direct:'公司、行號是否直接加入，則要看該業別在縣內有沒有相符公會。'),
  steps:[guildMembership,company],docs:[],laws:[],refs:[law(12),law(55),law(63),law(67)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
 }
+// 只問「公司、行號沒加入公會會不會被罰」
+function companyPenalty(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>60||!/公司|行號|商號/.test(t)||!/公會/.test(t)||!/(?:沒有|沒|不|未)(?:去)?(?:加入|參加|入|加)(?:當地|所在地)?(?:的)?(?:商業同業|商業|同業)?公會/.test(t)||!/罰|處分|後果|會怎/.test(t))return null;
+ if(/商業會|商會|工業|工廠|工會|合作社|協會|醫|護理|律師|會計師|建築師|技師|地政士|社工|會費|代表|理事|監事|退出|退會|停業|歇業|解散|輸出/.test(t))return null;
+ return {direct:true,guarded:true,category:'商業團體｜公司、行號未加入公會',title:'公司、行號沒加入商業同業公會：通知後仍不加入會被罰鍰',
+  summary:'會，但不是一沒加入就馬上罰。公會先書面通知限期入會（期限不得少於三個月）；逾期不入會，報請主管機關通知三個月內入會；再逾期不入會，由主管機關處新臺幣1,500元以上10,000元以下罰鍰（商業團體法第63條第1項）。',
+  steps:[['原本什麼時候要加入','依公司法或商業登記法取得登記證照的公司、行號，應於開業後一個月內加入該地區商業同業公會；兼營兩種以上商業者，除其他法律另有規定外，至少選一業加入（第12條）。'],
+   ['個案怎麼確認','當地有沒有相符的公會、要加入哪一個，請洽縣府社會處承辦人員，縣府總機 08-7320415。']],
+  docs:[],laws:[],refs:[law(12),law(63),rules(42)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const fine=companyPenalty(q);if(fine)return fine;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>240||/工業|工會|合作社|(?:普通|一般)協會|全國商業總會|直轄市|高雄市|台北市|臺北市|成立第二|籌組|成立公會|退出|退會|代表|理事|監事|選舉|會費|經費|幾人|幾位|名額/.test(raw))return null;
  // Treat a comparison with a company's penalty as a comparison, not a second applicant.
