@@ -20,3 +20,25 @@ test('不猜是否已有警告，也不把第64條套到一般協會或實際停
  assert.equal(route('商業同業公會已依法停權，會員大會名冊的分母要怎麼處理？'),null);
  assert.equal(route('縣商業會早就已經補繳清會費，欠九個月的停權還在嗎？'),null);
 });
+
+test('不把否定的停業當主題，且九個月沒有警告不能逕停權',()=>{
+ for(const q of [
+  '不是在問停業，屏東商業同業公會的店正常開著，但欠會費九個月、公會只有口頭催過，能立刻停權嗎？',
+  '我們是屏東的商業同業公會，會員公司還有營業，沒歇業，九個月沒交會費，只有口頭提醒，可不可以直接停權啊？',
+  '不是歇業，是屏東商業同業公會的公司會員會費九個月沒交，還沒正式警告，現在就能停權嗎？',
+ ]){
+  const a=route(q);assert.match(a?.summary,/滿9個月.+不能依第64條直接停權/);
+  assert.deepEqual(a.refs.map(x=>x.title),['商業團體法第64條']);
+ }
+ assert.equal(route('屏東商業同業公會的會員真的停業九個月，且欠會費九個月，問停權及註銷各怎麼做？'),null);
+ assert.equal(route('我們是一般協會，不是商業同業公會。公司會員欠會費九個月，只有口頭提醒，可停權嗎？'),null);
+ const warned=route('屏東商業同業公會的公司會員欠會費九個月，只有口頭提醒，後來已依法警告，警告後仍不繳，能停權嗎？');
+ assert.match(warned?.summary,/可依第64條辦理停權/);
+});
+
+test('真正的同業公會欠費問法不被較前的停業路由截走',()=>{
+ const {route:business}=require('./commercial-member-business-stages.js');
+ const q='不是歇業，是屏東商業同業公會的公司會員會費九個月沒交，還沒正式警告，現在就能停權嗎？';
+ assert.equal(business(q),null);
+ assert.match(route(q).summary,/不能依第64條直接停權/);
+});
