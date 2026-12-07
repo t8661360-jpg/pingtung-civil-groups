@@ -272,7 +272,13 @@ function route(raw, prior){
   const multi=/(?:兩家|二家|2家).{0,9}(?:公司|行號|業者)?|甲.{0,150}乙/.test(q);
   const businessMany=/(?:兩業|二業|2業|多業|兩個營業項目|二個營業項目|多項營業|至少加幾業)/.test(q)||Boolean(carry?.businessMany);
   const unknown=!chosen&&/(?:不知道|不確定|不清楚|尚未確認|還沒查).{0,14}(?:有沒有|是否|有無|存在|成立)/.test(q);
-  const no=trueNone.test(q), yes=trueLocal.test(q);
+  // In a single-company correction do not treat the rejected premise as fact.
+  const rejectedLocal=/(?:不是|並非)(?:確定)?(?:屏東(?:縣)?|本縣|當地|本地|縣內)[^，。；：:]{0,8}(?:已有|有)(?:對應|相符|該業|同業)/;
+  const clauses=q.split(/[，,。；;：:？！!?]/);
+  const remainder=clauses.filter(x=>!rejectedLocal.test(x)).join('。');
+  const statedCorrection=!multi&&!unknown&&clauses.some(x=>rejectedLocal.test(x))&&
+    /^(?:而?是|其實)?(?:屏東(?:縣)?|本縣|當地|本地|縣內)(?:相符|對應|該業|本業)(?:的)?(?:商業)?(?:同業)?公會(?:沒成立|尚未成立|未成立)$/.test(clauses[clauses.findIndex(x=>rejectedLocal.test(x))+1]||'');
+  const no=statedCorrection||trueNone.test(q), yes=statedCorrection?trueLocal.test(remainder.replace(/(?:相符|對應|該業|本業)(?:的)?(?:商業)?(?:同業)?公會(?:沒成立|尚未成立|未成立)/g,'該業組織未設')):trueLocal.test(q);
   const site=chosen||(unknown?null:multi?(no&&yes?'both':null):no&&!yes?'none':yes&&!no?'local':carry?.site||null);
   const asksProcedure=/通知|通知書|開罰|裁罰|罰鍰|處罰|直接罰/.test(q)||Boolean(carry?.asksProcedure);
   const steps=[],refs=[law(12)];
