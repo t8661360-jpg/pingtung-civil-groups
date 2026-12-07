@@ -53,3 +53,31 @@ assert.match(colloqBoard.summary,/在任 9 人.*5 位.*15日/);
 assert.equal(exactBoardPetitionCounts('一般協會有5位現任理事聯名，理事長收到請求，準備加開理事會，何時開完？'),null);
 assert.equal(exactBoardPetitionCounts('換題，不是理事會，是一般協會臨時會員大會；100名有效會員有20名書面請求且理事長收到了。這次也是十五日內開完嗎？',mixedBoard.requestedMeetingContext),null);
 assert.equal(exactBoardPetitionCounts('普通合作社九個理事五個連署臨時理事會，多久才可自行開？',mixedBoard.requestedMeetingContext),null);
+
+{
+ const start=route('普通合作社全體社員80位，有20位書面列出提案與理由請理事會開臨時社員大會。這樣人數夠嗎、等十天是要開完還是發通知？');
+ assert.match(start.summary,/80 名社員.*至少 20 人。20 人達/);
+ assert.match(JSON.stringify(start.steps),/10日是發召集通知.*七日前.*至少 41 人/);
+ const b=route('我們這個合作社八十個人，現在只有十九個簽名，信也已送到。過十天沒有寄通知，可以直接自己叫大家來嗎、還差幾個、怎麼補書面？');
+ assert.match(b.summary,/19 人未達，還差 1 人/);
+ const corrected=route('更正，是20個社員依法書面請求，不是19。理事會沒在提出後10日內發召集通知，社員能怎麼辦、要把什麼留存、真正開會七天前要不要另外通知、最少幾個人到才能開？',b.requestedMeetingContext);
+ assert.match(corrected.summary,/20 人達/);
+ assert.match(JSON.stringify(corrected.steps),/先呈報原主管機關.*七日前.*至少 41 人/);
+ const oral=route('我們合作社八十一個社員、二十一個人簽名請理事會開會，事情和理由都有寫。人夠不夠，十天是要把會開掉還是先發通知？');
+ assert.match(oral.summary,/81 名社員.*至少 21 人。21 人達/);
+ const fail=route('更正只有20個社員簽，其他條件不變，全體仍81。即使已過十日未通知，這一次能用呈報後自召嗎，還差幾人？',oral.requestedMeetingContext);
+ assert.match(fail.summary,/至少 21 人。20 人未達，還差 1 人/);
+ const association=route('再換一題，普通協會不是合作社，在籍80人16人書面請求開臨時會員大會。應由誰召，幾日內開完，逾期能否自行召開，原則幾日前要通知，閉會紀錄何時報原主管機關？',oral.requestedMeetingContext);
+ assert.match(association.summary,/30日內沒開完/);
+ assert.doesNotMatch(JSON.stringify(association),/普通合作社｜臨時社員大會書面請求/);
+ assert.equal(route('信用合作社全體社員81人，21人書面請求臨時社員大會，十日可以自行召開嗎？'),null);
+}
+
+{
+ const {earlyMemberPetitionClock}=require('./requested-extraordinary-meeting');
+ const early=earlyMemberPetitionClock('合作社全體社員81人，21人書面載明提議及理由，要理事會召集臨時社員大會。達法定門檻嗎？理事會10日內要作什麼？');
+ assert.equal(early.numericMemberPetition,true);
+ assert.match(early.summary,/至少 21 人。21 人達/);
+ const follow=earlyMemberPetitionClock('更正只有20個社員簽，其他條件不變，全體仍81。即使已過十日未通知，這一次能用呈報後自召嗎，還差幾人？',early.requestedMeetingContext);
+ assert.match(follow.summary,/20 人未達，還差 1 人/);
+}
