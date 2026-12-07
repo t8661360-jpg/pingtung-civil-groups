@@ -38,7 +38,11 @@ function propertyVote(t,prior,raw){
  const ch={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100,千:1000};
  const n=(p)=>{const x=cleanCount.match(new RegExp(p))?.[1];if(x==null)return null;if(/^\d+$/.test(x))return +x;if(!/[十百千]/.test(x))return x.length===1?ch[x]:null;let a=0,b=0,last=10000;for(const c of x){const z=ch[c];if(z>=10){if(z>=last)return null;last=z;a+=(b||1)*z;b=0;}else b=z;}return a+b;};
  const reuse=carried&&prior.numericVote&&/^(?:更正|不是)/.test(clean)&&/其餘(?:條件|數字)(?:都)?不變|其他(?:數字|人數).{0,16}(?:一樣|不變|照舊)/.test(clean)&&!/[0-9]|變成.{0,5}(?:人|票)/.test(clean);
- const cleanCount=type==='commerce'?word.replace(/^(?:不是(?:說|指)?|並非)(?:說|指)?(?:出席|到場|實到)(?:有|是)?[0-9零〇一二兩三四五六七八九十百千]+(?:人|位|名)?[。；，,;](?=.{0,100}(?:全體|應到).{0,35}(?:出席|到場|實到))/,''):word;
+ // A leading denial is not attendance evidence; if no replacement follows, keep attendance unknown.
+ const eventNumber='[0-9零〇一二兩三四五六七八九十百千]+';
+ const tallyWord='(?:親自(?:出席|到場|到)|出席|到場|實到|現場(?:有)?來)';
+ const negatedAttendance=new RegExp('^(?:(?:我)?更正[，,：:]?)?(?:不是(?:說|指|講)?|並非)(?:說|指|講)?(?:有)?(?:'+tallyWord+'(?:有|是)?'+eventNumber+'(?:人|位|名)?|'+eventNumber+'(?:人|位|名)'+tallyWord+')[。；，,;、]');
+ const cleanCount=type==='commerce'?word.replace(negatedAttendance,''):word;
  const slash=type==='commerce'&&prior?.type==='commerce'&&prior?.exactPropertyVote&&!/^(?:另問|另外問|換題|換個問題|換新題)/.test(clean)?clean.match(/(?:^|[^0-9])([0-9]{1,5})[/／]([0-9]{1,5})[/／]([0-9]{1,5})(?![0-9])/):null;
  const restated=slash&&[prior.numericVote?.eligible,prior.numericVote?.present,prior.numericVote?.yes].every((v,i)=>v===Number(slash[i+1]))?prior.numericVote:null;
  const eligible=(type==='commerce'?n(N+'(?:個|位|名|人)(?:會員)?代表'):null)??n('(?:應到|全體(?:有效)?(?:會員(?:代表)?|代表)?|全會(?:有效)?(?:會員(?:代表)?)?|總共|共有|總數(?:是|為)?)(?:有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n('(?:有效)?會員(?:代表)?'+N+'(?:個|位|名|人)')??n(N+'(?:個|位|名)?(?:有效|合格)?會員(?:代表)?')??n('會員代表應算'+N+'(?:個|位|名|人)')??(reuse?prior.numericVote.eligible:null)??restated?.eligible??null;
