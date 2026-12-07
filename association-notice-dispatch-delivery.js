@@ -158,7 +158,7 @@ function timingDay(s,verb){
  const numeric=(m)=>timingNum(m[1]??m[2]) * (/(?:週|周|星期)/.test(m[0])?7:1);
  // A calendar anchor is mandatory: “晚一天” is elapsed time, not “會前一天”.
  const attendance=timingAllRecipients;
- const tail='(?:確實|實際|真的|確定|才|就|已先|已經|已|有|都|全|皆|依章程|按章程|照章程|用掛號|以掛號|個別|書面|把通知|把開會通知|通知|給大家|開會信|信|'+attendance+'){0,8}';
+ const tail='(?:確實|實際|真的|確定|才|就|已先|已經|已|有|都|全|皆|依章程|按章程|照章程|用掛號|以掛號|個別|書面|把通知|把開會通知|把開會單|通知|給大家|開會信|信|'+attendance+'){0,8}';
  const a=new RegExp(timingDays+'(?:，|,)?'+tail+verb).exec(s);
  if(a)return numeric(a);
  const today=new RegExp('(?:開會|會議)(?:當天|當日)(?:才|才有|才真的|才實際|已|就|確實|通知){0,4}'+verb).test(s);
@@ -226,9 +226,12 @@ function socialNoticeTimeline(raw,prior){
   const wasLabel=(label&&held.labels?.[label])||(order&&Object.keys(held.states)[timingNum(order)-1]);
   const k=wasLabel||(first&&timingKey(first[0]));
   if(!k||!Object.hasOwn(held.states,k)||(first&&wasLabel&&timingKey(first[0])!==k))return null;
-  const tail=t.slice((wasLabel||order)?0:(first?.index??0),hits[1]?.index??t.length).split(/[；;。]/)[0];
+  const leadingNonurgent=first&&!wasLabel&&hits.length===1&&timingOrdinary.test(t.slice(0,first.index));
+  const tail=t.slice((wasLabel||order||leadingNonurgent)?0:(first?.index??0),hits[1]?.index??t.length).split(/[；;。]/)[0];
   if(!/寄|發|通知|送[達到]|收到|拿到|收件|緊急事故/.test(tail))return null;
-  states={...held.states,[k]:timingState(tail,held.states[k])};records=held.records;labels=held.labels||{};otherRecords=held.otherRecords||[];
+  const sentOnly=/(?:只有|只是|僅(?:有)?).{0,18}(?:寄出|寄發|發出|發送|交寄)/.test(tail)&&!/(?:送達|收到|拿到|收件)/.test(tail);
+  const previous=sentOnly?{...held.states[k],received:null,confirmed:false}:held.states[k];
+  states={...held.states,[k]:timingState(tail,previous)};records=held.records;labels=held.labels||{};otherRecords=held.otherRecords||[];
  }else{
   if(!/(?:一般|普通)(?:立案)?(?:社會團體|協會)|社會團體|我們(?:的)?協會|同一(?:個)?協會/.test(t)||!hits.length||!asks)return null;
   if(!/(?:寄出|寄通知|寄了|交寄|掛號|郵寄|寄了|送達|送到|送至|發出|發了|才收到|才拿到|拿到(?:開會)?通知|[天日]收件(?=[，,。；;！？?、」』]|$)|通知.{0,10}拿到|(?:開會|會議)(?:當天|當日)(?:才|已|就)?到|發送|發信|發通知|前收|[天日]收(?=[；;，,。]|$)|收到|沒收到|沒確認|收的|寄的|寄信)/.test(t)||!new RegExp(timingDays+'|緊急事故|緊急(?:的)?臨時').test(t))return null;

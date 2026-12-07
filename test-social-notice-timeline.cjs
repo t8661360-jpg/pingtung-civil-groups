@@ -47,3 +47,17 @@ test('明確換新題清空舊案，不略過新題的虛擬資產登記分流',
 test('明確否定某會議類型先讓原有的更正路由處理',()=>{
  assert.equal(socialNoticeTimeline('一般協會，不是會員大會，是理事會通知。提前七日寄出、六日收到合格嗎？'),null);
 });
+
+test('更正句首非緊急、只有寄出時，不帶用前輪的送達或一日例外',()=>{
+ const first=answer('換題：普通協會臨時會員大會是因緊急事故而召集，通知確實開會前一日送達，而不是寄出還沒到。可以適用例外嗎？').socialNoticeTimelineContext;
+ for(const q of [
+  '更正，這不是緊急事故，還是一般協會的臨時會員大會，只有開會前一日把通知寄出。是不是臨時就可一日通知？',
+  '補充，沒有緊急事故，我們會員大會只有開會前一天把開會單寄出。這樣可以嗎？',
+  '更正，臨時會員大會不緊急，只是開會前一天寄出通知。可以嗎？'
+ ]){
+  const next=answer(q,first);
+  assert.match(section(next,'會員（代表）大會'),/會前 1 日才發出，未達一般 15 日通知期/);
+  assert.equal(next.socialNoticeTimelineContext.states.assembly.received,null);
+  assert.equal(next.socialNoticeTimelineContext.states.assembly.confirmed,false);
+ }
+});
