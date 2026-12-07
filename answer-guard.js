@@ -1721,6 +1721,22 @@
     return { ...a, guarded: true, summary: '您問的「' + ask1 + '」和「' + ask2 + '」，小屏都沒有把握，怕答錯，建議您電洽承辦人員，或把問題分開、換個說法再問一次。下面先提供「' + parts[0].bg + '」的一般規定給您參考。\n\n' + a.summary };
   }
   if (typeof window !== 'undefined') window.__understandingGuard56 = understandingGuard56;
+  /* 理解把關 2026-12-07 第63輪：一個人身兼兩個身分（理事長＋會員代表、理事＋總幹事…），問「辭一個，另一個也要辭嗎／兩個都要辭嗎」，
+     答案只談其中一個身分的辭職流程，等於只答一半 → 選單 */
+  const ROLES63 = ['常務理事', '常務監事', '理事長', '副理事長', '會員代表', '總幹事', '秘書長', '理事', '監事', '會計', '出納', '會長'];
+  function rolesOf63(s) { let x = s; const got = []; for (const r of ROLES63) { if (x.includes(r)) { got.push(r); x = x.split(r).join('＿'); } } return got; }
+  function dualRoleResign63(q, a) {
+    if (!a || !a.title || a.unanswered || a.guarded) return null;
+    if (/您是不是要問|難倒小屏|想先確認|暫時無法回覆|不是這個櫃檯|兩件事|分開/.test(a.title)) return null;
+    if (a.category === '業務分流' || a.category === '打招呼') return null;
+    const raw = NFK(q);
+    if (!/(辭|不幹|不做|卸任|下台)/.test(raw) || !/(兩個|兩者|都要|也要|也得|一起|同時|一併|順便|跟著)/.test(raw)) return null;
+    const roles = rolesOf63(raw); if (roles.length < 2) return null;
+    const at = answerText(a);
+    if (roles.every(r => at.includes(r))) return null;
+    return menu2(q, similar(q, 7), '');
+  }
+  if (typeof window !== 'undefined') window.__dualRoleResign63 = dualRoleResign63;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
     if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} try { const h57 = crossHalf57(q, a); if (h57) return h57; } catch (e) {} try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {} try { const t60 = untilHalf60(q, a); if (t60) return t60; } catch (e) {} return null; }
@@ -1766,6 +1782,7 @@
     try { const u40 = understandingGuard40(q, a); if (u40) return u40; } catch (e) {}
     try { const u41 = understandingGuard41(q, a); if (u41) return u41; } catch (e) {}
     try { const u42 = understandingGuard42(q, a); if (u42) return u42; } catch (e) {}
+    try { const d63 = dualRoleResign63(q, a); if (d63) return d63; } catch (e) {}
     try { const u56 = understandingGuard56(q, a); if (u56) return u56; } catch (e) {}
     try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {}
     try { const t60 = untilHalf60(q, a); if (t60) return t60; } catch (e) {}
