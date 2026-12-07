@@ -200,7 +200,53 @@ function timingState(s,old,common){
  return {mode,sent:unknownSend||(retractedSend&&sent==null)?null:sent??old?.sent??null,received:clear?null:received??old?.received??null,confirmed:!clear&&(received!=null?all&&!incomplete:!!old?.confirmed)};
 }
 const historicalAfter=/^(?:(?:和|與|及|、)(?:會員(?:代表)?大會|理事會|監事會|理監事聯席會))?(?:都|也|均)?(?:已經|已實際|已確實|已|前次|實際|確實|正式){0,3}(?:開完|閉會|開成|開過|結束|散會)[^。；;]{0,22}(?:紀錄|記錄)/;
+// Calendar questions with named actors: an arrival date is not a dispatch date.
+function datedAssociationNotice(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>280||!/一般協會|普通協會|一般社會團體/.test(raw)||!/通知|發出|首次發|第一次發/.test(raw)||!/(?:夠|期限|逾期|遲|幾天|幾日|來得及|有沒有符合|提早)/.test(raw))return null;
+ if(/合作社|公會|工會|法院|改期|改選|延期|罷免|章程變更|決算|除名|委託|名冊|個資|退信|寄錯|群組|公告|連署|聯署|書面請求|臨時.+(?:事故|緊急)|突發|確因緊急|確有緊急/.test(raw))return null;
+ // Only the month/day form is supported here and only within the same month.
+ if(/\d{2,4}年|(?:民國|西元)|(?:去年|今年|明年)/.test(raw))return null;
+ const date='([0-9]{1,2}|[一二三四五六七八九十]{1,3})月([0-9]{1,2}|[一二三四五六七八九十]{1,3})[日號]';
+ const toNum=x=>/^\d+$/.test(x)?Number(x):x.includes('十')?((x.split('十')[0]?'〇一二三四五六七八九'.indexOf(x.split('十')[0]):1)*10+(x.split('十')[1]?'〇一二三四五六七八九'.indexOf(x.split('十')[1]):0)):'〇一二三四五六七八九'.indexOf(x);
+ const known=new RegExp(date,'g');
+ // Negated dates must not displace a positive date.
+ const t=raw.replace(new RegExp('(?:不是|並非)(?:在|於)?'+date+'(?:第一次發|首次發|收到|收件|發出|首次寄)?(?=[，,。；;！？?、])','g'),'').replace(/(?:不是|並非)(?:緊急臨時|臨時)?(?:會員(?:代表)?大會|理事會|監事會)(?=[，,。；;！？?、]|$)/g,'');
+ const all=[...t.matchAll(known)];
+ if(all.length!==2)return null;
+ const k='(會員(?:代表)?大會|理事會|監事會)';
+ const meeting=new RegExp(k+'(?:定在|訂在|排在|訂於|仍定在|仍是|仍|在|是|:|於|開會日是)?'+date+'(?=(?:才)?(?:要?開|召開)|[，,。；;！？?、])').exec(t);
+ if(!meeting)return null;
+ const safety=t.replace(/(?:不是(?:因為|因|有|發生)?|並非(?:因|有)?|非|不|沒有(?:任何)?|無)緊急(?:事故|會)?/g,'');
+ if(/緊急|(?:不是|並非)(?:因)?臨時事故.{0,5}(?:改期|延期)/.test(safety))return null;
+ const named=[...t.matchAll(/會員(?:代表)?大會|理事會|監事會/g)].map(x=>/大會/.test(x[0])?'assembly':x[0]);
+ if(new Set(named).size>1)return null;
+ const mm=toNum(meeting[2]), day=toNum(meeting[3]); const kind=meeting[1];const assembly=/大會/.test(kind);
+ const notice=all.find(m=>m.index!==meeting.index+meeting[0].indexOf(meeting[2]+'月'));
+ if(!notice||toNum(notice[1])!==mm||mm<1||mm>12)return null;
+ const sentDay=toNum(notice[2]);const end=new Date(Date.UTC(2001,mm,0)).getUTCDate();
+ if(day<1||day>end||sentDay<1||sentDay>end)return null;
+ const clause=t.slice(Math.max(0,notice.index-12),notice.index+notice[0].length+36);
+ const incoming=/(?:收到|送達|收件|通知到各|通知到全|拿到)/.test(clause);
+ const unsure=/(?:實際|真正)?(?:何時|哪天|日期|日子)?(?:發出|寄出|寄發)(?:日|日子|日期|時間)?(?:還)?(?:未知|不(?:清楚|知道|確定)|沒核對|待查)|(?:不知道|不清楚|尚未核實).{0,9}(?:發出|寄出|寄發)/.test(t);
+ const outgoing=new RegExp(date+'(?:才|就|這天才)?(?:首次|第一(?:次|擺))?(?:發出(?:通知)?|寄出(?:通知)?|發(?:開會)?通知|寄(?:開會)?通知|發(?=[，,。；;！？?]))|(?:發出|寄出|首發|首次發|第一次發)(?:日期|日|時間)?(?:是在|是|在|於)?'+date).test(clause);
+ if((!incoming&&!outgoing)||(unsure&&!incoming))return null;
+ const ordinary=/不是(?:臨時事故|緊急)|非緊急|不緊急|沒有緊急|沒啥急事|例行|定期|普通(?:理事會|監事會)/.test(t)||unsure;
+ if(!ordinary)return null;
+ const diff=day-sentDay,min=assembly?15:7;
+ if(diff<0)return null;
+ // At an exact boundary do not contradict official examples or assume a specific delivery form.
+ if(outgoing&&!unsure&&!incoming&&diff===min)return null;
+ const notCertain=!outgoing||unsure||incoming;
+ const haveRecords=/(?:紀錄|記錄).{0,12}(?:報|送)|(?:開完|閉會|散會|尚未開).{0,14}(?:紀錄|記錄)/.test(t);
+ const status=notCertain?'只知道'+mm+'月'+sentDay+'日收到，距開會相隔 '+diff+' 天，但不能用收到日直接判逾期；先核對實際發出日及依法通知的證明。':mm+'月'+sentDay+'日發出到'+mm+'月'+day+'日開會，相隔 '+diff+' 天；就一般通知時間而言，'+(diff<min?'未達通常會前 '+min+' 日。':'已達通常會前 '+min+' 日，仍須使用適用的通知方式。');
+ const steps=[['一般通知與緊急例外','一般'+kind+'通常須於會前 '+min+' 日通知。依法通知須能證明對應出席人發出、內容與方式。只有因緊急事故召集臨時會議，才另核對開會前一日確實送達。']];
+ if(haveRecords)steps.push(assembly?['會員大會會議紀錄','若尚未召開，不開始算閉會期限；實際閉會後 30 日內報原主管機關備查。通知期限和紀錄期限不能互相代替，不用預定日期或寫好紀錄日開始。']:['一般理事會、監事會會議紀錄','例行會議紀錄自行留存及依法提供閱覽，不是所有會議都要 30 日內報備；特定事項依法應報的另行辦理。']);
+ return {direct:true,guarded:true,category:'一般協會｜開會通知與會議紀錄',title:kind+'：通知發出與實際收到分開',summary:status,steps,refs:[refs[0],refs[1],refs[2],refs[3]],questionState:{focus:'compound'}};
+}
+
 function socialNoticeTimeline(raw,prior){
+ const dated=datedAssociationNotice(raw);if(dated)return dated;
  const reset=/^(?:換個題|換個問題|換新題|換一題|換題|新題|新問題|另問|改問)[，,：:\s]*/;
  let t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(reset.test(t)){t=t.replace(reset,'');prior=null;}
@@ -277,7 +323,7 @@ function socialNoticeTimeline(raw,prior){
  if(records||otherRecords.length)sources.push({title:'人民團體會務輔導辦法第12條：會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'});
  return {direct:true,guarded:true,category:'一般協會｜各場會議的通知期限',title:'一般通知看發出日期，緊急例外看實際送達',summary:(correction?'只更新你指定的那一場，其他場次保留。':'每場會議分開看，不能把緊急開會的送達方式套進一般通知。')+'下列只判通知條件，不逕認定會議或決議有效、無效。',steps,refs:sources,questionState:{focus:'social-notice-timeline'},socialNoticeTimelineContext:{scope:'social-notice-timeline',states,records,labels,otherRecords}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt,ordinaryAssemblyNoticeOrganization,plainBoardEmergency,socialNoticeTimeline};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,handbookNotice,boardNoticeReceipt,ordinaryAssemblyNoticeOrganization,plainBoardEmergency,socialNoticeTimeline,datedAssociationNotice};return;}
 root.verifiedAssemblyNoticeOrganization=ordinaryAssemblyNoticeOrganization;root.verifiedBoardNoticeReceipt=boardNoticeReceipt;root.verifiedPlainBoardEmergency=plainBoardEmergency;root.verifiedAssociationNoticeDispatch=route;
 root.verifiedHandbookNotice=handbookNotice;
 root.verifiedSocialNoticeTimeline=socialNoticeTimeline;
