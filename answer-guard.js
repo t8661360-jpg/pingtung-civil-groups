@@ -1667,6 +1667,20 @@
     return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
   }
   if (typeof window !== 'undefined') window.__jointHalf59 = jointHalf59;
+  /* 理解把關第60輪：一句問兩件事，後半短問「（會費）要繳到哪個月／算到什麼時候」，答案完全沒談繳到何時 → 明講後半沒把握；
+     整句只問繳到何時而答案沒談 → 出選單（「公會會員退會，入會費可以退嗎，常年會費要繳到哪個月」原本只答退費） */
+  function untilHalf60(q, a) {
+    if (!a || a.guarded || !a.summary || a.unanswered || /兩件事|分開回答|難倒|您是不是要問|想先確認|不是這個櫃檯/.test(a.title || '')) return null;
+    const parts = splitAsk(q); if (!parts || !parts.length || parts.length > 2) return null;
+    const UNTIL = { test: x => /(繳|付|收|算|計算|計)到(哪個月|哪一個月|幾月|什麼時候|甚麼時候|何時|哪一天|哪天|哪時|幾號)/.test(x) && /(會費|費用|費|錢|款|股金)/.test(x) && !/任期|屆/.test(x) }; // 只管「會費繳到何時」，任期算到何時另有答案
+    if (/(繳|付|收|算|計)到|按月|按比例|比例計|依比例|當月|當期|月份/.test(textOf(a))) return null;
+    if (parts.length === 1) { const one = (parts[0].bg || '') + parts[0].ask; if (one.length > 40 || !UNTIL.test(NFK(parts[0].ask))) return null; return menu(q, null); }
+    if (parts[1].bg) return null;
+    const ask2 = parts[1].ask || '';
+    if (ask2.length > 16 || !UNTIL.test(NFK(ask2))) return null;
+    return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+  }
+  if (typeof window !== 'undefined') window.__untilHalf60 = untilHalf60;
   /* 理解把關第56輪：一句問兩件事，兩半單獨都配不到已核對答案，整句答案又兩半都沒談到（只是在答前面的背景）→ 明講兩半都沒把握，保留背景的一般規定
      （「協會要請專職人員，薪水可以用政府補助來付嗎，還有要報縣府嗎」原本只答聘僱程序） */
   const STOP56 = /可不可以|可以|能不能|能否|是否|怎麼辦|怎麼|如何|怎樣|什麼|甚麼|要不要|需不需要|有沒有|會不會|還要|還有|還是|的話|或是|或者|以及|另外|請問|幾|多少|多久|嗎|呢|或|和|跟|與|的|了|要|是|又|也|他|她|我們|協會/;
@@ -1707,7 +1721,7 @@
   if (typeof window !== 'undefined') window.__understandingGuard56 = understandingGuard56;
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
-    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} try { const h57 = crossHalf57(q, a); if (h57) return h57; } catch (e) {} try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {} return null; }
+    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} try { const h57 = crossHalf57(q, a); if (h57) return h57; } catch (e) {} try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {} try { const t60 = untilHalf60(q, a); if (t60) return t60; } catch (e) {} return null; }
     try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
     try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) { let c2 = null; try { c2 = termAndRenew30(q, c); } catch (e) {} return c2 || c; } } catch (e) {}
@@ -1752,6 +1766,7 @@
     try { const u42 = understandingGuard42(q, a); if (u42) return u42; } catch (e) {}
     try { const u56 = understandingGuard56(q, a); if (u56) return u56; } catch (e) {}
     try { const j59 = jointHalf59(q, a); if (j59) return j59; } catch (e) {}
+    try { const t60 = untilHalf60(q, a); if (t60) return t60; } catch (e) {}
     try { const u6 = understandingGuard6(q, a); if (u6) return u6; } catch (e) {}
     try {
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
