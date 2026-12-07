@@ -1776,7 +1776,9 @@
       if (typeof KB === 'undefined' || !KB.some(e => e.title === a.title)) return null; // 只把關內建流程型答案
       if (!(a.steps && a.steps.length >= 3)) return null;
       const t = NFK(q);
-      if (t.length < 8 || !SPECIFIC.test(t) || HOWTO.test(t)) return null;
+      /* 理解把關第62輪：「理事會開會一定要準備茶點嗎」是問要不要準備某樣東西（是非題），不是問怎麼準備；「要準備什麼、哪些文件」仍算流程問題 */
+      const yesNoPrep = /(一定要|要不要|需不需要|需要|必須|得要|非要)(先)?準備(?!什麼|甚麼|啥|哪些|那些|哪幾|文件|資料|書表|表單)[\u4e00-\u9fff]{1,6}(嗎|呢|\?|？|$)/.test(t) && !/怎麼|如何|怎樣|流程|步驟|程序|手續/.test(t);
+      if (t.length < 8 || !SPECIFIC.test(t) || (HOWTO.test(t) && !yesNoPrep)) return null;
       let rel = [a.title, ...similar(q, 6).filter(x => x !== a.title)].slice(0, 7);
       if (rel.length < 2) rel = [a.title, ...similar(q, 3, 0.15).filter(x => x !== a.title)].slice(0, 4); // 找不到夠像的問題時，也不硬給流程答案：至少列出這則流程讓民眾自己選
       return { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',

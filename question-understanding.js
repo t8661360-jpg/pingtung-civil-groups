@@ -39,6 +39,8 @@
   if((election&&(timing||/屆滿|屆期|期滿|任滿|到期/.test(q)))||(term&&/屆滿|屆期|期滿|任滿|到期/.test(q)&&timing))return{focus:'election-window',domain};
   if(term&&domain==='mixed'&&/任期/.test(q)&&/理事|監事|理監事/.test(q)&&/一樣|相同|不同|差別|有差|差在|差異/.test(q)&&!/理事長|主席|總幹事|連任|改選|起算|屆滿|延長/.test(q))return{focus:'term-length',domain}; /* 理解把關1201-28：協會和合作社的理事任期一不一樣＝各幾年 */
   if(term&&/多久|多長|幾年|幾個月|上限|最長/.test(q))return{focus:'term-length',domain};
+  /* 理解把關 2026-12-07 第62輪：「理事長是兩年一任還是四年一任」「理事長兩年一任嗎」＝問每屆任期幾年（原本沒有「任期」二字而難倒小屏） */
+  if(/[兩二三四五六\d]年一(任|屆)|一(任|屆)[是有為]?[兩二三四五六\d]年/.test(q)&&/理事長|會長|理事|監事|理監事|主席/.test(q)&&/還是|嗎|喔|吧|對不對|是不是|對嗎/.test(q)&&!/連任|連選|幾屆|兩屆|做滿|當滿|已經|做了|當了/.test(q))return{focus:'term-length',domain};
   if(/理事會|監事會|理監事會/.test(q)&&/多久|幾次|幾個月|頻率|每年|半年|三個月/.test(q))return{focus:'meeting-frequency',domain};
   if(/大會/.test(q)&&/多久|幾次|頻率|每年|一年/.test(q))return{focus:'assembly-frequency',domain};
   if(election&&/文件|資料|應備|送什麼|送哪些|帶什麼|準備哪些|要備/.test(q))return{focus:'documents',domain};
