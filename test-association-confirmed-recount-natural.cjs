@@ -35,3 +35,25 @@ test('pending motion, pending official recount, private estimate and hypothetica
  const m=ask('我是一般協會會員大會，主席已主持並經現場投票通過清查，清查也辦完，但我只知道全體100人。有哪些數字真的還要確認才知道要不要散會？');
  assert.match(JSON.stringify(m.steps),/只確認沒有的數字.*不必重報已知的應到100人/);
 });
+
+{
+ const {liveAssemblyMotion:motion}=require('./association-live-quorum-recount');
+ const assert=require('node:assert/strict');
+ const q='一般協會應到40，先有27人報到；會中清查動議已通過，點名只20。主席能不能繼續普通案、要記哪兩個時間的數字、會員大會紀錄什麼時候報？';
+ const first=motion(q);
+ assert.equal(first.associationQuorumRecount.current,20);
+ assert.match(first.summary,/未達 21 人.*不能再表決/);
+ const follow=motion('更正，重新點名是21人在場，不是20，40應到及動議通過都沒變。普通的同意不同意二選一表決，11人同意，能不能繼續、票有沒有過？',first.associationQuorumRecount);
+ assert.match(follow.summary,/21 人.*達 21 人/);
+ assert.match(follow.steps.flat().join(' '),/11 票達到這個票數門檻/);
+ const invalid=motion(q.replace('清查動議已通過','清查動議尚未表決').replace('點名只20','私下點名只20'));
+ assert.doesNotMatch(invalid?.summary||'',/依法清點後只有 20 人/);
+}
+
+{
+ const {liveAssemblyMotion:motion}=require('./association-live-quorum-recount');
+ const assert=require('node:assert/strict');
+ const prior={liveAssembly:true,state:'confirmed',total:40,current:20};
+ const a=motion('更正，我只是私下重新點名是21人在場，主席還沒有正式重數。原本的正式數字沒有改。可以說原案通過嗎？',prior);
+ assert.doesNotMatch(a?.summary||'',/依法清點後有 21 人/);
+}
