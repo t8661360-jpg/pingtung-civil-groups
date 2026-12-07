@@ -15,7 +15,7 @@ assert.equal(f('更正，清算還沒完成，圖記先保管嗎？',fin.associa
 assert.match(f('本協會被廢止許可，已向法院登記為社團法人，理事可以先拿走剩餘款嗎？').steps.flat().join(' '),/先了結現務、收取債權和清償債務/);
 assert.match(f('社會團體解散已清算，原理事還可使用舊圖記處理未繳稅捐與協會捐款嗎？',r.associationRevocationContext).title,/協會解散後/);
 for(const s of ['合作社被撤銷立案後，原理事能清算嗎？','協會理事會的決議被撤銷，圖記要繳回嗎？','協會會不會被廢止？原負責人應如何避免被廢止立案？','協會立案後怎麼開戶？','櫃檯確認協會解散登記:legal'])assert.equal(f(s),null,s);
-const h=fs.readFileSync('index.html','utf8');assert.match(h,/association-revocation-winddown\.js\?v=20261207-585/);assert.match(h,/associationRevocationContext=associationRevocation.associationRevocationContext/);
+const h=fs.readFileSync('index.html','utf8');assert.match(h,/association-revocation-winddown\.js\?v=20261207-586/);assert.match(h,/associationRevocationContext=associationRevocation.associationRevocationContext/);
 
 const uncertain='我們是社會團體，昨晚才收到撤銷立案通知但還沒確認生效，也不知道有沒有法院登記。理事長可以用舊章還會員會費、付欠款，再把補助先留著嗎？';
 for(const t of [uncertain,'不清楚有沒有做法院法人登記的協會收到廢止許可，銀行帳冊要交給誰？','協會被廢止許可，登記狀況不曉得法院那邊有沒有，理事能否拿舊圖記去銀行？']){

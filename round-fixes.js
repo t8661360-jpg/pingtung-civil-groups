@@ -18445,6 +18445,27 @@ function cross1207r60(t){
  return null;
 }
 /* 交叉巡檢 2026-12-07 第64輪（新增句子條文皆核對 statutes.json.gz 原文：人民團體法§6、§12、§27、§33、§58；人民團體會務輔導辦法§6、§8、§10、§18；社會團體財務處理辦法§11、§17） */
+function cross1207r65(t){
+ if(cross1207r65._busy)return null;
+ const FQ={focus:'cross-1207r65'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const OP=n=>({title:'人民團體法第'+n+'條',source:LAW+'D0050091'});
+ const ER=n=>({title:'人民團體選舉罷免辦法第'+n+'條',source:LAW+'D0050093'});
+ const CO=n=>({title:'合作社法第'+n+'條',source:LAW+'D0050112'});
+ const base={direct:true,category:'人民團體會務說明',notes:[],questionState:FQ,actions:[tel]};
+ /* 1. 不辦改選，理事長自己延任（原被答成「解散」） */
+ if(!/(合作社|社員|工會|農會|漁會)/.test(t)&&/(理事長|會長)/.test(t)&&/((不辦|不要辦|不用辦|免辦|不想辦|不舉辦)(理監事|理事|監事)?(的)?(選舉|改選)|不改選|不想改選|不要改選|不用改選|不必改選)/.test(t)&&/(延任|延長任期|自己延|自行延|繼續當|一直當|自己連任下去)/.test(t)){
+  return Object.assign({},base,{category:'選舉與改選',title:'理事長不能自己決定延任：理監事要在任期屆滿前一個月內改選，確有困難才能申請縣府核准延長，最長三個月',
+   summary:'不可以。理事、監事要在任期屆滿前一個月內辦理改選；確實有困難的，可以向縣府申請核准延長，延長的期限不得超過三個月（人民團體選舉罷免辦法第21條第1項）。\n\n法規沒有讓理事長自己宣布延任的規定，延長一定要先經縣府核准。\n\n如果超過期限又沒有申請延長，屬違反法令，縣府可以警告並限期改善；屆期未改善或情節重大的，才會撤免職員、限期整理、廢止許可甚至解散（人民團體法第58條）。\n\n理事長連任以一次為限（人民團體法第20條）。'+TAIL,
+   statutes:[ER(21),OP(58),OP(20)]});}
+ /* 3. 合作社所得稅＋社員股金可以退嗎（原只答稅，漏答退股） */
+ if(/合作社/.test(t)&&/(所得稅|營所稅|營利事業所得稅|盈餘.{0,4}稅|要不要繳稅)/.test(t)&&/(股金|退股|退社|股份).{0,6}(退|拿回|領回)|(退|拿回|領回).{0,4}(股金|股份)/.test(t)){
+  return Object.assign({},base,{category:'合作社',title:'合作社所得稅與股金退還：稅要看合作社種類並洽國稅局；股金要先退社，退社原則上在年度終了時',
+   summary:'您問了兩件事，分開回答：\n\n一、盈餘要不要繳所得稅：合作社法第7條只寫合作社「得」免徵所得稅及營業稅，不是所有合作社都自動免稅；實際免不免、怎麼申報，要看合作社種類和實際營運，請向所在地的國稅局確認。\n\n二、社員股金可以退嗎：股金要先「退社」才談退還。社員得在年度終了時退社，但要在三個月前提出請求書；章程可以把這段期間延長到六個月，社員是法人的可以延長到一年（合作社法第27條）。合作社的入社或退社，要經社員大會決議（第68條）。股金怎麼退，要看章程「社股金額及其繳納或退還的規定」（第9條之1第6款），合作社法沒有另外規定退多少，請先看章程。'+TAIL,
+   statutes:[CO(7),CO(27),CO(68),{title:'合作社法第9條之1',source:LAW+'D0050112'}]});}
+ return null;
+}
 function cross1207r64(t){
  if(cross1207r64._busy)return null;
  const FQ={focus:'cross-1207r64'};
@@ -20134,7 +20155,7 @@ function queue1207(t){
 }
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol323(norm(q))||cross1207r64(norm(q))||cross1207r63(norm(q))||cross1207r62(norm(q))||cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=patrol323(norm(q))||cross1207r65(norm(q))||cross1207r64(norm(q))||cross1207r63(norm(q))||cross1207r62(norm(q))||cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol320(norm(q))||patrol319(norm(q))||patrol318(norm(q))||patrol317(norm(q))||patrol316(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=pending1207(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol315(norm(q))}catch(e){x=null}
