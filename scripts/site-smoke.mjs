@@ -3,6 +3,8 @@ import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
   // 每日巡檢 2026-12-08（review/daily）
+  ['臨時會員大會怎麼開', '先符合召開時機'],
+  ['改選理監事之後要在幾天內報縣府，要附哪些資料', '改選常用的應備文件有'],
   ['常務理事只剩兩個，常務監事也出缺，理事會還能開嗎', '理事會能不能開'],
   ['社區發展協會會員可以當公會理事嗎', '難倒小屏'],
   ['協會總幹事由合作社理事兼任，薪水怎麼算', '您是不是要問'],
