@@ -135,8 +135,8 @@ function commercialBoardResignationVote(input){
  let num='(\\d{1,2}|[一二兩三四五六七八九十]{1,3})',people='(?:個|位|名|席|人){0,2}';
  const value=s=>{if(s===undefined)return null;if(/^\d+$/.test(s))return Number(s);s=s.replace(/兩/g,'二');const digs='〇一二三四五六七八九';if(!s.includes('十'))return digs.indexOf(s);const [a,b]=s.split('十');return (a?digs.indexOf(a):1)*10+(b?digs.indexOf(b):0);};
  const first=patterns=>{for(const pattern of patterns){const m=t.match(new RegExp(pattern));if(m)return value(m[1]);}return null;};
- const total=first([type+'會'+num+people+type, type+'會?'+num+people+'在任', '(?:現有|現任|在任|總共|一共|共有|應有)'+num+people+type, type+'(?:會|仍|有|本來有)?'+num+people+'(?=來了|、|，|,|。|;|；|在任|總共)',num+people+type+'(?=總數|在任|[、，,。;；]|[0-9一二兩三四五六七八九十]+(?:位|名|人|個)?(?:出席|到場|到))',num+'(?:個人|位理事|名理事|位監事|名監事)(?:中|裡)?有'+num+people+'到']);
- const present=first([num+people+'(?:親自出席|到場|實際出席|出席|到(?=[、，,。;；]|$))','(?:出席(?:仍|有|是)?|到場(?:仍|是|有)?|來了|到會|親到|到)'+num+people]);
+ const total=first([num+people+'(?:有效|在任|現任)'+type,type+'會'+num+people+type, type+'會?'+num+people+'在任', '(?:現有|現任|在任|總共|一共|共有|應有)'+num+people+type, type+'(?:會|仍|有|本來有)?'+num+people+'(?=來了|、|，|,|。|;|；|在任|總共)',num+people+type+'(?=總數|在任|[、，,。;；]|[0-9一二兩三四五六七八九十]+(?:位|名|人|個)?(?:出席|到場|到))',num+'(?:個人|位理事|名理事|位監事|名監事)(?:中|裡)?有'+num+people+'到']);
+ const present=first(['(?:實際親自到場|親自來了?|本人到了?|實到|親自到場(?:共|有)?)'+num+people,num+people+'(?:親自出席|到場|實際出席|出席|到(?=[、，,。;；]|$))','(?:出席(?:仍|有|是)?|到場(?:仍|是|有)?|來了|到會|親到|到)'+num+people]);
  const yes=first([num+'(?:張|位|個|名|人)?(?:人)?(?:票)?(?:同意|贊成|贊同|點頭|說好)', '(?:同意|贊成|贊同)(?:票數|票)?(?:仍|是|改成|改為|只有|有)?'+num+'(?:票|位|人)', '(?:每案|各有|都是)'+num+'票']);
  const mixed=/普通會務|一般議案|一般決議|普通案/.test(t);
  if(mixed&&!/(?:每案|兩案(?:都|各)|同樣|各有)\d+票|(?:每案|兩案(?:都|各)|同樣|各有)[一二兩三四五六七八九十]+票/.test(t))return null;
