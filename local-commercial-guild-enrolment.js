@@ -18,7 +18,7 @@ function countyCommerceFeeCap(t,prior) {
  if(/同業公會.{0,9}(?:會員公司|的公司)常年會費分級|公司繳(?:它自己行業的?)?公會|能用同一個級距|收新常年會費|先收|調整會費|兩份章程|乙.{0,10}議案/.test(t))return null;
  const negDirect=/(?:不是|並非)(?:直接(?:入會)?會員|直接入會(?:的)?(?:行號|公司)|行號直接會員)/.test(t);
  const group=/(?:作為|是|改成|改為|以)縣(?:市)?商業會(?:的)?團體會員|(?:我|我們|它|乙).{0,12}(?:是|為)(?:縣(?:市)?商業會(?:的)?)?(?:團體會員|團體公會)|(?:公會|團體會員)自己繳給|公會.{0,7}繳給縣(?:市)?商業會/.test(t);
- const direct=!negDirect&&(/(?:直接(?:入會|入(?:屏東)?縣商業會|加入|加|會員|行號)|個別會員|自己加縣商業會)/.test(t)&&/(?:行號|公司|商號|店|直接會員)/.test(t)||/本業.{0,10}(?:無|沒有)公會.{0,10}直接入(?:屏東)?縣商業會/.test(t));
+ const direct=!negDirect&&(/(?:直接(?:入會|入(?:屏東)?縣商業會|加入|加|會員|行號|公司會員)|個別會員|自己加縣商業會)/.test(t)&&/(?:行號|公司|商號|店|直接會員)/.test(t)||/本業.{0,10}(?:無|沒有)公會.{0,10}直接入(?:屏東)?縣商業會/.test(t));
  const pair=group&&direct||/(?:分開|兩邊|兩種|兩類|一起問|甲.{0,25}乙).{0,80}(?:團體會員|公會).{0,130}(?:直接|行號)/.test(t);
  if(!group&&!direct&&!pair)return null;
  const day=/取代|商業會內商業同業公會/.test(t);
@@ -26,21 +26,23 @@ function countyCommerceFeeCap(t,prior) {
  const refs=[law(59),law(60)];
  const company='縣商業會直接會員的公司、行號，常年會費由該會章程訂定，不能超過各團體會員繳納常年會費的最低金額。每家只能由負責人或經理人其中一人出任代表；一般會計不能只靠受託成為代表。';
  const collective='縣商業會的團體會員（例如本縣各業公會）常年會費，按該團體會員自身常年會費的十分之一至十分之二，由縣商業會章程訂定；代表名額按其負擔經費比例和同一部章程，不是每家只派一位。';
- const mny='(?:[0-9][0-9,，]{0,8}(?:元|千|萬)|[零〇一二兩三四五六七八九十百千萬]{1,8}(?:元|千|萬))(?![0-9零〇一二兩三四五六七八九十百千萬])';
+ const mny='(?:(?:[0-9]{1,3}|[一二兩三四五六七八九十]{1,4})萬(?:[0-9]|[一二兩三四五六七八九])(?:千)?(?:元)?|[0-9][0-9,，]{0,8}(?:元|千|萬)|[零〇一二兩三四五六七八九十百千萬]{1,8}(?:元|千|萬))(?![0-9零〇一二兩三四五六七八九十百千萬])';
  const split=t.replace(/(?<=\d)[,，](?=\d{3}(?:元|[^\d]|$))/g,'').split(/[，,。；;！？!?]/).filter(Boolean);
- const minClues=/(?:最低(?:的)?團體會員|團體會員.{0,14}(?:最低|最少|最便宜)|繳最少的.{0,8}公會|最便宜的團體會員|最便宜的公會會員)/;
+ const minClues=/(?:最低(?:的)?團體(?:會員|會費)|團體會員.{0,14}(?:最低|最少|最便宜)|繳最少的.{0,8}公會|最便宜的團體會員|最便宜的公會會員)/;
  const sums=part=>[...part.matchAll(new RegExp(mny,'g'))].map(z=>amount(z[0]));
  function amount(raw) {
   const q=raw.replace(/元$/,'').replace(/[,，]/g,'');
   if(/^\d+$/.test(q))return Number(q);
   const d={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9}, u={十:10,百:100,千:1000,萬:10000};
   if(/^\d+[千萬]$/.test(q))return Number(q.slice(0,-1))*u[q.at(-1)];
+  const shorthand=q.match(/^([0-9]{1,3}|[一二兩三四五六七八九十]{1,4})萬([0-9]|[一二兩三四五六七八九])(?:千)?$/);
+  if(shorthand){const top=amount(shorthand[1]);const tail=amount(shorthand[2]);return top*10000+tail*1000;}
   let n=0,b=0,w=0;
   for(const k of q){if(k==='萬'){w+=(n+b||1)*10000;n=0;b=0;}else if(k in u){n+=(b||1)*u[k];b=0;}else if(k in d)b=d[k];else return null;}
   return w+n+b;
  }
- const minimum=split.filter(k=>minClues.test(k)&&!/不確定|不知道|不清楚|還沒查|多少/.test(k)).flatMap(sums);
- const proposed=split.filter(k=>!minClues.test(k)&&/(?:收|定|訂|開|繳|付).{0,5}/.test(k)).flatMap(sums);
+ const minimum=split.filter(k=>minClues.test(k)&&!/不確定|不知道|不清楚|還沒查|多少|可能|聽說|假設/.test(k)).flatMap(sums);
+ const proposed=split.filter(k=>!minClues.test(k)&&!/(?:不是|並非)(?:要|想|要改成|要收)|不知道|不清楚|尚未確認/.test(k)&&(/(?:收|定|訂|開|繳|付).{0,5}/.test(k)||(new RegExp('(?:直接(?:入會的?)?(?:公司(?:會員)?|行號(?:會員)?|會員)|公司直接會員|行號直接會員)(?:的)?(?:常年會費|年費|會費)?(?:是|為|想要)?'+mny).test(k)||new RegExp('^(?:本公司(?:的)?)?(?:常年會費|年費)(?:是|為|想要)?'+mny).test(k)))).flatMap(sums);
  const compare=direct&&!pair&&minimum.length===1&&proposed.length===1&&minimum[0]>0&&proposed[0]>0;
  const steps=[];
  let summary='';
