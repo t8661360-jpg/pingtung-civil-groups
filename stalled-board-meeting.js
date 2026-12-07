@@ -46,7 +46,46 @@ function answer(q,p){
 }
 // High-specificity lane: three meetings actually called, or an explicit
 // correction to the legally different no-call scenario. Never guess a board.
+// Treat a missed mandatory session as a summons issue, not a director's
+// personal absence, nor the special 15-day rule for a signed request.
+function ordinaryMissedBoard(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>420||/^[^。?]{0,5}(?:換(?:一)?題|另問|新案)|合作社|公會|工會|農會|漁會|財團法人|監事會|會員(?:代表)?大會|聯席|連署|聯署|臨時(?:理事)?會|辭呈|罷免案|出席名冊|公開|群組/.test(t))return null;
+ const corrected=/^(?:同一個普通協會[,，])?(?:我|再)?(?:更正|補充|剛才說錯|剛說錯)/.test(t);
+ const self=/協會|社會團體/.test(t)&&/理事會/.test(t)&&/理事長/.test(t);
+ const old=corrected&&prior?.knownOrdinaryMissedBoard===true?prior:null;
+ if(!self&&!old)return null;
+ // Mask only the explicitly disclaimed premise; keep the replacement.
+ const s=t.replace(/(?:不是|並非)(?:每次|三次|兩次|3次|2次)?(?:有(?:依法)?召集|有(?:依法)?發通知|依法召集)(?:但|卻|而)?(?:出席不足|沒成會|流會)?[喔哦]?(?=[,，。；;]|而是|是|$)/g,'')
+          .replace(/(?:不是|並非)(?:有|無)?(?:開成|沒開(?:成)?|沒有召集|未召集)(?=[,，。；;]|而是|是|$)/g,'')
+          .replace(/(?:不是|並非)(?:三|兩|二|3|2)(?:個)?(?:會次|次|場|回)(?=[,，。；;]|而是|是|$)/g,'');
+ const premise=s.replace(/可以拿沒召集會議的規定/,'');
+ const noNotice=/沒(?:有)?發通知|沒(?:有)?召開|沒(?:有)?召集|不召開|未召開|未召集|漏開|沒通知|沒開(?:理事會|會|剛好)|都沒發/.test(premise);
+ const legalNotice=/依法.{0,5}(?:召集|通知)|照規定.{0,5}(?:召集|通知)|通知(?:都|均)?(?:發了|依法)|每次都有(?:發)?通知|都有(?:照規定發|發)通知/.test(s);
+ const noReason=/沒理由|無正當理由|沒有正當理由|無故|講不出理由/.test(s);
+ const contraryReason=/有正當理由|不確定.{0,6}(?:理由|召集)|理由還沒核實/.test(s)&&!noReason;
+ const failed=/流會|沒成會|不成會|未成會|人不夠|出席不足/.test(s);
+ const count=s.match(/(?:剛好|只(?:有)?|漏開|連續|接連|連|是|第|^)\D{0,2}([2-9二兩三四五六七八九])(?:個)?(?:會次|回|場|次|個應召開的理事會)/)?.[1]||
+  s.match(/([2-9二兩三四五六七八九])(?:個)?(?:會次|回|場|次)(?:該開|應開|都|應召開|沒有召開|沒召集)/)?.[1];
+ const n=count?({'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9}[count]??Number(count)):null;
+ const missed=/超過(?:兩|二|2)(?:個)?會次|逾(?:兩|二|2)(?:個)?會次/.test(s)?3:n;
+ const ask=/解除|解掉|拔掉|換掉|改選|誰.{0,6}處理|多久|指定/.test(s);
+ if(!ask||contraryReason)return null;
+ const isFailed=legalNotice&&failed&&!noNotice&&missed>=3;
+ const isMissed=(noNotice&&noReason||old?.mode==='missed'&&noNotice&&!legalNotice)&&!failed&&missed>=2;
+ if(!isFailed&&!isMissed)return null;
+ const freq=/多久|頻率|幾個月|定期/.test(s);
+ const refList=[act(30,'未召開會議'),act(32,'指定召集'),act(43,'社會團體的理事會頻率'),rules(14,'指定召集條件')];
+ let summary=isFailed?'有依法通知卻連續流會，不等於無正當理由不召集，不能只憑流會解除理事長。連續三次以上依法召集均未成會，主管機關核實後得指定一名理事召集。':
+  missed===2?'剛好兩個會次還不符合人民團體法第30條的門檻；不能只因這兩次解除理事長。要無正當理由不召開超過兩個會次，才適用這條。':
+  '如果所說的無正當理由不召開理事會已超過兩個會次，屬第30條：由主管機關解除理事長職務並另行改選。不是由個別會員直接解除，也不當然失去理事席次。';
+ if(freq)summary+=' 一般社會團體的理事會至少每六個月開一次；章程要求更頻繁就依章程。';
+ const steps=isFailed?[['把實際流會情形留存','整理每次通知及送達、簽到或有效出席人數、流會紀錄，向原立案主管機關說明。沒有依法指定，不由個別理事自行召集。']]:[['先確認會次與事由','核對章程、原應開會次、通知紀錄和有無正當理由，再請原立案主管機關查明。這不同於個別理事無故缺席或書面連署召開臨時會。']];
+ if(/公開|群組/.test(t))return null;
+ return {direct:true,category:'一般協會｜理事會召集',title:isFailed?'依法通知仍流會，與沒召集不同':'定期理事會沒召集：先看會次與理由',summary,steps,refs:refList,questionState:{focus:'cross-stalled-board-confirmed-failures'},stalledBoardContext:{knownAssociationBoard:true,knownOrdinaryMissedBoard:true,mode:isFailed?'failed':'missed'}};
+}
 function confirmedFailures(q,previous){
+ const oral=ordinaryMissedBoard(q,previous); if(oral)return oral;
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'')
   .replace(/(?:不是|並非)(?:普通|一般)?合作社(?:，|,|。|；|;|$)/g,'');
  const continuation=previous?.knownAssociationBoard===true&&/^(?:我)?(?:更正|補充|其實)/.test(t);
