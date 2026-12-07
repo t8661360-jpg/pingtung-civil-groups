@@ -56,14 +56,15 @@ function associationPaperCustody(raw,previous){
 }
 function route(q){
  const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s+/g,'');
- const classified=t.replace(/(?:不是|並非|非)(?:一般|普通)?(?:信用合作社|信合社|合作社|社會團體|協會)(?:的話)?/g,'');
+ const classified=t.replace(/(?:不是|並非|非)(?:一般|普通|人民團體的)?(?:信用合作社|信合社|合作社|社會團體|協會)(?:的話)?/g,'');
  // A complaint about the count plus a request to submit it is distinct from filing minutes or scheduling a new election.
  const tallyConcern=/(?:唱票|開票|點票|計票|算票)[^。；?？]{0,15}(?:不對|不合規|不合法|有問題|有疑問|有疑義|弄錯|有錯|怪怪的|有爭議|算錯)|(?:檢舉|反映|申訴|質疑)(?:的)?(?:是)?[^。；?？]{0,9}(?:開票|唱票|計票|點票|算票)/.test(classified)
    &&!/(?:不是|並非|沒有要|不打算)(?:要)?(?:檢舉|反映|質疑)(?:的是)?(?:開票|唱票|計票|點票)|(?:不是|並非)(?:在問|要問|說)(?:開票|唱票|計票|選舉異議)/.test(classified);
  const tallyWritten=tallyConcern&&/(?:寫信|書面|申訴書|異議書|正式反映)/.test(t)
    &&/(?:幾(?:天|日)|十五(?:天|日)|15(?:天|日)|期限|哪[一天裡邊]|哪天|給誰|交誰|誰收|先拿給|往哪|寄給|送給|怎麼提)/.test(t);
  const focusedTally=tallyWritten&&association.test(classified)&&!/(?:合作社|公會|工會|股東|管委會|公寓大廈|里長|村長|學校|黨內|投開票所|投票所|中央選舉委員會|決算|修章|章程修正|收支報表|罷免)/.test(classified);
- if(!t||t.length>445||!election.test(t)||(!problem.test(t)&&!focusedTally)||/信用合作社|信合社|保險合作社|商業同業公會|職業公會|工會|農會|漁會|政黨黨內/.test(classified))return null;
+ const deadlineAsk=/選舉.{0,12}結果.{0,8}(?:宣布|公布|公告)|改選.{0,12}結果.{0,8}(?:宣布|公布|公告)/.test(t)&&/(?:沿用|套(?:用)?|比照|仍是).{0,4}(?:十五|15)(?:日|天)/.test(t)&&/向誰|向哪(?:裡|個)|(?:何|什麼)形式.{0,5}提出/.test(t);
+ if(!t||t.length>445||!election.test(t)||(!problem.test(t)&&!focusedTally&&!deadlineAsk)||/信用合作社|信合社|保險合作社|商業同業公會|職業公會|工會|農會|漁會|政黨黨內/.test(classified))return null;
  // 第58輪理解把關：只問選票要保存多久、多久才能銷毀（沒有爭議、證據、法院），交給選票保存期限答案
  if(/(?:保存|保留|保管|留)(?:多久|幾年|多長)|多久(?:才)?(?:能|可以|就可以)?(?:銷毀|丟掉|清掉)|幾年(?:才)?(?:能|可以)?(?:銷毀|丟掉)|什麼時候(?:才)?(?:能|可以)?(?:銷毀|丟掉|清掉)|(?:可以|能|可不可以|能不能)(?:馬上|立刻|直接|就|先|當天)?(?:銷毀|丟掉|清掉|丟)(?:了)?(?:嗎|呢)?$/.test(t)&&!/異議|無效|爭議|爭訟|官司|檢舉|賄選|買票|法院|證據|保全|拆封|有人|對手|疑義|算錯|重算|吵/.test(t))return null;
  const nonPublic=/不是公職|非公職|不是(?:議員|村里長|里長|村長)(?:選舉)?/.test(t);
@@ -75,9 +76,10 @@ function route(q){
  /* 理解把關1201-28：當選後自己要不要請客、辦桌、謝票，不是選舉異議 */
  if(/(當選|選上)(理事長|理事|監事)?(了|後|之後|以後)?.{0,4}(要不要|需不需要|需要|一定要|要|該|應該|可以|可不可以|能不能).{0,4}(請客|請大家吃飯|請會員吃飯|請吃飯|辦桌|宴客|擺桌|謝票)/.test(t)&&!/(異議|無效|證據|保全|賄選|買票|檢舉|開票|結果|被請|有人|對手|對方|別人|他)/.test(t))return null;
  const declared=/；團體確認：/.test(raw);
- const assoc=declared?/團體確認:一般協會/.test(t):association.test(classified.replace(/(?:比照|套用|如同)協會/g,''));
- const coop=declared?/團體確認:一般合作社/.test(t):coops.test(classified)&&!assoc;
- const explicitElection=/選舉結果|改選.{0,4}(?:監事|理事)|選舉那天|選(?:出)?(?:社員代表|理監事|理事|監事)|出席確認:/.test(classified)&&!/不是選舉|非選舉|不是改選/.test(t);
+ const unknownOrg=!declared&&association.test(classified)&&coops.test(classified)&&/(?:不知|沒弄清楚|不清楚|無法確認|不確定|還未查清)[^。；;?!！？]{0,14}(?:協會|合作社)(?:還是|或|抑或|也可能(?:是)?)[^。；;?!！？]{0,6}(?:協會|合作社)/.test(classified);
+ const assoc=declared?/團體確認:一般協會/.test(t):!unknownOrg&&association.test(classified.replace(/(?:比照|套用|如同)協會/g,''));
+ const coop=declared?/團體確認:一般合作社/.test(t):!unknownOrg&&coops.test(classified)&&!assoc;
+ const explicitElection=deadlineAsk||/選舉結果|改選.{0,4}(?:監事|理事)|選舉那天|選(?:出)?(?:社員代表|理監事|理事|監事)|出席確認:/.test(classified)&&!/不是選舉|非選舉|不是改選/.test(t);
  const contrast=coop&&/人民團體的|協會的|直接套用/.test(t);
  const marked=/；出席確認：/.test(raw);
  const notHere=marked?/出席確認:我沒出席/.test(t):/沒(?:有)?去|沒有到場|未出席|不在場|沒出席|未到場|沒在現場|我沒到/.test(t)&&!/比照沒|比照未|不是沒|不是未/.test(t);
@@ -89,7 +91,7 @@ function route(q){
  const doubleRounds=/兩輪|兩場|兩個會|分兩次|理事又互選/.test(t);
  const askedEvidence=/保全|銷毀|拆封|保存|保留|法院|證據|名單公開|姓名|私訊/.test(t);
  const considerVoting=/賄選|買票|轉.{0,8}換投|拿錢|換選票|餽贈|饋贈|請客|請.{0,8}吃飯|送錢|送禮|耳語/.test(t);
- const common={direct:true,associationTallyObjectionPriority:focusedTally,questionState:{focus:'compound',domain:'election-objection'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const common={direct:true,associationTallyObjectionPriority:focusedTally||unknownOrg,questionState:{focus:'compound',domain:'election-objection'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  if(!assoc&&!coop){
   return {...common,category:'選舉｜先確認團體和進度',title:'先保留選舉資料，再確認是協會還是合作社',summary:'僅憑傳聞不能判定選舉無效；先保存原有通知、紀錄及合法取得的證據，不要翻拍選票或公開私訊。協會和合作社的異議對象及時間不同。',steps:[['已開票的話','先記下選舉何時宣布結果、你有沒有出席、是否已向會議主席或主持人反映。確認團體後，可再比對書面期限。']],needsElectionFacts:true,choiceHeading:'這是哪一種團體的選舉？',choices:[
    {label:'一般協會選舉',question:raw+'；團體確認：一般協會。'},

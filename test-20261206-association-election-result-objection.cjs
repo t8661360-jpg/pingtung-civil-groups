@@ -17,3 +17,22 @@ test('combined but clearly named sessions distinguish recipients and postal mark
  assert.equal(route('我是商業同業公會會員，有出席理事選舉，結果六天了能提異議嗎？'),null);
  assert.equal(route('一般協會理事選舉我當天有到場，結果六天了，決算怎麼報？也問異議。'),null);
 });
+
+{
+ const {route:f}=require('./association-election-result-objection');
+ const a=f('一般協會大會改選已公布，當天本人沒到也沒有投票，今天宣布後第2天。能否走出席會員的15日書面選舉異議、先保存哪些原始資料、縣府收件等於當選失效嗎？');
+ require('node:assert/strict').match(a.summary,/沒有出席，不能直接套用/);
+ require('node:assert/strict').match(JSON.stringify(a.steps),/不等於選舉無效/);
+ const b=f('我那天沒進場的，一般協會理監事選出來，說十五天內可以寫。我沒參加是算誰收、哪個途徑、可不可以自己去拆票驗？');
+ require('node:assert/strict').match(b.summary,/沒有出席，不能直接套用/);
+ require('node:assert/strict').match(JSON.stringify(b.steps),/不自行拆票/);
+ const c=f('更正，其實有出席該一般協會選舉，但我只有向監票員說，還沒向主席或主持人正式提。結果宣布後仍在十五日內，下一步、哪個單位收、多久回覆？',b.context);
+ require('node:assert/strict').match(c.summary,/15 日內.*協會/);
+ require('node:assert/strict').match(JSON.stringify(c.steps),/監票員反映不當然/);
+}
+
+{
+ const {route:f}=require('./association-election-result-objection');
+ const absent=f('更正，我是一般協會會員但沒出席這次改選。公布後兩天，可以照出席會員的十五日方式寫給協會嗎、我能先保留哪些資料、縣府收了是否代表選舉無效？');
+ require('node:assert/strict').match(absent.summary,/沒有出席，不能直接套用/);
+}

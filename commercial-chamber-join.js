@@ -25,15 +25,30 @@ function mixed(t){
 function singleCompany(t){
  if(!actorCompany.test(t)&&!/我店|開店/.test(t))return null;
  if(!joining.test(t)||!/(?:商業會|同業公會|要加哪|哪個規則|入會.{0,6}(?:怎麼|如何))/.test(t))return null;
+ if(/(?:還沒|目前沒|暫時|只是|網路上|上網|搜尋|沒有確定).{0,10}找不到/.test(t))return null;
  const facts=t.replace(/(?:不是|不代表|不等於)(?:說)?(?:沒有|沒|無).{0,9}(?:公會|同業公會)/g,'');
  if(/不確定|還沒查|沒查到到底|不知道|尚未確認|可能沒有|有沒有|是否有|如果有|如果沒有/.test(facts))return null;
  const missing=/(?:沒有|沒|無)(?:這行的|本縣的|可以入的|對應的?|相符的?|任何相符的?)?(?:商業同業|商業|同業)?公會/.test(facts);
  const existing=/(?:已有|已經有|有相符的?|有對應的?|有合法的?|確實有)(?:屏東(?:縣)?|縣內|本縣)?(?:商業同業|商業|同業)?公會/.test(facts.replace(/(?:沒有|無)(?:相符的?|對應的?)?(?:商業同業|商業|同業)?公會/g,''));
- if(missing===existing)return null;
- const result=missing?'公司、行號若已在縣內依法登記並營業，且確實沒有相符的縣內商業同業公會，應加入縣（市）商業會，屬直接會員（第55條第2款）。':'公司、行號若已在當地依法登記並營業，且已有相符的商業同業公會，應於開業後一個月內加入該公會，不以這個業別直接加入縣（市）商業會（第12條、第55條）。';
+ const unconfirmed=!missing&&!existing&&/找不到(?:相符|對應)?的?(?:商業)?同業公會/.test(facts)&&/能|可以|可否|該|要/.test(facts)&&/直接(?:加入|入會|入|加).*商業會/.test(facts);
+ if(missing===existing&&!unconfirmed)return null;
+ const result=unconfirmed?'可以，但前提是公司、行號已在縣內依法登記並營業，且確實沒有相符的同業公會，才依第55條第2款直接加入縣（市）商業會。「找不到」不一定等於沒有；先依實際營業業別查名冊或向主管機關確認，若有相符公會，依第12條加入該公會。':missing?'公司、行號若已在縣內依法登記並營業，且確實沒有相符的縣內商業同業公會，應加入縣（市）商業會，屬直接會員（第55條第2款）。':'公司、行號若已在當地依法登記並營業，且已有相符的商業同業公會，應於開業後一個月內加入該公會，不以這個業別直接加入縣（市）商業會（第12條、第55條）。';
  const penalty=['公司、行號應入會卻未入會','由應加入的商業團體先以書面通知限期入會，其期限不得少於三個月。逾期未入會，報請主管機關另通知於三個月內入會；再逾期未入會，才由主管機關依第63條第1項處新臺幣1,500元至10,000元罰鍰。'];
- return {direct:true,guarded:true,category:'商業團體｜公司、行號加入哪個團體',title:missing?'沒有相符公會：公司加入縣（市）商業會':'已有相符公會：公司加入同業公會',summary:result,
+ return {direct:true,guarded:true,category:'商業團體｜公司、行號加入哪個團體',title:unconfirmed?'先確認縣內是否確無相符公會':missing?'沒有相符公會：公司加入縣（市）商業會':'已有相符公會：公司加入同業公會',summary:result,
   steps:[penalty],docs:[],laws:[],refs:[law(12),law(55),law(63),rules(42)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
+}
+
+function pairedShop(t){
+ if(!hasGuild.test(t)||!hasChamber.test(t)||!/(?:同業公會|公會本身|公會自己).{0,18}(?:加入|加|入|進).{0,6}(?:縣|屏東).{0,5}商業會|縣商業會.{0,22}同業公會.{0,12}團體會員/.test(t))return null;
+ const bits=t.split(/[，,。；;!?！？]/);
+ const shop=bits.find(x=>/(?:店家|那(?:家|間)店|公會裡的店|底下店家|公司|行號)/.test(x)&&!/^不是/.test(x)&&/(?:再(?:跟著|另外)?加|加一次|另外(?:加|入)會|還要加|跟著加|再入會|重複入會)/.test(x));
+ if(!shop)return null;
+ const affirmative=/(?:已經有|已有|確有)(?:合法)?(?:相符|對應)的?(?:商業)?同業公會|公會裡的店家/.test(shop)&&!/未確認|不確定|沒有|不知/.test(shop);
+ const direct='有相符公會的公司、行號不因該公會加入縣商業會，就必須以同一業別再加入縣商業會。';
+ const company=['公司、行號：看自己的業別是否有相符公會',direct+' 若在縣內依法登記營業，且確無相符公會，才依第55條第2款加入縣商業會，成為直接會員。不同業別要分別核對。'];
+ return {direct:true,guarded:true,category:'商業團體｜公會與公司分流',title:'公會要入縣商業會，店家不因此重複入會',
+ summary:'是兩件事。縣內商業同業公會本身依法加入縣商業會。'+(affirmative?direct:'公司、行號是否直接加入，則要看該業別在縣內有沒有相符公會。'),
+ steps:[guildMembership,company],docs:[],laws:[],refs:[law(12),law(55),law(63),law(67)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
 }
 function route(q){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
@@ -43,9 +58,10 @@ function route(q){
    .replace(/(?:要不要|還要|要|須|得)(?:進|進入)(?=(?:屏東縣|本縣|縣)商業會)/g,m=>m.replace(/進(?:入)?$/,'加入'))
    .replace(/(?:要不要|還要|要|須|得)加(?=縣商業會)/g,m=>m+'入')
    .replace(/(?:^|[，,。；;])(?:不是|並非|不)(?:在)?(?:問)?(?:店家|公司|行號|商號)(?:怎麼入會|要不要(?:入會|入公會|加(?:入)?公會)|加入公會)?(?:啦|喔)?(?=[，,。；;！!？?]|$)/g,'')
-   .replace(/(?:^|[，,。；;])(?:也)?(?:不是|並非)(?:在)?(?:問)?(?:商業同業)?公會(?:本身|自身|自己)?(?:要不要加入|要不要入會)?(?=[，,。；;]|$)/g,'')
+   .replace(/(?:^|[，,。；;！!？?])(?:也)?(?:不是|並非)(?:在)?(?:問)?(?:商業同業)?公會(?:本身|自身|自己)?(?:要不要加入|要不要入會)?(?=[，,。；;！!？?]|$)/g,'')
    .replace(/(?:[，,。；;])沒有任何(?:商業同業)?公會(?:沒加|未加入|沒加入)商業會(?=[，,。；;]|$)/g,'');
- const solo=/^(?:換題|另問|新問題|更正)[：:,，]?/.test(t)||/(?:是這家|這(?:家|間)公司|這家公司|(?:本縣|縣內).{0,5}登記.{0,7}(?:營業|開店)|我店在縣內)/.test(t);
+ const paired=pairedShop(t);if(paired)return paired;
+ const solo=/^(?:換(?:一件事|題)|另問|新問題|更正)[：:,，]?/.test(t)||/(?:是這家|這(?:家|間)公司|這家公司|(?:本縣|縣內).{0,5}登記.{0,7}(?:營業|開店)|我店在縣內)/.test(t);
  const roles=/公會(?:本身|自身|自己)|(?:商業(?:同業)?公會|同業公會)(?:尚未|未|沒)(?:加入|入會).{0,10}(?:商業會)/.test(t);
  if(solo&&!roles){
   const company=singleCompany(t);if(company)return company;
