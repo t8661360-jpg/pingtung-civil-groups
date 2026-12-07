@@ -79,9 +79,9 @@ function countyAnnualRatio(t,prior){
  const county=/(?:縣(?:[（(]市[）)])?(?:的)?商業會|縣商會)/.test(t)&&!/(?:不是|不問|並非)(?:要問)?(?:屏東)?縣(?:市)?商業會/.test(t);
  if(!county&&!next)return null;
  if(!next&&!/常年會費|會費|年費|團體會員.{0,10}(?:繳|收)|最低.{0,8}團體會員/.test(t))return null;
- if(!next&&!/團體會員|各(?:業)?公會|同業公會|我們公會|公會自己的/.test(t))return null;
+ if(!next&&!/團體會員|各(?:業)?公會|同業公會|我們公會|公會自己的|收公會\d{1,3}(?:\.\d+)?(?:%|趴)/.test(t))return null;
  const clean=t.replace(/(?:不是|並非)(?:原(?:先|本)的?)?(?:\d+(?:\.\d+)?%|兩成半|二成半|四分之一|兩成|二成|百分之(?:\d{1,3}|[零一二兩三四五六七八九十]{1,3}))(?=[,，。；;]|$)/g,'');
- const rates=[...clean.matchAll(/(?<!\d)(\d{1,3}(?:\.\d+)?)\s*%|([零一二兩三四五六七八九十])成(半)?|四分之一|百分之(\d{1,3}|[零一二兩三四五六七八九]?十[一二兩三四五六七八九]?|[零一二兩三四五六七八九])(?![0-9零一二兩三四五六七八九十百千萬點.])/g)];
+ const rates=[...clean.matchAll(/(?<!\d)(\d{1,3}(?:\.\d+)?)\s*(?:%|趴)|([零一二兩三四五六七八九十])成(半)?|四分之一|百分之(\d{1,3}|[零一二兩三四五六七八九]?十[一二兩三四五六七八九]?|[零一二兩三四五六七八九])(?![0-9零一二兩三四五六七八九十百千萬點.])/g)];
  if(!rates.length||rates.length>1&&rates.some(match=>match[4]!=null))return null;
  const pct=rates.at(-1);
  const m={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
@@ -89,19 +89,34 @@ function countyAnnualRatio(t,prior){
  const n=pct[1]!=null?+pct[1]:pct[2]!=null?m[pct[2]]*10+(pct[3]?5:0):
    word==null?25:/^\d+$/.test(word)?+word:tens.length===2?(tens[0]?m[tens[0]]:1)*10+(tens[1]?m[tens[1]]:0):m[word];
  if(!Number.isFinite(n)||n<0||n>100||/不確定.{0,9}(?:比例|幾成|百分之)|可能.{0,6}(?:\d+%|百分之)/.test(clean))return null;
- const pair=/公司|行號/.test(t)&&/最低|繳最少|最少/.test(t)||next&&prior.pair;
+ const pair=/公司|行號/.test(t)&&/最低|繳最少|最少|最便宜的團體會員/.test(t)||next&&prior.pair;
  const money=/^(?:一萬二(?:千)?|一萬|八千(?:元)?|九千(?:元)?|1萬2(?:千)?|\d{1,6}(?:元|萬|千)?)(?![0-9零一二兩三四五六七八九十百千萬])/;
  function num(s){const v=s?.match(money)?.[0]?.replace(/元$/,'');if(!v)return null;const known={一萬二:12000,一萬二千:12000,"1萬2":12000,"1萬2千":12000,一萬:10000,八千:8000,九千:9000};return known[v]??(/^\d+$/.test(v)?+v:/^\d+[千萬]$/.test(v)?+v.slice(0,-1)*(v.endsWith('萬')?10000:1000):null);}
  const low=num(clean.match(/(?:最低(?:的|一個)?團體會員|繳最少的(?:團體會員|公會)|最低團體會員|團體會員(?:所繳)?最低金額)(?:實際)?(?:只|要|仍然|仍)?(?:繳(?:納)?|是|為)?(.*)/)?.[1]);
  const feeScope=clean.replace(/((?:直接(?:入會)?(?:的)?(?:公司|行號))(?:會員)?)[,，](?=則|仍|要|收|繳)/g,'$1');
  const proposed=feeScope.split(/[，,。；;！？!?]/).map(x=>num(x.match(/(?:直接(?:入會)?(?:的)?(?:公司|行號)(?:會員)?|直接會員|(?:公司|行號)(?:仍|還需要|需|要)?)(?:的常年會費|的會費|會費)?(?:仍然|仍|則|要|需|須|可(?:不可以)?|是否|要為|定|訂|以|收|繳){0,5}(.*)/)?.[1])).filter(x=>x!==null).at(-1);
+ // A comparison can resolve the statutory cap without inventing either amount.
+ const directActor=/(?:直接(?:入會|加入)?(?:的)?(?:公司|行號)(?:會員)?|(?:公司|行號)直接會員)/;
+ const minimumMention=/(?:最便宜的團體會員|最低(?:的)?(?:那(?:一)?(?:家|個|名))?(?:的)?團體會員|團體會員(?:的|裡|中|所繳)?(?:最低|最少)(?:額|金額)?|(?:所有)?公會(?:的|裡|中)(?:最低|最少)(?:的)?(?:那一家|那家|一個|一家|額|金額)?)/;
+ const compared=feeScope.split(/[。；;！？!?]/).flatMap(sentence=>{
+  const actor=directActor.exec(sentence);if(!actor)return [];
+  const tail=sentence.slice(actor.index+actor[0].length);
+  if(/不確定|不清楚|不知道|假設|如果|可能|未確認|(?:是不是|是否|有沒有|會不會)(?:剛好)?(?:跟|和|與|等於|高於|超過|比)/.test(sentence))return [];
+  const lowMention=minimumMention.exec(tail);if(!lowMention)return [];
+  const start=Math.max(0,lowMention.index-6),end=lowMention.index+lowMention[0].length;
+  const window=tail.slice(start,end+9);
+  if(/(?:高過|高於|超過|比).{0,16}(?:最低|最少)|(?:最低|最少).{0,13}(?:更高|高出|多收|高)(?=$|[，,])/.test(window)&&!/(?:沒有|未|不|不會)(?:高於|高過|超過)/.test(window))return ['above'];
+  if(/(?:一樣|相同|同額|相等|等於|同樣)/.test(window)&&!/(?:不一樣|不相同|不相等|不等於|不同額)/.test(window))return ['equal'];
+  return [];
+ });
+ const relation=new Set(compared).size===1?compared[0]:null;
  const limitUnknown=/(?:最低|繳最少|最少).{0,20}(?:不知道|不清楚|未提供|還沒查|不確定|沒說)|(?:不知道|不清楚|未提供|還沒查|不確定|沒說).{0,12}(?:最低|繳最少|最少)/.test(t);
  const limit=limitUnknown?null:low??(next&&/(?:最低額|最低團體會員|最低繳額)(?:金額)?(?:仍然不變|不變|照舊)|其他不變|金額和最低額不變/.test(t)?prior.limit:null);
  const fee=proposed??(next&&/(?:直接公司|公司)(?:金額)?(?:仍|不變|照舊)|其他不變|金額和最低額不變/.test(t)?prior.fee:null);
  const text=n>20?'不能收 '+n+'%：縣商業會對團體會員的常年會費，最高是該團體自身常年會費的 20%。':n<10?'不足法定 10% 的下限，不能按 '+n+'% 訂定。':'就比例而言，'+n+'% 在 10% 到 20% 之內，還要依縣商業會章程訂定。';
- const summary=text+(pair&&limit!==null&&fee!==null?' 直接公司會員另外算：'+fee+' 元'+(fee>limit?'高於 '+limit+' 元，不可以。':'未超過 '+limit+' 元；仍須符合章程。'):'');
+ const summary=text+(pair&&limit!==null&&fee!==null?' 直接公司會員另外算：'+fee+' 元'+(fee>limit?'高於 '+limit+' 元，不可以。':'未超過 '+limit+' 元；仍須符合章程。'):pair&&relation==='equal'?' 直接公司、行號會員另算：依題述與團體會員最低額相同，沒有超過法定金額上限；仍須依縣商業會章程。':pair&&relation==='above'?' 直接公司、行號會員另算：依題述高於團體會員最低額，超過法定金額上限，不能這樣收。':'');
  return {direct:true,guarded:true,category:'商業團體｜縣商業會常年會費',title:'縣商業會向團體會員收費，先看法定比例',summary,
-  steps:[['團體會員的比例','依商業團體法第59條第1款，以公會等團體會員自身的常年會費為基準，縣商業會章程可訂十分之一至十分之二，不套用同業公會向公司收費的第33條。'],...(pair?[['直接公司、行號的額度','依同條第2款，直接會員的常年會費，由縣商業會章程訂定，不得超過各團體會員實際繳納常年會費的最低額。'+(limit===null||fee===null?' 未給最低額或公司費額時，只能先說上限，不能猜金額。':'')]]:[])],refs:[law(59)],questionState:{focus:'county-article59-explicit-ratio'},localGuildContext:{scope:'county-article59-explicit-ratio',pair,limit,fee}};
+  steps:[['團體會員的比例','依商業團體法第59條第1款，以公會等團體會員自身的常年會費為基準，縣商業會章程可訂十分之一至十分之二，不套用同業公會向公司收費的第33條。'],...(pair?[['直接公司、行號的額度','依同條第2款，直接會員的常年會費，由縣商業會章程訂定，不得超過各團體會員實際繳納常年會費的最低額。'+((limit===null||fee===null)&&!relation?' 未給最低額或公司費額時，只能先說上限，不能猜金額。':'')]]:[])],refs:[law(59)],questionState:{focus:'county-article59-explicit-ratio'},localGuildContext:{scope:'county-article59-explicit-ratio',pair,limit,fee}};
 }
 function countyCommerceDues(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
