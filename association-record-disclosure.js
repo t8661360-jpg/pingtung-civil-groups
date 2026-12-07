@@ -194,6 +194,11 @@
  function financeAuditAccess(question,previous){
   const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
   if(!q||q.length>330)return null;
+  const memberBank=/協會|社會團體/.test(q)&&!specialized.test(q)&&/(?:一般|普通|只是)(?:的)?會員|(?:我只是|我是)(?:一般|普通)?協會(?:的)?會員/.test(q)&&!/(?:擔任|身為|我(?:同時|也是|是))監事|(?:已|有|持|拿)(?:正式|書面)?授權|法院|檢察|政府資訊公開|自己(?:的)?帳戶|本人(?:的)?帳戶/.test(q)&&/銀行/.test(q)&&/帳戶(?:明細|資料)|銀行(?:交易)?明細|對帳單|匯款(?:資料|明細|紀錄)|交易明細/.test(q)&&/(?:向|從|找|叫|請)銀行|銀行.{0,8}(?:調|給|提供|申請)/.test(q)&&/可(?:不可以|以|否)|能(?:不能|否|直接|向|從|找|調)|可以直接|我要|想/.test(q);
+  if(memberBank)return {direct:true,guarded:true,category:'一般協會｜會員查帳與銀行保密',title:'一般會員不能僅憑會籍向銀行調取協會明細',summary:'不行。光憑一般會員身分，不能直接向銀行調取協會存款、整份帳戶明細或他人的匯款資料。',steps:[
+   ['向協會提出具體查閱請求','可先列出要核對的年度、款項或議案，向協會查看依法公告的財務收支與留存的大會紀錄；有疑義可請監事會按職權查核，不把監事會查核權當成一般會員可以直接向銀行索取。'],
+   ['原始紀錄與對外提供分開','協會依法保留原始帳證；如確有提供依據，按前述目的和必要範圍處理，勿公開他人帳號、聯絡資料或完整匯款紀錄。不要在櫃檯貼帳號或完整單據。']
+  ],refs:[law('銀行法第48條：銀行客戶往來資料保密','G0380001',48),law('社會團體財務處理辦法第20條：財務收支公告','D0050097',20),law('社會團體財務處理辦法第22條：監事會財務查核','D0050097',22),law('人民團體會務輔導辦法第12條：會員查閱會議紀錄','D0020094',12)],questionState:{focus:'association-member-bank-records'}};
   const publicScope=memberAuditPublicScope(q,previous);
   if(publicScope)return publicScope;
   const correction=supervisorAuditCorrection(q,previous);
