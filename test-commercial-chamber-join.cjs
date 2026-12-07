@@ -15,3 +15,21 @@ assert.equal(route('普通協會要不要依商業團體法裁罰沒加入的公
 
 assert.match(route('本縣已有對應同業公會。一間剛開業的登記行號跟那個公會本身，各要加入哪個團體？各適用哪一條？').summary,/已有相符公會.*公會本身加入/);
 assert.match(route('同一縣有一家登記行號和一家商業同業公會沒加入各自應加入的團體，兩條流程先由誰通知、期限和結果分別是什麼？能用公司罰鍰罰公會嗎？').steps[1][1],/不能直接套/);
+
+{
+ const oral=route('不是行號，我問的是公會自己，還沒入縣商業會會怎樣？');
+ assert.match(oral.summary,/第63條第2項/);
+ assert.match(route('我是問公會自己要不要入縣商業會，不是店家要不要入公會啦。').summary,/第63條第2項/);
+ const noGuild=route('更正，不是自己不願入會，而是這家屏東公司的業別根本沒有相符的公會，也不是公會自身要不要加入。這家公司要加入縣商業會嗎？');
+ assert.match(noGuild.summary,/縣（市）商業會.+第55條第2款/);
+ assert.match(noGuild.steps[0][1],/第63條第1項/);
+ const hasGuild=route('換題：同一個縣已有合法商業同業公會，只有公司尚未加入公會，沒有任何公會沒加商業會。這要走哪個規則？');
+ assert.match(hasGuild.summary,/開業後一個月內加入該公會/);
+ assert.match(hasGuild.steps[0][1],/第63條第1項/);
+ assert.equal(route('換題：我們公司還沒查到到底有沒有同業公會，應加入縣商業會嗎？'),null);
+ assert.equal(route('換題：一般協會不是商業同業公會，也要加入縣商業會嗎？'),null);
+}
+for(const q of [
+ '本縣有登記也實際開店，行業在屏東縣內確實沒有對應商業同業公會，是否應加入縣商業會？',
+ '我們這行屏東沒有公會可以入，我店在縣內有登記也有營業，現在是不是改加入屏東縣商業會？'
+])assert.match(route(q).summary,/第55條第2款/,q);
