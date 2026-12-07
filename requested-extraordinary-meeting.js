@@ -42,10 +42,10 @@ function coopCount(value){
  return n+v;
 }
 function coopSpecialPetition(raw,last){
- const t=raw.replace(/(?:不是|並非)(?:一般|普通)?協會/g,'').replace(/不是問[^。；;!?！？]{0,18}(?:到場|人到)[。；;!?！？]?/g,'');
- if(!t||/信合社|信用合作社|農會|漁會|公會|社務會|臨時(?:理事|監事)會|(?:一般|普通)協會|法院法人/.test(t))return null;
- const correction=/^(?:承接|更正|補充|所以|那)/.test(t)&&!/換題|另問|另起/.test(t);
- const prior=correction?last?.coopPetition:null;
+ const t=raw.replace(/(?:不是|並非)(?:一般|普通)?協會/g,'').replace(/(?:不是|並非)信用合作社(?=[,.;、。；！？!?]|$)/g,'').replace(/不是問[^。；;!?！？]{0,18}(?:到場|人到)[。；;!?！？]?/g,'');
+ if(!t||t.length>420||/信合社|信用合作社|農會|漁會|公會|社務會|臨時(?:理事|監事)會|(?:一般|普通)協會|法院法人/.test(t))return null;
+ const correction=/^(?:承接|更正|補充|所以|那|還是上題|同一題)/.test(t)&&!/換題|另問|另起/.test(t);
+ const prior=correction&&/召集|通知|提案|連署|聯名|書面|簽|十[天日]|10[天日]|成會|出席|幾票|門檻/.test(t)?last?.coopPetition:null;
  const first=typeof last?.q==='string'&&last.group==='coop'&&correction;
  const explicit=/合作社|社員大會/.test(t);
  if(!explicit&&!prior&&!first)return null;
@@ -53,14 +53,16 @@ function coopSpecialPetition(raw,last){
  if(!prior&&!/臨時(?:社員)?大會|社員大會|全體社員|(?:合作社|社員).{0,32}請理事會開會|(?:合作社|社員).{0,32}(?:十天|10天|十日|10日).{0,10}(?:通知|寄)/.test(t))return null;
  const total=t.match(new RegExp('(?:全體社員|社員(?:全體|一共|共|有)?|合作社(?:一共|共|有)?|全體(?:仍|有)?|總共)'+coopQuantity+'(?:個|名|位|人)?'))?.[1];
  const signText=t.replace(new RegExp('不是'+coopQuantity+'(?:人|位|個|名)?','g'),'');
- const sign=signText.match(new RegExp(coopQuantity+'(?:個|名|位|人)(?:人|社員)?(?:依法|合法|具名)?(?:\u66f8面|寄|簽|提案|連署|送)'))?.[1];
+ const sign=signText.match(new RegExp(coopQuantity+'(?:個|名|位|人)(?:人|社員)?(?:依法|合法|具名|正式|共同){0,2}(?:\u66f8面|寄|簽|提案|連署|聯名|送)'))?.[1];
  const all=coopCount(total)??prior?.all, yes=coopCount(sign)??prior?.yes;
  if(!Number.isInteger(all)||all<1||!Number.isInteger(yes)||yes<0||yes>all)return null;
  const threshold=Math.ceil(all/4), present=Math.floor(all/2)+1, enough=yes>=threshold;
  const summary='全體 '+all+' 名社員，四分之一以上至少 '+threshold+' 人。'+yes+' 人'+(enough?'達人數門檻。':'未達，還差 '+(threshold-yes)+' 人；不能憑本次請求逾期呈報自行召集。');
+ const presentCount=coopCount(t.match(new RegExp('(?:實到|實際到場|出席)'+coopQuantity+'(?:個|名|位)?人'))?.[1]);
+ const voteLine=Number.isInteger(presentCount)&&presentCount>0&&presentCount<=all&&/普通決議|幾票|表決/.test(t)?(presentCount<present?'本題只有 '+presentCount+' 人出席，依法不能成會，不能用贊成票補足。':'若本案是一人一票的一般決議，實到 '+presentCount+' 人，須過半數即至少 '+(Math.floor(presentCount/2)+1)+' 票同意。'):'';
  const steps=[
   ['10日是發召集通知，不是開完','有效請求須以書面寫明提議事項和理由，向理事會提出並留下提出證明。'+(enough?'自有效請求提出後10日內，理事會若沒有發召集通知，社員得先呈報原主管機關，再依法自行召集。':'先補足有效簽署並依法重新提出；從有效請求提出起算，不從原來不足額的請求起算。')],
-  ['另算會前通知與實際出席','依法召集仍須在開會七日前以書面通知，載明召集事由與提議事項。題述全體 '+all+' 人，社員出席須過半，至少 '+present+' 人才成會；簽名請求不等於出席。']
+  ['另算會前通知與實際出席','依法召集仍須在開會七日前以書面通知，載明召集事由與提議事項。題述全體 '+all+' 人，社員出席須過半，至少 '+present+' 人才成會；簽名請求不等於出席，也不算同意票。'+voteLine]
  ];
  return {direct:true,guarded:true,category:'普通合作社｜臨時社員大會書面請求',title:'連署、十日發通知和七日前書面通知分開算',summary,steps,refs:[c(46),c(47),c(48)],requestedMeetingContext:{q:raw,group:'coop',coopPetition:{all,yes}},questionState:{focus:'cross-explicit-answer-gate'}};
 }
