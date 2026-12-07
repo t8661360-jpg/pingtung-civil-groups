@@ -126,33 +126,36 @@ function commercialMemberClosure(input){
 }
 function commercialBoardResignationVote(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
- const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般協會|普通協會|商業同業公會|商業公會|工業同業公會|工業公會|縣商業會)(?=[,，;；。]|$)/g,'');
- if(!/商業(?:同業)?公會/.test(t)||/商業會|工業(?:同業)?公會|普通協會|一般協會|合作社|工會|醫師公會|理事長|召集人|理監事聯席|罷免|解職|總辭|全部.{0,4}辭|出席身分不明|代理|委託|代簽|代投|分開開兩場/.test(t)||
- !/辭職|請辭|准辭|不做了|不當了/.test(t)||!/理事|監事/.test(t)||!/出席|到場|來了|同意|點頭|贊成|通過|夠不夠|准不准/.test(t))return null;
+ const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般協會|普通協會|商業同業公會|商業公會|工業同業公會|工業公會|縣商業會)(?=[,，;；。]|$)/g,'').replace(/(?:不是|並非|不問)(?:在問|要問|問)?(?:辭的是)?理事長(?:的)?(?:職務|辭職|請辭)?(?=[,，;；。：:]|而是|$)/g,'');
+ const asksBoardProxy=/(?:理事|監事)(?:不能來|沒來|未到|缺席|沒出席|不能出席)(?:的)?(?:話|時)?(?:能|可|可否|能否|能不能|可不可以|可以)?(?:請|找)?(?:人|其他人|別人)?(?:書面)?(?:代理|委託)|(?:沒來|未到|缺席|不能到的)(?:那位|的)?(?:理事|監事)(?:能|可|可否|能否|能不能|可不可以|可以)(?:請|找)?(?:人|別人)?(?:代理|委託)/.test(t);
+ if(!/商業(?:同業)?公會/.test(t)||/商業會|工業(?:同業)?公會|普通協會|一般協會|合作社|工會|醫師公會|理事長|召集人|理監事聯席|罷免|解職|總辭|全部.{0,4}辭|出席身分不明|代簽|代投|分開開兩場|兩個團體|會員代表/.test(t)||(/代理|委託/.test(t)&&!asksBoardProxy)||
+ !/辭職|請辭|准辭|辭任|想辭|要辭|自請辭|不做了|不當了/.test(t)||!/理事|監事/.test(t)||!/出席|到場|來了|同意|點頭|贊成|通過|夠不夠|准不准/.test(t))return null;
  let type=/監事/.test(t)?'監事':'理事';
  if(type==='監事'&&/理事/.test(t))return null;
  let num='(\\d{1,2}|[一二兩三四五六七八九十]{1,3})',people='(?:個|位|名|席|人){0,2}';
  const value=s=>{if(s===undefined)return null;if(/^\d+$/.test(s))return Number(s);s=s.replace(/兩/g,'二');const digs='〇一二三四五六七八九';if(!s.includes('十'))return digs.indexOf(s);const [a,b]=s.split('十');return (a?digs.indexOf(a):1)*10+(b?digs.indexOf(b):0);};
  const first=patterns=>{for(const pattern of patterns){const m=t.match(new RegExp(pattern));if(m)return value(m[1]);}return null;};
- const total=first([type+'會'+num+people+type, type+'會?'+num+people+'在任', '(?:現有|總共|一共|共有|應有)'+num+people+type, type+'(?:會|仍|有|本來有)?'+num+people+'(?=來了|、|，|,|。|;|；|在任|總共)',num+people+type+'(?=總數|在任)']);
- const present=first(['(?:出席(?:仍|有|是)?|到場(?:仍|是|有)?|來了|到會|親到|到)'+num+people,num+people+'(?:親自出席|到場|實際出席|出席)']);
- const yes=first([num+'(?:張|位|個|名|人)?(?:人)?(?:票)?(?:同意|贊成|點頭|說好)', '(?:同意|贊成)(?:仍|是|只有|有)?'+num+'(?:票|位|人)', '(?:每案|各有|都是)'+num+'票']);
+ const total=first([type+'會'+num+people+type, type+'會?'+num+people+'在任', '(?:現有|現任|在任|總共|一共|共有|應有)'+num+people+type, type+'(?:會|仍|有|本來有)?'+num+people+'(?=來了|、|，|,|。|;|；|在任|總共)',num+people+type+'(?=總數|在任|[、，,。;；]|[0-9一二兩三四五六七八九十]+(?:位|名|人|個)?(?:出席|到場|到))',num+'(?:個人|位理事|名理事|位監事|名監事)(?:中|裡)?有'+num+people+'到']);
+ const present=first([num+people+'(?:親自出席|到場|實際出席|出席|到(?=[、，,。;；]|$))','(?:出席(?:仍|有|是)?|到場(?:仍|是|有)?|來了|到會|親到|到)'+num+people]);
+ const yes=first([num+'(?:張|位|個|名|人)?(?:人)?(?:票)?(?:同意|贊成|贊同|點頭|說好)', '(?:同意|贊成|贊同)(?:票數|票)?(?:仍|是|改成|改為|只有|有)?'+num+'(?:票|位|人)', '(?:每案|各有|都是)'+num+'票']);
  const mixed=/普通會務|一般議案|一般決議|普通案/.test(t);
  if(mixed&&!/(?:每案|兩案(?:都|各)|同樣|各有)\d+票|(?:每案|兩案(?:都|各)|同樣|各有)[一二兩三四五六七八九十]+票/.test(t))return null;
  if(total!==null&&(total<1||total>99)||present!==null&&(present<0||present>99)||yes!==null&&(yes<0||yes>99)||total!==null&&present!==null&&present>total||present!==null&&yes!==null&&yes>present)return null;
  const law=n=>l('商業團體法','D0050100',n);
+ const countsIncludeProxy=/(?:出席|到場|到會|[0-9一二兩三四五六七八九十](?:人|位)?到).{0,10}(?:包含|包括|加上|含有|含)(?:.{0,5})(?:代理|委託)|(?:代理|委託).{0,10}(?:算進|計入|算入)出席/.test(t);
  const quorum=total===null?null:Math.floor(total/2)+1,needed=present===null?null:Math.ceil(present*2/3), ordinary=present===null?null:Math.floor(present/2)+1;
- const text=quorum!==null&&present!==null&&present<quorum?`在任 ${total} 名${type}須至少 ${quorum} 名出席；只到 ${present} 名，這場出席未達門檻，不能靠同意票補救。`:
+ const text=countsIncludeProxy?'理事、監事須親自出席，先排除代理再按有效出席及有效同意票重算，不能以含代理的數字認定已成會或通過。':quorum!==null&&present!==null&&present<quorum?`在任 ${total} 名${type}須至少 ${quorum} 名出席；只到 ${present} 名，這場出席未達門檻，不能靠同意票補救。`:
   total!==null&&present!==null&&yes!==null?`在任 ${total} 名${type}，出席 ${present} 名已達至少 ${quorum} 名。准辭需至少 ${needed} 票，${yes} 票${yes>=needed?'達到':'未達'}法定同意票門檻。`:
   quorum!==null&&present!==null&&present>=quorum?`出席 ${present} 名，已達 ${quorum} 名的出席門檻；准辭至少須 ${needed} 票。請補這一案的同意票數。`:
   '先看這一場在任人數、實際有效出席及同意票。辭職不是一般議案：要過半數出席，再有出席者三分之二以上同意。';
  const steps=[
   ['准辭與普通議案分開','依商業團體法第32條，理事會與監事會各自用在任總數過半出席；普通議案需出席過半同意，理事或監事辭職則需同一會議實際出席者三分之二以上同意。'],
   ...(mixed&&total!==null&&present!==null&&yes!==null?[['同一場普通議案',present<quorum?'出席未達門檻，兩案均不能決議。':`普通案需至少 ${ordinary} 票，同樣 ${yes} 票${yes>=ordinary?'達到':'未達'}普通案的同意門檻。`]]:[]),
+  ...(asksBoardProxy?[['理事會、監事會須親自出席','依商業團體法施行細則第29條，理事、監事不得請人代理理事會、監事會；接受會員代表書面代理的是不同會議規則，不能拿來算本案。']]:[]),
   ['尚未准辭，不先當成出缺','同意票足夠也要核對程序、當次完整紀錄與辭職生效；依法確認准辭解任後，才依第25條由對應候補依序遞補。這不等於理事長單獨請辭、會員大會罷免或全體總辭。']
  ];
- if(quorum!==null&&present!==null&&present>=quorum&&yes===null)steps.push(['只差同意票','出席門檻已達。請補這一案有幾票同意，不必再說一次團體或原有人數。']);
- return {direct:true,category:'商業同業公會｜理監事辭職表決',title:'公會准辭須另算出席與同意票',summary:text,steps,refs:[law(25),law(32)],actions:[phone]};
+ if(!countsIncludeProxy&&quorum!==null&&present!==null&&present>=quorum&&yes===null)steps.push(['只差同意票','出席門檻已達。請補這一案有幾票同意，不必再說一次團體或原有人數。']);
+ return {direct:true,category:'商業同業公會｜理監事辭職表決',title:'公會准辭須另算出席與同意票',summary:text,steps,refs:[law(25),law(32),...(asksBoardProxy?[l('商業團體法施行細則','D0050101',29)]:[])],actions:[phone]};
 }
 /* The adult representative requirement is separate from company membership and ordinary association rules. */
 /* Criminal proceedings and a final conviction currently being executed are distinct under Article 17. */
