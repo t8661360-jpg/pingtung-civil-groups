@@ -142,9 +142,27 @@ function earlyIndividualProxy(q){
  return null;
 }
 
+// Apply only when the member unit is explicit and remains an eligible member.
+function explicitMemberUnitDeath(t){
+ const scope=/(?:一般|普通)協會|一般社會團體/.test(t);
+ if(!scope||!/會員(?:單位|是.{0,6}單位)|團體會員/.test(t))return null;
+ if(/合作社|公會|工會|理監事|理事長|補選|退費|會費|墊款|債權|負債|假如|如果|萬一|懷疑|聽說|不確定|不清楚|尚未核實|(?:沒|未|沒有)(?:已經)?(?:過世|去世|死亡)|(?:單位|團體|公司)(?:已經|已)?(?:不再有會籍|解散|廢業|退會)|(?:單位|團體|公司)是否(?:確定)?解散/.test(t))return null;
+ const existing=/(?:單位|團體)(?:正常|仍存在|依然存在|還在|仍是會員|沒(?:有)?解散|未解散|仍有會籍|還有會籍)|(?:單位|團體)(?:會員)?仍具(?:會員)?資格/.test(t);
+ const representative=/(?:派來的那(?:個人|一位|位)|那位代表|代表|推派的人|派的人)(?:確定|已經|已|本人|上週|上個月|剛)?(?:過世|去世|死亡|往生|身故)/.test(t);
+ if(!existing||!representative||!/換(?:個|一個)?代表|改派|重新(?:申請)?入會|重辦入會|投票|接替|會籍/.test(t))return null;
+ const dual=/(?:個人|自然人)會員(?:上週|已經|已|本人|剛)?(?:過世|去世|死亡|往生|身故)/.test(t);
+ if(/個人會員|自然人會員/.test(t)&&(!dual||!/另一|另有|兩件|兩位/.test(t)))return null;
+ return {direct:true,guarded:true,category:'一般協會｜團體會員與代表',title:dual?'兩種身分分開：本人過世與單位派出的代表過世':'團體會員仍在：查證後由單位改派，不必重新入會',
+  summary:dual?'個人會員死亡依法出會，不用表決除名，家屬不能接會籍或代投。另一位過世的是單位派出的代表；單位若仍具會員資格，不用重新入會。':'過世的是代表，不是會員單位。依你說單位仍在，若其他會員資格沒有改變，不用重新入會，由該會員單位依章程正式改派。',
+  steps:[
+   ['由會員單位提出改派資料','依章程與單位的授權程序改派，保留原指派及更換資料，向協會確認新代表資格、何時生效，以及本次會議的名冊。單位仍有會員資格不等於它在本次會議已有合法出席。'],
+   ['家屬不能未經改派用原代表名義投票','家屬不會繼承代表身分，也不能用過世代表的舊名義或舊委託投票；若家屬本身有合資格的其他身分，只能用該身分依法行使自己的權利。屬選舉或罷免時，另核對該次名冊及資格，不保證臨時改派就能投這一場。']
+  ],refs:[p(12),p(13),p(15),p(16),e(5),{title:'內政部：會員單位推派代表',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256742'}],questionState:{focus:'meeting',domain:'corporate-representative-death'}};
+}
 function verifiedEarlyCorporateRepresentativeDeath(q){
  const t=String(q??'').trim().normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>360||!/協會|社會團體/.test(t)||/商業同業公會|工業會|職業公會|工會|合作社|(?:公司|法人|行號)(?:團體)?(?:會員)?(?:已|確定)?(?:解散|廢業|退會)|倒閉了|尚未核實|傳聞|聽說|如果|萬一/.test(t))return null;
+ const memberUnit=explicitMemberUnitDeath(t); if(memberUnit)return memberUnit;
  const corporate=/團體會員(?:是|為)(?:一家|一間)?(?:公司|法人|行號)|公司(?:這個)?(?:團體)?會員|(?:公司|法人|行號)(?:仍然|仍|還是).{0,12}團體會員|(?:公司|法人|行號)(?:作為|當|是|為).{0,8}(?:團體)?會員|(?:公司|法人|行號).{0,12}(?:指派|推派|派來|派去).{0,18}(?:代表|開會|大會)/.test(t);
  const positive=t.replace(/(?:不是|沒有|未)(?:已|已經)?(?:去世|過世|死亡|往生)/g,'');
  const repDeath=/(?:代表|派的人|開會的那位|派來的那位).{0,15}(?:去世|過世|死亡|往生|不在了)|(?:去世|過世|死亡|往生).{0,10}(?:原)?代表/.test(positive);
