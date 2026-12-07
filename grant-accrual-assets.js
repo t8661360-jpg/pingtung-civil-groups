@@ -22,6 +22,7 @@ const flag={
 };
 function parse(q,prior){
  const t=norm(q);if(!t||t.length>470||/^新題/.test(t))return null;
+ if(/剔除|不認列|不予認列|不給認列|不認帳/.test(t)&&!/入帳|列帳|記帳|應收|應付|會計|決算|財報|折舊/.test(t))return null; /* 第326輪巡檢：核銷被剔除不是入帳問題 */
  const red=t.replace(/(?:不是|而非|並非)(?:一般)?(?:合作社|協會|人民團體|社會團體)/g,'');
  if(stop.test(red))return null;
  const follow=prior&&/^(?:更正(?:一下)?|補充(?:一下)?|改成|確認|選擇|其實)/.test(red)&&/合作社|協會|補助|已核|未核|撥款|只有申請|應收|核銷/.test(red);

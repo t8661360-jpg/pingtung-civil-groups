@@ -35,6 +35,8 @@ function filingWindow(q,prior){
  return {direct:true,guarded:true,category:'公益勸募｜許可申請與緊急救災',title:kind==='non'?'先確認能以哪個團體名義申請':title,summary,steps,refs,fundraisingUseContext:{filing:mode,kind},actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-fundraising-filing-window'}};
 }
 function route(q,prior){
+ /* 第326輪巡檢：募款被私用／侵占問的是違規後果，不是用途變更，交給規則層 */
+ if(/(?:理事長|總幹事|會計|出納|幹部|有人|負責人).{0,10}(?:挪用|挪去|私用|私吞|侵占|吞掉)|(?:挪用|私吞|侵占).{0,10}(?:理事長|總幹事|會計|出納|幹部)/.test(String(q??'').replace(/\s/g,'')))return null;
  const safeRegion=root.verifiedFundraisingRegionSafe?.(q,prior);if(safeRegion)return safeRegion;
  const filing=filingWindow(q,prior);if(filing)return filing;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
