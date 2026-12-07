@@ -51,9 +51,33 @@ function corporateRemedy(input,previous){
  }
  return {direct:true,category:'已登記協會｜大會決議爭議',title:'區分程序瑕疵與決議內容違法',summary:withoutObjection?'您有出席卻未當場對程序提出異議，不能依民法第56條第1項請求撤銷。決議內容本身是否違法無效，仍須另看。':withProcedure?'如果召集程序或決議方法確實違反法令或章程，且您有在現場針對程序表示異議，可在決議日起三個月內向法院請求撤銷。不從縣府收件、備查或取得紀錄時起算；是否撤銷由法院審認。向縣府反映不能代替向法院請求。':'若是召集或表決程序有瑕疵，法院撤銷的期限原則上從決議日起三個月，不從取得會議紀錄起算；若是決議內容違反法令或章程，屬不同的無效問題。向縣府反映不能代替向法院請求。',steps,refs:[c,pa(58),...(charter?[ref('民法','B0000001',53)]:[]),...(data?[pm(12),pd]:[])],meetingObjectionContext:{q,corporate:true,attended:wasThere||withProcedure},questionState:{focus:'cross-verified-corporate-resolution-remedy',domain:'assembly-procedure-remedy'}};
 }
+
+function ordinaryCoopPostalCase(raw,prev){
+ const clean=raw.replace(/(?:不是|並非)(?:在問)?(?:一般)?(?:協會|社會團體)(?=[，,。；;]|是|而是)/g,'');
+ if(/信用合作社|信合社|農會|漁會|工會|同業公會|商業會|另(?:一家|一個|一間).{0,5}(?:合作社|協會)|非(?:會議|集會)|通訊(?:選舉|投票)|電子(?:投票|選舉)|協會.{0,12}(?:改選|選舉|異議)|一般決議|寫(?:改|修)章程/.test(clean))return null;
+ const fresh=/^(?:換(?:個|新)?題|另問|新題|另外問)/.test(clean);
+ const follow=!fresh&&prev?.kind==='ce'&&/^(?:更正|補充|不是|其實)/.test(clean)&&/郵戳|寄|掛號|出席/.test(clean);
+ if(!/合作社/.test(clean)&&!follow)return null;
+ const knowsElection=/選舉|改選|選(?:理監事|理事|監事)/.test(clean)||follow&&/選舉|改選|選(?:理監事|理事|監事)/.test(prev.q||'');
+ if(!knowsElection||!(/異議|郵戳|書面.{0,10}(?:郵|寄)|寄.{0,10}(?:縣府|主管機關)/.test(clean)||follow))return null;
+ const absent=/(?:我|本人).{0,13}(?:未出席|不曾出席|沒(?:有)?(?:親自)?(?:出席|參加|到場|去|到會場))/.test(clean);
+ const present=!absent&&/(?:我|本人).{0,10}(?:全程出席|(?:有|確實|親自)(?:出席|到場|在場))/.test(clean);
+ const noOnsite=/(?:沒(?:有)?|未)(?:能|曾|在)?(?:當場|現場)(?:向主席)?(?:提出|反映|表示)/.test(clean);
+ const withoutNegated=clean.replace(/(?:不是|並非)(?:第)?([0-9一二三四五六七八九十]+)(?:天|日)(?:才)?(?:到郵局|郵戳|蓋戳|寄|掛號)(?:的)?/g,'');
+ const postal=withoutNegated.match(/第?([0-9一二三四五六七八九十]+)(?:天|日)(?:才|已|的)?(?:郵戳|蓋戳|照郵局郵戳寄|把(?:書面)?異議(?:掛號)?寄|到郵局(?:掛號)?|掛號(?:寄)?|寄(?:書面|出|件)?)/);
+ const m={"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+ const day=Number(postal?.[1])||m[postal?.[1]]||0;
+ const knownAbsent=absent||follow&&!present&&prev?.coopPostalAbsent===true;
+ if((!present&&!knownAbsent)||(!day&&!(present&&noOnsite)))return null;
+ const byLaw='合作社的現場選舉，未出席的選舉人或被選舉人應在會議後3日內，以書面向主管機關提出。郵寄以郵戳為準，不以寫好或收到的日期為準。';
+ const head=present?(noOnsite?'您有出席、卻未當場向主席提出，不能改用未出席者的會後3日途徑。':'現場出席的選舉人或被選舉人，對宣布結果有異議，應當場向主席提出。'):
+ (day===0?byLaw:'依你給的條件，郵戳是第'+day+'日，'+(day<=3?'通常仍在3日內，主管機關較晚收到不會因此逾期。':'通常已超過3日，不能用寫好日期取代郵戳。')+' '+byLaw);
+ return {direct:true,category:'普通合作社｜現場選舉異議',title:'分清是否出席，再看郵戳',summary:head,steps:[['保留原來的證明','請留下原通知、宣布結果的時間、可證明本人資格及出席狀況的資料，以及書面影本、信封郵戳與掛號收據。若期限末日或選舉形式有疑義，帶實際日期與資料向主管機關確認；不在這裡上傳整份名冊。']],refs:[ce(37)],meetingObjectionContext:{q:follow?(prev.q+'；'+clean).slice(0,480):raw,kind:'ce',coopPostalAbsent:knownAbsent,choices:[]},questionState:{focus:'cross-meeting-objection-path'}};
+}
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>560)return null;
+ const postal=ordinaryCoopPostalCase(raw,prev);if(postal)return postal;
  const intent=raw.replace(/(?:並非|不是|不)(?:要)?(?:問|談|討論|處理|提起|申請|請求)?(?:撤銷(?:大會)?決議|撤銷)(?:這件事)?(?=$|[，,。；;、:：]|而是)/g,'');
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;if(vr&&vr.direct&&(vr.questionState&&vr.questionState.focus==='patrol-313-charter-objection'||/^大會沒通過章程修改案/.test(vr.title||'')))return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案；巡檢313：會員不同意修改章程、大會沒通過章程修改案，也讓給規則層直接答案 */
  // A proposed expulsion before the assembly is not an objection to a completed decision.
