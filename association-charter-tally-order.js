@@ -50,7 +50,12 @@ function route(q,prior){
  '(?:^|[:,;、。!?]|協會|社團法人|同樣)'+ni+hu+'(?=[,;、。!?]'+ni.replace('(','(?:')+'(?:位|人|名|個)?(?:出席|到|來))',
  '(?:全體(?:有資格|合資格|有表決權)?(?:會員|社員)?|應出席(?:會員|社員)?(?:總數|共)?|會員(?:總數|共|有|一共)?|社員(?:總數|共|有|一共)?|共有|共計|共)[:是為有]?'+ni+hu+'?(?=[,;、。!?]|$|會員|社員|合資格|合格|合法|應到|應出席|有資格)',
  ni+hu+'(?:有資格|合資格|合格|有表決權)?(?:會員|社員)(?=[,;、。!?中裡內]|$|只|有|出席)',ni+hu+'(?:應到|應出席|合資格(?=[,;、。!?]|$)|有表決權(?=[,;、。!?]|$))','(?:[。:,;])'+ni+hu+'(?=[,;、。!?]'+ni.replace('(','(?:')+'(?:人|名|位)?(?:出席|來|到))'])??(carry?prior.total:null);
- const attended=counts(clean,[
+ // Spoken compact form has two distinct roles: total immediately before the
+ // verb and people actually present after it. Do not treat the first as present.
+ const compactRoster='(?:全體(?:有表決權)?(?:會員|社員)?|會員(?:總數|共有|有)|社員(?:總數|共有|有)|總共|一共|共計)';
+ const compactFrame=compactRoster+'[:是為有]?'+ni.replace('(','(?:')+hu+'[,、;]?(?:實際|實到|只有|只|真正|到場的){0,3}(?:來了?|到(?:了)?|實到|出席(?:有)?|到場(?:有)?)';
+ const compactAttendance=counts(clean,[compactFrame+ni+hu+'(?=[,;、。!?]|$|其中|同意|贊成)']);
+ const attended=compactAttendance??counts(clean,[
  '(?:只來|只到|出席(?:現在)?(?:為|改為|改成)|實到(?:目前)?|出席|到場|來了|參與的有)'+ni+hu+'?(?=[,;、。!?]|$|當中|其中|有|同意)',
  ni+hu+'?(?:合法|有效|親自|在場|確實){0,4}(?:出席|到場|實到|到(?:了)?|來了?|在場)(?=[,;、。!?0-9零〇一二兩三四五六七八九十]|$|參加)',
  '(?:合法出席|出席|到場|實到|在場|到了?|來了?|現場)(?:有|共|是|為)?'+ni+hu+'?(?=[,;、。!?]|$|合法|出席|在場|同意|贊成)'])??(carry?prior.attended:null);
