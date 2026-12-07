@@ -137,9 +137,10 @@ function finance(raw,prior){
  if(keys.includes('social'))refs.push(art('社會團體財務處理辦法第11條：決算及大會追認','D0050097',11));
  if(minute&&keys.includes('social'))refs.push(art('人民團體會務輔導辦法第12條：大會會議紀錄','D0020094',12));
  if(minute&&keys.includes('guild'))refs.push(art('商業團體法施行細則第25條：會議紀錄','D0050101',25));
+ const onlyCommercialDelay=keys.length===1&&keys[0]!=='social'&&states[keys[0]]==='late'&&/幾月|哪個月|月底|什麼時候.{0,6}報|何時.{0,6}報|報備期限|報送期限|何日前/.test(q);
  const unknown=keys.filter(x=>states[x]==='unknown');
  const choices=unknown.length===1?[{label:labels[unknown[0]]+'如期召開且通過',question:'櫃檯確認年度大會:'+unknown[0]+'regular'},{label:labels[unknown[0]]+'不能及時召開',question:'櫃檯確認年度大會:'+unknown[0]+'late'},...(keys.some(k=>states[k]==='rejected')?[{label:labels[unknown[0]]+'已開但決算未通過',question:'櫃檯確認年度大會:'+unknown[0]+'rejected'}]:[])]:null;
- return {direct:true,guarded:true,category:'團體財務｜年度決算與大會延期',title:'編造、審核、決議和備查是不同時點',summary:(/前年|以前的年度|指定年度/.test(q)?'年度收支按所問的完整會計年度':'年度收支按上一完整曆年')+'（1 月 1 日至 12 月 31 日），不填到開會當天。'+(followUp(held,q)?'只更新你更正的團體，其他條件不變。':'')+(unknown.length===1?'只需確認'+labels[unknown[0]]+'的大會是否及時召開且通過決算。':''),steps,refs,questionState:{focus:'cross-annual-finance-assembly-branches'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states,minute,aliases},...(choices?{choiceHeading:'只確認這一個團體的大會狀態',choices}:{})};
+ return {direct:true,guarded:true,category:'團體財務｜年度決算與大會延期',title:'編造、審核、決議和備查是不同時點',summary:(onlyCommercialDelay?'工商團體決算通常在次年五月底前報備。大會確實來不及開，要先報主管機關，再提大會追認；不要等追認才第一次報，也不要自行認定期限順延。 ':'')+(/前年|以前的年度|指定年度/.test(q)?'年度收支按所問的完整會計年度':'年度收支按上一完整曆年')+'（1 月 1 日至 12 月 31 日），不填到開會當天。'+(followUp(held,q)?'只更新你更正的團體，其他條件不變。':'')+(unknown.length===1?'只需確認'+labels[unknown[0]]+'的大會是否及時召開且通過決算。':''),steps,refs,questionState:{focus:'cross-annual-finance-assembly-branches'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states,minute,aliases},...(choices?{choiceHeading:'只確認這一個團體的大會狀態',choices}:{})};
 }
 function followUp(h,q){return Boolean(h&&/^(?:只更正|更正|補充|只補充|櫃檯確認)/.test(q));}
 if(typeof module==='object'&&module.exports)module.exports=finance;else root.verifiedAnnualFinanceAssemblyBranches=finance;
