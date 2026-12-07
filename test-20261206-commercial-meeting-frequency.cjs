@@ -55,3 +55,17 @@ test('縣商業會直問頻率、兩邊均逾期、半年度和更正舊數字',
  assert.deepEqual(values(fixed),[['chamber','理事會',2],['chamber','監事會',3],['guild','理事會',3],['guild','監事會',6]]);
  assert.equal(fn('換題：一般協會，不是縣商業會，兩會都半年開一次。',fixed.commercialMeetingFrequencyContext),null);
 });
+
+test('聯席、同桌、改口只開一場，各不能取代理監事分別開會',()=>{
+ const qs=[
+  '縣級商業同業公會，理事會跟監事會如果一季只開一場聯席，沒有各自開，可以算兩邊都完成每季會議嗎？',
+  '我們商業同業公會把理事跟監事都揪來同一桌，一季只搞這個合開的就好嗎？',
+  '不是兩邊分開在同一天開，是商業同業公會整季只有一場聯席。理事會與監事會可以把那一場各算一次嗎？'
+ ];
+ for(const q of qs){
+  const r=f(q);a.ok(r,q);a.equal(r.steps.length,3);a.ok(r.steps.slice(0,2).every(([,v])=>/每 3 個月/.test(v)));a.match(r.steps[2][1],/不能只開一場/);
+ }
+ const two=f('比較甲縣級商業同業公會和乙縣商業會，兩邊都打算每半年才各開一次理事會與監事會；不是一般協會，兩邊頻率能不能都照規劃，理由是什麼？');
+ a.ok(two.steps.slice(0,4).every(([,v])=>/若照規劃每 6 個月才開一次，會超過法定頻率/.test(v)));
+ for(const q of [qs[0].replace('商業同業公會','職業工會'),qs[0]+'會後會議紀錄幾天送呢？','甲是縣商業會，乙是商業同業公會，同一日開完理事會再開監事會，聯席表決可混算嗎？'])a.equal(f(q),null,q);
+});
