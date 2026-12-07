@@ -25,6 +25,12 @@
  function route(question,prior){
   const q=String(question??'').normalize('NFKC').replace(/\s+/g,'');
   if(!q||q.length>390||/^(?:新題|新問題|換一題|換題|另問)/.test(q)||other.test(q.replace(deny,'')))return null;
+  // The precise Civil Code route owns verified court-corporation notice periods.
+  // Keep ordinary exit logic from taking a clear withdrawal and notice question.
+  if(/法院|社團法人/.test(q)&&/預告|提前|提早/.test(q)){
+   const charterRoute=typeof module==='object'&&module.exports?require('./association-charter-membership-term').route:root.verifiedAssociationCharterMembershipTerm;
+   if(charterRoute?.(q)?.questionState?.focus==='court-member-withdrawal-notice')return null;
+  }
   const ordinary=scope.test(q.replace(/(?:不是|並非|不屬於)(?:一般|普通)?(?:協會|社會團體|社團法人)/g,''))||!other.test(q)&&!scope.test(q)&&!!prior;
   if(!ordinary)return null;
   if(/除名|開除/.test(q)&&/欠.{0,8}會費|會費.{0,6}欠/.test(q)&&/多久|幾年|幾個月|幾期|欠幾|欠多|欠很久|多長/.test(q))return null; /* 第290輪：「欠多久會除名」交給欠費那一則，不要答成理事長不能自行除名 */
