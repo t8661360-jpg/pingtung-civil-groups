@@ -60,7 +60,9 @@ function render(cases,changed=false){
 function route(raw,prior){
  const original=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  // Remove only clearly disclaimed alternative statuses; subsequent affirmative facts remain.
- const full=original.replace(/(?:也)?(?:不是|並非|而非)(?:問)?(?:永久(?:停業|廢業|歇業|關店)|欠(?:繳)?會費)(?=[，,；;。！？!?]|(?:而是|只是|只暫停)|$)/g,'');
+ const feeOnly=/(?:會費|常年費)(?:已|整整|拖了)?(?:[1-9][0-9]?|[一二兩三四五六七八九十]{1,2})個?月(?:沒交|沒繳|未繳)/.test(original)&&/停權|解職/.test(original);
+ const scoped=feeOnly?original.replace(/^(?:不是(?:在問|問)?|並非)(?:公司)?(?:歇業|停業|廢業)[，,；;。]/,''):original;
+ const full=scoped.replace(/(?:也)?(?:不是|並非|而非)(?:問)?(?:永久(?:停業|廢業|歇業|關店)|欠(?:繳)?會費)(?=[，,；;。！？!?]|(?:而是|只是|只暫停)|$)/g,'');
  if(!full||original.length>510||banned.test(full.replace(/(?:不是|並非)(?:永久廢業|永久停業)/g,'')))return null;
  const reset=/^(?:換題|換個問題|換新題|另問)[：:，,]*/;
  const t=full.replace(reset,'');if(reset.test(full))prior=null;
