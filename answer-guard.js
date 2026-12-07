@@ -250,8 +250,8 @@
       const qtyMiss48 = /幾個?人|幾位|多少人|幾個(?!月|年|禮拜|星期)/.test(NFK(miss)) && !/[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(a));
       if (qtyMiss48) {
         try { const mq = withType(miss, A ? p1 : p2); let K = null;
-          for (const tt of [...similar(mq, 3), ...(typeof matchKB === 'function' && matchKB(mq) ? [matchKB(mq).title] : [])]) { const e = typeof KB !== 'undefined' && KB.find(x => x.title === tt); const k = e && typeof kbAnswer === 'function' ? kbAnswer(e) : null; if (k && k.summary && coversQ(k, miss) && /[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(k))) { K = k; break; } }
-          if (K && K.title !== W && K.summary && coversQ(K, miss) && /[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(K))) { const X = A ? a : K, Y = A ? K : a;
+          for (const tt of [...similar(mq, 3), ...(typeof matchKB === 'function' && matchKB(mq) ? [matchKB(mq).title] : [])]) { const e = typeof KB !== 'undefined' && KB.find(x => x.title === tt); const k = e && typeof kbAnswer === 'function' ? kbAnswer(e) : null; if (k && k.summary && (coversQ(k, miss) || coversQ(k, A ? parts[1].ask : parts[0].ask)) && /[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(k))) { K = k; break; } }
+          if (K && K.title !== W && K.summary && (coversQ(K, miss) || /* 理解把關1207-54：前面有背景句（我們協會在籌備，發起人要幾個）時只看問句本身 */coversQ(K, A ? parts[1].ask : parts[0].ask)) && /[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(K))) { const X = A ? a : K, Y = A ? K : a;
             return merge([X, Y], { category: X.category === Y.category ? X.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
               summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', X) + '\n\n' + block('二', Y), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : K.actions) || [] }); } } catch (e) {}
       }
