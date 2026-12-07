@@ -88,7 +88,9 @@
     const parts = []; let bg = '';
     /* 理解把關1202-46：「好幾年沒改選」「十幾年沒開會」是背景描述，不是在問幾年（同 deq39） */
     const bgYears = c => c.replace(/(十|好|最近|這|(?<![提之以])前|(?<!最)近|過去|已經)幾(年|個月|次|屆)|幾(年|個月)(前|來|了)/g, '');
-    for (const c of chunks) { if (ASK.test(bgYears(c)) && c.length >= 4) { parts.push({ bg, ask: c }); bg = ''; } else bg += c; }
+    /* 理解把關1207-55：「合作社跟協會的理事長是同一人，可以嗎，要報哪個單位」：單獨的「可以嗎／行嗎」是在問前一句，不是背景 */
+    const TAG55 = /^(可以|可不可以|能不能|行不行|好不好|對不對|合法|違法|可|行|能|好|對|OK|ok)(嗎|嘛|麼|呢)?$/;
+    for (const c of chunks) { if (ASK.test(bgYears(c)) && c.length >= 4) { parts.push({ bg, ask: c }); bg = ''; } else if (TAG55.test(c) && bg.length >= 4 && !ASK.test(bgYears(bg))) { parts.push({ bg: '', ask: bg + c }); bg = ''; } else bg += c; }
     if (bg && parts.length) parts[parts.length - 1].tail = bg;
     return parts;
   }
@@ -157,6 +159,8 @@
     if (B) { try { const pn15 = NFK(parts[1].ask); for (const o of OOS3) if (o.ask.test(pn15) && !(o.skip && o.skip.test(pn15)) && !o.ans.test(textOf(B))) { B = null; oos15 = true; break; } } catch (e) {} }
     /* 理解把關第50輪：後半問「網路斷掉、斷線怎麼算」，配到的答案完全沒談到斷線（只講一般出席門檻）→ 這一半當成答不出來 */
     if (B && /(網路|網絡|訊號|連線|視訊).{0,4}(斷|中斷|不穩|掛掉|當掉)|斷線|斷訊|掉線|當機|離線/.test(NFK(parts[1].ask || '')) && !/斷線|斷訊|中斷|離線|掉線|網路(不穩|斷)/.test(textOf(B))) B = null;
+    /* 理解把關1207-55：後半只問「要報哪個單位／向誰報」，補上前半職稱後配到的答案完全沒談要報給誰（「合作社理事主席兼協會監事，可以嗎，要報給哪個機關」配到理事會由誰召集）→ 這一半當成答不出來 */
+    if (B && /(報|送|申請|登記)(給)?(哪|那)(個|一個|裡)?(單位|機關)|(向|跟|給)(誰|哪個單位|哪個機關)(報|申報|報告)/.test(NFK(parts[1].ask || '')) && !/(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(textOf(B))) B = null;
     const tA = A && A.title, tB = B && B.title, W = a.title;
     const covRate = (ans, other) => { const wt = textOf(ans); const tg = [...grams(String(other.title).split(/[:：]/)[0])]; return tg.length ? tg.filter(g => wt.includes(g)).length / tg.length : 0; };
     const covers = (ans, other) => { const wt = textOf(ans); const cov = covRate(ans, other);
@@ -244,7 +248,7 @@
       const miss = A ? p2 : p1; const WEAK = /^(協會|合作社|理事|監事|會員|社員|理事會|監事會|會員大會|社員大會|理事長|社區發展協會|名額)$/;
       const tp = window.AnswerArbiter.topicsOf(miss).filter(x => !WEAK.test(x)); const at = new Set(window.AnswerArbiter.topicsOf(textOf(a)));
       /* 理解把關1201-39：另一半只問「要報縣府嗎／要備查嗎」，原答案完全沒談到報縣府，也算沒答到（「辦表演要繳稅嗎？要報縣府嗎」原本只答稅） */
-      const fileMiss39 = /(報|送|通知|告知)(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(NFK(miss)) && !/(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備|核准|許可/.test(textOf(a));
+      const fileMiss39 = /(報|送|通知|告知)(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備|(報|送|申請|登記)(給)?(哪|那)(個|一個|裡)?(單位|機關)|(向|跟|給)(誰|哪個單位|哪個機關)(報|申報|報告)/.test(NFK(miss)) /* 理解把關1207-55：另一半問「要報哪個單位」 */ && !/(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備|核准|許可/.test(textOf(a));
       /* 理解把關第48輪：另一半問「要幾個人（幾位、幾個）」，原答案沒有任何「數字＋人」→ 也算沒答到；知識庫有一則談到那一半的答案就兩半分開回答
          （「成立協會要幾個人發起，章程可以自己寫嗎」原本只答章程） */
       const qtyMiss48 = /幾個?人|幾位|多少人|幾個(?!月|年|禮拜|星期)/.test(NFK(miss)) && !/[0-9一二三四五六七八九十百兩]+\s*(?:個)?(?:人|位|名)/.test(textOf(a));
@@ -1571,9 +1575,18 @@
     if (ask2.length > 24 || !/(網路|網絡|訊號|連線|視訊).{0,4}(斷|中斷|不穩|掛掉|當掉)|斷線|斷訊|掉線|當機|離線/.test(NFK(ask2)) || /斷線|斷訊|中斷|離線|掉線|網路(不穩|斷)/.test(textOf(a))) return null;
     return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
   }
+  /* 理解把關1207-55：交叉巡檢規則免檢，但一句問兩件事、後半只問「要報哪個單位／向誰報」，而答案完全沒談要報給誰 → 明講後半沒把握
+     （「合作社跟協會的理事長是同一人，可以嗎，要報哪個單位」原本只答兼任） */
+  function fileHalf55(q, a) {
+    if (!a || a.guarded || !a.summary || a.unanswered) return null;
+    const parts = splitAsk(q); if (!parts || parts.length !== 2 || parts[1].bg) return null;
+    const ask2 = parts[1].ask || '';
+    if (ask2.length > 14 || !/(報|送|申請|登記)(給)?(哪|那)(個|一個|裡)?(單位|機關)|(向|跟|給)(誰|哪個單位|哪個機關)(報|申報|報告)/.test(NFK(ask2)) || /(報|送|通知)(請)?(給)?(縣府|縣政府|主管機關|社會處)|報備|備查|核備/.test(textOf(a))) return null;
+    return { ...a, guarded: true, summary: '您一次問了兩件事。下面先回答「' + parts[0].ask + '」的部分；「' + ask2 + '」這一部分小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。\n\n' + (a.summary || '') };
+  }
   function guard(q, a) {
     /* 交叉巡檢第30輪：交叉巡檢規則（focus 以 cross- 開頭）是逐題核對、已涵蓋混合問句每一部分的答案，不再被一句兩問、兩種團體選單蓋掉 */
-    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} return null; }
+    if (a && a.questionState && /^cross-/.test(String(a.questionState.focus || '')) && !/您是不是要問/.test(a.title || '')) { try { const p40 = payHalf40(q, a); if (p40) return p40; } catch (e) {} try { const n50 = netHalf50(q, a); if (n50) return n50; } catch (e) {} try { const f55 = fileHalf55(q, a); if (f55) return f55; } catch (e) {} return null; }
     try { const h11 = understandingGuard11(q, a, true); if (h11) return h11; } catch (e) {}
     try { const w4 = ghostwrite4(q, a); if (w4) return w4; } catch (e) {}
     try { const c = compareGuard(q, a) || compareTopic(q, a) || compound(q, a); if (c) { let c2 = null; try { c2 = termAndRenew30(q, c); } catch (e) {} return c2 || c; } } catch (e) {}
