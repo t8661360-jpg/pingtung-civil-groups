@@ -144,6 +144,7 @@ function assemblyCommunications(q){
  if(!generic&&!notices&&!records)return null;
  if(notices&&!records&&/(?:提早|提前|早)幾[天日工]|幾[天日工](?:前|以前|之前)|多久(?:前|以前|之前)/.test(t)&&!/誰|哪些人|對象|公告|名冊|代表|全體|每個|每位|紀錄|記錄/.test(t))return null; /* 理解把關1201-26：只問通知要提早幾天，交給「十五日前通知」那一則 */
  if(generic&&!assembly)return null;
+ if(/社區/.test(t)&&/公所/.test(t)&&records&&!notices&&!subBoard)return null; /* 第325輪巡檢：社區大會紀錄送公所還是縣府，交給 round-fixes */
  if(trade&&!records)return null;
  if(trade&&notices)return null;
  if(!trade&&subBoard&&notices)return null;

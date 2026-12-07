@@ -447,7 +447,8 @@
         if (!need.every(n => TYPES.find(x => x[0] === n)[1].test(n === '協會' ? at.replace(/社區發展協會|社區協會/g, '＿') : at))) return menu2(q, [...similar(cl[0], 3), ...similar(cl[k], 3), ...similar(q, 4)], '您一次問了兩種團體，小屏怕只答到其中一種。'); }
     }
     /* 第4輪 D. 兩種團體「共用／同一個」什麼（「協會和合作社的理事長可以同一個人嗎」）：答案只談其中一種 → 選單 */
-    if (/共用|合用|同一個|同一人|共同使用/.test(raw) && !/兩件事|分別|分開/.test(a.title)) {
+    /* 第325輪巡檢：「社區發展協會跟環保協會可以同一個理事長嗎」兩個都是依人民團體法的協會，兼任答案同時適用，不改選單 */
+    if (/共用|合用|同一個|同一人|共同使用/.test(raw) && !/兩件事|分別|分開/.test(a.title) && fs !== 'patrol-325-two-chair') {
       const ty4 = typesOf(raw);
       if (ty4.length === 2 && !ty4.every(n => TYPES.find(x => x[0] === n)[1].test(n === '協會' ? at.replace(/社區發展協會|社區協會/g, '＿') : at))) return menu2(q, similar(q, 7), '您一次問了兩種團體，小屏怕只答到其中一種。');
     }
