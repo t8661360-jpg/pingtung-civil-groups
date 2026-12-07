@@ -397,7 +397,32 @@ function qualifiedAssemblyReceipt(input,prior){
  return {direct:true,guarded:true,category:'一般協會｜連署簽收與逾期',title,summary,steps,refs:[m(15),p(25),p(32),...(m12?[m(12)]:[])],receiptScope:{kind:'member-receipt-scope',all,signed,days,unsureReceipt,notComplete,beyond,filed:true},questionState:{focus:'compound'}};
 }
 
+
+function coopConvenerScope(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>310)return null;
+ const credit=/信用合作社|信合社/;
+ const mentionsBoth=/比較|分別|兩種|各自|[甲乙].{0,40}[乙甲]/.test(raw);
+ if(mentionsBoth)return null;
+ const t=raw.replace(/(?:不是|並非)(?:在問|要問)?(?:普通|一般)?(?:信用合作社|信合社|合作社)(?=[,.;、。；！？!?]|也|而|但|$)/g,'');
+ if(credit.test(t)&&/(?:社員(?:代表)?大會|臨時大會|開會|召集|董事會.{0,12}(?:沒|不|無)動靜)/.test(t)&&/(?:連署|聯名|請求|書面|自行|自己開|四分之一|窗口)/.test(t)&&!/存款|貸款|匯款|利率|改選|罷免/.test(t)){
+  return {direct:true,guarded:true,category:'信用合作社｜先確認金融監理規則',title:'信用合作社的召集請求：先核適用規則與監理窗口',
+   summary:'你說的是信用合作社，不要直接用普通合作社的四分之一和十日，就認定可以自行開會。先向該信用合作社的金融監理主管機關確認這場是社員大會或社員代表大會，以及適用的章程與召集程序。',
+   steps:[['找對主管機關','依信用合作社法第3條，中央是金管會，地方是所在地直轄市或縣市政府；在屏東可先洽屏東縣政府的金融監理承辦窗口。這不是普通合作社的社會處一般業務分流。'],
+   ['把已知資料帶去核對','請保留已簽文件、送達證明及名冊依據。是否適用其他法律的補充規定，須先對照信用合作社法與所涉會議的章程；尚不具備資料時先不要自行發正式召集通知。']],
+   refs:[{title:'信用合作社法第3條',source:'https://law.fsc.gov.tw/LawContent.aspx?id=FL006436'},c('2-1')],requestedMeetingContext:null,numericMemberPetition:true};
+ }
+ const notSupervisor=/(?:不是|並非)(?:由|要由)?監事(?:會)?(?:要|自行|自己)?(?:召集|開會|開社員大會)/.test(raw);
+ if(notSupervisor||credit.test(t)||!/(?:普通|一般|這間|我們(?:這個)?)(?:的)?合作社/.test(t)||!/社員(?:代表)?大會|臨時大會/.test(t)||
+    !/監事(?:會)?.{0,24}(?:監查|查帳|翻帳|看帳)|(?:監查|查帳|翻帳|看帳).{0,10}監事/.test(t)||!/召集|開(?:一次|一場|社員)?(?:臨時|大會|會)|找社員來開/.test(t)||
+    /改選|罷免|解散|選票|信用合作社|選舉|會議紀錄/.test(t))return null;
+ return {direct:true,guarded:true,category:'普通合作社｜監事召集臨時社員大會',title:'監事因執行監查有必要，可以召集',
+  summary:'可以。監事為執行監查職務認為有必要時，可以召集臨時社員大會。不必先湊四分之一社員簽名，也不是等理事會十日後才可召集。',
+  steps:[['書面通知，不只口頭轉達','仍應在會議七日前，以書面寫清召集事由及提議事項，通知社員。把監查原因及通知紀錄保留下來。'],['與社員聯名分清楚','四分之一社員書面請求、理事會十日內未發召集通知的規則，是社員請求的另一條程序，不是監事依法召集的前提。']],
+  refs:[c(39),c(46),c(47)],requestedMeetingContext:null,numericMemberPetition:true};
+}
 function earlyMemberPetitionClock(q,last){
+ const scope=coopConvenerScope(q);if(scope)return scope;
  const coop=coopSpecialPetition(String(q??'').normalize('NFKC').replace(/\s/g,''),last);
  return coop?{...coop,numericMemberPetition:true}:explicitAssociationPetitionClock(q,last);
 }
