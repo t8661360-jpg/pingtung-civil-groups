@@ -37,11 +37,27 @@ function route(raw,last){
  if(!onlyFollow&&gov)lines.push(['向縣府申請公開，不等同會內閱覽','先查縣府是否持有這份資料；不能假定縣府都有協會會員名冊。有持有時也應依法核對：涉及第三人住址、電話等有侵害隱私之虞的，原則限制；法定公益、生命身體健康必要或當事人同意等例外另審查。能分開提供的其餘部分，依法評估分離後提供，不直接交付未遮蔽整份。']);
  return {direct:true,guarded:true,category:'一般協會｜本人聯絡資料',title:'本人資料請求與名冊查閱要分開',summary:fix&&read?'更正本人的資料：受理後 30 日內准駁。查閱本人資料或取副本：受理後 15 日內准駁。兩件事向持有資料的協會分開提出。':fix?'可以向持有資料的協會請求更正你本人的資料，受理後 30 日內作成准駁。':'本人查閱或取得副本，受理後 15 日內作成准駁；必要時最多延長 15 日，須書面通知原因。',steps:lines,refs:[pd(3),...(fix?[pd(11)]:[]),...(read?[pd(10)]:[]),pd(13),...(!onlyFollow&&checkRoster?[rosterRef]:[]),...(!onlyFollow&&gov?[publicRef]:[])],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ownContactPriority:true,ask:read,fix},questionState:{focus:'cross-association-own-contact-priority'}};
 }
+// An all-member contact export is not an individual's subject-access request.
+function explicitRosterContacts(t){
+ if(!/一般協會|普通協會|一般社會團體/.test(t)||/縣(?:市)?(?:政)?府|合作社|公會|工會|監事查帳|理事會審定|應出席名冊|選舉人名冊|公文|外洩|通報|死亡|訴訟/.test(t))return null;
+ if(!/(?:每個|每位|所有|全體|全名冊|整份|整本|全部)(?:的)?(?:會員|聯絡資料|名冊|會員名冊)/.test(t)||!/(?:手機|電話|住址|地址)/.test(t))return null;
+ const other=t.match(/(?:另(?:外)?(?:還)?有人|還有人|另一份|第二件|同時也(?:要|想)|(?:還要|我也要|順便要)).{0,55}(?:每個|每位|所有|全體|整份|整本|全部)(?:的)?(?:會員|聯絡資料|名冊)/)?.[0];
+ const only=/(?:不是|並非|沒有要|不打算|不想|不用)(?:我)?(?:要|在|想|申請)?(?:查詢|查閱|查|看|拿|申請)(?:我)?(?:自己|本人|我的)[^,。;!?]{0,13}(?:資料|地址|電話|手機|住址)/.test(t);
+ const request=/(?:索取|拿|看|寄給|寄出|提供|下載|給我|交給|取得).{0,20}(?:每個|每位|所有|全體|整份|整本|全部)(?:的)?(?:會員|聯絡資料|名冊)/.test(t)||!!other;
+ if(!request||!other&&!only)return null;
+ const own=!only&&/(?:本人|自己|我的)[^,。;!?]{0,22}(?:電話|手機|地址|住址|資料)/.test(t)&&/查閱|閱覽|查詢|要.{0,6}看|給.{0,4}看/.test(t);
+ if(other&&!own)return null;
+ const no='不能用本人個資查閱的15日規則，要求協會寄出其他會員的完整聯絡名冊。';
+ const steps=[['他人資料：查閱不等於可索取整份','若你是會員且要依法閱覽會員大會的應出席名冊，可向協會正式申請，按會務輔導辦法第10條核對身分與法定範圍；這不等於取得可下載、轉寄或公開的全體住址與電話。若另有合法提供的依據，仍只提供必要範圍，取用或轉發須另核。']];
+ if(own)steps.unshift(['本人的資料向協會另外申請','查詢、閱覽或取得本人資料複製本，協會受理後15日內作成准駁；必要時最多再延15日，須以書面通知原因。請用正式管道核對身分，不在聊天室貼個資。']);
+ return {direct:true,guarded:true,category:'一般協會｜本人資料與他人名冊',title:'本人查閱與索取全體名冊是不同請求',summary:(own?'本人查閱或取複製本，由協會受理後15日內准駁，必要延長須書面告知原因。 ':'')+no,steps,refs:[pd(5),pd(10),pd(13),pd(20),rosterRef],questionState:{focus:'compound'}};
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  const choose=t.match(/^櫃檯確認資料持有人:(assoc|county)$/)?.[1];
  if(!t||t.length>440||choose&&prior?.kind!=='contact-holder-split')return null;
  if(!choose&&(!/協會|社會團體/.test(t)||/合作社|信合社|公會|工會|醫療|病歷|失竊|已外洩|通報|法院閱卷|勞動事件|原告/.test(t)))return null;
+ const explicitRoster=!choose&&explicitRosterContacts(t);if(explicitRoster)return explicitRoster;
  const minutes=/(?:會員(?:代表)?大會|大會|已備查|已閉會|會議)(?:的)?(?:會議)?紀錄|會議決議內容/;
  const publicAsk=/(?:向|跟|找|請|由)縣(?:市)?(?:政)?府(?:那邊)?(?:申請|請求|要求|拿|索取|調閱|查閱)|縣(?:市)?(?:政)?府(?:持有|收到|手上|已備查|已收)/;
  const actor=/會員|本人|自己|申請人/;
@@ -51,14 +67,14 @@ function explicitPrivateContactSplit(raw,prior){
  const minutesOwn=!choose&&!county&&minutes.test(t)&&/(?:同一|這個|本|我們)協會.{0,14}(?:已|正式|大會)|(?:想|要|請求)(?:查閱|閱覽|看).{0,12}(?:會員|大會)|會員(?:代表)?(?:可以|想|要).{0,8}(?:查閱|閱覽)/.test(t);
  const prep=t.replace(/^(?:我要|我再|我|再|只)?更正(?:上一題|剛才|前面|只改一點)?(?:的(?:目的|請求|意思))?[,:;。！？!?]+/,'');
  const pieces=prep.split(/(?:[。;；!?！？]|另(?:有一件|外(?:我|要)?|問|案)|第[二三23]件)/).filter(Boolean);
- const doingFix=/(?:更正|補正|修改|修正|改回去|(?:他|協會|會方)(?:幫我)?改|把.{0,10}(?:改過來|改正))/;
- const doingRead=/(?:查閱|查詢|查一下|瀏覽|閱覽|(?:想|要|先|請求)看|索取|取得|(?:要|拿|申請).{0,6}(?:影本|副本|複本)|看(?:它|原本|本人|我自己|我的))/;
+ const doingFix=/(?:更正|補正|修改|修正|改回去|改(?:本人|自己|我的)[^,。;!?]{0,17}(?:電話|手機|地址|住址)|(?:他|協會|會方)(?:幫我)?改|把.{0,10}(?:改過來|改正))/;
+ const doingRead=/(?:查閱|查詢|查一下|瀏覽|閱覽|(?:想|要|先|請求|讓我)看|索取|取得|(?:要|拿|給|申請).{0,6}(?:影本|副本|複本)|看(?:它|原本|本人|我自己|我的))/;
  const denyNoun=/(?:不是|並非|不要|不想|不用|没有|沒有|並不|不)(?:要|去|再)?(?:申請|請求|取得|要)(?:整份|任何)?(?:複本|副本|複製本|影本)[^,、]{0,5}(?=[,、]|但|只|$)/g;
- const denyFix=/(?:並非|不是|不需要|不要|不想|沒有|沒|不必|不用|並不|暫不|先不|不)(?:打算|想|要|再|請求|申請|辦理){0,4}(?:更正|補正|修改|修正|改(?:電話|地址|個資))[^,、]{0,25}?(?=[,、]|但|而是|只(?:想|要|請求)|$)/g;
+ const denyFix=/(?:並非|不是|不需要|不要|不想|沒有|沒|不必|不用|並不|暫不|先不|不)(?:打算|想|要求|要|再|請求|申請|辦理){0,4}(?:更正|補正|修改|修正|改(?:電話|地址|個資))[^,、]{0,25}?(?=[,、]|但|而是|只(?:想|要|請求)|$)/g;
  const denyRead=/(?:並非|不是|不需要|不要|不想|沒有|沒|不必|不用|並不|暫不|先不|不)(?:打算|想|要|再|請求|申請){0,4}(?:查閱|閱覽|查詢|看|抄|拿|給我|索取)[^,、]{0,12}(?=[,、]|但|只|$)/g;
- const selfItem=/(?:我(?:本人的?|自己(?:的)?|的|留在|留給)|自家(?:的)?|自己(?:的)?|本人(?:的)?).{0,12}(?:電話|手機|地址|住址|聯絡資料|資料|個資|個人資料)|(?:電話|地址|手機|住址).{0,8}(?:是我|我本人的|我自己的)/;
+ const selfItem=/我在[^,。;!?]{1,10}的(?:電話|手機|地址|住址|聯絡資料)|(?:我(?:本人的?|自己(?:的)?|的|留在|留給)|自家(?:的)?|自己(?:的)?|本人(?:的)?).{0,12}(?:電話|手機|地址|住址|聯絡資料|資料|個資|個人資料)|(?:電話|地址|手機|住址).{0,8}(?:是我|我本人的|我自己的)/;
  let read=choose==='assoc',fix=false;
- let denied=false;
+ let denied=/(?:^|[。;,:])(?:我)?(?:沒有|沒|不曾)(?:要求|請求)(?:改(?:電話|地址|住址|手機)|更正(?:地址|電話|個資))(?=[,、。;!?]|$)/.test(prep);
  for(const piece of pieces){
   if((publicAsk.test(piece)||minutes.test(piece))&&!selfItem.test(piece))continue;
   const own=selfItem.test(piece)||selfItem.test(prep)&&pieces.length===1;
