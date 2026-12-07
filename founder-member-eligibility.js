@@ -8,6 +8,23 @@ const nationwide={title:'內政部：全國性社會團體發起資料',source:'
 const moa={title:'內政部：如何成立合作社',source:'https://www.moi.gov.tw/News_toggle3.aspx?PageSize=30&_Query=a117da08-a09c-481e-bb5e-081f0e39df70&n=8361&page=2&sms=9015'};
 const tags={found:'要成立協會、核發起人',member:'已立案協會、要入會或投票',coop:'普通合作社、核社員資格'};
 const subject=/發起人|籌組|成立|設立|入會|加入|投票|社員|選理事|候補理事|能算|湊滿/;
+function cooperativeRepresentatives(t){
+ if(!/合作社/.test(t)||!/法人(?:(?:早就|早|已|早就已|目前已)?(?:入社|是社員|就是社員)|社員|早就在社員名冊)/.test(t)||
+    !/(?:(?:派|代表).{0,18}(?:投票|表決|幾票|幾張|算幾|能投|幾位|幾個)|(?:能派|想派|可派|要派|派第|找第|加到第)[一二兩三四五六七八九十0-9])/.test(t)||
+    /(?:臨時社員大會|書面請求召集|欠繳|退股|罷免|全體社員過半|準社員|想入社|申請入社|(?<!不是)要成立|章程(?:修正|修改|變更))/.test(t))return null;
+ const rawChapter=t.match(/(?:社章|章程)(?:寫(?:是|可以派|可派)?|規定(?:只能派|僅能派|只可派|可以派|可派)?|定(?:可派)?|只准(?:法人社員)?派|是|允許(?:派)?|容許(?:派)?)([一二兩三四五六七八九十0-9]+)(?:名|位|個|人)/)?.[1];
+ const num=({一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10})[rawChapter]??Number(rawChapter);
+ const explicit=Number.isInteger(num)&&num>0;
+ const cap=explicit?Math.min(num,5):5;
+ const asksProxy=/委託|代理|口頭|嘴巴講/.test(t);
+ const opening=/不是問(?:要)?(?:幾個|幾位|多少(?:個|位|人)?)發起人/.test(t)?'你不是問要幾個發起人，而是在問既有法人社員表決權怎麼算。':'這是已入社法人的表決，不是成立階段。';
+ const missingChapter=!explicit&&/(?:不知道|不確定|不清楚|還沒查).{0,4}(?:章程|社章)/.test(t);
+ const summary=explicit?opening+'依題述章程，最多可派 '+cap+' 位代表；每位代表各有 1 票。'+(num>5?'章程寫的人數不能突破法律的 5 位上限。':'超過該數的代表不能再計票。')
+  :(missingChapter?'不知道章程寫幾個時，也不能直接把六個都算進去。':'')+'普通合作社的法人社員可由代表表決。每位各有 1 票，名額按章程，最多 5 位，不能派第 6 位來投票。';
+ const steps=[['先核章程與合法推派','依合作社法第49條，請確認現行章程允許的名額和實際推派；不能把超額代表算進票數。']];
+ if(asksProxy)steps.push(['自然人社員委託是另一件事','不能出席的社員須以書面委託另一位社員代理；只口頭交代不行，每一代理人最多代理一名社員。']);
+ return {direct:true,category:'合作社｜法人代表與代理出席',title:'先分法人代表與一般社員委託',summary,steps,refs:asksProxy?[c(49),c(50)]:[c(49)],questionState:{focus:'cooperative-existing-legal-member-votes'}};
+}
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');if(!raw||raw.length>610)return null;
  const pick=raw.match(/^櫃檯確認加入階段:(found|member|coop)$/)?.[1];
@@ -16,6 +33,7 @@ function route(q,prev){
  if(!t||/信用合作社|信合社|農會|漁會|工會|同業公會|職業團體|工業會|財團法人設立|定期改選|資遣|辭職|總辭|解散|退會會費/.test(t))return null;
  const co=/合作社|準社員/.test(t),as=/協會|社會團體|人民團體/.test(t);
  if(co&&as)return null;
+ if(co&&!pick){const representation=cooperativeRepresentatives(t);if(representation)return representation;}
  const special=/未滿.{0,4}(?:歲|成年)|[一二][十〇零][一二三四五六七八九]?歲|(?<![0-9])1[0-9]歲|未成年|青少年|國中生|學生|監護人|法定代理人|居留|外籍|外國|外縣|戶籍|在屏東(?:縣)?(?:工作|上班)|縣內(?:工作|上班)|純捐款|只捐款|單純贊助|非營利法人|公司.{0,7}入社|法人.{0,7}社員|三十名|三十個|30人/.test(t);
  const follow=!pick&&!!prev?.kind&&/^(?:更正|補充|那|如果|其實)/.test(t)&&!/換題|另問|新題/.test(t)&&special&&subject.test(t);
  if(!pick&&(!subject.test(t)||!special||!(co||as||follow||/發起人|會員資格|入會|正式會員|候補理事/.test(t))))return null;
