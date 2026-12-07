@@ -681,6 +681,18 @@ function paraphraseCanon(q){
    1.「任期還沒到就想全部改選」＝提前改選（原本被當成逾期沒改選、全部換新人、章程訂任期）
    2.「出席人數不夠，但是大家都同意，可以照樣通過嗎」＝出席不足能不能通過議案（原本被條件句把關擋成選單）
    3.「我是農會（別的協會）的會員，可以參加社區發展協會嗎」＝同一個人可以同時加入好幾個團體（原本被當成團體入會或農會擋掉） */
+/* 理解把關 2026-12-07 第53輪：
+   1.「理事長過世了，但是副理事長也辭職了，要怎麼辦」原本被「辭職」帶去理事長請辭程序 → 理事長出缺、副理事長也不能代理，誰來召開理事會（既有答案）。
+   2.「想把協會改名字，也想修改宗旨，要怎麼辦」只答宗旨 → 拆成兩個問句，交給拆題兩項並答。 */
+function normalizeQuestionU53(s){
+ s=String(s||'');
+ const u=s.replace(/[，,。？?！!\s]/g,'');
+ if(/(?<!副)(理事長|會長)[^副]{0,6}(過世|往生|去世|死亡|走了|辭職|請辭|不做了|不幹了|出缺)/.test(u)&&/(副理事長|副會長)(也|又|同時)?(辭職|請辭|不做了?|不幹了?|辭掉|不在了?|過世|往生|出缺)/.test(u)&&/(怎麼辦|怎麼處理|要怎麼|誰來|誰處理|誰主持|誰負責|誰召開|誰召集)/.test(u)&&!/(合作社|社員|罷免|公會)/.test(u))
+  return '理事長出缺，副理事長也不能代理，誰來召開理事會';
+ const m=s.match(/^(.*?)(想|要|打算|準備)(要)?(把(協會|社團|學會|本會|我們協會)的?)?(改名字?|改名稱|更名|換名字|換名稱)[，,]\s*(也|還|同時|順便)(想|要)(要)?(修改|改|變更|更改|調整)(協會的?|章程的?)?(宗旨|任務)[，,]?\s*(要)?(怎麼辦|怎麼做|怎麼處理|如何辦理)[?？]?$/);
+ if(m&&!/(合作社|社區|公會|會址|搬)/.test(s))return '協會改名要怎麼辦，協會修改宗旨要怎麼辦';
+ return s;
+}
 function normalizeQuestionU52(s){
  s=String(s||'');
  const u=s.replace(/[，,。？?！!\s]/g,'');
@@ -785,7 +797,7 @@ function normalizeQuestionU50(s){
  return s;
 }
 function normalizeQuestionP0(q){
- q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(normalizeQuestionU49(normalizeQuestionU50(normalizeQuestionU51(normalizeQuestionU52(q))))))));
+ q=normalizeQuestionU38(normalizeQuestionU46(normalizeQuestionU47(normalizeQuestionU48(normalizeQuestionU49(normalizeQuestionU50(normalizeQuestionU51(normalizeQuestionU52(normalizeQuestionU53(q)))))))));
  q=normalizeQuestionU34(normalizeQuestionU33(String(q==null?'':q).replace(/理是長|裡事長|李事長|理市長/g,'理事長'))); /* 第37輪交叉：理事長常見錯字；第33輪理解把關 normalizeQuestionU33 */
  return normalizeQuestionR291(normalizeQuestionR290(normalizeQuestionR289(normalizeQuestionR287(normalizeQuestionU26(normalizeQuestionR285(normalizeQuestionU25(normalizeQuestionR284(normalizeQuestionU24(normalizeQuestionR283(normalizeQuestionU23(normalizeQuestionR281(normalizeQuestionU22(normalizeQuestionR279(normalizeQuestionU21(normalizeQuestionU20(normalizeQuestionU18(normalizeQuestionR275(normalizeQuestionU19(normalizeQuestionU17(normalizeQuestionX15(normalizeQuestionR274(normalizeQuestionU16(normalizeQuestionU15(normalizeQuestionU14(normalizeQuestionR270(normalizeQuestionR269(normalizeQuestionR268(normalizeQuestionR267(normalizeQuestionR266(normalizeQuestionR265(normalizeQuestionR262(normalizeQuestionU10(normalizeQuestionR254(normalizeQuestionR252(normalizeQuestionR247(normalizeQuestionR246(normalizeQuestionR245(normalizeQuestionR244(normalizeQuestionR235(normalizeQuestionR234(normalizeQuestionR233(normalizeQuestionR232(normalizeQuestionR229(normalizeQuestionR228(normalizeQuestionR227(normalizeQuestionR225(normalizeQuestionR223(normalizeQuestion223(normalizeQuestion222(normalizeQuestion221(normalizeQuestion216(normalizeQuestion215(normalizeQuestion214(normalizeQuestion212(normalizeQuestion210(normalizeQuestion209(normalizeQuestion208(normalizeQuestion207(normalizeQuestion206(normalizeQuestion202(normalizeQuestion201(normalizeQuestion200(normalizeQuestion194(normalizeQuestion193(normalizeQuestion192(normalizeQuestion191(normalizeQuestion190(normalizeQuestion189(normalizeQuestion186(normalizeQuestion185(normalizeQuestion183(normalizeQuestion182(normalizeQuestion181(normalizeQuestion180(normalizeQuestion179(normalizeQuestion176(normalizeQuestion175(normalizeQuestion174(normalizeQuestion173(normalizeQuestion171(normalizeQuestion170(normalizeQuestion169(normalizeQuestion157(normalizeQuestion156(normalizeQuestion155(normalizeQuestion154(normalizeQuestion153(normalizeQuestion152(normalizeQuestion151(normalizeQuestion149(normalizeQuestion148(normalizeQuestion147(normalizeQuestion143(normalizeQuestion142(normalizeQuestion141(normalizeQuestion138(normalizeQuestionBase(normalizeQuestion158(normalizeQuestion159(normalizeQuestion160(normalizeQuestion161(normalizeQuestion162(normalizeQuestion163(normalizeQuestion164(normalizeQuestion165(normalizeQuestion166(normalizeQuestion167(normalizeQuestion168(normalizeQuestionU5(normalizeQuestionU3(normalizeQuestionU4(normalizeQuestionU2(normalizeQuestionU6(normalizeQuestionU8(normalizeQuestionU9(normalizeQuestionU7(normalizeQuestionR237(normalizeQuestionR238(normalizeQuestionR239(normalizeQuestionR240(normalizeQuestionU13(normalizeQuestionU11(normalizeQuestionU30(normalizeQuestionU29(preNormalizeR292(preNormalizeR293(preNormalizeR294(preNormalizeR295(preNormalizeR296(preNormalizeR297(preNormalizeR298(preNormalizeR300(preNormalizeR301(preNormalizeR302(preNormalizeR310(fixTyposU1(q)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))));
 }
@@ -2927,6 +2939,7 @@ function candidateSeatCount(t){
 }
 function ballotRetention(t){
  if(!/(選票|選舉票|罷免票)/.test(t)||!/(留|保存|保管|銷毀|丟|多久|幾年|放)/.test(t))return null;
+ if(/(照片|相片|大頭照|頭像|政見|學經歷|簡歷)/.test(t)&&!/(保存|保管|銷毀|多久|幾年)/.test(t))return null; /* 理解把關1207-53：「選票上要不要放大頭照」的放不是保存 */
  if(/無效|作廢/.test(t))return null;
  if(/合作社|社員/.test(t))return{category:'合作社選舉',title:'合作社選舉票保存：保存至該屆任期屆滿為止（合作社選舉罷免辦法第29條）',summary:'開票完畢後，會議主席會同監票員將有效票及無效票分別包封，於封口處共同簽名或蓋章，連同社員名冊及用餘選舉票，由合作社保存至任期屆滿為止。選舉會議紀錄應報主管機關備查。',statutes:[CE(29)],questionState:{focus:'ballot-retention',domain:'coop'}};
  return{category:'人民團體選舉',title:'選票保存：妥為保管至下屆改選完畢，無爭訟即可銷毀（人民團體選舉罷免辦法第26條）',summary:'紙本選舉票或罷免票在開票宣布結果後，應全部包封，封面寫明團體名稱、屆次、職稱、票數及年月日，由會議主席及監票員會同驗簽後，交由團體妥為保管。\n電子投票者，應妥適保存選舉歷程及結果之電磁資料，並異地備份。\n如無爭訟，等「任期屆滿、下屆改選完畢後」自行銷毀。法規沒有寫固定「幾年」，是以一屆任期為準。',statutes:[E(26)],notes:['有選舉爭議或訴訟時，不得銷毀。'],questionState:{focus:'ballot-retention',domain:'social'}};
@@ -3047,6 +3060,7 @@ function p2MinutesContent(t){
  if(!/(會議紀錄|會議記錄|紀錄|記錄)/.test(t))return null;
  if(!/(要寫|寫什麼|記什麼|載明|內容|格式|怎麼寫|包含|哪些|簽名|蓋章|用印|誰簽|報備|備查|幾天內|多久內)/.test(t))return null;
  if(/保存|保留|銷毀|多久.{0,2}(要)?留/.test(t))return null;
+ if(/(沒|未|忘了?|忘記|漏|不肯|不願)[^，,。]{0,3}(簽名|簽章|簽字|蓋章)/.test(t))return null; /* 理解把關1207-53：有人沒簽名交給會議紀錄簽名的答案 */
  if(/(報備|備查|送縣府|報縣府)/.test(t)&&!/(要寫|寫什麼|記什麼|載明|內容|格式|怎麼寫|包含|哪些|簽名|蓋章|用印|誰簽)/.test(t))return null;  /* 第180輪：問『要不要報縣府』交給 minutesDeadline */
  return{category:'人民團體會務說明',title:'會議紀錄必載三項：開會日期、出缺席狀況、會議決議；大會紀錄 30 日內報備',summary:'法定必載事項（會務輔導辦法第12條）\n1. 開會日期\n2. 出缺席狀況（應出席人數、實際出席、請假、缺席、委託；理監事連續二次無故缺席視同辭職，人民團體法第31條，所以缺席紀錄要留）\n3. 會議決議（含表決結果）\n\n建議一併記載（法規沒有逐項規定）\n• 會議名稱、屆次、時間、地點、主席、紀錄人\n• 列席人員（含縣府或公所列席者）\n• 各議案：案由、說明、決議；選舉案另記得票數、當選名單、候補名單\n• 主席與紀錄簽章（法規沒有規定一定要簽名或蓋章，以章程、議事規則為準）\n\n報備\n• 會員（會員代表）大會紀錄：閉會後 30 日內報縣府備查。\n• 理事會、監事會、聯席會紀錄：自行留存供會員查閱；其中依法令須報主管機關核辦的決議事項（例如章程、理監事名冊異動，要在30日內報請核備，人民團體法第54條），檢附相關文件依法辦理（會務輔導辦法第12條第2項）。',statutes:[G(12),P(31),P(54)],notes:['出席狀況建議寫具體人數（應出席幾人、實到幾人），不要只寫「過半數」。'],questionState:{focus:'minutes-content',domain:'social'}};
 }
@@ -5796,7 +5810,7 @@ function patrol22(t){
   summary:'會務輔導辦法只規定會議紀錄要載明開會日期、出缺席狀況和會議決議，並於閉會後自行留存；會員（會員代表）大會紀錄要在閉會後三十日內報縣府備查（人民團體會務輔導辦法第12條）。法規沒有訂紀錄寫錯時的更正方式，也沒有說單純錯字一定要重開會。\n如果只是文字誤植，大會紀錄已經報縣府備查的，請先電洽承辦人員確認怎麼補正；如果是決議的內容本身要改變，那就要依該會議的表決程序重新決議（例如理事會要有理事過半數出席、出席過半數同意，人民團體法第29條）。'+tail,
   statutes:[G(12),P(29)]});
  /* 誰負責寫、誰簽名、補寫 */
- if(!/紀錄冊/.test(t)&&(MIN.test(t)||/(紀錄|記錄).{0,4}(沒|未|不|無).{0,2}人?(簽|蓋章)/.test(t))&&/(誰|哪位|什麼人|由誰|負責|紀錄人|記錄人|紀錄人員|記錄人員|代寫|代為|指派|(請|找|叫|讓|派).{0,6}(寫|做|記)|簽|蓋章|蓋.{0,5}章|簽章|用印|蓋印|蓋圖記|補寫|補記|補做|事後|沒寫|忘記|忘了|沒做|沒有做|沒有寫|沒存|存檔|不見|弄丟|沒有人|沒人|無人)/.test(t)&&(!/(什麼|哪些|怎麼寫|怎麼做|保存|留存|留幾年|多久|看|查閱|外人|公告|貼|幾份|送|報縣府|備查)/.test(t)||/(沒|未|不|無).{0,2}(人)?(簽|蓋章)/.test(t)))
+ if(!/紀錄冊/.test(t)&&(MIN.test(t)||/(紀錄|記錄).{0,4}(沒|未|不|無).{0,2}人?(簽|蓋章)/.test(t))&&/(誰|哪位|什麼人|由誰|負責|紀錄人|記錄人|紀錄人員|記錄人員|代寫|代為|指派|(請|找|叫|讓|派).{0,6}(寫|做|記)|簽|蓋章|蓋.{0,5}章|簽章|用印|蓋印|蓋圖記|補寫|補記|補做|事後|沒寫|忘記|忘了|沒做|沒有做|沒有寫|沒存|存檔|不見|弄丟|沒有人|沒人|無人)/.test(t)&&(!/(什麼|哪些|怎麼寫|怎麼做|保存|留存|留幾年|多久|看|查閱|外人|公告|貼|幾份|送|報縣府|備查)/.test(t)||/(沒|未|不|無|忘了?|忘記|漏).{0,2}(人)?(簽|蓋章)/.test(t)))
   return Object.assign({},base,{title:'會議紀錄誰來寫、要不要簽名、忘了寫怎麼辦：法規只規定要載明哪些事項，沒有規定由誰寫或一定要簽名',
   summary:'人民團體會務輔導辦法第12條只規定，會員（會員代表）大會、理事會、監事會和理監事聯席會議的紀錄，要載明開會日期、出缺席狀況、會議決議等事項，並於閉會後自行留存、提供會員查閱。法規沒有指定由誰擔任紀錄，也沒有要求一定要簽名或蓋章，也沒有訂事後補寫的期限；實務上多由主席和紀錄簽章，要怎麼做可以訂在章程或會議規則裡。\n要特別留意的是：會員（會員代表）大會紀錄要在閉會後三十日內報縣府備查，補寫要趕在這個期限內。如果紀錄遺失或沒寫，已經超過期限，請電洽承辦人員確認。'+tail,
   statutes:[G(12)]});
@@ -6685,7 +6699,7 @@ function patrol11(t){
   return Object.assign({},base,{category:'改選與任期',title:'新一屆的任期，從召開本屆第一次理事會的那一天起算',
   summary:'理事、監事的任期，是從召開本屆第一次理事會的那一天開始算（人民團體選舉罷免辦法第28條），不是從選舉當天算起。\n\n選出理事、監事之後，要在大會閉會的第7日起至第15日內，分別召開理事會、監事會；逾期沒有召集的，由得票最多的理事、監事，或由主管機關指定的理事、監事召集；實在無法在期限內召開，可以報請主管機關核准延長（同辦法第12條第1項）。\n\n國際性社會團體的章程如果另有規定，並且報經主管機關核准，則依章程規定。',
   statutes:[E(28),E(12)]});
- if(/(候選人|參選|被選舉人|被選|提名|競選|想當理事|想當監事|要當理事|要當監事|想選理事|想選監事|當理事|當監事|參加(理事|監事|理監事)?(選舉|競選))/.test(t)&&/(登記|報名|先報|事先|名單|要不要|一定要|需要|先繳|要繳|繳什麼|繳哪些|什麼資料|什麼文件|什麼證明|填什麼|怎麼報)/.test(t)&&!/(保證金|幾個|幾人|名額|資格|年齡|限制|里長|村長)/.test(t))
+ if(/(候選人|參選|被選舉人|被選|提名|競選|想當理事|想當監事|要當理事|要當監事|想選理事|想選監事|當理事|當監事|參加(理事|監事|理監事)?(選舉|競選))/.test(t)&&/(登記|報名|先報|事先|名單|要不要|一定要|需要|先繳|要繳|繳什麼|繳哪些|什麼資料|什麼文件|什麼證明|填什麼|怎麼報)/.test(t)&&!/(保證金|幾個|幾人|名額|資格|年齡|限制|里長|村長|照片|相片|大頭照|頭像|政見|學經歷|簡歷)/.test(t))/* 理解把關1207-53：問選票印照片、政見，不是問要不要登記 */
   return Object.assign({},base,{category:'改選與任期',title:'候選人不一定要先登記：要看選票用哪一種方式，被選舉人也不限於名單上的人',
   summary:'不一定。選票的做法有三種，由理事會擇一：一、把全體被選舉人的姓名都印在選票上，由選舉人圈選；二、只印空白格位，由選舉人自己填寫；三、印出候選人參考名單，另外留與應選名額同額的空白格位（人民團體選舉罷免辦法第6條第1項）。\n\n如果用第三種，參考名單可以依章程規定或會員大會決議，由理事會提出；也可以由會員向團體登記，登記人數要和應選名額相同或更多，登記不足時由理事會決議提名補足。不過被選舉人不限於名單上的人（同條第2項）。\n\n所以要不要先登記，要看貴會章程和這次選票採用哪一種方式，請先看章程，有疑問請洽承辦人員或縣府總機 08-7320415。',
   statutes:[E(6)]});
@@ -7232,7 +7246,7 @@ function patrol48(t){
  const tel='\n\n本站查不到更詳細的明文，建議電洽承辦人員：縣府總機 08-7320415。';
  const base={direct:true,category:'選舉與改選',notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const A=(title,summary,st,nt)=>Object.assign({},base,{title,summary,statutes:st},nt?{notes:nt}:{});
- if(/(選票|選舉票|投票紙)/.test(t)&&/(印|製作|做|格式|設計|內容|寫什麼|要寫|怎麼弄|樣式)/.test(t)&&!/(算|怎麼圈|圈錯)/.test(t))
+ if(/(選票|選舉票|投票紙)/.test(t)&&/(印|製作|做|格式|設計|內容|寫什麼|要寫|怎麼弄|樣式)/.test(t)&&!/(算|怎麼圈|圈錯|照片|相片|大頭照|頭像|圖片|號次|抽籤|政見|學經歷|簡歷|顏色|彩色)/.test(t))/* 理解把關1207-53：選票要不要印照片、政見等細節，法規沒寫，不用三種格式硬答 */
   return A('選票怎麼做：要寫團體名稱、屆次、職稱和年月日，並從三種格式擇一','選票可以用紙本或電子，擇一使用，上面要載明團體名稱、選舉屆次、職稱及年月日，由團體的理事會決定採用哪一種格式（人民團體選舉罷免辦法第6條第1項）：\n1. 把全體被選舉人的姓名都印在選票上，由會員圈選。\n2. 按應選名額劃出空白格，由會員自己填寫。\n3. 印候選人參考名單，另外留下和應選名額一樣多的空白格，由會員圈選或填寫。\n選票要由團體自己提供，不是團體提供的選票是無效票（第10條第1款）。',[S(6),S(10)]);
  if(/(沒人|沒有人|無人|沒人願意|沒有人願意|找不到人).{0,6}(選|參選|登記|競選|報名|想當|願意當|肯當|想擔任|要當|要擔任|想做|肯做|願意做|願意擔任|當理事|當監事|當理監事)|(參選|登記|報名).{0,4}(沒人|沒有人|無人)|(名額|人選).{0,4}(湊不滿|湊不齊|不夠|不足)/.test(t)&&!/(解散|不做|只好|不辦|直接|關掉|理事長|任理事|當選|選出來|選上|辭職|請辭|出缺|候補|遞補|補選)/.test(t))
   return A('沒有人登記參選：選票可以留空白格，由會員自己填寫','法規沒有規定一定要先有人登記才能選舉。選票可以用「空白格」的方式，由會員直接填寫想選的人；採用候選人參考名單時，名單也不是唯一的選擇，被選舉人不以名單所列者為限（人民團體選舉罷免辦法第6條）。如果採用會員登記的參考名單、登記人數不夠，由理事會（籌備中的由籌備會）決議提名補足（第6條第2項）。\n\n當選的人如果不願意當，可以當場或就任前用書面放棄（第15條第2項）。放棄後怎麼遞補，本站查不到明文。'+tel,[S(6),S(15)]);
@@ -8164,7 +8178,7 @@ function patrol61(t){
  if((assembly||/開會|開一開|表決前|投票前/.test(t))&&/(中途|(?<!不)到一半|開到一半|開一半|開會中|開一開|中場|表決前|表決時|投票前)/.test(t)&&/(走光|離席|退席|走掉|走了|先走|跑掉|跑光|溜走|人不夠|人數不足|不夠人|剩)/.test(t)) /* 理解把關1130-15：「來的不到一半」是出席沒過半，不是開到一半有人離席 */
   return A('開會中途有人離席：要有人動議清查人數，查出不足額，主席就要宣布散會','法規沒有規定一有人離席會議就自動無效。出席人員可以提出「清查出席人數」的動議，主席要把這個動議現場交付表決，表決人數較多數同意後清點在場人數；清查結果如果不足法定成會人數（應出席人員過半數），主席就要立刻宣布散會（人民團體會務輔導辦法第16條第2項）。\n出席人數是以簽到或報到的人數計算（同條第1項）。'+'\n\n離席前已經作成的決議效力如何，法規沒有另外規定，請洽縣府社會處承辦人員，縣府總機 08-7320415。',[G(16)]);
  // 開完大會要不要報縣府
- if(/(開完|開好|開會後|大會後|大會結束|閉會後|辦完)/.test(t)&&assembly&&/(報|送|交|備查|縣府|主管機關|政府)/.test(t)&&!/(改選|選舉|理事長|理監事|章程|財務|報表|補助|名冊|換屆|換人|成立|籌備|立案|發起|申請|第一次)/.test(t))
+ if(/(開完|開好|開會後|大會後|大會結束|閉會後|辦完)/.test(t)&&assembly&&/(報|送|交|備查|縣府|主管機關|政府)/.test(t)&&!/(沒|未|不|無|忘了?|漏).{0,3}(簽名|簽章|簽字|蓋章|簽)/.test(t)&&/* 理解把關1207-53：紀錄有人沒簽名交給會議紀錄簽名的答案 */!/(改選|選舉|理事長|理監事|章程|財務|報表|補助|名冊|換屆|換人|成立|籌備|立案|發起|申請|第一次)/.test(t))
   return A('開完會員大會要報縣府：會議紀錄要在閉會後30日內報請備查','要。會員（會員代表）大會的會議紀錄，要在閉會後30日內報請縣府備查（人民團體會務輔導辦法第12條第2項）。理事會、監事會等其他會議的紀錄，則是自行留存，提供會員查閱。\n另外，召集會員大會時，也要報請縣府派員列席（人民團體法第26條第2項）。\n如果大會決議的事項依法令要報縣府或目的事業主管機關核辦（例如改選理監事、修改章程），要另外檢附相關文件依規定辦理。'+tail,[G(12),P(26)]);
  // 大會一定要開在幾月
  if(/(大會|會員大會)/.test(t)&&/(幾月|哪個月|哪一個月|月份|哪個時候開|(一定|是不是|固定).{0,4}[一二三四五六七八九十]+月)/.test(t)&&!/(改選|理事長)/.test(t))
@@ -9372,7 +9386,7 @@ function patrol90(t){
  const CO=n=>({title:'合作社法第'+n+'條',source:LAW+'D0050112'});
  const cdp=/(社區發展協會|社區協會|社發協會)/.test(t);
  /* 1. 協會變成／兼辦合作社 */
- if(/(協會|社團|社區)/.test(t)&&/合作社/.test(t)&&!(/(經費|錢|費用|帳|預算|開銷|支出)/.test(t)&&/活動/.test(t))&&/(變成|改成|轉成|轉型|一起辦|合辦|兼辦|同時.{0,3}辦|可以辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|能不能辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|能辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|辦理合作社|加辦|附設|是不是合作社|合併|關係|關聯|算不算|是同一|同一個|一樣嗎)/.test(t)&&!/(差別|不同|有什麼(?!關)|哪裡|哪個好|解散|稅|免稅|名冊|有哪些|幾個|幾家)/.test(t)&&!/合作社.{0,6}(變成|改成|轉成|轉型)/.test(t)&&!SPECIFIC_COMPARE_U19.test(t)&&!/(地址|會址|社址|辦公室|辦公處|場地|電話|信箱|帳戶|戶頭|共用|同一個(人|理事長|總幹事|會計|出納|地方|地點|時間|場所))/.test(t))
+ if(/(協會|社團|社區)/.test(t)&&/合作社/.test(t)&&!(/(經費|錢|費用|帳|預算|開銷|支出)/.test(t)&&/活動/.test(t))&&!/(印章|圖記|大印|印信|關防|章戳|印鑑)/.test(t)&&/* 理解把關1207-53：共用印章不是在問協會變成合作社 *//(變成|改成|轉成|轉型|一起辦|合辦|兼辦|同時.{0,3}辦|可以辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|能不能辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|能辦(?!理?(?:公益)?(?:勸募|募款|募捐|活動|課程|講座|研習|比賽|旅遊|餐會|尾牙|選舉|改選|大會|法人|登記|補助|貸款|保險))|辦理合作社|加辦|附設|是不是合作社|合併|關係|關聯|算不算|是同一|同一個|一樣嗎)/.test(t)&&!/(差別|不同|有什麼(?!關)|哪裡|哪個好|解散|稅|免稅|名冊|有哪些|幾個|幾家)/.test(t)&&!/合作社.{0,6}(變成|改成|轉成|轉型)/.test(t)&&!SPECIFIC_COMPARE_U19.test(t)&&!/(地址|會址|社址|辦公室|辦公處|場地|電話|信箱|帳戶|戶頭|共用|同一個(人|理事長|總幹事|會計|出納|地方|地點|時間|場所))/.test(t))
   return{direct:true,category:'人民團體會務說明',title:'協會和合作社是不同的組織：協會不會自動變成合作社，要辦合作社要另外依合作社法設立',
    summary:'兩者是不同的組織。協會是依人民團體法立案，合作社是依合作社法設立登記，各自有自己的章程和登記；協會不會因為想做合作社的業務就自動變成合作社，也不能用同一個登記兼辦兩種組織。\n\n如果要成立合作社，要另外依合作社法辦理：設立人召集創立會，通過章程、選舉理事和監事，並在一個月內檢具創立會會議紀錄、章程和社員名冊，向所在地主管機關申請成立登記（合作社法第9條）。具有行為能力的人才可以當社員（第11條）。\n\n合作社法第11條只寫「有行為能力」的人可以當社員，沒有提到協會；協會本身能不能加入合作社當社員、兩邊怎麼合作，本站查不到明文，請洽承辦人員確認：縣府總機 08-7320415 轉社會處。',
    statutes:[CO(9),CO(11)],notes:[],actions:btn};
@@ -11285,7 +11299,7 @@ function patrol137(t){
   summary:'人民團體會務輔導辦法第12條第1項只規定紀錄要載明開會日期、出缺席狀況和會議決議，閉會後自行留存，提供會員查閱；法規沒有訂紀錄內容有爭議時要怎麼處理。\n可以分兩種情形：\n• 紀錄只是寫得和當天實際通過的決議不一樣（漏寫、寫反）：建議在下次同一種會議提出，說明並更正，把更正的經過也記下來（這是實務建議，法規沒有規定）。已經報縣府備查的會員大會紀錄，請先電洽承辦人員確認怎麼補正。\n• 其實是對決議本身有意見：決議要改變，要依該會議的表決程序重新決議，例如理事會、監事會要有理事或監事過半數出席，並經出席過半數（或較多數）同意（人民團體法第29條第2項）。'+tail,
   statutes:[G12,P(29)]});
  /* 10. 上次紀錄要不要宣讀、確認、誰先看過 */
- if(MIN.test(t)&&MEET.test(t)&&/(宣讀|確認|認可|審閱|核閱|主席.{0,3}(看|審|簽)|給.{0,3}(誰|主席|理事長|理事).{0,2}看過|寫好.{0,4}(給誰|誰看)|過目)/.test(t)&&!/(簽到|報縣府|備查)/.test(t))
+ if(MIN.test(t)&&MEET.test(t)&&/(宣讀|確認|認可|審閱|核閱|主席.{0,3}(看|審|簽)|給.{0,3}(誰|主席|理事長|理事).{0,2}看過|寫好.{0,4}(給誰|誰看)|過目)/.test(t)&&!/(簽到|報縣府|備查)/.test(t)&&!/(沒|未|忘了?|忘記|漏|不肯|不願|拒絕|不要)[^，,。]{0,3}(簽名|簽章|簽字|蓋章|簽)/.test(t))/* 理解把關1207-53：主席不肯簽名是問簽名，不是宣讀確認 */
   return Object.assign({},base,{title:'上次會議紀錄要不要宣讀或確認、由誰先看過：法規沒有規定，依章程或議事規則辦理',
   summary:'人民團體會務輔導辦法第12條第1項只規定，會議紀錄要載明開會日期、出缺席狀況和會議決議，閉會後自行留存，提供會員（會員代表）查閱。法規沒有規定上次的紀錄一定要在下次會議宣讀或確認，也沒有規定要由主席或誰審閱後才算數。\n要不要宣讀、由誰確認，可以訂在章程或會議規則，沒有訂的話由團體自己決定。不少團體會在下次會議確認上次的紀錄，這是做法，不是法規的要求。\n會員（會員代表）大會的紀錄要在閉會後三十日內報縣府備查。'+tail,
   statutes:[G12]});

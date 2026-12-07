@@ -30,6 +30,7 @@ function proxyMemberStatus(raw,prior){
 function route(q){
  const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>435||!rootDeath.test(t.replace(negDeath,''))||/信用合作社|信合社|保險合作社|工業公會|商業公會|商業同業公會|職業公會|工會|農會|漁會|祭祀公業|神明會/.test(t))return null;
+ if(/(?<!副)(?:理事長|會長)/.test(t)&&/(?:副理事長|副會長)(?:也|又|同時)?(?:辭|請辭|出缺|不做|不幹|過世|往生|不在)/.test(t)&&!/會員|會籍|選票|投票|家屬/.test(t.replace(/理事長|會長/g,'')))return null; /* 理解把關1207-53：理事長出缺、副理事長也出缺，交給「副理事長也不代理」的答案 */
  if(/理事長|會長/.test(t)&&/補選|代理|重選/.test(t)&&!/會員|會籍|社員|選票|投票|委託書|家屬|會費|墊款|名冊|席次|候補|理事過世|監事|職位確認|身分確認/.test(t.replace(/理事長|會長/g,'')))return null; /* 交叉巡檢1130：只問理事長出缺補選，交給理事長出缺答案 */
  const negCoop=/不是(?:一般)?合作社|非合作社/.test(t);
  const coop=!negCoop&&/合作社/.test(t)&&!/協會|社會團體/.test(t);
