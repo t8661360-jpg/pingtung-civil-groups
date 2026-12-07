@@ -29,3 +29,15 @@ assert.equal(r('協會理事長出缺還剩四個月要補選嗎？'),null);
 console.log('Reserved seats, role-specific separate thresholds, typed follow-up and counterexamples');
 
 assert.deepEqual(facts('合作社現任六個理事，想問怎麼遞補','理事'),{tot:null,cur:6});
+
+const extra=r('一般協會依法修章生效，現在本屆理事從9席增為12席，現任9席都在，只有一位有資格的候補。新增3席是直接一次補選，還是候補先上？最後要補選幾個？');
+assert.match(extra.summary,/新增 3 席.+先由 1 名.+剩下 2 席再辦補選/);
+assert.match(extra.refs[0].source,/flno=14$/);
+const spokenExtra=r('同一件，不是有人離職，是理事椅子從9加到12。能先挑兩位，再讓候補補剩的嗎？十個人在任已超過三分之二就能不補嗎、要補幾位？',extra.boardSeatContext);
+assert.match(spokenExtra.summary,/剩下 2 席再辦補選/);
+const vacancyAgain=r('更正，前面說錯了，章程沒有增加席位，是原本12席有3位辭職生效，只剩9位在任，有1位具資格候補。先怎麼遞補、遞補後是幾人、是否必定低於三分之二要補選、能不能用增加員額的規則？',spokenExtra.boardSeatContext);
+assert.match(vacancyAgain.summary,/遞補後為 10 席.+不因此強制補選/);
+assert.match(vacancyAgain.refs[0].source,/flno=17$/);
+for(const q of ['換題：公司理事從9席增為12席，候補要不要先遞補？','普通合作社修章，理事從9席增為12席，候補要不要先遞補？','一般協會增席從9席增為12席的草案尚未生效，候補要不要先遞補？']){
+ assert.ok(!r(q,extra.boardSeatContext)?.refs?.some(x=>/flno=14$/.test(x.source)),q);
+}
