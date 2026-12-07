@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict'),{route}=require('./association-election-result-objection.js');
+const q='一般協會會員大會我有到，主席上星期宣布理監事選舉結果，十天了才發現開票順序違反選務規定。現在還能提嗎、書面送誰、收了多久得回？';
+const r=route(q);
+assert.match(r.summary,/第 10 天.*15 日.*書面向辦理選舉的協會/);
+assert.match(JSON.stringify(r.steps),/收到依第25條提出的異議書後 15 日內/);
+assert.match(route('更正，我當天沒有到選舉現場，還能用剛才那個期限嗎？',r.context).summary,/沒有出席.*不能直接套用/);
+assert.match(route(q.replace('十天','十六天')).summary,/第 16 天.*已超過/);
+assert.equal(route(q.replace('一般協會','普通合作社')),null);
+assert.equal(route('換題：普通合作社選舉人有到，能次日書面申訴嗎？',r.context),null);
+assert.equal(route('一般協會選舉開票日期在哪裡公告？'),null);
+console.log('Election objections: oral query, elapsed days, attendance correction and cross-group controls passed.');
+const m='普通協會會員大會我肯定有到，宣布選理監事已過十天，發現開票做法不合法。書面找誰？大會也已閉會，紀錄何時報？';
+const mr=route(m);
+assert.equal(mr.context.attendance,'present');
+assert.match(mr.summary,/書面向辦理選舉的協會/);
+assert.match(JSON.stringify(mr.steps),/實際閉會日起算.*30 日內/);
+const uncertain='普通協會選理監事結果宣布後才明白計票違反章程，當事人不確定是否出席。這次大會已確實閉會，紀錄多久報，當事人能不能提出選舉異議？';
+assert.match(route(uncertain).summary,/30 日內.*只需確認/);
