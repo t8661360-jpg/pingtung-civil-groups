@@ -6,7 +6,7 @@ const pickedAttendance=/^櫃檯確認協會選務出席:(present|absent)$/;
 const coopLaw='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050022';
 const nonAssoc=/信用合作社|信合社|股東|管委會|公寓大廈|公會|農會|漁會|工會|村長|里長|公職|政黨/;
 function elapsed(t){
- const word=t.replace(/(\d{1,3}|[一二三四五六七八九十]{1,3})(?:天|日)內/g,'〔法定期限〕').match(/(?:結果.{0,6}(?:宣布|公布|公告|出來)|(?:宣布|公布|公告).{0,4}結果).{0,10}?(?:第|後|隔|已|到現在|過|滿)?([0-9]{1,3}|[一二三四五六七八九十]{1,3})(?:天|日)/)?.[1]??t.match(/(?:^|[,。;])第([0-9]{1,3}|[一二三四五六七八九十]{1,3})(?:天|日)是從(?:宣布結果|結果宣布)(?:日)?算/)?.[1];
+ const word=t.replace(/(\d{1,3}|[一二三四五六七八九十]{1,3})(?:天|日)內/g,'〔法定期限〕').match(/(?:(?:宣布|公布|公告).{0,12}(?:結果|後)|結果.{0,6}(?:宣布|公布|公告|出來)).{0,10}?(?:第|後|隔|已|到現在|過|滿)?([0-9]{1,3}|[一二三四五六七八九十]{1,3})(?:天|日)/)?.[1]??t.match(/(?:^|[,。;])第([0-9]{1,3}|[一二三四五六七八九十]{1,3})(?:天|日)是從(?:宣布結果|結果宣布)(?:日)?算/)?.[1];
  if(!word)return null;
  if(/^\d+$/.test(word))return Number(word);
  const d='零一二三四五六七八九';const parts=word.split('十');
@@ -21,11 +21,11 @@ function route(input,prior){
  const reset=/^(?:另問|換新題|換新問題|換個新問題|換題|新題)/.test(scoped);
  const selected=scoped.match(pickedAttendance)?.[1];
  if(selected&&prior?.kind!=='association-election-result')return null;
- const continuation=!/另外一場|另一場|另一家|別的協會/.test(scoped)&&prior?.kind==='association-election-result'&&!reset&&(!!selected||/^(?:不對[，,]?|只|再)?(?:更正|我剛|那如果)/.test(scoped)&&/出席|到場|參加|異議/.test(scoped));
+ const continuation=!/另外一場|另一場|另一家|別的協會/.test(scoped)&&prior?.kind==='association-election-result'&&!reset&&(!!selected||/^(?:不對[，,]?|只|再)?(?:更正|我剛|那如果)/.test(scoped)&&/出席|到場|到選舉現場|參加|異議/.test(scoped));
  if(!explicit&&!continuation)return null;
  const corrected=scoped.replace(/不是(?:對|問|要問).{0,14}(?:資格|提名|候選)[^,。;，；]{0,8}/g,'');
- const hasBallot=/選舉|改選|開票|選理事|選監事|投票過程/.test(corrected);
- const seeks=/(?:書面.{0,12}(?:交誰|送給誰|交給協會|主管機關|交誰)|(?:開票|計票).{0,10}(?:不合法|有疑義)|結果(?:宣布|公布).{0,18}(?:交給協會|主管機關))|(?:開票(?:的)?(?:做法|方式|程序).{0,8}(?:不對|不合法|有問題)|(?:開票|計票).{0,8}有(?:疑義|疑問)|寫去(?:會裡|公會以外的協會|協會)|收了信.{0,12}(?:回|答))|異議|申訴|反映|寫給誰|書面去找誰|(?:程序|選務|開票|投票過程)(?:有問題|不對|違章)|(?:寫信|寫書面).{0,14}(?:過程不對|程序|違章)|(?:法|第)25條.{0,7}程序/.test(corrected);
+ const hasBallot=/選舉|改選|開票|選理事|選監事|理監事.{0,6}(?:選出|選完|結果)|投票過程/.test(corrected);
+ const seeks=/(?:書面.{0,12}(?:交誰|送給誰|交給協會|主管機關|交誰)|(?:開票|計票).{0,12}(?:不合法|有疑義|違反(?:選務規定|章程|法令)|違章程)|結果(?:宣布|公布).{0,18}(?:交給協會|主管機關))|(?:開票(?:的)?(?:做法|方式|程序).{0,8}(?:不對|不合法|有問題)|(?:開票|計票).{0,8}有(?:疑義|疑問)|寫去(?:會裡|公會以外的協會|協會)|收了信.{0,12}(?:回|答))|異議|申訴|反映|寫給誰|書面去找誰|(?:程序|選務|開票|投票過程)(?:有問題|不對|違章)|(?:寫信|寫書面).{0,14}(?:過程不對|程序|違章)|(?:法|第)25條.{0,7}程序/.test(corrected);
  if(!continuation&&(!hasBallot||!seeks))return null;
  const coupled=/合作社/.test(scoped);
  const clauses=coupled?scoped.split(/(?:另一場|另有一場|普通合作社這邊|普通非信用合作社|乙(?:是)?普通合作社|隔壁普通合作社)/):[corrected];
@@ -36,7 +36,7 @@ function route(input,prior){
  if(/個資|聯絡地址|會費|決算|改章程|修章|財務|解散|當選名單哪裡看/.test(a))return null;
  const attendance=a.replace(/(?:不確定|不知道|說不清|還要確認).{0,10}(?:有沒有|是否)?(?:出席|到場|參加|投票)/g,'').replace(/(?:當場|現場|當時)(?:沒有|沒|不曾|未)(?:提(?:出)?|反映|表示|說)/g,'');
  const absent=/(?:我|會員本人|社員本人)(?:本人|自己|其實|當時|當天|那天|真的|剛才說錯){0,3}(?:並未|沒有|沒|未)(?:出席|到場|到|參加|去)|是未出席/.test(attendance)&&!/不是(?:並未|沒有|沒|未)(?:出席|到場|參加|去)/.test(attendance);
- const present=!absent&&/我(?:本人|自己|當時|當天|那天|實際|確定){0,4}(?:有到|有去|有出席|有參加|實際出席|人有到|在場|在現場)|我是(?:有|實際)?出席|當天有到場|我是有去投票|不是沒到，我有實際參加|我有實際(?:出席|參加)|我人有到|我是.{0,9}出席(?:改選|選舉)的會員|我是.{0,9}會員[,.。;、]?當天有出席|協會會員有出席(?:改選|選舉)/.test(attendance);
+ const present=!absent&&/我(?:本人|自己|當時|當天|那天|實際|確定|肯定){0,4}(?:有到|有去|有出席|有參加|實際出席|人有到|在場|在現場)|我是(?:有|實際)?出席|當天有到場|我是有去投票|不是沒到，我有實際參加|我有實際(?:出席|參加)|我人有到|我是.{0,9}出席(?:改選|選舉)的會員|我是.{0,9}會員[,.。;、]?當天有出席|協會會員有出席(?:改選|選舉)/.test(attendance);
  const asksMinutes=/(?:大會.{0,14}(?:紀錄|記錄)|(?:紀錄|記錄).{0,8}(?:大會|閉會|散會))/.test(a)&&/(?:閉會|散會|大會已開完|大會已開過|那天大會|當天大會|過了那次大會|報主管機關|報縣府|紀錄又最晚)/.test(a);
  const minutes=asksMinutes||!!(continuation&&prior.minutes);
  const known=selected|| (absent?'absent':present?'present':continuation?prior.attendance:null);
