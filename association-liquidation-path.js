@@ -135,7 +135,7 @@ function postDissolutionActors(q,prior){
  const knownClosed=/(?:已(?:經)?(?:依法|正式|決議|確認)?解散|解散後|解散了|正在清算|清算中)/.test(t)||reassess&&prior?.actorsClosed===true;
  const conditional=/(?:更正|重新確認)/.test(t)&&/(?:章程(?:沒有|沒|未)(?:定|寫|規定)清算|理事長確能處理)/.test(t)&&/清算/.test(t)&&/(?:縣府立案|沒有(?:辦)?法人登記|不是有法人登記)/.test(t);
  const closed=knownClosed||conditional;
- const judicialReg=/(?:法院登記的公益社團法人|法院登記的社團法人|已(?:在|向)法院登記(?:為)?社團法人|已辦法院法人登記|有辦法院法人登記)/.test(t);
+ const judicialReg=/(?:法院登記的公益社團法人|法院登記的社團法人|法院已登記的協會|已(?:在|向)法院登記(?:為)?社團法人|已辦法院法人登記|有辦法院法人登記)/.test(t);
  const filed=/(?:只(?:有|是|辦)|僅(?:有|辦)?)(?:一般)?(?:縣府|主管機關)?立案|沒有(?:辦)?法人登記|未辦(?:法院)?法人登記/.test(t);
  const explicitlyNeg=!/^(?:換題|另問)/.test(t)&&/(?:不是|並非)(?:有|已辦)(?:法院)?法人登記/.test(t);
  const hasBoth=judicialReg&&filed&&/(?:甲.{0,155}乙|兩(?:邊|個|家|團體|案)|各自)/.test(t)&&!explicitlyNeg;
@@ -157,7 +157,26 @@ function postDissolutionActors(q,prior){
   questionState:{focus:'cross-association-liquidation',domain:'association-dissolution-estate'},
   ...(unknown?{choiceHeading:'協會有辦法院法人登記嗎？',choices:[{label:'有法院法人登記',question:'更正，協會已在法院登記為社團法人，依法已解散。請說明清算人。'},{label:'只有主管機關立案',question:'更正，協會只有縣府立案，依法已解散。請說明清算人。'}]}:{}),actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function singleActivityWithoutDissolution(q){
+ const t=norm(q);
+ if(!t||t.length>410||!assoc.test(t)&&!/^更正/.test(t)||excluded.test(t)||/(?:已(?:經)?(?:依法|正式|決議)?解散|主管機關(?:已經|已)命令解散|不是只停課.{0,18}解散)/.test(t.replace(/(?:當成|當作|當)已(?:經)?解散/g,'')))return null;
+ const activity=/(?:只|僅|這次|本週|本周|這(?:一|1)場|這(?:一|1)堂).{0,18}(?:取消|停課|停辦|課(?:程|費)|活動)|(?:停課|取消|停辦).{0,8}(?:一|1|單)(?:堂|場)|停課不是解散|(?:課程|活動)(?:收掉|取消|停辦)/.test(t);
+ const noDiss=/(?:不是|並非|沒有|不曾|未)(?:把)?(?:整個|把|自行或被命令|自行或受命|經主管機關|大會解散決議、也){0,3}(?:協會|團體)?(?:正式|自行|被命令|受命令|要|辦){0,3}(?:解散|關掉)|沒有(?:會員(?:代表)?大會)?解散決議|協會(?:仍|還|照常)正常運作|協會照常運作|停課不是解散/.test(t);
+ if(!activity||!noDiss||!/清算|補助|當(?:已|作|成)?解散|要(?:去|向)法院/.test(t))return null;
+ const fees=/課(?:程|費)|報名費|預收/.test(t);
+ const dues=/(?:一般|常年|這期|一期)?會費/.test(t);
+ const subsidy=/補助|核銷/.test(t);
+ const steps=[
+  ['不用選清算人或走法院','只取消一場活動，不是人民團體法第59條列的解散。繼續以協會名義按規定保管立案證書、圖記與帳簿，不要當作已進入清算。'],
+  ...(fees?[['先找協會主辦人核對這一堂的費用','保留原通知、報名條件及付款證明，確認改期、補課或退款的方式與金額；不要把課費和一般會費混算。']]:[]),
+  ...(dues?[['一般會費另按章程及退費原則','停課不等於會員退會，也不當然退整期會費。由協會核對章程及已通過的退費原則。']]:[]),
+  ...(subsidy?[['補助按原核定條件處理','核對核定函、已支用未核銷及未用款，向原補助機關承辦確認停課、變更和核銷。不把補助餘款當作可直接退課費的自有款。']]:[])
+ ];
+ return {direct:true,category:'協會活動｜單場取消，不是團體解散',title:'單場停課不等於協會解散，不辦清算',
+ summary:'不用選清算人，也不用因這一堂課取消而去法院辦清算。協會仍正常運作；課程收費、一般會費和補助依原規定各自處理。',steps,refs:[people,...(subsidy?[grants]:[]),...(dues?[societyFinance]:[])],questionState:{focus:'cross-association-liquidation',domain:'association-activity-only'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
+ const activity=singleActivityWithoutDissolution(q);if(activity)return activity;
  const pause=voluntaryPause(q,prior);if(pause)return pause;
  const actors=postDissolutionActors(q,prior);if(actors)return actors;
  if(prior?.mode==='voluntary-pause')prior=null;
@@ -205,5 +224,5 @@ function route(q,prior){
  return make(reg?'已辦社團法人登記：按法院和主管機關兩條程序':'僅立案、未辦法院登記：按團體章程及主管機關程序',reg?'這是法院已登記的社團法人。解散表決、法院登記、清算和最後資產歸屬是不同步驟；不要先移轉財產。':'你說只有立案，沒有辦法院法人登記。先走適用的會員大會解散及原主管機關程序，不照搬社團法人法院登記；不要先關戶、轉款或分財產。',steps,[people,guide,moi,...(reg?[civil,civilProcedure,court,view]:[]),...(s.written&&!reg?[view]:[]),...(s.grant?[grants]:[]),...(s.staff?[labor]:[])]);
 }
 if(typeof module==='object'&&module.exports)module.exports={route};
-else {root.verifiedAssociationLiquidationPath=route;root.verifiedPostDissolutionActors=postDissolutionActors;}
+else {root.verifiedAssociationLiquidationPath=route;root.verifiedPostDissolutionActors=postDissolutionActors;root.verifiedSingleActivityWithoutDissolution=singleActivityWithoutDissolution;}
 })(typeof window==='object'?window:globalThis);
