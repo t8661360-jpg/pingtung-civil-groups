@@ -107,7 +107,37 @@ function exactAssemblyCount(text,prior){
  associationQuorumRecount:{q:s,liveAssembly:true,state:'confirmed',total,current},questionState:{focus:'cross-association-quorum-recount'}};
 }
 
+// A specific, confirmed in-meeting recount supersedes initial attendance for
+// this charter ballot. Do not infer a count from departures or a private tally.
+function recountedCharter(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ const reset=/^(?:那我)?(?:換題|換一題|換個問題|另外問|另問|新題|改問)/.test(t);
+ const follow=!reset&&prior?.charterRecount===true&&/^(?:更正|補充|只改|這次只改)/.test(t);
+ if(!t||t.length>420||/合作社|社員|公會|工會|理事會|監事會|補選|改選|罷免|除名|代理|委託|解散|視訊|通知期限|會前通知|理事長|補送章程|選舉|決算|會費|沒通過動議|未清點|沒有清點|還沒清點/.test(t))return null;
+ if(!follow&&!(/(?:一般|普通)協會|一般社會團體/.test(t)&&/會員(?:代表)?大會/.test(t)&&/修章|改章|修改章程|修正章程/.test(t)))return null;
+ if(/代表大會|法人登記已完成|已(?:經)?(?:辦理|完成|是|在法院)?法人登記|已在法院登記|已是社團法人/.test(t))return null;
+ const clear=/(?:還沒|尚未|沒有|不確定|是否|如果|假設|假如|只提|私下|自行|目測)[^,。;、!?]{0,14}(?:清點|清查|動議|點人)|(?:清點|清查)動議.{0,6}(?:沒有|沒|未)(?:表決|通過)/.test(t);
+ // Only use the count immediately tied to a completed lawful recount.
+ const recap='(?:(?:依法|照程序)(?:正式|重新)?(?:清查|清點)(?:完|後|結果)|(?:依法)?通過(?:清查|清點)動議(?:並|後)(?:清點|清查))';
+ const actual=!clear?parse(t,recap+'(?:為|剩|剩下|只剩|清點|清查|在場|有|核定|確定|是|實際){0,7}')??(follow&&!/(?:清查|清點)/.test(t)?prior.current:null):null;
+ if(actual===null)return null;
+ const filed=/(?:只|僅)(?:在縣府|在主管機關)?立案|(?:還沒|沒有|尚未|未)(?:做|辦理?|完成|經)?(?:法院)?(?:法人)?登記/.test(t)||(follow&&prior.filed);
+ if(!filed)return null;
+ const total=parse(t,'(?:應到|應出席|全體|會員共|一共|合計)(?:為|共|有)?')??value(t.match(new RegExp('('+N+')'+U+'(?:會員)?(?:依法)?(?:應出席|應到|要出席)'))?.[1])??(follow?prior.total:null);
+ const yes= value(t.match(new RegExp('(?:有|仍是|還是)?('+N+')(?:票|人|名|位)(?:贊成|同意|說好|點頭)'))?.[1])
+   ??value(t.match(new RegExp('(?:贊成|同意)(?:票數|票|的)?(?:還是|仍是|為|有|共|是)?('+N+')(?:票|人|名|位)'))?.[1])??(follow?prior.yes:null);
+ if(!Number.isInteger(total)||total<1||actual>total||yes>actual)return null;
+ const min=Math.floor(total/2)+1,need=Math.ceil(actual*2/3);
+ const minutes=/會議紀錄|大會紀錄|紀錄多久|記錄多久/.test(t)||(follow&&prior.minutes);
+ const steps=[['清點結果與簽到分開','按已依法確認的實際出席人數計算這一案；初始簽到、私下估計及會後補簽不取代正式清點。']];
+ if(minutes)steps.push(['會議紀錄另計期限','大會紀錄於實際閉會後30日內報主管機關備查。與修章是否通過分開，表決結果據實記載。']);
+ const summary=actual<min?`應到 ${total} 人，成會至少 ${min} 人。依法清點只剩 ${actual} 人，不足，主席應宣布散會，不能繼續表決修章。`:
+  `依法清點 ${actual} 人，達成會門檻 ${min} 人。只在主管機關立案的協會，修章至少要 ${need} 票同意。`+
+  (yes===null?'只要再確認這一案有幾票有效同意。':yes>=need?` ${yes} 票達到同意門檻；仍須符合合法召集、議程及表決程序。`:` ${yes} 票未達門檻，還差 ${need-yes} 票。`);
+ return {direct:true,guarded:true,category:'一般協會｜清點後修章',title:'修章同意票按依法清點的出席數算',summary,steps,refs:[law('D0020094',16,'人民團體會務輔導辦法'),assoc(27),...(minutes?[law('D0020094',12,'人民團體會務輔導辦法')]:[])],associationQuorumRecount:{q:t,liveAssembly:true,state:'confirmed',charterRecount:true,total,current:actual,filed,yes,minutes},questionState:{focus:'cross-association-quorum-recount'}};
+}
 function liveAssemblyMotion(q,prior){
+ const charter=recountedCharter(q,prior);if(charter)return charter;
  const facts=exactAssemblyCount(q,prior);if(facts)return facts;
  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  const selected=raw.match(key)?.[1];
