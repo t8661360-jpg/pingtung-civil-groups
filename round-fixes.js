@@ -18357,6 +18357,46 @@ function cross1201r37(t){
    通訊表決修改章程＋報縣府（原本出選單）、剛入會的會員能不能參選＋報縣府（原本答成名冊閱覽）、清算人理事長不想當（瀏覽器被解散模組蓋掉）、
    社區發展協會勸募要不要先開大會（原本答成會員捐款）；理事長連任一次後隔一屆能否再選、補助款發票抬頭寫錯，法規沒有明文，改用固定用語。
    條文皆對 statutes.json.gz 原文核對：人民團體法§16、§17、§20、§27、§54；人民團體選舉罷免辦法§5；人民團體會務輔導辦法§12；公益勸募條例§5、§7。 */
+/* 交叉巡檢 2026-12-07 第57輪（新增句子條文皆核對 statutes.json.gz 原文：合作社法§11、§14、§20、§26；人民團體法§25、§54；其餘導回既有答案，沿用原本已核對的條文） */
+function cross1207r57(t){
+ if(cross1207r57._busy)return null;
+ const FQ={focus:'cross-1207r57'};
+ const tel={label:'聯絡承辦',view:'contact',sub:''};
+ const TAIL='\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。';
+ const STUMP='抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+ const via=(q,re,extra)=>{cross1207r57._busy=true;let a=null;
+  try{a=verifiedRoundAnswer(normalizeQuestion(q),{});}catch(e){a=null}finally{cross1207r57._busy=false}
+  if(a&&a.summary&&re.test(a.title||''))return Object.assign({},a,{direct:true,questionState:FQ},extra?extra(a):{});
+  return null;};
+ const stump=(why)=>({direct:true,category:'人民團體會務說明',title:'抱歉，這個問題難倒小屏了',summary:STUMP+'\n\n'+why+TAIL,statutes:[],notes:[],questionState:FQ,actions:[tel]});
+ /* 1. 合作社社員死亡：股金可不可以由兒子繼承＋兒子要不要重新入社（原答成社股轉讓要經同意，或出選單） */
+ if(/(合作社|社員|社股|股金)/.test(t)&&/(死亡|過世|死掉|往生|身故)/.test(t)&&/(繼承|兒子|女兒|子女|家屬|繼承人)/.test(t)&&/(股金|社股|入社|社員)/.test(t)&&!/(協會|公會|工會|理事長)/.test(t)){
+  return{direct:true,category:'合作社',title:'合作社社員死亡：繼承人承繼社股的權利義務，但要成為社員要另外申請入社，否則退還股金',summary:'社員死亡就是出社（合作社法第26條第1款）。\n\n社股的繼承人，要承繼被繼承人（過世社員）的權利義務；繼承人如果不是社員，除了依第11條、第14條規定加入合作社的以外，合作社要退還他股金（合作社法第20條第2項）。所以兒子不會自動變成社員：他要加入，就要依第11條具備社員資格（有行為能力等），並依第14條申請入社，要有社員二人以上介紹或以書面請求；加入有限責任或保證責任合作社，要經理事會同意並報告社員大會，許可入社後一個月內，合作社要報主管機關備查。\n\n兒子不想入社的，合作社退還股金；章程另有規定的，請依章程。'+TAIL,statutes:[{title:'合作社法第26條',url:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=26'},{title:'合作社法第20條',url:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=20'},{title:'合作社法第11條',url:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=11'},{title:'合作社法第14條',url:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=14'}],notes:[],questionState:FQ,actions:[tel]};
+ }
+ /* 2. 國際性社團的縣級分會章程修改：報縣府還是總會（瀏覽器答成分會分級） */
+ if(/(國際性社團|國際社團|獅子會|扶輪社|同濟會|青商會|國際青年商會)/.test(t)&&/(縣級|分會|地方)/.test(t)&&/章程/.test(t)&&/(修改|變更|修正|異動)/.test(t)&&/(報|縣府|縣政府|總會|內政部|核備)/.test(t)&&!/(合作社|設立|新成立|籌組)/.test(t)){
+  const x=via('國際獅子會縣級分會章程報縣府',/國際性社團的章程/,a=>({summary:a.summary+'\n\n章程修改後，依人民團體法第54條報請主管機關（縣級團體是縣政府）核備；至於要不要同時報國際組織總會，屬團體內部規定，本站法規沒有明文，請依總會章程辦理。'}));
+  if(x)return x;
+ }
+ /* 3. 理監事全部任期屆滿＋大會開不成＋協會還算不算存在（瀏覽器答成監事召開大會） */
+ if(/(理監事|理事|監事)[^，。？]{0,8}(屆滿|到期|過期)/.test(t)&&/(大會|開不成|開不了|沒辦法開)/.test(t)&&/(還算|還存在|還在嗎|還有效|不存在|消滅|解散)/.test(t)&&!/(合作社|公會|工會)/.test(t)){
+  const x=via('任期屆滿沒改選協會還存在嗎',/超過任期沒改選/,a=>({title:'理監事任期屆滿、大會又開不成：協會不會因此消滅，但要儘快改選；可由五分之一以上會員請求召開臨時大會',summary:'人民團體法沒有規定任期屆滿協會就不存在；協會是否解散，要看縣府依第58條的處分。理監事任期屆滿又沒改選，是不符合改選規定的狀態，要儘快辦理。\n\n大會開不成時，五分之一以上會員（會員代表）可以請求召開臨時會員（會員代表）大會（人民團體法第25條）。\n\n'+a.summary}));
+  if(x)return x;
+ }
+ /* 4. 會員資格被理事會否決：向誰申訴、多久內要提（原答成理事會每六個月開會） */
+ if(/理事會/.test(t)&&/(否決|不通過|不准|不同意|拒絕|駁回)/.test(t)&&/(入會|會員資格|申請)/.test(t)&&/(向誰|多久內|期限|幾天內)/.test(t)&&/(申訴|不服|救濟|提)/.test(t)&&!/(合作社|公會|工會)/.test(t)){
+  return stump('入會申請被理事會否決後，向誰申訴、要在多久內提出，本站收錄的人民團體法規沒有明文規定（入會、出會與除名要在章程載明，人民團體法第12條第7款），請先看協會章程有沒有訂申訴或救濟程序。');
+ }
+ /* 5. 自由職業團體的理事長要不要是會員代表（原把商業、工業同業公會的規定套到自由職業團體） */
+ if(/(自由職業|醫師公會|律師公會|會計師公會|建築師公會|技師公會|地政士公會|護理師公會|藥師公會)/.test(t)&&/(理事長|理事|監事)/.test(t)&&/(會員代表|直接選|互選|怎麼選|如何選)/.test(t)&&!/(商業|工業|合作社)/.test(t)){
+  return stump('自由職業團體（例如醫師、律師、會計師公會）的理事、監事、理事長怎麼選舉，本站收錄的法規沒有明文，商業、工業同業公會「由會員代表互選」的規定不能直接套用，請看該公會章程及其專門法規。');
+ }
+ /* 6. 會員代表大會的代表一定要是會員嗎、可不可以是會員的員工（原答成超過300人可改開代表大會） */
+ if(/會員代表/.test(t)&&/(一定要是會員|一定是會員|要不要是會員|必須是會員|是會員嗎)/.test(t)&&/(員工|職員|員工|職工|家人|親屬|朋友)/.test(t)&&!/(合作社|社員)/.test(t)){
+  return stump('協會的會員代表資格、是否可由會員的員工擔任，人民團體法第28條只規定會員超過三百人可以劃分地區選出代表，沒有明文規定代表本人要具備什麼資格，請依章程及選出代表的辦法。');
+ }
+ return null;
+}
 /* 交叉巡檢 2026-12-07 第56輪（新增句子條文皆核對 statutes.json.gz 原文：合作社法§27、§30；商業團體法§29、§33；人民團體法§10、§54；社會團體財務處理辦法§11、§17；人民團體會務輔導辦法§12、§18；其餘導回既有答案沿用其已核對條文） */
 function cross1207r56(t){
  if(cross1207r56._busy)return null;
@@ -19726,6 +19766,7 @@ function verifiedRoundAnswer(q,ctx){
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol310(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=queue1202(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrolSched1202(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=cross1207r57(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1207r56(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1207r55(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=cross1202r54(norm(q))}catch(e){x=null}
