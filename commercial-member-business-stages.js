@@ -3,7 +3,7 @@
 const body=/(?:商業同業公會|直轄市(?:的)?商業會|(?:縣(?:[（(]市[)）])?|縣市|縣級)(?:的)?商業會)/g;
 const allowed=/(?:商業同業公會|直轄市(?:的)?商業會|(?:縣(?:[（(]市[)）])?|縣市|縣級)(?:的)?商業會)/;
 const banned=/工業|職業公會|合作社|一般協會|工會|農會|漁會|信合社|全國商業總會|商業同業公會聯合會|罷免|選舉|表決門檻|法院|監護宣告|破產|永久停業|永久關店|廢業|遷出|退費|股份|分公司|理事會紀錄|通知期限/;
-const cessation=/停(?:業|營業|開|店)|(?:暫時|暫停)(?:停|營業|開店)|歇業|歇了|關(?:門|店)|店門.{0,5}拉下來|門(?:已經|已|就|先)?關|停(?:了|滿|一)|還沒開張|不再營業|停止營業|結束營業/;
+const cessation=/停(?:業|營業|開|店)|(?:暫時|暫停)(?:停|營業|開店)|暫停(?=(?:[一二兩三四五六七八九十]{1,2}|[0-9]{1,2})個?月)|歇業|歇了|關(?:門|店)|店門.{0,5}拉下來|門(?:已經|已|就|先)?關|停(?:了|滿|一)|還沒開張|不再營業|停止營業|結束營業/;
 const dues=/(?:未|沒有|還沒|沒)繳會費|欠(?:繳)?(?:會費)?|會費.{0,5}(?:未交|沒繳|不繳)|勸告.{0,10}未繳|警告.{0,10}未繳/;
 const memberAsk=/會籍|會員|劃掉|刪名|刪掉|註銷|取消(?:會員|資格)|報(?:備|送|給|誰|哪)|停權|警告|勸告|怎麼(?:辦|處理)|如何處理|各(?:種|家|怎麼)|各自|法(?:律|規).{0,8}怎麼/;
 const fullYear=/(?:一|1)整年|整(?:整)?(?:一|1)年|(?:滿|超過|至少|已經|已)?(?:一|1)年(?!半)|(?:(?:十|\d)二|12)個?月/;
@@ -55,11 +55,13 @@ function render(cases,changed=false){
  const steps=cases.map(x=>[(x.name?x.name+'｜':'')+x.owner,messages[x.state]]);
  const isFee=cases.some(x=>['advice','warning','suspend','verifyDues','shortDues'].includes(x.state));
  const isClosure=cases.some(x=>['planned','short','resumed','checkRestart','full','approved'].includes(x.state));
- return {direct:true,guarded:true,title:'欠費、實際停業與預計停業分開處理',category:'商業團體｜各公司會籍',summary:(changed?'只更新你指定的公司；其他公司保留。':'按各公司的已知狀態分別判斷。')+'欠費處分不是停業註銷。',steps,refs:[...(isFee?[ref(64,'欠費處分的三個階段')]:[]),...(isClosure?[ref(65,'停業滿一年尚未復業')]:[])],commercialMemberBusinessContext:{scope,cases},questionState:{focus:scope}};
+ return {direct:true,guarded:true,title:'欠費、實際停業與預計停業分開處理',category:'商業團體｜各公司會籍',summary:cases.length===1&&cases[0].state==='short'?'暫停營業未滿一年，不會自動失去會籍，也不能依第65條先註銷。':(changed?'只更新你指定的公司；其他公司保留。':'按各公司的已知狀態分別判斷。')+'欠費處分不是停業註銷。',steps,refs:[...(isFee?[ref(64,'欠費處分的三個階段')]:[]),...(isClosure?[ref(65,'停業滿一年尚未復業')]:[])],commercialMemberBusinessContext:{scope,cases},questionState:{focus:scope}};
 }
 function route(raw,prior){
- const full=String(raw??'').normalize('NFKC').replace(/\s/g,'');
- if(!full||full.length>510||banned.test(full.replace(/(?:不是|並非)(?:永久廢業|永久停業)/g,'')))return null;
+ const original=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ // Remove only clearly disclaimed alternative statuses; subsequent affirmative facts remain.
+ const full=original.replace(/(?:也)?(?:不是|並非|而非)(?:問)?(?:永久(?:停業|廢業|歇業|關店)|欠(?:繳)?會費)(?=[，,；;。！？!?]|(?:而是|只是|只暫停)|$)/g,'');
+ if(!full||original.length>510||banned.test(full.replace(/(?:不是|並非)(?:永久廢業|永久停業)/g,'')))return null;
  const reset=/^(?:換題|換個問題|換新題|另問)[：:，,]*/;
  const t=full.replace(reset,'');if(reset.test(full))prior=null;
  if(allowed.test(t)&&/(?:公會自己|自己(?:所)?興辦|公會(?:所)?辦|所辦的?|公會只是結束自己辦).{0,10}(?:共同)?事業/.test(t)&&/停止|停辦|結束|停了|停(?:業)?了/.test(t)&&/退會|註銷|解散|清算/.test(t)&&!/(?:公司|行號).{0,8}(?:已|實際)停業/.test(t)){
