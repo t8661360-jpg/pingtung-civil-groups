@@ -36,3 +36,22 @@ test('單場未知時先判已知；更正只變該場、保持新題隔離',()=
  a.match(back.steps[1][1],/只需補這場/);
  a.equal(f('換一題：一般社會團體非緊急監事會通知多久？',back.commercialMeetingFrequencyContext),null);
 });
+
+test('縣商業會直問頻率、兩邊均逾期、半年度和更正舊數字',()=>{
+ const assert=require('node:assert/strict');
+ const fn=require('./commercial-meeting-frequency.js');
+ const values=a=>a.commercialMeetingFrequencyContext.items.map(x=>[x.group,x.role,x.n]);
+ const general=fn('屏東縣商業會理事會、監事會最少多久各開一次？');
+ assert.deepEqual(values(general),[['chamber','理事會',null],['chamber','監事會',null]]);
+ assert.ok(general.steps.slice(0,2).every(([,v])=>/每 3 個月/.test(v)&&!/資料不足/.test(v)));
+ const both=fn('縣商業會兩邊四個月才各開一次，這樣有過嗎？不是問會員大會。');
+ assert.ok(both.steps.slice(0,2).every(([,v])=>/超過法定頻率/.test(v)));
+ const shared=fn('同一天甲是商業同業公會，乙是縣商業會。兩邊都想理事會半年度、監事會每三個月，請分開說兩類理事會、監事會的頻率。');
+ assert.deepEqual(values(shared),[['guild','理事會',6],['guild','監事會',3],['chamber','理事會',6],['chamber','監事會',3]]);
+ const multi=fn('有兩團體不是同一家：縣商業會的理事會兩個月開一次、監事會四個月一次；商業同業公會的理事會每季、監事會半年才開。逐項判四個時程、候補可否列席、可否只用一次聯席會取代雙方該分別開的會。');
+ assert.equal(values(multi).length,4);
+ assert.match(multi.steps.at(-1)[1],/候補理事、候補監事得列席/);
+ const fixed=fn('更正，只改縣商業會監事會，不是四個月，實際每三個月一次，理事會仍每兩個月。現在兩場都符合頻率嗎？',multi.commercialMeetingFrequencyContext);
+ assert.deepEqual(values(fixed),[['chamber','理事會',2],['chamber','監事會',3],['guild','理事會',3],['guild','監事會',6]]);
+ assert.equal(fn('換題：一般協會，不是縣商業會，兩會都半年開一次。',fixed.commercialMeetingFrequencyContext),null);
+});
