@@ -67,12 +67,15 @@ function countyAnnualRatio(t,prior){
  if(!county&&!next)return null;
  if(!next&&!/常年會費|會費|年費|團體會員.{0,10}(?:繳|收)|最低.{0,8}團體會員/.test(t))return null;
  if(!next&&!/團體會員|各(?:業)?公會|同業公會|我們公會|公會自己的/.test(t))return null;
- const clean=t.replace(/(?:不是|並非)(?:原(?:先|本)的?)?(?:\d+(?:\.\d+)?%|兩成半|二成半|四分之一|兩成|二成)(?=[,，。；;]|$)/g,'');
- const pct=[...clean.matchAll(/(?<!\d)(\d{1,3}(?:\.\d+)?)\s*%|([零一二兩三四五六七八九十])成(半)?|四分之一/g)].at(-1);
- if(!pct)return null;
+ const clean=t.replace(/(?:不是|並非)(?:原(?:先|本)的?)?(?:\d+(?:\.\d+)?%|兩成半|二成半|四分之一|兩成|二成|百分之(?:\d{1,3}|[零一二兩三四五六七八九十]{1,3}))(?=[,，。；;]|$)/g,'');
+ const rates=[...clean.matchAll(/(?<!\d)(\d{1,3}(?:\.\d+)?)\s*%|([零一二兩三四五六七八九十])成(半)?|四分之一|百分之(\d{1,3}|[零一二兩三四五六七八九]?十[一二兩三四五六七八九]?|[零一二兩三四五六七八九])(?![0-9零一二兩三四五六七八九十百千萬點.])/g)];
+ if(!rates.length||rates.length>1&&rates.some(match=>match[4]!=null))return null;
+ const pct=rates.at(-1);
  const m={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
- const n=pct[1]!=null?+pct[1]:pct[2]!=null?m[pct[2]]*10+(pct[3]?5:0):25;
- if(!Number.isFinite(n)||n<0||n>100||/不確定.{0,7}(?:比例|幾成)|可能.{0,6}\d+%/.test(clean))return null;
+ const word=pct[4], tens=word?.split('十');
+ const n=pct[1]!=null?+pct[1]:pct[2]!=null?m[pct[2]]*10+(pct[3]?5:0):
+   word==null?25:/^\d+$/.test(word)?+word:tens.length===2?(tens[0]?m[tens[0]]:1)*10+(tens[1]?m[tens[1]]:0):m[word];
+ if(!Number.isFinite(n)||n<0||n>100||/不確定.{0,9}(?:比例|幾成|百分之)|可能.{0,6}(?:\d+%|百分之)/.test(clean))return null;
  const pair=/公司|行號/.test(t)&&/最低|繳最少|最少/.test(t)||next&&prior.pair;
  const money=/^(?:一萬二(?:千)?|一萬|八千(?:元)?|九千(?:元)?|1萬2(?:千)?|\d{1,6}(?:元|萬|千)?)(?![0-9零一二兩三四五六七八九十百千萬])/;
  function num(s){const v=s?.match(money)?.[0]?.replace(/元$/,'');if(!v)return null;const known={一萬二:12000,一萬二千:12000,"1萬2":12000,"1萬2千":12000,一萬:10000,八千:8000,九千:9000};return known[v]??(/^\d+$/.test(v)?+v:/^\d+[千萬]$/.test(v)?+v.slice(0,-1)*(v.endsWith('萬')?10000:1000):null);}
