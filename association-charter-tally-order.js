@@ -120,10 +120,36 @@ function route(q,prior){
  ['大會紀錄與章程異動送件分開','實際閉會後30日內報大會紀錄，未成會或未通過照實記；'+(confirmed?'合法修章後另於30日內向原立案主管機關核備。':'本次未達同意票門檻，不要把章程當成已修正送核備。')+(state==='member'?'受設立許可者另依民法第53條核對主管機關許可，之後再向原登記法院辦變更；未通過不得當成已通過辦登記。':'只有主管機關立案，無法院法人登記，不需向法院辦法人章程變更登記。')]
  ],[state==='member'?ci:pl,filing,mi]);
 }
+function twoAgendaProxy(t){
+ if(!/(?:普通|一般)協會/.test(t)||!filed.test(t)||unknown.test(t)||/合作社|公會|商業會|會員代表(?:制|大會)|分開出席|(?:事後|會後).{0,8}(?:補|簽)|不相同|改變出席|重新點名|除名|解散|罷免|出售|財產處分/.test(t))return null;
+ if(/(?:不是|並非|沒說|不問|沒有|未|尚未)(?:在|要|算|提|正式){0,2}(?:修章|章程修正|日常活動案|普通議案|一般議案)|(?:普通議案|修章案).{0,6}(?:第一次|第二次|另一場)/.test(t))return null;
+ const q=t.replace(/(?:法院|法人)登記/g,'登記');
+ if(!/(?:另(?:有|加)?|另外|加上|再加)[^,;、。!?]{0,12}(?:書面)?(?:委託|代理)/.test(q))return null;
+ const roster=counts(q,['(?:全體(?:有權(?:會員)?|正式會員|會員)?|會員(?:總數|共有|有)|正式會員)[:是為共]?'+ni+hu, ni+hu+'(?:正式|有權(?:出席)?)會員']);
+ const personal=counts(q,['(?:親自(?:出席|到場)|本人(?:出席|到場)?|到會(?:有)?|實到)'+ni+hu,ni+hu+'(?:親自(?:到場|出席)|本人到場)']);
+ const proxy=counts(q,['(?:另(?:有|加)?|另外|加上|再加)'+ni+'(?:份|張)(?:經核實|已核實|已確認)?(?:有效)?(?:書面)?(?:委託|代理)']);
+ const each=/各給不同(?:合格)?(?:在場)?會員|不同(?:合格)?(?:在場)?會員各(?:拿|受託)(?:一|1)份/.test(q);
+ const verified=each&&/(?:有效書面|書面.+已(?:核實|確認)有效|已核實有效)/.test(q)&&!/(?:尚未|還沒|未經)(?:核實|核對|確認)|重複|無效|不確定/.test(q);
+ const normal=counts(q,['(?:日常活動案|一般活動(?:議)?案|普通(?:議|提)案|一般(?:議|提)案)(?:只有|共有|有|是|獲|得到)?'+ni+'票']);
+ const special=counts(q,['(?:修章(?:案)?|章程修正案|改章程(?:案)?)(?:只有|共有|有|是|獲|得到)?'+ni+'票']);
+ if(![roster,personal,proxy,normal,special].every(Number.isInteger)||personal<1||proxy<1||proxy>personal||personal+proxy>roster||Math.max(normal,special)>personal+proxy)return null;
+ const min=Math.floor(roster/2)+1,valid=personal+proxy;
+ const decide=(n,v)=>n>=min&&v?'達票數門檻':'未達可通過的門檻';
+ const line=n=>{const ord=Math.floor(n/2)+1,am=Math.ceil(n*2/3);
+  return n+' 人出席（成會需 '+min+' 人）：一般議案以出席過半計需 '+ord+' 票，'+normal+' 票'+decide(n,normal>=ord)+'；修章需 '+am+' 票，'+special+' 票'+decide(n,special>=am)+'。';};
+ const closed=/(?:實際|正式|已經?|昨天|昨晚).{0,8}(?:閉會|散會|實閉)/.test(q)&&!/(?:未|沒|尚未|不是)(?:正式|實際)?閉會|休會/.test(q);
+ const note='大會紀錄自實際閉會後30日內報原主管機關；按實際結果記兩案，不用其中一案的票補另一案。只有依法通過的章程異動才另於30日內報核備。';
+ const plausible=Math.max(normal,special)<=personal;
+ return {direct:true,guarded:true,category:'一般協會｜同場普通議案及修章',title:'兩案共用有效出席，分開算同意票',
+  summary:verified?'已核有效代理：本人 '+personal+' 人，加 '+proxy+' 份有效委託。'+line(valid):'先確認這 '+proxy+' 份委託是否都由不同合格、在場的會員各代理一人，並且未重複計入本人出席。若全數有效，'+line(valid)+(plausible?'若全部不能計入，'+line(personal):'在未核定有效出席前，不能直接判通過。'),
+  steps:[['出席以兩案各自表決時的有效人數為準','上述按同一出席分母試算。如出席有變動，分別以實際有效出席重算。普通議案按過半數時的算法；若依法以較多數決並有不同選項，仍看實際表決規則。'],['閉會紀錄與章程核備分開', (closed?'這次已實際閉會，':'')+note]],
+  refs:[pl,l('人民團體法第42條：書面委託與每人代理上限','D0050091',42),filing,mi],questionState:{focus:'compound'}};
+}
 function ordinaryAgenda(input,prior){
  const t=String(input??'').normalize('NFKC').replace(/个/g,'個').replace(/\s/g,'');
  const selection=t.match(/^櫃檯確認普通或修章:(ordinary|charter)$/)?.[1];
  if(!t||t.length>390||(selection&&prior?.kind!=='ordinary-vs-charter'))return null;
+ const mixed=twoAgendaProxy(t);if(mixed)return mixed;
  const amt='([0-9零〇一二兩三四五六七八九十百千]{1,7})';
  const np='(?:位|名|個(?:人)?|人)';
  const ordinary=/(?:普通|一般|例行|常規)(?:提|議|表決)?案|(?:普通|一般|例行)活動(?:議案|提案|案|有過|能過|是否通過)|例行活動.{0,8}(?:時間|幾點|時段)|(?:普通|一般)(?:的)?(?:大會)?提案/;
