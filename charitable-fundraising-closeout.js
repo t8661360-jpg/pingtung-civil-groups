@@ -51,9 +51,35 @@ function permittedCashReport(s){
  return {direct:true,category:'公益勸募｜付款與期滿徵信',title:'先看勸募款的付款方式，再分開辦期滿報告',summary,steps:first?[report]:[],refs:first?[f(18),f(20)]:[f(18)],questionState:{focus:'cross-fundraising-cash-report'},fundCloseoutContext:null,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 
+function twoReportClock(s,prev){
+ const t=s.replace(/^(?:另外一題|新題|換題|另問|換個問題)[,：:]?/,'');
+ if(!t||t.length>330||/政治獻金|宗教|合作社|(?:只是|並非|不是)(?:在做|要做)?(?:公開勸募|公開募款)|匿名募款箱|刷卡|匯款|晚入帳|逾期收款|拆單|分成兩筆|拆成|賸餘|剩餘|變更用途|縣府補助|未經許可|未取得許可|沒有(?:拿到)?許可|退費|返還/.test(t))return null;
+ const follow=s===t&&(prev?.reportClock===true||prev===true)&&/^(?:再)?(?:更正|補充|其實|我說錯|只改)/.test(t);
+ const fund=/公益(?:勸募|募款)|公開(?:勸募|募款|募錢)|勸募活動|募款活動|勸募期|募款期/.test(t);
+ const maybeFund=/(?:公益|公開|活動)?(?:勸募|募款|募錢)/.test(t);
+ const finished=/執行完竣|計畫(?:今天|昨天|已經|已|剛|確實|實際|才|真的|也){0,7}(?:做完|用完|完成|完工|執行完竣)|(?:用款|使用)完工/.test(t)&&!/(?:未|沒|還沒|尚未|沒有)(?:完全)?(?:完工|完竣|執行完)|(?:計畫|用款)還要.{0,10}(?:才|才能)/.test(t);
+ const fundraisingExpired=/(?:勸募|募款|募錢|可收錢)[^,。;]{0,18}(?:募期|到期|期滿|截止|結束|到頭|停止)|(?:年度|活動)(?:已經|已)?(?:期滿|到期)|(?:募|收)錢的時間[^,。;]{0,8}(?:結束|到了)/.test(t)&&!/(?:募集|募款|勸募)(?:還沒|尚未|未)(?:到期|期滿|結束)/.test(t);
+ const firstDone=/(?:已經|已|先)?(?:公告|報備|報)(?:過|好了|完|了)?第一份|第一份(?:早就|之前|已經|已)(?:公告|報備|送)|活動收支(?:之前|早就|已經|已)(?:先)?報/.test(t);
+ const wants=/期限|何時|何日|怎麼算|報哪|什麼時候|哪天|從哪|多久|幾天|30日|30天|三十日|等.{0,12}(?:公布|公告)|(?:公告|報備|徵信)(?:嗎|呢|要)|要.{0,8}(?:公告|報備|徵信)|(?:先|還|另|再).{0,8}(?:公告|報備)/.test(t);
+ if(!wants||!(fund||follow||maybeFund&&fundraisingExpired))return null;
+ if(/個資|證號|身分證|身份證|帳號|存摺|全貼|名單明細/.test(t))return null;
+ const cash=/現金|付現/.test(t)&&/支出|開支|付款|付現|給現金|用現金/.test(t);
+ const almost10k=cash&&/(?:9,999|9999|九千九百九十九)元/.test(t)&&!/10,000|10000|一萬元/.test(t);
+ const exactly10k=cash&&/(?:剛好|恰好|正好|達|支出|開支).{0,7}(?:10,000|10000|一萬)(?:元|塊)?/.test(t)&&!/9999|9,999|未達|不到/.test(t);
+ if(cash&&!almost10k&&!exactly10k)return null;
+ const second=finished&&(firstDone||!fundraisingExpired||follow);
+ if(!second&&!fundraisingExpired)return null;
+ const firstLead='不用等使用計畫做完。勸募活動期滿的次日起30日內，先公告所得及收支、公開徵信，並報原許可機關備查。';
+ const secondLead='這次從使用計畫實際執行完竣後算30日。即使已辦第一份公告，也要另外辦理成果公告與備查。';
+ const pay=almost10k?' 就這筆9,999元，第18條的萬元現金禁令未被觸及；仍須依核准用途、付款程序，並保存憑證。':exactly10k?' 勸募款支出達一萬元不能付現，要用支票或透過郵局、金融機構匯款。':'';
+ return {direct:true,guarded:true,category:'公益勸募｜期滿及成果徵信',title:second?'計畫完竣再報一份，不從活動到期起算':'募款期滿先報收支，不必等物資發完',summary:(second?secondLead:firstLead)+pay,
+ steps:second?[['成果先提理事會或董事會通過','公告及公開徵信，附成果報告、支出明細及證明文件送主管機關備查。有正當理由可申請延長，最多30日。']]:[report],refs:[f(18),f(20)],
+ questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:{reportClock:true},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prev){
  const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
  const cashReport=permittedCashReport(s);if(cashReport)return cashReport;
+ const reportOnly=twoReportClock(s,prev);if(reportOnly)return reportOnly;
  if(!s||s.length>800||/^(?:換題|換一題|換個問題|另問|新題)|政治獻金|宗教香油|(?:準備|打算|要)解散|清算中/.test(s))return null;
  const cash=onsiteCash(s,prev);if(cash)return cash;
  const pick=s.match(/;櫃檯勸募期滿:(settlement|newFunds|announcement)$/)?.[1];
