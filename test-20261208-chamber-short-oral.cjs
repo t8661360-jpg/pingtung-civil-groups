@@ -100,3 +100,23 @@ test('有對口與確實無公會分流，後續更正店家沒有開業',()=>{
  a.match(JSON.stringify(missing.steps),/按分擔經費的比例/);
  a.match(localActor('更正，最後那家公司只有領照並未實際開業，還沒入會，期限要開始跑了嗎？',missing.localActorContext).summary,/尚未起算/);
 });
+
+test('縣商會：是否應加入、同行公會類型未明、團體未加入及普通協會分開',()=>{
+ const a=require('node:assert/strict');
+ const direct=localActor('屏東縣的商業同業公會本身是否應加入屏東縣商業會？不是公司行號。');a.match(direct.summary,/本身應加入屏東縣商業會/);
+ const peer=localActor('屏東這個同行公會想進縣商會，要進的是公會這個團體，還是每個會員店家都跟著進？只問這個業別。');a.match(peer.summary,/請問它的法定類型/);a.match(peer.summary,/不會因公會加入縣商業會而要以同一業別跟著加/);
+ const p=localActor('不是問公會裡的店家加誰，是要問屏東縣同業公會本身跟縣商會這層。沒加的公會可不可以被縣商會直接罰？');a.match(p.summary,/主管機關通知公會.*不是縣商業會自行罰/);
+ const non=localActor('換題，普通的屏東社區發展協會不是商業同業公會，會因團體會員這四個字而要加入縣商業會嗎？');a.match(non.summary,/^不用/);
+});
+test('縣與直轄市各依適用條文，不把沒有公會的高雄公司送到屏東；更正須有兩地脈絡',()=>{
+ const a=require('node:assert/strict');
+ const plain=localActor('甲是屏東縣商業同業公會，要加入哪個團體？乙是高雄市商業同業公會自己，不是公司，高雄這邊也是縣商業會嗎？');
+ a.match(plain.summary,/第55條第1款.*第57條第1款/);
+ const mix=localActor('兩地分開：屏東公會和高雄市公會本身各加入哪一個商業會？在屏東開業的公司已有相符公會，高雄開業的公司卻在高雄確定無相符公會。兩家公司各加入哪邊？屏東公會如沒加入，可由縣商業會直接罰嗎？');
+ a.match(JSON.stringify(mix.steps),/第57條第2款加入高雄市商業會/);
+ a.match(JSON.stringify(mix.steps),/不能自行開行政罰/);
+ const follow='更正，只改高雄那家公司：現在已確認高雄有相符的同業公會。公司還要直接加高雄市商業會嗎？屏東的兩件事不變。';
+ a.equal(localActor(follow),null);
+ a.match(localActor(follow,mix.localActorContext).summary,/加入該公會，不就同一業別改成直接加入高雄市商業會/);
+ a.equal(localActor('甲是屏東縣工業同業公會，要加入哪個團體？乙是高雄市商業同業公會自己，高雄這邊是縣商業會嗎？'),null);
+});
