@@ -229,7 +229,97 @@ function commercialVenue(q,prior){
  ];
  return common('商業同業公會出售會館：先算出席，再算同意',digits,steps,[guildVote,tradeLaw,...(funding?[auth.grant]:[])],true);
 }
+// Parse amounts inside each agenda item. A sale vote is never a charter vote.
+function associationSeparateAgendaCounts(input,prior){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>275||/信用合作社|合作社|工會|公會|罷免|除名|解散|選舉|同姓名|代理出席|委託書|贈與|讓售|涉訟|典權|設定地上權/.test(t))return null;
+ const convert=x=>{
+  if(/^[0-9]+$/.test(x))return +x;
+  const digits='零一二三四五六七八九';
+  if(x==='兩')return 2;
+  if(x.includes('十')){const [a,b]=x.split('十');return (a?digits.indexOf(a):1)*10+(b?digits.indexOf(b):0);}
+  return digits.indexOf(x);
+ };
+ const n='(?:[0-9]{1,4}|[一二三四五六七八九]?十[一二三四五六七八九]?|[一二三四五六七八九兩])';
+ const safe=/(?:一般|普通|我們).{0,8}協會|協會自己的/.test(t);
+ const corrections=/^(?:換題|換個問題|換一題)/;
+ const compact=t.replace(/(?:沒有要|不是|非|不)(?:要)?(?:賣|出售|買賣|抵押)(?:或抵押)?(?:自己(?:的)?(?:會產|會館|房產)|自有(?:會產|會館|房產)|(?:協會)?會館)?/g,'').replace(/沒有設定抵押/g,'');
+ const asksLease=/租(?:一間|用)?(?:別人的|他人的?|別家)?(?:短期)?(?:活動)?教室|只(?:是|想|要)?租別人的/.test(t);
+ const leaseSubstance=compact.replace(/(?:是否|可否|要不要|還要|要)?(?:直接)?(?:套(?:用)?|照)(?:賣會館|賣不動產|出售不動產|財產處分)(?:用)?(?:三分之二|的?(?:表決)?門檻)?/g,'');
+ if(safe&&asksLease&&/不是|僅租|沒有要賣|只(?:是|要)?租|不買賣/.test(t)&&!/出售|賣會館|財產處分|抵押/.test(leaseSubstance)&&!/表決|票|買下|轉讓|掛名|已出售/.test(leaseSubstance)){
+  return {...fn('租他人的教室，不直接套出售不動產的門檻','不用直接套。只是短期租別人的教室辦活動，不等同協會出售自有不動產。先查章程、預算和租約簽署權限，不因「場地」兩字就套三分之二。',[],[auth.vote,auth.land],{kind:'ordinary-lease-only'}),guarded:true};
+ }
+ const countText=t.replace(new RegExp('(?:不是|並非|不等於|原先說|先前說)(?:合法|有效|實際)?(?:出席|到場)?(?:的有|有)?'+n+'(?:名|位|人|個人|個)?','g'),'');
+ const hit=countText.match(new RegExp('(?:合法出席|有效出席|實際出席|有效到場|實際到場|依法出席|算出席|出席)(?:的有|有)?('+n+')(?:名|位|人|個人|個)|('+n+')(?:名|位|人|個人|個)(?:算出席|合法出席|有效出席|實際出席|有效到場|出席)'));
+ const old=prior?.kind==='association-separated-agenda'&&!corrections.test(t)?prior:null;
+ const follow=!!old&&/^(?:我)?更正[,，]/.test(t)&&/(?:只改|只把|出售會館的同意票|出售案的同意票)/.test(t)&&/(?:會館|出售案)/.test(t)&&!/如果|假設|可能|不確定|(?:沒|未)出席/.test(t);
+ if(!safe&&!follow)return null;
+ if(/如果|假設|比如說|還不確定.{0,5}(?:實到|出席)|應該有.{0,8}(?:人出席|同意)|兩個團體|另個協會/.test(t.replace(/如果只是同場另一案的例行活動/g,'例行工作計畫')))return null;
+ const present=hit?convert(hit[1]??hit[2]):follow&&/出席.{0,12}不變|出席沒變/.test(t)?old.present:null;
+ if(!Number.isInteger(present)||present<1||present>9999)return null;
+ const sum=clause=>{
+  const a=clause.match(new RegExp('(?:贊成的?|同意的?|投贊成的|投同意的?|贊成票(?:改成|就是|是)?|同意票(?:其實是|改成|為|是)?|同意人數)(?:有|為)?('+n+')(?:票|張|名|個人|人|位)?|('+n+')(?:票|張|個人|人|位)(?:答應|贊成|投同意|同意|通過)'));
+  if(a&&!/不是.{0,6}(?:贊成|同意)|(?:不確定|不知道|未確認).{0,6}(?:同意|贊成)/.test(clause))return convert(a[1]??a[2]);
+  if(/反對|棄權|廢票|未表決|沒有表決|不是|不知道|不確定|尚未確認|(?:投票|總)票數/.test(clause))return null;
+  const b=clause.match(new RegExp('('+n+')票(?=$|[，,。？！?!；;])'));return b?convert(b[1]):null;
+ };
+ const rx={sale:/(?:賣|出售|處分)(?:掉)?(?:協會)?(?:自己(?:的|那間|那棟)?|自有)?(?:的)?(?:會館|房屋)|(?:自有|自己(?:的|那間|那棟)?)(?:的)?(?:會館|房屋)要(?:賣|出售)|出售(?:的|這一)?(?:案|提案)|會館出售|出售會館|會館要賣/,ordinary:/(?:例行活動|(?:年度|例行|普通|一般)?(?:工作|活動)(?:案|計畫))(?!.*[不未]是一般案)/,charter:/修章|(?:改|修改|變更)(?:章程)|章程(?:修訂|修改|變更|[0-9]+票)/};
+ const pieces=t.split(/[,，。；;：:？！?!、]/).filter(Boolean);
+ const a={sale:null,ordinary:null,charter:null};const activeTypes=new Set();let current=null;
+ for(const c of pieces){
+  if(/(?:沒有要|不|不是)(?:賣|出售|買賣)|有沒有法院|已向法院|法人登記未確認/.test(c)&&!/(?:否定問題)/.test(c))continue;
+  const types=Object.entries(rx).filter(([k,x])=>x.test(c)).map(([k])=>k);
+  if(types.length>1){current=null;continue;}
+  if(types.length){current=types[0];activeTypes.add(current);}
+  if(!current||/出席.+不變|(?:昨天|實際).{0,5}閉會|(?:另案|其他).{0,8}不改/.test(c)&&!types.length)continue;
+  const val=sum(c);
+  if(Number.isInteger(val)&&val>=0&&val<=present&&(!follow||current==='sale')&&a[current]===null)a[current]=val;
+ }
+ if(follow&&a.sale===null)for(const c of pieces){if(/會館|出售/.test(c)&&/改成|同意|贊成/.test(c)){const k=sum(c);if(k!==null&&k<=present){a.sale=k;break;}}}
+ if(!activeTypes.has('sale')&&!follow||a.sale===null)return null;
+ if(!/是否|有達|達到|夠|差|過|門檻|幾票|怎麼分|各自|分開|判斷.{0,12}同意票/.test(t))return null;
+ const wantNotes=/紀錄|報備|備查/.test(t), closure=/(?:尚未|還沒|沒有|並未|未)(?:實際)?(?:閉會|散會|召開)|下週才開/.test(t)?'no':/(?:已(?:經)?|確實|昨天|昨晚)(?:正式)?(?:閉會|散會)/.test(t)?'yes':null;
+ const threshold=Math.ceil(present*2/3);const plain=Math.floor(present/2)+1;const court=Math.ceil(present*3/4);
+ const refs=[auth.vote,auth.land];
+ const steps=[['同意票達標，不等於程序已有效','以題述有效出席人數試算，還要依應出席人數、適用章程、召集、議程及程序核對。出售自有不動產原則應先經有效的大會決議。']];
+ if(!follow&&a.ordinary!==null)steps.push(['例行工作或活動計畫另外算','如果它是普通議案，至少'+plain+'票同意；'+a.ordinary+'票'+(a.ordinary>=plain?'達到':'未達')+'普通議案的同意票門檻，不與出售票數相加。']);
+ if(!follow&&a.charter!==null){
+  const noCourt=/(?:只有|僅有|只有縣府)立案|(?:未|沒有)(?:辦過|辦理|辦|向)?(?:法院)?法人登記/.test(t)&&!/不確定|未確認|還沒查/.test(t);
+  const yesCourt=/(?:已經|已)(?:向法院)?(?:辦理|辦)?(?:法院)?法人登記|法院已登記/.test(t)&&!/不確定|未確認|還沒查/.test(t);
+  const votes= '這案題述是'+a.charter+'票，不是出售案的票。';
+  steps.push(['修章獨立判斷',votes+(noCourt?'僅主管機關立案，依人民團體法至少'+threshold+'票。':yesCourt?'法院登記的社團法人，以全體社員大會表決時計至少'+court+'票；書面同意另按全體社員算。':'若僅主管機關立案至少'+threshold+'票；法院登記且以全體社員大會表決時計至少'+court+'票。請只確認是否有法院法人登記，以及是全體社員大會還是代表制。')]);refs.push(law('民法第53條：社團法人修章','B0000001',53));
+ }
+ if(!follow&&asksLease)steps.push(['租用他人的短期教室分開看','只是租別人的教室，不等於出售、轉讓或抵押協會自有不動產；核對章程、預算和租賃授權。']);
+ if(!follow&&/(?:決算|去年的帳|去年帳|年度帳).{0,6}(?:未表決|沒表決|沒過|未通過)/.test(t))steps.push(['決算如實記錄','未表決或未通過的決算不能寫成已通過，其他各案也按各自有效結果記錄。']);
+ if(!follow&&wantNotes){steps.push(['會議紀錄從實際閉會算',closure==='no'?'這次未閉會；30日尚未起算。':closure==='yes'?'已閉會，應自實際閉會後30日內報主管機關備查，不用等另案通過。':'交代是否已實際閉會，會員（代表）大會才從實際閉會後30日算。']);refs.push(law('人民團體會務輔導辦法第12條：紀錄與備查','D0020094',12));}
+ return {...fn('會館出售：按本案同意票判斷','按'+present+'位有效出席，出售自有會館的同意票至少'+threshold+'票。'+a.sale+'票'+(a.sale>=threshold?'達同意票數門檻，仍要確認依法成會及程序。':'未達這一案的同意票門檻。')+(follow?'其他議案的票不因此改變。':''),steps,refs,{kind:'association-separated-agenda',present}),guarded:true};
+}
+function associationKnownVote(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!/^(?:我們是)?(?:一般|普通)協會/.test(raw)||raw.length>180||/法人|公會|合作社|代理|委託|停權|離席|補助|抵押|未有|不確定|可能|不清楚/.test(raw))return null;
+ const t=raw.replace(/不是義賣品/g,'');
+ const sale=/(?:賣|出售)(?:協會)?(?:自有|自己那間)?會館|(?:協會)?自己那間會館要賣|自己名下的會館(?=[,，。])/.test(t);
+ const ordinary=/普通活動案/.test(t), noClose=/(?:尚未|還沒)閉會/.test(t)&&/紀錄.{0,8}報備/.test(t);
+ if(!sale||!/通過嗎|過了沒|夠不夠|過嗎/.test(t)||/簽約|租賃|借用|授權|章程|宣告|溯及|罷免|選舉/.test(t))return null;
+ if((/另外|另問|兩案|兩個|也是|普通案|紀錄/.test(t)&&!(ordinary&&noClose))||(!ordinary&&noClose))return null;
+ const attendance=t.match(/(?:有效出席|出席算)([0-9]{1,4})(?:位|人)|([0-9]{1,4})(?:位|個人)(?:有效出席|算出席)/);
+ const yes=t.match(/([0-9]{1,4})(?:票|位|張)(?:同意|點頭)|(?:點頭|投同意)([0-9]{1,4})(?:張|票|位)/);
+ if(!attendance||!yes)return null;
+ const a=Number(attendance[1]??attendance[2]),y=Number(yes[1]??yes[2]);
+ if(!a||y>a)return null;
+ const need=Math.ceil(a*2/3), standard=Math.floor(a/2)+1;
+ const ordinaryYes=ordinary?t.match(/普通活動案(?:也是|同樣有|有)?([0-9]{1,4})票/):null;
+ if(ordinary&&(!ordinaryYes||+ordinaryYes[1]>a))return null;
+ const steps=[['成會與票數是兩關','還要確認本次有應出席會員或代表過半數出席，並核對章程及程序。達同意票數不等於已依法通過。']];
+ if(ordinary){const y2=+ordinaryYes[1];
+  steps.push(['普通活動案另算','一般決議須出席者過半數同意。現在按'+a+'位出席，至少'+standard+'票；'+y2+'票'+(y2>=standard?'達到':'未達')+'一般案同意票門檻。']);
+  steps.push(['這場還沒閉會，紀錄備查未起算','會員（代表）大會紀錄依實際閉會後30日內報主管機關備查，各案結果照實記載。']);
+ }
+ return {...fn('會館處分：按有效出席人數試算同意票','有效出席'+a+'位，處分會館需出席者三分之二以上同意，至少'+need+'票。'+y+'票'+(y<need?'不夠，未達處分門檻。':'達同意票數門檻，仍要確認依法成會及程序。'),steps,[auth.vote,auth.land,...(ordinary?[law('人民團體會務輔導辦法第12條：紀錄與備查','D0020094',12)]:[])],{kind:'association-known-attendance-sale',present:a}),guarded:true};
+}
 function route(q,prior){
+ const split=associationSeparateAgendaCounts(q,prior);if(split)return split;
+ const bounded=associationKnownVote(q);if(bounded)return bounded;
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>480)return null;
  if(/(?:向|跟)(?:屏東縣政府|縣府|公所|主管機關|政府).{0,12}(?:查|調閱|申請.{0,8}(?:文件|資料|憑證)|索取).{0,24}(?:核銷|文件|資料|報表|單據)|政府資訊公開/.test(t)&&!/不是.{0,5}(?:向|跟)(?:縣府|公所).{0,4}(?:查|調閱)/.test(t))return null;
@@ -301,9 +391,9 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,commercialVenue,commercialPropertyMortgage};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={associationSeparateAgendaCounts,route,commercialVenue,commercialPropertyMortgage};return;}
 root.verifiedCommercialPropertyMortgage=commercialPropertyMortgage;
-root.verifiedPropertySecurityTriage=route;
+root.verifiedAssociationSeparateAgendaCounts=associationSeparateAgendaCounts;root.verifiedPropertySecurityTriage=route;
 root.verifiedCommercialVenueDisposition=commercialVenue;
 root.verifiedOralPropertySequence=(q,prior)=>{
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
