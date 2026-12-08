@@ -31,7 +31,28 @@ function mixedAid(q,prior){
  return {direct:true,category:'團體財務｜補助與勸募分開核銷',title:sent?'同一筆已雙報：停止重送、逐筆更正':'補助與勸募各自列帳，不把同一筆報兩次',summary,steps,refs:[...(local?[countyDual]:[]),publicFund,publicLedger],dualAidContext:{local},questionState:{focus:'cross-grant-and-licensed-fundraising',domain:'grant-multiple-sources'},
   ...(clarify?{choiceHeading:'這筆單據送出了嗎？',choices:[{label:'兩邊都還沒核銷',question:'那還沒送這張單據，兩邊都未核銷。'},{label:'同一筆已向兩邊報',question:'那同一筆已經向兩邊核銷。'}]}:{})};
 }
+function oralDuplicate(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>430||!/協會|社會團體/.test(t)||/合作社|工會|解散|清算|公益勸募|捐款|私人贊助|停辦|取消活動|分屬不同活動/.test(t))return null;
+ const sponsors=/兩(?:個|家)(?:機關|單位)|兩機關|甲(?:機關)?.{0,30}乙(?:機關)?|向甲機關.{0,32}(?:向|給)乙機關/.test(t);
+ const same=/同一(?:張|筆)(?:費用|支出|場租|收據|發票|憑證)|(?:場租|場地費|費用).{0,12}只有一張(?:收據|發票)|(?:某|這)張(?:場租)?(?:收據|發票)/.test(t);
+ const reimburse=/各(?:請|報|核).{0,5}(?:全額|一次)|全額(?:請報|核銷|報帳|請款)|(?:再向|再給).{0,10}(?:全額|整筆)|乙(?:想|要|擬)(?:再)?核/.test(t);
+ if(!sponsors||!same||!reimburse||/(?:不是|並非|沒有要)(?:想|要)?(?:兩邊|各|都).{0,5}報全額/.test(t))return null;
+ // Keep the earlier, stricter local rule when the two applicants' offices are explicitly inside the same county government.
+ if(/屏東縣府|屏東縣政府|屏縣/.test(t)&&/(?:社會[處局].{0,28}教育[處局]|教育[處局].{0,28}社會[處局]|縣府.{0,8}兩(?:個|處|局)|兩(?:個|處|局).{0,10}縣府|兩個都是屏東縣府單位)/.test(t))return null;
+ const pair=t.match(/(?:某|這|同一)張(?:場租)?(?:收據|發票)(?:為|共|金額)?([1-9][0-9,]{0,10})(?:元)?[，,、;；]甲(?:機關)?已核銷([1-9][0-9,]{0,10})(?:元)?[，,、;；]乙(?:機關)?(?:想|擬|要)(?:再)?核/);
+ const cash=n=>Number(n.replace(/,/g,''));
+ const cap=pair&&cash(pair[1])>=cash(pair[2])?cash(pair[1])-cash(pair[2]):null;
+ const local=/屏東縣府|屏東縣政府|屏東縣補助/.test(t);
+ return {direct:true,guarded:true,category:'補助｜同一支出避免重複核銷',
+  title:'同一筆費用不能向兩個機關各請一次全額',
+  summary:'不能。即使兩機關都核定同一活動，也不能把同一筆實際支出分別全額請領。'+(cap===null?'':'依題述金額，這張單據扣除甲已核銷的款項後，還有 '+cap.toLocaleString('en-US')+' 元的實支差額；不是乙已核准或一定可報這個金額。'),
+  steps:[['如要分攤，先核對兩份核定','兩案都須允許同一計畫及分攤，才按實際金額分列，不得超過實支或各案核定上限；按各機關要求保留原憑證、註記及分攤表。列出全部實支、各機關核定與實收／核銷、自籌各是多少。'],
+   ['已重複報或有餘款','保留原單據與兩邊核銷明細，向各原核定機關補正或繳回不應領的款，不自行塗改或沖抵。剩餘補助按原核定函結案；'+(local?'適用屏東縣通案要點第8點之一時，補助餘款要繳回原核定機關。':'若適用屏東縣通案要點，未支用補助須繳回；其他機關依各案規定。')+'不能當作下次活動經費。']],
+  refs:[national,countyDual],notes:[],docs:[],laws:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const oral=oralDuplicate(q);if(oral)return oral;
  const raw=String(q??'').trim(), t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>430||/解散|清算|停辦|取消活動|補助.{0,4}(?:撤銷|廢止)|政府採購.{0,4}招標|營業稅怎麼|賣東西|公務員利衝迴避/.test(t))return null;
  const local=/屏東|屏縣/.test(t)&&!/不是屏東|非屏東|不在屏東|不是.{0,4}屏東縣府/.test(t);
