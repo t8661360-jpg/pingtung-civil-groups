@@ -68,7 +68,7 @@ function actualAuditReturn(q,prior){
  const day='([0-9]{1,2}|[一二兩三四五六七八九十]{1,3})(?:天|日)';
  const anchor='(?:距(?:離)?(?:普通|一般)?(?:社員(?:代表)?)?(?:大會|年會)(?:只剩|還剩|還有|剩)|(?:社員(?:代表)?大會|年會)(?:開會)?前|(?:要開年會|開大會|開會)前(?:剩|還有)?|(?:大會|會議|年會)前|會前)';
  const returnActor=/(?:監事會|監事(?:們)?).{0,21}(?:送還|送回|交還|還回|給回|交回|還給|還)(?:.{0,22})理事(?:會)?|(?:決算)?審核報告[^。;；！？!?]{0,18}(?:送還|送回|交還|還回|還給)理事(?:會)?/;
- const returnAfter=/(?:已經|已|才|就){1,3}(?:把(?:原表|報告|原書類|原文件))?(?:送還|送回|交還|還回|還給|還)理事(?:會)?/;
+ const returnAfter=/(?:已經|已|才|就){1,3}(?:把(?:原表|報告|原書類|原文件)(?:(?:和|及|連同)(?:原表|報告|原書類|原文件))?)?(?:送還|送回|交還|還回|還給|還)理事(?:會)?/;
  const simple=!/(?:書面)?通知社員|(?:理事會|理事).{0,14}(?:送|交|給)監事/.test(clean);
  const number=x=>{if(/^\d+$/.test(x))return +x;const d='零一二三四五六七八九',v=x.replace(/兩/g,'二');if(!v.includes('十'))return d.indexOf(v);const [l,r]=v.split('十');return(l?d.indexOf(l):1)*10+(r?d.indexOf(r):0);};
  const unique=new Set();
@@ -84,16 +84,28 @@ function actualAuditReturn(q,prior){
  if(/其他問題|換題|另問/.test(clean)&&correction)return null;
  const days=[...unique][0];
  const primary='會前'+days+'日送還理事會，'+(days>=3?'符合至少3日前送還的時點。':'未達至少3日前送還理事會的要求。');
+ // Do not let timely delivery imply the missing signatures or documents were supplied.
+ const assertions=clean.split(/[,。;!?]/).filter(x=>!/^(?:如果|若|假設|要是|能不能|請問|怎麼)/.test(x));
+ const noNegatedAssertion=x=>!/(?:不是|並非)(?:只有|僅有|沒|未)|後來(?:已|補)/.test(x);
+ const signNo=assertions.some(x=>noNegatedAssertion(x)&&/(?:只有|僅(?:有)?)(?:監事會)?(?:召集人|主席|一人)(?:有)?簽|(?:少|缺)(?:了)?(?:一|兩|二)(?:位|名)?監事.{0,4}(?:簽|連署)|(?:還沒|未|沒有)(?:全體|全員)連署/.test(x));
+ const signYes=assertions.some(x=>!/(?:沒有|還沒|未|不是|不曾)(?:全體|全員)/.test(x)&&/(?:全體監事|監事全體|全員)(?:都)?(?:已)?(?:完成)?(?:簽|連署)/.test(x));
+ const originalNo=assertions.some(x=>noNegatedAssertion(x)&&/(?:未|沒(?:有)?)(?:隨附|檢附|附上?|帶回|送還)(?:理事(?:會)?的?)?原(?:書類|資料|文件|表)/.test(x));
+ const signature=signNo&&!signYes?'只有主席或部分監事簽署，不符全體監事連署要求。':signYes&&!signNo?'全體監事已簽，符合連署這一項。':'';
+ const original=originalNo?'沒有一併送還原書類，不符合書類要求；送還時點符合也不能代替。':'';
  const steps=[['這是監事會的送還，不是理事會送審','決算審核完畢後，由監事會製作報告，全體監事連署，連同理事會原送的年度書類，在大會開會至少3日前一併送還理事會。']];
+ if(signature)steps.push(['連署另外判斷',signature]);
+ if(original)steps.push(['原書類另外判斷',original]);
  const hasOtherClock=/(?:書面)?通知社員|(?:理事會|理事).{0,14}(?:送|交|給)監事|(?:送|交|給)監事(?:會)?審核/.test(clean);
  const related=hasOtherClock?actualLeadTime(clean):null;
- if(hasOtherClock&&!related)return null;
+ const distinctNotice=/(?:社員通知|通知社員).{0,12}(?:代替|替代|取代|通用)|(?:能|可)(?:不)?(?:能|以)?(?:用|拿)(?:它|這個|送還報告).{0,8}(?:代替|替代|取代)/.test(clean)&&/(?:七|7)(?:日|天).{0,10}(?:社員通知|通知社員)/.test(clean);
+ if(hasOtherClock&&!related&&!distinctNotice)return null;
+ if(distinctNotice)steps.push(['通知社員不能用送還理事會代替','是不同收件對象與程序。依合作社法第46條，另於開會七日前書面通知社員，載明召集事由和提議事項。']);
  if(related)steps.push(...related.steps.filter(([label])=>!label.includes('審核報告另有')));
  const filing=/報主管機關|報備|備查|給縣府|交縣府|報縣府|可(?:以|能)直接報/.test(clean);
  const notApproved=/(?:還沒|未|沒有|沒)(?:正式)?(?:承認|表決|通過)/.test(clean);
  if(filing&&!steps.some(([label])=>label.includes('報備')))steps.push(['與主管機關備查分開',(notApproved?'還沒經社員大會承認，不能當成已承認報備。':'送還理事會不等於已經報備。')+'年度書類由社員大會承認後，於一個月內以書面報主管機關備查。']);
- return {direct:true,guarded:true,category:'普通合作社｜監事決算報告送還',title:'監事會送還報告以大會前3日為準',summary:primary+(related?' '+related.summary:''),steps,
- refs:[{title:'合作社監事監查規則第6條之2',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050122'},...(related?.refs??[]),...(filing?[{title:'合作社法第36條',source:act}]:[])],auditLeadContext:{kind:'coop-annual-audit-return'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+ return {direct:true,guarded:true,category:'普通合作社｜監事決算報告送還',title:'監事會送還報告以大會前3日為準',summary:[primary,signature,original].filter(Boolean).join(' ')+(related?' '+related.summary:''),steps,
+ refs:[{title:'合作社監事監查規則第6條之2',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050122'},...(related?.refs??[]),...(filing||distinctNotice?[{title:distinctNotice?'合作社法第46條':'合作社法第36條',source:act}]:[])],auditLeadContext:{kind:'coop-annual-audit-return'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
 function route(raw,prior){
  const q=String(raw||'').normalize('NFKC').replace(/\s+/g,'');
