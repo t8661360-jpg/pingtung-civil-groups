@@ -31,16 +31,24 @@ function actualLeadTime(q){
  let noticeDays=collect(contact);
  if(noticeDays===null&&auditDays!==null&&/(?:同一天|同天|當天)(?:也|另|才)?[^。;!?]{0,14}通知社員/.test(t))noticeDays=auditDays;
  const nearNotice=contact.test(t);
+ const writtenNotice=/(?:書面.{0,10}通知社員|通知社員.{0,10}書面)/.test(t)&&!/(?:沒有|未|不曾|不是)(?:用|以)?書面/.test(t);
+ const noticeContents=/(?:事由|理由)(?:和|及|、|與)?(?:提議事項|提案|議程)|(?:提議事項|提案|議程)(?:和|及|、|與)?(?:事由|理由)/.test(t)&&!/(?:沒有|沒(?:有)?附|未(?:附|載)|欠缺)(?:召集)?(?:事由|理由|提議事項|提案|議程)/.test(t);
+ const returnsAudit=/(?:監事(?:會)?[^。;!?]{0,34}(?:送回|送還|交還|還給|給回|交回)|(?:送回|送還|交還|還給|給回|交回)[^。;!?]{0,9}理事會)/.test(t);
+ const clearlyUnapproved=t.split(/[,。;!?]/).some(x=>/^(?!.*(?:假設|如果|如果說|要是|假如|若是|倘若|不是|並非))(?=.*(?:決算(?:案)?|年度書類|年度報表))(?=.*(?:還沒|未|沒有|沒)(?:正式)?(?:承認|通過|表決))/.test(x)&&!/(?:承認|通過|表決)(?:之|以)?後/.test(x))
+  && !/(?:但|不過|後來|現在)(?:已|已經)(?:正式)?(?:承認|通過|表決)/.test(t);
+ const auditReturnRef={title:'合作社監事監查規則第6條之2：會前三日送還',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050122&flno=6-2'};
+ const returnSummary='決算審核報告及原書類至少於開會3日前送還理事會。';
  const filesAsked=/報備|備查|向縣府報|承認後.{0,16}(?:幾天|幾日|多久|報)|書面.{0,8}報主管/.test(t);
  const auditResult=extra?'依法另召的臨時社員大會，不硬套例行會前10日的送審規則。':auditDays===null?'例行社員大會至少要在開會10日前把年度書類送監事會審核。':
   (regular?'依例行社員大會計算，':'如果這是例行社員大會，')+'會前'+auditDays+'日才送監事會，'+(auditDays<10?'未達10日要求。':'已達10日的提前要求；仍要完成監事審核。');
  const noticeResult=noticeDays===null?'通知社員是另一件事，由理事會於開會7日前書面通知，並載明召集理由及提議事項。':
-   '會前'+noticeDays+'日通知社員，'+(noticeDays>=7?'時間已達7日要求；還要確認是書面並載明召集事由及提議事項。':'不到7日，時間不足。');
+   '會前'+noticeDays+'日通知社員，'+(noticeDays>=7?(writtenNotice&&noticeContents?'依你所述已書面通知並附事由及議程，時間也已達7日要求。':'時間已達7日要求；'+(writtenNotice?'已用書面，再確認是否載明召集事由及提議事項。':noticeContents?'已附事由與議程，再確認是否以書面通知。':'請確認書面通知並載明召集事由及提議事項。')):'不到7日，時間不足。');
  const steps=[['送監事會不是報縣府',auditResult+'法定書類先經監事會審核，再提社員大會。'+(!regular&&!extra?'若確實依法另召臨時社員大會，第36條第1項另有例外。':'')]];
  if(nearNotice)steps.push(['通知社員則按七日另計',noticeResult]);
- if(filesAsked)steps.push(['正式承認後才報備','從社員大會正式承認後起算一個月內，以書面報該管主管機關備查，不是固定30天。']);
- return {direct:true,guarded:true,category:'普通合作社｜年度書類送審及社員通知',title:'看送監事與通知社員各是會前幾天',summary:[auditResult,nearNotice?noticeResult:'',filesAsked?'年度書類正式承認後一個月內書面報備。':''].filter(Boolean).join(' '),steps,
-   refs:[{title:'合作社法第36條：年度書類送監事及會後報備',source:act},...(nearNotice?[{title:'合作社法第46條：社員大會書面通知',source:act}]:[])],questionState:{focus:'compound',domain:'annual-finance-filing'}};
+ if(returnsAudit)steps.push(['監事會的審核報告另有會前三日',returnSummary+'審核完畢後，由全體監事連署，連同理事會原送的書類一併送還；不要把這個期限當成通知社員或會後報備的期限。']);
+ if(filesAsked||clearlyUnapproved)steps.push(['正式承認後才報備',(clearlyUnapproved?'目前尚未表決或承認，不得記成已承認，也還沒有開始算報備期限。':'')+'從社員大會正式承認後起算一個月內，以書面報該管主管機關備查，不是固定30天。']);
+ return {direct:true,guarded:true,category:'普通合作社｜年度書類送審及社員通知',title:'看送監事與通知社員各是會前幾天',summary:[auditResult,nearNotice?noticeResult:'',returnsAudit?returnSummary:'',clearlyUnapproved?'決算未正式承認，還沒有開始算一個月。':filesAsked?'年度書類正式承認後一個月內書面報備。':''].filter(Boolean).join(' '),steps,
+   refs:[{title:'合作社法第36條：年度書類送監事及會後報備',source:act},...(nearNotice?[{title:'合作社法第46條：社員大會書面通知',source:act}]:[]),...(returnsAudit?[auditReturnRef]:[])],questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
 
 function route(raw){

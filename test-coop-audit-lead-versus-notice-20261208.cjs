@@ -34,3 +34,17 @@ test('credit cooperative and mere filing are not diverted to this lead-time answ
  assert.match(r.summary,/1 個月/);
  assert.doesNotMatch(r.summary,/送審及社員通知/);
 });
+
+test('linked review, member notice, return and filing are all addressed',()=>{
+ const r=route('另外普通合作社，這次定期社員大會。我們會前8天把年度決算交監事，也於同一天書面通知社員並附上事由議程。送監事來不來得及、通知夠不夠、監事要幾天前還給理事會、大會正式承認後多久書面備查？');
+ assert.match(r.summary,/未達10日/);
+ assert.match(r.summary,/已書面通知並附事由及議程，時間也已達7日/);
+ assert.match(r.summary,/開會3日前送還理事會/);
+ assert.match(r.steps.flat().join(' '),/全體監事連署/);
+ assert.match(r.summary,/正式承認後一個月/);
+});
+
+test('a given unapproved outcome is not replaced with a general filing countdown',()=>{
+ const r=route('普通合作社這次定期社員大會，開會前八日送年度決算給監事，會前八日書面通知社員並載明事由與議程。決算未正式表決。送審夠不夠，大會正式承認後幾天報備？');
+ assert.match(r.summary,/未達10日.*還沒有開始算一個月/);
+});
