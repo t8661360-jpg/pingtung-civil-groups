@@ -23,7 +23,7 @@ function facts(t){
 function countyGuildAndCompany(t,prior){
  if(!t||t.length>380||/工業會|工業同業公會|合作社|職業公會|工會|一般協會|社團法人|直轄市|全國|聯合會|分公司|總公司|服務據點|代表名額|理監事|投票|會費|退會|解散|停業|無照|兼營|兩業/.test(t))return null;
  const follow=!fresh.test(t)&&prior?.guildCompanyPair===true&&/^(?:我說錯|更正|只更正|只改|補充)/.test(t);
- const match=[...t.matchAll(/(?:^|[,:;、。]|[甲乙](?:和|跟|與))([甲乙])(?:是|為|那間|這邊|[：:]|確定|已確認|仍|有|要|應|均|現在)/g)];
+ const match=[...t.matchAll(/(?:^|[,:;、。]|[甲乙](?:和|跟|與))([甲乙])(?:是|為|那間|這邊|[：:]|確定|已確認|仍|有|要|應|均|現在|還|沒)/g)];
  let caseA,caseB;
  if(!follow){
   if(!location.test(t)||!/(?:入會|加入|加誰|加哪|催)/.test(t))return null;
@@ -37,7 +37,8 @@ function countyGuildAndCompany(t,prior){
   prior={caseA,caseB,opened:null};
  }else{
   caseA=prior.caseA;caseB=prior.caseB;
-  if(!match.some(m=>m[1]===caseB)&&!new RegExp('^(?:只更正|更正|只改|補充)'+caseB+'[：:]').test(t)&&!/(?:公司|行號)/.test(t))return null;
+  const explicitCounterpartCorrection=/(?:更正|說錯)/.test(t)&&/(?:原(?:先|本)(?:說|講)|不是|並非)/.test(t)&&/(?:對口|相符).{0,32}(?:不對|不正確|查到|確認)/.test(t)&&/(?:已(?:經)?查到有|已(?:經)?確認有|(?:確定|確認)(?:是)?沒有)/.test(t);
+  if(!match.some(m=>m[1]===caseB)&&!new RegExp('^(?:只更正|更正|只改|補充)'+caseB+'[：:]').test(t)&&!/(?:公司|行號)/.test(t)&&!explicitCounterpartCorrection)return null;
  }
  let data=t;
  if(!follow){
@@ -48,8 +49,10 @@ function countyGuildAndCompany(t,prior){
   const m=companyMarker.exec(t); if(m)data=t.slice(m.index+m[0].length-(/[有]/.test(m[0].slice(-1))?1:0));
   data=data.split(new RegExp('[,:;、。]'+caseA+'(?:仍|是|為|[：:])'))[0];
  }
+ // Negating a prior 'no guild' is not the same as confirming that no guild exists.
+ const verifiedLocal=follow&&/(?:不是|並非|原(?:先|本)(?:說|講))[^。！？;]{0,35}(?:沒(?:有)?|無)[^。！？;]{0,14}(?:對口|相符)[^。！？;]{0,36}(?:已(?:經)?查到有|已(?:經)?確認有|確定有)(?!沒有)/.test(data);
  const resolvedNo=/(?<![不未])確定(?:沒有|無|沒)(?:[。.;!?]|$)|(?:仍|依舊)(?:是|已|已經)?確定(?:沒有|無|沒)(?:[。.;!?]|$)/.test(data)&&/(?:對口|相符|公會)/.test(data);
- const counterpart=resolvedNo?'none':/(?:不確定|不知道|不清楚|還沒查|有沒有|是否有).{0,16}(?:對口|相符|公會)/.test(data)?'unknown':/(?:沒有|確無|尚無|找不到|查無|無|(?<!還)沒).{0,12}(?:對口|相符|同業公會)/.test(data)?'none':/(?:有|查到|設有).{0,12}(?:對口|相符|同業公會)/.test(data)?'local':null;
+ const counterpart=verifiedLocal?'local':resolvedNo?'none':/(?:不確定|不知道|不清楚|還沒查|有沒有|是否有).{0,16}(?:對口|相符|公會)/.test(data)?'unknown':/(?:沒有|確無|尚無|找不到|查無|無|(?<!還)沒).{0,12}(?:對口|相符|同業公會)/.test(data)?'none':/(?:有|查到|設有).{0,12}(?:對口|相符|同業公會)/.test(data)?'local':null;
  if(follow&&counterpart===null)return null;
  const opened=openNo.test(data)?false:openYes.test(data)||/新開業|已開店|依法開業|已(?:經)?在屏東(?:縣)?實際開業/.test(data)?true:prior.opened??null;
  const company=counterpart==='local'?'加入屏東同一業別的商業同業公會':counterpart==='none'?'加入屏東縣商業會，不是免入會':'若有對口就加屏東該業公會；確認沒有才加屏東縣商業會';
