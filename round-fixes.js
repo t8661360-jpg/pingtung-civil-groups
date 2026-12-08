@@ -682,7 +682,13 @@ function normalizeQuestionP1(s){
  return s;
 }
 function normalizeQuestion(q){
- return normalizeQuestionP1(normalizeQuestionP0(normalizeQuestionU60(normalizeQuestionU58(normalizeQuestionU61(normalizeQuestionU62(normalizeQuestionR326(q)))))));
+ return bareVacancyCount(normalizeQuestionP1(normalizeQuestionP0(normalizeQuestionU60(normalizeQuestionU58(normalizeQuestionU61(normalizeQuestionU62(normalizeQuestionR326(q))))))));
+}
+/* 只打人數、沒寫「怎麼辦」的短句（理事9人辭4人候補2人），視為在問怎麼辦 */
+function bareVacancyCount(s){
+ const N='(?:\\d{1,2}|[一二兩三四五六七八九十]{1,3})\\s*(?:人|名|位|個)';
+ const re=new RegExp('^(?:合作社|(?:我們)?協會)?的?(?:理事|監事)'+N+'[，,、\\s]{0,2}辭(?:職|掉)?(?:了)?'+N+'[，,、\\s]{0,2}(?:沒有候補|候補(?:理事|監事)?'+N+')[啊呢。！!？?]*$');
+ return re.test(String(s))?String(s).replace(/[啊呢。！!？?]+$/,'')+'怎麼辦':s;
 }
 /* 第326輪巡檢（勸募與補助）：沒講「補助」的核銷短問法原本落到知識庫的概略條目（沒有20日期限和四項文件）或出選單；
    「公所跟縣府可以同時申請嗎」被答成「鄉鎮市級的協會也是找縣政府」 */
