@@ -198,8 +198,33 @@ function directContactIntent(t,prior){
   steps:[['延長時要書面通知','有必要時，查閱最多再延 15 日，更正最多再延 30 日；協會都要以書面通知原因。'],['只核對本人的欄位','更正時說明錯在哪裡並適當釋明，用協會正式管道私下核對身分，不在小屏貼個資。依法不予提供的例外另核。']],
   refs:[pd(3),pd(10),pd(11),pd(13),...(extras?[pd(5),pd(20)]:[])],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ask:true,fix:true},questionState:{focus:'dual-own-contacts'}};
 }
+// Answers a person's read-then-correct request even when they deny
+// wanting the membership list and do not name who holds the phone number.
+function readFirstCorrectIfWrong(t,prior){
+ if(!t||t.length>220||/縣府|市府|縣政府|政府|會議紀錄|法院|銀行|公司|醫療|合作社|信合社|公會|工會|外洩|通報|刪除|停止|代辦|委託|授權/.test(t))return null;
+ const excluded=/(?:不是|不要|不想|沒有要|不需要)(?:要|在|想|查|看|拿|索取){0,4}(?:整團|全體|整份|整本|全部|所有)(?:的)?(?:會員)?(?:聯絡)?(?:名單|名冊)/;
+ const isAssoc=/一般協會|普通協會|協會|社會團體/.test(t);
+ const next=/^(?:更正|補充|同一件|剛才)/.test(t)&&prior?.conditionalPersonalContact===true;
+ if(!isAssoc&&!next&&!(excluded.test(t)&&/會員/.test(t)))return null;
+ const clean=t.replace(excluded,'');
+ const ownAsk=/(?:只想|就想|想先|先|要|想|請).{0,4}(?:查閱|查一下|查|看看?|核對)(?:我(?:自己|本人)?|自己|本人)(?:的|之前|先前)?(?:留(?:下|存)?|填(?:的)?|登記(?:的)?|原來(?:的)?)*(?:的)?(?:電話|手機|住址|地址|聯絡資料)/.test(clean);
+ const conditional=/(?:如果|若|要是|之後|日後|後來|等到).{0,20}(?:抄錯|有錯|錯了|寫錯|填錯|登錯|有誤|不對).{0,15}(?:改|更正|補正)/.test(clean)||/(?:查|看).{0,30}才.{0,10}(?:更正|改正)/.test(clean);
+ if(!ownAsk||!conditional||!/多久|幾天|幾日|期限|何時|怎麼算/.test(clean))return null;
+ if(/其他會員|別人|他人|家人|全體|整份|整團|名冊|名單|(?:不想|不必|不用|不要)(?:查|更正|改)|(?:不(?:是|要|想)看)(?:我|自己|本人)/.test(clean))return null;
+ const holder=isAssoc||next&&prior.assoc?'保有該筆資料的協會':'實際保有這筆聯絡資料的團體或機關';
+ return {direct:true,guarded:true,category:'本人個資｜先查閱、再視情況更正',title:'自己的聯絡資料，查閱和更正分開計時',
+ summary:'先向'+holder+'正式申請查閱本人資料，受理後 15 日內作成准駁。若確認有誤，再提出更正，從更正申請受理後另算 30 日內作成准駁，不從查閱那天一起算。',
+ steps:[['必要延長要書面告知原因','查閱最多延長 15 日；更正最多延長 30 日。法定例外及是否准予提供或更正，仍須按各案核對。'],['只核對自己的資料','不是申請全體名冊。請私下走正式管道確認本人和欲查欄位；更正時說明哪裡錯並適當佐證，不要在小屏貼電話、門牌或證號。']],
+ refs:[pd(3),pd(10),pd(11),pd(13)],subjectAccessContext:{conditionalPersonalContact:true,assoc:isAssoc||prior?.assoc===true,own:true,ask:true,fix:false},questionState:{focus:'dual-own-contacts'}};
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(prior?.conditionalPersonalContact&&/^(?:更正|補充|其實)/.test(t)&&/不是(?:我(?:本人|自己)?|本人)(?:的)?(?:電話|手機|住址|地址|聯絡資料)[，,。;；]?(?:而|其實)?是(?:另(?:一)?位|別位|其他)會員/.test(t)&&/(?:沒有|沒|未經)(?:取得|獲得)?(?:他(?:的)?|對方(?:的)?|本人(?:的)?)?(?:書面)?授權/.test(t)&&!/縣府|合作社|公會|銀行|通報|外洩|會議紀錄/.test(t))return {
+  direct:true,guarded:true,category:'個資｜改問他人的聯絡資料',title:'他人的電話不是你的個資查閱請求',
+  summary:'改問另一位會員的電話，不能沿用你查自己資料的期限。沒有合法依據與必要性，不應把他人的電話交給你；你也未獲他的授權代為請求。',
+  steps:[['如需聯絡，請團體代為轉達','使用持有資料的團體正式聯繫管道，說明聯繫目的，請其視情況轉達，不用先取得或公開對方電話。']],
+  refs:[pd(5),pd(10),pd(13),pd(20)],subjectAccessContext:null,questionState:{focus:'personal-data-other-person'}};
+ const conditionalContact=readFirstCorrectIfWrong(t,prior);if(conditionalContact)return conditionalContact;
  const preciseContact=directContactIntent(t,prior);if(preciseContact)return preciseContact;
  const two=twoOwnContactHolders(t,prior);if(two)return two;
  const copy=personalCopyAndMinutes(t,prior);if(copy)return copy;
