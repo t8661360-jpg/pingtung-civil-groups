@@ -35,6 +35,36 @@ function monitorChair(t,p){
  ];
  return result(pending?'監事會主席辭職未送達：暫不視為出缺':absent?'監事會主席請假：監事互推主持當次會議':'普通合作社監事會主席：由監事會補選，不由理事長指定',inactive?(pending?'書面尚未送達時，不當成主席已出缺。代理主持也不等於補選。':'這次只是缺席，由監事互推主持當次監事會，不會由候補監事先代投。'):'只辭監事會主席不會自動辭監事；若已生效，先排監事會補選，可依法查剩餘任期。',steps);
 }
+// Role resignation is delivered to the society; it is not service of a government document.
+function ordinarySeatResignation(input,prior){
+ const raw=normalize(input);
+ if(!raw||raw.length>300)return null;
+ const fresh=/^(?:換題|換一題|換個問題|另問|新問題|新題)/.test(raw);
+ const q=raw.replace(/(?:不是|並非)(?:在問|要問)?(?:口頭(?:表示)?|公文(?:簽收|送達)|一般協會)(?=[,、。;!?]|$)/g,'');
+ if(/信用合作社|信合社|合作社聯合社|一般協會|社會團體|公會|工會|農會|主席|理事長|罷免|退休|退社|退股|股金|解散|辭職爭議.{0,6}法院|印鑑/.test(q))return null;
+ const named=/合作社/.test(q);
+ const follow=!fresh&&prior?.seatScope==='ordinary-resignation'&&/^(?:更正|補充|其實|確認|剛才|那現在|只改)/.test(q);
+ const t=q.replace(/(?:不是|並非)(?:說)?(?:還沒|未|沒有)(?:確實|正式)?送達/g,'');
+ const hasResignation=/辭職|辭呈|請辭|辭任|辭去|辭掉|卸任|不做了|不再擔任|說要辭/.test(t);
+ const holder=/(?:理事(?!會|長)|監事(?!會)|社員代表)(?=[^,、。;!?]{0,22}(?:辭職|辭呈|請辭|辭任|辭去|辭掉|說要辭|卸任|不做了|不再擔任))/.exec(t)?.[0]??
+  /(?:辭去|辭掉|辭任|卸任)(?:本社|合作社)?的?(理事(?!會|長)|監事(?!會)|社員代表)/.exec(t)?.[1]??(follow?prior.seatRole:null);
+ if(!(named||follow)||!holder||!(hasResignation||follow&&/送達|寄出|收(?:件|到)|書面|口頭/.test(t)))return null;
+ if(/(?:理事.{0,12}(?:跟|及|和|與|與其|和一位)監事|理監事.{0,7}(?:一起|都)辭)/.test(t))return null;
+ const waiting=/(?:尚未|還沒|還沒有|未|沒(?:有)?|並沒有)(?:正式|確實|真的)?(?:送達|送到|交到|收到)|只(?:是|有)?(?:先)?(?:寄出|寄了|口頭)|尚(?:在|未)郵寄|還在郵寄|沒有書面|未有書面/.test(t);
+ const written=/(?:書面|紙本|辭職書|辭任書|辭呈|簽字|簽名)/.test(t)||!!(follow&&prior.seatWritten);
+ const atAddress=/(?:送達|送到|交到|送至|實際送抵)[^,、。;!?]{0,20}(?:社址|合作社[^,、。;!?]{0,10}(?:登記地址|地址|辦公處))|(?:合作社)?(?:登記)?社址[^,、。;!?]{0,12}(?:收到|收受|簽收|收件)|(?:於|在)(?:合作社)?(?:登記)?社址[^,、。;!?]{0,10}簽收/.test(t);
+ const confirmed=atAddress||!!(follow&&/(?:確實|已經|已|剛)(?:送達|送到|收件)/.test(t)&&/社址|地址|辦公處/.test(t));
+ const status=waiting?'pending':written&&confirmed?'effective':follow&&!/口頭|書面|辭呈|地址|送達|收件/.test(t)?prior.seatStatus:null;
+ const lower=/(?:未達|不到|不足|低於)(?:章程(?:規定)?)?[^,、。;!?]{0,11}(?:半數|一半)/.test(t);
+ const exactly=/(?:剛好|恰好|正好|只(?:有|到))[^,、。;!?]{0,15}(?:半數|一半)/.test(t)&&!lower;
+ const core=status==='effective'?'書面辭職送達登記社址時就生效，不必再由理事會或監事會表決。':status==='pending'?'尚未生效。口頭或只有寄出都不夠，須書面辭職送達合作社登記社址，候補不能先接。':'該職務須書面請辭並實際送達合作社登記社址才生效；先確認是否已實際送達。';
+ const succession=holder==='理事'?'候補理事':holder==='監事'?'候補監事':'候補社員代表';
+ const steps=[['送達才算，不以口頭或投郵代替','保存辭職書與送到合作社社址的紀錄；如果是在臨時辦公處收到，先核對是不是合作社登記社址。不能把機關公文簽收程序套到這件事。'],
+ ['真有缺額，才由'+succession+'依序遞補',succession+'應依候補順位辦理；同職遞補及補選接續本屆任期，不是全部提前改選。'+(holder==='社員代表'?'若仍低於章程名額半數或法定最低人數，另依法補選。':'遞補後仍不足章程所定同類名額半數，應由社員大會或社員代表大會補選。')+(lower?' 按你說的仍不到半數，應另辦補選。':exactly&&holder!=='社員代表'?' 剛好半數，不因這項門檻而要補選。':'')],
+ ['交接另辦','辭職後應完成原辦任務交接，辭職、交接及遞補情形於會議提出報告案。辭去職務也不等於退出社員身分。']];
+ return {direct:true,guarded:true,category:'普通合作社｜職務辭職與遞補',title:holder+'書面辭職：以送達社址判斷',summary:core+(status==='effective'?' 有缺額再由'+succession+'依序遞補。':''),steps,refs:[refs[0]],questionState:{focus:'cooperative-seat-resignation'},coopChairTransitionContext:{seatScope:'ordinary-resignation',seatRole:holder,seatStatus:status,seatWritten:written}};
+}
+
 function route(q,p){
  const raw=normalize(q), reset=/^(?:換題|新題|另問)(?=$|[,:。，;!?、])/;
  if(reset.test(raw))p=null;
@@ -75,6 +105,6 @@ function route(q,p){
  ];
  return result(title,summary,steps);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedCooperativeChairTransition=route;
+if(typeof module==='object'&&module.exports)module.exports={route,ordinarySeatResignation};
+else {root.verifiedCooperativeChairTransition=route;root.verifiedOrdinaryCooperativeSeatResignation=ordinarySeatResignation;}
 })(typeof window==='object'?window:globalThis);
