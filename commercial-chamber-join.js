@@ -233,7 +233,27 @@ function excludedShopCountyGuild(q){
  const known=/商業同業公會/.test(t);
  return {direct:true,guarded:true,category:'商業團體｜公會本身的入會義務',title:known?'商業同業公會本身應加入縣商業會':'先辨認公會立案類型，再判斷是否應加入',summary:(known?'要。':'如果是本縣依法成立的商業同業公會，就要。')+'商業同業公會本身依商業團體法第55條第1款應加入所在地縣（市）商業會，成為團體會員，不是旗下店家。未入會由商業會報請主管機關通知限期加入（第63條第2項）。'+(known?'':'請核對公會的正式立案種類。'),steps:[guildMembership],refs:[law(55),law(63),law(67)],docs:[],laws:[],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
 }
+// For a one-applicant question, ignore a complete discarded shop clause only.
+function countyChamberOralApplicant(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'').replace(/^(?:另問|換題)[:,]?/,'');
+ if(!t||t.length>105||/青年|外商|日本|美國|國際|外縣|全國|直轄市|跨縣|工會|工業|合作社|協會|兼營|代表|投票|費用|會費|地址|電話|名冊|另外|罰|處分|未營業|尚未開業/.test(t))return null;
+ const segments=t.split(/[,;。!?]/).filter(Boolean);
+ const drop=/^(?:我|我們)?(?:不是|並非|不)(?:在)?問(?:底下|旗下|會員|公會底下)?(?:的)?(?:店家|公司|行號|商號)(?:要不要入會|要加哪裡|入會|要不要加入(?:同業)?公會)?(?:啦|喔)?$/;
+ const dropped=segments.filter(x=>drop.test(x));
+ const keep=segments.filter(x=>!drop.test(x)).join('');
+ const prefix='(?:同業(?:大家)?(?:自己)?組(?:成)?的公會|(?:屏東(?:縣)?(?:內)?(?:的)?)?(?:商業)?同業公會(?:自己|本身|自身)?|公會(?:自己|本身|自身))';
+ const city='(?:屏東(?:縣)?|縣|本縣|縣(?:裡|內)(?:那個|的)?)(?:商會|商業會)';
+ const match=new RegExp('^'+prefix+'(?:是不是(?:也)?要|要不要|還要|要|是否(?:也)?要|應不應該|應該)(?:加入|入|進|加)(?:那個)?'+city+'(?:嗎|呢|喔|啊)?$');
+ if(dropped.length===1&&match.test(keep)){
+  const known=/商業同業公會/.test(keep);
+  return {direct:true,guarded:true,category:'商業團體｜公會本身的入會義務',title:'先看是公會自己要入會，不是問店家',summary:(known?'要。':'如果你說的是依法成立的縣（市）商業同業公會，要。')+'商業同業公會依商業團體法第55條第1款應加入所在地縣（市）商業會，成為團體會員。'+(known?'':'若「公會」的立案類型不清楚，先核對正式名稱。'),steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ }
+ const verifiedNone=/^屏東(?:縣)?(?:的)?(?:已(?:實際)?營業|已(?:實際)?開業)(?:的)?(?:公司|行號|商號)[,;](?:經|已向)?主管機關(?:已)?確認(?:這一行|該業|這個業別|當地|本縣|屏東(?:縣)?)(?:確實)?(?:沒(?:有)?|無)(?:對口的?|相符的?)?(?:商業)?同業公會[,;](?:可以|能不能|能|可否|是不是要)?直接(?:加入|加|入)(?:屏東縣|縣|本縣)商業會(?:可以嗎|嗎|呢)?[.!?。]?$/;
+ if(!verifiedNone.test(t))return null;
+ return {direct:true,guarded:true,category:'商業團體｜無對口的公司入會',title:'已確認沒有對口的同業公會，加入縣商業會',summary:'在屏東已依法登記並實際開業、又經主管機關確認該業別沒有相符的商業同業公會，應直接加入屏東縣商業會，屬公司、行號會員，不是公會的團體會員。',steps:[['下一步','備妥登記與實際營業業別資料，向屏東縣商業會洽辦；若只是網上查不到，不能直接當成確認無對口。']],docs:[],laws:[],refs:[law(12),law(55),law(62),noGuildOpinion],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const applicant=countyChamberOralApplicant(q);if(applicant)return applicant;
  const excluded=excludedShopCountyGuild(q);if(excluded)return excluded;
  const confirmed=confirmedLocalCounterpart(q);if(confirmed)return confirmed;
  const corrected=correctedCountyApplicant(q);if(corrected)return corrected;
