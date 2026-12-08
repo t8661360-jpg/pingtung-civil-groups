@@ -27,7 +27,7 @@ function countyGuildAndCompany(t,prior){
  let caseA,caseB;
  if(!follow){
   if(!location.test(t)||!/(?:入會|加入|加誰|加哪|催)/.test(t))return null;
-  const tagged=[...t.matchAll(/([甲乙])(?:是|為|[：:])/g)];
+  const tagged=[...t.matchAll(/([甲乙])(?:是(?!否)|為|[：:])/g)];
   if(tagged.length!==2||tagged[0][1]===tagged[1][1])return null;
   const parts=tagged.map((x,i)=>[x[1],t.slice(x.index+x[0].length,tagged[i+1]?.index??t.length).split(/[；;。]/)[0]]);
   const findsGuild=parts.find(([k,x])=>/^(?:未加入的|縣內|當地|屏東縣?(?:的)?|依法設立的|已成立的){0,5}(?:商業)?同業公會(?:本身|自己)?(?:[,、。;]|$)/.test(x));
@@ -41,20 +41,21 @@ function countyGuildAndCompany(t,prior){
  }
  let data=t;
  if(!follow){
-  const tagged=[...t.matchAll(/([甲乙])(?:是|為|[：:])/g)], i=tagged.findIndex(x=>x[1]===caseB);
+  const tagged=[...t.matchAll(/([甲乙])(?:是(?!否)|為|[：:])/g)], i=tagged.findIndex(x=>x[1]===caseB);
   data=t.slice(tagged[i].index+tagged[i][0].length,tagged[i+1]?.index??t.length).split(/[；;。]/)[0];
  }else{
   const companyMarker=new RegExp('(?:只更正|更正|[,:;、。])'+caseB+'(?:[：:]|是|為|確定|已確認|現在|有|這邊|仍)?');
   const m=companyMarker.exec(t); if(m)data=t.slice(m.index+m[0].length-(/[有]/.test(m[0].slice(-1))?1:0));
   data=data.split(new RegExp('[,:;、。]'+caseA+'(?:仍|是|為|[：:])'))[0];
  }
- const counterpart=/(?:不確定|不知道|不清楚|還沒查|有沒有|是否有).{0,16}(?:對口|相符|公會)/.test(data)?'unknown':/(?:沒有|確無|尚無|找不到|查無|無).{0,12}(?:對口|相符|同業公會)/.test(data)?'none':/(?:有|查到|設有).{0,12}(?:對口|相符|同業公會)/.test(data)?'local':null;
+ const resolvedNo=/(?<![不未])確定(?:沒有|無|沒)(?:[。.;!?]|$)|(?:仍|依舊)(?:是|已|已經)?確定(?:沒有|無|沒)(?:[。.;!?]|$)/.test(data)&&/(?:對口|相符|公會)/.test(data);
+ const counterpart=resolvedNo?'none':/(?:不確定|不知道|不清楚|還沒查|有沒有|是否有).{0,16}(?:對口|相符|公會)/.test(data)?'unknown':/(?:沒有|確無|尚無|找不到|查無|無|(?<!還)沒).{0,12}(?:對口|相符|同業公會)/.test(data)?'none':/(?:有|查到|設有).{0,12}(?:對口|相符|同業公會)/.test(data)?'local':null;
  if(follow&&counterpart===null)return null;
- const opened=openNo.test(data)?false:openYes.test(data)||/新開業|已開店|依法開業/.test(data)?true:prior.opened??null;
+ const opened=openNo.test(data)?false:openYes.test(data)||/新開業|已開店|依法開業|已(?:經)?在屏東(?:縣)?實際開業/.test(data)?true:prior.opened??null;
  const company=counterpart==='local'?'加入屏東同一業別的商業同業公會':counterpart==='none'?'加入屏東縣商業會，不是免入會':'若有對口就加屏東該業公會；確認沒有才加屏東縣商業會';
- const time=opened===false?'目前尚未實際開業，不從領照開始算；將來實際開業後一個月內辦理。':opened===true?'公司的法定期限是實際開業後一個月內，公會本身沒有這個開業起算點。':'公司的期限從實際開業後起算一個月，不從領照日算。';
+ const time=opened===false?'目前尚未實際開業，不從領照開始算；將來實際開業後一個月內辦理。':opened===true?'公司應於實際開業後一個月內辦理。既已開業，期限已從實際開業日起算；公會本身沒有這個開業起算點。':'公司的期限從實際開業後起算一個月，不從領照日算。';
  const steps=[[caseA+'｜同業公會本身','依商業團體法第55條第1款，應加入屏東縣商業會為團體會員。公司的開業後一個月規則，不套用在公會本身。'],[caseB+'｜公司行號',company+'。'+time]];
- if(/催|罰|通知|沒加|未加入|不加入|寬限|入會程序/.test(t)){
+ if(/催|罰|通知|沒加|未加入|不加|寬限|入會程序/.test(t)){
   steps.push([caseA+'｜公會未入會','由縣商業會報請主管機關通知限期加入，逾三個月仍未加入依第63條第2項、第67條處理，不套公司罰鍰。'],[caseB+'｜公司未入會','由依法應加入的商業團體先書面通知，期限不得少於三個月；仍未入會，報主管機關另通知於三個月內加入，再逾期才依第63條第1項處理。']);
  }
  const choices=counterpart==='local'||counterpart==='none'?{}:{choiceHeading:'只確認'+caseB+'公司的業別是否有對口公會',choices:[{label:caseB+'有對口同業公會',question:'只更正'+caseB+'：確定有對口同業公會；其他照舊。'},{label:caseB+'沒有對口同業公會',question:'只更正'+caseB+'：確定沒有對口同業公會；其他照舊。'}]};

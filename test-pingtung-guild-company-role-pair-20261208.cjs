@@ -25,3 +25,16 @@ test('does not mistake one applicant, an industrial guild, or company-only pair 
  const old=r('甲是屏東營業的公司，沒有相符商業同業公會，乙是已開業的另一家公司，有相符公會，兩家各加入誰？');
  a.notEqual(old?.localGuildContext?.guildCompanyPair,true);
 });
+test('unopened company and a follow-up on actual opening preserve both applicant roles',()=>{
+ const x=r('甲是屏東的商業同業公會，乙是屏東縣內依法登記但尚未開業、確定沒對口公會的公司。兩個各加誰、乙是否從領照算、哪個開始才是一個月、甲不加是哪一種程序？');
+ a.match(x.summary,/甲公會本身要加入屏東縣商業會.*乙公司加入屏東縣商業會/);
+ a.match(JSON.stringify(x.steps),/尚未實際開業/);
+ a.match(JSON.stringify(x.steps),/由縣商業會報請主管機關/);
+ const y=r('補充：乙現在已在屏東實際開業，有沒有相符公會仍是確定沒有；甲的情況不變。請問乙的一個月開始算了嗎？',x.localGuildContext);
+ a.match(y.summary,/甲公會本身要加入屏東縣商業會.*乙公司加入屏東縣商業會/);
+ a.match(JSON.stringify(y.steps),/期限已從實際開業日起算/);
+});
+test('does not treat an explicitly uncertain status as a verified absence',()=>{
+ const x=r('甲是屏東的商業同業公會，乙是屏東的公司，對口公會部分仍不確定沒有。兩邊加入哪個團體？');
+ a.match(x.summary,/若有對口/);a.equal(x.choices.length,2);
+});
