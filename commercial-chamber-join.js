@@ -131,7 +131,40 @@ function boundedQuestion(q){
  }
  return null;
 }
+// Identify the applicant before reading a negated comparison or representative role.
+function spokenChamberSplit(q){
+ const s=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>235||/全國|直轄市|高雄|臺北|台北|外商|青年商會|工業|工會|合作社|協會|退會|兼營|成立公會|名冊|地址|電話|會費|罷免|改選|借場地|修章/.test(s))return null;
+ const chamber=/(?:屏東(?:縣)?|本縣|縣)(?:商業會|商會)/;
+ const subjects=/各自|各(?:要)?加|分別|另一家/;
+ const business=/(?:公司|行號|商號|店家)/;
+ const countyGuild=/商業同業公會|各業同業公會/;
+ const asks=/要不要|是否|要(?:加入|加哪|進)|各自|分別|加入誰|派(?:幾|多少)|哪(?:裡|個|邊)|由誰/;
+ const nonbusiness=s.replace(/(?:^|[,;。])(?:不是|並非|不問)(?:在問|問)?(?:某家店|店家|公司|行號|商號)(?:要)?(?:入|加|加入)(?:同業)?公會(?:的事)?(?=[,;。!?]|$)/g,'');
+ const shell={direct:true,guarded:true,category:'商業團體｜辨明縣商業會的會員',docs:[],laws:[],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ const namedGuild=/(?:整個|整間)公會|公會(?:本身|自己|自身)/;
+ if(chamber.test(s)&&namedGuild.test(s)&&!business.test(nonbusiness)&&!/(?:某家店|某公司)/.test(nonbusiness)&&/(?:進(?:入)?|加入)(?:屏東(?:縣)?|本縣|縣)(?:商業會|商會)/.test(nonbusiness)&&asks.test(nonbusiness)&&/(?:不是|並非|不問).{0,12}(?:某家店|店家|公司|行號|商號)/.test(s)&&!/代表|罰|限期|誰.{0,5}通知/.test(nonbusiness)){
+  return {...shell,title:'商業同業公會本身入縣商業會',summary:'如果你說的是縣內依法成立的商業同業公會本身，要加入所在地的縣（市）商業會，是團體會員；不是在問某家店加入同業公會。',steps:[guildMembership],refs:[law(55),law(63),law(67)]};
+ }
+ const factText=s.replace(/(?:不是|並非|不問)(?:在問|問)?(?:他們的?|這些)?(?:員工|雇員|同事).{0,6}(?:加誰|入會|加入)(?=[,;。!?]|$)/g,'');
+ const uncertain=/(?:不知道|不確定|可能|尚未確認|有沒有|是否有).{0,12}(?:對口|同業公會)/.test(factText);
+ const negative=/(?:沒有|確無|無)(?:對口|相符|對應)(?:的)?(?:商業同業)?公會/.test(factText);
+ const positive=/(?:已有|有|確有)(?:對口|相符|對應)(?:的)?(?:商業同業)?公會|(?:商業同業公會)[,;]不是沒有/.test(factText.replace(/(?:沒有|確無|無)(?:對口|相符|對應)(?:的)?(?:商業同業)?公會/g,''));
+ const twoActors=countyGuild.test(factText)&&business.test(factText)&&subjects.test(factText)&&/(?:同時有|一(?:家|間).{0,23}(?:公司|行號).{0,10}(?:和|與|跟).{0,9}(?:屏東(?:縣)?的?)?商業同業公會|公會本身.{0,8}加入誰)/.test(factText);
+ if(twoActors&&asks.test(factText)&&(positive||negative||uncertain)&&/(?:各自.{0,7}(?:加|入)|公會本身.{0,8}加入誰)/.test(factText)){
+  const company=!uncertain&&positive&&!negative?'公司如已依法登記並開業，而且有相符同業公會，應於實際開業後一個月內加入所在地的相符公會。':!uncertain&&negative&&!positive?'公司已依法登記並開業，而且本縣確無相符同業公會時，直接加入所在地縣（市）商業會。若只有領證、尚未實際開業，勿先起算。':'已登記且開業的公司，有相符公會就加入該公會，確無才直接加入所在地縣（市）商業會；先查實際業別與公會名冊，不把查不到當不存在。';
+  const steps=[['公司的加入對象',company],guildMembership];
+  if(/出席|代表|派.{0,8}人/.test(factText))steps.push(['直接加入縣商業會的公司代表','取得直接會員資格後只派一人，由公司或行號的負責人或經理人充任。一般行政人員不會僅因是員工就取得資格。公會團體會員則按分擔經費比例及商業會章程算名額。']);
+  return {...shell,title:'公會與公司的加入對象分開',summary:'商業同業公會本身加入所在地縣（市）商業會。'+company,steps,refs:[law(12),law(55),law(60),law(62),law(63),law(67)]};
+ }
+ const follow=/^(?:同一家公司)?(?:我)?更正[,;。]/.test(s)&&/(?:同一家公司|這家公司)/.test(s)&&/(?:有|已有)對口商業同業公會[,;]不是沒有/.test(s)&&/開業/.test(s)&&chamber.test(s)&&/還是(?:對口|同業)公會/.test(s);
+ if(follow&&!/第二家|另一家|可能|不確定|直接入會是否合法/.test(s)){
+  return {...shell,title:'有對口公會，按實際開業起算',summary:'照你更正的情況，若這家公司已依法登記並實際開業，本縣已有相符公會，就應加入所在地的對口商業同業公會，不以同一業別直接加入縣商業會。期限是實際開業後一個月，不是從領證、催告或詢問這天算。',steps:[['核對開業日','先核對實際開業日期及對口業別，按實際時間算一個月；不要把一個月一律換成30日。']],refs:[law(12),law(55)]};
+ }
+ return null;
+}
 function route(q){
+ const spoken=spokenChamberSplit(q);if(spoken)return spoken;
  const bounded=boundedQuestion(q);if(bounded)return bounded;
  const reverse=reverseOpeningContrast(q);if(reverse)return reverse;
  const stage=startupWindow(q);if(stage)return stage;
