@@ -73,7 +73,7 @@ function memberGiftCloseout(q,prior){
  const state=unknown||pending&&paid?'unknown':pending?'unpaid':paid?'paid':'unknown';
  const summary=state==='unpaid'?'沒有收到縣府補助，就沒有已撥款可繳回；不要拿已收到的會員私捐替代補助繳回。':state==='paid'?'已收到的縣府補助，依原機關指示結算；適用屏東縣通案要點時，未支用的補助餘款應繳回。會員個別捐款不因用途相同就一併繳給縣府。':'先不要把兩筆錢一起繳回。只有實際撥入的縣府補助才可能有應退餘款，會員個別捐款另依捐贈用途處理。';
  const steps=[
- ['先請原核定機關確認停辦與結案','保留核定函、匯款明細、停辦經過、實支憑證。依原機關指示核對可列支項目、應繳金額、方式和期限，先停動支，不自行把縣府款留作下一案。'],
+ ['先請原核定機關確認停辦與結案','保留核定函、匯款明細、停辦經過、實支憑證。依原機關指示核對可列支項目、應繳金額、方式和期限，先停止動支，不自行把縣府款留作下一案。'],
  ['會員私捐單獨處理','另列捐款實收、用途及支用明細。若捐款指定原活動，活動取消時先核對約定並向捐款人確認改作其他用途或退款，不當成第二筆公款。'],
  ['一筆支出不要重複列全額','兩種來源各自記帳；如原機關容許分攤，按實際金額註記各自負擔，合計不能超過支出；保留原憑證及分攤、退款紀錄。']
  ];
@@ -87,6 +87,30 @@ function unpaidCancellation(q,prior){
  if(!t||t.length>440||/公益勸募|企業贊助|保險金|貸款|補助爭取|家庭急難|租屋補助/.test(t)||/解散|清算/.test(scoped))return null;
  const outside=/高雄|臺北|台北|新北|臺中|台中|臺南|台南|桃園|花蓮|臺東|台東|澎湖|臺澎|金門|連江/.test(t);
  const hasGrant=/補助/.test(t);
+ // Pingtung single-award cancellation: isolate payment assertions from guesses, negation and a second award.
+ const sameCorrection=prior?.county===true&&prior?.unpaidCancellation===true&&/^(?:更正|我更正|其實|補充)/.test(t);
+ const singleLocal=/屏東|縣府|縣政府/.test(t)||sameCorrection;
+ const excluded=/兩(?:筆|案)|另(?:一)?(?:筆|案)|公所|其他機關|私捐|捐款|物資|個資|名冊|法院|會員大會|理監事|合作社|工會|公會|基金會|如果|假設|換題|另問|(?:不是|並非|沒有要|沒有|未)(?:停辦|取消)|改期|延期|只換教室|公司|報名費|下一(?:場|年|案)/;
+ const cashSpeech=t.replace(/(?:不是說|並非|沒有說|不是)(?:縣府的)?(?:錢|款|補助款?)?(?:早就|已經|已)(?:拿到|收到|入帳|進帳)/g,'');
+ const cancelled=/(?:活動|講座|研習)(?:還是|這次|已經|確定|決定|要|先|已)?(?:停辦|取消|喊停|不辦了|不做了)|(?:取消|停辦)(?:這次|這場|原訂的)?活動/.test(cashSpeech);
+ const refundQuestion=/退(?:錢|款|給)|繳回|還錢|匯(?:錢)?回|退嗎/.test(t);
+ const inferredGrant=/公文(?:准了|核准|核定)/.test(t)&&/領款收據|請款文件/.test(t);
+ if(singleLocal&&!outside&&(hasGrant||inferredGrant)&&cancelled&&refundQuestion&&!excluded.test(t)&&(/協會|社會團體|人民團體/.test(t)||sameCorrection)){
+  const unresolved=/(?:不清楚|還不知道|不知道|不確定|還沒確認)[^,。；]{0,23}(?:有沒有|是否|收到|撥入|入帳|進帳)/.test(cashSpeech);
+  const partial=/尾款|分期|一半|部分|第[二三四234]期/.test(cashSpeech);
+  const unpaid=/(?:還沒(?:有)?|尚未|未|沒(?:有)?)(?:進(?:協會)?帳(?:戶)?|入帳|到帳|撥(?:款)?|拿到|收到)|(?:一毛|一塊|分文)(?:錢)?都沒(?:拿到|收到|進帳)/.test(cashSpeech);
+  const paid=/(?:補助款?|補助(?:款)?(?:已經|已)(?:經)?(?:全額|全部))(?:(?:確定|其實|已經|已|確實|有|都|全額|全部)){1,6}(?:入(?:到)?(?:協會)?帳(?:戶)?|到帳|進帳)|(?:已經|已)收到(?:縣府的)?補助/.test(cashSpeech);
+  const noEligible=/(?:沒有|無)(?:任何)?(?:符合核銷的|可核銷的|可核支的|可認列的)(?:支出|費用)/.test(cashSpeech);
+  const state=partial?null:unresolved||unpaid&&paid?'unknown':unpaid?'unpaid':paid?'paid':null;
+  if(state){
+   const summary=state==='unpaid'?'這筆補助尚未實收，沒有已撥款可繳回。活動停辦，先通知原核定機關。':state==='paid'?(noEligible?'補助已入帳且沒有可核銷的支出，先停止動支，依原核定機關通知辦理繳回實收款。':'補助已入帳，先停止動支，向原核定機關確認可核銷的實支與應繳回餘額。'):'先查：這筆補助實際有入帳嗎？核定不等於實收，不能直接叫協會繳錢。';
+   const steps=[['把停辦及請款狀態一併告知原核定機關','備妥核定函、入帳或尚未撥款資料與實際支出。如已送領款收據或請款文件，也一併說明，依原機關指示撤案、補正或結案；未發生的支出不報。']];
+   if(state==='paid')steps.push(['不自行保留或改用途','請原機關確認繳回的金額、方式與期限，不自行留給下年度或挪作其他活動。']);
+   if(/場地|場租|租約|租金|訂金/.test(t))steps.push(['場地租約另外確認','補助未撥或活動取消，不等於租約自動解除。先查取消、改期及訂金條款，與場地方確認並保留書面紀錄；費用是否能核銷另問原核定機關。']);
+   return {direct:true,guarded:true,isSingleUnpaidEvent:true,category:'活動補助｜停辦與實撥對帳',title:'先看補助是否真的入帳，再辦停辦或繳回',summary,steps,refs:[countyRules],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}],unpaidCancellationContext:{unpaidCancellation:state==='unpaid',county:true}};
+  }
+ }
+
  const dual=t.match(/甲(?:案)?(?:是|為)[^。！？?!]{0,90}?[；;,，]乙(?:案)?(?:是|為)[^。！？?!]{0,65}/);
  if(dual&&/兩案|兩件|不同案|分開/.test(t)&&!/如果|假設|不確定/.test(dual[0])){
   const [a,b]=dual[0].split(/[；;,，](?=乙(?:案)?(?:是|為))/);

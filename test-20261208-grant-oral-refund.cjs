@@ -28,3 +28,33 @@ test('外縣市扶助資格、個人補助與不同活動，不誤判公司兩�
  assert.equal(route('一般協會的兩個機關分屬不同活動，兩張收據可不可以各請一次全額？')?.category==='補助｜同一支出避免重複核銷',false);
  assert.equal(unpaidCancellation('個人的租屋補助有核定、不知道有沒有領，還錢嗎？'),null);
 });
+
+test('屏東縣府單案：口語未撥、核定公文、否定及收據補正',()=>{
+ for(const q of [
+  '屏東縣府活動補助有核定，協會一毛都沒拿到，活動喊停了，要還錢嗎？',
+  '屏東一般協會的公文准了，錢還沒進帳，活動不辦了，領款收據先交了，那要退錢還是通知誰？',
+  '不是說縣府的錢已經拿到，屏東協會只有補助核定，還沒入帳，活動停辦要退嗎？'
+ ]){
+  const a=unpaidCancellation(q);
+  assert.match(a.summary,/沒有已撥款可繳回/);
+  assert.match(text(a.steps),/已送領款收據或請款文件/);
+ }
+});
+test('屏東縣府單案：不猜未明實收，改口入帳後只按核定辦繳回',()=>{
+ const q='屏東縣府活動補助核定了，我不知道協會帳戶實際有沒有收到，活動停辦，現在能直接繳回嗎？';
+ assert.match(unpaidCancellation(q).summary,/實際有入帳嗎/);
+ const prior=unpaidCancellation('屏東一般協會補助核定但沒收到，活動取消，場地合約已簽，錢要退給誰，租約能當作一律不用履行嗎？');
+ assert.match(text(prior.steps),/不等於租約自動解除/);
+ const corrected=unpaidCancellation('更正，現在確認活動補助已入帳，活動還是取消，沒有任何可核支的費用，請只回退款這一步。',prior.unpaidCancellationContext);
+ assert.match(corrected.summary,/繳回實收款/);
+ assert.doesNotMatch(corrected.summary,/尚未實收/);
+});
+test('不套到外縣市、私人租借、改期、雙案或尾款',()=>{
+ for(const q of [
+  '高雄一般協會活動取消，市府補助錢還沒進帳，需要退錢嗎？',
+  '屏東的協會活動取消，私人租用場地押金沒收到，要退錢嗎？',
+  '屏東的協會活動改期，不是停辦，縣府補助已入帳，要退錢嗎？',
+  '屏東的協會兩筆補助，甲已收到乙還沒入帳，活動取消要退錢嗎？',
+  '屏東一般協會補助第一期已收到、尾款還沒入帳，活動取消要退錢嗎？'
+ ])assert.notEqual(unpaidCancellation(q)?.category,'活動補助｜停辦與實撥對帳');
+});
