@@ -19,3 +19,12 @@ test('negative or parallel applicants are not mistaken for an exclusive guild qu
   const r=route(q);a.notEqual(r?.title,'商業同業公會本身應加入縣商業會');
  }
 });
+test('plain 不問 and 不談 do not turn the excluded company into the applicant',()=>{
+ for(const q of ['屏東有個商業同業公會自己要不要加縣商業會？我不問底下行號。','我們這個屏東商業同業公會本身應加入縣商業會嗎？先不談旗下的公司。']){
+  a.match(route(q)?.summary||'',/^要。.*第55條第1款/);
+ }
+ const mix='屏東縣有新開業的行號，要加哪裡？另外我們屏東商業同業公會自己也要加入縣商業會嗎？';
+ a.doesNotMatch(route(mix)?.title||'',/^商業同業公會本身應加入縣商業會$/);
+ const non='屏東工業同業公會自己要加入縣商業會嗎？先不問下面行號。';
+ a.equal(route(non),null);
+});
