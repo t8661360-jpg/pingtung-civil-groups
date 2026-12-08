@@ -82,3 +82,21 @@ test('明確否定公會且為普通社會團體，不倒套團體入會義務',
  const q='我們不是屏東縣的商業同業公會，是一般社會團體，是否要加入屏東縣商業會？';
  require('node:assert/strict').match(localActor(q).summary,/^不用/);
 });
+
+test('省略公會種類時只追公會類型；正式明說公會才答團體義務',()=>{
+ const a=require('node:assert/strict');
+ const plain=localActor('縣內商業同業公會自己想掛在屏東縣商會下面，是團體要入會還是底下的會員公司來入？我只問公會。');
+ a.match(plain.summary,/團體會員/);
+ const q=localActor('屏東的公會這邊沒加入縣商會，請問由誰報主管機關、收到通知過了三個月還沒加，縣商會可以自己罰嗎？不是問店家。');
+ a.match(q.summary,/不能自行.*請問你指的是屏東縣商業同業公會嗎/);
+ a.match(localActor('換題，屏東的普通社區發展協會，不是商業同業公會，是否因為也叫團體就要加入縣商業會？').summary,/^不用/);
+});
+test('有對口與確實無公會分流，後續更正店家沒有開業',()=>{
+ const a=require('node:assert/strict');
+ const paired=localActor('屏東商業同業公會自己還沒入縣商會；另外公司已開業且有對口的同業公會。兩邊去哪辦、誰要加入誰？');
+ a.match(paired.summary,/團體會員.*有相符商業同業公會/);
+ const missing=localActor('商業同業公會本身還沒加入屏東縣商會，另問一家已開業的公司，已確認這業別縣內沒有公會。能不能拆開說各自加入對象、縣商會對公會的通知、誰可罰、由誰安排公會代表？');
+ a.match(missing.summary,/政府|主管機關/);a.match(missing.summary,/公司直接會員/);
+ a.match(JSON.stringify(missing.steps),/按分擔經費的比例/);
+ a.match(localActor('更正，最後那家公司只有領照並未實際開業，還沒入會，期限要開始跑了嗎？',missing.localActorContext).summary,/尚未起算/);
+});
