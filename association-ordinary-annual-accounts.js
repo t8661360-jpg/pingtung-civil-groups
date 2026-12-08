@@ -286,14 +286,21 @@ function colloquialAnnualMinutes(raw,prior){
  if(t.length>240||(!/(?:普通|一般)協會|社會團體/.test(t)&&!sameCase)||!/紀錄|記錄/.test(t))return null;
  const clean=t.replace(/(?:不是|並非)(?:理事會|大會沒開|沒開|沒有召開)(?=[,，。;；、?!？]|而是|是|也|$)/g,'');
  if(/合作社|公會|工會|農會|漁會|社區發展|基金會|法院|補助|核銷|選舉|罷免|修章|換屆|是否有開|還是沒有|我不知道|不確定|假如|假設|如果|另一次|兩場|兩份/.test(clean))return null;
+ const current=clean.replace(/(?:不是|並非)(?:(?:大會|會員(?:代表)?大會))?(?:還沒(?:有)?|尚未|仍未|未)(?:散會|閉會|開完|結束)(?=[,，。;；、?!？]|而是|是|$)/g,'');
+ const ongoing=/(?:還沒(?:有)?|還未|尚未|仍未|未)(?:正式|實際)?(?:散會|閉會)|(?:會員(?:代表)?大會|大會).{0,6}(?:(?:仍在|還在|正在)(?:進行(?:中)?|開會|開(?=[,，。;；、?!？]|$))|(?:還沒|尚未|仍未)(?:開完|結束))/.test(current);
+ const anotherClosed=/(?:後來|現在|更正|而是|是)(?:這場|大會|會員大會)?(?:已經|已|確實|真的)(?:散會|閉會|開完)/.test(current);
  const unheld=/大會.{0,13}(?:根本沒(?:有)?(?:召)?開|確實未(?:曾)?(?:召)?開|根本沒有舉行)/.test(clean)&&!/後來.{0,10}(?:開完|開了|已召開|通過)|(?:已經|確實)(?:閉會|散會)/.test(clean);
+ if(ongoing&&!anotherClosed&&!unheld)return {direct:true,guarded:true,category:'一般協會｜會議紀錄與決算',title:'大會還沒閉會，紀錄的報備期限尚未起算',
+ summary:'這場大會還在進行或尚未閉會，現在不開始算 30 日。實際閉會後，才從該場閉會後 30 日內據實送會員（會員代表）大會紀錄。',
+ steps:[['先記錄實況，確認最終決議','依實際議事狀況記載決議。若閉會時決算仍未通過，不得寫成已通過報備；理事會可修正或補齊，經監事會審核後依法再提大會。']],
+ refs:[ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094'),ref(11,'社會團體財務處理辦法第11條：大會通過與備查')],annualAccountsContext:{raw:t,stage:'ongoing',ordinaryMinutesOral:true},questionState:{focus:'ordinary-annual-minutes-oral'}};
  const originally=/原(?:定|訂)|起算/.test(clean);
  if(unheld&&originally)return {direct:true,guarded:true,category:'一般協會｜會議紀錄與決算',title:'原訂大會沒開，不從原日期算紀錄期限',
  summary:'這場會員（會員代表）大會根本沒開，沒有實際閉會日，所以不能從原定或原訂日期起算大會紀錄的 30 日。',
  steps:[['等實際開會後分開處理','之後實際召開、閉會，才從該次閉會後 30 日內報大會紀錄。若因故未能如期開，年度決算可依法由理監事分別或聯席先通過，但仍須後續會員（會員代表）大會追認才報決算。']],
  refs:[ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094'),ref(11,'社會團體財務處理辦法第11條：大會通過與備查')],annualAccountsContext:{raw:t,stage:'unheld',ordinaryMinutesOral:true},questionState:{focus:'ordinary-annual-minutes-oral'}};
  if(/(?:後來|現在|更正).{0,14}(?:已經|確實|正式)(?:通過|承認|追認)|(?:大會|會員會).{0,12}(?:根本沒開|還沒開|沒有開|尚未召開)|沒有閉會|沒有散會/.test(clean))return null;
- const held=/大會.{0,8}(?:開完|散會|開了|閉會|有開)|(?:開完|散會|開了|閉會).{0,7}(?:會員(?:代表)?大會|大會)|開完會.{0,14}大會紀錄/.test(clean);
+ const held=/大會.{0,8}(?:開完|散會|開了|閉會|有開)|(?:開完|散會|開了|閉會).{0,7}(?:會員(?:代表)?大會|大會)|開完會.{0,14}大會紀錄/.test(current)||sameCase&&anotherClosed;
  const rejected=/(?:決算|(?:去年(?:的)?)?帳|會計報告).{0,6}(?:沒過|未過|沒有通過|沒通過|未通過|被打回|被退回|被否決)/.test(clean);
  const wants=/多久|幾天|何時|何日|期限|哪天|可(?:不可以|以)|能否|要不要|需不需要|等下(?:一)?次|得等|拖到|要幾/.test(clean);
  if(!held||!rejected||!wants)return null;
