@@ -2,9 +2,51 @@
 'use strict';
 const audit='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050121';
 const act='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112';
+// A report sent to supervisors is not the same act as a notice or a filing.
+function actualLeadTime(q){
+ if(!/合作社/.test(q)||!/社員(?:代表)?(?:大會|年會)|社員.{0,8}開年會/.test(q)||
+    !/帳都做好|決算|年度(?:報告|會計|書類|財務|報表)|法定書類/.test(q)||
+    /定期查帳|查帳報告|改期|延期|未經承認|五分之一|選舉|提前到|通知日期變更|[0-9]月[0-9]|[0-9]月[一二三四五六七八九十]|[0-9]\/\d/.test(q))return null;
+ const t=q.replace(/(?:不是|並非|不)(?:問|在問)(?:會議)?(?:給)?(?:社員)?(?:的)?通知(?:社員|期限)?(?=[,、。;!?]|$)/g,'');
+ const send=/(?:(?:送|給|交|提).{0,10}監事|給監事看)/;
+ if(!send.test(t))return null;
+ const ask=/幾[日天]|多久|最晚|最遲|有沒有趕上|趕得上|夠不夠|是否.{0,6}(?:來得及|合規|及時)|期限/.test(t);
+ if(!ask)return null;
+ const regular=/(?:年度|例行|定期)社員大會|社員(?:開)?年會|社員(?:大會)?(?:是|仍是)(?:例行|定期)/.test(t)&&!/(?:不是|並非)(?:年度|例行|定期)|臨時社員大會/.test(t);
+ const extra=/(?:確實|依法|另外|另行|另)(?:另行|額外|正式)?(?:召集|開|召開|召)(?:的)?臨時社員大會/.test(t)&&!/(?:不是|並非|不確定|還沒確認).{0,9}臨時社員大會/.test(t);
+ const lead='(?:開會前|(?:大會|年會|會議)前|會前)(?:至少|只有|第|才)?([0-9]{1,2}|[一二兩三四五六七八九十]{1,3})(?:天|日)';
+ const divider=/[。;!?]/;
+ const contact=/(?:書面|議程).{0,10}通知社員|通知社員/;
+ const number=s=>{const d='零一二三四五六七八九';if(/^\d+$/.test(s))return +s;const x=s.replace(/兩/g,'二');return x.includes('十')?(x.split('十')[0]?d.indexOf(x.split('十')[0]):1)*10+(x.split('十')[1]?d.indexOf(x.split('十')[1]):0):d.indexOf(x);};
+ const collect=(kind)=>{
+   const seen=new Set();
+   for(const part of t.split(divider))for(const m of part.matchAll(new RegExp(lead,'g'))){
+     const rest=part.slice(m.index+m[0].length).split(new RegExp(lead))[0].split(/同一天|同天|當天/)[0];
+     const clause=rest.split(',').filter(Boolean)[0]||'';
+     if(!/(?:可以|可不可以|能不能|如果|假設|不用|不必|才可以|天是否)/.test(clause)&&kind.test(clause))seen.add(number(m[1]));
+   }
+   return seen.size===1?[...seen][0]:null;
+ };
+ const auditDays=collect(send);
+ let noticeDays=collect(contact);
+ if(noticeDays===null&&auditDays!==null&&/(?:同一天|同天|當天)(?:也|另|才)?[^。;!?]{0,14}通知社員/.test(t))noticeDays=auditDays;
+ const nearNotice=contact.test(t);
+ const filesAsked=/報備|備查|向縣府報|承認後.{0,16}(?:幾天|幾日|多久|報)|書面.{0,8}報主管/.test(t);
+ const auditResult=extra?'依法另召的臨時社員大會，不硬套例行會前10日的送審規則。':auditDays===null?'例行社員大會至少要在開會10日前把年度書類送監事會審核。':
+  (regular?'依例行社員大會計算，':'如果這是例行社員大會，')+'會前'+auditDays+'日才送監事會，'+(auditDays<10?'未達10日要求。':'已達10日的提前要求；仍要完成監事審核。');
+ const noticeResult=noticeDays===null?'通知社員是另一件事，由理事會於開會7日前書面通知，並載明召集理由及提議事項。':
+   '會前'+noticeDays+'日通知社員，'+(noticeDays>=7?'時間已達7日要求；還要確認是書面並載明召集事由及提議事項。':'不到7日，時間不足。');
+ const steps=[['送監事會不是報縣府',auditResult+'法定書類先經監事會審核，再提社員大會。'+(!regular&&!extra?'若確實依法另召臨時社員大會，第36條第1項另有例外。':'')]];
+ if(nearNotice)steps.push(['通知社員則按七日另計',noticeResult]);
+ if(filesAsked)steps.push(['正式承認後才報備','從社員大會正式承認後起算一個月內，以書面報該管主管機關備查，不是固定30天。']);
+ return {direct:true,guarded:true,category:'普通合作社｜年度書類送審及社員通知',title:'看送監事與通知社員各是會前幾天',summary:[auditResult,nearNotice?noticeResult:'',filesAsked?'年度書類正式承認後一個月內書面報備。':''].filter(Boolean).join(' '),steps,
+   refs:[{title:'合作社法第36條：年度書類送監事及會後報備',source:act},...(nearNotice?[{title:'合作社法第46條：社員大會書面通知',source:act}]:[])],questionState:{focus:'compound',domain:'annual-finance-filing'}};
+}
+
 function route(raw){
  const q=String(raw||'').normalize('NFKC').replace(/\s+/g,'');
  if(!q||q.length>520||!/合作社/.test(q)||/信用合作社|信合社|儲蓄互助社|公會|工會|一般協會|選舉異議|退社|股金|我(?:想|要)查閱|債權人.{0,5}查|請求查閱|可以查閱|想閱覽|董事監察人/.test(q))return null;
+ const explicitLead=actualLeadTime(q);if(explicitLead)return explicitLead;
  const strip=(s,p)=>s.replace(p,'');
  const withoutDeniedAudit=strip(q,/(?:不是|不是要|不問|並非|不想|不要|非)(?:要)?(?:在)?(?:問|辦|報|送)?(?:合作社的)?(?:定期|年度|上年度|那份|的){0,3}(?:查帳|查賬)(?:報告書?|資料)?[^,，。;；]{0,14}?(?=[,，。;；]|我只|而是|只要|$)/g);
  const hasReport=/(?:定期|年度|上年度|去年).{0,7}(?:查帳|查賬)|(?:查帳|查賬)(?:的)?報告|合作社帳目審查辦法/.test(withoutDeniedAudit);
