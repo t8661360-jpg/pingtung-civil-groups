@@ -84,7 +84,7 @@ function explicitLocalRoles(t,prior){
   else return null;
  }
  if(/(?:還沒|尚未|沒有|未)(?:開始|實際)?(?:開業|營業|開張)/.test(companyPart))isOpen=false;
- else if(openYes.test(companyPart)||/新開(?:張|業)?的|已開店|今天(?:才|已)?實際開業|剛(?:開始)?營業/.test(companyPart))isOpen=true;
+ else if(openYes.test(companyPart)||/新開(?:張|業)?的|已開店|今天(?:才|已)?(?:實際)?(?:開始)?(?:開業|營業)|剛(?:開始)?營業/.test(companyPart))isOpen=true;
  const evidence=companyPart.split(/(?:如果|若(?:是|有|查|將來)|假設|倘若)/)[0];
  const cleaned=evidence.replace(/(?:,|;|。)?(?:而)?不是(?:沒有|無)(?:對口|相符|對應)?(?:的)?(?:商業同業)?公會?(?=[,!?.。;]|$)/g,'').replace(/[,;](?:而)?不是沒有(?=[,;。!?]|$)/g,'');
  const topicCounterpart=/(?:對口|對應|相符)(?:的)?(?:商業同業|商業|同業)?公會/;
@@ -97,9 +97,11 @@ function explicitLocalRoles(t,prior){
  const status=counterUnchanged?(prior.counterpart??'unknown'):uncertain||pos===neg?'unknown':pos?'local':'none';
  const guildText='依商業團體法第55條第1款，屏東縣的商業同業公會本身要加入屏東縣商業會，是團體會員。';
  const companyText=status==='local'?'若已依法登記且實際開業，加入屏東當地相符的商業同業公會；同一業別不因此直接加入縣商業會。':status==='none'?'若已依法登記且實際開業，並確定該業在縣內沒有相符的同業公會，就直接加入屏東縣商業會，是公司、行號會員。':'公司要先確認該業在屏東有沒有相符的商業同業公會。網路查不到不等於確定沒有；有就加入相符公會，確實沒有才直接加入縣商業會。';
- const timing=isOpen===false?'尚未實際開業，不從領證日開始起算。':isOpen===true?'公司實際開業後一個月內辦理，不從領登記證起算。'+(/今天(?:才|已)?(?:實際)?(?:開業|營業)/.test(companyPart)?'你說今天才開業，因此期限以今天的實際開業日為基準。':'既已實際開業，期限已依實際開業日起算。')+'公會本身不套公司的開業起算。':'公司實際開業後一個月內辦理，不從領登記證起算；公會本身不套公司的開業起算。';
+ const timing=isOpen===false?'尚未實際開業，不從領證日開始起算。':isOpen===true?'公司實際開業後一個月內辦理，不從領登記證起算。'+(/今天(?:才|已)?(?:實際)?(?:開始)?(?:開業|營業)/.test(companyPart)?'你說今天才開業，因此期限以今天的實際開業日為基準。':'既已實際開業，期限已依實際開業日起算。')+'公會本身不套公司的開業起算。':'公司實際開業後一個月內辦理，不從領登記證起算；公會本身不套公司的開業起算。';
+ const sameProcedure=follow&&/(?:公會(?:本身|自己)?(?:未加|未入|沒加|不加|不入)|公會那案).{0,12}(?:罰|處分)|(?:公會|商業會).{0,12}(?:套用|比照|用)(?:公司|行號).{0,6}(?:罰|處分)/.test(t);
+ const procedure='公會本身未依法加入，由縣商業會報請屏東縣政府通知限期加入；逾三個月仍不入會，依第63條第2項及第67條處理，不套第63條第1項的公司罰鍰。';
  const options=status==='unknown'?{choiceHeading:'只確認這家公司的實際業別在屏東有沒有對口公會',choices:[{label:'這家公司有對口公會',question:'只更正公司：確認有對口公會，其餘照舊。'},{label:'這家公司確定沒有對口公會',question:'只更正公司：確定沒有對口公會，其餘照舊。'}]}:{};
- return {direct:true,guarded:true,title:'公會和公司分開辦入會',category:'商業團體｜公會與公司分開',summary:guildText+companyText,steps:[['公會本身',guildText],['另外那家公司',companyText],['期限從實際開業起算',timing]],refs:[law(12),law(55),law(62),moi],questionState:{focus:'cross-commercial-paired-admission'},localGuildContext:{plainGuildCompanyPair:true,opened:isOpen,counterpart:status},...options};
+ return {direct:true,guarded:true,title:'公會和公司分開辦入會',category:'商業團體｜公會與公司分開',summary:guildText+companyText,steps:[['公會本身',guildText],['另外那家公司',companyText],['期限從實際開業起算',timing],...(sameProcedure?[['公會未入會的處理',procedure]]:[])],refs:[law(12),law(55),law(62),...(sameProcedure?[law(6),law(63),law(67)]:[]),moi],questionState:{focus:'cross-commercial-paired-admission'},localGuildContext:{plainGuildCompanyPair:true,opened:isOpen,counterpart:status},...options};
 }
 function route(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/个/g,'個').replace(/\s/g,'');
