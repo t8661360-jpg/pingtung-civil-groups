@@ -13,9 +13,25 @@ const limited=/(?:只|剩|不足|不到|少於|來不及|距會議).{0,11}(?:(?<
 const askNotice=/通知|重寄|重發|再發|怎麼告知|跟會員(?:再)?講|寫哪|寄給誰|改期|延期/;
 const ref=n=>({title:'人民團體會務輔導辦法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno='+n});
 const pick=/^櫃檯確認協會會址:(same|changed)$/;
+function boardVenue(t){
+ if(!/協會|社會團體|人民團體/.test(t)||/會員(?:代表)?大會|改選|罷免|停權|臨時理事會.{0,14}連署|解散|清算/.test(t))return null;
+ const officeStable=stableOffice.test(t)||/(?:不是|並非)會址搬家|會址照常/.test(t);
+ const moved=!officeStable&&/(?:登記|立案|正式)(?:的)?(?:會址|地址)(?:確實|真的|已經|也|已|要|有){0,3}(?:從.{1,12}(?:搬到|移到|換到|改到|挪到)|變更|搬遷)/.test(t);
+ const unchangedMeeting=/(?:會議|開會|理事會).{0,7}(?:照常|地點不變|在原地點|照原通知|原地點不變)/.test(t);
+ if(moved&&unchangedMeeting&&!/(?:章程|修章|跨縣|改登記機關)/.test(t))return {direct:true,guarded:true,category:'一般協會｜正式會址異動',title:'登記會址確實換了樓層，會議照常是另一件事',summary:'要。即使同一棟樓，題述正式登記會址確實改了，應先經理事會決議，再報原立案主管機關備查。若這次開會的時間和地點都不變，不必單因異動會址就重發開會通知。',refs:[ref(8),ref(11)],questionState:{focus:'venue-office-records'}};
+ if(moved||!/理事會|理事.{0,18}(?:開會|會議)/.test(t)||!/通知|都寄|要跟.{0,8}說|告知|更正/.test(t))return null;
+ if(!/(?:會期|日期|時間).{0,6}(?:沒變|不變|不動|不改|沒改|未變|照常)|同一天/.test(t)||/(?:日期|會期|時間).{0,6}(?:改成|改到|挪到|換到|延到)/.test(t))return null;
+ if(!/(?:同一棟|同棟|同一地址|同個地址|同一個地址|原地址|同一門牌|會址不變|不是會址搬家)/.test(t)||!/(?:樓|會議室|房間).{0,12}(?:換|改到|改成|改|挪|移)|(?:換|改|挪|移).{0,12}(?:樓|會議室|房間)/.test(t))return null;
+ const steps=[
+  ['更正會議地點','日期和時間沒有變，就保留原訂會期，儘速把樓層、會議室及入口更正給各應出席理事，註明以更正通知為準，並留存寄發與收悉紀錄。理事會通常應於會前七日通知時間、地點及議程；法規未就單換樓層另定一個期限。若已近會期、不能確保收悉或影響出席，宜向原主管機關確認程序，必要時改期；不自動套用緊急臨時會議的例外。'],
+  ['會址和紀錄分開','只換這次會議室，正式會址沒變，不用辦會址異動備查。會後紀錄宜按實際開會的樓層或會議室記載，並保存更正通知；理事會紀錄原則留存，有依法須報的決議再送件。']
+ ];
+ return {direct:true,guarded:true,category:'一般協會｜理事會會場更正',title:'同一地址換會議室：更正通知，不當成搬會址',summary:'要讓各應出席的理事知道正確地點。日期不變，不必把會議說成改期；只換這次開會的樓層，不用報成會址異動。',steps,refs:[ref(8),ref(11),ref(12)],questionState:{focus:'venue-office-records'}};
+}
 function route(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
  if(!t||t.length>480||out.test(t))return null;
+ const boardAnswer=boardVenue(t);if(boardAnswer)return boardAnswer;
  const reset=/^(?:換題|換個(?:新)?問題|換新問題|另問)/.test(t);
  const pressed=t.match(pick)?.[1];
  if(pressed&&prior?.scope!=='association-venue-office')return null;
