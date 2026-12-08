@@ -126,9 +126,39 @@ function annualNoticeAgenda(q,prior){
  const agenda=neg?'通知未列擬審議的決算提議事項，內容不完整，不能只因提早7日就認為通知合規。':'已明列召集事由及決算提議事項，就所述通知內容符合要求。';
  return {direct:true,guarded:true,category:'普通合作社｜社員大會通知',title:'通知日數和議程內容要分開看',summary:timing+agenda,steps:[['日數和通知內容是兩個要求','依合作社法第46條，召集社員大會須在會前7日以書面載明召集事由及提議事項通知社員。'],...(neg?[['下一步','先循合法程序補正通知、核對實際送達及適用會期，不把未通知的決算案當成已依法通知。']]:[])],refs:[{title:'合作社法第46條：社員大會書面通知',source:act}],auditLeadContext:{kind:'coop-annual-notice-agenda'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
+// Compose the audit clocks only when both actors have actual, separately stated dates.
+function combinedAnnualClocks(q,prior){
+ const x=q.replace(/^(?:另問|換題)[:,，]?/,'');
+ const follow=prior?.kind==='coop-annual-clock-pair'&&/^(?:更正一下|更正|修正)[:,，]/.test(x);
+ if(!x||x.length>300||/信用|信合社|儲蓄互助|公會|工會|協會|臨時|改期|延期|選舉|查帳|退社|股金|如果|假設|可能|預計|打算|不確定|能不能等|沒有收到|沒收到|沒有交還|還沒交還/.test(x))return null;
+ if(!follow&&(!/普通合作社|一般合作社/.test(x)||!/(?:一年一次|例行|年度|定期)社員(?:代表)?大會/.test(x)))return null;
+ const n='([0-9]{1,2}|十[一二三四五六七八九]?|[一二兩三四五六七八九])(?:天|日)';
+ const sep='[^,，。;；!?！？]';
+ const read=rules=>{const hits=[...new Set(rules.flatMap(v=>[...x.matchAll(new RegExp(v,'g'))].map(m=>m[1])))];if(hits.length!==1)return null;const h=hits[0].replace('兩','二');return /^\d/.test(h)?+h:h.startsWith('十')?10+('零一二三四五六七八九'.indexOf(h[1]||'零')):'零一二三四五六七八九'.indexOf(h);};
+ const received=read([
+  '監事(?:會)?(?:只|是|才|已|已經)?(?:在)?(?:開會前|會前|大會前)'+n+'(?:才|就|已|已經)?收到(?:年度)?(?:五種)?(?:書類|書表|決算|報表|帳)',
+  '監事(?:會)?(?:不是|並非)'+n.replace('(','(?:')+'前收到[，,](?:其實|實際)?是'+n+'前'
+ ]);
+ const returned=read([
+  '(?:原件|原書類|原表)'+sep+'{0,24}(?:在|於)?'+n+'前(?:才|就|已|已經)?(?:交還|送還|送回|還給|交回)理事會',
+  '(?:送還|交還|還給|送回)理事會(?:也)?(?:不是|並非)[^，,。;；]{0,12}[，,](?:其實|實際)?是'+n+'前'
+ ]);
+ if(received===null||returned===null||received<0||returned<0)return null;
+ const notice=read(['(?:書面通知|通知(?:單)?)'+n+'前(?:就|已)?(?:送達|收到)']);
+ const missingAgenda=/(?:忘了寫|沒寫|沒列|未載明|沒有列)(?:年度)?決算(?:案|議案)?/.test(x);
+ const unapproved=/(?:決算(?:案)?|會後)(?:案)?(?:還沒|沒有|沒|尚未|未)(?:正式)?(?:承認|表決|通過)/.test(x)&&!/(?:但|現在|後來)(?:已|已經)(?:正式)?(?:承認|通過|表決)/.test(x);
+ const facts=[
+ ['年度書類送監事','會前'+received+'日才收到，'+(received<10?'未達至少10日送監事會審核的要求。':'已達至少10日送審的時間要求；仍須完成審核。')],
+ ['監事的報告與原書類送還','會前'+returned+'日送還理事會，'+(returned<3?'未達至少3日的要求。':'已達至少3日的時間要求。')+'報告仍須由全體監事連署並與原書類一併送還。']
+ ];
+ if(notice!==null)facts.push(['社員通知是另一個期限','會前'+notice+'日收到，'+(notice<7?'不足7日。':'日數已達7日。')+(missingAgenda?'但未列決算提議事項，內容仍不完整，先依法補正。':'仍須核對書面通知、召集理由及提議事項。')]);
+ if(unapproved||/報備|備查/.test(x))facts.push(['承認與報備',(unapproved?'依你所述，決算尚未經社員大會正式承認，報備的一個月還未起算。':'一個月從社員大會實際承認決算起算。')+'理事長簽會議紀錄不能代替承認。承認後一個月內以書面報主管機關備查。']);
+ return {direct:true,guarded:true,category:'普通合作社｜年度決算',title:'按各程序分開核對，不把天數混在一起',summary:facts.map(f=>f[1]).join(' '),steps:facts,refs:[{title:'合作社法第36條、第46條',source:act},{title:'合作社監事監查規則第6條之2',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050122&flno=6-2'}],auditLeadContext:{kind:'coop-annual-clock-pair'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+}
 function route(raw,prior){
  const notice=annualNoticeAgenda(raw,prior);if(notice)return notice;
  const q=String(raw||'').normalize('NFKC').replace(/\s+/g,'');
+ const combined=combinedAnnualClocks(q,prior);if(combined)return combined;
  const returned=actualAuditReturn(q,prior);if(returned)return returned;
  const follow=prior?.kind==='coop-annual-audit-lead'&&!prior.extra&&!/通知|理事會|查帳|信用|公會|協會|(?:不(?:是|再)|沒(?:有)?)(?:要)?(?:送|交)|其他事|換題/.test(q)
     &&q.match(/^(?:更正|修正|改一下)[,，:：]?(?:其實|我說的是|實際|只有|只改)?(?:是|在)?(會前|開會前|大會前)?([1-9][0-9]?|[一二兩三四五六七八九十]{1,3})(?:日|天)(?:前)?(?:就|才|已經|已|有){0,4}(?:送|交)(?:經|給|到)?監事(?:會)?(?:審核)?(?:了)?(?=[,，。;!?？]|$)/);
