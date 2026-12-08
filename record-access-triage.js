@@ -145,18 +145,30 @@ function route(q,prior){
 }
 // A request for an existing grant decision is not a grant application.
 function existingGrantDocument(q,prior){
- const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ let t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500)return null;
+ if(prior?.existingGrantDocument&&/^(?:更正|補充|我更正)[，,。;：:]?/.test(t)
+   &&/縣府(?:不確定|還不確定|不清楚|未確認)有沒有/.test(t)
+   &&/協會(?:自己|這邊|手上)?(?:說)?(?:它)?(?:有|保有|持有|存著)(?:一份)?副本/.test(t)
+   &&/政府資訊(?:公開|申請)|同一種/.test(t)
+   &&!/換題|另問|(?:也要|另外要)申請補助/.test(t))
+  return {direct:true,category:'政府資訊｜既有補助公文',title:'協會副本不是政府資訊的申請窗口',existingGrantHolderCorrected:true,
+   summary:'不能用同一個政府資訊公開程序要求協會交出副本。可另向協會詢問是否願意提供，或先確認哪個政府機關依法作成、取得或持有那份公文，再向該機關申請。',
+   steps:[['保留原來要查的既有公文','可用年度、案名或文號請承辦確認；不要附完整身分證件或未遮蔽的名冊。沒確認縣府持有前，不把協會的副本視為縣府的文件。']],refs:[gov,pd],
+   govRecordsContext:{publicRecords:true,subsidy:true,existingGrantDocument:true},questionState:{focus:'cross-existing-government-grant-record'}};
+ // Normalize tightly scoped spoken descriptions of an already-existing approval letter, never an application for a new grant.
+ t=t.replace(/(?:當時|當初|之前|早先)(?:已)?(?:核准|核定|核可)補助的(?:那張|那份)(?:函|公文|通知)/g,'補助核定公文')
+    .replace(/向(?:已經|已)?(?:職權內)?持有(?:既有|已經有的)?(補助核定(?:公文|函))的(屏東縣政府|縣政府|縣府)(?=查|看|拿|調|索取|申請)/g,'向$2查閱；$2已持有$1');
  const agency='(?:屏東縣政府|縣政府|縣府|政府機關|公所|主管機關)';
  const doc=/(?:補助|補貼)(?:的|款)?(?:已)?(?:核定|核准|核可|批准)(?:的)?(?:公文|函|書|文件|通知|決定)|(?:已)?(?:核定|核准|核可|批准)(?:的)?補助(?:的)?(?:公文|函|書|文件|通知|決定)/;
- const retrieve=/索取|調閱|調得到|調(?:那(?:張|份)|公文|函件|文件)|申請公開|拿|想看|要看|查閱|取得|怎麼申請|怎麼看/;
+ const retrieve=/索取|調閱|調得到|調(?:那(?:張|份)|公文|函件|文件)|申請公開|拿|想看|要看|查閱|取得|怎麼申請|怎麼看|要來看|依政府資訊公開法申請/;
  const choice=t.match(/;櫃檯核定公文持有:(agency|association)$/)?.[1];
  const absent=/不確定|不知道|不曉得|沒說/.test(t)&&/手上|留存|持有|誰有|在誰|在縣府還是/.test(t);
  const separate=/我(?:目前|還)?是(?:現任|正式|普通)?(?:協會)?會員|以會員身分/.test(t)&&/協會[^，,。;；]{0,12}(?:看|查閱|調閱)[^，,。;；]{0,12}(?:大會|會議)[^，,。;；]{0,8}(?:紀錄|記錄)/.test(t);
  const grantApplicant=t.replace(/(?:不是|不是要|不是在|並非|無須|不用)(?:要|在|要去|去)?(?:向縣府)?申請(?:今年|明年|活動)?補助/g,'');
  if(/(?:也要|還要|另外要|同時要|想要|想跟.{0,8})申請(?:今年|明年|活動)?補助/.test(grantApplicant))return null;
  if(/更正(?:公文|資料|金額)|補正(?:公文|金額)|申請變更補助/.test(t))return null;
- const target=new RegExp('(?:向|跟|找|問)'+agency+'.{0,12}(?:拿|查閱|索取|調閱|取得|要一份|看)|'+agency+'.{0,6}(?:手上|留存|持有|收到|收過|作成|存著|已經有|已收到|已取得|早就有)').test(t);
+ const target=new RegExp('(?:向|跟|找|問)'+agency+'.{0,12}(?:拿|查閱|索取|調閱|取得|要一份|看)|'+agency+'.{0,9}(?:手上|留存|持有|收到|收過|作成|存著|已經有|已收到|已取得|早就有)').test(t);
  const namedHolderTail=new RegExp(doc.source+'.{0,12}'+agency+'.{0,5}(?:已經有|早就有|留存|持有|收到|收過|手上有|有了)').test(t);
  const follow=prior?.existingGrantDocument&&/^(?:那|所以|如果)/.test(t)&&/書面|一部分|駁回|遮蔽|回覆|答覆|補件/.test(t)&&!/換題|停止|補助申請/.test(t);
  if(!follow&&(!doc.test(t)||!retrieve.test(t)||(!target&&!namedHolderTail&&!absent)))return null;
