@@ -2083,6 +2083,9 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const virtualAssetIndustryName=window.verifiedVirtualAssetIndustryName?.(originalAsk,heldVirtualAssetRegistration);
+  if(virtualAssetIndustryName){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetIndustryName.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetIndustryName);return;}
+
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
@@ -4126,7 +4129,7 @@ touch();
 <script src="founder-member-eligibility.js?v=20261207-595"></script>
 <script src="meeting-data-incident.js?v=20261205-explicit-no-incident"></script>
 <script src="annual-finance-assembly-branches.js?v=20261206-annual-assembly-branches-oral-rejected"></script>
-<script src="virtual-asset-registration.js?v=20261206-virtual-asset-oral-boundaries"></script>
+<script src="virtual-asset-registration.js?v=20261208-virtual-asset-industry-name"></script>
 <script src="commercial-meeting-frequency.js?v=20261206-meeting-frequency-boundary"></script>
 <script src="association-monitor-assembly-request.js?v=20261206-monitor-assembly"></script>
 <script src="association-dual-meeting-requests.js?v=20261206-petitions-and-record"></script>

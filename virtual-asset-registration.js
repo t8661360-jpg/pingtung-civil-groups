@@ -35,6 +35,31 @@ function status(s){
  return 'unknown';
 }
 const ref=(n,title)=>({title:'洗錢防制登記辦法第'+n+'條：'+title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=G0400162&flno='+n});
+const notice='https://gazette.nat.gov.tw/EG_FileManager/eguploadpub/eg032210/ch04/type1/gov31/num5/Eg.htm';
+function industryName(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>350||/合作社|一般協會|工業同業公會|退會|改選|罷免|股價/.test(t))return null;
+ const old=/虛擬通貨(?:商業)?/;
+ const explicit=/虛擬資產服務商業|虛擬通貨商業|11568002010|11500426660/.test(t);
+ const sector=/公會業別|團體業別|商業團體(?:的)?(?:業別|分業標準)|哪(?:個|一個)業別|那份令/.test(t);
+ const askedName=/改稱|更名|改名|換成|新名稱|叫什麼|叫啥|叫哪|全名|現行名稱|改掉|改叫|怎麼叫|改成|更正.*問名稱/.test(t);
+ const noName=/不是問(?:公會|團體)業別(?:換名字|改名|名稱)?|不問(?:公會|團體)業別/.test(t);
+ const companyOnly=/公司.{0,5}(?:更名|改名|名稱)|改了公司名稱|改公司名|公司(?:換|改)名字/.test(t) && /營業|經營|合法|許可|資格/.test(t) && asset.test(t);
+ const follow=prior?.scope==='virtual-asset-industry-name'&&!/^(?:換|另問|新題|改問)/.test(t);
+ const effect=/生效|施行|轉發|轉知|公布|發布日|公告日/.test(t);
+ const approval=/營業|經營|營運牌照|許可|資格/.test(t);
+ const dateOnly=follow&&effect&&/(?:十二月|12月|12\/03|哪天|時候|另|第二|另外)/.test(t);
+ const name=!noName&&((explicit&&(sector||old.test(t))&&askedName)||dateOnly);
+ if(!name&&!companyOnly)return null;
+ if(name&&/公司改名的程序|章程變更|公會章程變更/.test(t)&&!approval)return null;
+ const steps=[];
+ if(name&&effect)steps.push(['公告與轉知','正式修正由經濟部、內政部於民國115年11月13日聯合發布。其他單位轉知同一命令，不會另外產生一個生效日；如要逐日判斷特定案件，需再核對命令及適用規定。']);
+ if(companyOnly||name&&approval)steps.push(['名稱與營業資格不同','不會。團體業別改名或公司更名，都不等於取得虛擬資產服務的經營資格。若以提供該類服務為業，仍須依實際業務向金管會完成適用的洗錢防制登記；未完成不得經營。']);
+ const refs=[];
+ if(name)refs.push({title:'行政院公報：115年11月13日商業團體分業標準修正',source:notice});
+ if(companyOnly||name&&approval)refs.push(ref(3,'登記後才能經營'));
+ return {direct:true,guarded:true,category:'商業團體｜虛擬資產業別',title:name?'商業團體分業標準的現行業別名稱':'公司更名不等於取得經營資格',summary:name?'原稱「虛擬通貨商業」，已修正為「虛擬資產服務商業」。這是團體業別名稱，不等於把個別公司的名稱、登記或營業資格一併變更。':'不會。光改公司名稱不能取得經營虛擬資產服務的資格。',steps,refs,questionState:{focus:'virtual-asset-industry-name'},virtualAssetRegistrationContext:name?{scope:'virtual-asset-industry-name'}:null};
+}
 function answer(raw,prior){
  let t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  const reset=/^(?:換個題|換個問題|換(?:新)?(?:一)?題|新題|新問題|另問|改問)[：:，,]*/;
@@ -67,5 +92,5 @@ function answer(raw,prior){
    :'名稱不足以判斷。請只確認：是否以替別人交換、移轉、保管或管理虛擬資產為業，或提供資產管理工具、發行或銷售的相關金融服務？未核實前，不先指定要加入哪個公會。']);
  return {direct:true,guarded:true,category:'商業團體｜虛擬資產服務',title:'先看實際業務，再判斷登記與入會',summary:correction?'只更新你更正的項目，其餘照原條件。':'不是看公司名稱或是否設在屏東，而是看實際提供的服務。',steps,refs:[ref(2,'服務商範圍'),ref(3,'登記後才能經營'),ref(6,'營業前的入會要求')],questionState:{focus:'virtual-asset-registration'},virtualAssetRegistrationContext:{scope:'virtual-asset-registration',states}};
 }
-if(typeof module==='object'&&module.exports)module.exports=answer;else root.verifiedVirtualAssetRegistration=answer;
+if(typeof module==='object'&&module.exports){module.exports=answer;module.exports.industryName=industryName;}else{root.verifiedVirtualAssetRegistration=answer;root.verifiedVirtualAssetIndustryName=industryName;}
 })(typeof window==='object'?window:globalThis);
