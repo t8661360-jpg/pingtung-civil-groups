@@ -69,18 +69,20 @@ function route(q,prior){
  const compactFrame=compactRoster+'[:是為有]?'+ni.replace('(','(?:')+hu+'[,、;]?(?:實際|實到|只有|只|真正|到場的){0,3}(?:來了?|到(?:了)?|實到|出席(?:有)?|到場(?:有)?)';
  const compactAttendance=counts(clean,[compactFrame+ni+hu+'(?=[,;、。!?]|$|其中|同意|贊成)']);
  const spokenPersonal=counts(clean,['(?:本人|現場|實到|真正有到|來了?|親到)(?:有|共|是)?'+ni+hu+'?(?=另(?:有|外)|[,;、。!?])',ni+hu+'(?:親到|親自(?:出席|到場)|本人到場|到場)(?=另(?:有|外)|[,;、。!?])']);
+ const referencedProxy=follow&&prior.proxyMentioned===true&&new RegExp('(?:這|該)'+ni+'(?:份|張)').test(clean);
  const personal=compactPersonal??spokenPersonal??compactAttendance??counts(clean,[
  '(?:只來|只到|出席(?:現在)?(?:為|改為|改成)|實到(?:目前)?|出席|到場|來了|參與的有)'+ni+hu+'?(?=[,;、。!?]|$|當中|其中|有|同意)',
  ni+hu+'?(?:合法|有效|親自|在場|確實){0,4}(?:出席|到場|實到|到(?:了)?|來了?|在場)(?=[,;、。!?0-9零〇一二兩三四五六七八九十]|$|參加)',
- '(?:合法出席|出席|到場|實到|在場|到了?|來了?|現場)(?:有|共|是|為)?'+ni+hu+'?(?=[,;、。!?]|$|合法|出席|在場|同意|贊成)'])??(carry?prior.attended:null);
- const proxyAsked=/(?:書面)?委託|代理/.test(clean)&&!/(?:沒有|並無|沒有任何|未有|不計|不算)(?:任何|有效|書面)?(?:委託|代理)(?=[,;、。!?]|$)/.test(clean);
- const proxyCount=counts(clean,[ni+'(?:份|張)(?:已(?:經)?核實|已審查|已審核|已確認)(?:是|皆|均|合格|有效){1,3}(?:書面)?(?:委託|代理)',ni+'(?:份|張)有效(?:的)?(?:書面)?(?:委託|代理)',ni+'(?:份|張)(?:書面)(?:有效)?(?:的)?(?:委託|代理)(?=都有效|已確認有效)',ni+'(?:筆|份|張)(?:經確認|俱|都)有效(?:書面)?(?:委託|代理)']);
- const oneRecipient=/(?:分給|分由)[0-9零〇一二兩三四五六七八九十百千]+(?:名|位|個)不同|(?:各|分別|都)(?:自)?(?:給|交|分給|由|委託)(?:[0-9零〇一二兩三四五六七八九十百千]+(?:名|位|個))?(?:不同|各不同)|(?:不同[^,;。]{0,12})(?:各(?:受託|拿)|一人)(?:都)?(?:一份|1份)|(?:一人|每人)(?:各)?(?:只|僅)?(?:受託|拿)(?:一份|1份)/.test(clean);
- const proxyDispute=/未核|還沒核|沒核|無效|不確定.{0,12}(?:有效|代理)|不知道.{0,12}(?:有效|代理)|超額|口頭|空白|重複|代理人.{0,8}(?:不是|不具)|委託人.{0,9}(?:親自|本人)(?:也)?(?:到|來)/.test(clean.replace(/(?:沒有|並無|未有|確定不)(?:任何)?重複/g,''));
+ '(?:合法出席|出席|到場|實到|在場|到了?|來了?|現場)(?:有|共|是|為)?'+ni+hu+'?(?=[,;、。!?]|$|合法|出席|在場|同意|贊成)'])??(carry?(referencedProxy?(prior.personal??prior.attended):prior.attended):null);
+ const confirmedReferenced=referencedProxy&&new RegExp('(?:這|該)'+ni+'(?:份|張)(?:都|全都|全數|皆|均)有效').test(clean)&&/(?:不同會員各|每人各|各人各)(?:一|1)份/.test(clean)&&/(?:本人|親自出席)[^,;。!?]{0,12}不變/.test(clean);
+ const proxyAsked=(/(?:書面)?委託|代理/.test(clean)||referencedProxy)&&!/(?:沒有|並無|沒有任何|未有|不計|不算)(?:任何|有效|書面)?(?:委託|代理)(?=[,;、。!?]|$)/.test(clean);
+ const proxyCount=counts(clean,[...(confirmedReferenced?['(?:這|該)'+ni+'(?:份|張)(?:都|全都|全數|皆|均)有效']:[]),ni+'(?:份|張)(?:已(?:經)?核實|已審查|已審核|已確認)(?:是|皆|均|合格|有效){1,3}(?:書面)?(?:委託|代理)',ni+'(?:份|張)有效(?:的)?(?:書面)?(?:委託|代理)',ni+'(?:份|張)(?:書面)(?:有效)?(?:的)?(?:委託|代理)(?=都有效|已確認有效)',ni+'(?:筆|份|張)(?:經確認|俱|都)有效(?:書面)?(?:委託|代理)']);
+ const oneRecipient=confirmedReferenced||/(?:分給|分由)[0-9零〇一二兩三四五六七八九十百千]+(?:名|位|個)不同|(?:各|分別|都)(?:自)?(?:給|交|分給|由|委託)(?:[0-9零〇一二兩三四五六七八九十百千]+(?:名|位|個))?(?:不同|各不同)|(?:不同[^,;。]{0,12})(?:各(?:受託|拿)|一人)(?:都)?(?:一份|1份)|(?:一人|每人)(?:各)?(?:只|僅)?(?:受託|拿)(?:一份|1份)/.test(clean);
+ const proxyDispute=/未核|還沒核|沒核|無效|不確定[^,;、。!?]{0,12}(?:有效|代理)|不知道[^,;、。!?]{0,12}(?:有效|代理)|超額|口頭|空白|重複|代理人.{0,8}(?:不是|不具)|委託人.{0,9}(?:親自|本人)(?:也)?(?:到|來)/.test(clean.replace(/(?:沒有|並無|未有|確定不)(?:任何)?重複/g,''));
  const includedOnly=clean.replace(/(?:不|未|沒|沒有)(?:已經)?(?:包)?含.{0,12}(?:代理|委託)/g,'');
  const includesProxy=/已(?:經)?包含.{0,8}(?:代理|委託)|(?:代理|委託).{0,6}已(?:計|算)(?:在|入)|(?:已|已經|本來)?含.{0,16}(?:代理|委託)/.test(includedOnly);
  const statedSeparateProxy=new RegExp('(?:親到|本人到場|親自(?:出席|到場)|實到)'+ni+hu+'?[,、;。](?:已確認|已確定|確定)'+ni+'(?:份|張)有效(?:書面)?(?:委託|代理)').test(clean);
- const additionalProxy=proxyAsked&&!proxyDispute&&!includesProxy&&proxyCount!==null&&oneRecipient&&(/(?:另外|另有|再加|還有|加上|另外還有|有效(?:書面)?委託(?:分給|各給|都給))/.test(clean)||statedSeparateProxy);
+ const additionalProxy=proxyAsked&&!proxyDispute&&!includesProxy&&proxyCount!==null&&oneRecipient&&(/(?:另外|另有|再加|還有|加上|另外還有|有效(?:書面)?委託(?:分給|各給|都給))/.test(clean)||statedSeparateProxy||confirmedReferenced);
  const alreadyValidTotal=includesProxy&&/(?:有效出席|合法出席|合計出席|總出席|出席[0-9零〇一二兩三四五六七八九十百千]+(?:人|位|名)[(（])/.test(clean)&&!proxyDispute;
  const attended=personal===null?null:additionalProxy?personal+proxyCount:personal;
  const yes=counts(votesText,[
@@ -92,11 +94,11 @@ function route(q,prior){
  ni+'票(?=[,;、。!?]|$|要不要|還差|修章)'])??(/(?:到的|出席的|到場的|這些人|來的人|到的人)(?:全數|全部|都|通通)(?:同意|投好|贊成|投贊成)/.test(clean)?attended:carry?prior.yes:null);
  if(attended===null||yes===null)return null;
  const bad=attended<0||yes<0||yes>attended||total!==null&&(total<1||attended>total);
- const context={kind:'association-charter-tally-order',state,total,attended,yes,proxied:additionalProxy||carriedProxyVoteOnly,personal:additionalProxy?personal:carriedProxyVoteOnly?prior.personal:null,proxyCount:additionalProxy?proxyCount:carriedProxyVoteOnly?prior.proxyCount:null};
+ const context={kind:'association-charter-tally-order',state,total,attended,yes,proxyMentioned:proxyAsked,proxied:additionalProxy||carriedProxyVoteOnly,personal:additionalProxy?personal:carriedProxyVoteOnly?prior.personal:null,proxyCount:additionalProxy?proxyCount:carriedProxyVoteOnly?prior.proxyCount:null};
  const make=(summary,steps,refs,extras={})=>({direct:true,guarded:true,questionState:{focus:'cross-association-charter-tally-order'},category:'協會｜修章出席及同意票',title:'出席和同意票要分開算',summary,steps,refs,associationCharterTallyContext:context,...extras});
  const confirmedRecess=/(?:先|宣布|宣告)(?:暫時)?休會|暫停同一場.{0,8}(?:再開|接著|繼續)|同場.{0,8}(?:再開|接著|繼續)|同一場.{0,8}(?:接著|繼續|再開)/.test(clean)&&!/(?:實際|已經|正式|確實)(?:已|經)?(?:閉會|散會)/.test(clean);
  const confirmedClosed=/(?:昨天|昨晚|今天|當天|已經|確實|正式).{0,8}(?:閉會|散會)/.test(clean)&&!/(?:還沒|尚未|沒有|不是|並未|沒)(?:已經|真的|正式|實際|宣布)?(?:閉會|散會)|(?:宣告|宣布|只是|先)休會|同一場.{0,8}(?:接著|繼續)/.test(clean);
- if(proxyAsked&&!additionalProxy&&!alreadyValidTotal&&personal!==null&&/協會|社團法人|主管機關立案/.test(clean)){
+ if(proxyAsked&&!additionalProxy&&!alreadyValidTotal&&personal!==null&&(follow||/協會|社團法人|主管機關立案/.test(clean))){
   return make('目前只能先確認 '+personal+' 人親自出席，這不是含有效委託的出席總數。'+(total!==null&&personal>total/2?'單看本人出席已過全體 '+total+' 人的半數；但還不能確定修章所需票數。':'還不能確定最後的成會或修章門檻。')+' 請先確認有幾份已審核合格、且由不同合格在場會員各代理一人的書面委託。'+(confirmedClosed?' 大會紀錄依你提供的實際閉會日起算，30日內送主管機關，未確定通過的章程不得當成已修正送。':confirmedRecess?' 同一場若只是休會，尚未實際閉會，大會紀錄的30日還沒起算。':''),[['先分開登記本人和代理','依人民團體法第42條，一人最多代理一人；不把沒核對的張數、重複出席或口頭委託加入。確認有效總數後，再依法判斷修章門檻。']],[l('人民團體法第42條：代理出席','D0050091',42),pl,...(confirmedClosed||confirmedRecess?[mi]:[])]);
  }
  if(bad||additionalProxy&&proxyCount>personal)return make('這組數字不相容：同意票不能多於出席，出席不能多於全體有表決權的人數。請核對原始紀錄再判。',[],[pl,ci]);
@@ -109,7 +111,7 @@ function route(q,prior){
  const figs='以 '+attended+' 人合法出席試算，僅立案至少 '+fNeed+' 票；法院登記且採全體社員大會至少 '+cNeed+' 票。本案有 '+yes+' 票。';
  if(state==='unknown'){
   const choices=[['只有主管機關立案','filed'],['已登記，採全體會員大會','member'],['已登記，採會員代表大會','rep']].map(([label,key])=>({label,question:t+';已確認這一場修章身分:'+key}));
-  return make(summary+' '+figs,[['先核對是哪種組織','達到出席門檻不等於修章通過。只要確認法院登記身分及是否採代表制；若全體人數不明，再補全體有表決權人數，不用傳名冊。']],[pl,ci,filing],{choiceHeading:'法院法人登記及開會方式是哪一種？',choices});
+  return make(summary+' '+figs+(confirmedClosed?' 已正式閉會，大會紀錄應自實際閉會後30日內報主管機關；在確認章程實際有效通過前，不把章程當成已修正送件。':''),[['先核對是哪種組織','達到出席門檻不等於修章通過。只要確認法院登記身分及是否採代表制；若全體人數不明，再補全體有表決權人數，不用傳名冊。']],[pl,ci,filing,...(confirmedClosed?[mi]:[])],{choiceHeading:'法院法人登記及開會方式是哪一種？',choices});
  }
  const confirmed=yes>=otherNeeds;
  summary+=' '+(state==='member'?'法院法人採全體社員大會':'僅主管機關立案')+'：'+attended+' 人出席至少 '+otherNeeds+' 票同意；'+yes+' 票'+(confirmed?'達同意票門檻。':'未達本次修章門檻。')+(yes<otherNeeds?'還差 '+(otherNeeds-yes)+' 票。':'')+(mentionMix?' 不可把會後簽名加回本次會議票數。':'');
