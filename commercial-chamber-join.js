@@ -201,7 +201,24 @@ function correctedCountyApplicant(q){
  const known=/商業同業公會/.test(t);
  return {direct:true,guarded:true,category:'商業團體｜公會本身的入會義務',title:known?'商業同業公會本身應加入縣商業會':'先辨認公會立案類型，再判斷是否應加入',summary:(known?'要。':'如果是本縣依法成立的商業同業公會，就要。')+'依商業團體法第55條第1款，公會本身應加入所在地縣（市）商業會，成為團體會員。你問的不是旗下店家要加入哪裡。'+(known?'':'若公會的正式立案類型還不確定，請先核對正式名稱，不用猜。'),steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
 }
+// A confirmed absence is not a failed directory lookup. Keep named-organizations queries separate.
+function confirmedLocalCounterpart(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/^(?:另問|換題|換個問題)[:,]?/,'');
+ if(!t||t.length>115||!/^屏東(?:縣)?(?:這邊|縣內|本地)?/.test(t)||
+    !/公司|行號|商號/.test(t)||!/(?:新開(?:張|業)?|已(?:實際)?開業|已營業|已開店)/.test(t)||
+    !/(?:最後|到底|應|要|該)(?:加入|加|入)(?:哪(?:個|裡|一個|邊)|誰)|(?:加入|入會)的對象/.test(t))return null;
+ if(/另外|第二家|另一家|公會本身|公會自己|工會|工業|合作社|協會|(?:還|尚)未開業|還沒開業|兼營|分公司|罰|停業|代表|超商|公司名稱|改選|會費|名冊|電話|地址|日期|幾天|多久|[?!。;].+[?!。;]/.test(t))return null;
+ if(/並非沒有|不是沒有|不確定|尚未確認|不知道|找不到|查不到|可能|沒查清|網路|聽說|有人說|如果|假設|未必/.test(t))return null;
+ const check=/(?:查過(?:已)?|已查明(?:並)?|已核對(?:並)?|主管機關已(?:查明|查證))?確(?:定|認)(?:屏東(?:縣)?|本縣|當地|縣內)?(沒有|無|有)(?:對口|對應|相符)(?:的)?(?:商業同業|商業|同業)?公會/g;
+ const hits=[...t.matchAll(check)];if(hits.length!==1)return null;
+ const present=hits[0][1]==='有';
+ if((present&&/(?:沒有|確無|並無)(?:對口|相符|對應)/.test(t))||(!present&&/(?:已有|確有|其實有)(?:對口|相符|對應)/.test(t)))return null;
+ return {direct:true,guarded:true,category:'商業團體｜確認業別的公司入會',title:present?'已確認有對口：加入相符的商業同業公會':'已確認無對口：加入屏東縣商業會',
+ summary:present?'如果這家公司已依法登記並實際開業，而且確認有相符公會，應在實際開業後一個月內加入當地對口的商業同業公會，不因同一業別再直接加入縣商業會。':'如果這家公司已依法登記並在屏東實際開業，且確認縣內沒有該業別相符的商業同業公會，應直接加入屏東縣商業會，成為公司、行號會員（商業團體法第55條第2款）。',
+ steps:[['先確認的是實際業別','依公司的實際營業業別及所在地判斷，不因公司名稱相近就當作有對口。不同業別或登記、開業狀態不同，要另核對。']],docs:[],laws:[],refs:[law(12),law(55)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const confirmed=confirmedLocalCounterpart(q);if(confirmed)return confirmed;
  const corrected=correctedCountyApplicant(q);if(corrected)return corrected;
  const scopedMembership=guildMembershipIntent(q);if(scopedMembership)return scopedMembership;
  const spoken=spokenChamberSplit(q);if(spoken)return spoken;
