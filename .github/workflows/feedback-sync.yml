@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           since="$(date -u -d '7 days ago' +%F)"
-          query="repo:${GITHUB_REPOSITORY} is:issue label:feedback created:>=${since}"
+          query="repo:${GITHUB_REPOSITORY} is:issue label:\"反饋\" created:>=${since}"
           count_issues() {
             gh api graphql \
               -f 'query=query($filter: String!) { search(type: ISSUE, query: $filter) { issueCount } }' \
@@ -35,6 +35,6 @@ jobs:
           {
             printf '## 近七日既有 GitHub 回饋議題統計\n\n'
             printf -- '- 自 %s（UTC）新建：%s 則開啟、%s 則關閉\n' "$since" "$open_count" "$closed_count"
-            printf -- '- 只統計既有標籤，不讀取或列出回饋正文。\n'
+            printf -- '- 只統計「反饋」標籤，不讀取或列出回饋正文。\n'
             printf -- '- 未提交檔案、未寫入議題、未發布網站。\n'
           } >> "$GITHUB_STEP_SUMMARY"
