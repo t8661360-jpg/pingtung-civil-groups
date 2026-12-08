@@ -57,11 +57,28 @@ function explicitGuildDeadline(t){
  if(new RegExp('(?:已開|已經開|開完|開過)'+commercialAssembly+'|'+commercialAssembly+'(?:已開|已經開|開完|開過)').test(meetingFacts))return null;
  return {phase:'late',text:fact};
 }
+function explicitOrdinaryAccountsAndMinutes(q,prior){
+ if(q.length>340||/商業會|公會|合作社|基金會|法人登記|往年已|另一場|同一天|假如|假設|如果|理事會紀錄|監事會紀錄/.test(q))return null;
+ const same=/^(?:只)?更正/.test(q)&&prior?.scope==='annual-finance-assembly-branches'&&prior.ordinaryClosed===true&&!/換題|另問|另案|新題/.test(q);
+ if(!/(?:一般|普通|我們的?|本)協會|一般社會團體/.test(q)&&!same)return null;
+ if(!/紀錄|記錄|議事錄/.test(q)||!/決算|去年(?:的)?帳/.test(q)||!/大會.{0,9}(?:已閉會|正式閉會|已經散會|已散|散了)|(?:大會已閉會|大會真的閉會)/.test(q)||/尚未閉會|還沒散會|沒有閉會|未閉會|休會|續開/.test(q))return null;
+ const endorsed=/(?:年度決算|決算).{0,10}(?:有|已|確實)(?:經|合法|正式|經合法){0,3}表決(?:並|且|而)(?:已)?通過|(?:年度決算|決算)(?:已經|已)(?:合法|正式)通過/.test(q);
+ const unvoted=/(?:沒有|還沒|沒|未|從未)(?:正式)?(?:表決|投票)|只(?:有|是)?報告/.test(q);
+ if(endorsed===unvoted)return null;
+ if(endorsed&&/只是理事會|僅理事會|只有理事會|僅監事會|只由.+審|尚未通過/.test(q))return null;
+ return {direct:true,guarded:true,category:'一般協會｜決算與大會紀錄',
+  title:endorsed?'更正為合法通過：據實記錄並送備查':'大會已閉會：決算未表決，不得記成通過',
+  summary:endorsed?'不用寫未通過。既然大會已合法表決通過決算，照實記載決議與結果；會議紀錄從實際閉會後30日內報主管機關備查。':'不能寫已通過。請在紀錄寫明該案只報告或討論、未表決；大會紀錄仍從實際閉會後30日內據實報主管機關備查，不必等決算重提。',
+  steps:[['決算是另一份送件',endorsed?'把經大會合法通過的決算書表按實況報主管機關備查；會議紀錄30日不能直接當成全部書表的統一法定期限。':'按章程與法定程序完成監事審核後，再提會員（代表）大會正式表決；通過後才報決算備查。沒投票也不寫成否決。']],
+  refs:[{title:'人民團體會務輔導辦法第12條：會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'},{title:'社會團體財務處理辦法第11條：書表及備查',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=11'}],
+  questionState:{focus:'ordinary-assembly-verified-accounts-minutes'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states:{social:endorsed?'regular':'rejected'},minute:true,aliases:{},ordinaryClosed:true}};
+}
 function finance(raw,prior){
  let q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  const reset=/^(?:換個題|換(?:新)?(?:一)?題|新題|另問|改問)[：:，,]*/;
  if(reset.test(q)){q=q.replace(reset,'');prior=null;}
  if(!q||q.length>460)return null;
+ const exact=explicitOrdinaryAccountsAndMinutes(q,prior);if(exact)return exact;
  const held=prior?.scope==='annual-finance-assembly-branches'?prior:null;
  const chip=q.match(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected|approved-late)$/);
  let states,minute,aliases,explicitStatusUnclear=false;
