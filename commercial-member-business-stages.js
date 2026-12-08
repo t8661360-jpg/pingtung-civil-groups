@@ -86,9 +86,21 @@ function sameGuildRelocation(q,prior){
  return {direct:true,guarded:true,category:'商業同業公會｜會員同區換址',title:'同公會區域內搬店，會籍不因換址消失',
   summary:'如果是同一家公司、行號在原公會組織區域內換地址，持續同一業別，單純換址不必退會或重新入會。確實遷出、廢業或受永久停業處分，才另按第14條辦理退會。',steps:items,refs:[...refs,...(/入會費/.test(q)?[ref(33,'入會費及常年會費')]:[])],commercialMemberBusinessContext:{relocation:true}};
 }
+function confirmedRestart(q){
+ if(q.length>340||!/商業同業公會|屏東(?:縣)?(?:的)?同業公會/.test(q)||!/公司|行號|店家|公會的店|同業公會(?:的)?會員.{0,6}停業/.test(q)||!/一年|12個?月|十二個?月/.test(q)||!/停業|暫停營業|停做|沒開/.test(q)||!/會籍|除名|劃掉|註銷|投票|原發證/.test(q))return null;
+ if(/聯合會|商業會|合作社|工業|職業|一般協會|共同事業|所辦事業|其實不確定|尚未復業|仍未復業|未曾復業|並沒復業|尚未重新開|兩家|三家|一家.{0,25}另.*家|確定已.{0,6}(?:永久停業|廢業)|已決議.{0,7}註銷/.test(q))return null;
+ const board=/理事(?:會)?.{0,14}(?:還沒|尚未|未|沒|前)|(?:在|於).{0,8}理事會(?:查核|處理|決定|通過|決議)(?:以前|之前|前)/.test(q);
+ const past=/(?:已經|早已|已|就|才|又)(?:經|就|又)?(?:復業|恢復營業|重新開|開了)|(?:再次|重新)營業/.test(q);
+ if(!board||!past)return null;
+ return {direct:true,guarded:true,category:'商業同業公會｜停業與復業',title:'理事會處理前已復業，不得按未復業註銷',
+ summary:'不能。停業滿一年本身不會自動喪失會籍；理事會處理前已復業，就不符合第65條的「尚未復業」。',
+ steps:[['保留原會籍並核對事實','請由公會核對停業、復業以及理事會紀錄，不把先前停業當作已註銷。若無另行依法退會、停權或代表失格，不因這次停業排除原合格代表的出席、表決。'],['不寄不存在的會籍註銷','沒有依第65條註銷，就不按這條報送註銷結果。依法註銷才報主管機關備查並分送原發證機關。廢業、遷出組織區域或受永久停業處分另依第14條核對，不和復業混用。']],
+ refs:[ref(14,'會籍退會事由'),ref(65,'仍未復業才辦註銷')],questionState:{focus:scope}};
+}
 function route(raw,prior){
  const original=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  const moving=sameGuildRelocation(original,prior);if(moving)return moving;
+ const restart=confirmedRestart(original);if(restart)return restart;
  // Remove only clearly disclaimed alternative statuses; subsequent affirmative facts remain.
  const feeOnly=/(?:會費|常年費)(?:已|整整|拖了)?(?:[1-9][0-9]?|[一二兩三四五六七八九十]{1,2})個?月(?:沒交|沒繳|未繳)/.test(original)&&/停權|解職/.test(original);
  const scoped=feeOnly?original.replace(/(^|[，,、；;。])(?:不是(?:在問|問)?|並非)(?:公司)?(?:歇業|停業|廢業)(?=[，,、；;。])/g,'$1'):original;
