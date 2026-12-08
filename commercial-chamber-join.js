@@ -163,7 +163,23 @@ function spokenChamberSplit(q){
  }
  return null;
 }
+// Treat words like 成為會員 as a membership question, not forming a new guild.
+function guildMembershipIntent(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>140||/直轄市|全國|工業|工會|合作社|社團法人|外商|外國|美國|日本|歐洲|青年商會|國際|台商|臺商|聯合會|工廠|分公司|總公司|派代表|委託|改選|會費|名冊|地址|電話|網站|借場地|成立第二|籌組|怎麼成立|退會|兩邊|分別|各自|另一家|一個是|甲是|乙是/.test(t))return null;
+ const county=/(?:屏東(?:縣)?|本縣|縣(?:市|裡的|內的)?)(?:商業會|商會)/;
+ if(!county.test(t)||!/(?:成為|當)(?:屏東(?:縣)?|本縣|縣)(?:商業會|商會)|公會這塊招牌本身|成為(?:屏東縣|本縣|縣)的?(?:商業會|商會)/.test(t)||/理事|監事|代表/.test(t))return null;
+ const clean=t.replace(/(?:^|[,:;。！？!?])(?:我|我們)?(?:不是|並非|不)(?:在)?(?:問)?(?:旗下|底下|會員|某家)?(?:公司|行號|商號|店家)(?:個別)?(?:要不要(?:加(?:入)?(?:公會)?|入會)|加入(?:同業)?公會|怎麼入會)?(?=[,;。！？!?]|$)/g,'');
+ if(actorCompany.test(clean))return null;
+ const clear=/(?:商業(?:同業)?公會|各業同業公會)/.test(clean)&&!/(?:不是|並非|不確定是不是)(?:縣內|本縣)?商業(?:同業)?公會/.test(clean);
+ const plain=/(?:公會這塊招牌本身|公會這一整會|公會整個組織|公會這個組織|公會本身|整個公會)/.test(clean);
+ const asks=/(?:應不應該|應該|需要|是否|必須|一定要|要不要|可不可以|能不能|可以|是不是|有沒有義務).{0,10}(?:成為|算作|當|加入|入會|進|登一個會員)|(?:成為|當).{0,10}(?:的會員|團體會員)|縣(?:商業會|商會).{0,8}(?:登一個會員|入會)/.test(clean);
+ if(!asks||(!clear&&!plain))return null;
+ const summary=clear?'要。縣內商業同業公會依商業團體法第55條第1款應加入所在地的縣（市）商業會，成為團體會員；不是旗下店家。':'如果你說的是本縣依法成立的商業同業公會，公會這個組織要加入所在地縣商業會，成為團體會員，不是店家個別入會。若是別種公會，先核對正式立案種類，不能只憑叫「公會」就套用。';
+ return {direct:true,guarded:true,category:'商業團體｜公會本身的會員資格',title:clear?'商業同業公會是縣商業會的團體會員':'先核對是否為縣內商業同業公會',summary,steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const scopedMembership=guildMembershipIntent(q);if(scopedMembership)return scopedMembership;
  const spoken=spokenChamberSplit(q);if(spoken)return spoken;
  const bounded=boundedQuestion(q);if(bounded)return bounded;
  const reverse=reverseOpeningContrast(q);if(reverse)return reverse;
