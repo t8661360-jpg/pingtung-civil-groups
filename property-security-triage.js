@@ -167,7 +167,7 @@ function commercialPropertyMortgage(input,prior){
  if(!raw||raw.length>250)return null;
  const t=raw.replace(/(?:不是|並非)(?:在問|要問)?(?:一般協會|社會團體|普通合作社)(?=[，,。；;：:]|而是)/g,'');
  if(/工業|職業|合作社|農會|漁會|基金會|協會|社會團體|私人|個人名下|解散|清算|補助|查帳|個資|借名|強制執行|拍賣|票數|出席|[0-9]票|(?<!不)代簽|(?:投票|退會|會籍)/.test(t))return null;
- const guild=/商業同業公會/.test(t)&&!/(?:不是|並非)商業同業公會/.test(t);
+ const guild=/(?:商業)?同業公會/.test(t)&&!/(?:不是|並非)(?:商業)?同業公會/.test(t);
  const commerce=/縣商業會|縣市商業會|市商業會|我們是商業會|本商業會|商業會要|商業會只/.test(t);
  const follow=prior?.kind==='commercial-property-mortgage'&&/^(?:更正|我更正|剛才說錯|補充|不是|那如果)/.test(t)&&!/另問|換題|另外一題/.test(t);
  if(!(guild||commerce||follow)||/商業同業公會聯合會|商業總會/.test(t))return null;
@@ -176,13 +176,17 @@ function commercialPropertyMortgage(input,prior){
  const venue=/(?:借用|借來|外借|借別人|借隔壁|借[^，,。；;]{0,9}(?:的)?會議室).{0,14}(?:場地|會館|會議室|一天|開會|辦會)|(?:借別人|借隔壁|短租|短借|借用)(?:的)?(?:場地|會館|會議室)|(?:外部|外面的|別人的|隔壁的)(?:場地|會議室)(?:借來|借用)|借(?:用)?(?:場地|會議室)(?:來)?(?:辦會|開會|一天)/.test(t);
  const negatedMortgage=/(?:沒有|沒|並非|不是|不打算)(?:要|拿|用|把|將|設定|打算|準備){0,3}(?:自己|本會|公會|自有)?(?:的)?(?:房子|房產|不動產|會館|會所)?(?:去|來|設定|辦|拿去|作)?(?:抵押|[押壓]給銀行)|(?:不是|不)(?:買[、，,]|賣[、，,]|轉讓[、，,]?|或){1,4}抵押/.test(t);
  const negatedBuy=/(?:不是|並非|沒有|沒打算|不打算)(?:真的|要|準備|想)?(?:購置|購買|買)/.test(t);
- const buy=!negatedBuy&&/購置|購買|買下|買入|買新|想買|要買|買會館|買一處/.test(t);
+ const buy=!negatedBuy&&/購置|購買|買下|買入|買新|想買|要買|買(?:新)?(?:會館|會所|辦公室)|買一處/.test(t);
  const mortgageText=t.replace(/(?:不是|並非|不問|不打算)[^，,。；;]{0,22}(?:設定他項權利|抵押|[押壓]給銀行)(?=[，,。；;]|$)/g,'');
  const officeGuarantee=/(?:辦公室|辦公處所|會館|會所|不動產).{0,13}(?:拿去|拿給|向|給)?銀行(?:作保|做擔保|擔保貸款)/.test(mortgageText)&&/自己|自有|本會|名下/.test(t);
  const mortgage=(!negatedMortgage||mortgageText!==t)&&(/抵押|設定(?:他項權利|擔保)|[押壓]給銀行|拿.{0,10}[押壓](?:給|向)銀行/.test(mortgageText)||officeGuarantee);
  const rules=/大會|聯席|追認|代表(?:點頭|同意|先過|先同意)|會員(?:點頭|同意)|先辦|先做|先處理|先簽|先點頭|理事長.{0,7}簽|如何|怎麼|可以|行嗎|報備|備查|第16條/.test(t);
  if(!rules&&!(venue&&(follow||negatedMortgage)))return null;
- if(!mortgage&&!(venue&&(follow||negatedMortgage||/只(?:是|把)|另(?:外)?借/.test(t)))&&!(buy&&(follow||commerce)&&/特殊需要|特別需要|確有需要/.test(t)))return null;
+ const buyApproval=/授權|代表.{0,8}點頭|(?:理事監事|理監事).{0,5}(?:一起|共同)|追認|買完.{0,6}(?:送|報)|辦完.{0,6}送回大會|先買|先簽/.test(t);
+ const special=/特殊需要|特別需要|確有需要/.test(t);
+ // Preserve the separate dispatcher when the question asks about two actors and another transaction or meeting records.
+ if(buy&&guild&&commerce&&/會議紀錄|大會紀錄|賣會館|要賣|出售|賣掉|轉讓/.test(t))return null;
+ if(!mortgage&&!(venue&&(follow||negatedMortgage||/只(?:是|把)|另(?:外)?借/.test(t)))&&!(buy&&(buyApproval||((follow||commerce)&&special))))return null;
  if(/出售|賣掉|轉讓/.test(t)&&!(venue&&negatedMortgage))return null;
  const kind=guild&&commerce?'商業團體':guild?'商業同業公會':commerce?'縣市商業會':prior.type;
  const steps=[];
@@ -191,7 +195,8 @@ function commercialPropertyMortgage(input,prior){
  if(venue)steps.push(['借用別人的場地｜另查使用約定','僅短期借場地開會，不取得、移轉不動產，也不設定他項權利，這件事不套第16條的不動產議決、備查程序。另核對場地主同意、使用約定與團體內部授權；有費用則依章程、預算與憑證辦理。']);
  if(guild&&commerce)steps.push(['兩個團體的決議不能互用','商業同業公會與縣市商業會應各自按本身交易及權限辦理；不能拿一方的大會或聯席決議替另一方。']);
  const refs=[{...tradeLaw,source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050106'},...(mortgage?[auth.registration]:[])];
- const summary=mortgage?'不能先抵押再追認。這筆抵押應先經本團體會員（代表）大會通過，再辦理並報主管機關備查。'+(buy?'購置要分開看。':'')+(venue?'只借用外部場地也要分開看。':''):buy?'確有特殊需要的購置，且本團體大會已有效授權、理監事聯席也合法通過，才可以依授權辦理。買入後仍須提大會追認並報主管機關備查。':'如果只是借用別人的場地開會，沒有設定抵押或其他不動產交易，不適用第16條的議決及備查程序。';
+ const lacksAuthority=/(?:沒(?:有)?|未|尚未)(?:先|事前|經)?授權|大會.{0,5}(?:沒|未|尚未)(?:先)?同意/.test(t);
+ const summary=mortgage?'不能先抵押再追認。這筆抵押應先經本團體會員（代表）大會通過，再辦理並報主管機關備查。'+(buy?'購置要分開看。':'')+(venue?'只借用外部場地也要分開看。':''):buy?(lacksAuthority?'未取得大會事前授權，不能讓理監事聯席會議先買再追認。一般購置須先由大會通過再辦，並報主管機關備查。':'要。只有確有特殊需要的購置，且本團體大會已有效授權、理監事聯席也合法通過，才可以依授權辦理。買入後仍須提大會追認並報主管機關備查。'):'如果只是借用別人的場地開會，沒有設定抵押或其他不動產交易，不適用第16條的議決及備查程序。';
  return {...fn(kind+'｜購置、抵押與借用分開',summary,steps,refs,{kind:'commercial-property-mortgage',type:kind}),guarded:true};
 }
 function commercialVenue(q,prior){
