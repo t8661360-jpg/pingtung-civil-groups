@@ -1803,6 +1803,7 @@ let associationExitSequenceContext=null;
 let associationDisclosureRecordContext=null;
 let meetingSpeakingContext=null;
 let associationSpecialTallyContext=null;
+let associationVacancyRoleContext=null;
 let associationMonitorVacancyFinanceContext=null;
 let professionalGuildDuesContext=null;
 let formerAssociationRecordContext=null;
@@ -1859,6 +1860,7 @@ async function ask(q){
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
   const heldResolutionConflict=resolutionConflictContext;resolutionConflictContext=null;
   const heldBoardSeat=boardSeatContext;boardSeatContext=null;
+  const heldAssociationVacancyRole=associationVacancyRoleContext;associationVacancyRoleContext=null;
   const heldAssociationMonitorVacancyFinance=associationMonitorVacancyFinanceContext;associationMonitorVacancyFinanceContext=null;
   const heldBallotStaffStage=ballotStaffStage;ballotStaffStage=null;
   const heldBallotAuth=ballotAuthContext;ballotAuthContext=null;
@@ -2463,6 +2465,8 @@ async function ask(q){
   if(assemblyReissue){financeMeetingPlanner=null;rescheduledNoticeContext=assemblyReissue.noticeContext;renderAnswer(originalAsk,assemblyReissue);return;}
   const filingTwoChecks=window.verifiedAssociationFilingTwoChecks?.(originalAsk);
   if(filingTwoChecks){financeMeetingPlanner=null;renderAnswer(originalAsk,filingTwoChecks);return;}
+  const checkedVacancyRole=window.verifiedAssociationChairVacancyRole?.(originalAsk,heldAssociationVacancyRole);
+  if(checkedVacancyRole){financeMeetingPlanner=null;associationVacancyRoleContext=checkedVacancyRole.vacancyRoleContext;renderAnswer(originalAsk,checkedVacancyRole);return;}
   const chairPlain=window.verifiedChairPlainLanguage?.(originalAsk);
   if(chairPlain){financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/[;；]理事長流程確認:(?:term|vacancy)$/,""),chairPlain);return;}
   const electionRecordTypo=window.verifiedAssociationRosterRecordCorrection?.(originalAsk,true);
@@ -3845,6 +3849,7 @@ touch();
 <script src="association-former-member-access.js?v=20261203-member-status-correction"></script>
 <script src="association-record-disclosure.js?v=20261204-audit-public-privacy"></script>
 <script src="professional-guild-dues-status.js?v=20261207-595"></script>
+<script src="association-chair-vacancy-role.js?v=20261208"></script>
 <script src="association-monitor-vacancy-finance.js?v=20261130-monitor-vacancy"></script>
 <script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance-special-proxy-count-followup-quorum-paper-20261205-spoken-expulsion-effective-assembly-close-20261205-distinct-proxy-tally-spoken-shortfall"></script>
 <script src="association-membership-exit-sequence.js?v=20261202-546-r312-exit-citation-20261204"></script>

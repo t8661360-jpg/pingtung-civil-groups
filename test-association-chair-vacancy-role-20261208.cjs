@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const f=require('./association-chair-vacancy-role.js');
+const c=f('一般協會理事長只卸掉理事長還留理事，剩五個月，出缺後多久找人代理？');
+assert.match(c.summary,/不足六個月/);
+assert.match(c.steps[1][1],/沒有這個理事席/);
+assert.match(f('更正，剩剛好六個月，不是五個月。',c.vacancyRoleContext).summary,/剛好六個月不是不足六個月/);
+assert.match(f('不是理事長，是監事會召集人，其他條件不變。',c.vacancyRoleContext).summary,/不適用監事會召集人/);
+const s=f('我們一般協會監事會召集人辭職，還沒經監事會決議，只卸召集人，剩四個月，何時補選？');
+assert.match(s.summary,/不能先當成出缺/);
+assert.match(s.steps[1][1],/沒有這個監事席/);
+assert.match(f('我們協會監事那邊帶頭開會的人不做了，離換屆還四個月，找人先頂就好嗎？').summary,/如果你指的是監事會召集人/);
+assert.equal(f('合作社監事會主席出缺，剩四個月，能否代理？'),null);
+assert.equal(f('協會只說監事辭職，候補要簽財務報表？'),null);
+assert.equal(f('換個題目，開完會員大會多久交紀錄？',c.vacancyRoleContext),null);
+const spoken=f('我們是一般協會，理事長那個位子已經空出來，剩六個月整，找人先頂就好嗎？');
+assert.match(spoken.summary,/剛好六個月不是不足六個月/);
+const written=f('我們一般協會的監事會召集人書面提辭還沒決議，卸召集人保留監事，剩五個月，何時補選、誰先開會、監事席找候補嗎？');
+assert.match(written.summary,/尚未經監事會決議准辭/);
