@@ -684,11 +684,12 @@ function normalizeQuestionP1(s){
 function normalizeQuestion(q){
  return bareVacancyCount(normalizeQuestionP1(normalizeQuestionP0(normalizeQuestionU60(normalizeQuestionU58(normalizeQuestionU61(normalizeQuestionU62(normalizeQuestionR326(q))))))));
 }
-/* 只打人數、沒寫「怎麼辦」的短句（理事9人辭4人候補2人），視為在問怎麼辦 */
+/* 只打人數的短句（理事9人辭4人候補2人），或後面只接「要補選嗎」，視為在問怎麼辦，才會代入人數試算 */
 function bareVacancyCount(s){
  const N='(?:\\d{1,2}|[一二兩三四五六七八九十]{1,3})\\s*(?:人|名|位|個)';
- const re=new RegExp('^(?:合作社|(?:我們)?協會)?的?(?:理事|監事)'+N+'[，,、\\s]{0,2}辭(?:職|掉)?(?:了)?'+N+'[，,、\\s]{0,2}(?:沒有候補|候補(?:理事|監事)?'+N+')[啊呢。！!？?]*$');
- return re.test(String(s))?String(s).replace(/[啊呢。！!？?]+$/,'')+'怎麼辦':s;
+ const re=new RegExp('^((?:合作社|社區(?:發展)?協會|(?:我們)?協會)?的?(?:理事|監事)'+N+'[，,、\\s]{0,2}辭(?:職|掉)?(?:了)?'+N+'[，,、\\s]{0,2}(?:沒有候補|候補(?:理事|監事)?'+N+'))(?:[，,、\\s]{0,2}(?:這樣)?(?:是不是|要不要|需不需要|需要|要)(?:再)?補選(?:嗎)?)?[啊呢。！!？?]*$');
+ const m=String(s).match(re);
+ return m?m[1]+'怎麼辦':s;
 }
 /* 第326輪巡檢（勸募與補助）：沒講「補助」的核銷短問法原本落到知識庫的概略條目（沒有20日期限和四項文件）或出選單；
    「公所跟縣府可以同時申請嗎」被答成「鄉鎮市級的協會也是找縣政府」 */
@@ -2987,12 +2988,12 @@ function delegateQualification(t){
 function substitutionCount(t){
  if(/合作社|社員|公會|農會|常務|召集人/.test(t))return '';
  const N='(\\d{1,2}|[一二兩三四五六七八九十]{1,3})\\s*(?:人|名|位|個)';
- const m=t.match(new RegExp('(理事|監事)(?:有|共)?'+N+'[，,、\\s]{0,2}(?:其中)?(?:有)?辭(?:職|掉|了)?(?:了)?'+N+'[，,、\\s]{0,2}(?:而)?候補(?:理事|監事)?(?:只有|有|剩)?'+N));
+ const m=t.match(new RegExp('(理事|監事)(?:有|共)?'+N+'[，,、\\s]{0,2}(?:其中)?(?:有)?辭(?:職|掉|了)?(?:了)?'+N+'[，,、\\s]{0,2}(?:而)?(?:沒有候補|候補(?:理事|監事)?(?:只有|有|剩)?'+N+')'));
  if(!m)return '';
- const who=m[1],n=cnum(m[2]),out=cnum(m[3]),alt=cnum(m[4]);
+ const who=m[1],n=cnum(m[2]),out=cnum(m[3]),alt=m[4]===undefined?0:cnum(m[4]);
  if(!n||!(out<=n)||!(alt>=0))return '';
  const fill=Math.min(out,alt),left=n-out+fill,need=Math.ceil(n*2/3);
- return '■ 以您說的人數試算（假設'+n+'人是章程所定'+who+'名額，辭職經'+(who==='理事'?'理事會':'監事會')+'決議通過，候補'+alt+'人都能遞補）\n'+n+'－'+out+'＋'+fill+'＝'+left+'人在任；名額三分之二是'+need+'人。'+(left>=need?'已達三分之二，依第17條不是一定要補選。':'未達三分之二，應補選足額。')+'\n辭職的人如果包括理事長、常務理事或監事會召集人，該職務另外要在一個月內處理（見下）。\n\n';
+ return '■ 以您說的人數試算（假設'+n+'人是章程所定'+who+'名額，辭職經'+(who==='理事'?'理事會':'監事會')+'決議通過，'+(alt?'候補'+alt+'人都能遞補':'沒有候補可遞補')+'）\n'+n+'－'+out+'＋'+fill+'＝'+left+'人在任；名額三分之二是'+need+'人。'+(left>=need?'已達三分之二，依第17條不是一定要補選。':'未達三分之二，應補選足額。')+'\n辭職的人如果包括理事長、常務理事或監事會召集人，該職務另外要在一個月內處理（見下）。\n\n';
 }
 function substitutionOrder(t){
  if(!/(候補|遞補)/.test(t))return null;
