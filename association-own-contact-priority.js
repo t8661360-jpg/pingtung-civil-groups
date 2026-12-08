@@ -107,8 +107,33 @@ function explicitRosterContacts(t){
  if(own)steps.unshift(['本人的資料向協會另外申請','查詢、閱覽或取得本人資料複製本，協會受理後15日內作成准駁；必要時最多再延15日，須以書面通知原因。請用正式管道核對身分，不在聊天室貼個資。']);
  return {direct:true,guarded:true,category:'一般協會｜本人資料與他人名冊',title:'本人查閱與索取全體名冊是不同請求',summary:(own?'本人查閱或取複製本，由協會受理後15日內准駁，必要延長須書面告知原因。 ':'')+no,steps,refs:[pd(5),pd(10),pd(13),pd(20),rosterRef],questionState:{focus:'compound'}};
 }
+function oralContactCorrection(t,prior){
+ if(!t||t.length>190||/縣府|市府|政府|法院|銀行|合作社|信合社|公會|工會|醫療|外洩|誤寄|通報|會議紀錄|撤銷|改選|應出席/.test(t))return null;
+ const formal=/協會|社會團體/.test(t);
+ const priorOwn=prior?.own===true&&prior?.fix===true;
+ const nonOwner=/不是(?:我(?:本人|自己)?|本人)(?:的)?(?:手機|電話|聯絡資料)[，,。;]?(?:其實)?是(?:別位|別的|其他|另一位)會員的/.test(t);
+ if((formal||priorOwn)&&nonOwner&&/(?:沒有|沒|未(?:經|獲))(?:他(?:的)?|對方(?:的)?|當事人(?:的)?)?(?:書面)?授權/.test(t))return {
+  direct:true,guarded:true,category:'會務｜他人聯絡資料',title:'不是本人、也沒有授權，不能代行更正',
+  summary:'不能以自己的名義代另一位會員行使個資更正請求。可以請他向持有資料的協會正式提出，或請協會私下通知本人核對；不要把他的聯絡資料貼出來。',
+  steps:[['協會可依法核對準確性','可以反映某項資料可能有誤，但不等於有權取得或替換另一人的聯絡資料。若由代理人提出，協會應先確認授權。']],
+  refs:[pd(3),pd(5),pd(11)],subjectAccessContext:null,questionState:{focus:'personal-data-other-person'}};
+ const denyRoster=/^(?:不是|並非)(?:在)?問(?:查|看|調)(?:整本|整份|全部)(?:的)?(?:會員冊|會員名冊|名冊)[，,。;]/.test(t);
+ const speech=/會裡(?:留|存)(?:的)?我的(?:手機|電話)(?:寫錯|記錯|登錯)了?[，,。;]我只想改自己/.test(t);
+ const ownField=/(?:本人|自己的|我自己(?:的)?|我的)(?:聯絡)?(?:手機|電話|手機號碼)/.test(t);
+ const correcting=/更正|改正|修改|改自己的|(?:想|要)改(?:我)?自己/.test(t);
+ const allContact=/(?:又想|另想|也想|另(?:拿|索取)|還要|另外).{0,14}(?:全體|所有|每位)會員(?:的)?(?:手機|電話).{0,12}(?:貼|公開|轉傳|群組)/.test(t);
+ if(!(formal&&(denyRoster||allContact)||speech)||!ownField||!correcting||/請求查閱本人|想查閱自己|刪除|停用|限制處理/.test(t))return null;
+ if(!allContact&&!/幾天|幾日|多久|期限|准駁|答覆/.test(t))return null;
+ const steps=[['只更正你本人的資料','用正式管道向實際持有資料的一方說明哪個欄位有誤，依要求私下核對身分及提出必要佐證。受理後 30 日內作成准駁；必要時最多再延 30 日，須書面通知理由。不要在這裡貼完整電話或證件。']];
+ if(allContact)steps.push(['全員電話不能順手拿去貼群組','自己請求更正不會取得其他會員的完整聯絡資料。沒有合法依據與必要性時，協會不宜提供，也不能拿來公開轉貼；另有群組通知需求，可由協會轉發必要訊息。']);
+ return {direct:true,guarded:true,category:'會務｜本人聯絡資料更正',title:allContact?'更正自己與取得全員電話要分開':'這是更正本人聯絡資料，不是查閱名冊',
+  summary:'可以請持有資料的一方更正你的資料，受理後 30 日內決定准駁。'+(allContact?'不能因此取得全體會員手機號碼來貼群組。':''),
+  steps,refs:[pd(3),pd(11),pd(13),...(allContact?[pd(5),pd(19),pd(20)]:[])],
+  subjectAccessContext:{own:true,assoc:formal,ordinaryPrivateContact:formal,ownContactPriority:true,ask:false,fix:true},questionState:{focus:'personal-data-contact-correction'}};
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const oralFix=oralContactCorrection(t,prior);if(oralFix)return oralFix;
  const choose=t.match(/^櫃檯確認資料持有人:(assoc|county)$/)?.[1];
  if(!t||t.length>440||choose&&prior?.kind!=='contact-holder-split')return null;
  if(!choose&&(!/協會|社會團體/.test(t)||/合作社|信合社|公會|工會|醫療|病歷|失竊|已外洩|通報|法院閱卷|勞動事件|原告/.test(t)))return null;
