@@ -178,9 +178,43 @@ function ordinaryDirectorReplacementOral(raw,prior){
   refs:[ordinaryFill,...(asksProxy?[ref('人民團體法第31條：理事會不得委託代理','D0050091',31)]:[]),...(asksResign?[ref('人民團體選舉罷免辦法第27條：理事辭職','D0050093',27)]:[])],
   boardSeatContext:{org:'association',directorStage:'verified-replacement',seatRole:'理事',tot:total,replacementCount:cur,ordinaryOralReplacement:true}};
 }
+// A meeting headcount is not a vacancy count; honor the labeled denominator
+// and count only directors who attended in person.
+function associationBoardAttendance(t,prior){
+ const same=prior?.directorStage==='counted-board'&&!reset.test(t)&&/^(?:更正|改一下|補充|只改|那如果|其實)/.test(t);
+ const explicit=/一般協會|普通協會|社會團體|我們是(?:一般)?協會|我們協會/.test(t);
+ if(!(explicit||same)||t.length>255||/合作社|社員|公會|工會|基金會|監事|大會|理事長|提案修章|投票選舉|無記名|改選|(?:真的|已|依法|正式)(?:出缺|解任|辭職)|候補|備取|列席/.test(t))return null;
+ if(!/理事會|理事/.test(t)&&!same)return null;
+ if(!/普通案|一般案|普通議案|決議案|決議|同意|表決|幾票|成會|能開|開得成|到場(?:夠|足)/.test(t))return null;
+ const digit='(['+cnums+']{1,4})',u='(?:個|人|位|名|席)';
+ const quota=[new RegExp('理事(?:總數|應到|應出席|在任(?:共|有)?|共|全數)'+digit+u),
+  new RegExp('理事'+digit+u+'(?:實際到任'+digit+u+'|都在任|皆在任|都還在任|都還有在做)'),
+  new RegExp(digit+u+'(?:理事)?(?:都|皆|均)(?:在任|仍在職|還在任|還有在做)')].map(re=>t.match(re)).find(Boolean);
+ if(quota?.[2]&&num(quota[1])!==num(quota[2]))return null;
+ const denom=quota?num(quota[1]):same?prior.tot:null;
+ const parts=t.split(/[，,。;；？！?!]/),affirm=parts.filter(x=>!(/^(?:不是|並非|沒有|不曾)(?:只有|只|當天|當時|現場|實到|到場|來了|出席)/.test(x)||/不是只有|不是只到|並非只到/.test(x)));
+ const proxy=affirm.some(x=>/受託|委託|代理/.test(x)&&!/不含|不計|沒有委託|不用代理/.test(x));
+ const personal=new RegExp(digit+u+'(?:都是本人|都本人|是本人|本人(?:親自)?|親自)(?:到場|有來|出席|到|來)?');
+ const plain=new RegExp('(?:只來了?|來了|實到|到場|出席|實際到|(?:只|才|有|僅)到)'+digit+u);
+ const trailing=new RegExp(digit+u+'(?:本人)?(?:到齊|到場|有來|出席|到會)');
+ const counts=affirm.map(x=>(x.match(personal)||(!proxy?(x.match(plain)||x.match(trailing)):null))?.[1]).filter(Boolean).map(num);
+ const distinct=[...new Set(counts)];
+ const actual=distinct.length===1?distinct[0]:distinct.length===0&&same&&!proxy&&!/(?:來|到|出席).{0,8}[0-9一二兩三四五六七八九十]/.test(t)?prior.attended:null;
+ if(!Number.isInteger(denom)||denom<1||denom>150||!Number.isInteger(actual)||actual<0||actual>denom)return null;
+ const min=Math.floor(denom/2)+1,pass=Math.floor(actual/2)+1;
+ // Only interpret an explicitly labeled or questioned yes-vote count.
+ const vote=affirm.map(x=>x.match(new RegExp(digit+'票(?:同意|贊成|夠|不夠|能過|有過)'))).find(Boolean);
+ const yes=vote?num(vote[1]):null;
+ const sentence=actual<min?'未達成會門檻，不能用票數補足出席。':'已達成會門檻；普通案以出席過半數表決時，至少要 '+pass+' 票同意。'+(Number.isInteger(yes)&&yes>=0&&yes<=actual?'你問的 '+yes+' 票'+(yes>=pass?'達到':'未達')+'這項門檻。':'');
+ return {...cfg,guarded:true,category:'一般協會｜理事會出席及表決',title:'理事在任數、本人出席與同意票，分開算',summary:'應出席 '+denom+' 位，至少 '+min+' 位才成會；本次 '+actual+' 位本人出席。'+sentence,
+  steps:[['理事會不算代理出席','理事要親自出席，代帶委託書的人不能算作被委託理事到場。少到的人不是因此空出職位。若議案另有法定或章程特別門檻，應另依該規則。']],
+  refs:[ref('人民團體法第29條：理事會成會與決議','D0050091',29),ref('人民團體法第31條：親自出席','D0050091',31)],
+  boardSeatContext:{org:'association',directorStage:'counted-board',tot:denom,attended:actual}};
+}
 function associationDirectorSeats(q,prior) {
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>425)return null;
+ const board=associationBoardAttendance(raw,prior);if(board)return board;
  const paired=chairAndDirectorSeats(raw,prior);if(paired)return paired;
  const oral=ordinaryDirectorReplacementOral(raw,prior);if(oral)return oral;
  const precise=confirmedReplacementSeats(q,prior);if(precise)return precise;
@@ -314,5 +348,5 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route,facts,directCoopFill,associationDirectorSeats};else {root.verifiedAssociationDirectorSeats=associationDirectorSeats;root.verifiedBoardVacancySeats=route;root.verifiedDirectCoopFill=directCoopFill;}
+if(typeof module!=='undefined'&&module.exports)module.exports={route,facts,directCoopFill,associationDirectorSeats};else {root.verifiedAssociationBoardAttendance=(q,prior)=>associationBoardAttendance(String(q??"").normalize("NFKC").replace(/\s/g,""),prior);root.verifiedAssociationDirectorSeats=associationDirectorSeats;root.verifiedBoardVacancySeats=route;root.verifiedDirectCoopFill=directCoopFill;}
 })(typeof window!=='undefined'?window:globalThis);
