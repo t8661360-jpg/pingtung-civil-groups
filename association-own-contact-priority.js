@@ -131,8 +131,27 @@ function oralContactCorrection(t,prior){
   steps,refs:[pd(3),pd(11),pd(13),...(allContact?[pd(5),pd(19),pd(20)]:[])],
   subjectAccessContext:{own:true,assoc:formal,ordinaryPrivateContact:formal,ownContactPriority:true,ask:false,fix:true},questionState:{focus:'personal-data-contact-correction'}};
 }
+// Keep the requested object separate from the negative clauses and from another holder's government record.
+function personalCopyAndMinutes(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const cancel=prior?.kind==='own-copy-minutes'&&/^(?:更正|補充|只改)[,:，：]?(?:地址|電話|資料)(?:沒有錯|沒錯|不用(?:更正|改)|不需要(?:更正|改))/.test(t)&&/其他(?:都)?不變|其他照舊/.test(t);
+ if(!t||t.length>195||/^(?:換題|換一題|換個問題|另外問)/.test(t)||/縣府|政府|機關(?:已|持有)|合作社|公會|工會|銀行|外洩|通報|替(?:他|別人|家人)|(?<!不)要全(?:名冊|會員名冊)/.test(t))return null;
+ const neg=/(?:不是|不要|不想|不用)(?:要|想)?(?:更正|改)(?:我(?:的)?|自己(?:的)?|本人(?:的)?)?(?:電話|手機|地址|住址)[,，、。;；]/g;
+ const split=t.replace(neg,'').replace(/(?:也)?不是要(?:全會員名單|全體會員名單|整份名冊|全名冊)[,，、。;；]/g,'');
+ const own=/(?:我自己的?|我本人的?|本人的?|我的|自己那份|我那份)[^,，、。；;？?]{0,18}(?:入會資料(?:的)?(?:影本|複製本|副本)?|資料(?:的)?(?:影本|複製本|副本)|影印本|複製本|影本|副本)/.test(split);
+ const wants=/(?:想|只要|要|申請|請求|拿)[^,，、。；;？?]{0,20}(?:資料|複製本|影本|影印本|副本)/.test(split);
+ const hasMinutes=cancel?!!prior.minutes:/(?:看|查閱|閱覽)[^,，、。；;？?]{0,16}(?:會員大會|大會)?(?:會議)?紀錄/.test(split);
+ const fix=!cancel&&/(?:更正|改掉|補正)[^,，、。；;？?]{0,12}(?:地址|住址|手機|電話)|(?:我的|我本人的|自己(?:的)?)(?:地址|住址|電話|手機)(?:改掉|更正)/.test(split);
+ if(!cancel&&(!/協會|一般社會團體/.test(t)||!own||!wants||!/[幾多]天|多久|期限|准駁|幾日|何時|窗口/.test(t)))return null;
+ const record={title:'人民團體會務輔導辦法第12條：會員查閱會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'};
+ return {direct:true,guarded:true,category:'一般協會｜本人影本及會議紀錄',title:'本人影本、本人更正與會議紀錄分開辦',
+ summary:(cancel?'保留本人影本的申請，不再辦地址或電話更正。 ':'')+'本人資料影本向持有資料的協會正式申請，受理後 15 日內作成准駁。'+(fix?' 本人資料更正是另一件事，受理後 30 日內作成准駁。':'')+(hasMinutes?' 在籍會員依法查閱會議紀錄，另向協會提出。':''),
+ steps:[['本人影本｜15 日內准駁','用協會正式管道私下核對身分，只處理本人資料。必要時最多再延 15 日，應書面通知原因；依法不予提供的例外須個別核對。'],...(fix?[['本人更正｜30 日內准駁','說明哪個欄位錯誤並適當釋明。必要時最多再延 30 日，應書面通知原因；不是保證期限內已改好。']]:[]),...(hasMinutes?[['會員查閱紀錄另辦','依法保留可查閱內容，不把他人的電話、地址或簽名整份提供；不套本人個資請求的准駁期限。']]:[])],
+ refs:[pd(10),...(fix?[pd(11)]:[]),pd(13),...(hasMinutes?[record]:[])],subjectAccessContext:{kind:'own-copy-minutes',minutes:hasMinutes},questionState:{focus:'personal-copy-and-minutes'}};
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const copy=personalCopyAndMinutes(t,prior);if(copy)return copy;
  const oralFix=oralContactCorrection(t,prior);if(oralFix)return oralFix;
  const choose=t.match(/^櫃檯確認資料持有人:(assoc|county)$/)?.[1];
  if(!t||t.length>440||choose&&prior?.kind!=='contact-holder-split')return null;
@@ -183,5 +202,5 @@ function explicitPrivateContactSplit(raw,prior){
 }
 
 if(typeof module==='object'&&module.exports)module.exports={route,explicitPrivateContactSplit};
-else {root.verifiedAssociationOwnContactPriority=route;root.verifiedPrivateContactSplit=explicitPrivateContactSplit;}
+else {root.verifiedPersonalCopyAndMinutes=personalCopyAndMinutes;root.verifiedAssociationOwnContactPriority=route;root.verifiedPrivateContactSplit=explicitPrivateContactSplit;}
 })(typeof window!=='undefined'?window:globalThis);
