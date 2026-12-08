@@ -188,7 +188,21 @@ function guildMembershipIntent(q){
  const summary=clear?'要。縣內商業同業公會依商業團體法第55條第1款應加入所在地的縣（市）商業會，成為團體會員；不是旗下店家。':'如果你說的是本縣依法成立的商業同業公會，公會這個組織要加入所在地縣商業會，成為團體會員，不是店家個別入會。若是別種公會，先核對正式立案種類，不能只憑叫「公會」就套用。';
  return {direct:true,guarded:true,category:'商業團體｜公會本身的會員資格',title:clear?'商業同業公會是縣商業會的團體會員':'先核對是否為縣內商業同業公會',summary,steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
 }
+// Separate the rejected applicant from the affirmative question, before general routing.
+function correctedCountyApplicant(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const m=raw.match(/^(?:(?:另問|更正)[:,])?(?:我)?(?:不是|並非|不問)(?:在問|要問)?(?:公會(?:裡|內|底下|旗下)(?:面)?的?|旗下|底下|一般)?(?:公司|行號|商號|店家)(?:個別)?(?:要不要|要|會不會)?(?:再|另)?(?:加入|入會|加|怎麼入會)(?:同業公會)?[,;。](?:我)?(?:是(?:在)?問|想問|問的是)([^,;。!?]+)[,]?([^,;。!?]*)[!?。]?$/);
+ if(!m||raw.length>130)return null;
+ const t=m[1]+m[2];
+ if(!/(?:縣商業會|縣內商業會|縣裡的商業會|屏東商業會)/.test(t)||
+    !/(?:公會(?:本身|自己|自身)|整個(?:商業)?同業公會)/.test(t)||
+    !/(?:要(?:不要|不必)?(?:加入|加|進)|(?:是否|必須|須|該|能不能)(?:也)?(?:加入|加|進))/.test(t)||
+    /並非|不是|不確定|工業|工會|合作社|協會|外縣|全國|直轄市|另一|代表|會費|罰|期限|以及|還要問|還想問|公司|店家|行號|商號/.test(t))return null;
+ const known=/商業同業公會/.test(t);
+ return {direct:true,guarded:true,category:'商業團體｜公會本身的入會義務',title:known?'商業同業公會本身應加入縣商業會':'先辨認公會立案類型，再判斷是否應加入',summary:(known?'要。':'如果是本縣依法成立的商業同業公會，就要。')+'依商業團體法第55條第1款，公會本身應加入所在地縣（市）商業會，成為團體會員。你問的不是旗下店家要加入哪裡。'+(known?'':'若公會的正式立案類型還不確定，請先核對正式名稱，不用猜。'),steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const corrected=correctedCountyApplicant(q);if(corrected)return corrected;
  const scopedMembership=guildMembershipIntent(q);if(scopedMembership)return scopedMembership;
  const spoken=spokenChamberSplit(q);if(spoken)return spoken;
  const bounded=boundedQuestion(q);if(bounded)return bounded;
