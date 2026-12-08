@@ -1,0 +1,6 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),route=require('./commercial-paired-admission.js');
+const d='屏東商業同業公會本身未加入屏東縣商業會；公司新領商業登記卻還沒開張，網路上找不到對口。不混兩邊，誰加入誰、什麼時點、是否可以不用通知直接罰、去哪裡查對口？';
+const e='更正，公司今天開張而且主管機關正式確認縣內有對口；公會自己仍未入縣商會。兩邊入會和未入會處理按原條件各說。';
+test('separate current guild duty from a business with no actual opening',()=>{const r=route(d);a.match(r?.summary||'',/公會本身應加入屏東縣商業會.*尚未實際開業.*還未起算.*找不到不是確認無對口/);a.match(r.steps[0][1],/63條第2項.*不套公司罰鍰/);a.match(r.steps[1][1],/先由.*書面通知.*再報主管機關.*第63條第1項/);});
+test('change only the company on official confirmation and opening',()=>{const r=route(e,route(d).localGuildContext);a.match(r?.summary||'',/公會本身應加入.*今天起算一個月.*主管機關確認有對口/);a.match(route(e.replace('有對口','沒有對口'),route(d).localGuildContext)?.summary||'',/確認沒有相符.*直接加入屏東縣商業會/);a.equal(route(e),null);});
+test('colloquial trailing scope and negatives do not establish membership facts',()=>{const q='另問，公會那邊還沒入縣商業會，店領商業登記但還沒開張，網站找不到相符同業公會。公會和公司分開說入會、期限及通知。屏東縣商業同業公會。';a.match(route(q)?.summary||'',/還未起算/);a.equal(route(e.replace('正式確認','還沒確認'),route(d).localGuildContext),null);a.equal(route(d.replace('商業同業公會','一般協會')),null);a.equal(route(e.replace('更正，公司','更正，另一家公司'),route(d).localGuildContext),null);});
