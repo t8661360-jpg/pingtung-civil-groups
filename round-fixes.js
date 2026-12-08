@@ -2980,11 +2980,11 @@ function delegateQualification(t){
 }
 function substitutionCount(t){
  if(/合作社|社員|公會|農會|常務|召集人/.test(t))return '';
- const N='(\\d{1,2})\\s*(?:人|名|位|個)';
+ const N='(\\d{1,2}|[一二兩三四五六七八九十]{1,3})\\s*(?:人|名|位|個)';
  const m=t.match(new RegExp('(理事|監事)(?:有|共)?'+N+'[，,、\\s]{0,2}(?:其中)?(?:有)?辭(?:職|掉|了)?(?:了)?'+N+'[，,、\\s]{0,2}(?:而)?候補(?:理事|監事)?(?:只有|有|剩)?'+N));
  if(!m)return '';
- const who=m[1],n=+m[2],out=+m[3],alt=+m[4];
- if(!n||out>n)return '';
+ const who=m[1],n=cnum(m[2]),out=cnum(m[3]),alt=cnum(m[4]);
+ if(!n||!(out<=n)||!(alt>=0))return '';
  const fill=Math.min(out,alt),left=n-out+fill,need=Math.ceil(n*2/3);
  return '■ 以您說的人數試算（假設'+n+'人是章程所定'+who+'名額，辭職經'+(who==='理事'?'理事會':'監事會')+'決議通過，候補'+alt+'人都能遞補）\n'+n+'－'+out+'＋'+fill+'＝'+left+'人在任；名額三分之二是'+need+'人。'+(left>=need?'已達三分之二，依第17條不是一定要補選。':'未達三分之二，應補選足額。')+'\n辭職的人如果包括理事長、常務理事或監事會召集人，該職務另外要在一個月內處理（見下）。\n\n';
 }
@@ -20289,7 +20289,7 @@ function pending1207(t){
   const coop=(title,summary,statutes)=>({direct:true,category:'合作社會務',title,summary:summary+'\n\n個案請洽縣府社會處承辦人員，縣府總機 08-7320415。',statutes,notes:[],questionState:{focus:'pending-1207',domain:'coop'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
   if(/社員代表.{0,6}(出缺|缺額|缺了|辭職|過世|往生|人數不足|人數不夠)/.test(t)&&/(怎麼辦|怎麼補|怎麼處理|補選|遞補)/.test(t)&&!/(理事|監事)/.test(t))
    return coop('合作社社員代表出缺：先由候補社員代表遞補；遞補後仍不足就要補選','依合作社選舉罷免辦法第7條第3項、第4項：社員代表出缺，由候補社員代表依次遞補；遞補後，社員代表人數仍未達章程規定名額半數，或同辦法第4條第2項規定的最低人數時，應立即辦理補選。遞補和補選的人，任期和原任同一任期。',[CE(7),CE(4)]);
-  const num=x=>{if(x==null)return NaN;if(/^\d+$/.test(x))return+x;const d={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};const m=x.match(/^([二三四五六七八九])?(十)?([一二兩三四五六七八九])?$/);if(!m)return NaN;return m[2]?(d[m[1]]||1)*10+(d[m[3]]||0):(m[1]?NaN:d[m[3]])};
+  const num=x=>{if(x==null)return NaN;if(/^\d+$/.test(x))return+x;const d={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};const m=x.match(/^([二三四五六七八九])?(十)?([一二兩三四五六七八九])?$/);if(!m)return NaN;return m[2]?(d[m[1]]||1)*10+(d[m[3]]||0):(m[1]&&m[3]?NaN:d[m[1]||m[3]])};
   const N='([0-9一二兩三四五六七八九十]+)';
   const m=t.match(new RegExp('(理事|監事)'+N+'(?:人|名|位|席)?[，,、]?(?:有)?(?:辭職|辭|出缺|缺)(?:了)?'+N));
   const cm=t.match(new RegExp('候補(?:理事|監事)?(?:有|只有|剩)?'+N));
