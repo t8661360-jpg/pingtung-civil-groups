@@ -76,8 +76,30 @@ function twoReportClock(s,prev){
  steps:second?[['成果先提理事會或董事會通過','公告及公開徵信，附成果報告、支出明細及證明文件送主管機關備查。有正當理由可申請延長，最多30日。']]:[report],refs:[f(18),f(20)],
  questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:{reportClock:true},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+// Distinguish collection closeout from the approved use-plan closeout.
+function approvedUsePlanStatus(s,prev){
+ const follow=prev?.approvedUsePlanStatus===true&&/^(?:更正|補充|其實|我說錯|再問)/.test(s);
+ const clause=s.replace(/不是(?:今天|昨天|現在)?(?:募集|募款|勸募)(?:到期|期滿|結束)[,，。；;]/g,'');
+ if(!clause||s.length>340||/^(?:換題|新題|另問)|合作社|政治獻金|香油錢|沒有.{0,7}許可|未(?:經|取得|獲得).{0,6}許可|私人帳|帳號|證號|公司贊助|又公開募|找不到捐款人|逾期收款|更換受益/.test(s))return null;
+ const permit=/(?:領到|拿到|取得|有|核發|已經核准).{0,12}(?:勸募|募款).{0,5}(?:許可|批准)|(?:公益|公開)(?:勸募|募款).{0,10}(?:許可|已核准)/.test(clause);
+ const planPhrase=/(?:核准的)?(?:財物使用|使用|運用|用款|支用)計畫|核准的(?:用途|計畫)/;
+ const pending=planPhrase.test(clause)&&/(?:還沒|尚未|未|沒有)(?:完全|全部)?(?:做完|用完|完成|執行完|完工|完竣)/.test(clause);
+ const finished=planPhrase.test(clause)&&!pending&&/(?:都|全部|已|今天|昨天|正式|實際|真的|確實).{0,5}(?:做完|完成|執行完竣|完工)|執行完竣/.test(clause);
+ const hasLeft=/剩餘款|賸餘款|款項有剩|還有剩|結餘|轉作|改作|轉用/.test(clause);
+ const hasReports=/報告|報表|備查|公告|徵信|哪份|哪時候|何時報/.test(clause);
+ if(!(permit||follow)||!(pending||finished)||!(hasReports||hasLeft))return null;
+ // Leave narrow legacy payment cases and ambiguous amounts to the separate payment route.
+ const cash=/現金|付現/.test(clause);
+ const oneWan=/(?:一萬元|一萬塊|10,000元?|10000元?)/.test(clause);
+ if(cash&&(!oneWan||/(?:不到|未達|低於).{0,4}(?:一萬|10,000|10000)|9999|9,999/.test(clause)))return null;
+ const termEnded=/(?:募集|募款|勸募)(?:活動|期間|期)?(?:已經|已|今天|昨天)?(?:到期|期滿|屆滿)/.test(clause)&&!/(?:尚未|還沒)(?:到期|期滿|屆滿)/.test(clause);
+ const summary=finished?'核准用途做完與募款到期是不同時點。成果案從使用計畫實際執行完竣後算30日，和第一份募款收支的期限分開。':termEnded?'募款確實期滿就先辦第一份收支，不用等核准的用途做完。':'先核對許可上的募款截止日：停止收錢不一定等於募款期滿。期滿就先報第一份，不用等核准的用途做完。';
+ const payment=['一萬元不能付現','同一筆開支確定由該批勸募所得支付，達新臺幣一萬元須用支票，或透過郵局、金融機構匯款；留存憑證。'];
+ return {direct:true,guarded:true,category:'公益勸募｜兩個結案時點',title:finished?'用款做完後的成果報告及賸餘':'收款停止與用款完成，分開看',summary,steps:[report,...(hasLeft?[finished?remaining:['先確認計畫真的執行完竣','還在做的計畫就算帳戶有餘額，也不能當完竣後的賸餘自行挪用。']]:[]),...(cash?[payment]:[])],refs:[f(18),f(20),...(hasLeft?[f(19)]:[])],questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:{approvedUsePlanStatus:true,reportClock:true}};
+}
 function route(q,prev){
  const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
+ const planStatus=approvedUsePlanStatus(s,prev);if(planStatus)return planStatus;
  const cashReport=permittedCashReport(s);if(cashReport)return cashReport;
  const reportOnly=twoReportClock(s,prev);if(reportOnly)return reportOnly;
  if(!s||s.length>800||/^(?:換題|換一題|換個問題|另問|新題)|政治獻金|宗教香油|(?:準備|打算|要)解散|清算中/.test(s))return null;
