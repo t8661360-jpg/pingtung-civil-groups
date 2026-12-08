@@ -28,3 +28,11 @@ test('plain 不問 and 不談 do not turn the excluded company into the applican
  const non='屏東工業同業公會自己要加入縣商業會嗎？先不問下面行號。';
  a.equal(route(non),null);
 });
+test('a named county guild may ask its destination without naming the chamber',()=>{
+ for(const q of ['屏東縣商業同業公會本身依法該加入哪個商業團體？','我們是屏東商業同業公會自己到底要加哪裡？','屏東縣商業同業公會自己想進縣商業會，底下的店家入會不用回答。這是公會自己要辦嗎？']){
+  a.match(route(q)?.summary||'',/^要。.*第55條第1款應加入所在地縣/);
+ }
+ const multi='屏東商業同業公會本身要加入哪個團體？另問公司該入哪裡？';
+ a.doesNotMatch(route(multi)?.title||'',/^商業同業公會本身應加入縣商業會$/);
+ a.equal(route('屏東工業同業公會本身該加入哪個商業團體？'),null);
+});
