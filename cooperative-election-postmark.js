@@ -23,6 +23,7 @@ function postalDay(t){
  const counts=new Set();
  const forms=[
   afterMeeting+date+'(?:的|才蓋|蓋)?'+postmark,
+  '(?:會議後|會後|散會後|開完會後)'+date+'寄出的'+postmark,
   postmark+'(?:標示|日期)?(?:也|確定)?(?:是|為|寫|在|蓋在)?'+afterMeeting+date+'(?!'+receipt+')'
  ];
  for(const part of clause(t)){
@@ -45,9 +46,10 @@ function route(raw,p){
  const changed=p?.scope&&/^(?:更正|再更正|補充|那|其實)/.test(t)&&/(?:郵戳|郵局章)/.test(t)&&!/另問|換題|換新題|新案|另一場/.test(t);
  const scoped=explicitScope.test(t)||!!changed||!!picked;
  const election=/(?:選舉結果|開票結果|選(?:理監事|理事|監事)|改選)/.test(t);
+ const correctedAbsent=/^(?:只)?更正/.test(t)&&explicitScope.test(t)&&/(?:那|這)(?:一)?場(?:的)?選舉|(?:社員(?:代表)?大會).{0,12}選舉/.test(t)&&/(?:我(?:本人)?|本人)(?:其實|實際(?:上)?|當時|當天|仍|確實){0,4}(?:沒(?:有)?|未曾?|根本沒)(?:出席|到場|參加)/.test(t)&&!/另問|換題|新題|另一場|不確定|不清楚|並非沒|不是沒|沒有說|沒說/.test(t);
  const mail=/(?:郵戳|郵局章|寄出|掛號|郵寄)/.test(t);
  const inPerson=/現場|當面|集會|實體/.test(t);
- if(!scoped||!picked&&!changed&&(!election||!mail||!inPerson||!/(異議|不服|期限|太晚|逾期|來得及|四天寄)/.test(t)))return null;
+ if(!scoped||!picked&&!changed&&(!mail||!/(異議|不服|期限|太晚|逾期|來得及|四天寄)/.test(t)||!correctedAbsent&&(!election||!inPerson)))return null;
  const a=absent.test(t)||!!(changed||picked)&&p.absent;
  if(attended.test(t.replace(/(?:不是|並非)我(?:本人)?(?:有|已)?(?:出席|到場)/g,''))||!a)return null;
  // If the date is not verified by a postmark, ask for that one fact; do not substitute receipt date.
@@ -68,7 +70,7 @@ function route(raw,p){
   steps.push(['一般議案程序撤銷',oneMonth+(d!==null&&d<=27&&next.delivered?'您是決議後第 '+d+' 日已書面提出，尚在一個月內；是否准予撤銷仍看理由與證據。':'先核實際決議日與書面提出情形，不能用選舉三日的時鐘代算。')]);
  }
  const refs=steps.length===2?[law,assemblyLaw]:[law];
- return {direct:true,category:'普通合作社｜社員大會選務',title:steps.length===2?'選舉異議與議案撤銷是兩個期限':'未出席：用實際郵戳判斷三日',summary:electionAnswer+(steps.length===2?' '+steps[1][1]:''),steps,refs,cooperativeElectionPostmarkContext:next,questionState:{focus:'cross-cooperative-election-postmark'},...(!has?{choiceHeading:'信封上的郵戳是哪個時間？',choices:[{label:'會後第三日或更早',question:pickA},{label:'會後第四日或更晚',question:pickB}]}:{})};
+ return {direct:true,category:'普通合作社｜社員大會選務',title:steps.length===2?'選舉異議與議案撤銷是兩個期限':'未出席：用實際郵戳判斷三日',summary:(correctedAbsent?base+' ':'')+electionAnswer+(steps.length===2?' '+steps[1][1]:''),steps,refs,cooperativeElectionPostmarkContext:next,questionState:{focus:'cross-cooperative-election-postmark'},...(!has?{choiceHeading:'信封上的郵戳是哪個時間？',choices:[{label:'會後第三日或更早',question:pickA},{label:'會後第四日或更晚',question:pickB}]}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedCooperativeElectionPostmark=route;
