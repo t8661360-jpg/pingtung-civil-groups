@@ -150,27 +150,32 @@ function chairAndDirectorSeats(t,prior){
 }
 // Oral quota and in-office headcount are accepted only after confirmed replacement.
 function ordinaryDirectorReplacementOral(raw,prior){
- const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ let t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ t=t.replace(/備的(?:也)?都(?:用完|用掉|補完)/g,'候補全用完').replace(/備取的(?:也)?全用掉了/g,'候補全用完');
  if(!t||t.length>230||forbidden.test(t)||/合作社|社員|監事|理事長|會長|主席|罷免|錢|會費|章程.{0,4}(?:修正|修改)|保留席|補助|改選開票|只選出|當選未就任|選不足額|不確定|不知道|尚未補|未補完|還沒補/.test(t))return null;
- const follow=prior?.ordinaryOralReplacement===true&&/^(?:更正|補充|只改|剛才說錯)/.test(t)&&!/另一|別的|改問/.test(t);
- if(!(follow||/(?:一般|普通|本)協會/.test(t))||!/補選|再補足|還要補|補幾/.test(t))return null;
+ const follow=prior?.ordinaryOralReplacement===true&&/^(?:(?:同一案[,。;])?更正|補充|只改|剛才說錯|不是只來)/.test(t)&&!/另一|別的|改問/.test(t);
+ if(!(follow||/(?:一般|普通|本)協會/.test(t))||!/補選|補足|還要補|補幾|(?:再|還)選[0-9一二兩三四五六七八九十幾]|補的人數|補缺額/.test(t))return null;
  const n='(['+cnums+']{1,4})';
  const unit='(?:席|位|名|人|個)';
  const den=t.match(new RegExp('(?:章(?:程(?:所)?|)定(?:為)?(?:理事(?:名額)?)?|章程理事(?:名額)?|(?:本來|原本)理事|理事(?:本來|原本|原有|一共|共))'+n+unit+'(?:理事)?'))||
-  t.match(new RegExp('(?:原本|本來|原定)'+n+unit+'理事'));
- if(!follow&&(!den||!/理事(?!長|會)/.test(t)||!/(?:候補|備取)[^。;]{0,13}(?:遞補完|遞補完成|遞補後|補完|補過了|都補了|用完|補過|補了)|遞補(?:已經|已)?完/.test(t)))return null;
- const withoutDenied=t.replace(new RegExp('(?:不是|並非)(?:只到|只剩|剩|只有|是)?'+n+unit+'(?:開會|出席|到場|在任)?(?=[,。;]|是|而是|$)','g'),'');
+  t.match(new RegExp('(?:原本|本來|原定|章程(?:原定|是)?|(?:一般|普通|本)協會)'+n+unit+'(?:的)?理事(?:的位子)?'))||
+  t.match(new RegExp('理事章程名額'+n+unit))||
+  (/(?:找人|別人|他人).{0,4}代開理事會/.test(t)?t.match(new RegExp('協會'+n+'席(?=[,。;])')):null);
+ if(!follow&&(!den||!/理事(?!長)/.test(t)||!/(?:候補|備取)[^。;]{0,13}(?:遞補完|遞補完成|遞補結束|遞補後|補完|補過了|都補了|用完|用盡|沒有了|補過|補了)|遞補(?:已經|已)?完/.test(t)))return null;
+ const withoutDenied=t.replace(new RegExp('(?:不是|並非)(?:只到|只來|只剩|剩|只有|是)?'+n+unit+'(?:開會|出席|到場|在任)?(?=[,。;]|是|而是|$)','g'),'');
  if(/(?:如果|假設|可能|好像)[^,。;]{0,9}(?:在任|剩|現任)/.test(withoutDenied))return null;
- const m=withoutDenied.match(new RegExp('(?:還有|還剩|只剩|剩下?|在任(?:只有|還有|只剩)?|現任(?:只有|還有)?|在做只|現下只|只有)'+n+unit+'(?![到來去])'));
+ if(/(?:這次|當天)只來.{0,8}(?:其他|餘下).{0,4}(?:都)?還在任|(?:沒有|沒有人|無人)辭職.{0,6}(?:只是|只有).{0,4}(?:沒到|請假)/.test(withoutDenied))return null;
+ const m=withoutDenied.match(new RegExp('(?:現在有|目前有|還有|還剩|只剩|剩下?|在任(?:只有|還有|只剩)?|現任(?:只有|還有)?|在做只|現下只|只有)'+n+unit+'(?![到來去])'))||(follow||/^更正/.test(t)?withoutDenied.match(new RegExp('(?:^|[,。;])(?:而)?是'+n+unit+'(?=在任)')):null);
  if(!m||/^(?:出席|到場|來開會|開會|去開會)/.test(withoutDenied.slice(m.index+m[0].length)))return null;
  const total=den?num(den[1]):prior?.tot, cur=num(m[1]);
  if(!Number.isInteger(total)||total<1||total>150||!Number.isInteger(cur)||cur<0||cur>total)return null;
  const min=Math.ceil(total*2/3), requireFill=cur<min;
+ const asksProxy=/代開理事會|(?:委託|代理).{0,10}(?:理事會|到會)|理事會.{0,12}(?:委託|代理)/.test(t);
  const asksResign=/書面辭職.{0,12}(?:由誰|誰准|誰處理)|(?:由誰|誰准|誰處理).{0,12}(?:書面辭職|辭職)/.test(t);
  return {...cfg,guarded:true,title:'按遞補後仍在任的理事，計算是否須補選',
-  summary:'章程定 '+total+' 席，三分之二至少 '+min+' 席；遞補後仍在任 '+cur+' 席，'+(requireFill?'未達，應補選 '+(total-cur)+' 席足額。':'已達；單就這條，不強制補選。')+' 補選是補原任期，不是自動重選下一屆。',
-  steps:[['出席與在任分開','不是算某次有幾位到會。先核實任內出缺，再依序遞補同一職位的候補。確有補選需要時，由適格召集人循程序召集會員（代表）大會補足。'],...(asksResign?[['理事的書面辭職另處理','由理事以書面向團體提出，經理事會決議准辭，再向會員（代表）大會報告。不是口頭說了或遞辭呈就視為已出缺。']]:[])],
-  refs:[ordinaryFill,...(asksResign?[ref('人民團體選舉罷免辦法第27條：理事辭職','D0050093',27)]:[])],
+  summary:'章程定 '+total+' 席，三分之二至少 '+min+' 席；遞補後仍在任 '+cur+' 席（'+cur+'／'+total+'），'+(requireFill?'未達三分之二，須補選 '+(total-cur)+' 席足額。':'已達三分之二；單就這條，不強制補選。')+' 補選是補原任期，不是自動重選下一屆。',
+  steps:[['出席與在任分開','不是算某次有幾位到會。先核實任內出缺，再依序遞補同一職位的候補。確有補選需要時，由適格召集人循程序召集會員（代表）大會補足。'],...(asksProxy?[['理事會不得代開','理事應親自出席理事會，不得委託他人代理；請假不自動變成出缺，也不讓其他人補算出席。']]:[]),...(asksResign?[['理事的書面辭職另處理','由理事以書面向團體提出，經理事會決議准辭，再向會員（代表）大會報告。不是口頭說了或遞辭呈就視為已出缺。']]:[])],
+  refs:[ordinaryFill,...(asksProxy?[ref('人民團體法第31條：理事會不得委託代理','D0050091',31)]:[]),...(asksResign?[ref('人民團體選舉罷免辦法第27條：理事辭職','D0050093',27)]:[])],
   boardSeatContext:{org:'association',directorStage:'verified-replacement',seatRole:'理事',tot:total,replacementCount:cur,ordinaryOralReplacement:true}};
 }
 function associationDirectorSeats(q,prior) {
