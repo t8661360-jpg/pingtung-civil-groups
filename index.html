@@ -2100,6 +2100,8 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const colloquialAnnualMinutes=window.verifiedColloquialAnnualMinutes?.(originalAsk,heldAnnualAccounts);
+  if(colloquialAnnualMinutes){financeMeetingPlanner=null;annualAccountsContext=colloquialAnnualMinutes.annualAccountsContext;renderAnswer(originalAsk,colloquialAnnualMinutes);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
   if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':k==='rejected'?'大會已開但決算未通過':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
   const commercialMeetingFrequency=window.verifiedCommercialMeetingFrequency?.(originalAsk,heldCommercialMeetingFrequency);
