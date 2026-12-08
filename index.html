@@ -2080,6 +2080,8 @@ async function ask(q){
   const heldAttendanceDispute=attendanceDisputeContext;attendanceDisputeContext=null;
   const heldAssociationElectionResult=associationElectionResultObjectionContext;associationElectionResultObjectionContext=null;
   const priorElectionObjection=electionObjectionContext;electionObjectionContext=null;
+  const verifiedDatedObjection=window.verifiedDatedAssociationElectionObjection?.(originalAsk,heldAssociationElectionResult);
+  if(verifiedDatedObjection){associationElectionResultObjectionContext=verifiedDatedObjection.context;financeMeetingPlanner=null;renderAnswer(originalAsk,verifiedDatedObjection);return;}
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
