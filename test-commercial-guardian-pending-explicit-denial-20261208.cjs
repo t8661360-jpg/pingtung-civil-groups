@@ -1,0 +1,4 @@
+const test=require('node:test'),a=require('node:assert/strict'),r=require('./chair-candid-questions').commercialRepresentativeGuardianship;
+test('聲請監護、法院未宣告的已知事實不用再問',()=>{for(const q of ['商業同業公會的公司會員代表本人目前只有監護宣告聲請，法院還沒宣告。現在就喪失代表資格嗎？','公司派去公會出席的那位，有人跟法院聲請監護了但法官還沒判。是商業同業公會，現階段能不能因這個理由就換掉他的資格？','不是法院已宣告，他現在只是被聲請監護；商業同業公會的會員代表，因此就不能出席嗎？']){const x=r(q);a.match(x.summary,/不能只因這一點刪除代表資格/);a.equal(x.choices,undefined);a.equal(x.guarded,true);}});
+test('法院效果不明仍澄清，不索取完整裁定書',()=>{const x=r('商業同業公會會員代表已被聲請監護，我不確定法院有沒有宣告。能投票嗎？可以貼完整裁定書嗎？');a.ok(x.choices?.length>=2);a.match(JSON.stringify(x.steps),/不要在小屏或公開群組貼完整裁定書/);});
+test('有效裁定區分個人，公司將另派；不是本類團體則不攔截',()=>{const x=r('商業同業公會的公司會員代表，法院已作成生效的監護宣告，尚未撤銷。還有代表資格嗎？');a.match(x.summary,/不能用該身分投票/);a.match(x.summary,/不因這件事讓公司退會/);a.equal(r('普通合作社代表被聲請監護，法官還沒判，可以投票嗎？'),null);});
