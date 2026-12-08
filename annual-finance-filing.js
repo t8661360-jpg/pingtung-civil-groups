@@ -265,8 +265,12 @@ function socialClosingForms(q,prior){
  raw=raw.replace(/(萬)(?:又|多)(?=(?:[0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)元)/g,'$1');
  if(namedSocial&&/(?:全年|年度)實收[,;。](?:不是預算[,;。])?/.test(raw))raw=raw.replace(new RegExp('((?:全年|年度)實收)[,;。](?:不是預算[,;。])?('+value+')(?=的|[,;。?!]|$)'),'$1$2');
  if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw.replace(/(?:不是|不算|並非)(?:在問|要問|看)?(?:單筆|單看)?補助(?:額|款|金額)?(?=$|[,;。]|也不是)/g,'')))return null;
+ raw=raw.replace(/(年度決算)[,;。](?:經|已按|已)?(?:權責)?調整後(?:的)?總收入/g,'$1總收入');
+ const knownFiscal=/(?:年度(?:決算)?總收入|決算總收入|年度決算收入|決算(?:的)?(?:實收|收入))|(?:已|完成|編完|做完).{0,8}決算.{0,8}(?:總收入|收入)/.test(raw);
+ const accrued=/(?:依法(?:要|應)(?:認列|列計)|(?:已確認|確定)(?:須|應|應該)?認列|依法屬於).{0,8}(?:收入|應收)|(?:按|依)權責.{0,5}調整/.test(raw);
+ const bankOnly=/(?:銀行|戶頭|存摺|帳戶).{0,8}(?:實收|入帳|進帳|收到)/.test(raw);
  const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|同一案|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
- if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw))return null;
+ if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw)&&!(/協會|社會團體/.test(raw)&&knownFiscal&&accrued))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
  const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|哪份表|哪張表|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
  // A clearly scoped correction may omit the word 收入 after restating the old figure.
@@ -305,11 +309,14 @@ function socialClosingForms(q,prior){
  const yearAsk=raw.match(/(?:民國)?(\d{2,3})年(?:度)?(?:的)?(?:預算|決算|帳|總收入)/)?.[1];
  const year=yearAsk&&+yearAsk>=1?+yearAsk:follow?prior.year:null;
  const incomeText=income==null?'':income%10000===0?(income/10000)+' 萬元':income.toLocaleString('en-US')+' 元';
- const show=income===null||income===undefined?'請先用已結帳的年度決算總收入確認表式，不用預算金額代替。':income<=3000000?'年度決算總收入 '+incomeText+'，沒有超過 300 萬元，可以用附件二簡式決算報告表。'+(income===3000000?'剛好 300 萬元也在內。':''):'年度決算總收入 '+incomeText+'，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
+ const fiscalConfirmed=/(?:決算(?:的)?(?:總收入|收入|實收)|年度總收入)/.test(exact?.[0]??'')&&!/(?:沒有|沒|未|還沒)(?:算|做|編|結算)(?:出)?(?:正式|已調整)?(?:的)?(?:年度)?決算總收入/.test(raw)||follow&&!hasIncome&&prior.fiscalConfirmed===true;
+ const fiscalSummary=income===null||income===undefined?'請先用已結帳、按權責發生制調整的年度決算總收入確認表式，不用銀行實收或預算金額代替。':income<=3000000?'年度決算總收入 '+incomeText+'，沒有超過 300 萬元，可以用附件二簡式決算報告表。'+(income===3000000?'剛好 300 萬元也在內。':''):'年度決算總收入 '+incomeText+'，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
+ const conditionalAmount=income!=null&&!fiscalConfirmed;
+ const show=bankOnly&&!fiscalConfirmed?'先不要只拿銀行實收判定簡式。依法應列本年度且未重複的收入，就算尚未收到，也要納入權責調整；請用調整後的年度決算總收入，300 萬元以下可用附件二，超過用附件一。':(conditionalAmount?'如果這是按權責調整後的總收入：':'')+fiscalSummary;
  const lastCorrection=raw.split(/(?:更正|改成|其實是|前面說錯)[,:;。]*/).at(-1);
  const stateText=lastCorrection?.match(/大會|閉會|休會|表決/) ? lastCorrection : raw;
  const stillRecessed=/(?:只是|仍(?:然)?|尚在|暫時|正式)休會(?:待續)?|還在休會|(?:只是|正式)休會(?:[,;。]|$)/.test(stateText.replace(/(?:不是|並非)休會/g,''));
- const actuallyClosed=!stillRecessed&&/(?:正式|實際|確實|已經?|昨天|今天|會議)閉會/.test(stateText.replace(/(?:並非|不是|尚未|還沒|沒有)(?:正式|已經?|實際)?閉會/g,''));
+ const actuallyClosed=!stillRecessed&&/(?:正式|實際|確實|已經?|昨天|今天|會議)(?:的)?閉會|已閉會(?:的)?(?:會議|會員大會)/.test(stateText.replace(/(?:並非|不是|尚未|還沒|沒有)(?:正式|已經?|實際)?閉會/g,''));
  const pendingHere=/未表決|沒(?:有)?(?:正式)?表決|沒(?:有)?投票|只(?:是)?報告|未(?:經大會)?通過|不能當(?:作)?(?:已)?通過/.test(stateText);
  const approvedHere=!pendingHere&&/(?:會員(?:代表)?)?大會(?:已經?|正式)(?:合法)?(?:通過|表決通過)/.test(stateText);
  const pending=pendingHere||(!approvedHere&&follow&&prior.pending===true);
@@ -317,7 +324,7 @@ function socialClosingForms(q,prior){
  const minutesAsked=/(?:會議|大會|散會|會後).{0,5}(?:紀錄|記錄|何時送)|(?:紀錄|記錄).{0,8}(?:送|報|期限)/.test(raw);
  const refs=[social,people,ref('人民團體會務輔導辦法第12條：大會紀錄','D0020094')];
  const steps=[
-  ['表式看決算總收入，與預算分開','依第12條，300 萬元以下可用附件二；逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
+  ['表式看決算總收入，與預算分開','依第3、12條，以權責發生制的年度決算總收入為準；300 萬元以下可用附件二，逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
   ...(/四種表|四張|哪些表|哪幾種帳表|總分類帳|明細帳/.test(raw)?[['會計報告和帳簿另分開','第12條的會計報告含收支決算表、資產負債表、財產目錄、基金收支表。第4條一律應備日記簿；有財產另備財產登記簿，年度預算超過300萬元才另須備總分類帳簿與明細分類帳簿。'+(budget!=null?(budget>3000000?'本案預算超過門檻，另須備兩種帳簿。':'本案預算未超過門檻，不是僅因實收超過300萬元就必須另備兩種帳簿。'):'')]]:[]),
   ['年度收支寫哪一段',(year?'這份是民國 '+year+' 年 1 月 1 日至 12 月 31 日。':'一般曆年制以所填決算年度的 1 月 1 日至 12 月 31 日為一期。')+'不因隔年的開會日而延伸到該日。'],
   ['何時編、先由誰看','理事會於會計年度終了後三個月內編製工作報告及會計報告'+(year?'，這案是民國 '+(year+1)+' 年 3 月 31 日前。':'（一般曆年制即次年 3 月 31 日前）。')+'決算先交監事會審核，併審核結果提會員（代表）大會通過，再報主管機關備查。'+(delayed?'延期不延長原本編製期限。':'')]
@@ -330,7 +337,7 @@ function socialClosingForms(q,prior){
   steps.push(['群組不貼含個資的原始收據','可先提供依法應公開或可閱覽的彙整資料，遮蔽無關地址、證號等；監事依職權審核及向機關報送的資料不等於可貼群組。']);refs.push(ref('個人資料保護法第5、20條','I0050021'));
  }
  const summary=pending?(show+' 決算還不能列為已通過。'+(minutesAsked&&actuallyClosed?' 大會紀錄自實際閉會後30日內據實報備。':'')):delayed&&!formAsked&&income==null?'可以先按法定程序由理事會與監事會通過，之後提大會追認才正式報年度備查；三月底是理事會編製期限。':show;
- return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看實際收入，區分編製、審議和備查',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income,budget,year,delayed,pending},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+ return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看年度決算總收入，與銀行實收分開',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income:bankOnly&&!fiscalConfirmed?null:income,budget,year,delayed,pending,fiscalConfirmed},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
 if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess,socialClosingForms};else {root.verifiedSocialClosingForms=socialClosingForms;root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);
