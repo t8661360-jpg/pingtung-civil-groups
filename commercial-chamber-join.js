@@ -252,7 +252,33 @@ function countyChamberOralApplicant(raw){
  if(!verifiedNone.test(t))return null;
  return {direct:true,guarded:true,category:'商業團體｜無對口的公司入會',title:'已確認沒有對口的同業公會，加入縣商業會',summary:'在屏東已依法登記並實際開業、又經主管機關確認該業別沒有相符的商業同業公會，應直接加入屏東縣商業會，屬公司、行號會員，不是公會的團體會員。',steps:[['下一步','備妥登記與實際營業業別資料，向屏東縣商業會洽辦；若只是網上查不到，不能直接當成確認無對口。']],docs:[],laws:[],refs:[law(12),law(55),law(62),noGuildOpinion],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
 }
+function writtenMembershipPenalty(q){
+ const raw=chamberAlias(String(q??'').normalize('NFKC').replace(/\s/g,''));
+ if(!raw||raw.length>225||/工業|工會|合作社|醫師|會計師|律師|職業|協會|全國|直轄市|商業會|甲.*乙|公會(?:自己|本身|自身)|不確定|不知道/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非)(?:在)?問(?:會費|誰主管|我該不該加入|該不該加入)[,，。;；]?/g,'');
+ if(/會費|欠費|停權|停業|解散|還沒開業|未營業|沒有對口|確無|既有罰單|裁罰救濟|假設/.test(t))return null;
+ if(!/公司|行號|商號|(?:我是|我們是|我這家)開店的/.test(t)||!/同業公會|商業公會|對口公會|相符公會|第一次書面.*主管機關|公會.*書面.*主管機關/.test(t)
+    ||!/入會|加入|對口|相符|公會.*(?:信|紙本|通知)/.test(t)||/處罰公司董事/.test(t)
+    ||!/罰款|罰鍰|逕行.{0,5}罰|直接.{0,4}罰|立刻.{0,5}罰|馬上.{0,4}罰|開罰|開單|罰錢|裁罰|現在.{0,8}罰|(?:可否|能不能|會不會)罰|可處多少/.test(t))return null;
+ const none=/(?:從未|一直沒|從來沒|都還沒|都沒|還沒|尚未|沒有|沒)(?:曾)?(?:接到|接獲|收到|受過|收過)?(?:任何|第一次|依法|入會|公會|催加入|限期){0,4}(?:書面|紙本|通知|那封紙本)|(?:書面|紙本|通知).{0,8}(?:一封都沒收到|都沒收到|還沒收到|從未收到)/.test(t.replace(/不是完全沒通知/g,''));
+ const shortFirst=/(?:第一次|第一封|公會).{0,14}(?:只|僅).{0,5}(?:一個月|1個月|30天|三十天)/.test(t);
+ const first=/(?:公會(?:已|先|最先).{0,23}|第一次.{0,9})書面.{0,14}(?:三|3)個月/.test(t);
+ const beyondFirst=/(?:三|3)個月(?:也|並|早就|均)?(?:已)?(?:經)?(?:過了|屆滿|逾期|到期)/.test(t);
+ const beyondSecond=/主管機關.{0,17}(?:再|另)(?:行)?通知.{0,12}(?:三|3)個月(?:期限)?(?:也|都|已經|已|均)*(?:過了|過(?=仍未|還沒)|屆滿|逾期|到期)/.test(t);
+ const notJoined=/(?:還|仍|尚|再|一直|至今)(?:然)?(?:未|不|沒有|沒)(?:完成)?(?:入會|加入)/.test(t);
+ const complete=first&&beyondFirst&&beyondSecond&&notJoined;
+ if(!complete&&!shortFirst&&!none||complete&&none)return null;
+ const title=complete?'兩道合法限期都屆滿，才進入裁罰':shortFirst?'第一次給一個月不足，不能當作已完成通知':'還沒完成第一次書面通知，不能直接罰';
+ const summary=complete?'若公司依法應加入、兩道限期均合法通知且都已屆滿，仍未入會，主管機關可依法裁罰新臺幣1,500元至10,000元。':
+   shortFirst?'不能把只給一個月當成符合規定。第一次書面限期不得少於三個月，不能據此跳過程序直接罰。':'不能單憑開業已逾一個月就直接開罰，也不能不經通知直接罰。依法應入會的公司或行號，仍須在開業後一個月內辦理入會。';
+ return {direct:true,guarded:true,category:'商業團體｜公司入會通知及裁罰',title,summary,
+   steps:[['第一次由應加入的商業團體依法書面通知','初次限期至少三個月。若主張沒有接到，核對通知及送達紀錄，不自行認定已合法送達或已屆期。'],
+   ['第一次屆滿後才由主管機關另通知','仍未入會者，商業團體報請主管機關另通知三個月；第二次期限再屆滿且仍未入會，才由主管機關依第63條第1項依法裁罰，不是自動按月罰。不把這套金額套給公會未加入商業會。'],
+   ['入會義務和裁罰分開','依法登記並實際開業、且有相符同業公會時，公司或行號原則上應從開業後一個月內加入，不是接到通知後才有入會義務。']],
+   refs:[law(12),law(63),rules(42)],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q){
+ const written=writtenMembershipPenalty(q);if(written)return written;
  const applicant=countyChamberOralApplicant(q);if(applicant)return applicant;
  const excluded=excludedShopCountyGuild(q);if(excluded)return excluded;
  const confirmed=confirmedLocalCounterpart(q);if(confirmed)return confirmed;
