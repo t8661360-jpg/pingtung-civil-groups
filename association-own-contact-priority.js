@@ -175,8 +175,32 @@ function twoOwnContactHolders(t,prior){
    ...(!amendRead?[['更正或補充','說明各自哪個欄位有誤並適當釋明。每一方如有必要最多再延 30 日，要書面通知原因；期限是准駁，不是保證已完成修改。']]:[])],
   refs:[pd(3),pd(10),...(!amendRead?[pd(11)]:[]),pd(13)],subjectAccessContext:{kind:'two-own-contact-holders'},questionState:{focus:'dual-holder-own-contact'}};
 }
+// Identify whom the latest request concerns before restoring an older own-data intent.
+function directContactIntent(t,prior){
+ if(!t||t.length>225||/縣府|市府|縣政府|政府|法院|合作社|信合社|公會|工會|醫療|外洩|通報|會議紀錄|銀行|會址|授權|代理/.test(t))return null;
+ const scoped=/協會|社會團體/.test(t);
+ const priorOwn=prior?.own===true&&(prior.assoc===true||prior.ordinaryPrivateContact===true);
+ const switched=/(?:不是|並非)(?:要)?(?:查|改|看|要|的是){0,2}(?:我(?:本人|自己)?|本人)(?:的)?(?:舊)?(?:電話|手機|住址|地址|聯絡資料)[,，、;；。]?(?:而|其實)?是(?:另一(?:位|個)?|別(?:位|的)|其他)(?:的)?會員(?:留(?:下|存)?的|的)?(?:電話|手機|聯絡資料|住址|地址)/.test(t);
+ if((scoped||priorOwn)&&switched&&/(?:要|給|提供|查|拿|十五|15|交)/.test(t))return {
+  direct:true,guarded:true,category:'一般協會｜他人聯絡資料',title:'改問其他會員，不適用本人查閱期限',
+  summary:'不用在 15 日內把另一位會員的聯絡資料交給你。這是其他人的資料，不適用你查詢自己資料的期限；沒有合法依據與必要性，協會不應提供。',
+  steps:[['要聯絡對方，可請協會轉達','用協會正式方式說明目的，請協會在適當時轉達，不必先取得對方的電話或住址。不要在小屏貼其他會員的資料。']],
+  refs:[pd(5),pd(10),pd(13),pd(20)],subjectAccessContext:null,questionState:{focus:'personal-data-other-person'}};
+ const former=/退會|早就退|前會員|以前是會員/.test(t);
+ const own=/(?:我的|本人|我自己|自己(?:的)?)[^,，。;；!?！？]{0,12}(?:電話|手機|住址|地址|聯絡資料)/.test(t);
+ const reads=/(?:查閱|查詢|只想看|先看看?|想翻(?:一下)?|想查|要先查|想先查|想看|看(?:留的|自己|原來|資料))/.test(t);
+ const fixes=/(?:也|再|順便|並|和|跟)(?:想|要|申請|把錯的){0,3}(?:更正|改(?:對|掉|正)?)|(?:寫錯|記錯|錯的).{0,10}改/.test(t);
+ const extras=/(?:順便|另外|可不可以|能不能)[^,，。;；!?！？]{0,10}(?:拿|查|看|索取|取得)[^,，。;；!?！？]{0,8}(?:其他|另一位|別的)會員/.test(t);
+ const both=/各(?:要|須|會|自|分別)?(?:多久|幾日|幾天|等)|(?:查|看).{0,9}(?:改|更正).{0,12}(?:期限|多久|幾天)|兩(?:件|種).{0,7}(?:期限|多久|幾天)|只要(?:15|十五|30|三十)(?:日|天)/.test(t);
+ if(!(scoped||priorOwn&&(/^(?:補充|還是|同一案|更正)/.test(t)||former&&!/換題|另問|另一(?:家|個)協會|新的團體/.test(t)))||!own||!reads||!fixes||!both&&!former||/不(?:再|用|想|要)(?:查|看|改|更正)|只改不查|刪除|停止|名冊/.test(t.replace(/不是只改不查/g,'')))return null;
+ return {direct:true,guarded:true,category:'一般協會｜本人查閱與更正',title:'查閱與更正分開，退會不會失去本人權利',
+  summary:'向保有資料的協會申請。查閱本人資料是受理後 15 日內准駁；更正是受理後 30 日內准駁，兩件各自起算。'+(extras?' 這不代表可順便拿其他會員的聯絡資料。':''),
+  steps:[['延長時要書面通知','有必要時，查閱最多再延 15 日，更正最多再延 30 日；協會都要以書面通知原因。'],['只核對本人的欄位','更正時說明錯在哪裡並適當釋明，用協會正式管道私下核對身分，不在小屏貼個資。依法不予提供的例外另核。']],
+  refs:[pd(3),pd(10),pd(11),pd(13),...(extras?[pd(5),pd(20)]:[])],subjectAccessContext:{own:true,assoc:true,ordinaryPrivateContact:true,ask:true,fix:true},questionState:{focus:'dual-own-contacts'}};
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const preciseContact=directContactIntent(t,prior);if(preciseContact)return preciseContact;
  const two=twoOwnContactHolders(t,prior);if(two)return two;
  const copy=personalCopyAndMinutes(t,prior);if(copy)return copy;
  const oralFix=oralContactCorrection(t,prior);if(oralFix)return oralFix;
