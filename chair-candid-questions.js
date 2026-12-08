@@ -680,15 +680,21 @@ function commercialRepresentativeBankruptcy(input,prior=false){
 function commercialRepresentativeGuardianship(input){
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  const t=raw.replace(/(?:不是|並非)(?:問|在問)?(?:一般|普通)?(?:協會|社會團體|工業同業公會|職業工會)(?=[,，;；。]|$)/g,'');
- if(!/商業(?:同業)?公會/.test(t)||/商業會|工業(?:同業)?公會|職業工會|醫師公會|合作社|一般協會|社會團體|商業總會|甲.*乙|乙.*甲|兩家各|兩位|輔助宣告|褫奪公權|破產|起訴|刑事|判刑/.test(t)||
-    !/(?:監護宣告|宣告監護|聲請監護|監護聲請|申請監護|被聲請.{0,10}法院.{0,6}(?:還沒|尚未)裁定)/.test(t)||!/會員代表|公司代表|代表公司|當代表|公司派來|公司.{0,32}代表|代表.{0,19}資格/.test(t)||
+ const petitionPlain=/(?:只是|僅|只)(?:有人|家人|家屬)?(?:已經?|曾|有|先)?(?:向|送)?(?:法院)?(?:提出|送|遞)?(?:聲請|申請)(?:監護(?:宣告)?)?|(?:還在|仍在|尚在)聲請中/.test(t)&&/(?:監護|監護宣告)/.test(t);
+ const noCourtPlain=petitionPlain&&/法院.{0,12}(?:還沒|尚未|沒有|未)(?:作成|判|裁定|宣告)|尚未宣告監護|不是法院已經宣告|目前還在聲請|還在聲請中/.test(t);
+ const hasDecisionPlain=/受法院監護宣告(?:仍)?有效|法院(?:已(?:經)?|確實)?裁定(?:宣告)?監護(?!聲請)|法院(?:已(?:經)?|正式|確實)?(?:作成|為)?(?:監護宣告|宣告監護).{0,16}(?:沒|無|未|尚未)撤銷/.test(t.replace(/(?:不是|並非)法院(?:已經?|正式)?宣告(?:監護)?/g,''));
+ const explicitGuild=/商業(?:同業)?公會/.test(t)||/同業公會/.test(t)&&/(?:行號|本店|店家|公司)/.test(t);
+ const explicitRepresentative=/(?:行號|本店|店家|我們公司).{0,32}(?:派去|派到|派往|派的)|我.{0,6}代表.{0,18}(?:公司|行號)|公司會員(?:的)?代表|公司.{0,32}代表/.test(t);
+ if(!explicitGuild||/商業會|工業(?:同業)?公會|職業工會|醫師公會|合作社|一般協會|社會團體|商業總會|甲.*乙|乙.*甲|兩家各|兩位|輔助宣告|褫奪公權|破產|起訴|刑事|判刑/.test(t)||
+    !(petitionPlain||hasDecisionPlain||/(?:監護宣告|宣告監護|聲請監護|監護聲請|申請監護|被聲請.{0,10}法院.{0,6}(?:還沒|尚未)裁定)/.test(t))||!(explicitRepresentative||/會員代表|公司代表|代表公司|當代表|公司派來|公司.{0,32}代表|代表.{0,19}資格/.test(t))||
     !/代表|投票|另派|換人/.test(t))return null;
  const unsure=/不確定|聽說|不知道|還沒確認|未確認|有人說/.test(t);
- const noOrder=/法院.{0,14}(?:還沒|尚未|未曾|尚無|沒有)(?:作成|裁定|為|下)?監護宣告|只(?:是|有|遞了)?(?:有人|家人|家屬)?(?:向法院)?聲請(?:了)?監護|只有聲請|僅有聲請|監護聲請.{0,12}(?:還沒|尚未|沒有)(?:裁定|判|宣告)|聲請監護.{0,18}(?:還沒|尚未|沒有)(?:作成|裁定|判|宣告)|只是被聲請.{0,12}(?:尚未|還沒|沒有)(?:裁定|判)/.test(t);
- const active=/(?:監護宣告|宣告監護).{0,16}(?:尚未|沒有|未曾|還沒|未)撤銷|監護宣告中|監護宣告仍(?:在|生效)|未撤銷的監護宣告/.test(t);
+ const noOrder=noCourtPlain||/法院.{0,14}(?:還沒|尚未|未曾|尚無|沒有)(?:作成|裁定|為|下)?監護宣告|只(?:是|有|遞了)?(?:有人|家人|家屬)?(?:向法院)?聲請(?:了)?監護|只有聲請|僅有聲請|監護聲請.{0,12}(?:還沒|尚未|沒有)(?:裁定|判|宣告)|聲請監護.{0,18}(?:還沒|尚未|沒有)(?:作成|裁定|判|宣告)|只是被聲請.{0,12}(?:尚未|還沒|沒有)(?:裁定|判)/.test(t);
+ const active=hasDecisionPlain||/(?:監護宣告|宣告監護).{0,16}(?:尚未|沒有|未曾|還沒|未)撤銷|監護宣告中|監護宣告仍(?:在|生效)|未撤銷的監護宣告/.test(t);
  const revoked=/(?:法院|原監護宣告|監護宣告).{0,10}(?:已依法|已正式|已經|已|確定)撤銷|撤銷原監護宣告/.test(t)&&!active;
  const reappointed=/依法重新派定|已(?:經)?正式重新(?:派任|指派)|依法重新指派/.test(t);
- const state=unsure?'unknown':revoked?'revoked':active&&!noOrder?'active':noOrder&&!active?'none':'unknown';
+ const affirmedCorrection=active&&/(?:更正|現在|後來).{0,30}(?:正式|有效|依法).{0,10}(?:宣告|監護)|不是(?:只有|只是)聲請/.test(t);
+ const state=unsure?'unknown':revoked?'revoked':affirmedCorrection||active&&!noOrder?'active':noOrder&&!active?'none':'unknown';
  const summary={
   active:'不能。個人的監護宣告仍有效且未撤銷，不能繼續當商業同業公會的會員代表，也不能用該身分投票。公司須另派合格代表，但不因這件事讓公司退會。',
   revoked:reappointed?'法院已撤銷監護宣告，且公司依法重新派定，符合其他資格後可以擔任會員代表；原理事席不會自動恢復。':'法院依法撤銷監護宣告後，這一款失格原因已消失；仍要確認其他資格與公司正式派任，不會自動恢復原代表或原理事席。',
@@ -707,7 +713,7 @@ function commercialRepresentativeGuardianship(input){
   {label:'法院尚未作成監護宣告',question:'商業同業公會的公司代表只有聲請，法院尚未作成監護宣告，可以投票嗎？'},
   {label:'法院已撤銷監護宣告',question:'商業同業公會公司代表，法院已撤銷原監護宣告，可以投票嗎？'}
  ]:undefined;
- return {direct:true,category:'商業同業公會｜代表資格與監護宣告',title:'監護宣告要看目前是否仍有效',summary,steps,choiceHeading,choices,refs:[law(16),law(17),law(18),law(25),l('商業團體法施行細則','D0050101',15),l('商業團體法施行細則','D0050101',20)],actions:[phone]};
+ return {direct:true,guarded:state==='active'&&/受法院監護宣告(?:仍)?有效/.test(t)&&!/決算|會費|資產|財產|章程|罷免|理事長|大會通知|選舉異議|召集|法人|補助|成立|分公司|勸募/.test(t),category:'商業同業公會｜代表資格與監護宣告',title:'監護宣告要看目前是否仍有效',summary,steps,choiceHeading,choices,refs:[law(16),law(17),law(18),law(25),l('商業團體法施行細則','D0050101',15),l('商業團體法施行細則','D0050101',20)],actions:[phone]};
 }
 
 
