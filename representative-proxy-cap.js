@@ -279,7 +279,29 @@
    return {direct:true,guarded:true,category:'一般協會｜理事會候補與出席',title:'理事會：候補列席不能算成理事出席',summary,steps,refs,
     boardAttendanceContext:{kind:'director-alternate',role:'理事',state,roster,actual:n},questionState:{focus:'social-board-counts'}};
  }
+ function socialProxyTwoForOne(question,prev){
+   const raw=normal(question), q=raw.replace(/^(?:另問|另外一題|新題|換一題)[,，。:：；;]*/,'');
+   if(!q||q.length>240||/合作社|社務會|商業會|公會|工會|工業會|農會|漁會|股東|基金會|財團法人|罷免|改選|補選|解散|修章|除名|停權|延會|改期|未確認|不確定|還沒說|沒說是哪|不知道|董事會|^確認/.test(q))return null;
+   const t=q.replace(/(?:不是|不問|並非)(?:在問|開)?(?:理事會|監事會|會員(?:代表)?大會)(?=[,，。;；:：、]|而?是|$)/g,'');
+   const d=/會員(?:代表)?大會|^大會/.test(t);
+   const other=/理事會|監事會/.test(t);
+   const follow=q===raw&&prev?.kind==='social-proxy-two-for-one'&&/^(?:更正|補充|剛才|其實)/.test(t);
+   const society=/協會|社會團體/.test(t);
+   if(!d||!(society||follow))return null;
+   const multi=/(?:已經有人委託我.{0,9}另一位會員|[兩二2](?:張|份)(?:有效|合格|書面|別人的){0,3}(?:委託|代理)|[兩二2](?:位|個|名)(?:正式|不同的)?(?:會員|朋友).{0,16}(?:委託|代理|寫紙|紙條|替|代)|(?:代|代理)[兩二2](?:個|位|名|人)|(?:接到|收|拿|有|給我).{0,10}[兩二2](?:張|份|位).{0,9}(?:委託|紙|代理))/.test(t);
+   const one=/(?:只有|只留|只剩|改成|只有一位).{0,4}[一1](?:份|張)(?:有效|合格|書面){0,3}(?:委託|代理)/.test(t);
+   const refersSame=/(?:同一(?:個|位|名)?(?:人|會員|受託人|代理)|一個人|委託我|[我他她](?:本人)?(?:有|只|都|也|自己|同時|會|可以|拿|接|代)|給我|一口氣|同時接到)/.test(t);
+   if(/(?:不同|各自|各代|兩個人各|兩個不同的代理人).{0,8}(?:受託人|代理人|各|代理|收到|拿到|一份)/.test(t))return null;
+   if(!(multi&&refersSame||follow&&one&&other)||/\d+(?:人|名|席).{0,28}(?:本人|到場|實到)|(?:普通|一般)(?:議|提)?案|要算.{0,8}門檻/.test(t))return null;
+   const answer=follow&&one?'會員大會那一份既已確認有效，可以算該名缺席會員的代理出席。受託會員本人到場的出席，是他自己的另一個身分，不得重複登記同一人。':'不可以由同一人代兩位會員，兩份不能都算。會員本人如果到場，可計本人一次；另只可核計一位合規的代理出席。';
+   const board='理事會或監事會應由各自的理事或監事本人出席，委託書不能代簽、代投或補人數。';
+   return {direct:true,category:'一般協會｜會員代理與理監事本人出席',title:'會員大會一人最多代理一人；理監事會不能代理',summary:answer+(other?' '+board:''),
+     steps:[['先核對場次、身分及委託書','確認缺席、同一團體且具資格、授權是書面。只有一份有效時才按實際代理計入，在場本人和代理出席分開記；選務依法核驗領票。不能有兩份都算出席或兩張代理票。'],...(other?[['兩場會議分開簽到和記錄','各自記開會日、本人出席、合法代理或缺席、實際決議；不要補寫成到場。有效大會書面委託不能搬到理事會或監事會。']]:[])],
+     refs:[sources.social,{title:'人民團體法第31條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=31'},{title:'人民團體會務輔導辦法第12條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'}],
+     boardAttendanceContext:{kind:'social-proxy-two-for-one'},questionState:{focus:'social-proxy-two-for-one'}};
+ }
  function socialBoardCounts(question,prev){
+   const overlap=socialProxyTwoForOne(question,prev);if(overlap)return overlap;
    const alternate=directorAlternate(question,prev);if(alternate)return alternate;
    const text=normal(question);
    // Structured roster + written proxy is already covered by the legacy
