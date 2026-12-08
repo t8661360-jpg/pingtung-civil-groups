@@ -1777,6 +1777,7 @@ let charterVoteContext=null;
 let harassmentTriageContext=null;
 let voluntaryDonationContext=null;
 let localGuildContext=null;
+let localChamberMembershipContext=null;
 let associationDirectorContext=null;
 let associationTallyContext=null;
 let publicRaiseContext=false;
@@ -1855,6 +1856,7 @@ async function ask(q){
   const heldAssociationTally=associationTallyContext;associationTallyContext=null;
   const heldAssociationDirector=associationDirectorContext;associationDirectorContext=null;
   const heldLocalGuild=localGuildContext;localGuildContext=null;
+  const heldLocalChamberMembership=localChamberMembershipContext;localChamberMembershipContext=null;
   const heldVoluntaryDonation=voluntaryDonationContext;voluntaryDonationContext=null;
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
   const heldResolutionConflict=resolutionConflictContext;resolutionConflictContext=null;
@@ -2123,6 +2125,8 @@ async function ask(q){
   if(associationCharterTally){financeMeetingPlanner=null;associationCharterTallyContext=associationCharterTally.associationCharterTallyContext;renderAnswer(originalAsk,associationCharterTally);return;}
   const commercialCountyBoardCaps=window.verifiedCommercialCountyBoardSeatCaps?.(originalAsk,heldCommercialCountyBoardCaps);
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
+  const localChamberMembership=window.verifiedLocalChamberMembershipActors?.(originalAsk,heldLocalChamberMembership);
+  if(localChamberMembership){financeMeetingPlanner=null;localChamberMembershipContext=localChamberMembership.localActorContext;renderAnswer(originalAsk,localChamberMembership);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
   if(commercialPairedAdmission){financeMeetingPlanner=null;localGuildContext=commercialPairedAdmission.localGuildContext;renderAnswer(originalAsk,commercialPairedAdmission);return;}
   const commercialMemberBusiness=window.verifiedCommercialMemberBusinessStages?.(originalAsk,heldCommercialMemberBusiness);
@@ -4166,7 +4170,7 @@ touch();
 <script src="ai-understand.js?v=1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261207-595-fallback1"></script>
-<script src="commercial-chamber-join.js?v=20261208-company"></script>
+<script src="commercial-chamber-join.js?v=20261208-county-actor-priority"></script>
 <script src="festive.js?v=20261207-595" defer></script>
 </body>
 </html>
