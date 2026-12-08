@@ -5,12 +5,12 @@ const act='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112';
 // A report sent to supervisors is not the same act as a notice or a filing.
 function actualLeadTime(q){
  if(!/合作社/.test(q)||!/社員(?:代表)?(?:大會|年會)|社員.{0,8}開年會/.test(q)||
-    !/帳都做好|決算|年度(?:報告|會計|書類|財務|報表)|法定書類/.test(q)||
+    !/帳都做好|(?:去年的?那本|年底那本|去年那包)帳|決算|年度(?:報告|會計|書類|財務|報表)|法定書類/.test(q)||
     /定期查帳|查帳報告|改期|延期|未經承認|五分之一|選舉|提前到|通知日期變更|[0-9]月[0-9]|[0-9]月[一二三四五六七八九十]|[0-9]\/\d/.test(q))return null;
  const t=q.replace(/(?:不是|並非|不)(?:問|在問)(?:會議)?(?:給)?(?:社員)?(?:的)?通知(?:社員|期限)?(?=[,、。;!?]|$)/g,'');
  const send=/(?:(?:送|給|交|提).{0,10}監事|給監事看)/;
  if(!send.test(t))return null;
- const ask=/幾[日天]|多久|最晚|最遲|有沒有趕上|趕得上|夠不夠|是否.{0,6}(?:來得及|合規|及時)|期限/.test(t);
+ const ask=/幾[日天]|多久|最晚|最遲|有沒有趕上|趕得(?:上|及)|夠不夠|太晚|晚不晚|是否.{0,6}(?:來得及|合規|及時|達到)|期限/.test(t);
  if(!ask)return null;
  const regular=/(?:年度|例行|定期)社員大會|社員(?:開)?年會|社員(?:大會)?(?:是|仍是)(?:例行|定期)/.test(t)&&!/(?:不是|並非)(?:年度|例行|定期)|臨時社員大會/.test(t);
  const extra=/(?:確實|依法|另外|另行|另)(?:另行|額外|正式)?(?:召集|開|召開|召)(?:的)?臨時社員大會/.test(t)&&!/(?:不是|並非|不確定|還沒確認).{0,9}臨時社員大會/.test(t);
@@ -27,7 +27,14 @@ function actualLeadTime(q){
    }
    return seen.size===1?[...seen][0]:null;
  };
- const auditDays=collect(send);
+ let auditDays=collect(send);
+ // Common wording states the meeting is N days away and the audit packet is sent now.
+ // Do not equate a later notice, a planned action or an ambiguous date with actual delivery.
+ const todayLead=t.match(/(?:社員(?:代表)?大會(?:還有|還剩)|(?:離|距離)(?:例行|定期|年度)?社員(?:代表)?大會(?:只剩|剩|還有))([0-9]{1,2}|[一二兩三四五六七八九十]{1,3})(?:天|日)[,，](?:(?:現在|今天)(?:才|就|已|已經)?(?:把)?[^,，。;!?]{0,38}|(?:時)?(?:已經|已|就)[^,，。;!?]{0,20})(?:交給|送給|送到|送|交|給)監事/);
+ const nineDaysLeft=t.match(/(?:離|距離)(?:例行|定期|年度)?社員(?:代表)?大會(?:只剩|剩|還有)([0-9]{1,2}|[一二兩三四五六七八九十]{1,3})(?:天|日)時(?:才|就|已)(?:交給|送給|送到|送|交|給)監事/);
+ const oralMatch=todayLead||nineDaysLeft;
+ const oral=oralMatch&&!/(?:打算|預計|準備|尚未|還沒|想要|才要|只要|可能|還可以)/.test(oralMatch[0])?oralMatch[1]:null;
+ if(auditDays===null&&oral&&!new RegExp(lead).test(t))auditDays=number(oral);
  let noticeDays=collect(contact);
  if(noticeDays===null&&auditDays!==null&&/(?:同一天|同天|當天)(?:也|另|才)?[^。;!?]{0,14}通知社員/.test(t))noticeDays=auditDays;
  const nearNotice=contact.test(t);
@@ -38,7 +45,7 @@ function actualLeadTime(q){
   && !/(?:但|不過|後來|現在)(?:已|已經)(?:正式)?(?:承認|通過|表決)/.test(t);
  const auditReturnRef={title:'合作社監事監查規則第6條之2：會前三日送還',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050122&flno=6-2'};
  const returnSummary='決算審核報告及原書類至少於開會3日前送還理事會。';
- const filesAsked=/報備|備查|向縣府報|承認後.{0,16}(?:幾天|幾日|多久|報)|書面.{0,8}報主管/.test(t);
+ const filesAsked=/報備|備查|向縣府報|直接(?:給|送)縣府|承認後.{0,16}(?:幾天|幾日|多久|報)|書面.{0,8}報主管/.test(t);
  const auditResult=extra?'依法另召的臨時社員大會，不硬套例行會前10日的送審規則。':auditDays===null?'例行社員大會至少要在開會10日前把年度書類送監事會審核。':
   (regular?'依例行社員大會計算，':'如果這是例行社員大會，')+'會前'+auditDays+'日才送監事會，'+(auditDays<10?'未達10日要求。':'已達10日的提前要求；仍要完成監事審核。');
  const noticeResult=noticeDays===null?'通知社員是另一件事，由理事會於開會7日前書面通知，並載明召集理由及提議事項。':
@@ -48,11 +55,23 @@ function actualLeadTime(q){
  if(returnsAudit)steps.push(['監事會的審核報告另有會前三日',returnSummary+'審核完畢後，由全體監事連署，連同理事會原送的書類一併送還；不要把這個期限當成通知社員或會後報備的期限。']);
  if(filesAsked||clearlyUnapproved)steps.push(['正式承認後才報備',(clearlyUnapproved?'目前尚未表決或承認，不得記成已承認，也還沒有開始算報備期限。':'')+'從社員大會正式承認後起算一個月內，以書面報該管主管機關備查，不是固定30天。']);
  return {direct:true,guarded:true,category:'普通合作社｜年度書類送審及社員通知',title:'看送監事與通知社員各是會前幾天',summary:[auditResult,nearNotice?noticeResult:'',returnsAudit?returnSummary:'',clearlyUnapproved?'決算未正式承認，還沒有開始算一個月。':filesAsked?'年度書類正式承認後一個月內書面報備。':''].filter(Boolean).join(' '),steps,
-   refs:[{title:'合作社法第36條：年度書類送監事及會後報備',source:act},...(nearNotice?[{title:'合作社法第46條：社員大會書面通知',source:act}]:[]),...(returnsAudit?[auditReturnRef]:[])],questionState:{focus:'compound',domain:'annual-finance-filing'}};
+   refs:[{title:'合作社法第36條：年度書類送監事及會後報備',source:act},...(nearNotice?[{title:'合作社法第46條：社員大會書面通知',source:act}]:[]),...(returnsAudit?[auditReturnRef]:[])],auditLeadContext:{kind:'coop-annual-audit-lead',regular,extra},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
 
-function route(raw){
+function route(raw,prior){
  const q=String(raw||'').normalize('NFKC').replace(/\s+/g,'');
+ const follow=prior?.kind==='coop-annual-audit-lead'&&!prior.extra&&!/通知|理事會|查帳|信用|公會|協會|(?:不(?:是|再)|沒(?:有)?)(?:要)?(?:送|交)|其他事|換題/.test(q)
+    &&q.match(/^(?:更正|修正|改一下)[,，:：]?(?:其實|我說的是|實際|只有|只改)?(?:是|在)?(會前|開會前|大會前)?([1-9][0-9]?|[一二兩三四五六七八九十]{1,3})(?:日|天)(?:前)?(?:就|才|已經|已|有){0,4}(?:送|交)(?:經|給|到)?監事(?:會)?(?:審核)?(?:了)?(?=[,，。;!?？]|$)/);
+ if(follow){
+   const prefix=prior.regular?'普通合作社例行社員大會，':'普通合作社社員大會，';
+   const answer=actualLeadTime(prefix+'年度書類會前'+follow[2]+'日送監事會，期限有沒有趕上？');
+   if(answer&&!follow[1]){
+    return {...answer,title:'先確認修改的天數是不是以大會日倒算',
+     summary:'你說的 '+follow[2]+' 天，是「開會前」還是「從今天往前算」？如果是開會前，'+answer.summary};
+   }
+   if(answer)return answer;
+ }
+
  if(!q||q.length>520||!/合作社/.test(q)||/信用合作社|信合社|儲蓄互助社|公會|工會|一般協會|選舉異議|退社|股金|我(?:想|要)查閱|債權人.{0,5}查|請求查閱|可以查閱|想閱覽|董事監察人/.test(q))return null;
  const explicitLead=actualLeadTime(q);if(explicitLead)return explicitLead;
  const strip=(s,p)=>s.replace(p,'');

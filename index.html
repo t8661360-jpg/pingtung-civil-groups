@@ -1723,6 +1723,7 @@ let staffRelativeContext=null;
 let vehicleRegistryContext=null;
 let guildBudgetContext=null;
 let annualFinanceContext=null;
+let cooperativeAnnualAuditLeadContext=null;
 let accountCloseContext=null;
 let coopClosingContext=null;
 let failedCoopContext=null;
@@ -2049,6 +2050,7 @@ async function ask(q){
   const heldChairBankSuccession=chairBankSuccessionContext;chairBankSuccessionContext=null;
   const heldReserveFund=reserveFundContext;reserveFundContext=null;
   const heldAnnualFinance=annualFinanceContext;annualFinanceContext=null;
+  const heldCooperativeAnnualAuditLead=cooperativeAnnualAuditLeadContext;cooperativeAnnualAuditLeadContext=null;
   const heldAccountClose=accountCloseContext;accountCloseContext=null;
   const heldGuildBudget=guildBudgetContext;guildBudgetContext=null;
   const heldBranchCorrespondence=branchCorrespondenceContext;branchCorrespondenceContext=null;
@@ -2159,8 +2161,9 @@ async function ask(q){
   if(statedElectionBallot){financeMeetingPlanner=null;associationProxyArrivalContext=statedElectionBallot.associationProxyArrival;renderAnswer(originalAsk,statedElectionBallot);return;}
   const associationElectionResult=window.verifiedAssociationElectionResultObjection?.(originalAsk,heldAssociationElectionResult);
   if(associationElectionResult){associationElectionResultObjectionContext=associationElectionResult.context;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯確認協會選務出席:(present|absent)$/,(m,k)=>k==="present"?"有出席參加":"沒有出席參加"),associationElectionResult);return;}
-  const cooperativeAnnualAuditDeadlines=window.verifiedCooperativeAnnualAuditDeadlines?.(originalAsk);
+  const cooperativeAnnualAuditDeadlines=window.verifiedCooperativeAnnualAuditDeadlines?.(originalAsk,heldCooperativeAnnualAuditLead);
   if(cooperativeAnnualAuditDeadlines){
+    cooperativeAnnualAuditLeadContext=cooperativeAnnualAuditDeadlines.auditLeadContext||null;
     const extraCooperativeAssessment=window.verifiedCooperativeAssessmentCurrent?.(originalAsk);
     financeMeetingPlanner=null;
     renderAnswer(originalAsk,extraCooperativeAssessment?{...cooperativeAnnualAuditDeadlines,
