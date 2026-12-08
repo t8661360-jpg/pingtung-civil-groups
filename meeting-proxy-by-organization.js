@@ -218,20 +218,26 @@ function make(title,summary,steps,refs,context,ask){
 }
 function coopSecondMandate(question,last){
  const t=normalize(question);
- if(!t||t.length>330||/信用合作社|信用社|信合社|社員代表大會|理事會|監事會|社務會|商業同業公會|(?:非|不是|並非)(?:一般|普通)?合作社|死亡|過世|遺產|股金|成會|買賣|公司/.test(t))return null;
+ if(!t||t.length>330||/信用合作社|信用社|信合社|社員代表大會|商業同業公會|(?:非|不是|並非)(?:一般|普通)??合作社|死亡|過世|遺產|股金|買賣|公司/.test(t))return null;
+ const law50=law('合作社法第50條：社員大會書面委託及人數','D0050112',50);
+ const uncertain=/合作社/.test(t)&&/社員大會.{0,5}(?:還是|或是|或)理事會|(?:沒看到|不清楚|不曉得|不知道|沒寫清楚).{0,17}(?:哪一種|哪種|哪個會)/.test(t);
+ const phone=/打電話.{0,8}(?:代|託)|口頭.{0,10}(?:委託|代理|授權|簽到)|電話.{0,8}(?:委託|代理)/.test(t);
+ if(uncertain&&phone&&/算.{0,4}出席|簽到|可不可以|能不能/.test(t))
+  return {direct:true,guarded:true,category:'合作社｜先釐清會議類型',title:'不能先把電話委託算成出席',summary:'先不要算出席。如果是普通合作社社員大會，社員不能到場時，須書面委託同社另一位社員，電話委託不夠。請先看通知或議程，是社員大會還是理事會？不要先套其中一種出席規則。',steps:[],refs:[law50],questionState:{focus:'coop-single-mandate'}};
+ if(/理事會|監事會|社務會|成會/.test(t))return null;
  const next=last?.case==='coop-single-mandate'&&/^(?:更正|只更正|補充)/.test(t)&&!/換題|另問|另外一會/.test(t);
  const explicit=/合作社/.test(t)&&/社員大會/.test(t);
- const appointed=/(?:一份|一紙|一張|1份|1張)(?:書面)?(?:委託|受託).{0,16}(?:第[二2]份|多[接拿]|再接受|再接)|(?:一人|同一個|同一位|同一|一個人).{0,20}(?:兩|二|2)(?:份|張|紙|位|名|個社員|人)|(?:手上有|已接|已經接|已有).{0,12}(?:一份|一紙|一張).{0,18}(?:多[拿接]|再[收接拿]|第二|再代理)|(?:自己)?已有一紙還能多接一紙/.test(t);
- const reset=next&&/(?:未受託成功|不成立|沒有受託|只有我(?:一個)?|只接我(?:一個)?)/.test(t)&&/在籍社員|同社社員|都是社員/.test(t)&&/書面委託/.test(t);
+ const appointed=/(?:一份|一紙|一張|1份|1張)(?:書面)?(?:委託|受託).{0,16}(?:第[二2]份|多[接拿]|再接受|再接)|(?:一人|同一個|同一位|同一|一個人).{0,20}(?:兩|二|2)(?:份|張|紙|位|名|個社員|人)|(?:手上有|已接|已經接|已有).{0,12}(?:一份|一紙|一張).{0,18}(?:多[拿接]|再[收接拿]|第二|再代理)|(?:自己)?已有一紙還能多接一紙|(?:已經|已)(?:書面)?代理一名社員.{0,16}第二份委託|幫一個社員到場.{0,16}另一個也寫紙|已經代一個社員.{0,12}第二位.{0,8}委託書|接了兩位的書面委託.{0,9}後面那張/.test(t);
+ const withdrawn=next&&/第一份已正式撤回.{0,8}不列出席/.test(t)&&/只剩一名社員書面委託/.test(t)&&!/可能|不確定|未確認/.test(t);
+ const reset=withdrawn||next&&/(?:未受託成功|不成立|沒有受託|只有我(?:一個)?|只接我(?:一個)?)/.test(t)&&/在籍社員|同社社員|都是社員/.test(t)&&/書面委託/.test(t);
  if(!reset&&(!explicit||!appointed))return null;
- const law50=law('合作社法第50條：社員大會書面委託及人數','D0050112',50);
  const steps=[['社員大會：另一位社員、書面委託','不能親自出席的社員可書面委託同社另一位社員；同一位受託人只可代理一人，不能請任意非社員親友代理。請先核對兩邊會籍及委託書。']];
  const refs=[law50];
- if(/(?:我|本人).{0,4}未出席/.test(t)&&/異議/.test(t)&&/宣布的選舉結果|宣布選舉結果|現場選舉/.test(t)){
+ if(/(?:我|本人).{0,4}未出席|沒到場的合格社員/.test(t)&&/異議/.test(t)&&/宣布的選舉結果|宣布選舉結果|現場選舉|選舉程序異議/.test(t)){
   steps.push(['選舉結果異議另看出席','若是現場選舉、且你是未出席的選舉人或被選舉人，應於會議後三日內書面向主管機關提出，郵寄以郵戳為準；不是交給合作社就完成。']);
   refs.push(law('合作社選舉罷免辦法第37條：選舉結果異議','D0050022',37));
  }
- return {direct:true,guarded:true,category:'合作社｜社員大會代理',title:reset?'更正後只代理一人，可以用書面委託':'同一社員不能接受第二位社員的委託',summary:reset?'可以。若原本那一份確實未成立、這次只代理你一人，兩位都具同社社員資格，且用書面委託，就不會超過一人上限。':'不能再接同一場的第二份。一般合作社社員大會可以書面委託同社社員，但每位受託人最多代理一位社員。',steps,refs,meetingProxyByOrgContext:{case:'coop-single-mandate'},questionState:{focus:'coop-single-mandate'}};
+ return {direct:true,guarded:true,category:'合作社｜社員大會代理',title:reset?'更正後只代理一人，可以用書面委託':'同一社員不能接受第二位社員的委託',summary:reset?'可以。若原本那一份確實未成立或已合法撤回且不列出席，現在只剩一位社員委託，委託人與受託人都是同社具資格社員，且有有效書面，就不超過一人上限。':'不能再接同一場的第二份。一般合作社社員大會可以書面委託同社社員，但每位受託人最多代理一位社員。',steps,refs,meetingProxyByOrgContext:{case:'coop-single-mandate'},questionState:{focus:'coop-single-mandate'}};
 }
 function coopOrdinaryAssemblyProxy(question,last){
  const raw=normalize(question);
