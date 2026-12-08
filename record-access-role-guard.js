@@ -29,13 +29,13 @@ function cooperativeClaimAccess(q,prior){
  if(/信用合作社|信合社|政府資訊|縣府|主管機關|公所|公會|工會|基金會|農會|漁會|監事|補助|法院|解散|選舉|報警|還款期限|利率|催收|自己的.{0,5}(?:借款|貸款|交易)(?:明細|資料|紀錄)|索取|影印|複製|副本|公開/.test(q))return null;
  const follow=prior?.coopClaim===true&&/^(?:更正|是我說反|剛才說錯|補充|其實)/.test(q)&&/欠款|欠我|欠合作社|欠社裡|債權|借錢|借了錢/.test(q);
  if(!follow&&!/合作社/.test(q))return null;
- const nonmember=/(?:不是|並非|非|沒有當)(?:一般|普通|本社|合作社|該社)?社員|沒(?:有)?入社|未入社|沒(?:有)?加入合作社|從沒當社員/.test(q)||!!(follow&&prior.nonmember);
+ const nonmember=/(?:不是|並非|非|沒有當)(?:一般|普通|本社|合作社|該社)?社員|沒(?:有)?入社|未入社|沒(?:有)?加入合作社|從沒當社員/.test(q)||/^(?!.*(?:協會|社會團體))(?=.*合作社)(?=.*(?:不是|並非|非)(?:該社|這個)?會員)/.test(q)||!!(follow&&prior.nonmember);
  if(!nonmember||/(?:我|本人)(?:現在|其實|也|仍)?是(?:合作社|本社|該社)?社員/.test(q))return null;
  const wants=/(?:查|閱|看|翻|調)[^,。;!?]{0,12}(?:帳|簿冊|書類|財報|資產負債表|社員大會(?:紀錄|記錄))/.test(q);
  if(!wants&&!follow)return null;
  const facts=q.split(/[,，。;；!?！？]/).filter(c=>c&&!/^(?:反例|或是|又或者|假如|如果是|即使|不確定|不知道|分不清|不曉得|不是|不是在說|並非|而非)/.test(c)).join('，');
  const claimant=/(?:合作社|本社|該社|社裡|他們)(?:才是|是|確實|還|仍|有|也)?(?:欠我(?:的)?(?:錢|貨款|款項|工資)?|向我借了?錢)|我(?:是|才是)(?:普通|一般|這家)?合作社的?債權人/.test(facts)&&!/不是(?:合作社|他們|該社|社裡)欠我/.test(facts);
- const debtor=/(?:我(?:才|只|目前|本人|還|有|們)?|(?:錢|這筆錢)是我)(?:是)?欠(?:普通|一般|這家)?(?:合作社|社裡|本社|該社)(?:錢|款)?|(?:我(?:本人)?|是我)向(?:該|這家)?合作社借了?(?:錢|款)|我(?:是|才是)合作社的?債務人/.test(facts)&&!/不是我欠(?:普通|一般)?合作社/.test(facts);
+ const debtor=/(?:我(?:才|只|目前|本人|還|有|們)?|(?:錢|這筆錢)是我)(?:是)?欠(?:普通|一般|這家)?(?:合作社|社裡|本社|該社)(?:錢|款)?|(?:我(?:本人)?|是我)向(?:該|這家)?合作社借了?(?:錢|款)|我(?:是|才是)合作社的?債務人|(?:是)?(?:我)?欠款(?:給|予)(?:這家|普通)?合作社的人/.test(facts)&&!/不是我欠(?:普通|一般)?合作社/.test(facts);
  if(claimant===debtor)return null;
  const mixed=/(?:協會|社會團體)/.test(q);
  const assocMember=/另是(?:一個)?(?:普通|一般)?協會的?會員|(?:另外|另|另案|另一邊)(?:我)?(?:是|當)一家協會會員/.test(q);
@@ -45,7 +45,7 @@ function cooperativeClaimAccess(q,prior){
  return {direct:true,guarded:true,category:'合作社｜法定書類查閱',title:'先分清楚是誰欠誰，再判斷查閱資格',
  summary:(claimant?'如果確實是合作社欠你款項，你是合作社的債權人。即使不是社員，也可依第37條向合作社查閱第35、36條的法定書類。':'如果只有你欠合作社錢，而且你不是社員，僅憑債務人身分不能依合作社法第37條要求查閱合作社帳簿。')+(mixed?' 另一個協會分開看：你是該協會會員，可向該協會查閱會員大會會議紀錄。':''),
  steps:[step,...(mixed?[['協會那一項','會員可向自己所屬協會申請查閱大會會議紀錄；請列會議日期與議案。這是另一個團體的查閱權。']]:[])],
- refs:[coopAccess,...(mixed?[minutes]:[]),privacy],recordAccessRoleContext:{coopClaim:true,nonmember},questionState:{focus:'confirmed-record-access-roles'}};
+ refs:[coopAccess,...(mixed?[minutes]:[]),privacy],recordAccessRoleContext:{coopClaim:true,nonmember},questionState:{focus:'cross-explicit-answer-gate'}};
 }
 
 function route(raw,prior){

@@ -14,3 +14,14 @@ test('standalone creditor and oral correction after actual debtor answer',()=>{
 test('credit cooperative and unspecified direction retain baseline, do not guess',()=>{
  for(const q of ['信用合作社欠我貨款，我不是社員，想查帳簿。','普通合作社有借貸往來、我不是社員，要查帳簿，可嗎？','我是社員而且欠合作社錢，要查帳簿可以嗎？','我不是社員，合作社沒有欠我，我要查帳簿。','我不是社員，我欠合作社錢、合作社也欠我貨款，能查帳簿嗎？'])assert.equal(route(q),null);
 });
+
+test('explicit article remains an applied question; mark only when facts are decisive',()=>{
+ const r=route('普通合作社，只有我欠合作社錢，我不是社員也不是合作社的債權人。能依合作社法第35條查閱帳簿嗎？');
+ assert.equal(r?.questionState.focus,'cross-explicit-answer-gate');assert.match(r?.summary??'',/不能依合作社法第37條/);
+ assert.equal(route('請告訴我合作社法第35條的條文原文。'),null);
+});
+test('borrower who says 會員 rather than 社員 is not granted access',()=>{
+ const r=route('我不是會員也不是債權人，是欠款給合作社的人，能依合作社法查整本帳嗎？');
+ assert.match(r?.summary??'',/不能依合作社法第37條/);
+ assert.equal(route('我不是協會會員，合作社欠我貨款，想查合作社的帳簿。'),null);
+});
