@@ -1695,6 +1695,7 @@ let meetingProxyByOrgContext=null;
 let associationLiquidationCashContext=null;
 let associationDuesVoteContext=null;
 let disciplinaryMembershipContext=null;
+let registeredWithdrawalPrevious=false;
 let termContractContext=null;
 let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
@@ -2020,6 +2021,9 @@ async function ask(q){
   const heldAssociationLiquidationCash=associationLiquidationCashContext;associationLiquidationCashContext=null;
   const heldAssociationDuesVote=associationDuesVoteContext;associationDuesVoteContext=null;
   const heldDisciplinaryMembership=disciplinaryMembershipContext;disciplinaryMembershipContext=null;
+  const heldRegisteredWithdrawal=registeredWithdrawalPrevious;registeredWithdrawalPrevious=false;
+  const registeredWithdrawalNotice=window.verifiedRegisteredWithdrawalNotice?.(originalAsk,heldRegisteredWithdrawal);
+  if(registeredWithdrawalNotice){registeredWithdrawalPrevious=true;financeMeetingPlanner=null;renderAnswer(originalAsk,registeredWithdrawalNotice);return;}
   const heldTermContract=termContractContext;termContractContext=null;
   const heldWageLiability=wageLiabilityContext;wageLiabilityContext=null;
   const heldAssociationPropertyTax=associationPropertyTaxContext;associationPropertyTaxContext=null;

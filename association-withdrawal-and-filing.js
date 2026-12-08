@@ -2,6 +2,27 @@
 'use strict';
 const law=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const p=n=>law('人民團體法','D0050091',n),g=n=>law('人民團體會務輔導辦法','D0020094',n),m=n=>law('民法','B0000001',n);
+// Explicit court-registered civil association: voluntary departure is not expulsion.
+function registeredNotice(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>245||/合作社|信合社|公會|工會|財團法人|基金會|農會|漁會|被公司開除|解散|清算|勸募|正在法院送件|(?:還沒|沒有|未辦|尚未|不曾).{0,7}(?:法院)?(?:法人)?登記|僅縣府立案|只有縣府立案|不是.{0,5}法院登記/.test(t))return null;
+ if(!/協會|社團法人/.test(t)||!/法院.{0,10}(?:登記|有登記)|已(?:完成|辦妥)法人登記|(?:經|有)法院的法人登記/.test(t))return null;
+ const u=t.replace(/(?:不是|並非|不問)(?:大會|理事會)?(?:把我|我被)?(?:除名|開除)(?=[,，。;；、]|$)/g,'');
+ const follow=prior===true&&/^(?:只改|更正|補充)/.test(u)&&/同一個|原本|同一件|預告/.test(u);
+ if((!follow&&!/退會|退社|自己退出|自願離開|不想繼續當會員/.test(u))||/我被除名|已被除名|團體要除名|強制退會|辦理除名|同意除名|被除名/.test(u))return null;
+ const clean=u.replace(/(?:不是|並非|不是要)[0-9一二兩三四五六七八九十]+個?月(?:整)?/g,'');
+ const ns='([0-9]{1,2}|[一二兩三四五六七八九十]{1,2}|半)';
+ const a=clean.match(new RegExp('提前(?:要|須)?'+ns+'個?月'))||clean.match(new RegExp('(?:預告|通知|退會|退社)(?:期|期限|時間|是|為|改成|約定|要|須|提前|的|寫){0,8}'+ns+'個?月'))||clean.match(new RegExp('(?<![0-9])'+ns+'個?月前(?:先)?(?:說|通知|告知|講|預告)'));
+ if(!a)return null;
+ const n=/^\d+$/.test(a[1])?+a[1]:a[1]==='半'?0.5:a[1]==='十'?10:a[1].startsWith('十')?10+'〇一二三四五六七八九'.indexOf(a[1][1]):'〇一二三四五六七八九'.indexOf(a[1].replace('兩','二'));
+ if(!Number.isFinite(n)||n<=0)return null;
+ const extras=/會費|退款|退費/.test(u),vote=/計票|投票|出席|名冊/.test(u);
+ const summary='法院已登記的社團法人，民法第54條的退社預告期最多六個月。你說的 '+n+' 個月'+(n>6?'已超過這個上限，不能用超過法定上限的期間擋住退社。':'沒有超過預告期上限；不代表已能確定哪天生效。');
+ const steps=[['自願退社，不是大會除名','原則上社員可隨時退社；章程得依法約定事務年度終了或預告期滿才退社，不能把自願退出一律改成必須大會決議除名。留存書面送達證明，再按有效章程、送達及合法預告期間核對生效日；不憑聊天文字或尚未查證的日期猜。']];
+ if(vote)steps.push(['會籍生效日與當次名冊分開核對','退社確已生效，就不能以舊名冊、舊委託繼續計為該會有效會員或行使表決；仍在籍時依當次名冊與資格審定，不先自行刪除。']);
+ if(extras)steps.push(['已繳會費不保證全數退還','退費另看款項性質以及合法章程或通過的退費基準；不要把可以退會直接等同一定退費。先向協會索取現行基準及收據核對。']);
+ return {direct:true,guarded:true,category:'法院已登記之社團法人｜自願退社',title:'退社預告不能超過六個月',summary,steps,refs:[m(54),m(95),p(12),...(vote?[p(16),g(10)]:[])],questionState:{focus:'registered-voluntary-withdrawal-notice'}};
+}
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(t.length>205||!/協會|社會團體/.test(t)||/合作社|工會|公會|公司|基金會|農會|漁會|管委會|罷免|清算|解散|勸募/.test(t))return null;
@@ -29,6 +50,7 @@ function route(q){
  return {direct:true,category:'協會｜章程核備及會址備查',title:'章程已改且會址已搬，不能只報新會址',
   summary:'章程異動要核備，實際會址異動另由理事會通過報備查，兩項不能互相取代。若都要送，可請同一承辦確認是否同件檢送，但不能漏掉其中一項。',steps:[charter,move,...(notice?[venue]:[])],refs:[p(12),p(27),p(54),g(8),...(notice?[g(10)]:[])],questionState:{focus:'compound'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,registeredNotice};return;}
 root.verifiedAssociationWithdrawalAndFiling=route;
+root.verifiedRegisteredWithdrawalNotice=registeredNotice;
 })(typeof window!=='undefined'?window:globalThis);
