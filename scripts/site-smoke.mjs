@@ -2,6 +2,9 @@
 import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
+  // 每日巡檢 2026-12-08：公會理監事兼本會總幹事
+  ['公會理事長可以兼總幹事嗎', '不能兼任自己公會的總幹事'],
+  ['工業同業公會理事長可以兼任總幹事嗎', '工業團體法施行細則第25條'],
   // 每日巡檢 2026-12-08（review/daily）
   ['臨時會員大會怎麼開', '先符合召開時機'],
   ['改選理監事之後要在幾天內報縣府，要附哪些資料', '改選常用的應備文件有'],
