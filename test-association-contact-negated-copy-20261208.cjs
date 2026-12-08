@@ -31,3 +31,24 @@ test('a denied other-person request does not become an actual correction', () =>
   assert.match(a.summary,/15 日/);
   assert.doesNotMatch(a.summary,/30 日/);
 });
+
+test('oral denial keeps only the affirmed correction or copy', () => {
+  const mod = require('./association-own-contact-priority.js');
+  const direct = q => mod.explicitPrivateContactSplit(q) || mod.route(q);
+  for (const q of [
+    '一般協會只請他們改成最新，沒要拿我的資料影本，我的手機多久要回？',
+    '一般協會，我只想把自己的聯絡電話改成新的，沒要拿任何影本，幾天？',
+  ]) {
+    const a = direct(q);
+    assert.match(a.summary,/30 日/);
+    assert.doesNotMatch(a.summary,/15 日/);
+  }
+  for (const q of [
+    '更正：不要更改了，只要協會手上我本人資料的影本，不要其他會員的。跟誰申請、他們有幾天要決定？',
+    '更正：不改了，只要協會保管的我自己手機資料影本，幾天能決定？',
+  ]) {
+    const a = direct(q);
+    assert.match(a.summary,/15 日/);
+    assert.doesNotMatch(a.summary,/30 日/);
+  }
+});

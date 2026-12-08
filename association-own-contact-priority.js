@@ -70,12 +70,12 @@ function route(raw,last){
  const t=clean.replace(/^(?:只)?(?:更正|補充)(?:上一題|剛才|前面|同一件)[^,，。;；]{0,9}[,，。;；]/,'');
  const negRead=/(?:不是|並非|不要|不想|不用|沒有要|不必)(?:要|在)?(?:查閱|查詢|查|看|索取|拿|取)(?:資料|副本|複本|複製本|影本|整份名冊|同一筆資料)?(?=[,，、。;；]|$)/g;
  const negFix=/(?:不是|並非|不要|沒有要|不想|不請|不用|不必)(?:要|我|申請)?(?:請求)?(?:更正|修改|改|糾正|補正)(?:自己的|本人的|我的)?(?:資料|地址|住址|電話)?(?=[,，、。;；]|$)/g;
- const scope=t.replace(negRead,'').replace(negFix,'').replace(/(?:不是|沒有要|不想)(?:要|申請|給我)?(?:整本|整份)(?:名冊|資料|會員名冊)(?:要|的)?(?:副本|複本|複製本|影本)?(?=[,，、。;；]|$)/g,'');
+ const scope=t.replace(declineContactChange,'，').replace(declineContactCopy,'').replace(negRead,'').replace(negFix,'').replace(/(?:不是|沒有要|不想)(?:要|申請|給我)?(?:整本|整份)(?:名冊|資料|會員名冊)(?:要|的)?(?:副本|複本|複製本|影本)?(?=[,，、。;；]|$)/g,'');
  const personalPieces=scope.split(/(?:第二[件項]|第三[件項]|另外(?:仍|還|要看|我也是)|其餘|旁邊另有)/);
  const mine=personalPieces[0];
  const onlyReading=/(?:不是要|不請|不想|不用|現在不是要)(?:更正|改)(?:本人的|自己的|資料)?[,，].{0,15}只(?:要|想|問)/.test(t);
- const fix=!onlyReading&&/更正|補正|登錯|記錯|寫錯|打錯|資料有誤|改一改|請(?:協會|他|會方)改/.test(mine)&&contact.test(mine);
- const read=/(?:查(?:詢|閱|看)?|閱覽|看(?!到)|索取|拿|給我|申請)[^，,。;；]{0,10}(?:我本人的|我的|本人(?:的)?|自己的|同一筆(?:本人)?)(?:原本的|原本)?(?:資料|電話|地址|原本|個資|複本|副本)|(?:資料|個資)(?:的)?(?:複本|副本|複製本)|查本人(?=[及與、，,。]|$)|只要.{0,9}(?:複本|副本)/.test(mine)&&!/(?:不想|不是要|沒有要)(?:索取|拿|要)(?:副本|複本|影本)/.test(mine);
+ const fix=!onlyReading&&/更正|補正|登錯|記錯|寫錯|打錯|資料有誤|改一改|改成(?:新的?|最新的?)|請(?:協會|他|會方)改/.test(mine)&&contact.test(mine);
+ const read=/(?:查(?:詢|閱|看)?|閱覽|看(?!到)|索取|拿|給我|申請)[^，,。;；]{0,10}(?:我本人的|我的|本人(?:的)?|自己的|同一筆(?:本人)?)(?:原本的|原本)?(?:資料|電話|地址|原本|個資|複本|副本)|(?:資料|個資)(?:的)?(?:複本|副本|複製本|影本|影印本)|查本人(?=[及與、，,。]|$)|只要.{0,9}(?:複本|副本)/.test(mine)&&!/(?:不想|不是要|沒有要)(?:索取|拿|要)(?:副本|複本|影本)/.test(mine);
  const checkRoster=/大會|會前/.test(scope)&&/應出席|資格審定|審定資格|查名冊|閱覽名冊|閱覽應出席|(?:查|看)[^。；;]{0,18}名冊/.test(scope);
  const gov=/(?:向|跟|請|由|找)縣府/.test(scope)&&/(?:一般民眾|申請資訊|政府資訊|公眾調閱|申請.{0,12}名冊|提供未遮蔽)/.test(scope)&&/名冊|其他會員|第三人/.test(scope);
  if(!fix&&!read||!contact.test(mine)||!self.test(mine)&&!follow)return null;
@@ -133,12 +133,15 @@ function oralContactCorrection(t,prior){
 }
 // Keep the requested object separate from the negative clauses and from another holder's government record.
 const cancelCopy=/(?:並非|不是|不再|不需要|不想要|不要|不用|不必)(?:再|要|想|申請|請求|拿|取|看|給我){0,3}(?:(?:一般)?協會(?:留存|保有|手上)?(?:的)?)?(?:(?:我(?:自己|本人)?(?:的)?|本人(?:的)?|自己(?:的)?)?(?:聯絡)?(?:電話|手機|地址|住址|個人資料|個資|資料)(?:的)?)?(?:複製本|複本|副本|影本|影印本)(?:了)?(?=[,、。;!?]|但|而是|只(?:想|要)|$)/g;
+// Strip only a locally negated operation; keep later affirmative clauses.
+const declineContactChange=/(?:^|[,:、。;!?])(?:我)?(?:不再|不需要|不想|不要|不用|不必|不是要|不)(?:再|要|想|請求|申請|辦理){0,2}(?:更改|更正|修改|補正|改)(?:(?:我(?:自己|本人)?(?:的)?|本人(?:的)?|自己(?:的)?)?(?:電話|手機|地址|住址|個資|資料))?(?:了)?(?=[,、。;!?]|而是|只是|$)/g;
+const declineContactCopy=/(?:不要|不想|不用|不必|不是要|沒有要|沒要|沒打算|沒有打算|未申請|不申請)(?:再|想|要|去|申請|請求|拿|取|索取|取得|看|給我){0,3}(?:任何|那份|一份|我(?:自己|本人|的)?|本人|自己的|我的|的|電話|手機|地址|聯絡|個資|資料){0,8}(?:影印本|複製本|副本|複本|影本)(?:了)?(?=[,、。;!?]|但|而是|只是|$)/g;
 function personalCopyAndMinutes(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)(?:在|要)?替(?:他|別人|家人)拿(?:個人)?資料(?=[,、。;!?]|$)/g,'');
  const cancel=prior?.kind==='own-copy-minutes'&&/^(?:更正|補充|只改)[,:，：]?(?:地址|電話|資料)(?:沒有錯|沒錯|不用(?:更正|改)|不需要(?:更正|改))/.test(t)&&/其他(?:都)?不變|其他照舊/.test(t);
  if(!t||t.length>195||/^(?:換題|換一題|換個問題|另外問)/.test(t)||/縣府|政府|機關(?:已|持有)|合作社|公會|工會|銀行|外洩|通報|替(?:他|別人|家人)|(?<!不)要全(?:名冊|會員名冊)/.test(t))return null;
  const neg=/(?:不是|不要|不想|不用|不需要|不必)(?:要|想)?(?:更正|改)(?:我(?:的)?|自己(?:的)?|本人(?:的)?)?(?:電話|手機|地址|住址)[,，、。;；]/g;
- const split=t.replace(cancelCopy,'').replace(neg,'').replace(/(?:也)?不是要(?:全會員名單|全體會員名單|整份名冊|全名冊)[,，、。;；]/g,'');
+ const split=t.replace(declineContactChange,'，').replace(declineContactCopy,'').replace(cancelCopy,'').replace(neg,'').replace(/(?:也)?不是要(?:全會員名單|全體會員名單|整份名冊|全名冊)[,，、。;；]/g,'');
  const own=/(?:我自己的?|我本人的?|本人的?|我的|自己的|自己那份|我那份)[^,，、。；;？?]{0,18}(?:入會資料(?:的)?(?:影本|複製本|副本)?|資料(?:的)?(?:影本|複製本|副本)|影印本|複製本|影本|副本)/.test(split);
  const wants=/(?:想|只要|要|申請|請求|拿)[^,，、。；;？?]{0,20}(?:資料|複製本|影本|影印本|副本)/.test(split);
  const hasMinutes=cancel?!!prior.minutes:/(?:看|查閱|閱覽|想查)[^,，、。；;？?]{0,16}(?:會員大會|大會)?(?:會議)?紀錄/.test(split);
@@ -168,7 +171,7 @@ function explicitPrivateContactSplit(raw,prior){
  const minutesOwn=!choose&&!county&&minutes.test(t)&&/(?:同一|這個|本|我們)協會.{0,14}(?:已|正式|大會)|(?:想|要|請求)(?:查閱|閱覽|看).{0,12}(?:會員|大會)|會員(?:代表)?(?:可以|想|要).{0,8}(?:查閱|閱覽)/.test(t);
  const prep=t.replace(/^(?:我要|我再|我|再|只)?更正(?:上一題|剛才|前面|只改一點)?(?:的(?:目的|請求|意思))?[,:;。！？!?]+/,'');
  const pieces=prep.split(/(?:[。;；!?！？]|另(?:有一件|外(?:我|要)?|問|案)|第[二三23]件)/).filter(Boolean);
- const doingFix=/(?:更正|補正|修改|修正|改回去|改(?:本人|自己|我的)[^,。;!?]{0,17}(?:電話|手機|地址|住址)|(?:他|協會|會方)(?:幫我)?改|把.{0,10}(?:改過來|改正))/;
+ const doingFix=/(?:更正|補正|修改|修正|改成(?:新的?|最新的?)|改回去|改(?:本人|自己|我的)[^,。;!?]{0,17}(?:電話|手機|地址|住址)|(?:他|協會|會方)(?:幫我)?改|把.{0,10}(?:改過來|改正))/;
  const doingRead=/(?:查閱|查詢|查一下|瀏覽|閱覽|(?:想|要|先|請求|讓我)看|索取|取得|(?:要|拿|給|申請).{0,6}(?:影本|副本|複本)|看(?:它|原本|本人|我自己|我的))/;
  const denyNoun=/(?:不是|並非|不要|不想|不用|没有|沒有|並不|不)(?:要|去|再)?(?:申請|請求|取得|要)(?:整份|任何)?(?:複本|副本|複製本|影本)[^,、]{0,5}(?=[,、]|但|只|$)/g;
  const denyFix=/(?:並非|不是|不需要|不要|不想|沒有|沒|不必|不用|並不|暫不|先不|不)(?:打算|想|要求|要|再|請求|申請|辦理){0,4}(?:更正|補正|修改|修正|改(?:電話|地址|個資))[^,、]{0,25}?(?=[,、]|但|而是|只(?:想|要|請求)|$)/g;
@@ -180,7 +183,7 @@ function explicitPrivateContactSplit(raw,prior){
   if((publicAsk.test(piece)||minutes.test(piece))&&!selfItem.test(piece))continue;
   const own=selfItem.test(piece)||selfItem.test(prep)&&pieces.length===1;
   if(!own)continue;
-  const s=piece.replace(/(?:並非|不是|不想|不用|不請)(?:要|再|想)?改(?=[,、]|但|而是|只(?:想|要)|$)/g,'').replace(cancelCopy,'').replace(denyNoun,'').replace(denyFix,'').replace(denyRead,'');
+  const s=piece.replace(declineContactChange,'，').replace(declineContactCopy,'').replace(/(?:並非|不是|不想|不用|不請)(?:要|再|想)?改(?=[,、]|但|而是|只(?:想|要)|$)/g,'').replace(cancelCopy,'').replace(denyNoun,'').replace(denyFix,'').replace(denyRead,'');
   denied||=s!==piece;
   if(doingFix.test(s))fix=true;
   if(doingRead.test(s))read=true;
