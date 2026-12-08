@@ -16,3 +16,22 @@ const spoken=f('我們是一般協會，理事長那個位子已經空出來，�
 assert.match(spoken.summary,/剛好六個月不是不足六個月/);
 const written=f('我們一般協會的監事會召集人書面提辭還沒決議，卸召集人保留監事，剩五個月，何時補選、誰先開會、監事席找候補嗎？');
 assert.match(written.summary,/尚未經監事會決議准辭/);
+
+const common=f('一般協會理事會已用書面准理事長辭職，只剩四個月任期，需要補選還是可以代理？從何時起算？');
+assert.match(common.summary,/不足六個月.*一個月內.*代理/);
+assert.match(f('理事長辭呈理事會已經同意了，任期只剩四個月，能先找人頂著嗎、多久要弄好？我們是一般協會。').summary,/不足六個月/);
+const rejectWrongOrg=f('我們不是商業公會，是一般協會。理事長已正式准辭，再四個月就做完這屆，誰能先代、要多久、全部要改選嗎？');
+assert.match(rejectWrongOrg.summary,/不足六個月/);
+assert.match(rejectWrongOrg.steps[1][1],/不必整屆重選/);
+const eight=f('更正，不是剩四個月，是八個月，理事長同樣已經准辭。還能用代理嗎，多久內要補選？',rejectWrongOrg.vacancyRoleContext);
+assert.equal(eight.vacancyRoleContext.months,8);
+assert.match(eight.summary,/一個月內補選/);
+const four=f('更正，不是八個月，只剩四個月。已准離職，還非得選嗎，能誰先代，能代到什麼時候？',eight.vacancyRoleContext);
+assert.equal(four.vacancyRoleContext.months,4);
+assert.match(four.summary,/依法|依規定/);
+assert.equal(f('我們不是一般協會，是商業公會。理事長已正式准辭，只剩四個月，可否代理？'),null);
+assert.equal(f('一般協會理事長已辭職，另問全體理事總辭能不能改選下一屆？'),null);
+
+assert.match(common.summary,/已確認出缺/);
+assert.doesNotMatch(f('一般協會理事長提出辭職，我不確定是否已出缺，還有四個月，要補選嗎？').summary,/已確認出缺/);
+assert.equal(f('一般協會5位理事聯署開臨時理事會，理事長辭職了，幾天要開完？'),null);

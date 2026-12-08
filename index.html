@@ -2183,6 +2183,8 @@ async function ask(q){
   if(qualifiedAssemblyReceipt){qualifiedAssemblyReceiptContext=qualifiedAssemblyReceipt.receiptScope||null;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充大會收件:(filed|court)$/,(m,k)=>k==="court"?"已向法院登記為社團法人":"只有立案，沒有法院法人登記"),qualifiedAssemblyReceipt);return;}
   const registeredMemberMeeting=window.verifiedRegisteredMemberMeeting?.(originalAsk);
   if(registeredMemberMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registeredMemberMeeting);return;}
+  const checkedVacancyRole=window.verifiedAssociationChairVacancyRole?.(originalAsk,heldAssociationVacancyRole);
+  if(checkedVacancyRole){financeMeetingPlanner=null;associationVacancyRoleContext=checkedVacancyRole.vacancyRoleContext;renderAnswer(originalAsk,checkedVacancyRole);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock?.numericMemberPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const commercialConvenerMeetings=window.verifiedCommercialConvenerMeetings?.(originalAsk);
@@ -2465,8 +2467,6 @@ async function ask(q){
   if(assemblyReissue){financeMeetingPlanner=null;rescheduledNoticeContext=assemblyReissue.noticeContext;renderAnswer(originalAsk,assemblyReissue);return;}
   const filingTwoChecks=window.verifiedAssociationFilingTwoChecks?.(originalAsk);
   if(filingTwoChecks){financeMeetingPlanner=null;renderAnswer(originalAsk,filingTwoChecks);return;}
-  const checkedVacancyRole=window.verifiedAssociationChairVacancyRole?.(originalAsk,heldAssociationVacancyRole);
-  if(checkedVacancyRole){financeMeetingPlanner=null;associationVacancyRoleContext=checkedVacancyRole.vacancyRoleContext;renderAnswer(originalAsk,checkedVacancyRole);return;}
   const chairPlain=window.verifiedChairPlainLanguage?.(originalAsk);
   if(chairPlain){financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/[;；]理事長流程確認:(?:term|vacancy)$/,""),chairPlain);return;}
   const electionRecordTypo=window.verifiedAssociationRosterRecordCorrection?.(originalAsk,true);
