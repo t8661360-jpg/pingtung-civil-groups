@@ -1,0 +1,6 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),route=require('./association-charter-tally-order.js');
+const first='一般協會僅主管機關立案，會員大會實到60人，確定10份有效書面委託由不同會員各拿一份，並有100名正式會員。46票同意修章，出席和表決都過嗎？';
+test('confirmed distinct written proxies after explicit in-person count still count',()=>{const r=route(first);a.match(r?.summary||'',/全體 100 人.*70 人.*47 票.*46 票未達/);const follow=route('更正，不是46票，是47票，其餘不變。大會昨天實際閉會，章程票有到嗎，大會紀錄跟章程要分哪兩個日期？',r.associationCharterTallyContext);a.match(follow?.summary||'',/70 人.*47 票達/);});
+test('unknown written proxies do not cause known closure clock to be lost',()=>{const q='另問，沒有去法院登記的普通協會，有資格的100個，現場60個，另有10份委託還沒核對，46票同意改章，昨天已經正式散會。先答出席、紀錄何時報、會不會修成、要再核對什麼？';a.match(route(q)?.summary||'',/60 人親自出席.*100 人.*確認有幾份.*30日內/);a.doesNotMatch(route(q.replace('昨天已經正式散會','昨天沒有正式散會'))?.summary||'',/30日內/);});
+test('already-inclusive total cannot be doubled',()=>{const q='一般協會只有主管機關立案，全體100名，有效出席70人，已含10份有效書面委託各給不同會員，46票同意修改章程。';a.match(route(q)?.summary||'',/70 人.*47 票.*46 票未達/);a.doesNotMatch(route(q)?.summary||'',/80 人/);});
+test('an explicit not-included clause never looks like included',()=>{const q='一般協會只有主管機關立案，全體100名，有效出席60人，不含10份有效書面委託各給不同會員，46票同意修改章程。';a.doesNotMatch(route(q)?.summary||'',/46 票達/);});
