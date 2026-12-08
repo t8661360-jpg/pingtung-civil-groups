@@ -40,8 +40,9 @@ function technicalVotes(t){
 }
 function counts(t){
  const compact=t.match(new RegExp('('+num+')(?:位|人|名)(?:理事(?:與|和|及|、)?監事|理監事)(?:中|裡|內)?(?:(?:有|只)?到|有(?='+num+'(?:位|人|名)(?:出席|到場)))('+num+')(?:位|人|名)'));
- const compactTotal=compact?read(compact[1]):null;
- const compactAttendance=compact?read(compact[2]):null;
+ const shorthand=/社務會/.test(t)?t.match(new RegExp('('+num+')(?:個|人|位|名)(?:裡|當中|中)(?:實際|只有|有)?(?:來了?|出席|到場|到了?)('+num+')(?:個|人|位|名)')):null;
+ const compactTotal=compact?read(compact[1]):shorthand?read(shorthand[1]):null;
+ const compactAttendance=compact?read(compact[2]):shorthand?read(shorthand[2]):null;
  const statedSum=t.match(new RegExp('(?:當天|現場|這場|本次|社務會)(?:合法|實際|有效)?(?:到了?|出席)(?:'+num+')(?:名|位|人|個)?理事(?:'+num+')(?:名|位|人|個)?監事[，,、]?(?:共|合計)('+num+')(?:位|人|名|個)'));
  const attendance=compactAttendance??(statedSum?read(statedSum[1]):null)??find(t,[
   '社務會(?:本次|當天|現場)?(?:有效|合法|實際)?出席(?:的)?(?:理監事|理事(?:與|和|及|、)?監事)(?:一共|合計|共有|共|總共|有)?#(?:位|人|名|個)(?=[，,、；;。!?？！]|$)',
@@ -58,7 +59,11 @@ function counts(t){
   '(?:來了|到場了|報到了|實到有|到場只有|只有到)#(?:位|人|名)(?:理監事|理事、?監事)?',
   '#(?:位|人|名)(?:理監事|理事、?監事)到(?![任0-9〇零一二兩三四五六七八九十百千])']);
  const other=technicalVotes(t);
- const gross=find(other.text,[
+ // If "出席12人同意8票" is contiguous, "12人" is attendance, not yes.
+ // Remove a separately negated old value, then prefer an explicit vote unit.
+ const votesText=other.text.replace(new RegExp('(?:不是|並非|不再是|從)'+num+'票(?=[，,、；;。!?？！]|改|$)','g'),'');
+ const gross=find(votesText,[
+  '(?:贊成|同意)(?:票數)?(?:的是|是|為|共|:)?#票(?:同意|贊成|通過)?',
   '#(?:位|人|名|席|個)(?:說|投|表決)(?:把.{0,10}除名|贊成|同意)',
   '(?:同意|贊成)(?:是|為|共)?#(?:位|人|名|個)(?=[，,、；;。!?？！]|$)',
   '#(?:位|人|名|席|個)(?:投)?(?:同意|贊成)(?=除名)',
@@ -235,7 +240,7 @@ function numericPriority(q){
 function correctedCount(previous,q){
  if(!previous)return null;
  const t=clean(q);
- if(!/^(?:補充|更正|其實|現在確認|改成|同一個普通合作社的除名案[，,]改)/.test(t)||t.length>155||/換一題|新題|協會|公會|信用合作社|信合社|理監事(?:任期|選舉|改選)|不是除名|改成普通議案|改成一般議案/.test(t))return null;
+ if(!/^(?:補充|更正|其實|現在確認|改一下|改成|同一個普通合作社的除名案[，,]改)/.test(t)||t.length>155||/換一題|新題|協會|公會|信用合作社|信合社|理監事(?:任期|選舉|改選)|不是除名|改成普通議案|改成一般議案/.test(t))return null;
  const original=typeof previous==='object'&&previous?previous.original:previous;
  const normalized=normalizeCoopAlias(clean(original));
  const prior=answer(normalized,previous?.data);if(!prior?.canCorrectCoopCounts)return null;
