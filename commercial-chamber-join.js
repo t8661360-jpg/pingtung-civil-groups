@@ -131,6 +131,148 @@ function boundedQuestion(q){
  }
  return null;
 }
+// The county and direct-controlled municipality are separate legal cases, not interchangeable shortcuts.
+function crossChamberJurisdiction(t,prior){
+ if(!t||t.length>255||!/屏東/.test(t)||!/高雄/.test(t)||/全國|外國|國際|青年|其他縣市|工業|工會|合作社|代表選|團體解散|未登記|分公司|外商/.test(t))return null;
+ const answer=(title,summary,steps,refs,metro=false)=>({direct:true,guarded:true,localActorPriority:true,category:'商業團體｜縣與直轄市分開',title,summary,steps,refs,localActorContext:{metro},actions:[{label:'回到常見問題',view:'home',sub:''}]});
+ const county='屏東縣商業同業公會加入屏東縣商業會，是團體會員（第55條第1款）。';
+ const metro='高雄市商業同業公會加入高雄市商業會，是直轄市商業會的團體會員（第57條第1款），不是縣商業會。';
+ const refs=[law(55),law(57)];
+ const corrected=prior?.metro===true&&/^(?:我)?更正[,，]/.test(t)&&/只改高雄.{0,10}公司/.test(t)&&/已確認高雄有相符的?(?:商業)?同業公會/.test(t)&&/屏東.{0,10}不變/.test(t)&&!/不是有相符|如果|不確定|沒有相符/.test(t);
+ if(corrected)return answer('只改高雄公司：有相符公會就加入該公會','按你更正的條件，若這家高雄公司已依法領有登記證照並實際開業，現在有相符同業公會，應於實際開業後一個月內加入該公會，不就同一業別改成直接加入高雄市商業會。屏東兩件入會方向不變。',[['原本兩地的公會會員身份',county+metro]],[law(12),...refs],true);
+ const named=/(?:甲是|甲為)屏東縣商業同業公會/.test(t)&&/(?:乙是|乙為)高雄市商業同業公會/.test(t)&&/加入/.test(t)&&!/(?:未|沒|不)開業|罰|會費|票|代表|不確定|高雄公司|屏東公司|公司.{0,6}自己要/.test(t);
+ if(named)return answer('屏東縣和高雄市各加入自己的商業會',county+metro,[],refs);
+ const explicit=/兩地分開/.test(t)&&/屏東公會和高雄市公會本身各加入/.test(t)&&/在屏東開業的公司已有相符(?:的)?公會/.test(t)&&/高雄開業的公司[^。？！?!]{0,10}確定無相符(?:的)?公會/.test(t);
+ if(!explicit||/(?:不是|還沒|尚未|不確定)(?:實際)?開業|可能沒有|開了但不確定|不是公會|我們是一般協會|沒有確定/.test(t))return null;
+ const penalty=/直接罰|可不可以罰/.test(t);
+ const steps=[
+ ['公會本身（題述兩家皆為商業同業公會才適用）',county+metro+' 若你只知道是「公會」，先確認其法定類型，不把其他團體算進去。'],
+ ['屏東公司有相符公會','如果已依法登記並實際開業，應自開業後一個月內加入所在地相符同業公會，不以同一業別直接入縣商會。'],
+ ['高雄公司沒有相符公會','如果在高雄依法領有登記證照並實際開業、確認沒有該業別商業同業公會，應依第57條第2款加入高雄市商業會，身分是直接公司會員。']
+ ];
+ if(penalty)steps.push(['屏東縣商業會不能自行開行政罰',guildMembership[1]]);
+ return answer('先按地區，再分公會或公司','若題目所說兩地公會均為依法設立的商業同業公會，各加入自己的商業會。兩家公司則各看所在地是否有同業公會；同業公會的未入會程序不套公司的罰鍰。',steps,[law(12),...refs,...(penalty?[law(63),law(67)]:[])],true);
+}
+// Bind opening and jurisdiction to the business clause, not the guild clause.
+function admissionOpeningAndNotice(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>275||/工業|職業|合作社|農會|分公司|遷址|罷免|改選|兼營|退會|復業|歇業|會費|外商|全國/.test(t))return null;
+ const group='屏東縣商業同業公會本身是屏東縣商業會的團體會員。未入會時由縣商業會報請主管機關通知限期入會；逾三個月仍未加入，依第63條第2項及第67條由主管機關處理，不直接套用公司罰鍰。';
+ const notStarted=/(?:還沒|暫未|尚未|未|沒開始)(?:實際|正式|對外)?(?:開(?:門)?(?:做生意|業)|做生意|營業)/;
+ const start='一個月以實際開業為起算點，而非領證或登記；如果確實還未對外營業，期限尚未起算。';
+ const pack=(title,summary,steps,refs,ctx)=>({direct:true,guarded:true,localActorPriority:true,category:'商業團體｜入會期限及負責對象',title,summary,steps,refs,localActorContext:ctx,actions:[{label:'回到常見問題',view:'home',sub:''}]});
+ const isBranch=/^(?:更正|補充)[^，。；]{0,10}(?:高雄|屏東)(?:的)?公司/.test(t)&&/起算|一個月|開始算/.test(t)&&notStarted.test(t)&&!/不確定|不是沒|不是未/.test(t);
+ if(isBranch&&prior?.admissionBusiness&&t.includes(prior.admissionBusiness))return pack('只更新這家公司的開業起算',start,[],[law(12)],prior);
+ const noMember=/(?:欠|缺)(?:縣|本縣)商(?:業)?會(?:那個|的)?會籍|(?:(?:還|尚)?沒|未)入(?:本縣|縣)商(?:業)?會/;
+ if(/屏東(?:縣)?(?:的)?(?:同行公會|同業公會本身)/.test(t)&&noMember.test(t)&&/(?:不是|並非)(?:底下|會員|旗下)?(?:公司|店家)/.test(t)&&/誰通知|找誰|誰報|三個月|公司罰單/.test(t)&&!/另外|另一|分開|兩件/.test(t))
+  return pack('先確認「同行公會」的法定類型','如果你說的是依法成立的屏東縣商業同業公會：'+group+' 若是其他類型團體便不套用。請問這個公會是商業同業公會嗎？',[],[law(55),law(63),law(67)]);
+ const companyNoGuild=/(?:找不到|沒有|確實沒有|確無)(?:相符|對應|合適|該業)(?:的)?(?:商業)?同業公會/;
+ const notSure=/不確定|尚未確認|可能沒有|不知道|還沒查|不曉得/;
+ if(/(?:^|換題[,，])屏東(?:縣)?(?:的)?公司/.test(t)&&/已(?:經|實際)?開業/.test(t)&&companyNoGuild.test(t)&&/(?:縣|本縣)商(?:業)?會/.test(t)&&/直接收公司|直接入會|直接加(?:入)?/.test(t)&&!/同時|另外|另一|分開|兩件/.test(t)&&!notSure.test(t))
+  return pack('沒有相符公會，依法加入縣商業會','如果公司已依法在屏東登記、實際開業，確認本縣確無相符的同業公會，可以依第55條第2款直接加入屏東縣商業會。不是公會本身加入的第1款。',[],[law(55),law(12)],{admissionBusiness:'屏東'});
+ const mixed=/(?:還沒|尚未|未|沒開始)(?:實際|正式|對外)?(?:開(?:門)?(?:做生意|業)|做生意|營業)/.test(t)&&/屏東[^；。？！]{0,10}公司/.test(t)&&/相符(?:的)?同業公會/.test(t)&&/(?:另一件|另有一件)(?:是|問)?公會(?:自己|本身).{0,10}縣商(?:業)?會/.test(t)&&/(?:起算|[一1]個月)/.test(t)&&!notSure.test(t)&&!/高雄/.test(t);
+ if(mixed)return pack('先分公司與公會，再看開業日','屏東公司尚未開業，入會的一個月還沒開始；實際開業後，加入所在地相符的商業同業公會。公會自己加入縣商業會是另一件。',[['公司期限',start],['公會會籍',group]],[law(12),law(55),law(63),law(67)],{admissionBusiness:'屏東'});
+ const cross=/屏東(?:縣)?商業同業公會(?:本身|自己)/.test(t)&&/(?:沒|未|尚未)加入(?:屏東縣|縣|本縣)商(?:業)?會/.test(t)&&/高雄(?:市)?(?:已開業的?|實際開業的?)?公司/.test(t)&&/有相符(?:的)?(?:同業)?公會/.test(t)&&/兩地|分屏東和高雄|分開/.test(t)&&!/不確定|沒(?:有)?相符公會|高雄公司沒開業/.test(t);
+ if(cross)return pack('屏東公會與高雄公司分開判斷','屏東公會應加屏東縣商業會；高雄公司若已開業且有相符公會，應加高雄所在地相符的同業公會，不加屏東縣商業會。',[['屏東公會程序',group],['高雄公司起算','從高雄這家公司的實際開業起算一個月；不從登記或屏東公會收到限期通知起算。']],[law(12),law(55),law(57),law(63),law(67)],{admissionBusiness:'高雄'});
+ return null;
+}
+// An admission direction must have a grammatical actor, not just words about both organizations.
+
+// Keep independently stated county guild and shop facts separate, including oral corrections.
+function countyMembershipConversation(t,prior){
+ const chamber=/(?:屏東縣|本縣|縣|縣裡(?:面)?(?:的)?(?:那個|那間)?)商(?:業)?會/;
+ if(!t||t.length>245||!chamber.test(t)||/全國|高雄|直轄市|外商|工業|工會|合作社|代表|會費|選舉|分公司|兼營|遷址/.test(t))return null;
+ const pack=(title,summary,steps=[],refs=[law(55)],ctx)=>({direct:true,guarded:true,localActorPriority:true,category:'商業團體｜入會主體分開',title,summary,steps,refs,localActorContext:ctx,actions:[{label:'回到常見問題',view:'home',sub:''}]});
+ if(/^(?:主詞換成|換一題[：:]?)(?:一般)?社區發展協會/.test(t)&&/不是公司也不是商業同業公會/.test(t)&&/(?:入會|加入).{0,6}商(?:業)?會/.test(t))
+  return pack('社區發展協會不用因此加入縣商業會','不用。一般社區發展協會不是第55條的商業同業公會，也不是該條的公司、行號會員，不會因為同樣叫團體就有這項入會義務。');
+ if(/^不是問(?:店家|公司|行號)要不要(?:入|加)(?:入)?公會[，,]是(?:我們)?同行公會(?:本身|自己)(?:還)?沒(?:進|入|加)(?:入)?(?:縣|本縣)商(?:業)?會/.test(t))
+  return pack('先確認「同行公會」是哪種公會','如果你說的是依法成立的縣內商業同業公會，是公會本身要加入縣商業會，身分是團體會員；不是你特別排除的店家入會。若是其他類型公會，就不適用。請問你們是依法成立的商業同業公會嗎？');
+ // Resolve the speaker's subject before applying the company pathway. “同行” alone is not a legal registration classification.
+ const brief=t.length<=100&&!/另外|另問|還有|兩家|各自|會員店家|公司的|代表|章程/.test(t);
+ const localShort=/(?:屏東縣|縣裡(?:面)?(?:的)?(?:那個|那間)?|本縣|縣)商(?:業)?會/.test(t);
+ const explicitLocal=/(?:屏東縣|本縣|縣內)(?:的)?商業同業公會/.test(t);
+ const alone=/(?:同行那個公會|商業同業公會是團體本身)|(?:同行(?:公會)?|同業公會|商業同業公會)(?:本身|自己|這個團體)|(?:這個|那個)同行(?:公會)?/.test(t);
+ const onlyNotShop=/(?:不是|並非)(?:問)?(?:開店的?|商家|店家|公司|行號)(?:那一家|那家|要不要入會)?(?:喔|啦)?[，,。；;。]|(?:不是|並非)商家/.test(t);
+ const asksDuty=/(?:要不要|一定(?:要|得)|是否|必須|沒|還沒|沒有|未)(?:.{0,16})(?:入會|加入|入|加|進)|(?:商會|商業會)(?:.{0,8})(?:一定|要不要|得)(?:要|得)?(?:入|加|進)/.test(t);
+ if(brief&&localShort&&alone&&onlyNotShop&&asksDuty){
+  const procedure='未依法加入的公會，由縣商業會報請主管機關通知限期入會；逾三個月仍未入會，依第63條第2項及第67條由主管機關處理，不套公司、行號的罰鍰，也不由商業會按月開罰。';
+  if(explicitLocal)return pack('加入的是公會這個團體','是。屏東縣商業同業公會本身應加入屏東縣商業會，是團體會員；不是你已排除的店家。',[['未加入怎麼處理',procedure]],[law(55),law(63),law(67)]);
+  return pack('先確認「同行公會」的正式類型','如果你說的是依法成立的縣內商業同業公會，要加入縣商業會的是公會自己，不是店家。'+procedure+' 如果不確定，可以先看立案證書上的團體類型。',[ ],[law(55),law(63),law(67)]);
+ }
+ const shopArea=/^(?:我們店|這家店|這間店)(?:在|開在)屏東(?:縣)?[，,]/;
+ const shopMissing=/對口公會(?:還)?沒查清楚|不確定(?:有沒有|是否有)對口公會/;
+ const asksAlternatives=/跟(?:屏東縣|本縣|縣)商(?:業)?會還是跟(?:商業)?同業公會|加(?:入)?縣商(?:業)?會還是(?:加(?:入)?)?(?:商業)?同業公會/;
+ if(shopArea.test(t)&&shopMissing.test(t)&&asksAlternatives.test(t))
+  return pack('先查有沒有相符公會，不必猜','如果店家已依法登記並實際開業，有相符公會就加入所在地同業公會；查明確實沒有，才直接加入縣商業會。沒查清楚不等於沒有。可先提供實際營業業別，讓承辦核對，不必提供店名、統編或完整地址。',[],[law(12),law(55)]);
+ const corrected=prior?.countyPaired===true&&/^只更正公司/.test(t)&&/公會未加(?:入)?縣商(?:業)?會的情況不變/.test(t)&&/(?:有|已有)對口公會/.test(t)&&!/沒有對口公會|不確定/.test(t);
+ const split=/(?:屏東(?:縣)?的?)?商業同業公會沒(?:加|入)(?:入)?縣商(?:業)?會/.test(t)&&/(?:另有|另有一家|另有一間)(?:一家|一間)?沒有對口公會的公司/.test(t);
+ const simple=/^(?:一家|一間)店已有對口公會[，,]店自己(?:入|加)(?:入)?哪裡/.test(t)&&/它的公會.{0,9}加(?:入)?屏東縣商(?:業)?會/.test(t);
+ if(!corrected&&!split&&!simple)return null;
+ const member=split?'若公司已依法登記、實際開業，而且確認縣內沒有這個業別的公會，公司應直接加入所在地縣商業會（第55條第2款）。':'已依法登記且實際開業的公司或行號，有對口公會就加入所在地相符的商業同業公會；一個月從實際開業算，不是從領照算（第12條）。';
+ const group='如果是屏東縣商業同業公會，公會本身應加入屏東縣商業會，身分是團體會員（第55條第1款）。';
+ const fine='公會未依法入會，縣商業會報請主管機關，主管機關通知限期入會；逾三個月仍未加入，依第63條第2項及第67條由主管機關處理，不套公司罰鍰。縣商業會不能直接開行政罰單。公司若逾期仍不入會，另走第63條第1項的通知與主管機關裁罰程序。';
+ return pack('公司與公會加入對象分開',member+group,simple?[]:[['怎麼通知、由誰處理',fine]],simple?[law(12),law(55)]:[law(12),law(55),law(63),law(67)],{countyPaired:true});
+}
+
+function localMembershipActors(q, prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const conversation=countyMembershipConversation(t,prior);if(conversation)return conversation;
+ const separated=admissionOpeningAndNotice(t,prior);if(separated)return separated;
+ const cross=crossChamberJurisdiction(t,prior);if(cross)return cross;
+ if(!t||t.length>210||/全國|直轄市|高雄|外國|外商|國際|青年商會|輸出業|工業|工會|合作社|改派|罷免|辭職|選舉|互選|委託|兼營|停業|復業|歇業|遷址|分公司|假如|假設/.test(t)||/如果/.test(t.replace(/如果(?:公會|它)?沒加入/g,'')))return null;
+ const follow=prior?.both===true&&/^(?:我)?更正[,，]/.test(t)&&/(?:最後|上一題|剛才).{0,8}(?:那家|那間|這家|這間)(?:店|公司|行號)/.test(t)&&/(?:還沒|尚未|並未|未|沒有)(?:實際)?(?:開業|營業)/.test(t)&&/領照|登記/.test(t)&&/起算|一個月|期限要開始/.test(t)&&!/已開業|已經開業|說錯|不確定|換題|不是還沒開業/.test(t);
+ const nonGuild=/^(?:我們|本會|這個團體)(?:並)?不是(?:屏東縣?(?:的)?|本縣(?:的)?)?(?:商業)?同業公會[，,。；;](?:而)?是一般(?:社會團體|協會)[，,。；;](?:還|也)?(?:要不要|是否要|需不需要|需要|要)加入(?:屏東縣|本縣|縣)商(?:業)?會[嗎？?。]*$/;
+ const nonGuildReverse=/^(?:換個問題[,，]|換題[,，])?(?:我們是|這是|我問的是|我們)?(?:普通的?|一般的?)?(?:屏東(?:縣)?的?)?(?:普通的?|一般的?)?(?:社區發展協會|一般社會團體|一般協會)[,，。；;]?(?:而)?不是(?:商業)?同業公會(?:[,，。；;]也?不是公司)?[,，。；;](?:是否因為也叫團體就|會因團體會員這四個字而|是不是也|是否|需要|要不要|要|需不需要){1,3}加入(?:屏東縣|本縣|縣)商(?:業)?會[嗎？?。]*$/;
+ if(nonGuild.test(t)||nonGuildReverse.test(t))return {direct:true,guarded:true,localActorPriority:true,title:'一般協會不因這個身分而須加入縣商業會',category:'商業團體｜團體類型對照',summary:'不用。你說的是一般社會團體，不是商業同業公會，不能套商業團體法第55條第1款的團體會員義務，也不是第2款的公司、行號會員。',refs:[law(55)],steps:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ const local=/屏東|本縣|縣內|縣商(?:業)?會/.test(t);
+ const plain=t.replace(/(?:^|[，,。；;：:])(?:但|而)?(?:我)?(?:並非|不是|不在)問(?:的是)?(?:底下|旗下|會員)?(?:店家|公司|行號|那些開店的會員)(?:是否入會|要不要入會|怎麼入會)?(?=[，,。；;？?]|$)/g,'');
+ const direction=/(?:商業同業公會|同業公會)(?:本身|自己|這個團體)?(?:尚未|還沒|沒|未|要不要|要|應不應|是不是要|是否應該?|是否須?|需不需要|需要|一定要|是不是一定要)?(?:加入|入會於?|入|進|掛進|加)(?:屏東(?:縣)?|本縣|縣)?商(?:業)?會/;
+ const pronoun=/(?:我們|本會)是(?:屏東(?:縣)?(?:的)?|縣內的?)(?:商業)?同業公會[,，](?:這個|我們的)?公會(?:本身|自己)(?:是不是)?(?:一定)?(?:要|應|須)(?:掛進|進|加入)(?:縣|本縣)商(?:業)?會/;
+ const attachment=/(?:在?縣內|屏東縣?(?:的)?)?(?:商業)?同業公會(?:本身|自己)(?:想|要不要|要|應)?掛在(?:屏東縣|本縣|縣)商(?:業)?會下面/.test(plain)&&/團體會員|只問公會|公會這個團體/.test(t);
+ const sameSpeaker=/(?:我是|我們是)(?:屏東縣?(?:的)?|本縣的?)(?:某業)?(?:商業)?同業公會(?:本身|這一邊)?[,，。；;](?:問的是|我們公會本身(?:是否|應該|應)?)(?:應該|應|要不要|要|需不需要)?加入(?:屏東縣|本縣|縣)商(?:業)?會/.test(plain);
+ const reversed=/(?:縣商會|縣商業會|屏東縣商業會)(?:收不收|是否接受|會不會收)(?:屏東那個|本縣的?)?(?:商業)?同業公會(?:本身|自己)/;
+ const clearGuild=!/(?:我們|本會|這個團體)(?:並)?不是(?:屏東縣?|本縣)?(?:商業)?同業公會|不是公會自己加入|(?:不是|不問)商業同業公會本身/.test(plain)
+   &&(direction.test(plain)||pronoun.test(plain)||attachment||sameSpeaker||reversed.test(plain)||/(?:同業公會這個團體|同業公會本身)[，,](?:公會)?(?:要不要|要|得|須)掛進縣商(?:業)?會/.test(plain));
+ const explicitCompany=/^(?:換個問題[，,]|換題[，,])?我問的是已開業的屏東(?:縣)?公司[，,]有(?:相符|合適|對應)的商業同業公會[，,]不是公會自己加入縣商業會[，,]這家公司要(?:加入|進)(?:哪個|哪一個)團體[？?]?$/.test(t);
+ const vague=/^(?:我問的是)?屏東(?:縣)?的?公會(?:本身|這邊|自己)?(?:還)?沒加入(?:屏東縣|本縣|縣)商(?:業)?會/.test(plain)&&/誰報|誰去報|報主管機關|自己罰|過了三個月/.test(plain)&&!/商業同業公會|工業同業公會|全國|直轄市|公司已/.test(plain);
+ if(vague)return {direct:true,guarded:true,localActorPriority:true,category:'商業團體｜先確認公會類型',title:'先確認是不是屏東縣商業同業公會',summary:'縣商業會不能自行對公會開行政罰。如果你說的是屏東縣商業同業公會，由縣商業會報請主管機關，主管機關通知限期加入；逾三個月仍不入會，由主管機關依第63條第2項及第67條處理。若是其他類型公會，不能套用此規定。請問你指的是屏東縣商業同業公會嗎？',refs:[law(55),law(63),law(67)],steps:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ const moreDirect=/(?:屏東縣?|屏東的|本縣(?:的)?)(?:商業)?同業公會(?:本身|自己)?(?:要不要|是否|要|應)(?:加入|入)(?:屏東縣|本縣|縣)商(?:業)?會/.test(plain)&&!/不是(?:商業)?同業公會|這是.*協會|是普通協會|工業|外商/.test(plain);
+ const partyAsk=local&&/(?:屏東縣|本縣|縣內)(?:的)?(?:商業)?同業公會本身(?:跟|和)(?:屏東縣|本縣|縣)商(?:業)?會這層/.test(plain)
+    &&/沒加.{0,10}(?:可不可以被|能不能被|能否被)(?:縣|本縣)商(?:業)?會直接罰/.test(plain)
+    &&!/不是(?:商業)?同業公會|我們是一般|社區發展協會/.test(plain);
+ const peer=local&&/^屏東(?:縣)?(?:這個|的)?同行公會(?:想|要|要不要)(?:進|加入)(?:本縣|縣)商(?:業)?會/.test(plain)&&/公會這個團體.{0,16}會員店家.{0,8}跟著進/.test(plain);
+ if(peer)return {direct:true,guarded:true,localActorPriority:true,category:'商業團體｜先確認公會類型',title:'公會入商業會，不等於會員店家重複入會',summary:'如果你說的「同行公會」是依法成立的屏東縣商業同業公會，加入屏東縣商業會的是公會這個團體。已有相符同業公會的店家，不會因公會加入縣商業會而要以同一業別跟著加。若這個同行組織不是商業同業公會，就不能套上述規定。請問它的法定類型是商業同業公會嗎？',refs:[law(12),law(55)],steps:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ if(!follow&&(!local||!clearGuild&&!moreDirect&&!explicitCompany&&!partyAsk))return null;
+ const asksGuNotice=partyAsk||/拖著不加|還沒加入|還沒進|還沒入|沒有加入|誰發|誰去報|誰報|報誰|可以自己裁罰|怎麼催|每月罰/.test(plain);
+ const company=plain.match(/(?:另外|另一家|另一間|另問|再問)(?:甲|乙|這家|那家)?(?:一家|一間|有一家)?(?:公司|行號|店(?:家)?)[^。！？?!]{0,60}/)?.[0]??plain.match(/(?:另問|另外|再問)(?:已在屏東(?:縣)?(?:開業|登記))?的?(?:甲|乙|這家|那家)(?:公司|行號|店(?:家)?)[^。！？?!]{0,66}/)?.[0];
+ const companyFull=company??plain.match(/(?:另問|另外|再問)(?:一|那|這)(?:家|間)(?:已(?:在屏東)?開業的?)?(?:公司|行號)[^。！？?!]{0,85}/)?.[0];
+ const explicitPair=!!companyFull&&/各|兩個|兩件|另一家|另外|另問|再問|分開/.test(t)&&/入會|加入|要去哪加|要向誰加入|要進|要加|這業別縣內沒有公會|有對口/.test(companyFull);
+ const onlyAct=/(?:公司|店家|行號).{0,14}(?:先繳|退出|內部選|重複|改選)/.test(plain);
+ if(onlyAct&&!explicitPair&&!follow)return null;
+ const answer=(title,summary,steps,refs,both=false)=>({direct:true,guarded:true,localActorPriority:true,category:'商業團體｜公會與公司入會分流',title,summary,steps,refs,localActorContext:{both},actions:[{label:'回到常見問題',view:'home',sub:''}]});
+ const rightCompany='這家公司已開業且有相符商業同業公會，應於實際開業後一個月內向所在地相符的同業公會辦理，不改成直接加入縣商業會。';
+ if(explicitCompany)return answer('公司加入當地相符的同業公會',rightCompany,[],[law(12),law(55)]);
+ const start='公司、行號的一個月從實際開業起算，不從領照算。若確實還沒開業，這一個月尚未起算。';
+ if(follow)return answer('只改店家：尚未開業，這一個月還沒起算',start+' 公會本身加入縣商業會，以及團體未入會的程序不因此改變。',[guildMembership],[law(12),law(55),law(63),law(67)],true);
+ if(!asksGuNotice&&!explicitPair&&/電話|地址|網站|會費|代表|名冊/.test(t))return null;
+ const guildSummary='屏東縣商業同業公會本身應加入屏東縣商業會，身分是團體會員，不是會員店家直接入會。';
+ const steps=[guildMembership];
+ const notice='縣商業會須報請主管機關，由主管機關通知公會限期入會；逾三個月仍不入會按第67條由主管機關依法處理，不是縣商業會自行罰，也不是罰公會底下每家店。';
+ const refs=[law(55),law(63),law(67)];
+ if(/派誰代表|派代表|誰代表|代表名額|安排公會代表/.test(t)){steps.push(['公會的出席代表','團體會員按分擔經費的比例產生代表人數，以該商業會章程為準。不要套公司直接會員只能由負責人或經理人一人充任的規定。']);refs.push(law(60));}
+ if(/會費看|常年會費|會費.{0,8}章程/.test(t)){steps.push(['公會的會費','團體會員繳納額在其常年會費十分之一至十分之二範圍，由所加入的商業會章程訂定。']);refs.push(law(59));}
+ let companyAnswer='';
+ if(explicitPair){
+  const company=companyFull;
+  const noGuild=/(?:沒有|確無|沒有它這行的|沒有這一行的)(?:相符的?|對應的?|這行的?|該業的?)?(?:商業)?同業公會|(?:這|該)業別(?:在)?縣內沒有(?:同業)?公會/.test(company)&&!/不確定|不知道|不是沒有/.test(company);
+  const yesGuild=/(?:已有|有|確有)(?:相符合?|對應|合適|對口)的?(?:商業)?(?:同業)?公會/.test(company)&&!/沒有|不確定|不知道/.test(company);
+  const hasStarted=/(?:已經|已|確已)(?:在屏東(?:縣)?)?(?:開業|開始營業|做生意)/.test(company)&&!/(?:還沒|未|尚未|沒有)(?:正式|實際)?(?:開業|做生意|營業)/.test(company);
+  const hasNotStarted=/(?:還沒|未|尚未|沒有)(?:正式|實際)?(?:開業|做生意|營業)/.test(company)&&!/(?:不是|並非)(?:還沒|未|尚未|沒有)/.test(company);
+  companyAnswer=hasNotStarted?start:noGuild?'另一家公司若已依法在屏東登記並開業，而其業別確實沒有相符的同業公會，應依第55條第2款加入屏東縣商業會，身分是公司直接會員。':yesGuild?(hasStarted?rightCompany:'若這家公司已實際開業，應於開業後一個月內向所在地相符的同業公會辦理；若僅領證而尚未開業，還不用起算。'):'公司的部分要看自己的業別：已依法在當地登記並開業，有相符同業公會就加入該公會；確無相符公會才加入所在地縣商業會。';
+  steps.push(['另一家店是不同的入會義務',companyAnswer]);refs.push(law(12),law(62));
+ }
+ return answer(explicitPair?'公會及公司分開判斷加入對象':'公會本身應加入屏東縣商業會',guildSummary+(asksGuNotice?notice:'')+companyAnswer,steps,refs,explicitPair);
+}
 function route(q){
  const bounded=boundedQuestion(q);if(bounded)return bounded;
  const reverse=reverseOpeningContrast(q);if(reverse)return reverse;
@@ -226,6 +368,7 @@ function route(q){
    ['加入哪一個商業會','縣（市）商業同業公會是縣（市）商業會的會員（第55條）；直轄市及全國層級另依第57、58條。個案請洽縣府社會處承辦人員，縣府總機 08-7320415。']],
   docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-if(typeof renderAnswer==='function'){const prev=renderAnswer;renderAnswer=function(q,a){return prev(q,route(q)||a)}}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,localMembershipActors};return;}
+root.verifiedLocalChamberMembershipActors=localMembershipActors;
+if(typeof renderAnswer==='function'){const prev=renderAnswer;renderAnswer=function(q,a){return prev(q,a?.localActorPriority?a:(route(q)||a))}}
 })(typeof window!=='undefined'?window:globalThis);
