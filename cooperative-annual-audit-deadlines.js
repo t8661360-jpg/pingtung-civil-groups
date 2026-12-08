@@ -107,7 +107,27 @@ function actualAuditReturn(q,prior){
  return {direct:true,guarded:true,category:'普通合作社｜監事決算報告送還',title:'監事會送還報告以大會前3日為準',summary:[primary,signature,original].filter(Boolean).join(' ')+(related?' '+related.summary:''),steps,
  refs:[{title:'合作社監事監查規則第6條之2',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050122'},...(related?.refs??[]),...(filing||distinctNotice?[{title:distinctNotice?'合作社法第46條':'合作社法第36條',source:act}]:[])],auditLeadContext:{kind:'coop-annual-audit-return'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
+// When timing and agenda are both explicit, evaluate them independently.
+function annualNoticeAgenda(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/^(?:另問|換題)[:,]?/,'');
+ if(!t||t.length>170||/信用合作社|信合社|工會|公會|協會|監事|理事會|原件|原書類|表決|投票|報備|承認後|十日|十天|改期|緊急|臨時|臨時動議/.test(t))return null;
+ const carry=prior?.kind==='coop-annual-notice-agenda'&&/^(?:更正|修正)/.test(t);
+ const spokenPaper=/(?:書面通知|開會單|通知單|那張紙|開會通知|書面)/.test(t);
+ const scoped=/合作社/.test(t)&&/(?:年度|去年的帳|社員大會|決算)/.test(t);
+ if(!(scoped||carry)||!spokenPaper||!/(?:算|合規|可以|合格|夠嗎|符合|怎麼辦|過嗎)/.test(t))return null;
+ if(/不確定|不知道|不清楚|沒收到|還沒收到|沒有收到|只寄出|只發出/.test(t))return null;
+ const dd=(t.match(/(?:提前|提早|前)([0-9]{1,2}|[一二三四五六七八九十])(?:天|日)/)||t.match(/([0-9]{1,2}|[一二三四五六七八九十])(?:天|日)前/))?.[1];
+ const enough=dd?(/^[0-9]/.test(dd)?+dd:'零一二三四五六七八九十'.indexOf(dd))>=7:carry&&/(?:七|7)(?:天|日)(?:沒問題|已足|夠)/.test(t)?true:null;
+ if(enough===null)return null;
+ const neg=/(?:沒有|沒|未|根本沒|漏)(?:有)?(?:把|載明|列明|提到|列出|列入|列|提|寫上|寫|附)(?:要|會|的)?(?:審)?(?:去年的帳|年度)?(?:決算|去年的帳)|沒寫要審去年的帳/.test(t);
+ const yes=/(?:清楚|確實|有|已)(?:列明|載明|列出|寫明)(?:召集事由)(?:與|和|及|、)(?:年度)?決算(?:案|提議事項)?/.test(t);
+ if(neg===yes)return null;
+ const timing=enough?'依你提供的時點，通知日數已達會前7日。':'通知日數不足會前7日。';
+ const agenda=neg?'通知未列擬審議的決算提議事項，內容不完整，不能只因提早7日就認為通知合規。':'已明列召集事由及決算提議事項，就所述通知內容符合要求。';
+ return {direct:true,guarded:true,category:'普通合作社｜社員大會通知',title:'通知日數和議程內容要分開看',summary:timing+agenda,steps:[['日數和通知內容是兩個要求','依合作社法第46條，召集社員大會須在會前7日以書面載明召集事由及提議事項通知社員。'],...(neg?[['下一步','先循合法程序補正通知、核對實際送達及適用會期，不把未通知的決算案當成已依法通知。']]:[])],refs:[{title:'合作社法第46條：社員大會書面通知',source:act}],auditLeadContext:{kind:'coop-annual-notice-agenda'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+}
 function route(raw,prior){
+ const notice=annualNoticeAgenda(raw,prior);if(notice)return notice;
  const q=String(raw||'').normalize('NFKC').replace(/\s+/g,'');
  const returned=actualAuditReturn(q,prior);if(returned)return returned;
  const follow=prior?.kind==='coop-annual-audit-lead'&&!prior.extra&&!/通知|理事會|查帳|信用|公會|協會|(?:不(?:是|再)|沒(?:有)?)(?:要)?(?:送|交)|其他事|換題/.test(q)
