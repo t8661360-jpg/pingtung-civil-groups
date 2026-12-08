@@ -153,8 +153,31 @@ function personalCopyAndMinutes(raw,prior){
  steps:[['本人影本｜15 日內准駁','用協會正式管道私下核對身分，只處理本人資料。必要時最多再延 15 日，應書面通知原因；依法不予提供的例外須個別核對。'],...(fix?[['本人更正｜30 日內准駁','說明哪個欄位錯誤並適當釋明。必要時最多再延 30 日，應書面通知原因；不是保證期限內已改好。']]:[]),...(hasMinutes?[['會員查閱紀錄另辦','依法保留可查閱內容，不把他人的電話、地址或簽名整份提供；不套本人個資請求的准駁期限。']]:[])],
  refs:[pd(10),...(fix?[pd(11)]:[]),pd(13),...(hasMinutes?[record]:[])],subjectAccessContext:{kind:'own-copy-minutes',minutes:hasMinutes},questionState:{focus:'personal-copy-and-minutes'}};
 }
+// Each holder handles the person's request about the version it actually holds.
+function twoOwnContactHolders(t,prior){
+ const amendRead=prior?.kind==='two-own-contact-holders'&&/^(?:只)?更正[,，:：]?(?:兩邊|兩份)(?:現在)?(?:都)?只(?:要)?(?:查(?:閱|詢)?|看)(?:自己的)?(?:資料)?[,，;；]?(?:不改|不(?:再)?更正)(?=[,，。;；!?！？]|$)/.test(t);
+ if(!t||t.length>310||/^(?:換題|換一題|另外問|另問)|合作社|公會|工會|政府資訊|會議紀錄|應出席|通報|外洩|銀行|醫療|不(?:確定|知道|清楚)|未確認|沒有(?:收到|保存|留存|持有)|沒(?:收到|保留|留存)|(?:代|替|幫)(?:別人|其他人|配偶|家人|朋友)|不是本人/.test(t))return null;
+ const only=t.replace(/(?:不是要|不查|不看|不收|不拿)(?:看|查|收|拿)?(?:其他會員|別人)(?:的)?(?:資料|電話|名冊)?(?=$|[,，。;；!?！？但])/g,'')
+  .replace(/(?:不是要|不查|不看|不收|不拿)(?:看|查|收|拿)?(?:整份|全份|整本)(?:會員)?名冊(?=$|[,，。;；!?！？但])/g,'');
+ if(/名冊|所有會員|其他會員|別人|刪除|停止蒐集|退出|會址/.test(only))return null;
+ if(!amendRead){
+  const holder=/(?:協會|社會團體)(?:這邊|那邊)?[^，,。;；!?！？]{0,8}(?:保存|保留|留存|留了?|收到|持有|有一份)|協會(?:跟|與|和|及)縣(?:政)?府/.test(only)
+    &&/縣(?:政)?府(?:這邊|那邊|手上)?[^，,。;；!?！？]{0,8}(?:保存|保留|留存|留了?|收到|持有|有一份|收過)|協會(?:跟|與|和|及)縣(?:政)?府(?:各|都)/.test(only);
+  const own=/(?:我自己的?|本人(?:的)?|我的|我(?:填|留)的|我本人(?:的)?)[^，,。;；!?！？]{0,10}(?:聯絡資料|電話|住址|地址|手機|個資)/.test(only);
+  const pair=/(?:兩邊|兩份|兩處|各自|各|都)(?:都|各|分別)?(?:先|想|要|可以)?(?:查(?:閱|詢)?|看|閱覽)[^，,。;；!?！？]{0,12}(?:跟|也|與|及|並)(?:要|能|想|各|都)?(?:更正|改(?:掉|正)?)(?=[，,。;；!?！？]|[^，,。;；!?！？]{0,8}$)|(?:兩邊|兩份)(?:都|各)(?:要|想)?(?:查(?:閱|詢)?|看|閱覽)[，,、]?(?:兩邊|兩份)?(?:也|都|各|再|又|以及|跟){1,3}(?:要|想|各)?(?:更正|改(?:掉|正)?)/.test(only);
+  if(!holder||!own||!pair||/(?:縣府(?:那份)?只|協會(?:那份)?只|只查後者|只改前者)/.test(only))return null;
+ }
+ return {direct:true,guarded:true,category:'本人資料｜協會及縣府各有一份',
+  title:'各自向實際持有資料的協會與縣府申請',
+  summary:amendRead?'這次兩邊都只查閱、不更正：協會及縣府各從受理日起 15 日內作成准駁。':'協會和縣府若各持有一份，請分別向協會與保有該份的縣府承辦機關提出。查閱或取本人副本是受理後 15 日內准駁，更正是受理後 30 日內准駁，各自起算。',
+  steps:[['兩份資料各自申請','請用協會和縣府各自的正式管道，說明要核對的本人欄位，依要求私下核對必要身分。不要在小屏或公開群組貼證件、電話或門牌。'],
+   ['查閱及本人副本','每一方如有必要最多再延 15 日，要書面通知原因；是否提供仍須依法核對例外。'],
+   ...(!amendRead?[['更正或補充','說明各自哪個欄位有誤並適當釋明。每一方如有必要最多再延 30 日，要書面通知原因；期限是准駁，不是保證已完成修改。']]:[])],
+  refs:[pd(3),pd(10),...(!amendRead?[pd(11)]:[]),pd(13)],subjectAccessContext:{kind:'two-own-contact-holders'},questionState:{focus:'dual-holder-own-contact'}};
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const two=twoOwnContactHolders(t,prior);if(two)return two;
  const copy=personalCopyAndMinutes(t,prior);if(copy)return copy;
  const oralFix=oralContactCorrection(t,prior);if(oralFix)return oralFix;
  const choose=t.match(/^櫃檯確認資料持有人:(assoc|county)$/)?.[1];
