@@ -84,7 +84,38 @@ function ordinaryMissedBoard(q,prior){
  if(/公開|群組/.test(t))return null;
  return {direct:true,category:'一般協會｜理事會召集',title:isFailed?'依法通知仍流會，與沒召集不同':'定期理事會沒召集：先看會次與理由',summary,steps,refs:refList,questionState:{focus:'cross-stalled-board-confirmed-failures'},stalledBoardContext:{knownAssociationBoard:true,knownOrdinaryMissedBoard:true,mode:isFailed?'failed':'missed'}};
 }
+// Keep actual absences separate from lack of advance notice or approved leave.
+function ordinaryDirectorAbsence(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>285||/公會|工會|合作社|農會|漁會|基金會|財團法人|^(?:換|另問|新題|新案)|臨時會|連署|聯席|流會|未成會|罷免|辭呈|臨時會員|出席門檻|報表|名冊|縣府|社區/.test(t))return null;
+ const correction=/^(?:我)?(?:更正|補充|其實|剛才說錯)/.test(t);
+ const old=correction&&prior?.kind==='ordinary-director-absence'?prior:null;
+ if(!old&&(!/協會|社會團體/.test(t)||!/理事(?!長)|監事(?!會召集人)/.test(t)))return null;
+ const secondFirst=/第[一二12]次|上次|其中一次/;
+ const twice=/(?:[兩二2](?:次|場|回|個(?:會次|會議))|第一(?:次|場).{0,45}第二(?:次|場))/;
+ const absent=/缺席|沒來|沒有來|不到|沒到|沒出席|未出席|沒理由|事假|病假|請假|准假|核准|正當理由/;
+ const ask=/候補|遞補|視同辭職|解任|決議|換掉|代簽|替.{0,10}簽到|代出席|代理出席|代投|(?:算|當).{0,7}(?:無故|辭職)/;
+ if(!(old||twice.test(t)&&absent.test(t)&&ask.test(t)))return null;
+ if(/(?:財務|會費|收支|決算|報備|送件|改選|通知期限)/.test(t)&&!/(?:去年|年度)?決算.{0,8}(?:沒|未|沒有)表決.{0,10}(?:通過|報)/.test(t))return null;
+ const text=t.replace(/(?:不是|並非)(?:連續)?兩次無故缺席(?=[,;。]|而是|是)/g,'').replace(/(?:算|是否|會不會|當成|算成|符合)(?:為)?(?:連續)?(?:[兩二2]次)?無故缺席/g,'').replace(/(?:不是|並非)請假(?=[,;。]|而是|是)/g,'');
+ const unknown=/(?:不知|不清楚|不確定|尚未確認|不知道|還沒查到).{0,12}(?:假|理由|原因)|有沒有正當理由/.test(text);
+ const excused=/(?:有|具|確實有)正當理由|(?:批准|核准|准了|准給|准)(?:了|過)?(?:病假|事假|公假|假)|(?:病假|事假|公假|請假).{0,5}(?:准了|核准|獲准)/.test(text)&&!/(?:不|沒|未)(?:核准|准假)|否認.{0,4}正當理由/.test(text);
+ const affirmative=/(?:連續|接連)?(?:[兩二2](?:次|場|回)|兩個會次).{0,16}(?:無故缺席|沒理由|沒有理由|都無正當理由)|無故連(?:[兩二2])次|連續無故(?:[兩二2])次|(?:兩次|兩場|兩個會次).{0,12}(?:都沒|均無)(?:理由|正當理由)/.test(text)&&!/(?:不算|不是|並非)(?:連續)?(?:[兩二2]次)?無故/.test(text);
+ if(old&&!secondFirst.test(text)&&!twice.test(text))return null;
+ const status=unknown?'unknown':excused?'excused':affirmative?'unexcused':'unknown';
+ const monitor=!!(old?.monitor||/監事/.test(t)&&!/理事/.test(t)),who=monitor?'監事':'理事',meeting=who+'會';
+ const noProxy=who+'須親自出席'+meeting+'，不能請他人代為出席、代簽或代投。';
+ const summary=status==='excused'?'有一次確有正當理由，就不算連續兩次無故缺席，不得據此視同辭職；沒有缺額，候補不能直接接任或先投票。':status==='unexcused'?'如果兩次都確定是連續且無正當理由的缺席，依法視同辭職，但須先由'+meeting+'決議通過後解任，缺額才由候補'+who+'依次遞補；候補不能提前投票。':'現在不能直接認定視同辭職或讓候補投票。沒請假不等於無故缺席，先確認兩個會次是否連續、是否依法通知，以及各次有沒有正當理由。若確認連續兩次無故缺席，須先由'+meeting+'決議通過後解任，才依序遞補。';
+ const steps=[['出席與遞補分開',noProxy],['按順序辦理','留存會議通知、簽到與缺席原因。依法解任並遞補後，如選任職員簡歷冊或負責人名冊有異動，於30日內報主管機關核備。']];
+ const refs=[act(31,'親自出席與兩次無故缺席'),rules(9,'決議解任後才依序遞補'),act(54,'選任職員簡歷冊異動')];
+ if(/決算.{0,8}(?:沒|未|沒有)表決.{0,10}(?:通過|報)/.test(t)){
+  steps.push(['尚未表決的決算','照實記載未表決，不可寫成通過；將尚未完成的決算提有權的會員（代表）大會議決。']);
+  refs.push(ref('社會團體財務處理辦法第11條：決算報告程序','https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=11'));
+ }
+ return {direct:true,category:'一般協會｜理監事缺席',title:'理監事沒有出席：先認定事由，再決議與遞補',summary,steps,refs,questionState:{focus:'ordinary-director-absence'},stalledBoardContext:{kind:'ordinary-director-absence',monitor,status}};
+}
 function confirmedFailures(q,previous){
+ const absence=ordinaryDirectorAbsence(q,previous);if(absence)return absence;
  const oral=ordinaryMissedBoard(q,previous); if(oral)return oral;
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'')
   .replace(/(?:不是|並非)(?:普通|一般)?合作社(?:，|,|。|；|;|$)/g,'');
