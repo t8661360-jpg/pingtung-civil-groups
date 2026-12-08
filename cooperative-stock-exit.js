@@ -143,9 +143,28 @@ function refundDeadlineRoute(q,prior){
  if(kind==='credit')return card('信用合作社：相關年度決算通過後三個月內退還',creditText,[['下一步','請向信合社確認這筆股金對應的決算年度、社員代表大會通過日期及退款明細。']],[credit]);
  return {...card('先確認合作社種類，退股期限不同','一般合作社與信用合作社的股金退還規則不同，不能只憑「合作社」就套三個月。',[['一般合作社',generalText],['信用合作社',creditText]],[generalRefundSource,credit]),choiceHeading:'您問的是哪一種合作社？',choices:[{label:'一般合作社',question:'確認股金退還類型:ordinary'},{label:'信用合作社（信合社）',question:'確認股金退還類型:credit'}]};
 }
+// Compare only an explicitly stated time remaining before the same accounting year ends.
+function ordinaryExitRemaining(t,prior){
+ const named=/(?:普通|一般|消費|生產|運銷|有限責任)合作社/.test(t);
+ const follow=prior?.exitRemainingScope===true&&/^(?:更正|補充|改成)/.test(t);
+ if(/信用合作社|信合社|保險合作社|公會|農會|漁會|合併|清算|解散|理事長|候補|再入社|投票|表決|抵銷|欠款/.test(t))return null;
+ const exit=/(?:自願|自行|自請|本人|自己)(?:想要|想|要|已|提書面)?(?:退社|出社|退出)|(?:提交|提|寫|填)書面退社|不想(?:再|繼續)?(?:當|做)社員/.test(t);
+ const m=t.match(/(?:距離|離|距)(?:年底|年度終了|(?:會計|營業)?年度結束)(?:還(?:有|剩)?|只剩|剩|僅剩)?([一二兩三四五六七八九十]|[1-9]|10)個?月/)||
+ t.match(/(?:年底(?:結束)?|年度終了|(?:會計|營業)?年度結束)[，,。]?(?:還(?:有|剩)?|只剩|剩|僅剩)([一二兩三四五六七八九十]|[1-9]|10)個?月/)||
+ t.match(/還(?:有|剩)?([一二兩三四五六七八九十]|[1-9]|10)個?月才(?:年底|年度終了|(?:會計|營業)?年度結束)/)||
+ (follow&&t.match(/(?:還有|只剩|剩)([一二兩三四五六七八九十]|[1-9]|10)個?月/));
+ if(!m||!(named&&exit||follow))return null;
+ const months=Number(m[1])||({一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10})[m[1]];
+ const text=months<3?'如果確實只剩 '+months+' 個月，現在可先提出書面，但已不足三個月，不能把申請算作本年度終了的自願退社。請向社方確認依章程適用的下一個退社時點。':'如果距年度終了確實還有 '+months+' 個月，適用三個月預告時，可以現在提出書面請求；如章程有更長的預告期限，仍須核對是否趕得上。現在送件不等於現在退社。';
+ const steps=[['核對年度與送達','一般合作社自願退社於年度終了時辦理，至少三個月前提出請求書；章程得延長，自然人至六個月、法人社員至一年。請向社方核對年度末日、有效章程並保留收件紀錄。']];
+ if(/股金|股款|社股|退股|領回/.test(t)||prior?.exitRemainingStock&&follow)steps.push(['股金不是當天就退','會籍何時結束與股金的核退分開。依第30條及章程，按會計年度終了財產狀況核算是原則；章程有其他規定依其規定。請向社方確認結算與付款時間。']);
+ if(/過世|身故|死亡/.test(t)||prior?.exitRemainingDeath&&follow)steps.push(['過世不用等年底','社員死亡即出社，不用預告或等到年底；家屬不會自動變成社員，繼承及應退股金另外依法及章程處理。']);
+ return {direct:true,category:'一般合作社｜自願退社',title:'先核對今年退社的書面預告期限',summary:text,steps,refs:[{title:'合作社法第20、26、27、30條',source:coop.source}],coopStockContext:{ordinaryVoluntary:true,type:'general',mode:'exit',exitRemainingScope:true,exitRemainingStock:steps.some(x=>x[0].includes('股金')),exitRemainingDeath:steps.some(x=>x[0].includes('過世'))},questionState:{focus:'cooperative-exit-remaining-months'}};
+}
 function ordinaryVoluntaryExit(raw,prior){
  const t=norm(raw);
  if(!t||t.length>330)return null;
+ const remaining=ordinaryExitRemaining(t,prior);if(remaining)return remaining;
  const clean=t.replace(/(?:不是|並非|不屬於)\s*(?:信用合作社|信合社|保險合作社|被除名|除名)/g,'')
   .replace(/(?:也)?(?:沒有(?:要)?|沒有打算|不打算|不是要|不考慮|並未|不會|未曾|不辦)(?:再|去)?合併/g,'');
  if(/信用合作社|信合社|保險合作社|協會|公會|農會|漁會|合併|清算|解散|除名|死亡|過世|繼承|理事長|候補/.test(clean))return null;
