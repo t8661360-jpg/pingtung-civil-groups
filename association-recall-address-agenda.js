@@ -85,46 +85,50 @@ function tallyValue(x){
 function associationSpokenTally(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>380)return null;
- const t=raw.replace(/(?:不是|並非|不是問|沒有要)(?:在)?(?:修改章程|改章程|修章|理事(?:自己)?(?:請)?辭(?:職)?|他(?:自己)?(?:請)?辭(?:職)?|改選)(?=[，,、；;。？！!?]|而是|是|$)/g,'');
- const change=/^(?:更正|補充|不是剛才|其實)/.test(raw)&&prior?.kind==='association-recall';
+ const t=raw.replace(/(?:不是|並非)(?:要)?(?:把理事長職務拿掉|罷免理事長)(?=[，,、；;。？！!?]|而是|是)/g,'').replace(/(?:不是|並非|不是問|沒有要)(?:在)?(?:修改章程|改章程|修章|理事(?:自己)?(?:請)?辭(?:職)?|他(?:自己)?(?:請)?辭(?:職)?|改選)(?=[，,、；;。？！!?]|而是|是|$)/g,'');
+ const explicitDirectorClarification=/^(?:不是|並非)(?:要)?(?:把理事長職務拿掉|罷免理事長)[,，、;；。](?:而)?是罷免.{0,14}理事(?!長)/.test(raw);
+ const change=(/^(?:同案更正|更正|補充|不是剛才|其實)/.test(raw)||explicitDirectorClarification)&&prior?.kind==='association-recall';
  if(/合作社|工會|公會|農會|漁會|董事會|停權|除名|場地變更|會址|(?:是|要|改成|更正.{0,10})(?:修章|修改章程)|(?:不是要|並非要|沒有要|不打算)罷免/.test(t))return null;
- const roleDirect=/(?:罷免|罷掉|撤掉|解職).{0,8}(?:理事(?!長)|監事)|(?:理事(?!長)|監事).{0,10}(?:罷免|罷掉|解職|職務被撤)/.test(t);
+ const roleDirect=/(?:罷免|罷掉|撤掉|解職).{0,14}(?:理事(?!長)|監事)|(?:換掉|撤下|拉下)(?:會員)?大會選的(?:那個|那位)?(?:理事(?!長)|監事)|(?:理事(?!長)|監事).{0,10}(?:罷免|罷掉|解職|職務被撤)/.test(t);
  if(/罷(?:免|掉).{0,7}理事長|理事長.{0,7}(?:罷免|罷掉)|(?:不罷免|不是罷免|並非罷免)(?:理事|監事)?/.test(t))return null;
  const same=change&&(!/換題|另問|新案/.test(t))&&(roleDirect||/票|同意人數|出席人數/.test(t));
- if(!(roleDirect&&/協會|社會團體|(?:一般|普通)社團/.test(t)||same))return null;
+ if(!((roleDirect||/同一種罷免/.test(t)&&prior?.kind==='association-recall')&&/協會|社會團體|(?:一般|普通)社團/.test(t)||same))return null;
  const pick=(...parts)=>{for(const p of parts){const token=t.match(new RegExp(p))?.[1];const n=tallyValue(token);if(Number.isInteger(n))return n;}return null;};
  const a=tallyNumeral,u=tallyUnit;
  const total=pick('(?:總共|共有|全體|應到|應出席|該來|應來|合格會員(?:代表)?共)'+a+'(?:人|位|名|個)',
-                  a+u+'(?:有(?:權|資格)|可投|(?:合格)?會員(?:代表)?)',
+                  a+u+'(?:有(?:權|資格)|可投|(?:合格)?會員(?:代表)?)', a+'(?:人|名|位)(?=有[0-9零〇一二兩三四五六七八九十百千]+(?:人|名|位)(?:有效|書面)?(?:簽名|簽署|連署))', '(?:會員(?:總數|共|有)?|全體有權會員)'+a+u+'(?=[,，、。；;!?]|$)',
                   '(?:全體|應到|有權)'+a+'(?=今天|這天|[，,、；;。？！?!])');
  // Exclude the denominator before scanning actual attendance; do not read 應出席 as 實出席.
  const totalClause=new RegExp('(?:應到|應出席|該來|應來|全體|總共|共有|合格會員(?:代表)?共)'+a+u,'g');
  const attended=t.replace(totalClause,'；');
  const count=(()=>{for(const p of [
   '(?:有效出席|實際出席|實到|出席|到場|親到|今天到了?|當天到了?|來了?|到會)'+a+u+'(?=[，,、。；;?!！？]|$|到|是)',
-  a+u+'(?:正式簽到|有效出席|親自出席|有出席|出席|到場|親到|實到|個?有到|有來|來了?|到會)'
+  a+u+'(?:正式簽到|有效出席|親自出席|有出席|出席|到場|親到|實到|個?有到|有來|來了?|到會|依法出席)'
  ]){const n=tallyValue(attended.match(new RegExp(p))?.[1]);if(Number.isInteger(n))return n;}return null;})();
  // A hypothetical group-chat addition is not the actual yes tally.
  const votesText=t.replace(/(?:群組|群聊|會後|事後)[^，,、。；;!?！？]{0,14}(?:補投|補票|補成|補到|再補)[^，,、。；;!?！？]*/g,'');
  const readVote=(...parts)=>{for(const p of parts){const token=votesText.match(new RegExp(p))?.[1];const n=tallyValue(token);if(Number.isInteger(n))return n;}return null;};
- const yes=readVote('(?:有效贊成票|實投|實際|贊成(?:罷免(?:該|這位|的)?理事|罷免(?:該|這位|的)?監事)?|同意(?:罷免(?:理事|監事))?)'+a+'(?:張|票|人|位)?(?=[，,、。；;?!！？]|$|票|人|贊成|要)',
+ const signed=pick(a+u+'(?:書面|有效|具名)?(?:簽名|簽署|連署|提案|書面提出|簽(?=[,，、。；;!?]|$))');
+ const yes=readVote('(?:贊成|同意)(?:票)?(?:其實|更正)?(?:是|為|只有|有|共)?'+a+'(?:票|(?=[,，、。；;!?]|$))','(?:有效贊成票|實投|實際|贊成(?:罷免(?:該|這位|的)?理事|罷免(?:該|這位|的)?監事)?|同意(?:罷免(?:理事|監事))?)'+a+'(?:張|票|人|位)?(?=[，,、。；;?!！？]|$|票|人|贊成|要)',
                     a+'(?:票|人|位|個人|個)?(?:表示|說)?(?:贊成|同意|說要|要(?:把|罷))',
-                    a+'(?:張有效贊成票|票(?:投)?(?:修改)?贊成|票要罷|票)(?=[，,、。；;?!！？]|$)');
+                    a+'(?:張有效贊成票|票(?:投)?(?:修改)?贊成|票要罷|票)(?=[，,、。；;?!！？]|$)')??(count!==null&&/現場(?:全都|都|全數)贊成/.test(t)?count:null);
  if(same&&total===null&&count===null&&yes===null&&!/(?:群組|群聊|事後|會後).{0,9}(?:補投|補票|再投)|臨時.{0,8}(?:加|提)/.test(t))return null;
  const T=total??(same?prior.total:null),C=count??(same?prior.count:null),Y=yes??(same?prior.yes:null);
  if(![T,C,Y].every(Number.isInteger)||T<1||C<1||C>T||Y>C)return null;
+ const S=signed??(same?prior.signed:null), petition=Math.ceil(T/3);
  const required=Math.floor(T/2)+1, needed=Math.ceil(C*2/3), ready=C>=required&&Y>=needed;
  const q0=Y<needed?'，還差 '+(needed-Y)+' 票':'';
  const late=/臨時.{0,8}(?:加|提)|(?:沒|未).{0,7}(?:列|排).{0,5}議程|當天才/.test(t);
  const steps=[
   ['不能在群組補票','依正式會議的實際出席和實際投票記載，不用群組補投或事後把票數加上去。'],
-  ['另外核對提案、答辯與召集',late?'若只是會上臨時追加、沒完成法定提案、答辯與召集程序，不能把票數達標當成有效罷免，不能據此公告為通過。':'按人民團體選舉罷免辦法核對正式書面提案、原選舉人簽署、答辯及依法召開原當選會議。不能用現場臨時加案取代。'],
+  ['另外核對提案、答辯與召集',late?'若只是會上臨時追加、沒完成法定提案、答辯與召集程序，不能把票數達標當成有效罷免，不能據此公告為通過。':'按人民團體選舉罷免辦法核對正式書面提案、原選舉人簽署、答辯及依法召開原當選會議。不能用現場臨時加案取代。'+(S!==null?' 若原選舉人共有 '+T+' 人，需至少 '+petition+' 人有效簽署；'+S+' 人'+(S>=petition?'達人數門檻。':'不足，不可只靠會場票數彌補。'):'')],
   ['紀錄與公告分開','照實載明原議案、出缺席、實際贊成及其餘票數和程序結果。若依法召集但有效贊成未達門檻，記未通過；程序本身未完成則記實際狀況，不補寫成有效決議。不可憑這組算式就更改名冊或公告已解任。']
  ];
+ if(/紀錄|記錄|向誰報|怎麼報|報縣府|送哪/.test(t))steps.push(['向誰提出及報送','罷免案向團體書面提出並副知主管機關；原選任的會員（代表）大會實際閉會後30日內，據實將會議紀錄報原主管機關備查。罷免票數達標不代表可以省略其他程序。']);
  if(/電話|名冊|公開|個資/.test(t))steps.push(['不公開整份個資','報送主管機關、會內依法查閱與向外公告不是同一件事。不要把會員電話、簽名和原始名冊整份貼上公網。']);
  return {direct:true,guarded:true,category:'一般協會｜理監事罷免',title:'理監事罷免：票數和程序要分開確認',
   summary:'若題述都是有效人數與票數，應到 '+T+' 人，至少 '+required+' 人出席；實到 '+C+' 人，'+(C<required?'沒有到出席門檻，不能算通過。':'至少 '+needed+' 票同意。實際 '+Y+' 票'+q0+'，'+(ready?'只代表達到出席及票數門檻，仍須核對程序。':'未達票數門檻，不能算罷免通過。')),
-  steps,refs:[groups,elections,scopes],questionState:{focus:'compound'},spokenRecallContext:{kind:'association-recall',total:T,count:C,yes:Y}};
+  steps,refs:[groups,elections,scopes],questionState:{focus:'compound'},spokenRecallContext:{kind:'association-recall',total:T,count:C,yes:Y,signed:S}};
 }
 function numeric(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
