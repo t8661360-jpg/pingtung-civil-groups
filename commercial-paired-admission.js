@@ -64,8 +64,43 @@ function countyGuildAndCompany(t,prior){
  const choices=counterpart==='local'||counterpart==='none'?{}:{choiceHeading:'只確認'+caseB+'公司的業別是否有對口公會',choices:[{label:caseB+'有對口同業公會',question:'只更正'+caseB+'：確定有對口同業公會；其他照舊。'},{label:caseB+'沒有對口同業公會',question:'只更正'+caseB+'：確定沒有對口同業公會；其他照舊。'}]};
  return {direct:true,guarded:true,category:'商業團體｜公會與公司分開',title:'公會與公司不是同一種入會對象',summary:caseA+'公會本身要加入屏東縣商業會。'+caseB+'公司'+company+'。',steps,refs:[law(12),law(55),law(62),law(63),law(67),{title:'商業團體法施行細則第42條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=42'},moi],questionState:{focus:'cross-commercial-paired-admission'},localGuildContext:{guildCompanyPair:true,caseA,caseB,opened},...choices};
 }
+// Keep the two roles separate even when a speaker does not label them 甲 and 乙.
+function explicitLocalRoles(t,prior){
+ if(!t||t.length>310||/工業|工會|合作社|協會|社團法人|直轄市|全國|外商|聯合會|總公司|分公司|服務據點|多業|兼營|投票|罷免|改選|理監事|停業|退會|會費|遞補/.test(t))return null;
+ const freshText=t.replace(/^(?:另問|另外問|換個題目|換題)[:,]?/,'');
+ const follow=!fresh.test(t)&&prior?.plainGuildCompanyPair===true&&/^(?:更正|補充|只更正).{0,10}(?:另外那家|那家|這家|這間)?(?:公司|行號|商號)/.test(t);
+ let companyPart='',isOpen=null;
+ if(follow){
+  companyPart=t.split(/[。!?](?=(?:屏東)?這個(?:商業)?同業公會)/)[0];isOpen=prior.opened??null;
+ }else{
+  const pieces=freshText.split(/(?:[!?;。]|,)(?=(?:另外|另有|還有|另一)(?:在)?(?:一)?(?:家|間)?(?:在)?(?:屏東(?:縣)?)?)/);
+  if(pieces.length!==2||!location.test(pieces[0])||!/(?:商業同業公會|同業公會)(?:本身|自己|自身)/.test(pieces[0])||
+     !/(?:要|應|得|需要)(?:不要|不必)?(?:加入|加|進)(?:屏東(?:縣)?|縣|本縣)(?:商業會)/.test(pieces[0])||
+     /不是(?:商業同業公會|同業公會)|並非|不確定|別的縣|外縣|公司|行號|商號/.test(pieces[0])||
+     !/(?:公司|行號|商號)/.test(pieces[1])||!/(?:要|得|該|應)(?:加入|加|入)(?:哪(?:一)?(?:個|裡|邊)|誰)/.test(pieces[1]))return null;
+  if(/代表|罰|處分|通知|未入會|欠費/.test(freshText))return null;
+  companyPart=pieces[1];
+ }
+ if(/(?:還沒|尚未|未實際|沒有實際)(?:開業|營業|開張)/.test(companyPart))isOpen=false;
+ else if(openYes.test(companyPart)||/新開(?:張|業)?的|已開店/.test(companyPart))isOpen=true;
+ const evidence=companyPart.split(/(?:如果|若(?:是|有|查|將來)|假設|倘若)/)[0];
+ const cleaned=evidence.replace(/(?:,|;|。)?(?:而)?不是(?:沒有|無)(?:對口|相符|對應)?(?:的)?(?:商業同業)?公會?(?=[,!?.。;]|$)/g,'').replace(/[,;](?:而)?不是沒有(?=[,;。!?]|$)/g,'');
+ const topicCounterpart=/(?:對口|對應|相符)(?:的)?(?:商業同業|商業|同業)?公會/;
+ const pos=/(?:已(?:經)?查(?:明|到)|查到|確認|確定|已經|確實)(?:本縣|屏東縣?|縣內)?有(?:對口|相符|對應)(?:的)?(?:商業同業|商業|同業)?公會/.test(cleaned);
+ const neg=/(?:已(?:經)?查明|確認|確定|確實)(?:本縣|屏東縣?|縣內)?(?:沒有|無)(?:對口|相符|對應)(?:的)?(?:商業同業|商業|同業)?公會/.test(cleaned);
+ const uncertain=/(?:不確定|不知道|尚未確認|還沒查|只是在網路|查不到|找不到|有沒有|是否有|可能|聽說)/.test(cleaned);
+ if(!topicCounterpart.test(companyPart)&&!follow)return null;
+ if(follow&&!topicCounterpart.test(companyPart))return null;
+ const status=uncertain||pos===neg?'unknown':pos?'local':'none';
+ const guildText='依商業團體法第55條第1款，屏東縣的商業同業公會本身要加入屏東縣商業會，是團體會員。';
+ const companyText=status==='local'?'若已依法登記且實際開業，加入屏東當地相符的商業同業公會；同一業別不因此直接加入縣商業會。':status==='none'?'若已依法登記且實際開業，並確定該業在縣內沒有相符的同業公會，就直接加入屏東縣商業會，是公司、行號會員。':'公司要先確認該業在屏東有沒有相符的商業同業公會。網路查不到不等於確定沒有；有就加入相符公會，確實沒有才直接加入縣商業會。';
+ const timing=isOpen===false?'尚未實際開業，不從領證日開始起算。':'公司實際開業後一個月內辦理，不從領登記證起算；公會本身不套公司的開業起算。';
+ const options=status==='unknown'?{choiceHeading:'只確認這家公司的實際業別在屏東有沒有對口公會',choices:[{label:'這家公司有對口公會',question:'只更正公司：確認有對口公會，其餘照舊。'},{label:'這家公司確定沒有對口公會',question:'只更正公司：確定沒有對口公會，其餘照舊。'}]}:{};
+ return {direct:true,guarded:true,title:'公會和公司分開辦入會',category:'商業團體｜公會與公司分開',summary:guildText+companyText,steps:[['公會本身',guildText],['另外那家公司',companyText],['期限從實際開業起算',timing]],refs:[law(12),law(55),law(62),moi],questionState:{focus:'cross-commercial-paired-admission'},localGuildContext:{plainGuildCompanyPair:true,opened:isOpen},...options};
+}
 function route(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/个/g,'個').replace(/\s/g,'');
+ const plain=explicitLocalRoles(t,prior);if(plain)return plain;
  const split=countyGuildAndCompany(t,prior);if(split)return split;
  if(!t||t.length>380||prohibited.test(t))return null;
  // "甲業/乙業" of one company is not the two-company case.
