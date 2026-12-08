@@ -28,3 +28,23 @@ test('裸否定不觸發身故，監事會不能拿大會委託書',()=>{for(con
 test('會議只換成社員大會才可使用同社社員書面委託',()=>{const q='普通合作社，會員人健在，這一場改成社員大會而非監事會，已書面指定同一社另一位有資格的社員。可以代投嗎？';a.match(route(q)?.summary??'',/^可以.*書面委託/);const b='合作社這次是監事開的會，人還在啦。拿社員大會那一張幫別人投，這樣行嗎？';a.match(route(b)?.summary??'',/如果是監事會，不能.*代投；如果是監事召集的社員大會/);});
 
 test('普通合作社省略稱謂仍讀通知，未見會議名稱給條件',()=>{const a1=route('更正，只問剛才合作社那一場，現在通知寫的是監事會，不是社員大會，人沒去世。可否把社員大會委託書拿去代投？');a.match(a1?.summary??'',/不能.*監事會.*代投/);const a2=route('普通合作社的監事召集一場會，但我沒看到會議名稱，只知道是監事主持。若是社員大會同社社員能持書面委託嗎、若是監事會是否可代投或算成出席、要看通知上哪個地方？');a.match(a2?.summary??'',/如果是監事會.*如果是監事召集的社員大會/);});
+;{
+ const check=require('./cooperative-heir-shares').route;
+ const deceased=check('普通合作社社員大會，原社員過世，家人拿舊委託想投。舊授權算不算、算不算應到、能不能票、股金家人能繼承嗎、家人自動入社嗎？');
+ require('node:assert/strict').match(deceased.summary,/不能.*代投或計入/);
+ const alive=check('更正合作社員還在，只是不能出席，已用書面找另一名社員，對方已代了一名。能不能再代理、票可否分開投、人數怎麼算、能否改找另一社員？',deceased.heirSharesContext);
+ require('node:assert/strict').match(alive.summary,/不能再代第二位/);
+ require('node:assert/strict').equal(check('更正，換題：普通合作社理事會社員還在，只是不能出席，已用書面找另一名社員，對方已代了一名。',deceased.heirSharesContext),null);
+}
+
+test('承接健在第二份代理，前題須明確是社員大會或本題說明會種',()=>{
+ const ambiguous=route('普通合作社有一個社員過世，家屬不是社員，怎麼領應退股金？');
+ a.equal(ambiguous?.heirSharesContext?.memberAssembly,false);
+ const correction='更正合作社員還在，只是不能出席，已用書面找另一名社員，對方已代了一名，能繼續代理嗎？';
+ a.equal(route(correction,ambiguous.heirSharesContext),null);
+ a.match(route(correction+'本次開的是社員大會。',ambiguous.heirSharesContext)?.summary??'',/不能再代第二位/);
+ const resolved=route('普通合作社社員大會，原社員過世，家人拿舊委託想投。舊授權算不算？');
+ a.equal(resolved?.heirSharesContext?.memberAssembly,true);
+ a.match(route(correction,resolved.heirSharesContext)?.summary??'',/不能再代第二位/);
+ a.match(route(correction+'不是社員大會，是監事會。',resolved.heirSharesContext)?.summary??'',/不能.*監事會.*代投/);
+});

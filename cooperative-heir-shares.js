@@ -12,7 +12,7 @@ function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500||/農會|漁會|工會|公會|保險合作社|祭祀公業|股票|遺產稅|遺囑爭議|洪災|身故保險|社員代表喪失/.test(t))return null;
  const b=t.replace(/(?:不是|也不是|並非)(?:在問|要問)?(?:一般)?(?:信用合作社|信合社|協會|合作社)(?=[,、;。是而也])/g,'');
- const proxyVote=/(?:委託|代理|代投|代替).{0,26}(?:投票|出席|表決|算票|投嗎|這張|用嗎)|(?:投票|出席|表決|代投).{0,26}(?:委託|代理|委託單)|(?:舊|生前).{0,12}(?:委託書|委託單)|幫.{0,8}投嗎/.test(b)||/(?:簽好|簽過|有寫).{0,18}(?:大會的票|投那一票|投這一票|替他投)|(?:委託書|代理書|委託單).{0,42}(?:代(?:為|往)?投|替.{0,5}投|投[^，。！？；?!]{0,18}(?:大會的票|那一票|這一票|這票|該票))|(?:以|替|代)(?:亡者|過世社員|死者)(?:的)?身分.{0,15}(?:出席|投|表決)/.test(b);
+ const proxyVote=/(?:委託|代理|代投|代替).{0,26}(?:投票|出席|表決|算票|投嗎|這張|用嗎)|(?:投票|出席|表決|代投).{0,26}(?:委託|代理|委託單)|(?:舊|生前).{0,12}(?:委託書|委託單)|幫.{0,8}投嗎|(?:舊|生前).{0,6}委託(?:書|單)?.{0,10}(?:想投|能投|可以投)|(?:舊|生前).{0,6}委託(?:書|單)?.{0,30}(?:應到|算出席|投不投|代投)/.test(b)||/(?:簽好|簽過|有寫).{0,18}(?:大會的票|投那一票|投這一票|替他投)|(?:委託書|代理書|委託單).{0,42}(?:代(?:為|往)?投|替.{0,5}投|投[^，。！？；?!]{0,18}(?:大會的票|那一票|這一票|這票|該票))|(?:以|替|代)(?:亡者|過世社員|死者)(?:的)?身分.{0,15}(?:出席|投|表決)/.test(b);
  const continuation=prior?.kind&&/^(?:那|我補充|補充|更正|我更正)/.test(b)&&!/另問|換一題|換個題|新題/.test(b)&&/(?:繼承人|遺產|家屬|監護人|法定代理人|那位).{0,50}(?:領|資格|社員|會員|股金|理事|投票|代投|會費|公告)|(?:未成年人|七歲).{0,24}(?:自己|社員)/.test(b);
  const deniesDeath=/(?:並未|並沒有|並沒|沒有|還沒|沒|不是|尚未|並非|未曾|未)(?:要問|在問)?(?:社員|會員)?(?:死亡|過世|去世|身故|往生|逝世|死了)/.test(b);
  const explicitDeath=death.test(b)&&!deniesDeath;
@@ -35,6 +35,8 @@ function route(q,prior){
 
  // A retraction of death only affirms proxy when the new member facts are explicit.
  const aliveProxy=deniesDeath&&/^(?:更正|我更正)/.test(b)&&/資格有效|仍(?:是|為)社員|健在社員|本人健在/.test(b)&&/(?:書面|委託書)/.test(b)&&/(?:同社|同一(?:家|個)?合作社)(?:的)?(?:另一(?:位|名))?社員/.test(b)&&/社員大會/.test(b)&&/(?:代投|代理)(?:這次|社員大會|投票|嗎|[？?]|$)/.test(b)&&!/(?:理事會|監事會|社員代表大會|信用合作社|信合社|非社員|不確定|還沒簽|沒簽|未簽|另問|另有)/.test(b)&&(b.includes('合作社')||prior?.kind==='coop');
+ const correctedSecondProxy=prior?.kind==='coop'&&(prior.memberAssembly===true||realAssembly)&&/^(?:更正|我更正)/.test(b)&&/(?:社員|本人)(?:還在|仍在|健在|沒有過世|沒過世)/.test(b)&&/不能出席|無法出席/.test(b)&&/書面.{0,8}(?:委託|找|請)/.test(b)&&/另一(?:名|位)社員/.test(b)&&/已(?:經)?(?:代|代理)了?(?:一|1)(?:位|名|人)/.test(b)&&/理事會|監事會|社員代表大會|信用合作社|信合社|換題|新題|另問/.test(b)===false;
+ if(correctedSecondProxy)return {...answer('coop','社員大會同一人不能代理兩位社員','這次是健在的社員缺席，不是死亡出社。可以書面另找一位有資格、還沒有代理別人的同社社員；原受託人已代理一位，不能再代第二位，也不能把這一份計入有效出席。',[['先由合作社核對兩份委託狀態','避免重複計入；親屬不因親屬身分可代，須是合格社員且有效受託。']],[law(49),law(50)]),heirSharesSafety:true};
  if(aliveProxy)return {...answer('coop','更正為健在社員：按社員大會的書面委託辦理','如果本人仍具社員資格，而且已書面委託同社另一位社員，可依法代投本次社員大會。同一名代理人最多代理一位社員。',[['委託前核對資格與原件','由合作社依社員名冊、章程及大會程序核對；不適用於理事會或監事會。']],[law(49),law(50)]),heirSharesSafety:true};
 
  const priorProxy=continuation&&prior.kind==='coop'&&proxyVote&&!deniesDeath&&!/協會|社會團體|信用合作社|信合社|另一|另有|其他人/.test(b);
@@ -54,11 +56,12 @@ function route(q,prior){
  const namedCoop=/合作社|(?:社員|社員大會)(?:[^，。！？；]{0,12})(?:過世|去世|死亡|身故|往生|逝世|死了)/.test(b);
  const narrowVote=coop&&proxyVote&&(explicitDeath&&(namedCoop||continuation)||priorProxy)&&!/解散|清算|合併/.test(b);
  const shareQuestion=share||narrowVote&&/出資|股份/.test(b);
+ const specificDeathAssembly=explicitDeath&&/(?:普通|一般)?合作社(?:的)?社員大會|(?:是|下次|本次|這次|之後的|往後的|的)社員大會/.test(factualMeeting)&&!/不是社員大會|並非社員大會|社員代表大會|理事會|監事會/.test(b);
  if(narrowVote&&!shareQuestion){
   return {...answer('coop','社員過世後，不能用生前的委託書代投','不能。死亡即出社，往後的社員大會不能把過世者列入出席或表決，也不能用生前的委託書補人數或票。',[
    ['已是社員的家屬只能用自己的票','合作社法第49、50條的表決及書面代理限具社員資格者；家屬若原本有資格，仍可自己出席投自己的票。'],
    ['股金另向合作社確認','家屬可能有股金繼承或依法退還的權利，但不承接社員身分。請合作社核對會籍、章程及繼承證明；不用把證件貼到櫃檯。']
-  ],[law(20),law(26),law(49),law(50)]),heirSharesSafety:true};
+  ],[law(20),law(26),law(49),law(50)]),heirSharesSafety:true,heirSharesContext:{kind:'coop',memberAssembly:specificDeathAssembly}};
  }
  if(coop&&shareQuestion){
   const transfer=/生前.{0,14}(?:轉讓|轉股)|股權轉讓|沒有轉讓契約/.test(b)&&!/不再主張|沒有轉讓契約|沒有簽轉讓/.test(b);
@@ -77,7 +80,7 @@ function route(q,prior){
    ['退多少和何時拿到，不能用面額或死亡日直接判定','依第30條與章程核對應退範圍，以營業年度終了時財產為一般計算基礎，章程另有規定依其規定。死亡出社不必等年底，股金結算和給付是另一件事，不保證死亡當日領到。先問章程、決算期間、受領權及付款安排；不要在小屏貼身分或完整戶籍資料。'],
    ...(debt?[['債務及股金不要自行相抵','先核每筆欠款的契約、金額、到期和爭議。合作社法第18條限制社員用已繳股金抵其債務；不能因此推定合作社一定可扣除所有爭議款。財產權利義務依民法第1148條處理，繼承人清償以所得遺產為限；無限／保證責任合作社另查第31條。']]:[])
   ];
-  return {...answer('coop','社員身故即出社；繼承股金不用先入社',(narrowVote?'不能用過世社員生前的委託書，在其死亡後的社員大會代投或計入出席。':'')+'家屬不會因繼承就自動成為社員。非社員可以依規定辦理應退股金，不必先加入；先核繼承文件及章程，再分股金、資格和投票。'+(/年底|年度結束|年度終了|年度中/.test(b)?' 死亡出社不用等到年度結束；股金計算日期另看章程與第30條。':''),steps,[law(11),law(14),law(20),law(26),law(30),...(proxy||/投票|社員大會/.test(b)?[law(50)]:[]),...(inspect?[law(35),law(36),law(37)]:[]),...(debt?[law(18),law(31),civil(1148)]:[]),...(minor?[civil(13),civil(76),civil(77)]:[])],priority),heirSharesSafety:narrowVote};
+  return {...answer('coop','社員身故即出社；繼承股金不用先入社',(narrowVote?'不能用過世社員生前的委託書，在其死亡後的社員大會代投或計入出席。':'')+'家屬不會因繼承就自動成為社員。非社員可以依規定辦理應退股金，不必先加入；先核繼承文件及章程，再分股金、資格和投票。'+(/年底|年度結束|年度終了|年度中/.test(b)?' 死亡出社不用等到年度結束；股金計算日期另看章程與第30條。':''),steps,[law(11),law(14),law(20),law(26),law(30),...(proxy||/投票|社員大會/.test(b)?[law(50)]:[]),...(inspect?[law(35),law(36),law(37)]:[]),...(debt?[law(18),law(31),civil(1148)]:[]),...(minor?[civil(13),civil(76),civil(77)]:[])],priority),heirSharesSafety:narrowVote,heirSharesContext:{kind:'coop',memberAssembly:specificDeathAssembly}};
  }
  const assoc=/協會|社會團體|社團法人/.test(b)||continuation&&prior.kind==='assoc';
  const fee=/會費/.test(b)&&/溢繳|多繳|重複繳|繳.{0,7}兩次|退回|已繳/.test(b);
