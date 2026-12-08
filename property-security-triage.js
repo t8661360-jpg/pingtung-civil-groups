@@ -28,11 +28,12 @@ function propertyVote(t,prior,raw){
  if(!type||/理事長私人|個人名下|借名|合作社|工會|農會|訴訟|清算|政府資訊公開/.test(word))return null;
  const statusWords=word.replace(/(?:不是|並非)(?:社團)?法人(?:也|且)?(?:不是公會)?|(?:未|尚未|沒有|沒)(?:向|在)?法院(?:完成|辦理|辦)?(?:(?:社團)?法人)?登記/g,'');
  if(type==='association'&&(/(?:法院.{0,8}(?:登記|法人)|(?:社團)?法人登記|社團法人)/.test(statusWords)||/(?:不確定|不知道|不清楚|不曉得).{0,16}(?:法院|法人登記|社團法人)|(?:有沒有|是否)(?:向|在)?法院.{0,5}(?:登記|法人)/.test(word)))return null;
- if(!/房子|會所|會館|不動產|廠房|土地|房屋|自有建物|會議室|場地|把會自己的房/.test(word)&&!carried)return null;
+ if(!/房子|會所|會館|不動產|廠房|土地|房屋|房地|自有建物|會議室|場地|把會自己的房/.test(word)&&!carried)return null;
  // A specifically rejected mortgage is not the transaction being voted on.
  const transaction=word.replace(/^(?:(?:我)?更正[，,:：]?)?(?:不是|並非)(?:要)?(?:把|將)?(?:公會的?|自有的?)?(?:會館|會所|房屋|房地|不動產)?(?:拿去|設定)?抵押[，,、](?=是|而是)/,'').replace(/(?:原本|上次|之前|上一題)(?:的)?出售(?:題|案)/g,'').replace(/(?:不是要?|並非要?|不打算|沒有要|不)(?:賣掉|出售|賣房|賣|抵押|借人家(?:的)?|借用|設定(?:他項權利|抵押權))/g,'').replace(/(?:套用?|適用|比照)出售(?:的不動產)?(?:的)?(?:條件|門檻|規定|流程)/g,'');
  if(type==='commerce'&&/縣(?:市)?商業會|直轄市商業會|兩(?:個|案|邊)|另一邊|另一個團體/.test(word))return null;
- const sale=fixed==='sell'||fixed!=='borrow'&&(type==='commerce'&&/賣(?:自己(?:的)?(?:公會|本會)?(?:的)?|公會(?:的)?|本會(?:的)?)?(?:會館|會所)/.test(transaction)||/賣掉|出售|賣房|賣自己的(?:會館|會所|房地|房屋|土地)|處分土地|房賣掉|賣(?:自己的|我們|本會|會裡)?(?:的)?自有(?:會館|會所|房地|房屋|不動產|土地)|賣(?:商業同業公會|工業同業公會|一般協會)?(?:自己|協會|本會)(?:本來|原本)?(?:名下|持有|所有)的(?:會館|會所|房地|房子|土地)/.test(transaction));
+ const oralOwnedSale=type==='association'&&/(?:賣|出售)(?:協會|我們(?:會裡)?|本會|自己的|自己)(?:的|自有的)?(?:會館|會所|房地|房屋|不動產)|(?:出售|賣)(?:會館|會所)(?=[，,。；;、!?！？]|$)/.test(transaction)&&!/沒(?:有)?要賣|不賣|沒打算賣|只想借|不出售/.test(word);
+ const sale=fixed==='sell'||fixed!=='borrow'&&(oralOwnedSale||type==='commerce'&&/賣(?:自己(?:的)?(?:公會|本會)?(?:的)?|公會(?:的)?|本會(?:的)?)?(?:會館|會所)/.test(transaction)||/賣掉|出售|賣房|賣自己的(?:會館|會所|房地|房屋|土地)|處分土地|房賣掉|賣(?:自己的|我們|本會|會裡)?(?:的)?自有(?:會館|會所|房地|房屋|不動產|土地)|賣(?:商業同業公會|工業同業公會|一般協會)?(?:自己|協會|本會)(?:本來|原本)?(?:名下|持有|所有)的(?:會館|會所|房地|房子|土地)/.test(transaction));
  const mortgage=/抵押|設定他項權利/.test(transaction);
  const borrowing=fixed==='borrow'||fixed!=='sell'&&/(?:借用|借一下|短借|借人家的|借別人的|(?:向|跟|和)(?:別人|另一個團體|其他團體)借)[^，。;；?？]{0,12}(?:場地|會議室)/.test(transaction);
  const N='([0-9]{1,5}|[零〇一二兩三四五六七八九十百千]{1,9})';
@@ -46,7 +47,7 @@ function propertyVote(t,prior,raw){
  const cleanCount=type==='commerce'?word.replace(negatedAttendance,''):word;
  const slash=type==='commerce'&&prior?.type==='commerce'&&prior?.exactPropertyVote&&!/^(?:另問|另外問|換題|換個問題|換新題)/.test(clean)?clean.match(/(?:^|[^0-9])([0-9]{1,5})[/／]([0-9]{1,5})[/／]([0-9]{1,5})(?![0-9])/):null;
  const restated=slash&&[prior.numericVote?.eligible,prior.numericVote?.present,prior.numericVote?.yes].every((v,i)=>v===Number(slash[i+1]))?prior.numericVote:null;
- const eligible=(type==='commerce'?(n(N+'(?:個|位|名|人)(?:會員)?代表')??n('全體(?:有效)?(?:會員代表|代表)?'+N+'(?=[，,。；;、])')):null)??n('(?:應到|全體(?:有效)?(?:會員(?:代表)?|代表)?|全會(?:有效)?(?:會員(?:代表)?)?|總共|共有|總數(?:是|為)?)(?:有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n('(?:有效)?會員(?:代表)?'+N+'(?:個|位|名|人)')??n(N+'(?:個|位|名)?(?:有效|合格)?會員(?:代表)?')??n('會員代表應算'+N+'(?:個|位|名|人)')??(reuse?prior.numericVote.eligible:null)??restated?.eligible??null;
+ const eligible=(type==='commerce'?(n(N+'(?:個|位|名|人)(?:會員)?代表')??n('全體(?:有效)?(?:會員代表|代表)?'+N+'(?=[，,。；;、])')):null)??n('(?:應到|全體(?:有效)?(?:會員(?:代表)?|代表)?|全會(?:有效)?(?:會員(?:代表)?)?|總共|共有|總數(?:是|為)?)(?:有)?'+N+'(?:個|位|名|人|[,，。；;、])')??n('(?:有效)?會員(?:代表)?'+N+'(?:個|位|名|人)')??n(N+'(?:個|位|名)?(?:有效|合格)?會員(?:代表)?')??(oralOwnedSale?(n('(?:我們|本會)(?:一般|普通)?協會[，,]?'+N+'(?:個|位|名)?人(?=[，,。；;、])')??n('(?:^|[，,。；;、])'+N+'(?:位|名)?人(?:中)?有(?='+eventNumber+'人(?:到|來|出席))')):null)??n('會員代表應算'+N+'(?:個|位|名|人)')??(reuse?prior.numericVote.eligible:null)??restated?.eligible??null;
  const present=n('(?:實到|實際到|到場(?:的有)?|(?<!應)(?<!要)(?<!預)(?:實際)?到|來了|來|出席(?:人數)?)(?:為|是|有)?'+N+'(?:個|位|名|人|[,，。；;、])')??(type==='commerce'?n('有效(?:出席|到場|實到)(?:有|為|是)?'+N+'(?:個|位|名|人|[,，。；;、])')??n(N+'(?:人|個|位|名)?有效(?:到場|出席|實到|到(?=[，,。;；、!?！？]|$))'):null)??n(N+'(?:人|個|位|名)?(?:到場|出席|有來|到(?=[，,。;；、!?！？]|$))')??(reuse?prior.numericVote.present:null)??restated?.present??null;
  const yes=(type==='commerce'?(n('(?:同意票|贊成票)(?:改成|改為|有|為|是)?'+N+'(?:票|張)')??n('(?:同意|贊成)(?:賣|出售)(?:公會|本會)?會館(?:的)?(?:只有|共有|有|是)?'+N+'(?:票|張|個|位|人)')):null)??n(N+'(?:人|票|個|位|名)(?:的)?(?:說好|點頭|(?:說)?(?:同意|贊成|贊同))')??n('(?:同意|贊成)(?:票數|的有)?'+N+'(?:人|票)')??n('[、，,；;]'+N+'(?:同意|贊成)(?=[、，,；;。！？!?]|$)')??(reuse?prior.numericVote.yes:null)??restated?.yes??null;
  const provenSingle=/(?:兩|二|2)(?:張|份)(?:委託書?)?(?:由)?同一(?:位|名)?(?:受託人|會員|人)(?:拿|受託|代理)?[，,、]?(?:且|但|其中|只|僅)(?:只|僅)?(?:確認)?(?:一|1)(?:張|份)(?:已|確認)?有效/;
@@ -64,7 +65,7 @@ function propertyVote(t,prior,raw){
  const valid=quorumKnown&&Number.isInteger(yes)&&yes>=0&&yes<=present;
  const keep={kind:'property-vote',type,exactPropertyVote:quorumKnown&&sale&&!mortgage&&(type==='association'||type==='commerce'),numericVote:quorumKnown&&sale&&!mortgage&&!borrowing?{eligible,present,yes:valid?yes:null}:null};
  const answer=(title,summary,steps,refs)=>({...fn(title,summary,steps,refs,keep),guarded:true});
- const consider=borrowing||/大會|表決|票|簽約|先簽|理事|監事|決議|議決|能賣嗎|能算|處分辦|授權|成會|開議|(?:出售|開會|通過)門檻|報.*(?:縣府|主管機關)/.test(word);
+ const consider=borrowing||oralOwnedSale&&/夠不夠|算過|點頭|贊成|同意/.test(word)||/大會|表決|票|簽約|先簽|理事|監事|決議|議決|能賣嗎|能算|處分辦|授權|成會|開議|(?:出售|開會|通過)門檻|報.*(?:縣府|主管機關)/.test(word);
  if(!consider&&!fixed)return null;
  const pickNeeded=sale&&borrowing&&/(?:還)?(?:不確定|沒決定|不知道)(?:是|到底)?(?:要)?(?:出售|賣掉|要賣).{0,10}還是.{0,10}借/.test(word);
  if(!fixed&&(!sale&&!mortgage&&!borrowing&&/(?:不確定|不知道|還沒弄清).{0,16}(?:要怎麼|怎麼處理|要辦什麼|怎麼辦)/.test(word)||pickNeeded)){
