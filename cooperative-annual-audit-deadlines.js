@@ -58,8 +58,46 @@ function actualLeadTime(q){
    refs:[{title:'合作社法第36條：年度書類送監事及會後報備',source:act},...(nearNotice?[{title:'合作社法第46條：社員大會書面通知',source:act}]:[]),...(returnsAudit?[auditReturnRef]:[])],auditLeadContext:{kind:'coop-annual-audit-lead',regular,extra},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
 
+// The supervisors' return of their report has its own actor, clock and recipient.
+function actualAuditReturn(q,prior){
+ if(!q||q.length>350||/信用合作社|信合社|儲蓄互助社|公會|工會|一般協會|兩家|兩場|帳目審查|定期查帳|改期|延期|退社|股金|還股金/.test(q))return null;
+ const clean=q.replace(/(?:不是|並非|不)(?:要)?(?:在)?問?(?:理事(?:會)?(?:什麼時候)?(?:送|交|給)監事|監事(?:會)?(?:什麼時候)?收件)(?=[,，。;；]|$)/g,'');
+ const explicit=/合作社/.test(clean)&&/(?:社員(?:代表)?大會|年會|年度大會)/.test(clean);
+ const correction=prior?.kind==='coop-annual-audit-return'&&/^(?:更正|修正)[,，:：]?/.test(clean);
+ if(!explicit&&!correction)return null;
+ const day='([0-9]{1,2}|[一二兩三四五六七八九十]{1,3})(?:天|日)';
+ const anchor='(?:距(?:離)?(?:普通|一般)?(?:社員(?:代表)?)?(?:大會|年會)(?:只剩|還剩|還有|剩)|(?:社員(?:代表)?大會|年會)(?:開會)?前|(?:要開年會|開大會|開會)前(?:剩|還有)?|(?:大會|會議|年會)前|會前)';
+ const returnActor=/(?:監事會|監事(?:們)?).{0,21}(?:送還|送回|交還|還回|給回|交回|還給|還)(?:.{0,22})理事(?:會)?|(?:決算)?審核報告[^。;；！？!?]{0,18}(?:送還|送回|交還|還回|還給)理事(?:會)?/;
+ const returnAfter=/(?:已經|已|才|就){1,3}(?:把(?:原表|報告|原書類|原文件))?(?:送還|送回|交還|還回|還給|還)理事(?:會)?/;
+ const simple=!/(?:書面)?通知社員|(?:理事會|理事).{0,14}(?:送|交|給)監事/.test(clean);
+ const number=x=>{if(/^\d+$/.test(x))return +x;const d='零一二三四五六七八九',v=x.replace(/兩/g,'二');if(!v.includes('十'))return d.indexOf(v);const [l,r]=v.split('十');return(l?d.indexOf(l):1)*10+(r?d.indexOf(r):0);};
+ const unique=new Set();
+ for(const m of clean.matchAll(new RegExp(anchor+'(?:第|只剩|只有|才)?'+day,'g'))){
+  const after=clean.slice(m.index+m[0].length).split(new RegExp(anchor))[0].split(/[。;；！？!?]/)[0];
+  const before=clean.slice(0,m.index).split(/[。;；！？!?，,]/).at(-1);
+  const action=before+after;
+  if(/(?:^(?:想|要|打算|預計|如果|擬)|不是|沒有(?:送|還)|還沒(?:送|還)|沒有要還|預計|打算)/.test(after))continue;
+  if((returnActor.test(action)||(correction||simple&&returnActor.test(clean))&&returnAfter.test(after))&&!/(?:給|通知)社員|(?:送|交|給)監事(?:會)?審核/.test(after.split(/[，,]/)[0]))unique.add(number(m[1]));
+ }
+ const recognizedReturn=returnActor.test(clean)||correction&&returnAfter.test(clean);
+ if(!recognizedReturn||unique.size!==1||[...unique][0]<0)return null;
+ if(/其他問題|換題|另問/.test(clean)&&correction)return null;
+ const days=[...unique][0];
+ const primary='會前'+days+'日送還理事會，'+(days>=3?'符合至少3日前送還的時點。':'未達至少3日前送還理事會的要求。');
+ const steps=[['這是監事會的送還，不是理事會送審','決算審核完畢後，由監事會製作報告，全體監事連署，連同理事會原送的年度書類，在大會開會至少3日前一併送還理事會。']];
+ const hasOtherClock=/(?:書面)?通知社員|(?:理事會|理事).{0,14}(?:送|交|給)監事|(?:送|交|給)監事(?:會)?審核/.test(clean);
+ const related=hasOtherClock?actualLeadTime(clean):null;
+ if(hasOtherClock&&!related)return null;
+ if(related)steps.push(...related.steps.filter(([label])=>!label.includes('審核報告另有')));
+ const filing=/報主管機關|報備|備查|給縣府|交縣府|報縣府|可(?:以|能)直接報/.test(clean);
+ const notApproved=/(?:還沒|未|沒有|沒)(?:正式)?(?:承認|表決|通過)/.test(clean);
+ if(filing&&!steps.some(([label])=>label.includes('報備')))steps.push(['與主管機關備查分開',(notApproved?'還沒經社員大會承認，不能當成已承認報備。':'送還理事會不等於已經報備。')+'年度書類由社員大會承認後，於一個月內以書面報主管機關備查。']);
+ return {direct:true,guarded:true,category:'普通合作社｜監事決算報告送還',title:'監事會送還報告以大會前3日為準',summary:primary+(related?' '+related.summary:''),steps,
+ refs:[{title:'合作社監事監查規則第6條之2',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050122'},...(related?.refs??[]),...(filing?[{title:'合作社法第36條',source:act}]:[])],auditLeadContext:{kind:'coop-annual-audit-return'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+}
 function route(raw,prior){
  const q=String(raw||'').normalize('NFKC').replace(/\s+/g,'');
+ const returned=actualAuditReturn(q,prior);if(returned)return returned;
  const follow=prior?.kind==='coop-annual-audit-lead'&&!prior.extra&&!/通知|理事會|查帳|信用|公會|協會|(?:不(?:是|再)|沒(?:有)?)(?:要)?(?:送|交)|其他事|換題/.test(q)
     &&q.match(/^(?:更正|修正|改一下)[,，:：]?(?:其實|我說的是|實際|只有|只改)?(?:是|在)?(會前|開會前|大會前)?([1-9][0-9]?|[一二兩三四五六七八九十]{1,3})(?:日|天)(?:前)?(?:就|才|已經|已|有){0,4}(?:送|交)(?:經|給|到)?監事(?:會)?(?:審核)?(?:了)?(?=[,，。;!?？]|$)/);
  if(follow){
