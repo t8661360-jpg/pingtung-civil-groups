@@ -280,12 +280,36 @@ function pendingAnnualReview(q){
  if(minutes)refs.push(ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094'));
  return {direct:true,guarded:true,category:'一般協會｜年度決算與備查',title:'兩會通過也不能代替大會審議',summary:'不能先把決算當成已通過送備查。會員（代表）大會還沒審議這份決算，先提大會，通過後再送原主管機關。',steps,refs,annualAccountsContext:{raw:t,stage:held?'rejected':'unknown'},questionState:{focus:'compound'}};
 }
+// Meeting status and decision status belong to different subjects.
+function closedRecordAndUnreviewed(t,prior){
+ const linked=prior?.ordinaryMinutesOral===true&&/^只改一個條件[：:]同一個協會/.test(t);
+ if(t.length>280||(!linked&&!/(?:一般|普通)(?:立案)?協會|我們(?:的)?協會|一般社會團體/.test(t)))return null;
+ const cleaned=t.replace(/(?:不是|並非)(?:要問|來問|在問)?(?:理事會|怎麼填帳|決算表的填報日期)(?=[,、;。?!]|$)/g,'');
+ if(/合作社|公會|工會|農會|漁會|基金會|社區發展|補助|核銷|選舉|罷免|改選|修章|改(?:章程|會章)|兩場|另一次|我不知道|不確定|假如|假設|如果/.test(cleaned))return null;
+ const deniedFinance=/(?:不是|不問|並非)(?:要問|來問|在問)?決算表的填報日期/.test(t);
+ const records=/紀錄|記錄/.test(cleaned)&&/送|報|期限|起算|開始算|幾天/.test(cleaned);
+ const assembly=/會員(?:代表)?大會|大會(?:那份|已)|大會[,。]/.test(cleaned);
+ if(!records||!assembly)return null;
+ const noVote=/(?:決算|去年的帳)[^,;。?!]{0,8}(?:(?:還沒|尚未|未|沒有|沒)(?:審(?:議)?|表決|投票|通過)|只報告沒有投票)/.test(cleaned);
+ const statusText=cleaned.replace(/(?:不是|並非)(?:正式|已經)?(?:散會|閉會)/g,'');
+ const closed=/(?:已經|已|正式|確實)(?:正式)?(?:散會|閉會)|(?:主席|主持人)(?:後來)?(?:正式)?宣布(?:散會|閉會)/.test(statusText);
+ const ongoing=/(?:主席|主持人)(?:只是|只)?(?:說|宣布)(?:休息|暫停|休會)[^。?!]{0,26}(?:還要回來|回來.*開|繼續開|續開)/.test(statusText);
+ if(closed&&ongoing)return null;
+ if(closed&&!noVote&&!deniedFinance||!closed&&!ongoing)return null;
+ if(closed&&noVote&&/(?:後來|事後|現在|更正)[^。?!]{0,20}(?:正式|確實|已經?)(?:表決)?(?:通過|追認)(?:了)?(?:年度|去年|上年度)?決算/.test(cleaned))return null;
+ const summary=ongoing?'這場會員大會只是中途休息，還沒正式閉會，紀錄的 30 日報備期限尚未起算。實際閉會後才開始算。'+(noVote?'決算沒有表決，不能寫成已通過。':''):'會員（會員代表）大會紀錄應在實際閉會後 30 日內向主管機關報備。'+(noVote?'決算沒審或沒表決，不能寫成已通過；原場紀錄不必等到補審。':'');
+ const steps=[['這場大會的紀錄','向原主管機關據實報備，以實際閉會為準，不從紀錄寫好或主席簽名才起算。']];
+ if(noVote)steps.push(['決算另案處理','照實記載未審、未表決或未通過的實際情形。理事會補齊或修正後先送監事會審核，再依法提會員（會員代表）大會；通過後才報這份決算。不能用補簽把原場改成通過。']);
+ return {direct:true,guarded:true,category:'一般協會｜會員大會紀錄',title:'以實際閉會日計算紀錄的報備期限',summary,steps,refs:[ref(12,'人民團體會務輔導辦法第12條：大會紀錄','D0020094'),...(noVote?[ref(11,'社會團體財務處理辦法第11條：大會通過與備查'),ref(34,'人民團體法第34條：決算先送監事會審核','D0050091')]:[])],annualAccountsContext:{raw:t,stage:ongoing?'ongoing':noVote?'rejected':'unknown',ordinaryMinutesOral:true,knownAssembly:true,wasRejected:noVote},questionState:{focus:'ordinary-annual-minutes-oral'}};
+}
 function colloquialAnnualMinutes(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const priority=closedRecordAndUnreviewed(t,prior);
+ if(priority)return priority;
  const sameCase=prior?.ordinaryMinutesOral===true&&/^(?:更正|補充|其實)/.test(t)&&!/另一|另場|換題|別場/.test(t);
  if(t.length>240||(!/(?:普通|一般)協會|社會團體|^協會的大會|^我們(?:的)?協會/.test(t)&&!sameCase)||(!/紀錄|記錄/.test(t)&&!(sameCase&&/大會|閉會|休會/.test(t)&&/起算|開始算|期限/.test(t))))return null;
  const clean=t.replace(/(?:不是|並非)(?:理事會|大會沒開|沒開|沒有召開|休會|暫停)(?=[,，。;；、?!？]|而是|是|也|[，,]?已|$)/g,'');
- if(/合作社|公會|工會|農會|漁會|社區發展|基金會|法院|補助|核銷|選舉|罷免|修章|換屆|是否有開|還是沒有|我不知道|不確定|假如|假設|如果|另一次|兩場|兩份/.test(clean))return null;
+ if(/合作社|公會|工會|農會|漁會|社區發展|基金會|法院|補助|核銷|選舉|罷免|修章|改(?:章程|會章)|換屆|是否有開|還是沒有|我不知道|不確定|假如|假設|如果|另一次|兩場|兩份/.test(clean))return null;
  const current=clean.replace(/(?:不是|並非)(?:這場|本次)?(?:大會|會員大會)?(?:已經|已|正式)?(?:散會|閉會|開完|結束)(?=[,，。;；、?!？]|而是|是|$)/g,'').replace(/(?:不是|並非)(?:(?:大會|會員(?:代表)?大會))?(?:還沒(?:有)?|尚未|仍未|未)(?:散會|閉會|開完|結束)(?=[,，。;；、?!？]|而是|是|$)/g,'');
  const ongoing=/(?:主席|主持人).{0,10}(?:喊|宣布|說)(?:暫停|休會).{0,35}(?:接著開|續開|繼續開)|(?:只是|只先|剛剛|今天只是)(?:休會|暫停).{0,22}(?:等一下|等等|稍後|待會).{0,9}(?:接著開|繼續開|續開)|(?:會員(?:代表)?大會|大會).{0,10}(?:只是|只先|暫時|中途)(?:休會|暫停)|(?:還沒(?:有)?|還未|尚未|仍未|未)(?:正式|實際)?(?:散會|閉會)|(?:會員(?:代表)?大會|大會).{0,6}(?:(?:仍在|還在|正在)(?:進行(?:中)?|開會|開(?=[,，。;；、?!？]|$))|(?:還沒|尚未|仍未)(?:開完|結束))/.test(current);
  const anotherClosed=/(?:後來|現在|更正|而是|是)[,，:：]?(?:這場)?(?:大會|會員大會)?(?:已經|已|確實|真的)(?:散會|閉會|開完)/.test(current);
