@@ -262,12 +262,18 @@ function socialClosingForms(q,prior){
  const value=numeral+'(?:萬(?:'+remainder+'元|元)?|元)(?![0-9一二兩三四五六七八九十百千零〇萬元])';
  const revision=new RegExp('((?:去年|上一年度|年度|全年)?(?:實際(?:已)?(?:收到|收入|進帳)|實收|決算總收入|決算收入))(?:(?:剛才|剛剛|原本)(?:說)?)?(?:不對|錯了|不是|並非)(?:剛好|正好|恰好)?'+value+'[,;。]?(?:而)?是((?:剛好|恰好|正好)?'+value+')');
  raw=raw.replace(revision,'$1$2');
+ raw=raw.replace(/(萬)(?:又|多)(?=(?:[0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)元)/g,'$1');
  if(namedSocial&&/(?:全年|年度)實收[,;。](?:不是預算[,;。])?/.test(raw))raw=raw.replace(new RegExp('((?:全年|年度)實收)[,;。](?:不是預算[,;。])?('+value+')(?=的|[,;。?!]|$)'),'$1$2');
- if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw))return null;
- const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
+ if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw.replace(/(?:不是|不算|並非)(?:在問|要問|看)?(?:單筆|單看)?補助(?:額|款|金額)?(?=$|[,;。]|也不是)/g,'')))return null;
+ const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|同一案|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
  if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
- const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|哪份表|哪張表|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ // A clearly scoped correction may omit the word 收入 after restating the old figure.
+ if(follow&&/^(?:同一案)?更正/.test(raw)){
+  const replacement=new RegExp('((?:不是|並非)(?:整整|剛好)?'+value+'(?:整)?[,;。]?(?:而)?是)(?:整整|剛好)?('+value+')(?=$|[,;。!?]|其餘)');
+  raw=raw.replace(replacement,'$1決算總收入$2');
+ }
  const incomeWords='(?:去年|上一年度|年度|全年)?(?:實際(?:已)?(?:收到|收入|進帳)|實收)|年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
  const clean=raw.replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
  const hasIncome=new RegExp(incomeWords).test(clean);
@@ -286,7 +292,7 @@ function socialClosingForms(q,prior){
  };
  const bound=/約|大概|差不多|不到|超過|低於|介於|不記得|沒查/.test(clean.slice(Math.max(0,clean.search(new RegExp(incomeWords))),Math.max(0,clean.search(new RegExp(incomeWords)))+25));
  // Match a lower-unit remainder before accepting a 萬-only total. Never round across the form boundary.
- const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:的)?(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛剛好|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*('+numeral+')(萬(?:(?:元))?|元)('+remainder+'元)?(?:整)?(?![0-9一二兩三四五六七八九十百千零〇萬元])'));
+ const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:的)?(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛剛好|整整|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*('+numeral+')(萬(?:(?:元))?|元)('+remainder+'元)?(?:整)?(?![0-9一二兩三四五六七八九十百千零〇萬元])'));
  const toInteger=x=>/^[0-9]/.test(x)?Number(x.replace(/,/g,'')):parseCN(x);
  const whole=exact?toInteger(exact[1]):null;
  const tail=exact?.[3]?toInteger(exact[3].slice(0,-1)):0;
@@ -294,12 +300,21 @@ function socialClosingForms(q,prior){
  const amount=whole===null||(exact?.[3]&&!compound)?null:whole*(exact[2].startsWith('萬')?10000:1)+tail;
  const readIncome=uncertain||bound||!Number.isSafeInteger(amount)||amount<0?null:amount;
  const budget=money('年度預算|預算')??(follow?prior.budget:null);
- const income=uncertain?null:readIncome??(follow&&!hasIncome?prior.income:null);
+ const replacingAmount=follow&&/^(?:同一案)?更正/.test(raw)&&new RegExp(value).test(raw);
+ const income=uncertain?null:readIncome??(follow&&!hasIncome&&!replacingAmount?prior.income:null);
  const yearAsk=raw.match(/(?:民國)?(\d{2,3})年(?:度)?(?:的)?(?:預算|決算|帳|總收入)/)?.[1];
  const year=yearAsk&&+yearAsk>=1?+yearAsk:follow?prior.year:null;
  const incomeText=income==null?'':income%10000===0?(income/10000)+' 萬元':income.toLocaleString('en-US')+' 元';
  const show=income===null||income===undefined?'請先用已結帳的年度決算總收入確認表式，不用預算金額代替。':income<=3000000?'年度決算總收入 '+incomeText+'，沒有超過 300 萬元，可以用附件二簡式決算報告表。'+(income===3000000?'剛好 300 萬元也在內。':''):'年度決算總收入 '+incomeText+'，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
- const delayed=delayedHere||(follow&&prior.delayed);
+ const lastCorrection=raw.split(/(?:更正|改成|其實是|前面說錯)[,:;。]*/).at(-1);
+ const stateText=lastCorrection?.match(/大會|閉會|休會|表決/) ? lastCorrection : raw;
+ const stillRecessed=/(?:只是|仍(?:然)?|尚在|暫時|正式)休會(?:待續)?|還在休會|(?:只是|正式)休會(?:[,;。]|$)/.test(stateText.replace(/(?:不是|並非)休會/g,''));
+ const actuallyClosed=!stillRecessed&&/(?:正式|實際|確實|已經?|昨天|今天|會議)閉會/.test(stateText.replace(/(?:並非|不是|尚未|還沒|沒有)(?:正式|已經?|實際)?閉會/g,''));
+ const pendingHere=/未表決|沒(?:有)?(?:正式)?表決|沒(?:有)?投票|只(?:是)?報告|未(?:經大會)?通過|不能當(?:作)?(?:已)?通過/.test(stateText);
+ const approvedHere=!pendingHere&&/(?:會員(?:代表)?)?大會(?:已經?|正式)(?:合法)?(?:通過|表決通過)/.test(stateText);
+ const pending=pendingHere||(!approvedHere&&follow&&prior.pending===true);
+ const delayed=!(pending||actuallyClosed||stillRecessed)&&(delayedHere||(follow&&prior.delayed));
+ const minutesAsked=/(?:會議|大會|散會|會後).{0,5}(?:紀錄|記錄|何時送)|(?:紀錄|記錄).{0,8}(?:送|報|期限)/.test(raw);
  const refs=[social,people,ref('人民團體會務輔導辦法第12條：大會紀錄','D0020094')];
  const steps=[
   ['表式看決算總收入，與預算分開','依第12條，300 萬元以下可用附件二；逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
@@ -307,13 +322,15 @@ function socialClosingForms(q,prior){
   ['年度收支寫哪一段',(year?'這份是民國 '+year+' 年 1 月 1 日至 12 月 31 日。':'一般曆年制以所填決算年度的 1 月 1 日至 12 月 31 日為一期。')+'不因隔年的開會日而延伸到該日。'],
   ['何時編、先由誰看','理事會於會計年度終了後三個月內編製工作報告及會計報告'+(year?'，這案是民國 '+(year+1)+' 年 3 月 31 日前。':'（一般曆年制即次年 3 月 31 日前）。')+'決算先交監事會審核，併審核結果提會員（代表）大會通過，再報主管機關備查。'+(delayed?'延期不延長原本編製期限。':'')]
  ];
- if(delayed||plans)steps.push(['會員大會來不及，先審再追認','因故未能如期召開會員（代表）大會，可先由理事會與監事會各自通過，或由理監事聯席會議通過。之後仍須提會員（代表）大會追認，追認後再辦年度報告備查。不能把理事會單獨通過或監事簽名當成正式備查。']);
- if(/(?:會議|大會|散會|會後).{0,5}(?:紀錄|記錄|何時送)|紀錄.{0,6}(?:送|報)/.test(raw))steps.push(['大會紀錄另外算 30 日','會員（代表）大會紀錄應在真正閉會後 30 日內報主管機關備查；不是年度報告的編製期限，也不能從原訂但未開的日期先算。']);
+ if(delayed||plans&&!pending&&!actuallyClosed&&!stillRecessed)steps.push(['會員大會來不及，先審再追認','因故未能如期召開會員（代表）大會，可先由理事會與監事會各自通過，或由理監事聯席會議通過。之後仍須提會員（代表）大會追認，追認後再辦年度報告備查。不能把理事會單獨通過或監事簽名當成正式備查。']);
+ if(pending)steps.push(['決算尚未通過','已開但沒有表決，不能把決算列為已通過送備查；據實留存，依法再提會員（代表）大會審議。']);
+ if(minutesAsked&&stillRecessed)steps.push(['尚未閉會，不從休會算','原會議如果仍在休會待續，紀錄的30日從實際閉會後才開始。']);
+ else if(minutesAsked)steps.push(['大會紀錄另外算 30 日','會員（代表）大會紀錄應在真正閉會後 30 日內報主管機關備查；不是年度報告的編製期限，也不能從原訂但未開的日期先算。']);
  if(/群組|貼網|公開/.test(raw)&&/收據|憑證|個資|地址/.test(raw)){
   steps.push(['群組不貼含個資的原始收據','可先提供依法應公開或可閱覽的彙整資料，遮蔽無關地址、證號等；監事依職權審核及向機關報送的資料不等於可貼群組。']);refs.push(ref('個人資料保護法第5、20條','I0050021'));
  }
- const summary=delayed&&!formAsked&&income==null?'可以先按法定程序由理事會與監事會通過，之後提大會追認才正式報年度備查；三月底是理事會編製期限。':show;
- return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看實際收入，區分編製、審議和備查',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income,budget,year,delayed},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+ const summary=pending?(show+' 決算還不能列為已通過。'+(minutesAsked&&actuallyClosed?' 大會紀錄自實際閉會後30日內據實報備。':'')):delayed&&!formAsked&&income==null?'可以先按法定程序由理事會與監事會通過，之後提大會追認才正式報年度備查；三月底是理事會編製期限。':show;
+ return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看實際收入，區分編製、審議和備查',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income,budget,year,delayed,pending},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
 if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess,socialClosingForms};else {root.verifiedSocialClosingForms=socialClosingForms;root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);
