@@ -155,11 +155,50 @@ function combinedAnnualClocks(q,prior){
  if(unapproved||/報備|備查/.test(x))facts.push(['承認與報備',(unapproved?'依你所述，決算尚未經社員大會正式承認，報備的一個月還未起算。':'一個月從社員大會實際承認決算起算。')+'理事長簽會議紀錄不能代替承認。承認後一個月內以書面報主管機關備查。']);
  return {direct:true,guarded:true,category:'普通合作社｜年度決算',title:'按各程序分開核對，不把天數混在一起',summary:facts.map(f=>f[1]).join(' '),steps:facts,refs:[{title:'合作社法第36條、第46條',source:act},{title:'合作社監事監查規則第6條之2',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050122&flno=6-2'}],auditLeadContext:{kind:'coop-annual-clock-pair'},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
+function actualAuditReturnOral(q,prior){
+ const t=q.replace(/^(?:另問|換題|換一題)[,，:：]?/,'');
+ if(!t||t.length>410||/信用合作社|信合社|儲蓄互助社|公會|工會|協會|兩家|兩場|退社|股金|定期查帳|假設|預計|改期|延期/.test(t.replace(/不是改期/g,'')))return null;
+ const corrections=t===q&&prior?.kind==='coop-audit-return-oral'&&/^(?:更正|修正)/.test(t);
+ const coop=/合作社/.test(t)&&/社員(?:代表)?大會/.test(t);
+ if(!coop&&!corrections)return null;
+ const reg=/(?:例行|普通年度|定期|年度)社員(?:代表)?大會/.test(t);
+ const special=/(?:依法|確實|另行)(?:另)?(?:召集|召開|召)(?:的)?臨時社員(?:代表)?大會/.test(t)&&!/(?:不確定|不是)臨時/.test(t);
+ const draft=/報告|原案|原書類|年度資料|那份|決算/.test(t);
+ const action='(?:送回|送還|還給|還回|交還|交回|返還|送還了)';
+ const n='([0-9]{1,2}|[一二兩三四五六七八九十]{1,3})(?:天|日)';
+ const num=s=>{if(!s)return null;if(/^\d+$/.test(s))return +s;const a=s.replace('兩','二').split('十'),d='零一二三四五六七八九';return a.length===2?(a[0]?d.indexOf(a[0]):1)*10+d.indexOf(a[1]||'零'):d.indexOf(a[0]);};
+ const clock=(pieces)=>{const a=[...new Set(pieces.map(re=>t.match(new RegExp(re))?.[1]).filter(Boolean).map(num).filter(x=>x>=0))];return a.length===1?a[0]:null;};
+ if(!draft||!new RegExp(action).test(t)||/(?:尚未|還沒有|還沒|沒有)(?:把.{0,8})?(?:送還|送回|還給|交還)/.test(t))return null;
+ const days=clock([
+  '(?:監事(?:會|那份|的報告|報告)?[^,，。;；!?]{0,24})(?:開會前|大會前|會前|提前(?:了)?|提早(?:了)?)'+n+'[^,，。;；!?]{0,30}'+action,
+  '(?:監事(?:會|那份|的報告|報告)?[^,，。;；!?]{0,24})'+n+'前[^,，。;；!?]{0,30}'+action,
+  '(?:社員(?:代表)?大會|開會)前'+n+'[^,，。;；!?]{0,30}'+action,
+  '倒數(?:只有|只剩)'+n
+ ]);
+ if(days===null)return null;
+ const received=clock([
+  '(?:社員(?:代表)?大會|開會|會)前'+n+'[^,，。;；!?]{0,16}(?:送|交|給)[^,，。;；!?]{0,10}監事',
+  '理事會[^,，。;；!?]{0,16}'+n+'前[^,，。;；!?]{0,15}(?:給監事|送[^,，。;；!?]{0,7}監事|交[^,，。;；!?]{0,7}監事)'
+ ]);
+ const noticed=clock(['(?:會前|提前|開會前)'+n+'[^,，。;；!?]{0,6}通知(?:社員)?',n+'前(?:才|已|就)?(?:以書面)?通知(?:社員)?','書面通知'+n+'前']);
+ const noAgenda=/漏(?:列|寫)|沒(?:有)?(?:列|寫|載明)(?:去年的?|年度)?決算/.test(t);
+ const noAccepted=/(?:未|沒有|沒)(?:正式)?(?:表決|承認|通過)/.test(t)&&!/(?:其實|已|已經)(?:正式)?(?:承認|表決|通過)/.test(t);
+ const record={kind:'coop-audit-return-oral',cooperative:true,regular:corrections?prior.regular:reg,extra:corrections?prior.extra:special,
+   received:received??(corrections?prior.received:null),noticed:noticed??(corrections?prior.noticed:null),days,noAgenda:noAgenda||!!(corrections&&prior.noAgenda),noAccepted:noAccepted||!!(corrections&&prior.noAccepted),
+   filing:/報備|備查|正式報/.test(t)||!!(corrections&&prior.filing)};
+ const steps=[['監事送還報告和原書類','會前'+days+'日送還理事會，'+(days>=3?'符合至少3日前送還的時點。':'未達至少3日前送還的要求。')+'審核報告須由全體監事連署並連同原書類送還；不能只看簽名日。']];
+ if(record.received!==null)steps.push(['理事會初次送監事會審核',record.extra?'依法另召臨時社員大會，不能硬套例行會的十日前初送；不等於免除決算審核。':
+   (record.regular?'例行社員大會，':'如果是例行社員大會，')+'會前'+record.received+'日初送，'+(record.received>=10?'達至少10日前的日數。':'未達至少10日前的日數。')+(record.regular?'':'依法另召臨時大會另有例外。')]);
+ if(record.noticed!==null||record.noAgenda)steps.push(['書面通知及議程另核',(record.noticed!==null?'會前'+record.noticed+'日通知，'+(record.noticed<7?'未達7日前。':'日數達7日前。'):'應在會前7日書面通知。')+(record.noAgenda?'未載決算提議事項，通知內容也不完整，先依法補正。':'仍要用書面載明召集事由及提議事項。')]);
+ if(record.filing||record.noAccepted)steps.push(['決算承認與備查另計',(record.noAccepted?'沒有正式承認，不得記成通過或以已承認報備。備查的一個月尚未起算。':'要由大會正式承認才開始計算。')+'從正式承認起算，一個月內書面報主管機關備查。']);
+ return {direct:true,guarded:true,category:'普通合作社｜年度決算送審與通知',title:'先核監事報告三日前送還，再分開查其他時點',summary:steps[0][1],steps,refs:[{title:'合作社監事監查規則第6條之2',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050122&flno=6-2'},{title:'合作社法第36條、第46條',source:act}],auditLeadContext:record,questionState:{focus:'compound',domain:'annual-finance-filing'}};
+}
 function route(raw,prior){
  const notice=annualNoticeAgenda(raw,prior);if(notice)return notice;
  const q=String(raw||'').normalize('NFKC').replace(/\s+/g,'');
  const combined=combinedAnnualClocks(q,prior);if(combined)return combined;
  const returned=actualAuditReturn(q,prior);if(returned)return returned;
+ const oralReturn=actualAuditReturnOral(q,prior);if(oralReturn)return oralReturn;
  const follow=prior?.kind==='coop-annual-audit-lead'&&!prior.extra&&!/通知|理事會|查帳|信用|公會|協會|(?:不(?:是|再)|沒(?:有)?)(?:要)?(?:送|交)|其他事|換題/.test(q)
     &&q.match(/^(?:更正|修正|改一下)[,，:：]?(?:其實|我說的是|實際|只有|只改)?(?:是|在)?(會前|開會前|大會前)?([1-9][0-9]?|[一二兩三四五六七八九十]{1,3})(?:日|天)(?:前)?(?:就|才|已經|已|有){0,4}(?:送|交)(?:經|給|到)?監事(?:會)?(?:審核)?(?:了)?(?=[,，。;!?？]|$)/);
  if(follow){
