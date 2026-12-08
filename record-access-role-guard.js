@@ -4,6 +4,8 @@ const law=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/La
 const minutes=law('人民團體會務輔導辦法第12條','D0020094',12);
 const audit=law('社會團體財務處理辦法第22條','D0050097',22);
 const coopAccess=law('合作社法第37條','D0050112',37);
+const coopRoster=law('合作社法第35條：社員名簿','D0050112',35);
+const coopAnnual=law('合作社法第36條：年度書類','D0050112',36);
 const coopAudit=law('合作社法第39條','D0050112',39);
 const privacy=law('個人資料保護法第5條','I0050021',5);
 const disclosure=law('政府資訊公開法第18條','I0020026',18);
@@ -29,13 +31,13 @@ function cooperativeClaimAccess(q,prior){
  if(/信用合作社|信合社|政府資訊|縣府|主管機關|公所|公會|工會|基金會|農會|漁會|監事|補助|法院|解散|選舉|報警|還款期限|利率|催收|自己的.{0,5}(?:借款|貸款|交易)(?:明細|資料|紀錄)|索取|影印|複製|副本|公開/.test(q))return null;
  const follow=prior?.coopClaim===true&&/^(?:更正|是我說反|剛才說錯|補充|其實)/.test(q)&&/欠款|欠我|欠合作社|欠社裡|債權|借錢|借了錢/.test(q);
  if(!follow&&!/合作社/.test(q))return null;
- const nonmember=/(?:不是|並非|非|沒有當)(?:一般|普通|本社|合作社|該社)?社員|沒(?:有)?入社|未入社|沒(?:有)?加入合作社|從沒當社員/.test(q)||/^(?!.*(?:協會|社會團體))(?=.*合作社)(?=.*(?:不是|並非|非)(?:該社|這個)?會員)/.test(q)||!!(follow&&prior.nonmember);
+ const nonmember=/(?:不是|並非|非|沒有當)(?:一般|普通|本社|合作社|該社)?社員|沒(?:有)?入社|未入社|沒(?:有)?加入合作社|從沒當社員|(?:沒(?:有)?|不具)(?:合作社)?社員(?:身分|身份|資格)/.test(q)||/^(?!.*(?:協會|社會團體))(?=.*合作社)(?=.*(?:不是|並非|非)(?:該社|這個)?會員)/.test(q)||!!(follow&&prior.nonmember);
  if(!nonmember||/(?:我|本人)(?:現在|其實|也|仍)?是(?:合作社|本社|該社)?社員/.test(q))return null;
- const wants=/(?:查|閱|看|翻|調)[^,。;!?]{0,12}(?:帳|簿冊|書類|財報|資產負債表|社員大會(?:紀錄|記錄))/.test(q);
+ const wants=/(?:查|閱|看|翻|調)[^,。;!?]{0,12}(?:帳|簿冊|書類|財報|資產負債表|社員名[簿冊]|社員大會(?:紀錄|記錄))/.test(q);
  if(!wants&&!follow)return null;
  const facts=q.split(/[,，。;；!?！？]/).filter(c=>c&&!/^(?:反例|或是|又或者|假如|如果是|即使|不確定|不知道|分不清|不曉得|不是|不是在說|並非|而非)/.test(c)).join('，');
  const claimant=/(?:合作社|本社|該社|社裡|他們)(?:才是|是|確實|還|仍|有|也)?(?:欠我(?:的)?(?:錢|貨款|款項|工資)?|向我借了?錢)|我(?:是|才是)(?:普通|一般|這家)?合作社的?債權人/.test(facts)&&!/不是(?:合作社|他們|該社|社裡)欠我/.test(facts);
- const debtor=/(?:我(?:才|只|目前|本人|還|有|們)?|(?:錢|這筆錢)是我)(?:是)?欠(?:普通|一般|這家)?(?:合作社|社裡|本社|該社)(?:錢|款)?|(?:我(?:本人)?|是我)向(?:該|這家)?合作社借了?(?:錢|款)|我(?:是|才是)合作社的?債務人|(?:是)?(?:我)?欠款(?:給|予)(?:這家|普通)?合作社的人/.test(facts)&&!/不是我欠(?:普通|一般)?合作社/.test(facts);
+ const debtor=/(?:^|，)(?:只是|只|僅|現在)欠(?:普通|一般|這家)?(?:合作社|社裡|本社|該社)|(?:我(?:才|只|目前|本人|還|有|們)?|(?:錢|這筆錢)是我)(?:是)?欠(?:普通|一般|這家)?(?:合作社|社裡|本社|該社)(?:錢|款)?|(?:我(?:本人)?|是我)向(?:該|這家)?合作社借了?(?:錢|款)|我(?:是|才是)合作社的?債務人|(?:是)?(?:我)?欠款(?:給|予)(?:這家|普通)?合作社的人/.test(facts)&&!/不是我欠(?:普通|一般)?合作社/.test(facts);
  if(claimant===debtor)return null;
  const mixed=/(?:協會|社會團體)/.test(q);
  const assocMember=/另是(?:一個)?(?:普通|一般)?協會的?會員|(?:另外|另|另案|另一邊)(?:我)?(?:是|當)一家協會會員/.test(q);
@@ -43,14 +45,29 @@ function cooperativeClaimAccess(q,prior){
  if(mixed&&!(assocMember&&assocMinutes))return null;
  const step=['先釐清要看的書類與身分','具社員或合作社債權人身分，可請合作社安排查閱第35、36條的法定書類。這不等於取得整份原始憑證、未遮蔽副本或公開資料的權利；不要在這裡貼姓名、證件、帳號或單據。'];
  return {direct:true,guarded:true,category:'合作社｜法定書類查閱',title:'先分清楚是誰欠誰，再判斷查閱資格',
- summary:(claimant?'如果確實是合作社欠你款項，你是合作社的債權人。即使不是社員，也可依第37條向合作社查閱第35、36條的法定書類。':'如果只有你欠合作社錢，而且你不是社員，僅憑債務人身分不能依合作社法第37條要求查閱合作社帳簿。')+(mixed?' 另一個協會分開看：你是該協會會員，可向該協會查閱會員大會會議紀錄。':''),
+ summary:(claimant?'如果確實是合作社欠你款項，你是合作社的債權人。即使不是社員，也可依第37條向合作社查閱第35、36條的法定書類。':'如果只有你欠合作社錢，而且你不是社員，僅憑債務人身分不能依合作社法第37條要求查閱合作社帳簿或社員名簿。')+(mixed?' 另一個協會分開看：你是該協會會員，可向該協會查閱會員大會會議紀錄。':''),
  steps:[step,...(mixed?[['協會那一項','會員可向自己所屬協會申請查閱大會會議紀錄；請列會議日期與議案。這是另一個團體的查閱權。']]:[])],
  refs:[coopAccess,...(mixed?[minutes]:[]),privacy],recordAccessRoleContext:{coopClaim:true,nonmember},questionState:{focus:'cross-explicit-answer-gate'}};
+}
+
+function ordinaryCoopRoster(q){
+ const cleaned=q.replace(/(?:不是我要|不是要|並非要)(?:在網路上|在網上)?(?:公開|公告|張貼)(?=[,。;])/g,'');
+ if(!/普通合作社/.test(cleaned)||cleaned.length>220||/信用合作社|信合社|一般協會|社會團體|縣府|政府資訊|公所|選舉|罷免|監事|外洩|洩漏|點名|入社|退社|非社員|並非社員|不是社員|沒有社員|欠|借款|債權/.test(cleaned))return null;
+ if(!/(?:查|閱|看|翻)[^,。;!?]{0,13}社員名[簿冊]/.test(cleaned))return null;
+ const member=/(?:我|本人)(?:現在|實際上|目前|確實)?是(?:普通合作社|該社|本社|合作社)?(?:的)?(?:一份子|社員)|普通合作社社員本人|我(?:目前|確實)?有社員(?:身分|身份|資格)/.test(cleaned)&&!/(?:如果|假如|假設|是否|不確定|不知道|有沒有)[^,。;!?]{0,12}(?:社員|一份子)/.test(cleaned);
+ if(!member)return null;
+ const annual=/財報|決算|資產負債表|收支餘絀表/.test(cleaned);
+ const privateDocs=/身分證|身份證|證件|存摺|帳號|戶籍|副本|影印|公開|帶走/.test(cleaned);
+ const steps=[['怎麼查','向合作社核對社員身分，再安排查閱社員名簿；可以說明要查閱的項目。']];
+ if(annual)steps.push(['年度報表','已備置的第36條年度書類可依法查閱；若還沒結帳，先問該年度報表是否已編製，不把尚無的報表當成已完成。']);
+ if(privateDocs)steps.push(['個資和原件','查閱法定書類不等於可拿走名簿或其他人的身分證號碼、存摺或完整帳戶資料；不要上傳、帶走或公開非必要的個資。']);
+ return {direct:true,guarded:true,category:'普通合作社｜社員名簿',title:'社員可查閱法定名簿，不是查團體名稱',summary:'可以，社員可依合作社法第35、37條向自己的普通合作社查閱社員名簿。'+(annual?' 已備置的第36條法定年度書類也可查閱。':'')+(privateDocs?' 查閱不等於可以帶走別人的身分證號或存摺。':''),steps,refs:[coopRoster,coopAccess,...(annual?[coopAnnual]:[]),privacy],questionState:{focus:'cross-explicit-answer-gate'}};
 }
 
 function route(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  const claim=cooperativeClaimAccess(q,prior);if(claim)return claim;
+ const roster=ordinaryCoopRoster(q);if(roster)return roster;
  const known=knownAssociationMemberMixed(q);
  if(known)return known;
  const pick=q.match(/^櫃檯確認查閱身分:(assoc|coop|member|supervisor|public)$/)?.[1];
