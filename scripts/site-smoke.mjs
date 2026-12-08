@@ -2,6 +2,8 @@
 import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
+  ['我們協會理事有9人，現在辭了4個，候補理事只有2個，接下來要怎麼辦', '9－4＋2＝7人在任'],
+  ['監事發現理事長用協會的錢支付自己的私人開銷，監事可以怎麼做', '監事發現公款私用'],
   // 每日巡檢 2026-12-08：公會理事長兼協會理事長
   ['公會理事長可以兼協會理事長嗎', '本站查到的法規沒有禁止'],
   // 每日巡檢 2026-12-08：公會理監事兼本會總幹事
