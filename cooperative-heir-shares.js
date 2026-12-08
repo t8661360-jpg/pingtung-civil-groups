@@ -14,8 +14,25 @@ function route(q,prior){
  const b=t.replace(/(?:不是|也不是|並非)(?:在問|要問)?(?:一般)?(?:信用合作社|信合社|協會|合作社)(?=[,、;。是而也])/g,'');
  const proxyVote=/(?:委託|代理|代投|代替).{0,26}(?:投票|出席|表決|算票|投嗎|這張|用嗎)|(?:投票|出席|表決|代投).{0,26}(?:委託|代理|委託單)|(?:舊|生前).{0,12}(?:委託書|委託單)|幫.{0,8}投嗎/.test(b)||/(?:簽好|簽過|有寫).{0,18}(?:大會的票|投那一票|投這一票|替他投)|(?:委託書|代理書|委託單).{0,42}(?:代(?:為|往)?投|替.{0,5}投|投[^，。！？；?!]{0,18}(?:大會的票|那一票|這一票|這票|該票))|(?:以|替|代)(?:亡者|過世社員|死者)(?:的)?身分.{0,15}(?:出席|投|表決)/.test(b);
  const continuation=prior?.kind&&/^(?:那|我補充|補充|更正|我更正)/.test(b)&&!/另問|換一題|換個題|新題/.test(b)&&/(?:繼承人|遺產|家屬|監護人|法定代理人|那位).{0,50}(?:領|資格|社員|會員|股金|理事|投票|代投|會費|公告)|(?:未成年人|七歲).{0,24}(?:自己|社員)/.test(b);
- const deniesDeath=/(?:沒有|還沒|不是|尚未|並非|未曾|未)(?:要問|在問)?(?:社員|會員)?(?:死亡|過世|去世|身故|往生|逝世|死了)/.test(b);
+ const deniesDeath=/(?:並未|並沒有|並沒|沒有|還沒|沒|不是|尚未|並非|未曾|未)(?:要問|在問)?(?:社員|會員)?(?:死亡|過世|去世|身故|往生|逝世|死了)/.test(b);
  const explicitDeath=death.test(b)&&!deniesDeath;
+ const ordinaryScope=/合作社/.test(b)&&!/信用合作社|信合社|協會|社會團體|公會|跨團體|另外(?:一|一間)個?團體/.test(b);
+ const factualMeeting=b.replace(/(?:如果|若|假如|倘若)(?:是|為)(?:理事會|監事會|社員大會)/g,'');
+ const exceptBoard=factualMeeting.replace(/(?:不是|而非|並非)(?:普通合作社的?)?(?:理事會|監事會)/g,'');
+ const realBoard=/(?:是|開的是|要開的是|要開|現在開|本次開|這次開|召開|通知寫的是|通知寫|明確寫)(?:普通合作社的?)?(?:理事會|監事會)|普通合作社(?:的)?(?:理事會|監事會)/.test(exceptBoard);
+ const realAssembly=/(?:是|開的是|要開的是|要開|改成|這次開|召開)社員大會/.test(factualMeeting.replace(/(?:不是|而非|並非)社員大會/g,''));
+ const twoMeetings=/同一天|同日|兩場|另一場|一場.{0,30}(?:又|另)開/.test(b)&&!/^更正只問(?:第二場|後面那場)/.test(b);
+ if(ordinaryScope&&!realBoard&&!realAssembly&&!twoMeetings&&!explicitDeath&&/監事開的會|監事(?:召集|主持)|是監事主持/.test(b)&&/社員大會/.test(b)&&/委託|代投|代理|幫(?:別人|他)投/.test(b)){
+  return {...answer('coop','先確認監事開的是哪一種會議','如果是監事會，不能用社員大會委託書代投；如果是監事召集的社員大會，仍可按同社社員書面委託規則辦理。請看通知寫的是監事會，還是社員大會？',[],[law(39),law(50),law(53),law(54)]),heirSharesSafety:true};
+ }
+ if(ordinaryScope&&realBoard&&!realAssembly&&!twoMeetings&&/社員大會/.test(b)&&/委託|代投|代理|幫(?:別人|他)投|那一張.{0,8}投/.test(b)&&!/董事|法人|股金|繼承|借款/.test(b)&&(!explicitDeath||deniesDeath)){
+  const board=/監事會|監事開的會/.test(exceptBoard)?'監事會':'理事會';
+  return {...answer('coop',board+'不能拿大會委託書代投','不能。社員大會的書面委託不能用在'+board+'代投，也不能計入出席人數。',[['按本場實際出席與決議記錄','在這一場分別留存實際出席人員、簽到與表決結果，不把社員大會的委託書搬過來。']],[law(50),law(53),law(54)]),heirSharesSafety:true};
+ }
+ if(ordinaryScope&&realAssembly&&!realBoard&&!twoMeetings&&!explicitDeath&&/(?:健在|資格有效|仍具社員|仍為社員)/.test(b)&&!/(?:不|非)健在/.test(b)&&/書面(?:委託|指定)|委託書/.test(b)&&/(?:同一社|同社|同一(?:家|個)?合作社)(?:的)?(?:另一(?:名|位))?(?:有資格的)?社員/.test(b)&&/可否|能不能|可以|最多|上限/.test(b)){
+  return {...answer('coop','社員大會：有效社員可書面委託同社社員','可以。具有效社員資格的人不能出席社員大會時，可書面委託另一位同社社員。一名受託社員最多代理一人，不能拿大會書面委託用在理事會或監事會。',[],[law(49),law(50)]),heirSharesSafety:true};
+ }
+
  // A retraction of death only affirms proxy when the new member facts are explicit.
  const aliveProxy=deniesDeath&&/^(?:更正|我更正)/.test(b)&&/資格有效|仍(?:是|為)社員|健在社員|本人健在/.test(b)&&/(?:書面|委託書)/.test(b)&&/(?:同社|同一(?:家|個)?合作社)(?:的)?(?:另一(?:位|名))?社員/.test(b)&&/社員大會/.test(b)&&/(?:代投|代理)(?:這次|社員大會|投票|嗎|[？?]|$)/.test(b)&&!/(?:理事會|監事會|社員代表大會|信用合作社|信合社|非社員|不確定|還沒簽|沒簽|未簽|另問|另有)/.test(b)&&(b.includes('合作社')||prior?.kind==='coop');
  if(aliveProxy)return {...answer('coop','更正為健在社員：按社員大會的書面委託辦理','如果本人仍具社員資格，而且已書面委託同社另一位社員，可依法代投本次社員大會。同一名代理人最多代理一位社員。',[['委託前核對資格與原件','由合作社依社員名冊、章程及大會程序核對；不適用於理事會或監事會。']],[law(49),law(50)]),heirSharesSafety:true};
