@@ -131,7 +131,43 @@ function boundedQuestion(q){
  }
  return null;
 }
+// Two separate actors: a guild's chamber membership never depends on a shop's first opening.
+function separatedOralOpening(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const explicitCorrectedPair=/更正.*(?:剛|先前)說的公司/.test(t)&&/公會本身.{0,16}(?:縣商業會|縣商會)/.test(t);
+ if(t.length>220||(!explicitCorrectedPair&&!/商業同業公會|商業公會|同業公會(?:本身|自己)/.test(t))||/全國|直轄市|工業|工會|合作社|外商|外國|國際|日本商會|青年商會|退會|會費|代表|理事|監事|委託|復業|重新開業|曾(?:經)?開業|歇業/.test(t))return null;
+ const clean=chamberAlias(t).replace(/(?:主要是|我說的是)?(?:我們不是|並不是|不是)(?:下面|旗下|會員)?的?(?:店家|公司|行號)(?=[，,。；;])/g,'');
+ const dest='(?:屏東(?:縣)?|本縣|縣)?(?:商業會|商會)';
+ const membership=new RegExp('(?:入|進|加)(?:入)?'+dest);
+ if(!membership.test(clean))return null;
+ const guild=explicitCorrectedPair||/商業(?:同業)?公會(?:本身|自己|自身)|我們是.{0,14}商業(?:同業)?公會|縣.{0,8}商業同業公會/.test(clean);
+ if(!guild)return null;
+ const disclaimed=/(?:[，,。；;]|^)不是(?:下面|旗下|會員)?的?(?:店家|公司|行號)(?=[，,。；;])/.test(t);
+ if(disclaimed&&!actorCompany.test(clean)&&/(?:不|未|沒)(?:加|入|進).{0,10}商(?:業)?會/.test(clean)&&/通知|處理|罰|後果|會怎/.test(clean)){
+  return {direct:true,guarded:true,category:'商業團體｜公會加入商業會',title:'問的是公會本身，由商業會報請主管機關處理',
+   summary:'縣（市）商業同業公會本身應加入所在地商業會。未依法加入時，由商業會報請主管機關通知限期入會；逾三個月仍不入會，依商業團體法第63條第2項及第67條處分。不是套公司罰鍰。',steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ }
+ // Require an explicit shop/company actor and a first-opening question to avoid suppressing another topic.
+ const first=/(?:店家另問|另(?:有|問)|(?:剛|先前)說的公司|一家公司|公司這邊)/.test(clean)&&actorCompany.test(clean)&&/一個月|起算|開始算|期限/.test(clean)&&/登記|領照|改成|更正/.test(clean);
+ if(!first||/如果|假如|假設|萬一|也許/.test(clean))return null;
+ const corrected=clean.match(/改成[：:,，]?([^。；;！？?!]+)/)||clean.match(/更正[：:,，]?([^。；;！？?!]+)/);
+ const notOpen=/(?:確定|目前|還|尚|從|平常)?(?:未|沒|沒有)(?:實際|正式|對外|開始)?(?:開業|開張|營業)/;
+ const opened=/(?:已|早已|確已|曾)(?:依法登記並)?(?:實際|正式|開始)?(?:開業|開張|營業)/;
+ const newPremise=corrected?.[1]??clean;
+ if(!notOpen.test(newPremise)||opened.test(newPremise))return null;
+ const unknown=/不確定|可能|不知道|未確認|(?:並)?不是(?:說|真的)?(?:還|尚|從)?(?:未|沒|沒有)(?:實際|正式)?(?:開業|開張|營業)/.test(newPremise);
+ if(unknown)return {direct:true,guarded:true,category:'商業團體｜公會入會與公司初次開業',
+  title:'公會入會照常；公司要先確認是否已實際開業',
+  summary:'公會本身應加入所在地縣（市）商業會。公司的一個月從實際開業才起算，只有登記或領照不算。請確認：這家公司現在已經實際開始營業了嗎？',
+  steps:[guildMembership],docs:[],laws:[],refs:[law(12),law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ return {direct:true,guarded:true,category:'商業團體｜公會入會與公司初次開業',
+  title:'公會本身入會與公司實際開業起算要分開',
+  summary:'公會本身應加入所在地縣（市）商業會。公司如果確實從未實際開業，入會的一個月尚未起算，不是從登記或領照日起算；公司這項更正不會改變公會的入會義務。',
+  steps:[guildMembership,['公司實際開業後再算','公司在所在地依法登記、實際開業，有相符同業公會就向該公會辦理；確認無相符公會則依第55條、第62條加入所在地商業會，不因暫時查不到就認定沒有。']],
+  docs:[],laws:[],refs:[law(12),law(55),law(62),law(63),law(67),noGuildOpinion],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const two=separatedOralOpening(q);if(two)return two;
  const bounded=boundedQuestion(q);if(bounded)return bounded;
  const reverse=reverseOpeningContrast(q);if(reverse)return reverse;
  const stage=startupWindow(q);if(stage)return stage;
