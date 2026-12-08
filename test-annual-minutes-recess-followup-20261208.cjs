@@ -13,3 +13,21 @@ const still=ask('更正，大會只是休會，還沒閉會，紀錄期限有沒
 assert.match(still.summary,/不開始算/);
 assert.match(ask('更正，這場大會已經閉會，紀錄幾天內要報？',still.annualAccountsContext).summary,/實際閉會後 30 日/);
 assert.equal(ask('一般協會會員大會沒閉會且今天另一間商業公會散會，決算還沒表決，紀錄何時報？'),null);
+
+const varied=ask('我們一般協會真的散場啦，帳表沒點頭，那張會議紀錄啥時繳？');
+assert.match(varied.summary,/實際閉會後 30 日/);
+assert.match(varied.summary,/如果你指的是會員大會/);
+assert.match(ask("我們協會真的散了，帳表沒點頭。紀錄啥時要繳？可以等下次帳過一塊送嗎？").summary,/如果你指的是會員大會/);
+const exact=ask('我們一般協會會員大會真的散了，決算那天沒投票。大會紀錄是不是要等帳表點頭才交縣府？');
+assert.match(exact.summary,/不能寫成已通過/);
+assert.match(ask('同一場一般協會大會更正：不是散會，是主席喊暫停半小時，原會議等一下要接著開；還沒表決決算，紀錄期限已開始嗎、決算可以先報嗎、監事會看過就算過嗎？',exact.annualAccountsContext).summary,/不開始算/);
+const extra=ask('一般協會這場已散、帳仍未通過；紀錄該寫什麼、要不要等帳、補簽能當投過嗎、原紀錄從哪一天起算？');
+assert.match(extra.steps[0][1],/事後補簽.*決議/);
+assert.equal(ask('另問普通合作社社員大會已閉會，帳表沒點頭，會議紀錄啥時繳？',varied.annualAccountsContext),null);
+
+const implicit=ask('一般協會的會議開完了，不是沒開，是開了，去年的收支沒投票。原紀錄能不能先交，哪一天開始算？');
+assert.match(implicit.summary,/如果你指的是會員大會/);
+const ongoing=ask('更正，今天只是休會等一下接著開，還沒有閉會；紀錄的30天現在開始嗎、沒過的帳能直接送嗎？',implicit.annualAccountsContext);
+assert.match(ongoing.summary,/現在不開始算/);
+assert.match(ongoing.summary,/如果你指的是會員大會/);
+assert.match(ask('一般協會這場已散、帳仍未通過；紀錄可不可以拖到下次大會再送？').summary,/如果你指的是會員大會/);
