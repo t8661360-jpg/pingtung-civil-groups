@@ -217,7 +217,22 @@ function confirmedLocalCounterpart(q){
  summary:present?'如果這家公司已依法登記並實際開業，而且確認有相符公會，應在實際開業後一個月內加入當地對口的商業同業公會，不因同一業別再直接加入縣商業會。':'如果這家公司已依法登記並在屏東實際開業，且確認縣內沒有該業別相符的商業同業公會，應直接加入屏東縣商業會，成為公司、行號會員（商業團體法第55條第2款）。',
  steps:[['先確認的是實際業別','依公司的實際營業業別及所在地判斷，不因公司名稱相近就當作有對口。不同業別或登記、開業狀態不同，要另核對。']],docs:[],laws:[],refs:[law(12),law(55)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
 }
+// A short discarded shop clause must not become the applicant.
+function excludedShopCountyGuild(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/^(?:另問|更正)[:,]?/,'');
+ if(!raw||raw.length>150||/工業|工會|合作社|協會|外縣|全國|直轄市|代表|會費|罰|期限|投票|另外|順便|再問|並非公會|不是公會/.test(raw))return null;
+ const clauses=raw.split(/[,;。!?]/).filter(Boolean);
+ const ignored=/^(?:(?:我|我們)?(?:不是|並非)(?:在問|要問|問|在講|講)(?:的是)?(?:旗下|底下|下面|會員|某家|我們的)?(?:店家|公司|行號|商號)(?:(?:要不要|是否)(?:加|加入|入會)(?:該業|這個|同業)?(?:公會)?|的入會)?|(?:底下|旗下|下面)(?:的)?(?:店家|公司|行號|商號)(?:是否|要不要)(?:入會|加入(?:同業)?公會)(?:先不用答|先不問|不用回答))$/;
+ if(clauses.filter(x=>ignored.test(x)).length!==1)return null;
+ const t=clauses.filter(x=>!ignored.test(x)).join(',');
+ if(/店家|公司|行號|商號|不確定|不清楚|如果|假如|別家|別的縣|不是同業公會/.test(t))return null;
+ if(!/(?:屏東(?:縣)?|本縣|縣內|縣)(?:的)?商業會/.test(t)||!/(?:商業同業公會|同業公會|公會)(?:本身|自己|自身)/.test(t)||
+   !/(?:也)?(?:要(?:不要)?|是否|該不該|應不應該|需要|想|能不能)(?:也)?(?:加入|進入|進去|進|加進去|加|入會)/.test(t))return null;
+ const known=/商業同業公會/.test(t);
+ return {direct:true,guarded:true,category:'商業團體｜公會本身的入會義務',title:known?'商業同業公會本身應加入縣商業會':'先辨認公會立案類型，再判斷是否應加入',summary:(known?'要。':'如果是本縣依法成立的商業同業公會，就要。')+'商業同業公會本身依商業團體法第55條第1款應加入所在地縣（市）商業會，成為團體會員，不是旗下店家。未入會由商業會報請主管機關通知限期加入（第63條第2項）。'+(known?'':'請核對公會的正式立案種類。'),steps:[guildMembership],refs:[law(55),law(63),law(67)],docs:[],laws:[],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const excluded=excludedShopCountyGuild(q);if(excluded)return excluded;
  const confirmed=confirmedLocalCounterpart(q);if(confirmed)return confirmed;
  const corrected=correctedCountyApplicant(q);if(corrected)return corrected;
  const scopedMembership=guildMembershipIntent(q);if(scopedMembership)return scopedMembership;
