@@ -2084,6 +2084,8 @@ async function ask(q){
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
+  const resolvedPingtungBranch=window.verifiedResolvedPingtungBranch?.(originalAsk);
+  if(resolvedPingtungBranch?.resolvedPingtungBranch){financeMeetingPlanner=null;renderAnswer(originalAsk,resolvedPingtungBranch);return;}
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
