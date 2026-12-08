@@ -253,13 +253,20 @@ function coopFinanceAccess(q,prior){
  return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',bulkVoucherDisclosure:bulkVoucherShare,summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':(bulkVoucherShare?'不要開放所有社員下載含帳戶、簽名或其他個資的原始憑證，也不要整批發到群組。'+(cooperatorClosingDecision(t)==='pending'?'既然社員大會尚未承認，備查期限還沒起算，不要當作已通過的決算送件。':''):'')+'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'},...(bulkVoucherShare?[{title:'個人資料保護法第20條：非公務機關的個資利用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=20'}]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
 }
 function socialClosingForms(q,prior){
- const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ let raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ // A correction can name the same revenue twice; use only the explicitly corrected amount.
+ const namedSocial=/(?:一般|普通)(?:協會|社會團體)|我們協會|本協會/.test(raw);
+ if(namedSocial)raw=raw.replace(/(?:不是|並非)(?:商業同業公會|商業公會)(?=[,;。!?]|$)/g,'');
+ const value='(?:[0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)(?:萬元?|元)';
+ const revision=new RegExp('((?:去年|上一年度|年度|全年)?(?:實際(?:已)?(?:收到|收入|進帳)|實收|決算總收入|決算收入))(?:(?:剛才|剛剛|原本)(?:說)?)?(?:不對|錯了|不是|並非)(?:剛好|正好|恰好)?'+value+'[,;。]?(?:而)?是((?:剛好|恰好|正好)?'+value+')');
+ raw=raw.replace(revision,'$1$2');
+ if(namedSocial&&/(?:全年|年度)實收[,;。](?:不是預算[,;。])?/.test(raw))raw=raw.replace(new RegExp('((?:全年|年度)實收)[,;。](?:不是預算[,;。])?('+value+')(?=的|[,;。?!]|$)'),'$1$2');
  if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw))return null;
  const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
  if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
- const formAsked=/附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
- const incomeWords='年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
+ const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const incomeWords='(?:去年|上一年度|年度|全年)?(?:實際(?:已)?(?:收到|收入|進帳)|實收)|年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
  const clean=raw.replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
  const hasIncome=new RegExp(incomeWords).test(clean);
  const delayedHere=/大會.{0,10}(?:延期|延後|延到|沒辦成|沒開成)|(?:辦不成|開不成|不能如期|沒辦法開).{0,6}會員大會/.test(raw);
@@ -276,7 +283,7 @@ function socialClosingForms(q,prior){
   let total=0,prev=0,last=10000;for(const c of n){if(c in d){prev=d[c];continue;}if(!u[c]||u[c]>=last)return null;total+=(prev||1)*u[c];prev=0;last=u[c];}return total+prev;
  };
  const bound=/約|大概|差不多|不到|超過|低於|介於|不記得|沒查/.test(clean.slice(Math.max(0,clean.search(new RegExp(incomeWords))),Math.max(0,clean.search(new RegExp(incomeWords)))+25));
- const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛剛好|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*([0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)(萬(?:元)?|元)(?:整)?'));
+ const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:的)?(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛剛好|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*([0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)(萬(?:元)?|元)(?:整)?'));
  const whole=exact?( /^[0-9]/.test(exact[1])?Number(exact[1].replace(/,/g,'')):parseCN(exact[1])):null;
  const amount=whole===null?null:whole*(exact[2].startsWith('萬')?10000:1);
  const readIncome=uncertain||bound||!Number.isSafeInteger(amount)||amount<0?null:amount;
