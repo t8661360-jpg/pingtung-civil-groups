@@ -99,7 +99,37 @@ function duesAssemblyChange(question,prior){
 }
 // Scope to the ordinary association's member meeting, not commercial guild
 // arrears or questions asking how to conduct an expulsion vote.
+// A prospective warning and a presently effective suspension are distinct.
+// Run before generic proxy eligibility; do not arbitrarily infer the facts.
+function commercialSuspendedMeeting(input,prior){
+ const t=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>300||/^(?:換|另問|新題)|一般協會|工業|工會|合作社|商業會|商業總會|信用|清算|兩家|另一家|別家公司|退會|註銷|停業|廢業|修章|財產|罷免/.test(t))return null;
+ const cont=prior?.kind==='commercial-suspended-meeting'&&/^(?:我|那我)?(?:更正|同一案|補充|剛剛講錯)/.test(t);
+ if(!/商業同業公會/.test(t)&&!cont)return null;
+ const dues=/欠.{0,7}(?:會費|年費)|會費|欠費|被催|(?:依法|收到|被|只有)警告/.test(t);
+ const relevant=/表決|投票|代投|代表|理事|監事|委託|名冊|分母|大會|能參加/.test(t);
+ if(!dues||!relevant||!/停權/.test(t))return null;
+ const absent=/(?:並未|尚未|沒有|從未|未曾|沒)(?:正式|依法|作成|被|收到)*(?:作成|收到|被)?停權|(?:只|僅)(?:有|是|收過)(?:依法|正式)?警告/.test(t);
+ const clear=/已(?:經|依法|確定|被|正式|收到)?(?:依法|正式|確定|生效|正式)?(?:作成|收到|被)?(?:有效|正式)?停權|正式停權.{0,6}(?:已生效|仍有效)|停權(?:處分|決定)?(?:已經|已|仍)(?:生效|有效)/.test(t);
+ const unclear=/(?:不確定|未確認|沒有確定|不知道|尚不知|只是聽說|只聽說).{0,16}(?:停權|處分)|(?:假設|如果|想知道是否|能否|可否|可以先|還沒確定).{0,8}(?:已經|已被|正式)?停權/.test(t);
+ if(absent&&clear||unclear||(!absent&&!clear))return null;
+ if(clear&&/(?:已補繳|繳清|補繳完|恢復權利|撤銷處分|已失效|已到期|停權期滿|原本停權)/.test(t))return null;
+ if(clear&&!/(?:已|且|確定)(?:經)?生效|(?:目前|一直)?仍(?:然)?有效|(?:目前|現在|仍)(?:然)?在停權(?:期間)?/.test(t))return null;
+ const active=clear&&!absent;
+ const totalMatch=t.match(/(?:名冊(?:本來|原來|原有|原本|是|有)?|應到(?:名冊)?(?:原有)?|全體(?:代表)?(?:原有|原本)?)([0-9]{1,5})(?:位|名|人)/);
+ const numberMatch=t.match(/(?:含|包含|包括)(?:受停權)?(?:這家(?:公司)?|該公司|這家公司)(?:派的|所派的?)?([0-9]{1,4})(?:位|名|人)(?:(?:會員)?代表|(?=[,;。!?]|$))/);
+ const hadDeducted=/已扣|已減|不含(?:該|這)|已剔除/.test(t);
+ const n=totalMatch?Number(totalMatch[1]):cont?prior.total:0;
+ const k=numberMatch?Number(numberMatch[1]):cont?prior.count:0;
+ const basis=!!numberMatch||cont&&prior.included;
+ const known=n>k&&k>0&&basis&&!hadDeducted;
+ const votes=active?'正式停權有效期間，這家公司所派的會員代表不能以該資格出席、投票，也不能靠委託別人代投。':'只有警告而沒有已生效的停權，不因這筆欠費取消原本合格代表的出席或表決權。';
+ const roster=known?(active?'原名冊 '+n+' 位已包含該公司所派 '+k+' 位，應扣除，會員大會全體代表分母為 '+(n-k)+' 位。':'原名冊 '+n+' 位仍含該公司 '+k+' 位，若無其他資格異動，不能單憑警告扣除，分母仍是 '+n+' 位。'):(active?'商業同業公會開會員大會，從全體代表數扣除該受停權會員所派的代表；原名冊已扣過則不再扣。':'僅有警告不從全體代表數扣除；已正式停權的會員所派代表才依法排除。');
+ const office=active?'代表該公司的現任理事或監事，依法解任，缺額才依序由候補遞補。':'只收到警告不因此解任該公司的代表所任理事、監事；其他獨立事由另查。';
+ return {direct:true,guarded:true,category:'商業同業公會｜生效停權與表決',title:active?'停權已生效：不可委託投票':'只有警告：不當成停權',summary:votes,steps:[['會員大會分母另算',roster],['現任理事、監事',office],['核對處分及生效日期','請依正式處分、送達證明、當次有效會員代表名冊核對，不把欠費通知、警告、尚在提案或傳聞當作生效。此分母規則適用會員大會，不直接用來算理事會或監事會的出席。']],refs:[com(19),com(25),com(64),{title:'商業團體法施行細則第27條：會員大會總代表數',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=27'}],associationDuesVoteContext:{kind:'commercial-suspended-meeting',total:n,count:k,included:basis&&!hadDeducted},questionState:{focus:'commercial-suspended-meeting'}};
+}
 function memberMeetingRights(input,prior){
+ const commercial=commercialSuspendedMeeting(input,prior);if(commercial)return commercial;
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>390)return null;
  const t=raw.replace(/(?:不是|並非|不問)(?:一般|普通)?(?:合作社|商業同業公會|工會|公會)(?=[,;、。!?]|$|而是)/g,'');
@@ -129,7 +159,7 @@ function memberMeetingRights(input,prior){
  ];
  return {direct:true,guarded:true,category:'一般協會｜會籍、出席及表決權',title:'先確認會籍，再分開看出席和表決',summary,steps,refs:[p(14),p(15),p(16),p(27),rules,...(privacy?[data]:[])],questionState:{focus:'member-meeting-rights'},associationDuesVoteContext:{kind:'member-meeting-rights'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={duesVote,duesAssemblyChange,memberMeetingRights};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={duesVote,duesAssemblyChange,memberMeetingRights,commercialSuspendedMeeting};return;}
 root.verifiedAssociationDuesVote=duesVote;root.verifiedMemberMeetingRights=memberMeetingRights;
 root.verifiedAssociationDuesAssemblyChange=duesAssemblyChange;
 })(typeof window!=='undefined'?window:globalThis);
