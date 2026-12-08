@@ -2079,6 +2079,8 @@ async function ask(q){
   const heldCharityQuestion=charityQuestionContext;charityQuestionContext=null;
   const heldAttendanceDispute=attendanceDisputeContext;attendanceDisputeContext=null;
   const heldAssociationElectionResult=associationElectionResultObjectionContext;associationElectionResultObjectionContext=null;
+  const overdueFirstBoard=window.verifiedOverdueFirstBoard?.(originalAsk,heldFirstBoardTerm);
+  if(overdueFirstBoard){financeMeetingPlanner=null;firstBoardTermContext=overdueFirstBoard.firstBoardTermContext;renderAnswer(originalAsk,overdueFirstBoard);return;}
   const priorElectionObjection=electionObjectionContext;electionObjectionContext=null;
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;

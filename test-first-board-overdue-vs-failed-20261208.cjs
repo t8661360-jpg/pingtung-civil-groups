@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),{overdueFirstBoard: ask}=require('./association-first-board-term');
+const a=ask('一般協會改選大會閉會第16天，舊理事長根本沒召第一次理事會，沒核准延長，最高票理事可否召？新屆任期開始了嗎？');
+assert.match(a.summary,/得票最多/);
+assert.match(ask('更正，原任確實有召集，但因出席不足流會，無核准延長。還能直接視為原任沒有召嗎？',a.firstBoardTermContext).summary,/不.*當成逾期未召/);
+assert.equal(ask('換題：普通合作社社員大會承認書類後多久報備？',a.firstBoardTermContext),null);
+assert.equal(ask('一般協會四位理事連署臨時理事會，理事長沒召。'),null);
+const c=ask('一般協會不是問臨時理事會，是改選首場理事會沒召，第16天且沒有核准展延。接下來由誰召？');
+assert.match(c.summary,/得票最多/);
+assert.match(ask('一般協會大會閉會第16天，原理事長從未召首次理事會也無核准延長。最高票理事能不能召、理監事任期怎麼起算、能不能把改選日當交接起點？').summary,/得票最多/);
+assert.match(ask('更正，原任第十四天有合法通知也有到場，只是人不夠沒開成，這樣還能照剛剛那樣換人揪嗎？',c.firstBoardTermContext).summary,/不.*當成逾期未召/);
+assert.match(ask('我們是一般協會啦，換屆那場散了第十七天，舊的人還沒揪頭一場理事會，也沒准延。換誰揪？能不能先選頭家？東西哪天開始交？').summary,/得票最多/);
+assert.equal(ask('一般協會改選首次理事會沒召第16天沒有核准延期，另外去年的決算可以不開大會嗎？'),null);
+assert.doesNotMatch(ask('一般協會選完第14天，另一個說第16天，原任沒召首次理事會，沒核准延期。').summary,/得票最多的理事或主管機關/);
+const notSwitch = s => assert.doesNotMatch((ask(s)?.summary || ''), /得票最多的理事或主管機關/);
+notSwitch('一般協會改選大會閉會第16天，原任沒召首次理事會，主管機關已核准延長。能換最高票理事嗎？');
+notSwitch('一般協會改選大會閉會第16天，原任沒召首次理事會，沒有核准延期，後來已經核准延長了。現在誰召？');
+notSwitch('一般協會改選之後過了幾天不知道，原任沒召首次理事會，沒有核准延期。收件第16天能換最高票理事嗎？');
