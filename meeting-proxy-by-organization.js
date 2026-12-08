@@ -216,6 +216,23 @@ function proxyRoute(q,previous){
 function make(title,summary,steps,refs,context,ask){
  return {direct:true,category:'會務｜委託出席與改章',title,summary,steps,refs,meetingProxyByOrgContext:context,questionState:{focus:'cross-meeting-proxy-by-org'},...(ask?{choiceHeading:ask,choices:Object.entries(labels).map(([k,label])=>({label,question:'櫃檯確認大會代理:'+k}))}:{})};
 }
+function coopSecondMandate(question,last){
+ const t=normalize(question);
+ if(!t||t.length>330||/信用合作社|信用社|信合社|社員代表大會|理事會|監事會|社務會|商業同業公會|(?:非|不是|並非)(?:一般|普通)?合作社|死亡|過世|遺產|股金|成會|買賣|公司/.test(t))return null;
+ const next=last?.case==='coop-single-mandate'&&/^(?:更正|只更正|補充)/.test(t)&&!/換題|另問|另外一會/.test(t);
+ const explicit=/合作社/.test(t)&&/社員大會/.test(t);
+ const appointed=/(?:一份|一紙|一張|1份|1張)(?:書面)?(?:委託|受託).{0,16}(?:第[二2]份|多[接拿]|再接受|再接)|(?:一人|同一個|同一位|同一|一個人).{0,20}(?:兩|二|2)(?:份|張|紙|位|名|個社員|人)|(?:手上有|已接|已經接|已有).{0,12}(?:一份|一紙|一張).{0,18}(?:多[拿接]|再[收接拿]|第二|再代理)|(?:自己)?已有一紙還能多接一紙/.test(t);
+ const reset=next&&/(?:未受託成功|不成立|沒有受託|只有我(?:一個)?|只接我(?:一個)?)/.test(t)&&/在籍社員|同社社員|都是社員/.test(t)&&/書面委託/.test(t);
+ if(!reset&&(!explicit||!appointed))return null;
+ const law50=law('合作社法第50條：社員大會書面委託及人數','D0050112',50);
+ const steps=[['社員大會：另一位社員、書面委託','不能親自出席的社員可書面委託同社另一位社員；同一位受託人只可代理一人，不能請任意非社員親友代理。請先核對兩邊會籍及委託書。']];
+ const refs=[law50];
+ if(/(?:我|本人).{0,4}未出席/.test(t)&&/異議/.test(t)&&/宣布的選舉結果|宣布選舉結果|現場選舉/.test(t)){
+  steps.push(['選舉結果異議另看出席','若是現場選舉、且你是未出席的選舉人或被選舉人，應於會議後三日內書面向主管機關提出，郵寄以郵戳為準；不是交給合作社就完成。']);
+  refs.push(law('合作社選舉罷免辦法第37條：選舉結果異議','D0050022',37));
+ }
+ return {direct:true,guarded:true,category:'合作社｜社員大會代理',title:reset?'更正後只代理一人，可以用書面委託':'同一社員不能接受第二位社員的委託',summary:reset?'可以。若原本那一份確實未成立、這次只代理你一人，兩位都具同社社員資格，且用書面委託，就不會超過一人上限。':'不能再接同一場的第二份。一般合作社社員大會可以書面委託同社社員，但每位受託人最多代理一位社員。',steps,refs,meetingProxyByOrgContext:{case:'coop-single-mandate'},questionState:{focus:'coop-single-mandate'}};
+}
 function coopOrdinaryAssemblyProxy(question,last){
  const raw=normalize(question);
  if(!raw||raw.length>440)return null;
@@ -245,6 +262,6 @@ function coopOrdinaryAssemblyProxy(question,last){
  if(/通知|下(?:週|星期)|再開|重開/.test(t))steps.push(['理事會另召社員大會','依法於會前七日，以書面載明召集事由和提議事項通知社員。']);
  return {direct:true,category:'普通合作社｜社員大會出席與委託',title:enough?'先算成會，再算普通議案同意票':'沒有書面代理，不能補足這場出席',summary,steps,refs:[46,48,50,51].map(x=>law('合作社法第'+x+'條','D0050112',x)),meetingProxyByOrgContext:{case:'coop-ordinary-proxy',total,onsite},questionState:{focus:'cross-meeting-proxy-by-org'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialDirectorMeeting,coopOrdinaryAssemblyProxy};return;}
-root.verifiedCoopOrdinaryAssemblyProxy=coopOrdinaryAssemblyProxy;root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;
+if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialDirectorMeeting,coopOrdinaryAssemblyProxy,coopSecondMandate};return;}
+root.verifiedCoopSecondMandate=coopSecondMandate;root.verifiedCoopOrdinaryAssemblyProxy=coopOrdinaryAssemblyProxy;root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;
 })(typeof window!=='undefined'?window:globalThis);
