@@ -21,11 +21,28 @@ function classify(s){
  const alreadyGuild=/(?:已(?:經)?(?:加入|入會).{0,8}(?:同業)?公會|(?:商業)?同業公會(?:的)?會員|同業公會(?:裡|內|的)?(?:會員|公司)|公會會員公司|公司.{0,8}是公會會員)/.test(p);
  return {k,direct:active.test(p)&&(entities.test(p)||/^[甲乙](?:已|是|為|直接)/.test(p)),p,alreadyGuild};
 }
+// The spoken "縣商會" alias only wins after the county direct-member
+// subject, appointment and employee status are all present.
+function spokenCountyDirectEmployee(t){
+ if(!/(?:屏東縣商會|屏東縣商業會|本縣商會|本縣商業會|縣商會)/.test(t)||!/(?:直接(?:加(?:入|進)?|入會)|直(?:接)?會員)/.test(t)||
+ !/(?:會計|現任職員|公司員工|一般員工|普通員工)/.test(t)||!/(?:擔任|當(?:會員)?代表|派|找|推).{0,24}(?:會員代表|代表)|(?:會計|員工|職員).{0,16}(?:當|做|擔任)/.test(t)||
+ /直轄市|全國|別縣|跨縣|商業同業公會聯合會|團體會員|甲公司|乙公司|委託|代理|會費|停權|成立|不動產|監護|選舉異議|是不是直接(?:加|入會)|能不能直接入會/.test(t))return null;
+ if(/(?:不是|並非|不問)(?:(?:要|想)?問)?(?:屏東縣|本縣|縣)(?:的)?商(?:業)?會/.test(t))return null;
+ const tNoAbsent=t.replace(/(?:沒有|沒|無)(?:相符|相應|對口|合適)?(?:的)?(?:縣內)?(?:商業)?(?:同業)?公會/g,'');
+ if(/同業公會|(?:有|已加入)(?:相符|相應|對口)(?:的)?公會|改成|其實沒直接|不是直接/.test(tNoAbsent))return null;
+ const manager=/就是.{0,9}經理人|也(?:是|已任命為|具).{0,9}經理人|(?:會計|職員|員工)[^,，。；;？?]{0,9}(?:同時|兼任)(?:本?公司)?(?:的)?(?:負責人|經理人)|(?:他|她|這位會計)(?:也|同時)?(?:是|擔任|兼任)(?:本?公司)?(?:的)?(?:負責人|經理人)/.test(t);
+ const bothNo=/(?:不是|不具|並非|沒有).{0,3}(?:負責人|老闆).{0,8}(?:也|又)(?:不是|不具|並非|沒有).{0,3}經理人?|只是(?:一般)?(?:受僱)?(?:會計|員工|職員)/.test(t);
+ const summary=manager&&!bothNo?'如果這位會計也確實是公司的經理人或負責人，且由公司合法指派，可以出任縣商業會的唯一代表；不是因為會計職稱才符合。':'不能只憑會計或一般員工身分擔任。縣商業會的直接公司會員每家限一名代表，須是公司負責人或經理人。'+(bothNo?'兩種身分都沒有，就不能派他當會員代表。':'若他不是經理人，就再確認是否具公司負責人身分；也不是，就不能派。');
+ return {direct:true,guarded:true,category:'商業團體｜縣商業會直接會員代表',title:'直接加入縣商業會時，代表須為負責人或經理人',summary,
+ steps:[['先按實際身分確認','公司若確實是縣商業會直接會員，依第60條由負責人或經理人其中一人充任。商業同業公會允許依法指派的成年現任職員，是另一套規定，不能搬到縣商業會。']],
+ refs:[source(55,'縣（市）商業會會員'),source(60,'商業會會員代表')],commercialChamberActorContext:{scope:'commercial-chamber-actor',cases:[{type:'county',name:''}]},questionState:{focus:'commercial-chamber-actor'}};
+}
 function route(raw,prior){
  const full=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!full||full.length>420||forbidden.test(full))return null;
  const reset=/^(?:換題|換個問題|換新題|另問)[:：，,]*/;
  let t=full.replace(reset,''); if(reset.test(full))prior=null;
+ const employee=spokenCountyDirectEmployee(t); if(employee)return employee;
  const chosen=prior?.scope==='commercial-chamber-actor'&&prior.unknown?t.match(/^櫃檯確認商業代表:(city|county|guild)$/)?.[1]:null;
  if(chosen)t=chosen==='guild'?'公司是商業同業公會會員，要派幾位代表？':'公司已直接加入'+labels[chosen]+'，可派幾位會員代表？';
  if(!chosen&&guild.test(t)&&ordinaryChamber.test(t)&&/(?:分不清|不知道|不確定|不清楚|沒說明).{0,16}|還是.{0,8}商業會/.test(t)&&/(?:派人|代表|投票)/.test(t)&&!city.test(t)&&!county.test(t)){
