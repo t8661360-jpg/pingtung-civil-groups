@@ -16,3 +16,17 @@ test('only change numeric sale facts, and no known yes votes asks just what matt
 test('a rejected sale or lending the room is not a disposition vote',()=>{
  a.equal(f('商業同業公會應到60、出席39人，不是賣會館，是借給別人用一天，可以嗎？'),null);
 });
+test('commercial spoken and reshuffled language, separate ordinary motion and sale vote correction',()=>{
+ for(const s of [
+ '屏東縣的商業同業公會要出售自有會館，全體有效代表60人、40人合法出席、26票同意。已成會嗎、能簽買賣契約嗎？',
+ '我們商業的同業公會要賣自己那棟會館，應到六十個、本人實到四十個，二十六個說好。可以簽了沒？',
+ '有26票贊成、40人有效到會，應出席60。這不是借場地也不是購買，是商業同業公會出售名下房屋；票數夠嗎？'
+ ]) a.match(f(s)?.summary??'',/至少要27票同意。這一案有26票，票數不足/);
+ const x=f('甲商業同業公會60應到、40合法到、26票贊同賣會館；還有同一會議普通提案21票。兩案各過嗎、是否可以先簽出售？');
+ a.match(x?.summary??'',/26票，票數不足/);
+ a.match(x.steps[1][1],/普通案21票達/);
+ const y=f('只改出售會館同意票從26變27，原本40出席、普通案21票不變，這樣能不能依程序辦出售還要不要備查？',x.propertySecurityContext);
+ a.match(y?.summary??'',/27票，票數達門檻/);a.match(y.steps[1][1],/普通案21票達/);
+ a.equal(f('換題：這個同業公會全體代表60，39人實到、39票全同意賣會館，能不能算成立？',y.propertySecurityContext),null);
+ a.match(f('商業同業公會全體代表60，39人實際出席、39票全同意賣會館，能不能算成立？')?.summary??'',/出席不足/);
+});

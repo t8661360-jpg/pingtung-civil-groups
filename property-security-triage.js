@@ -235,27 +235,28 @@ function commercialVenue(q,prior){
 }
 // Keep the sale vote, ordinary business, and the guild's chamber membership distinct.
 function plainCommercialSale(q,prior){
- const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/商業的同業公會/g,'商業同業公會').replace(/(?:不是|並非)(?:只)?(?:借場地也不是購買|借用場地也不是購置|購買|購置|買進)(?=[,，。;；]|而是|是)/g,'');
  if(!t||t.length>290||/工業同業公會|職業公會|工會|合作社|基金會|私人名下|個人名下|其他公會|兩個公會|實到不明|(?:還沒|未)表決|代簽|停權|迴避|離席|改選|抵押|投資|簽空白/.test(t))return null;
- const follow=prior?.kind==='plain-commercial-sale'&&/^(?:只改|只更正|更正|補充)/.test(t)&&/出售|賣|處分/.test(t);
+ const follow=prior?.kind==='plain-commercial-sale'&&/^(?:只改|只更正|更正|補充)/.test(t)&&/出售|賣|處分/.test(t)&&!/換題|另問|另一(?:家|個|間)|不一樣的公會/.test(t);
  if(!follow&&!/(?:商業同業公會|同業商業公會)/.test(t))return null;
  if(/(?:不是|並非|不打算|沒有要|暫不)(?:要|想)?(?:出售|賣(?:掉)?|處分)(?:本會|公會|自家|自己的)?(?:會館|會所|房屋|不動產)|借給|改成(?:借用|出租)|是租用/.test(t))return null;
  if(/(?:不是|並非)(?:在問)?(?:商業同業公會|同業商業公會)|一般協會|工業公會|買進|購置|兩(?:個)?會場/.test(t))return null;
- if(!/(?:出售|賣掉|賣(?:自家|自己的|本會)?|處分)(?:公會(?:的)?|本會(?:的)?|自有)?(?:自己的|自家)?(?:會館|會所|房屋|不動產|房地)|(?:會館|會所|不動產).{0,6}(?:賣|出售|處分)/.test(t))return null;
+ if(!/(?:出售|賣掉|要賣|賣(?:自家|自己的|本會)?|處分)(?:公會(?:的)?|本會(?:的)?|自有|名下)?(?:自己的|自家|自己那棟)?(?:會館|會所|房屋|不動產|房地)|(?:會館|會所|不動產).{0,6}(?:賣|出售|處分)/.test(t))return null;
  // Proxy counts are verified by the separate proxy path before doing any arithmetic here.
  if(/委託|代理/.test(t))return null;
  const D='([0-9]{1,5}|[零〇一二兩三四五六七八九十百]{1,7})';
  const nums={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100};
  const get=(str,pattern)=>{const w=str.match(new RegExp(pattern))?.[1];if(!w)return null;if(/^\d+$/.test(w))return +w;let a=0,b=0,last=Infinity;for(const l of w){const n=nums[l];if(n>=10){if(n>=last)return null;a+=(b||1)*n;b=0;last=n;}else b=n;}return a+b;};
- const total=get(t,'(?:應到|應出席|代表總數)(?:為|有|是)?'+D+'(?:人|名|位|個|，|[,、])')??get(t,'(?:會員)?代表'+D+'(?:人|名|位|個|實到|[，,、])')??get(t,D+'(?:個|位|名)代表來')??(follow?prior.total:null);
- const present=get(t,'(?:實到|有效出席|出席)(?:為|有|是)?'+D+'(?:人|名|位|個|[，,、])')??get(t,D+'(?:人|名|位|個)?(?:有效出席|實到|出席)')??get(t,'代表來了?'+D+'(?:個|人|位|[，,、])');
+ const total=get(t,'(?:應到|應出席|代表總數|全體(?:應計|有效)?(?:會員)?代表)(?:為|有|是)?'+D+'(?:人|名|位|個|(?=[，,、。;；！？!?]|$))')??get(t,'(?:會員)?代表'+D+'(?:人|名|位|個|實到|[，,、])')??get(t,D+'(?:人|名|位|個)?應到')??get(t,D+'(?:個|位|名)代表來')??(follow?prior.total:null);
+ const present=get(t,'(?:本人實到|實到|有效出席|有效到會|實際出席|(?<!應)出席)(?:為|有|是)?'+D+'(?:人|名|位|個|[，,、])')??get(t,D+'(?:人|名|位|個)?(?:合法出席|有效到會|合法到|有效出席|實際出席|實到|出席)')??get(t,'代表來了?'+D+'(?:個|人|位|[，,、])')??(follow&&/原本|不變|照舊/.test(t)?prior.present:null);
  if(!total||present===null||present>total)return null;
  const chunks=t.split(/[，,。;；!?！？]/).filter(Boolean);
- const saleChunk=chunks.find(c=>/出售|賣會館|賣掉|處分會產/.test(c)&&!/(?:普通案|普通議案).{0,9}(?:票|同意)/.test(c));
- const explicit=get(t,'(?:賣會館|出售(?:會館)?(?:案)?|處分(?:案)?)[^,，。]{0,10}(?:贊成|同意)'+D+'(?:票|[，,、。]|$)')??(saleChunk?get(saleChunk,D+'票(?:同意|贊成)?'):null);
- const separateOrd=chunks.map(c=>get(c,'(?:普通|一般)(?:議)?案(?:有|以|得到)?'+D+'(?:票|同意|贊成)')??get(c,'(?:普通|一般)(?:議)?案(?:有|以|得到)?(?:同意|贊成)'+D)).find(x=>x!==null)??null;
- const all=/全票(?:同意|贊成)|(?:都|全數)(?:贊成|同意)/.test(t)&&!/不是全票|不全數/.test(t);
- const yes=explicit??(all?present:separateOrd===null?get(t,'(?:贊成|同意)'+D+'(?:票|(?=[，,。;；]|$))')??get(t,D+'票(?:贊成|同意)'):null);
+ const saleChunk=chunks.find(c=>/出售|賣會館|賣掉|處分會產/.test(c)&&!/(?:普通案|普通議案|普通提案).{0,9}(?:票|同意)/.test(c));
+ const amended=follow?get(t,'(?:同意票|贊成票)(?:從|由)[0-9零一二兩三四五六七八九十百]+(?:票)?(?:變|改成|改為)'+D+'(?:票|[,，。]|$)'):null;
+ const explicit=get(t,'(?:賣會館|出售(?:會館)?(?:案)?|處分(?:案)?)[^,，。]{0,10}(?:贊成|同意)'+D+'(?:票|[，,、。]|$)')??(saleChunk?get(saleChunk,D+'票(?:同意|贊同|贊成)?'):null);
+ const separateOrd=chunks.map(c=>get(c,'(?:普通|一般)(?:議|提)?案(?:有|以|得到)?'+D+'(?:票|同意|贊成)')??get(c,'(?:普通|一般)(?:議|提)?案(?:有|以|得到)?(?:同意|贊成)'+D)).find(x=>x!==null)??(follow&&/普通(?:議|提)?案.{0,13}不變|其餘不變|其他不變/.test(t)?prior.ordinary:null);
+ const all=/(?:全票|票全)(?:同意|贊成)|(?:都|全數)(?:贊成|同意)/.test(t)&&!/不是全票|不全數/.test(t);
+ const yes=amended??explicit??(all?present:separateOrd===null?get(t,'(?:贊成|同意)'+D+'(?:票|(?=[，,。;；]|$))')??get(t,D+'(?:票|個|位|人)(?:贊成|贊同|同意|說好)'):null);
  if(yes!==null&&yes>present)return null;
  const minimum=Math.ceil(total*2/3), needs=Math.ceil(present*2/3);
  const summary='應到'+total+'位，出售會館至少要'+minimum+'位出席。實到'+present+'位，'+(present<minimum?'出席不足，即使全票同意也不能當成通過或先簽約。':yes===null?'出席達標，但同意票仍需至少'+needs+'票；請補這一案的有效同意票數。':'出席達標，至少要'+needs+'票同意。這一案有'+yes+'票，'+(yes<needs?'票數不足，不可依這次表決先簽約。':'票數達門檻；仍須核對議案、章程及合法議事程序。'));
@@ -263,7 +264,7 @@ function plainCommercialSale(q,prior){
  if(separateOrd!==null&&separateOrd<=present){const min=Math.floor(present/2)+1;steps.push(['一般決議另外算','一般案至少'+(Math.floor(total/2)+1)+'位出席；有'+present+'位。以這場實際出席數須'+min+'票同意，普通案'+separateOrd+'票'+(present>total/2&&separateOrd>=min?'達票數門檻。':'不通過。')]);}
  const chamber=/縣(?:市)?(?:商業會|商會)/.test(t);
  if(chamber)steps.push(['公會加入商業會是另一件事','縣內商業同業公會是縣商業會的團體會員，不是其店家成為直接會員。團體代表依負擔經費比例及商業會章程，未提供這兩項不能猜名額。']);
- return {...fn('商業公會出售會館與普通議案分開核算',summary,steps,[guildVote,tradeLaw,...(chamber?[law('商業團體法第55條：縣商業會會員','D0050100',55),law('商業團體法第60條：出席代表','D0050100',60)]:[])],{kind:'plain-commercial-sale',total}),guarded:true};
+ return {...fn('商業公會出售會館與普通議案分開核算',summary,steps,[guildVote,tradeLaw,...(chamber?[law('商業團體法第55條：縣商業會會員','D0050100',55),law('商業團體法第60條：出席代表','D0050100',60)]:[])],{kind:'plain-commercial-sale',total,present,ordinary:separateOrd}),guarded:true};
 }
 function route(q,prior){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
