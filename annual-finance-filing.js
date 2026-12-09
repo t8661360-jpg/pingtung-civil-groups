@@ -263,6 +263,14 @@ function socialClosingForms(q,prior){
     .replace(/決算[,;。]?(?:按|依)?權責認列收入(?:合計|共)/g,'決算總收入合計');
  }
  if(namedSocial)raw=raw.replace(/(?:不是|並非)(?:商業同業公會|商業公會)(?=[,;。!?]|$)/g,'');
+ // Normalize only known, expressly accrued social-association totals.
+ if(namedSocial){
+  raw=raw.replace(/(?:按|依|用)?權責(?:發生制)?(?:認列|調整)(?:後)?(?:的)?(?:年度)?(?:決算)?(?:總)?收入(?=(?:是|為|正好|剛好|合計|共|新臺幣|新台幣|[0-9一二兩三四五六七八九十百千]))/g,'決算總收入');
+  raw=raw.replace(/去年用權責算完(?:進帳|收入)(?:一共|共)([一二兩三四五六七八九十百千]+萬)整(?=[,;。!?]|$)/g,'決算總收入正好$1元整');
+  raw=raw.replace(/([一二兩三四五六七八九十百千0-9]+萬元整)是我們(?:的)?一般協會年底權責調整後的收入/g,'一般協會決算總收入$1');
+ }
+ // In a 萬 + yuan amount, an oral 零 followed by Arabic digits is just a connector.
+ raw=raw.replace(/(萬)[零〇](?=[0-9]{1,4}元(?![0-9年月萬]))/g,'$1');
  const numeral='(?:[0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)';
  const remainder='(?:[0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)';
  const value=numeral+'(?:萬(?:'+remainder+'元|元)?|元)(?![0-9一二兩三四五六七八九十百千零〇萬元])';
@@ -276,9 +284,9 @@ function socialClosingForms(q,prior){
  const accrued=/(?:依法(?:要|應)(?:認列|列計)|(?:已確認|確定)(?:須|應|應該)?認列|依法屬於).{0,8}(?:收入|應收)|(?:按|依)權責.{0,5}(?:調整|認列)|應收應付都算/.test(raw);
  const bankOnly=/(?:銀行|戶頭|存摺|帳戶).{0,8}(?:實收|入帳|進帳|收到)/.test(raw);
  const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|同一案|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
- if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw)&&!(/協會|社會團體/.test(raw)&&knownFiscal&&accrued))return null;
+ if(!follow&&!namedSocial&&!(/協會|社會團體/.test(raw)&&knownFiscal&&accrued))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
- const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|哪份表|哪張表|哪個表|表用哪(?:一)?份|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|簡單那張報表|簡表|哪份表|哪張表|哪個表|表用哪(?:一)?份|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
  // A clearly scoped correction may omit the word 收入 after restating the old figure.
  if(follow&&/^(?:同一案)?更正/.test(raw)){
   const replacement=new RegExp('((?:不是|並非)(?:整整|剛好)?'+value+'(?:整)?[,;。]?(?:而)?是)(?:整整|剛好)?('+value+')(?=$|[,;。!?]|其餘)');
@@ -324,7 +332,7 @@ function socialClosingForms(q,prior){
  const stateText=lastCorrection?.match(/大會|閉會|休會|表決/) ? lastCorrection : raw;
  const stillRecessed=/(?:只是|仍(?:然)?|尚在|暫時|正式)休會(?:待續)?|還在休會|(?:只是|正式)休會(?:[,;。]|$)/.test(stateText.replace(/(?:不是|並非)休會/g,''));
  const actuallyClosed=!stillRecessed&&/(?:正式|實際|確實|已經?|昨天|今天|會議|大會)(?:的)?閉會|已閉會(?:的)?(?:會議|會員大會)/.test(stateText.replace(/(?:並非|不是|尚未|還沒|沒有)(?:正式|已經?|實際)?閉會/g,''));
- const pendingHere=/未表決|沒(?:有)?(?:正式)?表決|沒(?:有)?投票|只(?:是)?報告|決算(?:沒有|還沒|沒)(?:表決)?過(?:關)?|未(?:經大會)?通過|不能當(?:作)?(?:已)?通過/.test(stateText);
+ const pendingHere=/未表決|沒(?:有)?(?:正式)?表決|沒(?:有)?投票|只(?:是)?報告|決算(?:沒有|還沒|沒)(?:表決)?過(?:關)?|(?:決算.{0,4}(?:未通過|否決)|(?:未|沒|沒有)通過決算)|未(?:經大會)?通過|不能當(?:作)?(?:已)?通過/.test(stateText);
  const approvedHere=!pendingHere&&/(?:會員(?:代表)?)?大會(?:已經?|正式)(?:合法)?(?:通過|表決通過)/.test(stateText);
  const pending=pendingHere||(!approvedHere&&follow&&prior.pending===true);
  const delayed=!(pending||actuallyClosed||stillRecessed)&&(delayedHere||(follow&&prior.delayed));

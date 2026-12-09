@@ -2100,7 +2100,7 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
-  const formOutcomeCombo=/決算/.test(originalAsk)&&/表式|附件[一二12]|用哪(?:[一個份張套]){0,2}表|表用哪(?:一)?份/.test(originalAsk)&&/閉會|紀錄|記錄/.test(originalAsk)&&/帳號|電話|個資/.test(originalAsk)?window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance):null;
+  const formOutcomeCombo=/決算/.test(originalAsk)&&/表式|附件[一二12]|用哪(?:[一個份張套]){0,2}表|表用哪(?:一)?份/.test(originalAsk)&&/閉會|紀錄|記錄/.test(originalAsk)&&/帳號|電話|個資|(?:尚未|未|沒有|沒)通過決算|決算.{0,6}(?:未通過|沒過|被否決)/.test(originalAsk)?window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance):null;
   if(formOutcomeCombo?.annualFinanceContext?.fiscalConfirmed===true&&formOutcomeCombo.annualFinanceContext.income!=null){financeMeetingPlanner=null;annualFinanceContext=formOutcomeCombo.annualFinanceContext;renderAnswer(originalAsk,formOutcomeCombo);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
   if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':k==='rejected'?'大會已開但決算未通過':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
@@ -4020,7 +4020,7 @@ touch();
 <script src="association-finance-record-retention.js?v=3"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method-r307"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
-<script src="annual-finance-filing.js?v=20261209-annual-exact-minutes-and-privacy"></script>
+<script src="annual-finance-filing.js?v=20261209-annual-decimal-yuan-minutes-r6"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
