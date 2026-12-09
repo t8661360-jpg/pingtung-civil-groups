@@ -144,17 +144,18 @@ function refundDeadlineRoute(q,prior){
  return {...card('先確認合作社種類，退股期限不同','一般合作社與信用合作社的股金退還規則不同，不能只憑「合作社」就套三個月。',[['一般合作社',generalText],['信用合作社',creditText]],[generalRefundSource,credit]),choiceHeading:'您問的是哪一種合作社？',choices:[{label:'一般合作社',question:'確認股金退還類型:ordinary'},{label:'信用合作社（信合社）',question:'確認股金退還類型:credit'}]};
 }
 // A denied death or dismissal is not an affirmative exit ground.
-const denyExitGround=/(?:也)?(?:不是(?:因為?)?|並非(?:因為?)?|沒有(?:被)?|未曾(?:被)?|沒(?:被)?)(?:遭|被)?(?:除名|死亡|過世|身故|亡故)/g;
+const denyPairedExitGround=/(?:不是|並非)(?:因為?)?(?:死掉|死亡|過世|身故|亡故)(?:或是?|還是)(?:給人|被|遭)?(?:除名|踢出)(?:喔|啦|啊)?(?=[，,。；;：:]|$)/g;
+const denyExitGround=/(?:也)?(?:不是(?:因為?)?|並非(?:因為?)?|沒有(?:被)?|未曾(?:被)?|沒(?:被)?)(?:遭|被|給人)?(?:除名|死亡|過世|身故|亡故|死掉)/g;
 function guardedVoluntaryExit(raw,prior){
  const q=norm(raw);
  if(!q||q.length>330||/換題|換一題|換個問題|另外一|另問|另一位|兩個人|兩人|兩位|[甲乙]社員|如果(?:換成|是).{0,8}(?:死亡|過世|除名)/.test(q))return null;
- const t=q.replace(denyExitGround,'');
+ const t=q.replace(denyPairedExitGround,'').replace(denyExitGround,'');
  const named=/(?:普通|一般|消費|生產|運銷|有限責任)合作社/.test(t);
- const exit=/(?:自願|自行|自請|本人|自己).{0,5}(?:退社|出社|退[出]|離開|不做|要退)|我想退社/.test(t);
+ const exit=/(?:自願|自行|自請|本人|自己).{0,5}(?:退社|出社|退[出]|離開|不做|要退(?=[，,。；;！!？?]|$))|我想退社/.test(t);
  const follow=prior?.negatedExitGround===true&&/^(?:等等)?(?:更正|改成|補充|那|所以)/.test(t)&&/(?:自然人|法人|書面|退社|提前|預告|股金)/.test(t);
- if(/(?:信用合作社|信合社|保險合作社|聯合社|協會|公會|工會|農會|漁會|合併|清算|解散|除名|死亡|過世|身故|亡故|繼承|理事長|公積金|個資|貼網|公開|投票|大會)/.test(t))return null;
+ if(/(?:信用合作社|信合社|保險合作社|聯合社|協會|公會|工會|農會|漁會|合併|清算|解散|除名|死亡|過世|身故|亡故|死掉|踢出|繼承|理事長|公積金|個資|貼網|公開|投票|大會)/.test(t))return null;
  if(!follow&&!(named&&exit&&t!==q))return null;
- if(!follow&&!/何時|多久|哪天|提前|生效|預告|幾個月|立刻退|立即退|股金|社股|退股/.test(t))return null;
+ if(!follow&&!/何時|多久|哪天|提前|生效|預告|幾個月|立刻退|立即退|早幾個月|股金|社股|退股/.test(t))return null;
  const legal=/法人社員|社員是法人/.test(t);
  const natural=/自然人社員|社員是自然人|我(?:是|本人是)自然人/.test(t);
  if(legal&&natural)return null;
@@ -163,7 +164,7 @@ function guardedVoluntaryExit(raw,prior){
  const year=/章程.{0,12}(?:提前|預告|延為|延長(?:為|至|到)?)(?:一|1|壹)年/.test(t);
  const six=/章程.{0,12}(?:提前|預告|延為|延長(?:為|至|到)?)(?:六|6)個月/.test(t);
  if((year&&six)||(noExtension&&(year||six)))return null;
- const term=year?'year':six?'six':noExtension?'standard':follow?prior.term:null;
+ const term=year?'year':six?'six':noExtension?'standard':(follow&&(!type||type===prior.memberType))?prior.term:null;
  const months=term==='year'?(type==='legal'?'依你說的章程，法人社員須提前一年提出；三個月不夠。':'一年預告只適用於章程如此規定的法人社員。若是自然人，不能套用一年。'):term==='six'?'依你說的章程，須提前六個月提出。':term==='standard'?'依你描述，章程沒有延長，須提前三個月提出。':'依法須提前三個月提出；章程可延長至六個月，法人社員可延長至一年。';
  const refund=/股金|社股|退股|領(?:錢|回)/.test(t)||(follow&&prior.refund);
  const offset=/抵(?:銷|扣|合作社欠款)|股金.{0,15}(?:抵|扣)|欠款.{0,15}(?:抵|扣)/.test(t)||(follow&&prior.offset);
