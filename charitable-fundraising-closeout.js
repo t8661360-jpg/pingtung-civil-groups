@@ -97,9 +97,33 @@ function approvedUsePlanStatus(s,prev){
  const payment=['一萬元不能付現','同一筆開支確定由該批勸募所得支付，達新臺幣一萬元須用支票，或透過郵局、金融機構匯款；留存憑證。'];
  return {direct:true,guarded:true,category:'公益勸募｜兩個結案時點',title:finished?'用款做完後的成果報告及賸餘':'收款停止與用款完成，分開看',summary,steps:[report,...(hasLeft?[finished?remaining:['先確認計畫真的執行完竣','還在做的計畫就算帳戶有餘額，也不能當完竣後的賸餘自行挪用。']]:[]),...(cash?[payment]:[])],refs:[f(18),f(20),...(hasLeft?[f(19)]:[])],questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:{approvedUsePlanStatus:true,reportClock:true}};
 }
+// Keep the three statutory clocks separate when the permit and stages are explicit.
+function licensedStageReport(s,prev){
+ if(!s||s.length>460||/^(?:換|另問|新題)|政治|宗教|合作社|商業公會|縣府補助|私人帳|帳號|證號|身分證|晚入帳|刷卡|受益地區|返還捐贈|拆單/.test(s))return null;
+ const follow=prev?.licensedStage&&/^(?:再)?(?:更正|只改|補充|其實)/.test(s)&&/賸餘|剩餘|結餘|剩的錢|完竣|做完|到期|期滿/.test(s);
+ const known=/公益(?:勸募|募款)|勸募所得|募款(?:有|的)?許可/.test(s)&&/(?:取得|拿到?|獲得?|領到|持有).{0,13}許可|(?:勸募|募款).{0,4}(?:有|已獲|已取得|已核准)許可|(?:勸募|募款)許可(?:的)?(?:募款)?(?:期間|期限)(?:屆滿|期滿|已滿)|合法(?:公益)?(?:勸募|募款)/.test(s);
+ if(!known&&!follow||/沒有(?:拿到|取得|申請)?(?:公益)?(?:勸募|募款)?許可|(?:未|沒|尚未|還沒)(?:經|取得|獲得|拿到)(?:公益)?(?:勸募|募款)?許可|(?:想|打算|計畫|準備)(?:去)?(?:取得|拿到|申請|領到)(?:公益)?(?:勸募|募款)?許可|不是(?:公益|公開)(?:勸募|募款)/.test(s))return null;
+ const old=follow?prev.licensedStage:{};
+ const expired=/(?:期滿|屆滿|到期|截止)|(?:募款期間|募錢的日子|募集期間)(?:已經|已)?(?:結束|到了)/.test(s)&&!/(?:還沒|尚未|未)(?:期滿|屆滿|到期)/.test(s)||Boolean(old.expired);
+ const pending=/(?:尚未|未|還沒|沒有)(?:把|完全|執行)?(?:完竣|做完|完成|用完)|錢還在(?:按計畫)?花|(?:還不是|不是|尚未)(?:財物)?使用(?:計畫)?(?:已)?完竣/.test(s);
+ const finished=!pending&&(/(?:計畫|用款|使用).{0,12}(?:完竣|做完了|剛完成|已完成)|完竣後(?:有|才|第)/.test(s)||Boolean(old.finished));
+ const left=/賸餘|剩餘|剩款|結餘|剩的錢|有剩/.test(s);
+ const filed=/(?:期滿|第一份|收支徵信).{0,9}(?:已報|已辦|已完成|送過|報完)/.test(s)||Boolean(old.filed);
+ const reportAsked=/何時|多久|幾天|從哪|什麼時候|報備|備查|公告|徵信|哪一份|哪份|成果|起算|30日|三十日|三十天|延長|展多久/.test(s);
+ const cash=/現金|付現/.test(s)&&/金額|支用|支出|開支|付現|給現金|付一萬|手交現金|用現金/.test(s);
+ const one=cash&&/(?:一萬元|一萬塊|一萬整|10000元?|10,000元?)/.test(s)&&!/不到|未達|少於|低於|9,999|9999/.test(s);
+ if(cash&&!one||!(finished&&left||expired&&pending&&reportAsked||finished&&reportAsked)||/不要報告|不問(?:成果|徵信)/.test(s))return null;
+ const first=['勸募期滿：先辦收支徵信','從勸募活動期滿翌日起30日內，公告依法應公開的捐贈資料、勸募所得與收支報告，公開徵信並報原許可機關備查，不用等錢用完。'];
+ const second=['使用完竣：另外辦成果','使用計畫實際完竣後30日內，先將使用情形提經理事會或董事會通過，再公告、公開徵信，連同成果報告、支出明細和證明文件報主管機關備查。有正當理由可申請延長，准予延長至多30日。'];
+ const steps=[...(expired&&!filed?[first]:[]),...(finished?[second]:[['成果期限還沒開始','等使用計畫實際完竣後另計30日。']]),...(finished&&left?[remaining]:!finished&&left?[['計畫還在執行','帳上留有款項，不能當完竣後的賸餘自行挪用。']]:[]),...(one?[['勸募所得開支一萬元','不能用現金。應用支票，或經由郵局、金融機構匯款；仍須按核准用途並留存付款證明。']]:[])];
+ const summary=finished&&left&&(!/(?:報備|備查|公告|徵信|成果|報告)/.test(s)||follow)?'這筆賸餘在主管機關同意前不能先花。使用計畫完竣後3個月內可擬同類目的計畫，經同意後才動支，再執行不得超過3年。':finished?'使用計畫實際做完後另算30日，辦成果公告、公開徵信及備查；不是從募款期滿算。':'募款確實期滿就先辦第一份，不用等錢用完。從期滿翌日起30日內辦收支徵信及備查。';
+ return {direct:true,guarded:true,category:'公益勸募｜收支徵信、成果、賸餘',title:'分清募款期滿、使用完竣與賸餘',summary,steps,refs:[f(18),f(19),f(20)],questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:{licensedStage:{finished,expired,filed},reportClock:true,trackedStage:true},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+
 // Prioritize only a verified public fundraising stage, not proposals or other types of income.
 function verifiedStageCorrection(q,prev){
  const s=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const licensed=licensedStageReport(s,prev);if(licensed)return licensed;
  if(!s||s.length>250||/^(?:換題|另問|新題)|合作社|商業(?:同業公會|會)|政治|宗教|補助|未經許可|沒有許可|私人帳|帳號|證號|刷卡|晚入帳/.test(s))return null;
  const follow=prev?.trackedStage===true&&/^(?:更正|補充|其實|不是(?:活動|計畫)|那)/.test(s);
  const explicitlyApproved=/(?:有核准的|主管機關核准的|已獲許可的)公益(?:勸募|募款)|公益(?:勸募|募款)(?:案)?(?:已|有)(?:依法)?(?:獲准|核准|許可)/.test(s)&&!/(?:尚未|沒有|未|尚無)(?:獲得|取得)?(?:許可|核准)/.test(s);
@@ -117,6 +141,7 @@ function verifiedStageCorrection(q,prev){
 }
 function route(q,prev){
  const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
+ const licensed=licensedStageReport(s,prev);if(licensed)return licensed;
  const planStatus=approvedUsePlanStatus(s,prev);if(planStatus)return planStatus;
  const cashReport=permittedCashReport(s);if(cashReport)return cashReport;
  const reportOnly=twoReportClock(s,prev);if(reportOnly)return reportOnly;
