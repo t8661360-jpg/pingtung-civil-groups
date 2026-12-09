@@ -1,9 +1,6 @@
 name: AI 改寫問句實測（手動）
 
 on:
-  schedule:
-    # 每天台灣時間 17:17（Google 免費額度於台灣時間 16:00 重置）抽測 15 題
-    - cron: '17 9 * * *'
   workflow_dispatch:
     inputs:
       n:
