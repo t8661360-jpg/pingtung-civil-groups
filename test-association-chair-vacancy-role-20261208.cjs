@@ -35,3 +35,12 @@ assert.equal(f('一般協會理事長已辭職，另問全體理事總辭能不�
 assert.match(common.summary,/已確認出缺/);
 assert.doesNotMatch(f('一般協會理事長提出辭職，我不確定是否已出缺，還有四個月，要補選嗎？').summary,/已確認出缺/);
 assert.equal(f('一般協會5位理事聯署開臨時理事會，理事長辭職了，幾天要開完？'),null);
+const two=f('不是全體理事都辭，是一般協會的會長席真的空下來，剩五個月又沒有常務理事；誰能推個人先代，限多久？原來九個理事的章程名額，目前六個在任、候補都已補完，這邊還一定要補選嗎？');
+assert.match(two.summary,/已確認出缺.*一個月內.*代理/);
+assert.match(two.steps[0][1],/9 席、候補補完後 6 席.*不必補選理事/);
+const six=f('更正，普通協會的理事長出缺後，離本屆屆滿是剛好六個月，不是只剩五個月；還能用未滿六個月的任期例外直接代理嗎，還是幾天或幾個月內要補選？',two.vacancyRoleContext);
+assert.match(six.summary,/一個月內補選.*剛好六個月不是不足六個月/);
+const monitorOnly=f('換題，還是一般協會，但這次是監事會召集人的職務已出缺，任期只剩四個月，能不能援用理事長那樣互推代理辦到任期結束？',six.vacancyRoleContext);
+assert.match(monitorOnly.summary,/一個月內補選.*不適用監事會召集人/);
+assert.match(f('一般協會理事長確已出缺，沒有說剩幾個月，多久要補選？').summary,/原則上一個月內補選；只有剩餘任期不足六個月/);
+assert.equal(f('換題：商業同業公會理事長已出缺只剩四個月，可以先代理嗎？',monitorOnly.vacancyRoleContext),null);
