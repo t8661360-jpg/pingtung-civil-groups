@@ -38,6 +38,21 @@ function technicalVotes(t){
   '包含(?:有)?#票(?:是|由|為)?'+role]);
  return {text,extra,included};
 }
+// An observer within the reported room count is not an additional director or supervisor.
+function observerAttendance(t,gross){
+ if(gross===null||!(/列席|旁聽|不是理監事|不是理事或監事/.test(t)))return gross;
+ const qty='(?:位|人|名|個)';
+ const role='(?:會務人員|工作人員|事務員|技術員|非理監事|非理事或監事|旁聽者|列席人員|非成員)';
+ const tail='(?:只(?:是|來)?|僅(?:是|來)?|是|為|係|屬於|來|的)?(?:'+role+'(?:在場|旁聽|列席)?|列席|旁聽|(?:不(?:是|算)|非)(?:理監事|理事或監事))';
+ const incl=new RegExp('(?:其中|當中|裡面|內含|含有|包含)(?:有|包括|計)?('+num+')'+qty+tail,'g');
+ const outside=new RegExp('(?:另外|另有|額外|再加)(?:有)?('+num+')'+qty+tail,'g');
+ const a=[...t.matchAll(incl)].map(m=>read(m[1]));
+ if(a.length===1&&a[0]>0&&a[0]<gross)return gross-a[0];
+ if(a.length)return null;
+ if(outside.test(t)||/(?:出席|到場)(?:的)?(?:理事(?:與|及|和|、)?監事|理監事)(?:有|共|合計)?[0-9一二兩三四五六七八九十]+(?:位|人|名|個)/.test(t))return gross;
+ if(/(?:現場|出席|在場|到場|裡面|其中).{0,35}(?:列席|旁聽)|(?:列席|旁聽).{0,18}(?:出席|在場|到場)/.test(t))return null;
+ return gross;
+}
 function counts(t){
  const plainRoster=t.match(new RegExp('('+num+')(?:位|人|名|個)(?:理事(?:與|和|及|、)?監事|理監事)(?:中|裡|內)?來了?('+num+')(?:位|人|名|個)'));
  const compact=t.match(new RegExp('('+num+')(?:位|人|名)(?:理事(?:與|和|及|、)?監事|理監事)(?:中|裡|內)?(?:(?:有|只)?到|有(?='+num+'(?:位|人|名)(?:出席|到場)))('+num+')(?:位|人|名)'));
@@ -45,7 +60,7 @@ function counts(t){
  const compactTotal=compact?read(compact[1]):shorthand?read(shorthand[1]):plainRoster?read(plainRoster[1]):null;
  const compactAttendance=compact?read(compact[2]):shorthand?read(shorthand[2]):plainRoster?read(plainRoster[2]):null;
  const statedSum=t.match(new RegExp('(?:當天|現場|這場|本次|社務會)(?:合法|實際|有效)?(?:到了?|出席)(?:'+num+')(?:名|位|人|個)?理事(?:'+num+')(?:名|位|人|個)?監事[，,、]?(?:共|合計)('+num+')(?:位|人|名|個)'));
- const attendance=compactAttendance??(statedSum?read(statedSum[1]):null)??find(t,[
+ const roomAttendance=compactAttendance??(statedSum?read(statedSum[1]):null)??find(t,[
   '#(?:位|人|名|個)(?:理監事)?(?:才|才是|是|係)(?:有效|實際)?出席(?=[，,、；;。!?？！]|$)',
   '社務會(?:本次|當天|現場)?(?:有效|合法|實際)?出席(?:的)?(?:理監事|理事(?:與|和|及|、)?監事)(?:一共|合計|共有|共|總共|有)?#(?:位|人|名|個)(?=[，,、；;。!?？！]|$)',
   '(?:社務會(?:只(?:有)?|實際|合法)?|(?:合法|有效|實際))(?:到|到場|出席)#(?:位|人|名|個)',
@@ -60,6 +75,7 @@ function counts(t){
   '#(?:位|人|名|席)(?:理事(?:與|和|及|、)?監事|理監事|理事|監事|社員|會員)?(?:有)?(?:實際)?(?:實到|出席|到場|到會|在場)(?!人數)',
   '(?:來了|到場了|報到了|實到有|到場只有|只有到)#(?:位|人|名)(?:理監事|理事、?監事)?',
   '#(?:位|人|名)(?:理監事|理事、?監事)到(?![任0-9〇零一二兩三四五六七八九十百千])']);
+ const attendance=/合作社|社務會/.test(t)?observerAttendance(t,roomAttendance):roomAttendance;
  const other=technicalVotes(t);
  // If "出席12人同意8票" is contiguous, "12人" is attendance, not yes.
  // Remove a separately negated old value, then prefer an explicit vote unit.
@@ -241,7 +257,7 @@ function numericPriority(q){
  const fixedVoteFacts=/社務會(?:本次|當天|現場)?(?:有效|合法|實際)?出席(?:的)?(?:理監事|理事(?:與|和|及|、)?監事)(?:一共|合計|共有|共|總共|有)?[0-9〇零一二兩三四五六七八九十百千]+(?:位|人|名|個)/.test(neutral)&&
   !/(?:假設|假如|如果|若是|尚未|還沒)(?:合法|有效|實際|依法)?(?:有|出席|表決|投票|投完|到|開會|議決)|(?:票數|同意票)(?:未確認|不確定|還不知道)/.test(neutral);
  const knownVotes=fixedVoteFacts&&x.attendance>0&&x.total===null&&x.ayes!==null&&x.ayes>=0&&x.ayes<=x.attendance;
- const missingAttendance=Boolean(a)&&x.attendance===null&&x.ayes!==null&&/社務會/.test(neutral)&&/(?:不確定|不知道|未確認|還沒確認)(?:實際|有效)?(?:出席|到場)(?:的)?(?:理監事)?(?:人數|有幾位)/.test(neutral);
+ const missingAttendance=Boolean(a)&&x.attendance===null&&x.ayes!==null&&/社務會/.test(neutral)&&(/列席|旁聽/.test(neutral)||/(?:不確定|不知道|未確認|還沒確認)(?:實際|有效)?(?:出席|到場)(?:的)?(?:理監事)?(?:人數|有幾位)/.test(neutral));
  if(missingAttendance)return {...a,summary:'還不能判定。已知'+x.ayes+'票同意；請只補社務會實際出席、有表決權的理監事合計幾人，才能算四分之三。'};
  return a&&(a.canCorrectCoopCounts||knownVotes||x.attendance>0&&x.total>0&&x.attendance<Math.ceil(x.total*2/3))?a:null;
 }
@@ -252,7 +268,10 @@ function correctedCount(previous,q){
  const original=typeof previous==='object'&&previous?previous.original:previous;
  const normalized=normalizeCoopAlias(clean(original));
  const prior=answer(normalized,previous?.data);if(!prior?.canCorrectCoopCounts)return null;
- const n=counts(t);if(n.attendance===null&&n.ayes===null&&n.total===null)return null;
+ const n=counts('社務會，'+t);
+ const uncertainHeadcount=n.attendance===null&&/(?:出席|到場|在場)/.test(t)&&/列席|旁聽/.test(t);
+ if(uncertainHeadcount)return {...prior,summary:'還不能判定。請只補實際出席、有表決權的理監事人數，不含列席者。',steps:[common],canCorrectCoopCounts:false,coopExpulsionNumbers:null};
+ if(n.attendance===null&&n.ayes===null&&n.total===null)return null;
  return answer(normalized,{...prior.coopExpulsionNumbers,...Object.fromEntries(Object.entries(n).filter(([,v])=>v!==null))});
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={answer,counts,totalReply,numericPriority,correctedCount,proceduralPriority,associationExpulsionCount};return;}
