@@ -85,3 +85,36 @@ curl -s -X POST https://pingtung-unanswered.t8661360.workers.dev/draft \
 
 提醒：民眾的問題（已遮罩電話、身分證字號、email）會送到 Anthropic 的 Claude API 處理，請依縣府規定確認。
 緊急關閉：把 `ai-understand-endpoint` 留空，或刪除 `ANTHROPIC_API_KEY`。
+
+## API 優先（POST /route、GET /learned）
+民眾的每一個問題（完整問句；關鍵字、選單數字、櫃檯自己的確認回覆除外），網頁先呼叫 `/route`，請 Claude 先理解：
+
+1. **站內題庫有「同一件事」的題目** → Worker 回那一題的原文，網頁沿用既有的「換句話說」機制換成標準問句，由站內已核對的答案回答（畫面仍顯示民眾原本的問法）。Claude 被要求寧可填 0（沒有同一題）也不要挑錯。
+2. **沒有同一題** → 照原本流程由站內規則與知識庫回答（含已存入的 AI 整理回答）。
+3. **站內答不出來（難倒小屏）** → 網頁再呼叫 `/route`（`phase=answer`）：Worker 檢索法條原文，請 Claude 擬答，並依序查核：不是 `NO_BASIS`、有逐字引文且在原文內、條號都在檢索結果內、沒有編造電話／網址、稅務不回答，再由第二次 Claude 呼叫「審稿」（答全了嗎、有沒有超出條文、有沒有把協會／合作社混用）。**全部通過**才顯示給民眾並存進知識庫（KV）；任何一關沒過，維持原本的「難倒小屏」，問題照舊進待處理佇列。
+4. 查名冊、承辦人、書表、閒聊，或民眾正在補充上一題（Claude 判斷 `local`）→ 不產生法規回答。
+
+存入的回答會標示「AI 整理（已查核）」；網頁載入時 `GET /learned` 取回併入站內知識庫，之後所有人問到都由站內答。
+
+啟用順序（網頁會先探測 Worker，舊版 Worker 沒有 `/route` 時自動不啟用，所以順序錯了也不會誤報）：
+1. 貼上新版 `worker/unanswered-relay.js` 覆蓋並 Deploy（已有 `ANTHROPIC_API_KEY`）。
+2. （要存入知識庫才需要）Cloudflare → Settings → Bindings → KV Namespace，變數名 `LEARNED`（沒綁時會借用 `RATE`；兩個都沒有仍會回答，但不存入）。
+3. 合併本分支，`index.html` 已填好 `ai-first-endpoint`。
+
+選用變數：
+- `UNDERSTAND_DAILY`（預設 300）：每日「理解」呼叫上限，與 `/understand` 共用；超過後網頁維持原本流程。因為每一題都先問 API，免費額度用得比以前快，請依額度調整。
+- `LEARN_DAILY`（預設 100）：每日擬答＋審稿上限。每個新問題最多 2 次 Claude 呼叫。
+- `LEARNED_MAX`（預設 300）：最多存入幾則；滿了就不再存，只顯示。
+- `LEARN_MODEL`：擬答與審稿用的模型，預設同 `CLAUDE_MODEL`（`claude-haiku-5-5`）。
+
+管理（內部，需 `DRAFT_KEY`）：`POST /learned-admin`，header `X-Draft-Key`：
+```
+{"action":"list"}                          列出已存入的回答
+{"action":"delete","title":"題目全文"}      刪除一則
+{"action":"clear"}                         全部清空
+```
+緊急關閉：把 `index.html` 的 `ai-first-endpoint` 留空，網頁就回到原本流程；或 `clear` 清空已存入的回答。
+
+測試：`node test-ai-first.cjs`（不連網、不呼叫 Claude API）。
+
+提醒：已存入的回答是 AI 依法條原文整理、經自動查核，但沒有經過人工審核；請定期用 `list` 抽查。
