@@ -233,7 +233,7 @@ function formerMemberOwnData(t,prior){
  const copy=!noCopy&&hasCopy;
  const noFix=/(?:不是|並非|不要|不再(?:要|想)?|不需要)(?:要|想|再)?(?:改|更正|修正)[^,。;]{0,12}(?:住址|地址|電話|手機|個資)(?:了|[,。;]|而是|$)/.test(t);
  const correct=!noFix&&parts.some(p=>!/^只?更正第/.test(p)&&/(?:更正|修正|修正為|改成)[^,。;]{0,18}(?:住址|地址|電話|手機|個資)/.test(p));
- const explicitCounty=/(?:向|跟|找)縣府(?:另)?申請[^,。;]{0,18}(?:大會)?(?:會議)?紀錄|縣府那份(?:仍|也)?(?:只)?要會議紀錄|(?:向|跟|找)(?:確實|實際|已)?持有(?:的)?縣府申請[^,。;]{0,25}(?:大會|會議)(?:的)?紀錄|(?:申請|調閱)[^,。;]{0,12}縣府(?:確實|實際|已)?持有[^,。;]{0,20}(?:大會|會議)(?:的)?紀錄/.test(t);
+ const explicitCounty=/縣(?:市)?(?:政)?府(?:自己|實際|確實|已|手上|那邊){0,2}(?:保管|保存|持有|保有|留存)[^,。;!?]{0,16}(?:大會|會議)(?:的)?紀錄[^。;!?]{0,12}(?:申請|閱覽|查閱|調閱|想看)|(?:向|跟|找)縣府(?:另)?申請[^,。;]{0,18}(?:大會)?(?:會議)?紀錄|縣府那份(?:仍|也)?(?:只)?要會議紀錄|(?:向|跟|找)(?:確實|實際|已)?持有(?:的)?縣府申請[^,。;]{0,25}(?:大會|會議)(?:的)?紀錄|(?:申請|調閱)[^,。;]{0,12}縣府(?:確實|實際|已)?持有[^,。;]{0,20}(?:大會|會議)(?:的)?紀錄/.test(t);
  const noCounty=/(?:縣府|縣政府)(?:其實|確實|已)?(?:沒有|未|不再)(?:持有|保留|保存|保管|那份)|(?:不要|不再)(?:向|跟)縣府/.test(t);
  const county=!noCounty&&(explicitCounty||(continuation&&prior.county===true&&/縣府[^。;]{0,28}(?:不變|照舊|仍)|其他(?:都)?不變/.test(t)));
  if(!copy&&!correct)return null;
@@ -244,8 +244,31 @@ function formerMemberOwnData(t,prior){
  steps.push(['用正式管道安全核對','不在小屏、公開表單或群組貼完整電話、地址、證號或他人名冊；只向有權處理的窗口提供必要資料。']);
  return {direct:true,guarded:true,category:'一般協會｜退會後的本人資料',title:'自己的資料找原協會，縣府持有的紀錄另外申請',summary:[copy?'向原協會申請本人資料副本，15 日內准駁。':'',correct?'更正本人地址等資料，向原協會申請，30 日內准駁。':'',county?'縣府持有的會議紀錄另向縣府申請，15 日內准駁。':''].filter(Boolean).join(' '),steps,refs:[pd(3),...(copy?[pd(10)]:[]),...(correct?[pd(11)]:[]),pd(13),...(county?[{title:'政府資訊公開法第12條：受理與准駁',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0020026&flno=12'},publicRef]:[])],subjectAccessContext:{kind:'former-member-own',county},questionState:{focus:'compound'}};
 }
+function specificPrivateRecordRequest(t,prior){
+ const pick=t.match(/^櫃檯確認本人資料影本持有人:(協會|縣府)$/)?.[1];
+ if(pick&&prior?.kind!=='own-copy-holder-only')return null;
+ if(!pick&&(t.length>210||/合作社|公會|工會|金融|銀行|醫療|外流|外洩|通報|法院|刑事|稅務|委託|代辦|替他/.test(t)))return null;
+ const who=pick==='協會'?'實際持有資料的協會':pick==='縣府'?'實際持有該筆本人資料的縣府機關':'實際持有該筆資料的一方';
+ const uncertainty=/(?:不清楚|不知道|不確定|未確認).{0,32}(?:保管|持有|保有|保存|是協會還是縣府)|(?:由誰|哪一方).{0,9}(?:保管|持有|保有|保存)/.test(t);
+ const sameRight=/我(?:的|自己(?:的)?|本人(?:的)?)|本人(?:的)?|自己(?:的)?/.test(t)&&/(?:電話|手機|地址|聯絡資料|連絡資料|個資)/.test(t)&&/複製|副本|影本|複本/.test(t)&&!/會議紀錄|名冊|全體|他人|其他會員|更正|刪除|不(?:用|要|想)(?:申請|複製|拿)/.test(t);
+ const options=!pick&&sameRight&&uncertainty&&/協會/.test(t)&&/縣(?:政)?府/.test(t);
+ if(pick||options)return {direct:true,guarded:true,category:'本人資料｜確認持有方',title:'本人影本向真正保有資料的一方申請',
+  summary:'本人聯絡資料影本，向'+who+'正式申請；受理後 15 日內作成准駁。'+(options?'只要確認這份資料由協會或縣府保有，不必提供電話或證件。':'這不是申請協會的會議紀錄或別人的名冊。'),
+  steps:[['受理後另算期限','必要時最多再延 15 日，須有書面理由。由持有方核對身分及法定例外；如果對方說未保存，先確認另一方是否有那份資料，不要求兩邊交出不持有的檔案。']],
+  refs:[pd(3),pd(10),pd(13)],subjectAccessContext:options?{kind:'own-copy-holder-only'}:null,
+  ...(options?{choiceHeading:'這份本人資料是誰保有的？',choices:[{label:'協會保有本人資料',question:'櫃檯確認本人資料影本持有人:協會'},{label:'縣府保有本人資料',question:'櫃檯確認本人資料影本持有人:縣府'}]}:{}),questionState:{focus:'compound'}};
+ const onlyOthers=/前會員|退會|不是(?:當事人|本人|會員)|並非(?:當事人|本人)/.test(t)&&/協會|社會團體/.test(t)&&!/(?:縣|市)(?:政)?府|會員(?:代表)?大會|應出席名冊|(?:不|沒)想(?:拿|要|調)|不是(?:要|想)(?:拿|調)/.test(t);
+ const roster=/(?:所有|全體|全部|每位|每個|整本)(?:的)?(?:現任|在籍|其他)?會員(?:的)?[^,。;!?]{0,9}(?:電話|手機|聯絡資料)/.test(t)&&/(?:調|索取|申請|提供|想拿|直接要|影本|副本)/.test(t);
+ if(onlyOthers&&roster&&!/(?:另外|順便|及我本人|同時)|(?:我的|本人(?:的)?)[^,。;!?]{0,8}(?:電話|手機|聯絡資料)/.test(t))return {
+  direct:true,guarded:true,category:'一般協會｜其他會員非本人資料',title:'曾是會員，不等於能取得全體聯絡資料',
+  summary:'不能只憑曾經是會員，要求協會交出所有現任會員的手機或電話影本。你不是這些資料的當事人，不適用本人資料的 15 日准駁規則。',
+  steps:[['用不取出名冊的方法聯絡','沒有其他合法提供依據，不宜揭露全體聯絡資料。有正當通知需求，可請協會轉達；不要在小屏、公開群組或轉寄檔案貼別人的電話。']],
+  refs:[pd(5),pd(10),pd(19),pd(20)],subjectAccessContext:null,questionState:{focus:'personal-data-other-person'}};
+ return null;
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const focused=specificPrivateRecordRequest(t,prior);if(focused)return focused;
  const former=formerMemberOwnData(t,prior);if(former)return former;
  if(prior?.conditionalPersonalContact&&/^(?:更正|補充|其實)/.test(t)&&/不是(?:我(?:本人|自己)?|本人)(?:的)?(?:電話|手機|住址|地址|聯絡資料)[，,。;；]?(?:而|其實)?是(?:另(?:一)?位|別位|其他)會員/.test(t)&&/(?:沒有|沒|未經)(?:取得|獲得)?(?:他(?:的)?|對方(?:的)?|本人(?:的)?)?(?:書面)?授權/.test(t)&&!/縣府|合作社|公會|銀行|通報|外洩|會議紀錄/.test(t))return {
   direct:true,guarded:true,category:'個資｜改問他人的聯絡資料',title:'他人的電話不是你的個資查閱請求',
@@ -263,9 +286,11 @@ function explicitPrivateContactSplit(raw,prior){
  const explicitRoster=!choose&&explicitRosterContacts(t);if(explicitRoster)return explicitRoster;
  const bare=!choose&&plainOwnReading(t);if(bare)return bare;
  const minutes=/(?:會員(?:代表)?大會|大會|已備查|已閉會|會議)(?:的)?(?:會議)?紀錄|會議決議內容/;
+ const publicOwnMinutes=/(?:縣(?:市)?(?:政)?府|縣府)(?:這邊|那邊|手上|自己|實際|確實|目前|已|所){0,3}(?:持有|保有|保留|保存|保管|留存|收到|已備查)[^,。;!?]{0,14}(?:會員(?:代表)?大會|大會|會議)(?:的)?紀錄|(?:會員(?:代表)?大會|大會|會議)(?:的)?紀錄[^,。;!?]{0,16}(?:縣(?:市)?(?:政)?府|縣府)(?:這邊|那邊|手上|自己|實際|確實|目前|已|所){0,3}(?:持有|保有|保留|保存|保管|留存|收到)/;
+ const govRecordOnly=publicOwnMinutes.test(t)&&/(?:申請|請求|閱覽|查閱|調閱|索取|取得|想看|想拿)/.test(t)&&!/(?:不是要|不想|不要|不再|不用)(?:向|跟|找)?(?:縣(?:市)?(?:政)?府|縣府)?(?:申請|請求|閱覽|查閱|調閱|索取|取得)[^,。;!?]{0,18}(?:紀錄|文件)|沒(?:有)?(?:保管|保有|持有|收到)|尚未(?:保管|保有|持有|收到)|(?:還)?不(?:確定|清楚|知道)[^,。;!?]{0,14}(?:是否|有無|有沒有|縣府(?:保管|持有))/.test(t);
  const publicAsk=/(?:向|跟|找|請|由)縣(?:市)?(?:政)?府(?:那邊)?(?:申請|請求|要求|拿|索取|調閱|查閱)|縣(?:市)?(?:政)?府(?:持有|收到|手上|已備查|已收)/;
  const actor=/會員|本人|自己|申請人/;
- const county=choose==='county'||!choose&&publicAsk.test(t)&&minutes.test(t);
+ const county=choose==='county'||!choose&&(govRecordOnly||publicAsk.test(t)&&minutes.test(t));
  const ownUnclear=!choose&&/(?:不確定|不清楚|還不知|不知道|不知).{0,15}(?:要先|要|是|資料|自己|申請)/.test(t)
    &&/(?:自己|本人).{0,3}(?:個資|資料)/.test(t)&&/縣(?:市)?(?:政)?府/.test(t)&&minutes.test(t);
  const minutesOwn=!choose&&!county&&minutes.test(t)&&/(?:同一|這個|本|我們)協會.{0,14}(?:已|正式|大會)|(?:想|要|請求)(?:查閱|閱覽|看).{0,12}(?:會員|大會)|會員(?:代表)?(?:可以|想|要).{0,8}(?:查閱|閱覽)/.test(t);
@@ -288,7 +313,7 @@ function explicitPrivateContactSplit(raw,prior){
   if(doingFix.test(s))fix=true;
   if(doingRead.test(s))read=true;
  }
- if(!choose&&!ownUnclear&&!(actor.test(prep)&&selfItem.test(prep)&&(read||fix)&&(county||minutesOwn||read&&fix||denied)))return null;
+ if(!choose&&!ownUnclear&&!govRecordOnly&&!(actor.test(prep)&&selfItem.test(prep)&&(read||fix)&&(county||minutesOwn||read&&fix||denied)))return null;
  const county12={title:'政府資訊公開法第12條：受理及准駁期間',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0020026&flno=12'};
  const record12={title:'人民團體會務輔導辦法第12條：會員查閱會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=12'};
  const steps=[];
