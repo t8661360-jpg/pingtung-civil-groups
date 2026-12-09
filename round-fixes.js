@@ -14162,6 +14162,10 @@ function patrolR224b(t){
  /* 每日巡檢1209：公會的交際費、收會費開收據、領款蓋章原套用社會團體財務處理辦法（V-92）；改依工商團體財務處理辦法第11、25、26、29、30、35、37條 */
  const guild=!/辦公會/.test(t);
  const pro='自由職業團體的財務處理準用這個辦法（第37條）。';
+ if(/(公會|商業會|工業會)/.test(t)&&/(帳戶|戶頭|存摺|存款)/.test(t)&&/(私人|個人|理事長|總幹事|會計|自己)/.test(t)&&/(放|存|匯|轉|收|入)/.test(t)&&!/(辭|過世|交接|換|改選|不見|遺失|補助|勸募|借|貸|保證|作保|稅)/.test(t))
+  return{direct:true,category:'人民團體財務',title:'公會的錢不能存放在個人戶頭：要存入銀行或郵局的公會帳戶',
+  summary:'不可以。工商團體（含商業、工業同業公會）的財務收入，除週轉金外，應存入銀行或郵局，不得存放於其他公私企業或個人，並以隨收隨存為原則（工商團體財務處理辦法第25條）。週轉金不得超過新臺幣十萬元，經理事會通過後交財務人員保管。\n\n提用存款時，要由團體負責人、秘書長或總幹事及財務人員在領款憑證上共同蓋章（第26條）。'+pro+callB,
+  statutes:[FT(25),FT(26),FT(37)],notes:[],actions:act};
  if(guild&&/(交際費|公關費|應酬|請客|招待客人|禮金|花籃|花圈|奠儀|紅白帖|紅白包|包紅包|包白包)/.test(t)&&!/(當選|選上|就任|上任|大會|聚餐|便當|補助|核銷|稅|扣繳|勸募|收受|收到|可以收|會員|員工)/.test(t))
   return{direct:true,category:'人民團體財務',title:'公會的交際、請客支出：辦法沒有專門規定；要編進預算、覈實支出，不能虛報',
   summary:'工商團體（含商業、工業同業公會）的財務處理辦法沒有專門規定交際費或請客，也沒有訂金額上限。用公會的錢支出，要注意：\n1. 年度收支預算表由理事會編造、送監事會（或監事）審核，經會員（代表）大會通過（工商團體財務處理辦法第11條）。\n2. 收支要保持平衡，在已實現的收入範圍內覈實支出（第30條）。\n3. 不得匿報或虛報，並應定期公告（第29條）。\n4. 財務由監事會和主管機關查核（第35條）。\n\n建議保留單據、寫明對象和事由；和公會會務無關的私人請客，不要用公款支付。'+pro+callB,
@@ -20478,9 +20482,17 @@ function cross1207r67(t){
   return{direct:true,category:'其他',title:'抱歉，這個問題難倒小屏了：法院扣押薪資的公文怎麼辦理',summary:'抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～\n\n法院扣押薪資的公文屬強制執行事項，本站收錄的法規查不到依據。請注意公文上的期限，向發文的法院確認，或諮詢律師。縣府總機 08-7320415。',statutes:[],notes:[],actions:[tel],questionState:{focus:'cross-1207r67-hard'}};}
  return null;
 }
+/* 每日巡檢1209i：醫師、律師等自由職業公會的財務題（預決算、收據、領款、交際費、存放個人帳戶）原被協會規則搶先回答；先走工商團體財務處理辦法的公會答案（第37條自由職業團體準用） */
+function proGuildFinance1209(t){
+ if(!/(醫師|中醫|牙醫|律師|會計師|建築師|技師|藥師|護理師|護理人員|營養師|社工師|社會工作師|心理師|地政士|記帳士|獸醫師)公會/.test(t))return null;
+ if(!/(決算|預算|收據|領錢|領款|提款|取款|提領|交際費|公關費|請客|公款|私人帳戶|個人帳戶|私人戶頭|個人戶頭|帳要保存|帳簿|帳冊|憑證)/.test(t))return null;
+ /* patrolR224b 為商業、工業公會寫成而排除職業別名稱；自由職業團體依辦法第37條準用，答案內已註明 */
+ return patrolR224b(t.replace(/(醫師|中醫|牙醫|律師|會計師|建築師|技師|藥師|護理師|護理人員|營養師|社工師|社會工作師|心理師|地政士|記帳士|獸醫師)公會/g,'公會'));
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=patrol326(norm(q))||patrol324(norm(q))||patrol323(norm(q))||cross1207r67(norm(q))||cross1207r66(norm(q))||cross1207r65(norm(q))||cross1207r64(norm(q))||cross1207r63(norm(q))||cross1207r62(norm(q))||cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
+ if(!verifiedRoundAnswer._r12)try{x=proGuildFinance1209(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=patrol326(norm(q))||patrol324(norm(q))||patrol323(norm(q))||cross1207r67(norm(q))||cross1207r66(norm(q))||cross1207r65(norm(q))||cross1207r64(norm(q))||cross1207r63(norm(q))||cross1207r62(norm(q))||cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol320(norm(q))||patrol319(norm(q))||patrol318(norm(q))||patrol317(norm(q))||patrol316(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=pending1207(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol315(norm(q))}catch(e){x=null}

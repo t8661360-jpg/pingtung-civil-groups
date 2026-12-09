@@ -10,6 +10,6 @@ for(const q of ['公會決算什麼時候要報','商業同業公會決算幾月
   assert.match(get(q).title,/^公會決算：.*五月底前/,q);
 assert.match(get('公會預算什麼時候要報').summary,/工商團體財務處理辦法第11條/);
 assert.match(get('公會的帳要保存幾年').title,/永久、十年、五年、三年/);
-for(const q of ['公會要查會員的帳嗎','公會監事查帳被拒絕怎麼辦','醫師公會決算什麼時候要報','協會會員可以查帳嗎','公會的帳戶要留幾年','公會會員查帳發現挪用怎麼辦'])
+for(const q of ['公會要查會員的帳嗎','公會監事查帳被拒絕怎麼辦','協會會員可以查帳嗎','公會的帳戶要留幾年','公會會員查帳發現挪用怎麼辦'])
   assert.doesNotMatch(get(q).title,/^公會(會員想看帳|決算：|預算：)/,q);
 console.log('ok test-daily-20261209f');
