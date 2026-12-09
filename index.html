@@ -2103,6 +2103,8 @@ async function ask(q){
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
   if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':k==='rejected'?'大會已開但決算未通過':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
+  const professionalCap=window.verifiedProfessionalNumericCap?.(originalAsk,heldProxyCap);
+  if(professionalCap){proxyCapContext=professionalCap.proxyCapContext;financeMeetingPlanner=null;renderAnswer(originalAsk,professionalCap);return;}
   const commercialMeetingFrequency=window.verifiedCommercialMeetingFrequency?.(originalAsk,heldCommercialMeetingFrequency);
   if(commercialMeetingFrequency){financeMeetingPlanner=null;commercialMeetingFrequencyContext=commercialMeetingFrequency.commercialMeetingFrequencyContext;renderAnswer(originalAsk,commercialMeetingFrequency);return;}
   const dualMeetingRequests=window.verifiedAssociationDualMeetingRequests?.(originalAsk,heldDualMeetingRequests);
