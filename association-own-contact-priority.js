@@ -219,20 +219,23 @@ function readFirstCorrectIfWrong(t,prior){
 }
 // Former membership does not cancel the requester's own-data rights.
 function formerMemberOwnData(t,prior){
- const continuation=prior?.kind==='former-member-own'&&/^更正/.test(t)&&!/換題|另問|改問|新題|別的(?:協會|團體)/.test(t);
+ const continuation=prior?.kind==='former-member-own'&&/^(?:只)?更正/.test(t)&&!/換題|另問|改問|新題|別的(?:協會|團體)/.test(t);
  const former=/已(?:經)?(?:退(?:出)?(?:一般)?協會|退會|不是[^,。;]{0,9}會員)|我退會了|以前加入的協會|以前是[^,。;]{0,8}會員/.test(t);
- if(!(former&&/協會/.test(t)||continuation)||t.length>310||/合作社|公會|工會|銀行|外洩|通報|病歷/.test(t))return null;
+ if(!(former&&/協會|社會團體/.test(t)||continuation)||t.length>310||/合作社|公會|工會|銀行|外洩|通報|病歷/.test(t))return null;
  const parts=t.split(/[,。;！？!?]/).filter(Boolean);
- const own=/(?:自己|我本人|我的|我先前|我以前|我(?:的)?舊)[^,。;]{0,11}(?:會員資料|住址|地址|電話|手機|聯絡資料|個人資料|個資)|自己先前會員資料/.test(t);
+ const own=/(?:我自己|自己|我本人|我的|我先前|我以前|我(?:的)?舊|本人(?:的)?)[^,。;]{0,11}(?:會員資料|住址|地址|電話|手機|聯絡資料|個人資料|個資)|自己先前會員資料|(?:更正|修改|修正)我(?:的)?(?:住址|地址|電話|手機|個資)/.test(t);
  const rejectOthers=/(?:不是|不(?:要|用|含)|沒有要)(?:叫縣府給|索取|拿|給|整本|全部)?(?:別人|其他(?:人|會員)|全體|會員名單|會員名冊)/;
  const third=parts.some(p=>/(?:索取|申請|給我|想(?:要|拿)|直接要)[^,。;]{0,9}(?:全體會員|其他會員|別人|全部會員|整本名冊)/.test(p)&&!rejectOthers.test(p));
  if(!own||third||/(?:不是|並非)(?:我本人|我自己|我的)(?:的)?(?:聯絡資料|資料|電話|地址|住址)|(?:不知道|不確定)[^,。;]{0,10}(?:誰持有|在協會還是縣府)/.test(t)||/(?:縣府手上|縣府持有)我(?:的|自己).{0,10}(?:電話|地址|個人資料)/.test(t))return null;
  const noCopy=/(?:不要|不需|不用|不再(?:要)?)\s*(?:申請|拿|取)?(?:任何)?(?:副本|複本|影本|複製本)/.test(t);
- const hasCopy=parts.some(p=>!rejectOthers.test(p)&&/(?:副本|複本|影本|複製本|要一份|拿一份)/.test(p));
+ const copyParts=parts.map(p=>p.replace(/(?:不是|並非|不要|不用|不想)(?:要|想)?(?:拿|取|申請|索取)?(?:任何|一份)?(?:副本|複本|影本|複製本)/g,''));
+ const hasCopy=copyParts.some(p=>!rejectOthers.test(p)&&/(?:自己的|我本人|我的|本人(?:的)?|我(?:的)?舊)[^,。;]{0,18}(?:副本|複本|影本|複製本)|(?:副本|複本|影本|複製本|要一份|拿一份)[^,。;]{0,20}(?:本人|自己|我的)/.test(p))||copyParts.some(p=>!rejectOthers.test(p)&&!/(?:縣府|大會|會議紀錄)/.test(p)&&/(?:副本|複本|影本|複製本|要一份|拿一份)/.test(p));
  const copy=!noCopy&&hasCopy;
- const correct=/(?:更正|修正|修正為|改成)[^,。;]{0,18}(?:住址|地址|電話|手機|個資)/.test(t);
- const explicitCounty=/(?:向|跟|找)縣府(?:另)?申請[^,。;]{0,18}(?:大會)?(?:會議)?紀錄|縣府那份(?:仍|也)?(?:只)?要會議紀錄/.test(t);
- const county=explicitCounty||(continuation&&prior.county===true&&/縣府.{0,10}(?:不變|照舊|仍)|其他(?:都)?不變/.test(t));
+ const noFix=/(?:不是|並非|不要|不再(?:要|想)?|不需要)(?:要|想|再)?(?:改|更正|修正)[^,。;]{0,12}(?:住址|地址|電話|手機|個資)(?:了|[,。;]|而是|$)/.test(t);
+ const correct=!noFix&&parts.some(p=>!/^只?更正第/.test(p)&&/(?:更正|修正|修正為|改成)[^,。;]{0,18}(?:住址|地址|電話|手機|個資)/.test(p));
+ const explicitCounty=/(?:向|跟|找)縣府(?:另)?申請[^,。;]{0,18}(?:大會)?(?:會議)?紀錄|縣府那份(?:仍|也)?(?:只)?要會議紀錄|(?:向|跟|找)(?:確實|實際|已)?持有(?:的)?縣府申請[^,。;]{0,25}(?:大會|會議)(?:的)?紀錄|(?:申請|調閱)[^,。;]{0,12}縣府(?:確實|實際|已)?持有[^,。;]{0,20}(?:大會|會議)(?:的)?紀錄/.test(t);
+ const noCounty=/(?:縣府|縣政府)(?:其實|確實|已)?(?:沒有|未|不再)(?:持有|保留|保存|保管|那份)|(?:不要|不再)(?:向|跟)縣府/.test(t);
+ const county=!noCounty&&(explicitCounty||(continuation&&prior.county===true&&/縣府[^。;]{0,28}(?:不變|照舊|仍)|其他(?:都)?不變/.test(t)));
  if(!copy&&!correct)return null;
  let steps=[];
  if(copy)steps.push(['向持有資料的原協會申請本人副本','退會不取消你本人可依法查詢、閱覽或請求副本的權利。協會受理後 15 日內作成准駁；必要時最多再延 15 日，須書面通知理由。是否提供仍須核對個資法第10條例外。']);
