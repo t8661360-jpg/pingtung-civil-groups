@@ -295,5 +295,34 @@ function ordinaryCoopAssemblyTally(raw){
  if(charter)steps.push(['章程變更另看有效決議','未成會、章程案還沒依法決議或仍未通過，都不能拿這次資料當作已有章程決議送件。章程依法決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記。']);
  return {direct:true,guarded:true,category:'普通合作社｜社員大會出席與表決',title:'先算成會，再算同意票',summary,steps,refs:[ref('社員大會出席及同意均須過半',48),...(!valid?[ref('另行召集社員大會的書面通知',46)]:[]),...(charter?[ref('章程變更與一個月書面申請',9)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
+// Resolve two clearly separate agendas independently; do not borrow their votes.
+function ordinaryCoopBudgetAndVote(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>275||/信用合作社|信合社|協會|公會|理事會|監事會|社員代表大會|修章|章程變更|選舉|改選|退社|解散|罷免|除名|清算|合併|撤銷|預算|聯社|會員大會/.test(t))return null;
+ const follow=prior?.scope==='ordinary-coop-vote-and-accounts'&&/^(?:更正|只更正)/.test(t)&&!/換題|另問|新題|改出席|出席改|另案|人數改|決算(?:已|確已|也已|改成)|年度書類(?:已|確已)/.test(t);
+ const stated=prior?.scope==='ordinary-coop-vote-and-accounts'?prior:null;
+ let votePart='', fin='';
+ if(follow){
+  const fix=t.match(/普通(?:議)?案(?:的)?(?:是|同意(?:是|改為|改成|為)?|贊成(?:是|改為|改成|為)?)(\d{1,5})票/);
+  if(!fix||!stated.votePart||!stated.fin)return null;
+  const next=stated.votePart.replace(/同意\d{1,5}票|贊成\d{1,5}票|\d{1,5}票(?:同意|贊成)/,fix[1]+'票同意');
+  if(next===stated.votePart&&!stated.votePart.includes(fix[1]+'票同意'))return null;
+  votePart=next;fin=stated.fin;
+ }else{
+  if(!/(?:普通|一般)合作社/.test(t)||!/普通(?:議)?案|一般議案/.test(t)||!/年度決算/.test(t))return null;
+  const first=t.match(/^(.*?普通(?:議)?案.*?)[,，。；;](?:另外|另問|另|還問)(.*年度決算.*)$/);
+  const reversed=t.match(/^(.*?年度決算.*?)[,，。；;]另有(普通(?:議)?案.+)$/);
+  if(first){votePart=first[1];fin=first[2];}else if(reversed){votePart=reversed[2];fin=reversed[1];}else return null;
+ }
+ votePart=votePart.replace(/普通(?:議)?案(\d{1,5})票(?=[,，。；;]|$)/g,'普通案$1票同意').replace(/(普通(?:議)?案)社員(\d{1,5})(?=[,，、。；;])/g,'$1社員總數$2人');
+ const vote=ordinaryCoopAssemblyTally('一般合作社社員大會，'+votePart);if(!vote)return null;
+ const explicitNo=/(?:年度決算.{0,18}(?:未承認|尚未承認|沒(?:有)?(?:正式)?承認|未表決)|只(?:是|有)?(?:聽|讀).{0,9}未承認)/.test(fin);
+ let accounts=actualCoopAccountsStage('一般合作社社員大會，'+fin+'。從何時起算書面報備？',null);
+ if(!accounts&&explicitNo)accounts=actualCoopAccountsStage('一般合作社社員大會年度決算尚未正式承認，從何時起算書面報備？',null);
+ if(!accounts)return null;
+ return {direct:true,guarded:true,category:'普通合作社｜社員大會表決與決算',title:'普通議案和年度決算是兩件事',summary:'普通議案：'+vote.summary+' 年度決算：'+accounts.summary,steps:[...vote.steps,...accounts.steps],refs:[...vote.refs,...accounts.refs],coopActualStageContext:{scope:'ordinary-coop-vote-and-accounts',votePart,fin},questionState:{focus:'ordinary-coop-vote-and-accounts'}};
+}
+
+function coopStageAndVote(raw,prior){return ordinaryCoopBudgetAndVote(raw,prior)||actualCoopAccountsStage(raw,prior);}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=coopStageAndVote;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=coopStageAndVote;root.verifiedOrdinaryCoopBudgetAndVote=ordinaryCoopBudgetAndVote;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
 })(typeof window==='object'?window:globalThis);
