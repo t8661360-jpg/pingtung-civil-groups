@@ -504,8 +504,33 @@ function spokenAssemblyStage(raw,prior){
 
 // A known annual vote is not itself a request about the accounts. Resolve
 // explicit questions about the completed assembly record before finance.
+function explicitAssemblyRecessOrClose(t,prior){
+ if(t.length>300||/合作社|社員|公會|工會|商業會|基金會|財團法人|理事會|監事會|聯席|法院|分開兩場|另開一場|改選|選舉|罷免|名冊|補件|公開|保存|銷毀/.test(t))return null;
+ const scope=/(?:一般|普通)?協會|社會團體/.test(t)&&/會員(?:代表)?大會|大會/.test(t);
+ const follow=prior?.recessMinutesClock===true&&/^(?:更正|我說錯|我剛說錯|其實)/.test(t)&&!/另問|換題|另一場|重新召開/.test(t);
+ if(!scope&&!follow)return null;
+ const asks=/紀錄|記錄|議事錄|報備/.test(t)&&/從哪|從何|起算|開始算|要不要.*報|一起報|三十|30|幾[天日]|晚點報/.test(t);
+ if(!asks||/如果|假如|不知道|不確定|是否真的|還是.{0,10}(?:閉會|散會)|(?:主席|會長).{0,9}(?:簽名|簽字|才簽)/.test(t))return null;
+ const dt='((?:[0-9]{2,4}年)?[0-9]{1,2}月[0-9]{1,2}[日號])';
+ const positive=new RegExp(dt+'(?:會員(?:代表)?大會|大會|接續同一場並|接續同場並|才|也|並|確實|正式|實際|當天|已(?:經)?){0,7}(?:閉會|散會)');
+ const positiveDates=[...t.matchAll(new RegExp(positive.source,'g'))].filter(m=>!/(?:不是|並非|不是在|沒有在|並未在|還沒到)(?:於|在)?$/.test(t.slice(Math.max(0,m.index-12),m.index))).map(m=>m[1]);
+ const distinctDates=[...new Set(positiveDates)];
+ if(distinctDates.length>1)return null;
+ const actual=distinctDates[0]??null;
+ const negation=/(?:不是|尚未|還沒|沒有|並未)(?:已(?:經)?|正式|就|才|實際)?(?:閉會|散會)/.test(t);
+ const samePause=/(?:宣布|宣告|只是|只|再|同一場|僅)(?:暫時)?休會|(?:暫停|繼續|接著|接續)(?:開)?(?:同一場|原本那一場)|(?:原本那一場|同一場)(?:再休會|繼續|再開|接著)/.test(t);
+ const paused=samePause&&!actual&&(negation||/(?:只是|僅)休會.{0,8}(?:續|再開)/.test(t)||/只(?:停一下|宣布休會)|(?:暫停|宣布休會).{0,8}(?:同一場|隔天|再開)/.test(t));
+ if(!paused&&!actual)return null;
+ const correctionKeeps=follow&&/其他|不變|照舊/.test(t);
+ const rejected=/(?:決算|財報)(?:案|當天)?(?:並未|未|沒有|沒)(?:通過|過)|(?:決算|財報)(?:案)?(?:被|遭)否決/.test(t)||(correctionKeeps&&prior.recessRejected===true);
+ const refs=[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')];
+ const steps=[['按實際經過記錄',paused?'記下各場次日期、休會及已表決的結果；確實是同一場尚未閉會，第一次休會不當閉會。':'先依實際日期、出缺席和表決結果留存資料，不從先前休會或補寫紀錄那天起算。']];
+ if(rejected){steps.push(['決算及監事審核結果另處理','把決算未通過的結果照實記錄，不得申報成已通過。修正決算並由監事會審核，把審核結果和決算一併提會員大會；通過後才報主管機關備查。']);refs.push(ref(34,'人民團體法第34條：決算審核','D0050091'),ref(11,'社會團體財務處理辦法第11條：決算備查'));}
+ return {direct:true,guarded:true,category:'一般協會｜大會紀錄期限',title:'休會不是閉會',summary:(paused?'確實只是同一場會員大會休會，閉會後30日的備查期限尚未開始。':'以你說的 '+actual+' 正式閉會為準，該場會議紀錄在閉會後30日內報主管機關備查。')+(rejected?' 決算沒通過，不能把它當成已通過送件。':''),steps,refs,annualAccountsContext:{minutesSignatureClock:true,recessMinutesClock:true,recessRejected:rejected},questionState:{focus:'minutes-signature-clock'}};
+}
 function meetingMinutesClockWithLateSignature(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const explicit=explicitAssemblyRecessOrClose(t,prior); if(explicit)return explicit;
  if(!t||t.length>300||/合作社|公會|工會|基金會|商業會|議會|改選|選舉|罷免|補件|涉及訴訟|股份|會址|名冊|工業會|理事會|監事會|聯席|法院法人|法人登記/.test(t))return null;
  const scope=/(?:一般|普通)協會|(?:一般|普通)?社會團體/.test(t)&&/會員(?:代表)?大會/.test(t);
  const follow=prior?.minutesSignatureClock===true&&/^(?:更正|我剛說錯|其實)/.test(t)&&!/另問|換題|換個問題/.test(t);
