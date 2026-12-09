@@ -504,6 +504,28 @@ function spokenAssemblyStage(raw,prior){
 
 // A known annual vote is not itself a request about the accounts. Resolve
 // explicit questions about the completed assembly record before finance.
+function meetingMinutesClockWithLateSignature(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>300||/合作社|公會|工會|基金會|商業會|議會|改選|選舉|罷免|補件|涉及訴訟|股份|會址|名冊|工業會|理事會|監事會|聯席|法院法人|法人登記/.test(t))return null;
+ const scope=/(?:一般|普通)協會|(?:一般|普通)?社會團體/.test(t)&&/會員(?:代表)?大會/.test(t);
+ const follow=prior?.minutesSignatureClock===true&&/^(?:更正|我剛說錯|其實)/.test(t)&&!/另問|換題|換個問題/.test(t);
+ if(!scope&&!follow)return null;
+ const asks=/從哪|從何|開始算|起算|多久內|哪天|(?:報|送)縣府|等決算|開始了嗎/.test(t);
+ if(!asks)return null;
+ const paused=/(?:不是|還沒|尚未|沒有)(?:已經?|正式|就|才)?(?:閉會|散會)/.test(t)&&/宣布休會|繼續開|接著開|下次要繼續/.test(t);
+ if(paused){
+  return {direct:true,guarded:true,category:'一般協會｜大會紀錄期限',title:'會議休息和正式閉會不同',summary:'如果只是同一場會員大會暫停、確實尚未正式閉會，這場會議的紀錄備查30日尚未開始算。',steps:[['先保留休會事實','照原紀錄確認只是暫停，沒有把未決議事項寫成已通過；等該場正式閉會後，再依第12條向原主管機關報備。']],refs:[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')],annualAccountsContext:{minutesSignatureClock:true},questionState:{focus:'minutes-signature-clock'}};
+ }
+ if(!scope||!/(?:紀錄|記錄|議事錄|會議那份)/.test(t)||!/主席.{0,12}(?:簽名|簽字|簽)|(?:才|先|後)簽|簽好了|讓主席簽|主席簽/.test(t)||!/閉會|散會|結束/.test(t)||/尚未閉會|還沒閉會|是否真的閉會|不確定|沒開|會議取消/.test(t))return null;
+ const dates='(?:民國)?(?:\\d{2,4}年)?(?:\\d{1,2}月)?(?:\\d{1,2}|[一二兩三四五六七八九十]{1,3})(?:日|號)';
+ const closedDate=new RegExp('('+dates+')(?:會員(?:代表)?大會|一般協會|普通協會|大會|已(?:經)?|才|就|正式|確實|當天){0,6}(?:閉會|散會|結束)');
+ const matches=[...t.matchAll(new RegExp(closedDate.source,'g'))].filter(m=>!/(?:不是|並非|不在)(?:才|在)?$/.test(t.slice(Math.max(0,m.index-8),m.index)));
+ const actual=matches.length===1?matches[0][1]:null;
+ const rejected=/(?:決算|財報).{0,6}(?:沒通過|未通過|沒表決|遭否決)/.test(t);
+ const steps=[['據實整理會議紀錄','載明實際日期、出缺席與各項決議，保留真實簽名日；不要以主席較晚簽名或後來補送重算。']];
+ if(rejected)steps.push(['沒過的決算不要等重開才送紀錄','先照實記載決算未通過，按原閉會起算報紀錄。決算修正與監事審核、再提大會及通過後報備是另一件事。']);
+ return {direct:true,guarded:true,category:'一般協會｜大會紀錄期限',title:'從真正閉會起算，不從主席簽名起算',summary:(actual?'以你說實際閉會的 '+actual+' 為準。':'以這場會員大會實際閉會日為準。')+'閉會後30日內向原主管機關報會議紀錄備查，不從主席後簽之日開始算。',steps,refs:[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094'),...(rejected?[ref(11,'社會團體財務處理辦法第11條：決算通過與備查')]:[])],annualAccountsContext:{minutesSignatureClock:true},questionState:{focus:'minutes-signature-clock'}};
+}
 function completedAssemblyMinutesAndAccounts(raw){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>240||!/(?:一般|普通)協會|(?:一般|普通)?社會團體/.test(t))return null;
@@ -613,5 +635,5 @@ function route(q,prior){
  return {direct:true,category:'一般社會團體｜年度決算與備查',title,summary,steps,refs:[ref(11,'社會團體財務處理辦法第11條：編造、大會及備查'),ref(34,'人民團體法第34條：監事審核與大會','D0050091'),ref(22,'社會團體財務處理辦法第22條：監事查核'),ref(10,'社會團體財務處理辦法第10條：會計年度'),...(minutesOwn?[ref(12,'人民團體會務輔導辦法第12條：大會會議紀錄','D0020094')]:[])],
   annualAccountsContext:{raw,stage},questionState:{focus:'compound'},...(pick?{choiceHeading:'目前會員（代表）大會是哪一種情況？',choices:Object.entries(kinds).map(([k,label])=>({label,question:'櫃檯確認協會決算階段:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.completedAssemblyMinutesAndAccounts=completedAssemblyMinutesAndAccounts;module.exports.spokenAssemblyStage=spokenAssemblyStage;module.exports.ordinaryFiscalClocks=ordinaryFiscalClocks;module.exports.failedAssemblyAccounts=failedAssemblyAccounts;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.conflictingAssemblyMinuteDays=conflictingAssemblyMinuteDays;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedSpokenAssemblyStage=spokenAssemblyStage;root.verifiedOrdinaryFiscalClocks=ordinaryFiscalClocks;root.verifiedAnnualVoteStatus=annualVoteStatus;root.verifiedFailedAssemblyAccounts=failedAssemblyAccounts;root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedConflictingAssemblyMinuteDays=conflictingAssemblyMinuteDays;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.verifiedOrdinaryAnnualFilingClock=explicitFilingClock;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.meetingMinutesClockWithLateSignature=meetingMinutesClockWithLateSignature;module.exports.completedAssemblyMinutesAndAccounts=completedAssemblyMinutesAndAccounts;module.exports.spokenAssemblyStage=spokenAssemblyStage;module.exports.ordinaryFiscalClocks=ordinaryFiscalClocks;module.exports.failedAssemblyAccounts=failedAssemblyAccounts;module.exports.jointRatification=jointRatification;module.exports.minuteRuleStatus=minuteRuleStatus;module.exports.conflictingAssemblyMinuteDays=conflictingAssemblyMinuteDays;module.exports.distinctMinutes=distinctMinutes;module.exports.heldButUnapprovedAccounts=heldButUnapprovedAccounts;module.exports.correctedAssociationFinance=correctedAssociationFinance;module.exports.correctedCooperativeFinance=correctedCooperativeFinance;}else {root.verifiedMeetingMinutesClockWithLateSignature=meetingMinutesClockWithLateSignature;root.verifiedSpokenAssemblyStage=spokenAssemblyStage;root.verifiedOrdinaryFiscalClocks=ordinaryFiscalClocks;root.verifiedAnnualVoteStatus=annualVoteStatus;root.verifiedFailedAssemblyAccounts=failedAssemblyAccounts;root.verifiedJointRatification=jointRatification;root.verifiedMinuteRuleStatus=minuteRuleStatus;root.verifiedConflictingAssemblyMinuteDays=conflictingAssemblyMinuteDays;root.verifiedDistinctMinutes=distinctMinutes;root.verifiedHeldButUnapprovedAccounts=heldButUnapprovedAccounts;root.verifiedOrdinaryAnnualAccounts=route;root.verifiedOrdinaryAnnualFilingClock=explicitFilingClock;root.correctedAssociationFinance=correctedAssociationFinance;root.correctedCooperativeFinance=correctedCooperativeFinance;}
 })(typeof window==='object'?window:globalThis);
