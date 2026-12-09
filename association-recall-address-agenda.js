@@ -76,8 +76,36 @@ function tallyValue(x){
  for(const c of s){const v=d.indexOf(c);if(v>=0){digit=v;continue;}const unit=size[c];if(!unit||unit>=last)return null;n+=(digit||1)*unit;digit=0;last=unit;}
  return n+digit;
 }
+function cooperativeDutyRemoval(t,prior){
+ if(!t||t.length>360||/信合社|信用合作社|農會|漁會|商業會|公會|工會|代表大會|社員(?:除名|退社)|群組.{0,12}(?:補票|投票)|不是要解除|只是解聘經理/.test(t))return null;
+ const same=prior?.kind==='cooperative-duty-removal'&&/^(?:更正|只改|只更正)/.test(t)&&/其他(?:條件|人及程序)?(?:都)?不變|其餘不變|照舊/.test(t)&&!/換題|另問|改問|另一位|另一個|不同團體|不是合作社/.test(t);
+ const explicit=/合作社/.test(t)&&/社員大會|全體(?:合格)?社員|全體[0-9零一二兩三四五六七八九十百千]+(?:名|位|人|個)社員/.test(t)&&/(?:監事|理事)(?:的)?(?:職權|職務).{0,6}(?:解除|撤掉|撤免)|(?:解除|撤掉|撤免).{0,7}(?:監事|理事)(?:的)?(?:職權|職務)|(?:監事|理事).{0,8}(?:被解除|要解除)(?:職權|職務)|(?:理事|監事).{0,8}失職.{0,16}解除/.test(t);
+ if(!explicit&&!same)return null;
+ if(/如果不是合作社|假設.{0,4}是公會|主管機關(?:要|可否|可以)直接解除/.test(t)&&!explicit)return null;
+ const a=tallyNumeral,u=tallyUnit,end='(?=[,，、;；。!?！？]|$)';
+ const pick=(...ps)=>{const v=new Set(ps.flatMap(p=>[...t.matchAll(new RegExp(p,'g'))].map(m=>tallyValue(m[1]))).filter(Number.isInteger));return v.size>1?NaN:v.size?[...v][0]:null;};
+ const total=pick('(?:全體(?:合格)?社員|全體|社員(?:共|共有|總共|總數)|應計社員)'+a+u+'?(?:社員)?'+end,a+u+'(?:合格)?社員'+end)??(same?prior.total:null);
+ const count=pick('(?:實到|實際出席|有效出席|(?<!應)出席|親來|實際到場)'+a+u+'?'+end,a+u+'(?:本人)?(?:合法|有效)?(?:出席|出席了|到場|有到|來了)'+end)??(same?prior.count:null);
+ const yes=pick('(?:有效同意(?:票)?|有效贊成(?:票)?|同意(?:票數|票)?|贊成(?:票數|票)?)(?:是|改成|改為|有|共)?'+a+'(?:張|票|位|人)?'+end,a+'(?:票|張|位|人)(?:有效)?(?:同意|贊成|點頭)'+end)??null;
+ if(!Number.isInteger(total)||total<1||total>99999)return null;
+ if(same&&!Number.isInteger(yes))return null;
+ const ref=n=>({title:'合作社法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno='+n});
+ const needed=Math.floor(total/2)+1;
+ const invalid=Number.isNaN(count)||Number.isNaN(yes)||Number.isInteger(count)&&(count>total||count<0)||Number.isInteger(yes)&&(yes>total||yes<0||Number.isInteger(count)&&yes>count);
+ let conclusion='全體 '+total+' 名社員，成會至少 '+needed+' 人；解除理事或監事職權也須全體社員過半數同意，至少 '+needed+' 票，不以出席人數為同意票分母。';
+ if(invalid)conclusion+='題述人數互相衝突，不能認定通過。';
+ else if(Number.isInteger(count)&&count<needed)conclusion+='有效出席只有 '+count+' 人，未成會，不得作成有效決議。';
+ else if(Number.isInteger(yes)&&yes<needed)conclusion+='實際 '+yes+' 票不足，不得把本次記為已解除。';
+ else if(Number.isInteger(count)&&Number.isInteger(yes))conclusion+='有效出席 '+count+' 人、同意 '+yes+' 票，已達兩道人數門檻；仍須核對是否有法定事由、合法提案與表決，不能只憑數字解任。';
+ else conclusion+='其餘請核對有效出席及同意票數後再判，不用提供姓名。';
+ const steps=[['先分這三種事','第42條是理事、監事違反法令、章程或失職，由社員大會依法解除；第48條的出席者過半是一般議案，不適用本題。第43條主管機關解除職權，是另一條程序。'],
+ ['對個別職務照實記錄','對不同人分案核對法定事由及決議，不能一位未達標卻另換別位、或由理事會把同意票改成全屆解職；保留提案、名冊、表決與會議紀錄。'],
+ ['確實出缺才處理後續','經有效解除後才按合作社選舉罷免辦法第7條由同職候補依序遞補；遞補後若未達章程所定名額半數，再由社員大會或社員代表大會補選。所涉職員異動向原合作社主管機關確認報送，不能以一般協會書表代替。']];
+ return {direct:true,guarded:true,category:'合作社｜解除理事或監事職權',title:'解除職權依全體社員算，不是出席者過半',summary:conclusion,steps,refs:[ref(42),ref(48),ref(43),{title:'合作社選舉罷免辦法第7條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050022&flno=7'}],questionState:{focus:'cooperative-duty-removal'},spokenRecallContext:{kind:'cooperative-duty-removal',total,count,yes}};
+}
 function associationSpokenTally(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const coopDuty=cooperativeDutyRemoval(raw,prior);if(coopDuty)return coopDuty;
  if(!raw||raw.length>380)return null;
  const t=raw.replace(/(?:不是|並非|不是問|沒有要)(?:在)?(?:修改章程|改章程|修章|理事(?:自己)?(?:請)?辭(?:職)?|他(?:自己)?(?:請)?辭(?:職)?|改選)(?=[，,、；;。？！!?]|而是|是|$)/g,'');
  const change=/^(?:更正|補充|不是剛才|其實)/.test(raw)&&prior?.kind==='association-recall';
@@ -160,6 +188,7 @@ function route(q){
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,numeric,planned,associationSpokenTally};return;}
 root.verifiedAssociationRecallAddressAgenda=route;
+root.verifiedCooperativeDutyRemoval=(q,prior)=>cooperativeDutyRemoval(String(q??'').normalize('NFKC').replace(/\s/g,''),prior);
 root.verifiedOfficerRecallVote=numeric;
 root.verifiedAssociationSpokenTally=associationSpokenTally;
 root.verifiedPlannedAssociationRecall=planned;
