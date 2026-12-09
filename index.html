@@ -2273,6 +2273,8 @@ async function ask(q){
   if(confirmedStalledBoard){financeMeetingPlanner=null;stalledBoardContext=confirmedStalledBoard.stalledBoardContext;renderAnswer(originalAsk,confirmedStalledBoard);return;}
   const duesAssemblyChange=window.verifiedAssociationDuesAssemblyChange?.(originalAsk,heldAssociationDuesVote);
   if(duesAssemblyChange){financeMeetingPlanner=null;associationDuesVoteContext=duesAssemblyChange.associationDuesVoteContext;renderAnswer(originalAsk,duesAssemblyChange);return;}
+  const statedCoopBoard=window.verifiedStatedCoopBoard?.(originalAsk,heldSeparateQuorum);
+  if(statedCoopBoard){financeMeetingPlanner=null;meetingSeparateQuorumContext=statedCoopBoard.meetingSeparateQuorumContext;renderAnswer(originalAsk,statedCoopBoard);return;}
   const associationPairedQuorum=window.verifiedAssociationPairedQuorum?.(originalAsk,heldSeparateQuorum);
   if(associationPairedQuorum){financeMeetingPlanner=null;meetingSeparateQuorumContext=associationPairedQuorum.meetingSeparateQuorumContext;renderAnswer(originalAsk,associationPairedQuorum);return;}
   const earlyDirectorSeats=window.verifiedAssociationDirectorSeats?.(originalAsk,heldBoardSeat);
@@ -4134,7 +4136,7 @@ touch();
 <script src="meeting-objection-path.js?v=20261202-549-r313-corporate-decision-remedy-coop-negated-remedy-20261204-no-attendance-20261204-resolution-20261206-corporate-procedural-objection-article56"></script>
 <script src="fundraising-use-change.js?v=20261207-595"></script>
 <script src="election-first-board.js?v=20261207-595"></script>
-<script src="meeting-separate-quorum.js?v=20261205-paired-minutes-spoken"></script>
+<script src="meeting-separate-quorum.js?v=20261209-stated-coop-board"></script>
 <script src="requested-extraordinary-meeting.js?v=20261206-corporate-member-petition"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
 <script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
