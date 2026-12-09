@@ -2,6 +2,8 @@
 import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
+  // 每日巡檢 2026-12-09 第4次：監事查帳被拒絕
+  ['監事查帳被拒絕怎麼辦', '監事查帳被拒絕：法規沒有訂強制交出帳冊的手段'],
   // 每日巡檢 2026-12-09 第3次：合作社清算要做什麼、大會書面表決併問選舉
   ['合作社清算要做什麼', '合作社清算人要做的事'],
   ['會員大會可以書面表決嗎，那選舉呢', '書面表決分兩種'],
