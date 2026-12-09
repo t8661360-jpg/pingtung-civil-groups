@@ -2680,6 +2680,8 @@ async function ask(q){
   if(associationRevocation){associationRevocationContext=associationRevocation.associationRevocationContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認協會解散登記:[a-z]+$/,"確認協會的法人登記狀態"),associationRevocation);return;}
   const venueFee=window.verifiedCommunityVenueFees?.(q,heldVenueFee);
   if(venueFee){venueFeeContext=venueFee.venueFeeContext;financeMeetingPlanner=null;renderAnswer(q.replace(/^櫃檯確認社區活動中心性質:[a-z]+$/,"確認社區活動中心的管理權"),venueFee);return;}
+  const sameGrantReceipt=window.verifiedGrantSameReceiptOral?.(q);
+  if(sameGrantReceipt){financeMeetingPlanner=null;renderAnswer(originalAsk,sameGrantReceipt);return;}
   const grantBalance=window.verifiedPingtungGrantBalance?.(q);
   if(grantBalance){financeMeetingPlanner=null;renderAnswer(q,grantBalance);return;}
   const employeeInsurance=window.verifiedAssociationEmployeeInsurance?.(q,heldAssociationInsurance);
