@@ -217,8 +217,33 @@ function readFirstCorrectIfWrong(t,prior){
  steps:[['必要延長要書面告知原因','查閱最多延長 15 日；更正最多延長 30 日。法定例外及是否准予提供或更正，仍須按各案核對。'],['只核對自己的資料','不是申請全體名冊。請私下走正式管道確認本人和欲查欄位；更正時說明哪裡錯並適當佐證，不要在小屏貼電話、門牌或證號。']],
  refs:[pd(3),pd(10),pd(11),pd(13)],subjectAccessContext:{conditionalPersonalContact:true,assoc:isAssoc||prior?.assoc===true,own:true,ask:true,fix:false},questionState:{focus:'dual-own-contacts'}};
 }
+// Former membership does not cancel the requester's own-data rights.
+function formerMemberOwnData(t,prior){
+ const continuation=prior?.kind==='former-member-own'&&/^更正/.test(t)&&!/換題|另問|改問|新題|別的(?:協會|團體)/.test(t);
+ const former=/已(?:經)?(?:退(?:出)?(?:一般)?協會|退會|不是[^,。;]{0,9}會員)|我退會了|以前加入的協會|以前是[^,。;]{0,8}會員/.test(t);
+ if(!(former&&/協會/.test(t)||continuation)||t.length>310||/合作社|公會|工會|銀行|外洩|通報|病歷/.test(t))return null;
+ const parts=t.split(/[,。;！？!?]/).filter(Boolean);
+ const own=/(?:自己|我本人|我的|我先前|我以前|我(?:的)?舊)[^,。;]{0,11}(?:會員資料|住址|地址|電話|手機|聯絡資料|個人資料|個資)|自己先前會員資料/.test(t);
+ const rejectOthers=/(?:不是|不(?:要|用|含)|沒有要)(?:叫縣府給|索取|拿|給|整本|全部)?(?:別人|其他(?:人|會員)|全體|會員名單|會員名冊)/;
+ const third=parts.some(p=>/(?:索取|申請|給我|想(?:要|拿)|直接要)[^,。;]{0,9}(?:全體會員|其他會員|別人|全部會員|整本名冊)/.test(p)&&!rejectOthers.test(p));
+ if(!own||third||/(?:不是|並非)(?:我本人|我自己|我的)(?:的)?(?:聯絡資料|資料|電話|地址|住址)|(?:不知道|不確定)[^,。;]{0,10}(?:誰持有|在協會還是縣府)/.test(t)||/(?:縣府手上|縣府持有)我(?:的|自己).{0,10}(?:電話|地址|個人資料)/.test(t))return null;
+ const noCopy=/(?:不要|不需|不用|不再(?:要)?)\s*(?:申請|拿|取)?(?:任何)?(?:副本|複本|影本|複製本)/.test(t);
+ const hasCopy=parts.some(p=>!rejectOthers.test(p)&&/(?:副本|複本|影本|複製本|要一份|拿一份)/.test(p));
+ const copy=!noCopy&&hasCopy;
+ const correct=/(?:更正|修正|修正為|改成)[^,。;]{0,18}(?:住址|地址|電話|手機|個資)/.test(t);
+ const explicitCounty=/(?:向|跟|找)縣府(?:另)?申請[^,。;]{0,18}(?:大會)?(?:會議)?紀錄|縣府那份(?:仍|也)?(?:只)?要會議紀錄/.test(t);
+ const county=explicitCounty||(continuation&&prior.county===true&&/縣府.{0,10}(?:不變|照舊|仍)|其他(?:都)?不變/.test(t));
+ if(!copy&&!correct)return null;
+ let steps=[];
+ if(copy)steps.push(['向持有資料的原協會申請本人副本','退會不取消你本人可依法查詢、閱覽或請求副本的權利。協會受理後 15 日內作成准駁；必要時最多再延 15 日，須書面通知理由。是否提供仍須核對個資法第10條例外。']);
+ if(correct)steps.push(['向持有錯誤資料的原協會更正','書面說明要更正的欄位，透過正式管道安全核對身分及必要佐證。受理後 30 日內作成准駁；必要時最多再延 30 日，須書面通知理由。']);
+ if(county)steps.push(['縣府手上的會議紀錄另向縣府申請','必須是機關實際持有且申請人符合法定資格。受理之日起 15 日內作准駁；必要時最多再延 15 日。依法審查隱私，能遮蔽電話、證號等再提供其餘可公開的部分。']);
+ steps.push(['用正式管道安全核對','不在小屏、公開表單或群組貼完整電話、地址、證號或他人名冊；只向有權處理的窗口提供必要資料。']);
+ return {direct:true,guarded:true,category:'一般協會｜退會後的本人資料',title:'自己的資料找原協會，縣府持有的紀錄另外申請',summary:[copy?'向原協會申請本人資料副本，15 日內准駁。':'',correct?'更正本人地址等資料，向原協會申請，30 日內准駁。':'',county?'縣府持有的會議紀錄另向縣府申請，15 日內准駁。':''].filter(Boolean).join(' '),steps,refs:[pd(3),...(copy?[pd(10)]:[]),...(correct?[pd(11)]:[]),pd(13),...(county?[{title:'政府資訊公開法第12條：受理與准駁',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0020026&flno=12'},publicRef]:[])],subjectAccessContext:{kind:'former-member-own',county},questionState:{focus:'compound'}};
+}
 function explicitPrivateContactSplit(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const former=formerMemberOwnData(t,prior);if(former)return former;
  if(prior?.conditionalPersonalContact&&/^(?:更正|補充|其實)/.test(t)&&/不是(?:我(?:本人|自己)?|本人)(?:的)?(?:電話|手機|住址|地址|聯絡資料)[，,。;；]?(?:而|其實)?是(?:另(?:一)?位|別位|其他)會員/.test(t)&&/(?:沒有|沒|未經)(?:取得|獲得)?(?:他(?:的)?|對方(?:的)?|本人(?:的)?)?(?:書面)?授權/.test(t)&&!/縣府|合作社|公會|銀行|通報|外洩|會議紀錄/.test(t))return {
   direct:true,guarded:true,category:'個資｜改問他人的聯絡資料',title:'他人的電話不是你的個資查閱請求',
   summary:'改問另一位會員的電話，不能沿用你查自己資料的期限。沒有合法依據與必要性，不應把他人的電話交給你；你也未獲他的授權代為請求。',
