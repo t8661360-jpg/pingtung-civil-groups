@@ -167,7 +167,7 @@ function commercialPropertyMortgage(input,prior){
  if(!raw||raw.length>250)return null;
  const t=raw.replace(/(?:不是|並非)(?:在問|要問)?(?:一般協會|社會團體|普通合作社)(?=[，,。；;：:]|而是)/g,'');
  if(/工業|職業|合作社|農會|漁會|基金會|協會|社會團體|私人|個人名下|解散|清算|補助|查帳|個資|借名|強制執行|拍賣|票數|出席|[0-9]票|(?<!不)代簽|(?:投票|退會|會籍)/.test(t))return null;
- const guild=/商業同業公會/.test(t)&&!/(?:不是|並非)商業同業公會/.test(t);
+ const guild=/(?:商業)?同業公會/.test(t)&&!/(?:不是|並非)(?:商業)?同業公會/.test(t);
  const commerce=/縣商業會|縣市商業會|市商業會|我們是商業會|本商業會|商業會要|商業會只/.test(t);
  const follow=prior?.kind==='commercial-property-mortgage'&&/^(?:更正|我更正|剛才說錯|補充|不是|那如果)/.test(t)&&!/另問|換題|另外一題/.test(t);
  if(!(guild||commerce||follow)||/商業同業公會聯合會|商業總會/.test(t))return null;
@@ -176,13 +176,17 @@ function commercialPropertyMortgage(input,prior){
  const venue=/(?:借用|借來|外借|借別人|借隔壁|借[^，,。；;]{0,9}(?:的)?會議室).{0,14}(?:場地|會館|會議室|一天|開會|辦會)|(?:借別人|借隔壁|短租|短借|借用)(?:的)?(?:場地|會館|會議室)|(?:外部|外面的|別人的|隔壁的)(?:場地|會議室)(?:借來|借用)|借(?:用)?(?:場地|會議室)(?:來)?(?:辦會|開會|一天)/.test(t);
  const negatedMortgage=/(?:沒有|沒|並非|不是|不打算)(?:要|拿|用|把|將|設定|打算|準備){0,3}(?:自己|本會|公會|自有)?(?:的)?(?:房子|房產|不動產|會館|會所)?(?:去|來|設定|辦|拿去|作)?(?:抵押|[押壓]給銀行)|(?:不是|不)(?:買[、，,]|賣[、，,]|轉讓[、，,]?|或){1,4}抵押/.test(t);
  const negatedBuy=/(?:不是|並非|沒有|沒打算|不打算)(?:真的|要|準備|想)?(?:購置|購買|買)/.test(t);
- const buy=!negatedBuy&&/購置|購買|買下|買入|買新|想買|要買|買會館|買一處/.test(t);
+ const buy=!negatedBuy&&/購置|購買|買下|買入|買新|想買|要買|買(?:新)?(?:會館|會所|辦公室)|買一處/.test(t);
  const mortgageText=t.replace(/(?:不是|並非|不問|不打算)[^，,。；;]{0,22}(?:設定他項權利|抵押|[押壓]給銀行)(?=[，,。；;]|$)/g,'');
  const officeGuarantee=/(?:辦公室|辦公處所|會館|會所|不動產).{0,13}(?:拿去|拿給|向|給)?銀行(?:作保|做擔保|擔保貸款)/.test(mortgageText)&&/自己|自有|本會|名下/.test(t);
  const mortgage=(!negatedMortgage||mortgageText!==t)&&(/抵押|設定(?:他項權利|擔保)|[押壓]給銀行|拿.{0,10}[押壓](?:給|向)銀行/.test(mortgageText)||officeGuarantee);
  const rules=/大會|聯席|追認|代表(?:點頭|同意|先過|先同意)|會員(?:點頭|同意)|先辦|先做|先處理|先簽|先點頭|理事長.{0,7}簽|如何|怎麼|可以|行嗎|報備|備查|第16條/.test(t);
  if(!rules&&!(venue&&(follow||negatedMortgage)))return null;
- if(!mortgage&&!(venue&&(follow||negatedMortgage||/只(?:是|把)|另(?:外)?借/.test(t)))&&!(buy&&(follow||commerce)&&/特殊需要|特別需要|確有需要/.test(t)))return null;
+ const buyApproval=/授權|代表.{0,8}點頭|(?:理事監事|理監事).{0,5}(?:一起|共同)|追認|買完.{0,6}(?:送|報)|辦完.{0,6}送回大會|先買|先簽/.test(t);
+ const special=/特殊需要|特別需要|確有需要/.test(t);
+ // Preserve the separate dispatcher when the question asks about two actors and another transaction or meeting records.
+ if(buy&&guild&&commerce&&/會議紀錄|大會紀錄|賣會館|要賣|出售|賣掉|轉讓/.test(t))return null;
+ if(!mortgage&&!(venue&&(follow||negatedMortgage||/只(?:是|把)|另(?:外)?借/.test(t)))&&!(buy&&(buyApproval||((follow||commerce)&&special))))return null;
  if(/出售|賣掉|轉讓/.test(t)&&!(venue&&negatedMortgage))return null;
  const kind=guild&&commerce?'商業團體':guild?'商業同業公會':commerce?'縣市商業會':prior.type;
  const steps=[];
@@ -191,7 +195,8 @@ function commercialPropertyMortgage(input,prior){
  if(venue)steps.push(['借用別人的場地｜另查使用約定','僅短期借場地開會，不取得、移轉不動產，也不設定他項權利，這件事不套第16條的不動產議決、備查程序。另核對場地主同意、使用約定與團體內部授權；有費用則依章程、預算與憑證辦理。']);
  if(guild&&commerce)steps.push(['兩個團體的決議不能互用','商業同業公會與縣市商業會應各自按本身交易及權限辦理；不能拿一方的大會或聯席決議替另一方。']);
  const refs=[{...tradeLaw,source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050106'},...(mortgage?[auth.registration]:[])];
- const summary=mortgage?'不能先抵押再追認。這筆抵押應先經本團體會員（代表）大會通過，再辦理並報主管機關備查。'+(buy?'購置要分開看。':'')+(venue?'只借用外部場地也要分開看。':''):buy?'確有特殊需要的購置，且本團體大會已有效授權、理監事聯席也合法通過，才可以依授權辦理。買入後仍須提大會追認並報主管機關備查。':'如果只是借用別人的場地開會，沒有設定抵押或其他不動產交易，不適用第16條的議決及備查程序。';
+ const lacksAuthority=/(?:沒(?:有)?|未|尚未)(?:先|事前|經)?授權|大會.{0,5}(?:沒|未|尚未)(?:先)?同意/.test(t);
+ const summary=mortgage?'不能先抵押再追認。這筆抵押應先經本團體會員（代表）大會通過，再辦理並報主管機關備查。'+(buy?'購置要分開看。':'')+(venue?'只借用外部場地也要分開看。':''):buy?(lacksAuthority?'未取得大會事前授權，不能讓理監事聯席會議先買再追認。一般購置須先由大會通過再辦，並報主管機關備查。':'要。只有確有特殊需要的購置，且本團體大會已有效授權、理監事聯席也合法通過，才可以依授權辦理。買入後仍須提大會追認並報主管機關備查。'):'如果只是借用別人的場地開會，沒有設定抵押或其他不動產交易，不適用第16條的議決及備查程序。';
  return {...fn(kind+'｜購置、抵押與借用分開',summary,steps,refs,{kind:'commercial-property-mortgage',type:kind}),guarded:true};
 }
 function commercialVenue(q,prior){
@@ -227,6 +232,63 @@ function commercialVenue(q,prior){
   ...(/會費|戶籍|價款/.test(clean)?[['價款和會員個資分開','價款、會費及交易費用各按憑證記帳，不直接用價款沖成已繳會費。價款和會議資料是否提供先核對閱覽資格及用途，不提供無關會員的戶籍或其他個人資料。']]:[])
  ];
  return common('商業同業公會出售會館：先算出席，再算同意',digits,steps,[guildVote,tradeLaw,...(funding?[auth.grant]:[])],true);
+}
+// Keep the sale vote, ordinary business, and the guild's chamber membership distinct.
+function plainCommercialSale(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/商業的同業公會/g,'商業同業公會').replace(/(?:不是|並非)(?:只)?(?:借場地也不是購買|借用場地也不是購置|租借場地|借用場地|買房|問買新的?|買新的?|買會館|購買|購置|買進)(?=[,，。;；]|而是|是)/g,'');
+ if(!t||t.length>290||/工業同業公會|職業公會|工會|合作社|基金會|私人名下|個人名下|其他公會|兩個公會|實到不明|(?:還沒|未)表決|代簽|停權|迴避|離席|改選|抵押|投資|簽空白/.test(t))return null;
+ const chosen=t.match(/;確認會產團體:(commercial|association)$/)?.[1];
+ const validChoice=!!chosen&&prior?.kind==='sale-unknown-group';
+ const ambiguous=/沒說是|不知道是|不確定是|分不清|尚未確認.{0,8}(?:哪一種|團體類型)/.test(t)||!/(?:商業同業公會|同業商業公會|工業同業公會|一般協會|社會團體|合作社|縣商業會|職業公會)/.test(t);
+ const narrowSale=/(?:賣|出售).{0,15}(?:房地|房屋|房子|會館|會所|自有不動產)/.test(t)&&/(?:代表|表決|票|同意)/.test(t)&&!/購置|買進|租借|抵押|章程|退會|停權|委託|代理/.test(t);
+ const establishedSaleFollow=prior?.kind==='plain-commercial-sale'&&/^(?:只改|只更正|更正|補充)/.test(t)&&!/換題|另問|另一(?:家|個|間)/.test(t);
+ if(narrowSale&&(validChoice||(!chosen&&ambiguous&&!establishedSaleFollow))){
+  const base=String(q??'').replace(/[;；]確認會產團體:(?:commercial|association)$/,'');
+  const clearSpokenCounts=/(?:總共|全體|應到)[0-9零〇一二兩三四五六七八九十百]+(?:個|位|人|名)(?:會員)?代表/.test(t)&&/(?:只來|實到|出席)[0-9零〇一二兩三四五六七八九十百]+(?:個|位|人|名)/.test(t);
+  if(validChoice){
+   if(chosen==='commercial'&&clearSpokenCounts){const known=plainCommercialSale('商業同業公會，'+base,null);if(known)return known;}
+   return {...fn('出售團體房地，先補人數才能判斷','現有同意資訊不足以判定通過。請補全體應出席人數和當天有效出席人數，不必重複已說的同意票。',[[chosen==='commercial'?'商業同業公會的兩道門檻':'一般協會的兩道門檻',chosen==='commercial'?'出售須全體應計會員代表三分之二以上出席，另須出席代表三分之二以上同意。':'一般協會的財產處分須全體有表決權會員（代表）過半數出席，並有出席者三分之二以上同意。']],chosen==='commercial'?[guildVote,tradeLaw]:[auth.vote,auth.land],{kind:'sale-unknown-group'}),guarded:true};
+  }
+  const ans=fn('不能單憑贊成票判斷能否出售',clearSpokenCounts?'你已提供全體和出席的數字。先確認是哪一類團體，因各類團體的出席門檻不同。':'各類團體的出席門檻不同。先確認團體類型，並核對全體應出席人數與當天有效出席人數；不能只憑所說的同意票判定能賣。',[],[],{kind:'sale-unknown-group'});
+  ans.choiceHeading='你們是哪一類團體？';
+  ans.choices=[['商業同業公會','commercial'],['一般協會（非專業公會）','association']].map(([label,key])=>({label,question:base+'；確認會產團體:'+key}));
+  return {...ans,guarded:true};
+ }
+ const follow=prior?.kind==='plain-commercial-sale'&&/^(?:只改|只更正|更正|補充)/.test(t)&&/出售|賣|處分/.test(t)&&!/換題|另問|另一(?:家|個|間)|不一樣的公會/.test(t);
+ if(!follow&&!/(?:商業同業公會|同業商業公會)/.test(t))return null;
+ if(/(?:不是|並非|不打算|沒有要|暫不)(?:要|想)?(?:出售|賣(?:掉)?|處分)(?:本會|公會|自家|自己的)?(?:會館|會所|房屋|不動產)|借給|改成(?:借用|出租)|是租用/.test(t))return null;
+ if(/(?:不是|並非)(?:在問)?(?:商業同業公會|同業商業公會)|一般協會|工業公會|買進|購置|兩(?:個)?會場/.test(t))return null;
+ if(!(follow&&/(?:出售案|售產案)/.test(t))&&!/(?:出售|賣掉|要賣|賣(?:自家|自己的|本會)?|處分)(?:公會(?:的)?|本會(?:的)?|自有|名下)?(?:自己的|自家|自己那棟)?(?:會館|會所|房屋|房子|不動產|房地)|賣商業同業公會名下的?(?:房地|房屋|會館)|(?:會館|會所|不動產).{0,6}(?:賣|出售|處分)/.test(t))return null;
+ // Proxy counts are verified by the separate proxy path before doing any arithmetic here.
+ if(/委託|代理/.test(t.replace(/(?:完全)?(?:沒有|無|沒)(?:任何)?(?:書面)?(?:委託|代理)(?=[,，。;；]|$)/g,'')))return null;
+ const D='([0-9]{1,5}|[零〇一二兩三四五六七八九十百]{1,7})';
+ const nums={零:0,〇:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,百:100};
+ const get=(str,pattern)=>{const w=str.match(new RegExp(pattern))?.[1];if(!w)return null;if(/^\d+$/.test(w))return +w;let a=0,b=0,last=Infinity;for(const l of w){const n=nums[l];if(n>=10){if(n>=last)return null;a+=(b||1)*n;b=0;last=n;}else b=n;}return a+b;};
+ const compact=get(t,'(?:全體(?:共)?|總共|全部|[,，、;；]|法定(?:總數)?|應到(?:共)?|是)'+D+'(?:人|名|位|個)?(?:裡頭|中|其中)?(?:有效到|本人到|有到|到|來)'+D+'(?:人|名|位|個|(?=[，,、。;；！？!?]|$))');
+ const compactPresent=compact===null?null:get(t,'(?:全體(?:共)?|總共|全部|[,，、;；]|法定(?:總數)?|應到(?:共)?|是)(?:[0-9]{1,5}|[零〇一二兩三四五六七八九十百]{1,7})(?:人|名|位|個)?(?:裡頭|中|其中)?(?:有效到|本人到|有到|到|來)'+D+'(?:人|名|位|個|(?=[，,、。;；！？!?]|$))');
+ const total=compact??get(t,'(?:全體|所有|全部)'+D+'(?:人|名|位|個)?(?:有效)?(?:會員)?代表')??get(t,'(?:應到|應出席|代表總數|全體(?:應計|有效)?(?:會員)?代表|全部(?:該到的|要到的)|全體有效會員代表)(?:為|有|是)?'+D+'(?:人|名|位|個|(?=[，,、。;；！？!?]|$))')??get(t,'(?:會員)?代表'+D+'(?:人|名|位|個|實到|[，,、])')??get(t,'(?:全體|總共|全部)'+D+'(?:人|名|位|個)(?=[,，。、;；]|$)')??get(t,D+'(?:人|名|位|個)?應到')??get(t,'(?:全體|總共|總計|全部)?'+D+'(?:個|位|名)(?:會員)?代表(?=[，,、；;。]|實到)')??get(t,D+'(?:個|位|名)代表來')??(follow?prior.total:null);
+ const present=compactPresent??get(t,'(?:有效親到|親自到|本人實到|實到|有效出席|有效到會|實際出席|(?<!應)出席)(?:改成|改為|變成|為|有|是)?'+D+'(?:人|名|位|個|[，,、])')??get(t,D+'(?:人|名|位|個)?(?:合法出席|有效到會|合法到|有效出席|實際出席|實到|有出席|出席)')??get(t,'(?:只來|到場(?:有)?|實到)'+D+'(?:個|人|位|名)')??get(t,'代表來了?'+D+'(?:個|人|位|[，,、])')??(follow&&/原本|不變|照舊/.test(t)?prior.present:null);
+ if(!total||present===null||present>total)return null;
+ const chunks=t.split(/[，,。:：;；!?！？]/).filter(Boolean);
+ const saleChunk=chunks.find(c=>/出售|賣會館|賣掉|處分會產/.test(c)&&!/(?:普通案|普通議案|普通提案).{0,9}(?:票|同意)/.test(c));
+ const amended=follow?get(t,'(?:同意票|贊成票)(?:從|由)[0-9零一二兩三四五六七八九十百]+(?:票)?(?:變|改成|改為)'+D+'(?:票|[,，。]|$)'):null;
+ const explicit=get(t,'(?:賣會館|出售(?:會館)?(?:案)?|處分案)(?:的)?(?:有|共)?'+D+'票')??get(t,'(?:賣會館|出售(?:會館)?(?:案)?|處分(?:案)?)[^,，。]{0,10}(?:贊成|同意)'+D+'(?:票|[，,、。]|$)')??(saleChunk?get(saleChunk,D+'票(?:同意|贊同|贊成)?'):null);
+ const separateOrd=chunks.map(c=>get(c,'(?:普通|一般)(?:議|提)?案(?:有|以|得到)?'+D+'(?:票|同意|贊成)')??get(c,'(?:普通|一般)(?:議|提)?案(?:有|以|得到)?(?:同意|贊成)'+D)).find(x=>x!==null)??(follow&&/普通(?:議|提)?案.{0,13}不變|其餘不變|其他不變/.test(t)?prior.ordinary:null);
+ const all=/(?:每(?:個|位)都(?:說好|點頭)|(?:全票|票全)(?:同意|贊成)|(?:都|全數)(?:贊成|同意))/.test(t)&&!/不是全票|不全數/.test(t);
+ const seenYes=amended??explicit??(all?present:separateOrd===null?get(t,'(?:贊成|同意|挺賣的)'+D+'(?:票|(?=[，,。;；]|$))')??get(t,D+'(?:票|張|個|位|人)(?:有效)?(?:贊成|贊同|同意|說好|答應)')??get(t,'(?:^|[,，、;；])'+D+'(?:都)?(?:贊成|贊同|同意)(?=[,，。;；]|$)'):null);
+ const keptYes=follow&&/(?:贊成票|同意票|贊成數|同意數|票數)(?:仍然|都|也|數)?(?:不變|照舊|一樣)|(?:總數|應到|全體).{0,14}(?:同意票|贊成票|票數)(?:都)?(?:不變|照舊|一樣)/.test(t)?prior.yes:null;
+ const yes=seenYes??keptYes??null;
+ if(yes!==null&&yes>present)return null;
+ const minimum=Math.ceil(total*2/3), needs=Math.ceil(present*2/3);
+ const summary='應到'+total+'位，出售會館至少要'+minimum+'位出席。實到'+present+'位，'+(present<minimum?'出席不足，即使全票同意也不能當成通過或先簽約。':yes===null?'出席達標，但同意票仍需至少'+needs+'票；請補這一案的有效同意票數。':'出席達標，至少要'+needs+'票同意。這一案有'+yes+'票，'+(yes<needs?'票數不足，不可依這次表決先簽約。':'票數達門檻；仍須核對議案、章程及合法議事程序。'));
+ const steps=[['出售不是特殊購置','先取得出售案有效的大會決議，再由有權代表處理並報主管機關備查；不適用購置的先授權後追認例外。']];
+ if(separateOrd!==null&&separateOrd<=present){const min=Math.floor(present/2)+1;steps.push(['一般決議另外算','一般案至少'+(Math.floor(total/2)+1)+'位出席；有'+present+'位。以這場實際出席數須'+min+'票同意，普通案'+separateOrd+'票'+(present>total/2&&separateOrd>=min?'達票數門檻。':'不通過。')]);}
+ const records=/(?:紀錄|記錄).{0,14}(?:寄|分送|送|報|幾天|何時)|(?:寄|分送|送|報|何時).{0,12}(?:紀錄|記錄)/.test(t);
+ const chamberMention=/縣(?:市)?(?:商業會|商會)/.test(t);
+ if(records)steps.push(['會議紀錄與售產決議分開','公會的會議紀錄在該場開完後15日內分送各會員，並報團體主管機關及目的事業主管機關備查。'+(chamberMention?'若是縣商業會另一場，該會依施行細則第41條準用，另按該場會議與其兩類主管機關處理，不共用日期或名冊。':'')]);
+ const chamber=chamberMention&&/加入|入會|會員身分|可派|派幾|派多少|代表名額/.test(t);
+ if(chamber)steps.push(['公會加入商業會是另一件事','縣內商業同業公會是縣商業會的團體會員，不是其店家成為直接會員。團體代表依負擔經費比例及商業會章程，未提供這兩項不能猜名額。']);
+ return {...fn('商業公會出售會館與普通議案分開核算',summary,steps,[guildVote,tradeLaw,...(records?[law('商業團體法施行細則第25條：會議紀錄','D0050101',25),...(chamberMention?[law('商業團體法施行細則第41條：商業會之準用','D0050101',41)]:[])]:[]),...(chamber?[law('商業團體法第55條：縣商業會會員','D0050100',55),law('商業團體法第60條：出席代表','D0050100',60)]:[])],{kind:'plain-commercial-sale',total,present,yes,ordinary:separateOrd}),guarded:true};
 }
 function route(q,prior){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
@@ -300,9 +362,9 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,commercialVenue,commercialPropertyMortgage};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={plainCommercialSale,route,commercialVenue,commercialPropertyMortgage};return;}
 root.verifiedCommercialPropertyMortgage=commercialPropertyMortgage;
-root.verifiedPropertySecurityTriage=route;
+root.verifiedPropertySecurityTriage=route;root.verifiedPlainCommercialSale=plainCommercialSale;
 root.verifiedCommercialVenueDisposition=commercialVenue;
 root.verifiedOralPropertySequence=(q,prior)=>{
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
