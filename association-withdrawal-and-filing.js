@@ -12,16 +12,17 @@ function registeredNotice(q,prior){
  if((!follow&&!/退會|退社|自己退出|自願離開|不想繼續當會員/.test(u))||/我被除名|已被除名|團體要除名|強制退會|辦理除名|同意除名|被除名/.test(u))return null;
  const clean=u.replace(/(?:不是|並非|不是要)[0-9一二兩三四五六七八九十]+個?月(?:整)?/g,'');
  const ns='([0-9]{1,2}|[一二兩三四五六七八九十]{1,2}|半)';
- const a=clean.match(new RegExp('提前(?:要|須)?'+ns+'個?月'))||clean.match(new RegExp('(?:預告|通知|退會|退社)(?:期|期限|時間|是|為|改成|約定|要|須|提前|的|寫){0,8}'+ns+'個?月'))||clean.match(new RegExp('(?<![0-9])'+ns+'個?月前(?:先)?(?:說|通知|告知|講|預告)'));
+ const a=clean.match(new RegExp('提前(?:要|須)?'+ns+'個?月'))||clean.match(new RegExp('(?:預告|通知|退會|退社)(?:期|期限|時間|是|為|改成|約定|要|須|提前|的|寫){0,8}'+ns+'個?月'))||clean.match(new RegExp('(?<![0-9])'+ns+'個?月前(?:先)?(?:說|通知|告知|講|預告|書面提出|提出退會書|提出申請)'));
  if(!a)return null;
  const n=/^\d+$/.test(a[1])?+a[1]:a[1]==='半'?0.5:a[1]==='十'?10:a[1].startsWith('十')?10+'〇一二三四五六七八九'.indexOf(a[1][1]):'〇一二三四五六七八九'.indexOf(a[1].replace('兩','二'));
  if(!Number.isFinite(n)||n<=0)return null;
  const extras=/會費|退款|退費/.test(u),vote=/計票|投票|出席|名冊/.test(u);
  const summary='法院已登記的社團法人，民法第54條的退社預告期最多六個月。你說的 '+n+' 個月'+(n>6?'已超過這個上限，不能用超過法定上限的期間擋住退社。':'沒有超過預告期上限；不代表已能確定哪天生效。');
- const steps=[['自願退社，不是大會除名','原則上社員可隨時退社；章程得依法約定事務年度終了或預告期滿才退社，不能把自願退出一律改成必須大會決議除名。留存書面送達證明，再按有效章程、送達及合法預告期間核對生效日；不憑聊天文字或尚未查證的日期猜。']];
+ const steps=[['自願退社，不是大會除名','原則上社員可隨時退社；章程得依法約定事務年度終了或預告期滿才退社，不能把自願退出一律改成必須大會決議除名。留存書面送達證明，再按有效章程、送達及合法預告期間核對生效日；送達日期不一定就是退社生效日，不憑聊天文字或尚未查證的日期猜。']];
+ if(/送達(?:證明|留|要怎麼)|留下.{0,6}證明|如何.{0,6}送達|掛號回執/.test(u))steps.push(['留下可核對的送達證明','把書面退會聲明交給協會有權收件的窗口，保留與原件一致的副本、收文章或郵寄回執，能核對交付對象和收件日期；是否生效另依合法的章程條件判斷。不需把回執或完整個資貼上網。']);
  if(vote)steps.push(['會籍生效日與當次名冊分開核對','退社確已生效，就不能以舊名冊、舊委託繼續計為該會有效會員或行使表決；仍在籍時依當次名冊與資格審定，不先自行刪除。']);
- if(extras)steps.push(['已繳會費不保證全數退還','退費另看款項性質以及合法章程或通過的退費基準；不要把可以退會直接等同一定退費。先向協會索取現行基準及收據核對。']);
- return {direct:true,guarded:true,category:'法院已登記之社團法人｜自願退社',title:'退社預告不能超過六個月',summary,steps,refs:[m(54),m(95),p(12),...(vote?[p(16),g(10)]:[])],questionState:{focus:'registered-voluntary-withdrawal-notice'}};
+ if(extras)steps.push(['已繳會費不保證全數退還','退費另看款項性質、合法章程與退費原則；如有退費需要，依社會團體財務處理辦法第14條由理事會訂原則並提大會通過。可向協會索取適用原則，對照收據，不能因退會就直接判定一定退費。']);
+ return {direct:true,guarded:true,category:'法院已登記之社團法人｜自願退社',title:'退社預告不能超過六個月',summary,steps,refs:[m(54),m(95),p(12),...(vote?[p(16),g(10)]:[]),...(extras?[law('社會團體財務處理辦法','D0050097',14)]:[])],questionState:{focus:'registered-voluntary-withdrawal-notice',domain:'registered-voluntary-withdrawal-notice'}};
 }
 function route(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
