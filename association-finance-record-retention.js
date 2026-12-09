@@ -7,6 +7,45 @@ const coopRules=src('合作社財務報表及經費處理準則第5條','D005011
 const coopLaw=src('合作社法第35、36條：應備簿冊與年度書表','D0050112');
 const handover=src('人民團體會務輔導辦法第18條：改選移交清冊','D0020094');
 const grantLink={title:'屏東縣政府對民間團體補助經費作業要點第8、10點（官方公告附件）',source:'https://portal.ptc.edu.tw/bulletin/view.php?sn=B114003910'};
+// Distinguish disposal from preparing financial reports, and do not authorize destruction on missing facts.
+function strictDisposal(raw,prior){
+ const q=String(raw??'').normalize('NFKC').trim().replace(/\s/g,'');
+ if(!q||q.length>560||/公益勸募|政治獻金|稅務查核|醫療|信用合作社|合作社|公職選舉|開票|災害|刪除個資請求/.test(q))return null;
+ const correction=prior?.both&&/^(?:更正|只改|補充)/.test(q)&&/甲/.test(q)&&!/另外|換題|改問/.test(q);
+ const disposal=/銷毀|銷燬|先銷|可銷|不能銷|(?:能|要|可以|可不可以)(?:先)?丟(?:掉)?|先處理哪份|判斷保留期限.{0,16}點驗/.test(q);
+ const documents=/會計|帳簿|帳本|收支日報表|會計憑證|舊收據|資產負債表|決算程序|財務(?:檔案|文件)/.test(q);
+ if(!disposal||!documents)return null;
+ const soc=/協會|社會團體/.test(q),guild=/商業(?:同業)?公會|工商團體|工業(?:同業)?公會/.test(q);
+ const unknown=/(?:不清楚|不知道|沒有講|不確定|不知).{0,24}(?:一般協會|公會|團體類型|永久保存)|(?:一般協會|公會).{0,17}(?:不清楚|不確定|不知道)/.test(q);
+ const select=q.match(/(?:;|；)財務銷毀團體:(soc|guild)$/)?.[1];
+ const outcome=(summary,steps,refs,opts={})=>({direct:true,guarded:true,category:'會計檔案｜保存與銷毀',title:'先確認文件可否銷毀，不能只看年數',summary,steps,refs,questionState:{focus:'financial-record-disposal'},...opts});
+ const privateRef=src('個人資料保護法第5、20條：目的與必要性','I0050021');
+ const notPost=['含個資的原卷不貼群組','依法有必要提供時，只給得提供的範圍，遮蔽非必要的電話、地址、帳號與簽名；保留正本供授權者依程序查核。'];
+ const social=['一般協會帳簿、憑證及報表','從年度決算程序辦理終了後至少保存十年。未結會計事項或依法須永久保存的資料，不因到十年就能銷。年限屆滿且無例外，經監事會點驗後才得銷毀。'];
+ const industrial=['商業公會按每份文書分類','臨時性會計憑證依法保管五年；收支日報表三年；資產負債表永久。正式帳冊、傳票、憑證原則十年。對有年限的各份核對保管起點、是否屆期、有無依法延長或其他保留義務，屆期經監事會點驗才得銷。'];
+ if(unknown&&!select){
+  return outcome('現在先不要銷毀。單憑放了十一年不能確定能銷：請先核對立案類型、文件種類與是否有永久保存或未結事項。',[social,industrial,notPost],[socialRules,guildRules,privateRef],{choices:[{label:'一般協會／社會團體',question:q+'；財務銷毀團體:soc'},{label:'商業或工業同業公會',question:q+'；財務銷毀團體:guild'}],choiceHeading:'這批文件是哪一類團體的？'});
+ }
+ if(select)return outcome('即使團體類型已確定，仍先保留這批文件。請核對究竟是哪種帳冊或報表、有無永久義務，以及該份文件應從何時起算，不因十一年就全部銷掉。',[select==='soc'?social:industrial,notPost],[select==='soc'?socialRules:guildRules,privateRef]);
+ if(correction&&/9年11|九年十一|不足十年/.test(q)&&/未結/.test(q))return outcome('甲的第一份只有九年十一個月、第二份仍未結，兩份都先留。乙的文件種類與處理原則不因甲的更正而改變。',[social,industrial,notPost],[socialRules,guildRules,privateRef],{financialDisposalContext:{both:true}});
+ if(soc&&guild&&/甲/.test(q)&&/乙/.test(q)){
+  let list=[social,industrial,notPost];
+  if(/9年11|九年十一/.test(q))list.unshift(['先留甲不足十年的那一份','即使已結案，決算程序終了後只有九年十一個月，仍未達十年。']);
+  if(/未結/.test(q))list.unshift(['甲未結或永久文件仍留存','即使已滿十一年，仍未結案的會計文件先留；依法永久保存的文件不得銷毀。已結且滿十年之一般憑證另核是否可點驗銷毀。']);
+  return outcome('甲、乙的規定不同，先分開留存和核對，不要整批銷毀。',list,[socialRules,guildRules,privateRef],{financialDisposalContext:{both:true}});
+ }
+ const d=[...q.matchAll(/(20[0-9]{2})年([0-9]{1,2})月([0-9]{1,2})日/g)];
+ if(soc&&!guild&&d.length===2&&/決算程序.{0,17}(?:辦完|終了|結束)/.test(q)&&/今天|截至/.test(q)){
+  const valid=([,y,m,dd])=>{const x=new Date(Date.UTC(+y,+m-1,+dd));return x.getUTCMonth()===+m-1&&x.getUTCDate()===+dd?x:null;};
+  const start=valid(d[0]),now=valid(d[1]);
+  if(start&&now&&now>=start&&!(start.getUTCMonth()===1&&start.getUTCDate()===29)){
+   const expiry=new Date(start.getTime());expiry.setUTCFullYear(expiry.getUTCFullYear()+10);
+   if(now<expiry)return outcome('目前未滿十年，這份先不能銷。依題述的決算程序完成日，至 '+expiry.toISOString().slice(0,10)+' 才屆十年，屆期也要確認有無例外與點驗。',[social],[socialRules]);
+  }
+ }
+ return null;
+}
+
 function route(q){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s+/g,'');
  if(!t||t.length>535)return null;
@@ -84,6 +123,6 @@ function route(q){
  return {direct:true,category:name+'｜會計憑證保存與查核',title:compare?'一般合作社與協會：分開看憑證保管':name+(auditOnly?'：監事會查原始憑證，和公開文件不同':'：會計憑證的保存年限、交接和銷毀'),summary,steps,
   refs:[...(guild?[guildRules]:coop?[coopRules,coopLaw,...(compare?[socialRules]:[])]:[socialRules]),...(hand&&caseUnit?[handover]:[]),...(subsidy&&/屏東|本縣|縣府|縣政府|公所/.test(facts)?[grantLink]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:opts?'clarify':'compound'},...(opts?{choiceHeading:'需要辨認哪一類資料？',choices:[['日常收支憑證','收支憑證'],['年度財務書冊','年度書冊'],['還在查核或未結案','未結或查核'],['不確定文件種類','不知道']].map(([label,key])=>({label,question:raw+'；財務檔案確認：'+key+'。'}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;
-else root.verifiedFinanceRecordRetention=route;
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.strictDisposal=strictDisposal;}
+else {root.verifiedFinanceRecordRetention=route;root.verifiedStrictFinanceDisposal=strictDisposal;}
 })(typeof window==='object'?window:globalThis);

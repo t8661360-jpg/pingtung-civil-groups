@@ -1700,6 +1700,7 @@ let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
 let wageAndDissolutionContext=null;
+let strictFinancialDisposalContext=null;
 let ordinaryAgendaContext=null;
 let qualifiedAssemblyReceiptContext=null;
 let associationEquipmentEstateContext=null;
@@ -2083,6 +2084,9 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const heldStrictDisposal=strictFinancialDisposalContext;strictFinancialDisposalContext=null;
+  const strictDisposal=window.verifiedStrictFinanceDisposal?.(originalAsk,heldStrictDisposal);
+  if(strictDisposal){financeMeetingPlanner=null;strictFinancialDisposalContext=strictDisposal.financialDisposalContext||null;renderAnswer(originalAsk.replace(/[;；]財務銷毀團體:(soc|guild)$/,""),strictDisposal);return;}
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
@@ -4015,7 +4019,7 @@ touch();
 <script src="association-budget-assembly-vote.js?v=20261202-546-u45"></script>
 <script src="association-postal-box-and-seat.js?v=1"></script>
 <script src="directory-count-intent.js?v=20261129-topic-reset"></script>
-<script src="association-finance-record-retention.js?v=3"></script>
+<script src="association-finance-record-retention.js?v=4"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method-r307"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
 <script src="annual-finance-filing.js?v=20261205-form-income-follow"></script>
