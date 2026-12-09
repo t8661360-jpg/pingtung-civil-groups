@@ -72,6 +72,27 @@ function route(q,prior){
  }
  return answer;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+function routeOwnRetention(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>290||/信用合作社|信合社|工會|農會|漁會|公會|全體會員|全部會員|給第三方|個資外洩|資安事故|行銷|廣告|群組直播|聯絡承辦[：:]?/.test(t))return null;
+ const continuing=prior?.retention===true&&/^(?:更正|那|補充|再問|還是同)/.test(t)&&!/換題|另問|跟原本無關/.test(t);
+ if(!/協會|社會團體|社團法人/.test(t)&&!continuing)return null;
+ if(/縣府.{0,9}(?:公告|公開|存的|持有|保管)|地方政府.{0,7}(?:名冊|資訊)|工資清冊/.test(t))return null;
+ const own=/(?:本人|自己(?:的)?|我的|我這筆|我的那欄).{0,9}(?:手機|電話|聯絡|地址|資料|個資|姓名|身分證)/.test(t)||/有我(?:的)?(?:資料|個資|電話)/.test(t)||continuing&&/原始(?:會計)?憑證|他的活動通知|名冊/.test(t);
+ const clean=t.replace(/(?:不是|不想|不需要|不用|不要)(?:向協會)?(?:請協會)?(?:要|拿|給我|申請|取得|查閱)?(?:一份)?(?:我的|本人的)?(?:個資|聯絡資料)?(?:副本|影本)/g,'').replace(/(?:不要|不要求|不申請|沒有要|不是要)(?:刪除|刪掉|擦掉|移除|停止利用|停止使用)(?:或(?:停止(?:處理|利用|使用)|刪除|刪掉))?/g,'');
+ const del=/(?:刪除|刪掉|擦掉|抹掉|刪這筆|銷毀|移除)|停止.{0,11}(?:通知|用|處理|利用)|不再使用/.test(clean);
+ if(!own||!del)return null;
+ const read=/(?:拿|要|申請|給|取得|索取|查閱|閱覽|看).{0,20}(?:副本|影本|本人資料|自己資料)/.test(clean);
+ const retention=/(?:依法(?:規)?|法定|還必須|仍須).{0,12}(?:留存|保留|保存)|(?:尚未|還沒|未)結.{0,8}(?:會計|帳務)|法定.{0,7}(?:憑證|原件)/.test(clean);
+ const spent=/(?:用途|目的).{0,10}(?:消失|不存在|沒有了|已結束|終了)|只.{0,12}(?:過去|舊).{0,6}活動|(?:期限|有效期).{0,7}(?:已|屆)滿/.test(clean);
+ const base='向持有資料的協會申請停止利用或刪除本人資料。受理後 30 日內作成准駁；必要時最多再延 30 日，須書面通知原因。';
+ const summary=retention?'不能只因退會就要求立即刪除依法必須保存的整份憑證。可另請協會停止非必要用途。'+base:base;
+ const prep=retention?'法定仍須保存的原件不可僅因退會銷毀；只保留必要部分並限原法定用途，與活動通知用的聯絡名單分開。':(spent?'如該活動聯絡用途確已消失，':'先核對原蒐集目的是否已消失或期限是否屆滿；若已消失或屆滿，')+'原則上應依法刪除或停止處理、利用；執行職務或業務確有必要、或當事人書面同意等例外，應按資料逐項核對。';
+ const steps=[['停止使用／刪除與法定保存分開',prep],['怎麼提出','用協會正式管道私下適當釋明本人身分，指出要停止的用途或刪除的欄位。不用在小屏或群組貼電話、證號或完整名冊。']];
+ if(read)steps.splice(1,0,['另請本人資料副本：用另一個期限','同時申請查閱或取得自己那一欄副本，依個資法第10、13條，受理 15 日內准駁；必要最多再延 15 日，須書面說明，不等於拿其他會員的資料。']);
+ return {direct:true,guarded:true,questionState:{focus:'cross-explicit-answer-gate'},category:'本人個資｜停止利用及刪除',title:'30 日准駁，不是退會就全刪',summary,steps,refs:[laws.personal,...(retention?[laws.accounts]:[])],personalRightsContext:{org:'assoc',retention:true}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,routeOwnRetention};return;}
+root.verifiedOwnAssociationDataRetention=routeOwnRetention;
 root.verifiedMemberPersonalRights=route;
 })(typeof window!=='undefined'?window:globalThis);
