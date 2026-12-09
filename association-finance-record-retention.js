@@ -89,7 +89,13 @@ function route(q){
  const noDestroy=/沒(?:有)?要銷毀|不會銷毀|不是問保存年限|不是問.{0,5}銷毀/.test(z);
  const life=/保存|保留|保管|留多久|留幾年|留.{0,5}(?:年|多久)|留存|(?:三|五|十|3|5|10)年|從哪(?:天|日|時)|何時起算|開始算/.test(facts);
  const destroy=/銷毀|銷燬|掃描|刪(?:掉|除|檔)|丟掉|粉碎|清掉|掃了|不能銷/.test(facts)&&!noDestroy;
- const pending=/未結|還沒結|沒結案|等答覆|查核中|正在查核|還在查核|還在審查|補助在審查|核銷.{0,5}(?:沒結束|未結束)|還沒核銷完|已核銷一半|打官司|訴訟|借款在法院/.test(facts);
+ const resolvedPart=/(?:訴訟|官司|查核|爭議|核銷|會計事項)(?:目前|現在)?(?:已經|已|確定已)(?:確定|正式|全部)?(?:結案|終了|結束|結清)/g;
+ const withoutResolved=facts.replace(resolvedPart,'').replace(/(?:沒有|並無|無)(?:任何|其他|另有)?(?:未了債權債務|未結會計事項|未結案事項|應永久保存(?:的)?(?:文件|事項)?|需永久保存(?:的)?(?:文件|事項)?)(?:或(?:需|應)永久保存(?:的)?(?:文件|事項)?)?/g,'');
+ const hasResolved=facts.replace(resolvedPart,'')!==facts&&!/(?:不是|並非|不代表|尚不能確認|尚未確認)[^,。;!?]{0,18}(?:結案|終了|結束|結清)/.test(facts);
+ const pending=/未結|還沒結|沒結案|等答覆|查核中|正在查核|還在查核|還在審查|補助在審查|核銷.{0,5}(?:沒結束|未結束)|還沒核銷完|已核銷一半|打官司|訴訟|借款在法院/.test(withoutResolved);
+ const clearOrdinaryClosed=assoc&&!coop&&!guild&&destroy&&namedFile&&hasResolved&&!pending&&/(?:沒有|並無|無)(?:任何|其他)?(?:未了債權債務|未結會計事項|未結案事項)(?:或|與|及|和)(?:需|須|應)永久保存/.test(facts)&&!/(?:不確定|不清楚|不知道|還沒確認|可能有|假設|萬一)/.test(facts);
+ const matureFromClosing=/(?:^|[,。;!?])(?:該會計年度|該年度|該年|會計年度|年度)?決算(?:的)?程序(?:辦理)?(?:已)?(?:終了|完成|辦完|結束)(?:後)?(?:已經|已)?(?:超過|滿|屆滿|逾|過了)(?:1[0-9]|[2-9][0-9]|10[0-9]|十[一二兩三四五六七八九]?|[二兩三四五六七八九]十[一二兩三四五六七八九]?)年(?![前內])/;
+ const explicitEarly=/決算(?:的)?程序(?:辦理)?(?:已)?(?:終了|完成|辦完|結束)(?:後)?(?:已經|已)?(?:才|只有|不到|未滿)(?:[1-9]|[一二兩三四五六七八九])年/;
  // A follow-up may refer to the accounting file only by its unsettled status.
  const impliedAccountingFile=assoc&&!coop&&!guild&&destroy&&pending
   &&/(?:十|10)年|會計事項|帳(?:目)?(?:都|仍)?(?:還沒|未)結/.test(facts)
@@ -139,6 +145,8 @@ function route(q){
   coop?'一般合作社的檔案規則不同，不直接套協會或工商公會的年限；仍在查核或未結案，請先保留。':
   guild?'工商公會文件分為永久、十年、五年和三年；掃描後不能一律銷毀。':
   '協會的會計憑證從年度決算程序辦理終了後起算，至少保存十年。'+(pending?'未結案相關文件先不要刪掉。':'發票日期不是起算日。');
+ if(clearOrdinaryClosed&&matureFromClosing.test(facts))summary='題述已滿十年、相關案件已結，若沒有永久保存、延長保留或其他法定保留要求，可以在監事會點驗後依法銷毀；不要逕自丟棄。';
+ if(clearOrdinaryClosed&&!matureFromClosing.test(facts))summary=(explicitEarly.test(facts)?'不到十年不能銷毀。':'結案不代表可以銷毀；先核對年度決算程序終了後是否已足十年。')+'即使屆期，也須無保留例外並經監事會點驗。';
  if(!namedFile&&impliedAccountingFile)summary='不可以。即使已滿十年且監事會已點驗，和未結會計事項有關的資料仍要保留；應永久保存的資料也不能銷毀。';
  if(guild&&doc==='年度書冊')summary='您選的是年度預決算或資產負債表：依第31條永久保管，不能當月報、到三年就清掉。';
  if(guild&&doc==='收支憑證')summary='您選的是日常收支憑證：正式支出傳票、憑證與日記簿原則保管十年；臨時憑證另有五年分類，先核對文件種類。';
