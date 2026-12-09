@@ -13,3 +13,12 @@ test('real registered address movement handled separately, ambiguity or other bo
  for(const q of ['普通合作社理事會同一地址換樓層，通知怎麼改？','一般協會會員大會同一地址換樓層，通知怎麼改？','理事會換樓層，通知怎麼改？','協會理事會的通知幾天前寄？'])
   a.equal(route(q),null,q);
 });
+test('fixed time, same building and only a meeting room are not office relocation',()=>{
+ for(const q of [
+ '一般協會的理事會115年12月29日晚上7點照開，只臨時把同一棟樓二樓會議室改為五樓，登記會址沒改，要做會址變更嗎？',
+ '不是辦公室搬家，沒有換登記地址，12月29日一般協會理事會照舊時間、同一棟改一個樓層，算會址異動嗎？',
+ '一般協會非緊急理事會12月29日時間不變，只把會議臨時從二樓換到同棟五樓。理事要不要一個個通知，紀錄寫哪樓，縣府地址要不要換？'
+ ]){const x=route(q);a.match(x.summary,/不用報成會址異動/,q);a.match(x.steps[1][1],/實際開會/);}
+ a.match(route('更正，不是只換會議室，協會登記會址真的改到新門牌，以後辦公都在那；還能只改理事會通知嗎？').summary,/不能只改通知/);
+ a.equal(route('一般協會理事會時間還沒訂，同棟從二樓換到五樓，通知和會址要怎麼處理？'),null);
+});
