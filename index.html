@@ -1586,6 +1586,7 @@ function smartFallback(q,kb){
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
 let individualMemberProxyContext=null;
+let associationRosterDeadlockContext=null;
 let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
@@ -1836,6 +1837,7 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldRosterDeadlock=associationRosterDeadlockContext;associationRosterDeadlockContext=null;
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
@@ -2087,6 +2089,8 @@ async function ask(q){
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
+  const rosterDeadlock=window.verifiedAssociationRosterDeadlock?.(originalAsk,heldRosterDeadlock);
+  if(rosterDeadlock){financeMeetingPlanner=null;associationRosterDeadlockContext=rosterDeadlock.rosterDeadlockContext;renderAnswer(originalAsk.replace(/^櫃檯確認名冊原因:(exit|absent)$/,(m,k)=>k==="exit"?"多數理事已退出協會":"只是缺席或未達多數出會"),rosterDeadlock);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const associationContactNoticeSplit=window.verifiedAssociationContactNoticeSplit?.(originalAsk,heldAssociationContactNoticeSplit);
@@ -3973,7 +3977,7 @@ touch();
 <script src="association-leave-and-court-stages.js?v=1"></script>
 <script src="association-dues-grant-and-motion.js?v=1"></script>
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
-<script src="association-roster-election-exceptions.js?v=1"></script>
+<script src="association-roster-election-exceptions.js?v=20261210-departure-deadlock"></script>
 <script src="association-finance-meeting-month.js?v=20261205-report-year-and-unclosed"></script>
 <script src="association-minutes-finance.js?v=20261207-595"></script>
 <script src="catchup-final-legal.js?v=20261206-final"></script>
