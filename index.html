@@ -2481,6 +2481,8 @@ async function ask(q){
   if(ballotSequence){financeMeetingPlanner=null;ballotSequenceContext=ballotSequence.ballotSequenceContext;renderAnswer(originalAsk.replace(/^櫃檯確認選票團體:(assoc|coop)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社"})[k]),ballotSequence);return;}
   const privateHandover=window.verifiedPrivateAccountHandover?.(originalAsk,heldPrivateHandover);
   if(privateHandover){financeMeetingPlanner=null;privateHandoverContext=privateHandover.privateHandoverContext;renderAnswer(originalAsk.replace(/^櫃檯確認代收款類型:(assoc|coop|gifts)$/,(m,k)=>({assoc:"一般協會／社會團體",coop:"普通合作社",gifts:"這筆是捐款，要先辨認募集方式"})[k]),privateHandover);return;}
+  const guardedVoluntaryExit=window.verifiedGuardedVoluntaryExit?.(originalAsk,heldCoopStock);
+  if(guardedVoluntaryExit){financeMeetingPlanner=null;coopOrdinaryMergerContext=null;coopStockContext=guardedVoluntaryExit.coopStockContext;renderAnswer(originalAsk,guardedVoluntaryExit);return;}
   const founderEligibility=window.verifiedFounderEligibility?.(originalAsk,heldFounderEligibility);
   if(founderEligibility){financeMeetingPlanner=null;founderEligibilityContext=founderEligibility.founderEligibilityContext;renderAnswer(originalAsk.replace(/^櫃檯確認加入階段:(found|member|coop)$/,(m,k)=>({found:"要成立協會、核發起人",member:"已立案協會、要入會或投票",coop:"普通合作社、核社員資格"})[k]),founderEligibility);return;}
   const dataIncident=window.verifiedMeetingDataIncident?.(originalAsk,heldDataIncident);
@@ -3816,7 +3818,7 @@ touch();
 <script src="association-fee-timing.js?v=1"></script>
 <script src="cooperative-address-proof.js?v=1"></script>
 <script src="liquidation-creditor-notice.js?v=20261207-595"></script>
-<script src="cooperative-stock-exit.js?v=20261204-confirm-refund-deadline-scope-ordinary-voluntary-exit"></script>
+<script src="cooperative-stock-exit.js?v=20261209-negated-exit-ground-r2b"></script>
 <script src="cooperative-liquidation-residue.js?v=20261205-ordinary-coop-not-credit"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261205-ordinary-board-notice-short"></script>
