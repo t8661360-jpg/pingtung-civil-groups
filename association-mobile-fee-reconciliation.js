@@ -104,7 +104,7 @@ function receiptScope(t,k){
  const base={...common,category,trackFeeReconciliation:{kind:k.event?null:'dues',receiptScope:true}};
  const refs=[fin(5),fin(7),fin(14),fin(16),fin(17),people];
  const policy=['對帳不是核准支付工具','若涉及平台扣費、暫存或淨額撥款，請用實際商家契約和撥款流程向屏東縣承辦確認。不能用已入帳或會開收據推定可使用某個平台或可先扣費。'];
- const bank=bankNet??val('(?:銀行|團體帳戶).{0,7}?(?:餘|淨收|進|收)(?:了)?');
+ const bank=bankNet??val('(?:銀行|團體帳戶).{0,7}?(?:實入|餘|淨收|進|收)(?:了)?');
  if(parties&&batch&&!k.event){
    const total=head!==null&&unit!==null&&head>=2&&head<=9999?Math.round(head*unit*100)/100:null;
    const first=total!==null ? head+' 位會員各實繳 '+cash(unit)+'，合計 '+cash(total)+'。合計只供對帳，會費收據按各付款人與實際會費核對。' : '請先按每位會員逐筆核對實繳，不要把不同人的付款用一張收據開成同一筆。';
@@ -124,6 +124,18 @@ function receiptScope(t,k){
    return {...base,title:'平台另向會員收的費用，不算協會會費',summary:'若平台另向會員收費、未把該費用交給協會，且協會沒有負擔這筆費用，會費收據按實收會費 '+cash(grossDues)+'開立，不含平台另收款。',steps:[
       ['分開會員總付與協會收款',(fee!==null?'另收 '+cash(fee)+'不是協會自己的平台費支出（在上述前提下）。':'先查平台向會員另收的費用不在協會款項內。')+(exact?'協會銀行入帳 '+cash(bank)+'可和該筆會費對上。':'若銀行還有差額，核對退款、其他費用與交易明細，不能只靠會員總付倒推。')],policy
    ],refs};
+ }
+ const actualDues=val('(?:會員|付款人)(?:已|實際|實際上|確實)?(?:用(?:linepay|街口|平台|行動支付))?(?:付(?:了|交)?|繳(?:了|納|交)?|實付|實繳)(?:的)?(?:會費)?')??val('(?:實收會費|會費實收|實際會費)(?:為|是)?')??val('(?:會費)(?:會員)?(?:已繳|實繳|實付|實收)(?:為|是)?');
+ const ownFee=/(?:協會|社會團體|團體|公帳|我們|本會)(?:自己|這邊|這方)?(?:另(?:外|行)?|實際|自行|已經|已|來)?(?:負擔|支付|付|出了|出|被扣).{0,12}(?:手續費|服務費|平台費)|(?:手續費|服務費|平台費).{0,12}(?:由|是)(?:協會|社會團體|團體|我們|本會)(?:自己)?(?:負擔|支付|付|出)/.test(t);
+ if(!k.event&&!parties&&!/退款|退費|退回|代墊|私人錢包|個人錢包/.test(t)&&actualDues>0&&(ownFee||noFee)){
+   const exactFee=fee??val('(?:協會|團體|我們|本會)(?:自己|這邊)?(?:另|自行)?(?:出|出了|付|付了|支付|負擔)', '(?:的)?(?:手續費|服務費|平台費)');
+   const documented=exactFee!==null&&bank!==null;
+   const feeText=exactFee===null?'平台費由協會負擔，但還需要查實扣費金額與憑證，不把入帳差額當成費用。':
+     exactFee===0?'沒有平台費，不另外列一筆平台費。':'協會實際負擔的手續費 '+cash(exactFee)+'，按憑證另列支出，不從會費收入中直接減掉。';
+   const bankText=bank===null?'另核對銀行實入與撥款紀錄。':documented&&agree(actualDues-exactFee,bank)?'銀行實入 '+cash(bank)+'，這是對帳數字，不是收據金額。':
+     '銀行實入 '+cash(bank)+'，'+(documented?'和提供的收款、費用不相符；先核對退款、合批或其他調整。':'須再與平台明細核對。');
+   return {...base,title:'會費收據、平台費用及銀行實入分開',summary:'會員實繳 '+cash(actualDues)+'，按實收會費開正式收據、留存根，會費收入記 '+cash(actualDues)+'。'+feeText+' '+bankText,
+     steps:[['留存三方對帳憑證','留會員付款明細、平台費用憑證、撥款明細及銀行入帳證明，按同一筆交易核對。'],['收支不能坐抵','協會收入以隨收隨存為原則，不得收支坐抵。'],policy],refs};
  }
  if(noFee&&grossDues!==null&&bank!==null&&!k.event){
    return {...base,title:'沒有扣費時，按已核實的會費對帳',summary:agree(grossDues,bank)?'若確為同一位會員繳的會費，沒有平台費，會費收據按 '+cash(grossDues)+'開立，與團體帳戶入帳相核對。':'會費和銀行數字不同；無平台費時，先查是否有退款、合批或其他調整，不直接認定收據金額。',steps:[['保留逐筆付款資訊',identify],...(k.wallet?[policy]:[])],refs};
