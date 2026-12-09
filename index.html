@@ -2100,6 +2100,10 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const coopClosingFormContrast=window.verifiedCoopClosingFormContrast?.(originalAsk);
+  if(coopClosingFormContrast){financeMeetingPlanner=null;renderAnswer(originalAsk,coopClosingFormContrast);return;}
+  const correctedAssociationFinanceForm=/更正|改問|現在只問/.test(originalAsk)&&/不是(?:普通)?合作社|不問(?:普通)?合作社/.test(originalAsk)&&/一般(?:協會|社會團體)/.test(originalAsk)?window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance):null;
+  if(correctedAssociationFinanceForm?.annualFinanceContext?.income!=null){financeMeetingPlanner=null;annualFinanceContext=correctedAssociationFinanceForm.annualFinanceContext;renderAnswer(originalAsk,correctedAssociationFinanceForm);return;}
   const formOutcomeCombo=/決算/.test(originalAsk)&&/表式|附件[一二12]|用哪(?:[一個份張套]){0,2}表|表用哪(?:一)?份/.test(originalAsk)&&/閉會|紀錄|記錄/.test(originalAsk)&&/帳號|電話|個資|(?:尚未|未|沒有|沒)通過決算|決算.{0,6}(?:未通過|沒過|被否決)/.test(originalAsk)?window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance):null;
   if(formOutcomeCombo?.annualFinanceContext?.fiscalConfirmed===true&&formOutcomeCombo.annualFinanceContext.income!=null){financeMeetingPlanner=null;annualFinanceContext=formOutcomeCombo.annualFinanceContext;renderAnswer(originalAsk,formOutcomeCombo);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);

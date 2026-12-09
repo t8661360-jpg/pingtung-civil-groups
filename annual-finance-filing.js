@@ -252,11 +252,33 @@ function coopFinanceAccess(q,prior){
  if(shares)steps.push(['退股另外算','合作社法第30條：出社社員依章程請求退還一部或全部股金；股金一般按營業年度終了時的財產計算，章程另定則依章程。這不是年度財報備查一個月，也不是用縣府回函當退股起算日。']);
  return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',bulkVoucherDisclosure:bulkVoucherShare,summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':(bulkVoucherShare?'不要開放所有社員下載含帳戶、簽名或其他個資的原始憑證，也不要整批發到群組。'+(cooperatorClosingDecision(t)==='pending'?'既然社員大會尚未承認，備查期限還沒起算，不要當作已通過的決算送件。':''):'')+'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'},...(bulkVoucherShare?[{title:'個人資料保護法第20條：非公務機關的個資利用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=20'}]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
 }
+function coopClosingFormContrast(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ const t=raw.replace(/(?:不是|並非|不問|不談)(?:要問|只問|的是)?(?:一般|普通)?(?:協會|社會團體|合作社)(?:啦|喔)?(?=[,;。!?]|$)/g,'');
+ if(!t||t.length>460||!/合作社/.test(t)||/信用合作社|信合社|農會|漁會|工商團體|公會|個資|銀行帳號|原始憑證|身分證/.test(t))return null;
+ if(/(?:一般協會|社會團體).{0,12}(?:跟|和|與|及).{0,6}合作社|合作社.{0,12}(?:跟|和|與|及).{0,6}(?:一般協會|社會團體).{0,15}(?:兩個|各自|分開|兩邊|各用|都)/.test(t))return null;
+ const closing=/年度|去年|上年度|決算|收支餘絀|交.{0,6}帳|財務書類|會計報告|會計附件/.test(t);
+ const form=/附件[一二12]|附件嗎|協會.{0,8}(?:簡表|表格|樣式)|(?:年度帳|財報|決算).{0,8}(?:哪一式|哪個表|哪種表|什麼格式)/.test(t);
+ if(!closing||!form)return null;
+ const access=/能不能查章程|(?:社員|債權人).{0,10}(?:查閱|看|查).{0,5}章程/.test(t);
+ const pending=/(?:尚未|還沒|沒有|未)(?:正式|依法)?(?:承認|通過)(?:決算|財務書類)?/.test(t);
+ const done=!pending&&/(?:大會|代表大會)(?:已經?|正式|依法|已正式)(?:正式|依法)?(?:承認|通過)/.test(t);
+ return {direct:true,category:'普通合作社｜年度財務書類',title:'普通合作社不套用一般協會的決算附件',
+ summary:'不用套用《社會團體財務處理辦法》的附件一或附件二，也不是用協會的三百萬元門檻選表。普通合作社依《合作社法》第36條辦理年度財務書類。',
+ steps:[['年度要準備的書類','理事會於年度終了時製作業務報告書、資產負債表、收支餘絀表、財產目錄及結餘分配或短絀分擔案；若要下載表格，請使用主管機關提供的合作社表單。'],['監事審核、大會與備查','例行社員大會至少在開會十日前送監事會審核，再提社員大會；召集臨時社員大會不受前述十日限制。'+(pending?'題述社員大會尚未承認，備查期限還未起算。':done?'既已依法承認，請自承認後一個月內以書面報主管機關備查。':'社員大會承認後一個月內，以書面報主管機關備查。')],
+ ...(access?[['社員另可查閱章程','社員及該合作社債權人可向社查閱法定書類，包括章程；不是要求公開所有個資。']]:[])],
+ refs:[coopArticle('合作社法第36條：年度書類、監事審核及備查',36),ref('合作社財務報表及經費處理準則','D0050114'),...(access?[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第37條：社員及債權人查閱',37)]:[])],
+ questionState:{focus:'coop-closing-form-contrast'}};
+}
 function socialClosingForms(q,prior){
  let raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  // A correction can name the same revenue twice; use only the explicitly corrected amount.
  const reorderedCorrection=/^決算不是超過三百萬/.test(raw);
  const namedSocial=/(?:一般|普通)(?:協會|社會團體)|我們協會|本協會/.test(raw);
+ if(namedSocial&&/(?:只問|改問|更正|(?:不是|並非)(?:普通)?合作社[,;。](?:而)?是)/.test(raw)){
+  raw=raw.replace(/^(?:(?:更正|改問)[,;。]?)?(?:不是|並非)(?:普通)?合作社(?:啦|喔)?[,;。](?:而)?是(?=(?:一般|普通)(?:協會|社會團體))/,'');
+  raw=raw.replace(/(?:不是|並非|不問)(?:普通)?合作社(?:啦|喔)?(?=[,;。!?]|$)/g,'');
+ }
  if(/協會/.test(raw)&&/權責|應收應付都算/.test(raw)){
   raw=raw.replace(/^(?:不是|不問)(?:銀行|存摺|帳戶)[^,;。]{0,17}[,;。]/,'')
     .replace(/(?:帳上)?決算(?=正正[0-9一二兩三四五六七八九十百千])/g,'決算總收入')
@@ -389,5 +411,5 @@ function socialClosingForms(q,prior){
  const summary=pending?(show+' 決算還不能列為已通過。'+(minutesAsked&&actuallyClosed?' 大會紀錄自實際閉會後30日內據實報備。':'')):delayed&&!formAsked&&income==null?'可以先按法定程序由理事會與監事會通過，之後提大會追認才正式報年度備查；三月底是理事會編製期限。':show;
  return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看年度決算總收入，與銀行實收分開',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income:bankOnly&&!fiscalConfirmed?null:income,budget,year,delayed,pending,fiscalConfirmed},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
-if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess,socialClosingForms};else {root.verifiedSocialClosingForms=socialClosingForms;root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
+if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess,socialClosingForms,coopClosingFormContrast};else {root.verifiedCoopClosingFormContrast=coopClosingFormContrast;root.verifiedSocialClosingForms=socialClosingForms;root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);
