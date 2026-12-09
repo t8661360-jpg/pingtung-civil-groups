@@ -277,7 +277,30 @@ function writtenMembershipPenalty(q){
    ['入會義務和裁罰分開','依法登記並實際開業、且有相符同業公會時，公司或行號原則上應從開業後一個月內加入，不是接到通知後才有入會義務。']],
    refs:[law(12),law(63),rules(42)],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+// A complete discarded-clause contrast must not change the active applicant.
+function countyGuildContrast(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>145)return null;
+ // When the sole missing condition is the guild's legal type, ask for that fact, not a company.
+ if(/^(?:(?:換題|另問)[,:])?(?:說的只是)?(?:本縣|屏東(?:縣)?)(?:的)?(?:某個|某家|一個|這個)?公會[,;](?:不知道|不確定|尚未確認)(?:它)?(?:是不是|是否為)商業同業公會[,;](?:請問)?(?:一定要|要不要|是否要|需要)(?:加入|入|進)(?:本縣|縣|屏東(?:縣)?)(?:商業會|商會)(?:嗎|呢|喔)?[.。!?]{0,2}$/.test(raw)){
+  return {direct:true,guarded:true,category:'商業團體｜先確認公會類型',title:'先確認正式立案類型',
+   summary:'不一定。若是本縣依法成立的商業同業公會，公會本身依法加入縣（市）商業會，成為團體會員。還不知道團體類型時，請先核對公會立案證書上的正式類型，不能看到「公會」就當作必須加入。',
+   steps:[],docs:[],laws:[],refs:[law(3),law(55)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
+ const clauses=raw.split(/[,;。!?]/).filter(Boolean);
+ const subject='(?:屏東(?:縣)?(?:內)?(?:的)?|本縣(?:內)?(?:的)?)?(?:這個|這家|該)?(?:商業同業公會|同業商業公會)(?:這個團體|這個組織)?(?:自己|本身|自身)?';
+ const target='(?:屏東(?:縣)?|本縣|縣)(?:的)?(?:商業會|商會)';
+ const intro='(?:(?:我|我們)(?:現在|原本)?(?:問|講)的是|(?:我|我們)?(?:是問|是說))?';
+ const ask=new RegExp('^'+intro+subject+'(?:該不該|應不應該|是否(?:要)?|是不是要|有沒有必要|要不要|要|應該)(?:也)?(?:加入|進入|進|加|入)'+target+'(?:嗎|呢|喔|啦|啊)?$');
+ const reject=/^(?:我|我們)?(?:不是|不是在問|不是要問|不是問|並非|不是在講|不問)(?:我們|我們的|底下|旗下|會員)?(?:公司(?:行號)?|行號|店家|商號)(?:(?:要不要|是否|要)?(?:去)?(?:加入|入|加)(?:同業公會|公會)|(?:要不要|要)?入會|的事)?(?:喔|啦|啊)?$/;
+ const active=clauses.filter(x=>!reject.test(x));
+ if(clauses.length<2||clauses.length>3||clauses.length-active.length!==1||!ask.test(active.join('')))return null;
+ return {direct:true,guarded:true,category:'商業團體｜公會本身的入會義務',title:'商業同業公會本身加入縣商業會',
+  summary:'要。這個商業同業公會本身依商業團體法第55條第1款應加入所在地的縣（市）商業會，成為團體會員，不是由旗下店家另外入會。',
+  steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+}
 function route(q){
+ const contrast=countyGuildContrast(q);if(contrast)return contrast;
  const written=writtenMembershipPenalty(q);if(written)return written;
  const applicant=countyChamberOralApplicant(q);if(applicant)return applicant;
  const excluded=excludedShopCountyGuild(q);if(excluded)return excluded;
