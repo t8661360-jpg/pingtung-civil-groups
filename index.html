@@ -2327,6 +2327,8 @@ async function ask(q){
   if(spokenCharter?.identityPriority){financeMeetingPlanner=null;charterVoteContext=spokenCharter.charterVoteContext;renderAnswer(originalAsk.replace(/^櫃檯確認口語修章:(filed|member|representative)$/,"確認修章登記身分"),spokenCharter);return;}
   const charterExactMixed=window.verifiedAssociationCharterExactMixedTally?.(originalAsk,heldCharterVote);
   if(charterExactMixed){financeMeetingPlanner=null;charterVoteContext=charterExactMixed.charterVoteContext;renderAnswer(originalAsk,charterExactMixed);return;}
+  const boardDelivery=window.verifiedAssociationBoardNoticeDelivery?.(originalAsk,heldRescheduledNotice);
+  if(boardDelivery){financeMeetingPlanner=null;rescheduledNoticeContext=boardDelivery.noticeContext;renderAnswer(originalAsk,boardDelivery);return;}
   const assemblyReceived=window.verifiedAssociationAssemblyReceiptVersusMeeting?.(originalAsk,heldRescheduledNotice);
   if(assemblyReceived){financeMeetingPlanner=null;rescheduledNoticeContext=assemblyReceived.noticeContext;renderAnswer(originalAsk,assemblyReceived);return;}
   const openNotice=window.verifiedMissingOrSameDayNotice?.(originalAsk,new Date(),heldNoticeCalendar);
