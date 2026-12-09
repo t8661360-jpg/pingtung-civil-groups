@@ -262,7 +262,7 @@ function socialClosingForms(q,prior){
     .replace(/決算總收入正正/g,'決算總收入正好')
     .replace(/決算[,;。]?(?:按|依)?權責認列收入(?:合計|共)/g,'決算總收入合計');
  }
- if(namedSocial)raw=raw.replace(/(?:不是|並非)(?:商業同業公會|商業公會)(?=[,;。!?]|$)/g,'');
+ if(namedSocial)raw=raw.replace(/(?:不是|並非)(?:商業同業公會|商業公會)(?=[,;。!?]|$)/g,'').replace(/(?:年度)?決算(?:全年|全年度)總收入/g,'年度決算總收入');
  // Normalize only known, expressly accrued social-association totals.
  if(namedSocial){
   raw=raw.replace(/(?:按|依|用)?權責(?:發生制)?(?:認列|調整)(?:後)?(?:的)?(?:年度)?(?:決算)?(?:總)?收入(?=(?:是|為|正好|剛好|合計|共|新臺幣|新台幣|[0-9一二兩三四五六七八九十百千]))/g,'決算總收入');
@@ -271,6 +271,14 @@ function socialClosingForms(q,prior){
  }
  // In a 萬 + yuan amount, an oral 零 followed by Arabic digits is just a connector.
  raw=raw.replace(/(萬)[零〇](?=[0-9]{1,4}元(?![0-9年月萬]))/g,'$1');
+ // Explicitly paired plain-Taiwanese boundary wording. Do not infer a comparison from an isolated 多一塊.
+ if(namedSocial){
+  const budgetAtLimit=/(?:原本編的預算|年度預算|年初預算|預算)(?:則是|剛好|正好|恰好|為|是)?(?:三百萬|300萬|3,000,000元|3000000元)(?:元)?(?=[,;。]|$)/.test(raw);
+  if(budgetAtLimit&&!/多(?:於|過)去年|比去年多|比前(?:一)?年多|比銀行多|是跟去年比|不是跟預算比|銀行.{0,8}(?:入帳|實收|進帳)/.test(raw)){
+   raw=raw.replace(/([,;。])(?:年底|年終)(?:結帳|算帳|決算)(?:的)?(?:總)?收入(?:比(?:年度)?預算)?多(?:了)?(?:一|1)(?:塊(?:錢)?|元)(?=[,;。!?]|$)/,'$1年度決算總收入3000001元');
+   raw=raw.replace(/(預算)(?:剛好|正好|恰好)(?:三百萬|300萬)(?:元)?(?=[,;。]|$)/g,'$1是300萬元');
+  }
+ }
  const numeral='(?:[0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)';
  const remainder='(?:[0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)';
  const value=numeral+'(?:萬(?:'+remainder+'元|元)?|元)(?![0-9一二兩三四五六七八九十百千零〇萬元])';
@@ -286,7 +294,7 @@ function socialClosingForms(q,prior){
  const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|同一案|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
  if(!follow&&!namedSocial&&!(/協會|社會團體/.test(raw)&&knownFiscal&&accrued))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
- const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|簡單那張報表|簡表|哪份表|哪張表|哪個表|表用哪(?:一)?份|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|簡單那張報表|簡單版|簡單的版本|簡表|哪份表|哪張表|哪個表|表用哪(?:一)?份|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
  // A clearly scoped correction may omit the word 收入 after restating the old figure.
  if(follow&&/^(?:同一案)?更正/.test(raw)){
   const replacement=new RegExp('((?:不是|並非)(?:整整|剛好)?'+value+'(?:整)?[,;。]?(?:而)?是)(?:整整|剛好)?('+value+')(?=$|[,;。!?]|其餘)');
@@ -299,7 +307,7 @@ function socialClosingForms(q,prior){
  const plans=/先.{0,14}(?:理事.{0,5}監事|聯席)|追認/.test(raw);
  const annual=/決算|年度.{0,4}(?:的)?帳|\d{2,3}年度.{0,3}(?:收入|的帳|決算)/.test(raw);
  if(!(formAsked&&(hasIncome||follow||annual&&/年度決算總收入|花了差不多|看結餘|不知道總收入/.test(raw))||annual&&delayedHere&&plans||annual&&hasIncome&&delayedHere))return null;
- const money=(label)=>{const x=raw.match(new RegExp('(?:'+label+')(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|約|大概|不到|超過|低於|以上|以下|介於|[=：:])*([0-9,]+(?:\\.[0-9]+)?)(萬(?:元)?|元)(?![0-9])'));if(!x)return null;const n=Number(x[1].replace(/,/g,''))*(x[2].startsWith('萬')?10000:1);return Number.isSafeInteger(n)&&n>=0?n:null;};
+ const money=(label)=>{const x=raw.match(new RegExp('(?:'+label+')(?:金額)?(?:則是|是|為|有|共|其實|已確認|已更正為|剛好|正好|恰好|剛滿|合計|為新台幣|新台幣|新臺幣|約|大概|不到|超過|低於|以上|以下|介於|[=：:])*([0-9,]+(?:\\.[0-9]+)?)(萬(?:元)?|元)(?![0-9])'));if(!x)return null;const n=Number(x[1].replace(/,/g,''))*(x[2].startsWith('萬')?10000:1);return Number.isSafeInteger(n)&&n>=0?n:null;};
  // Approximate and comparative amounts do not establish the relevant exact figure.
  const uncertain=/(?:決算總收入|決算(?:的)?收入|實際總收入).{0,6}(?:約|大概|差不多|不到|超過|低於|以上|以下|介於)|(?:決算總收入|決算(?:的)?(?:實收|收入)|實際總收入).{0,10}(?:萬(?:元)?|元)(?:至|到|以上|以下|左右|上下)/.test(raw);
  const parseCN=(n)=>{
@@ -310,7 +318,7 @@ function socialClosingForms(q,prior){
  };
  const bound=/約|大概|差不多|不到|超過|低於|介於|不記得|沒查/.test(clean.slice(Math.max(0,clean.search(new RegExp(incomeWords))),Math.max(0,clean.search(new RegExp(incomeWords)))+25));
  // Match a lower-unit remainder before accepting a 萬-only total. Never round across the form boundary.
- const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:的)?(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛剛好|整整|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*('+numeral+')(萬(?:(?:元))?|元)('+remainder+'元)?(?:整)?(?![0-9一二兩三四五六七八九十百千零〇萬元])'));
+ const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:的)?(?:金額)?(?:也是|也為|則是|是|為|有|共|其實|已確認|已更正為|剛剛好|整整|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*('+numeral+')(萬(?:(?:元))?|元)('+remainder+'元)?(?:整)?(?![0-9一二兩三四五六七八九十百千零〇萬元])'));
  const toInteger=x=>/^[0-9]/.test(x)?Number(x.replace(/,/g,'')):parseCN(x);
  const whole=exact?toInteger(exact[1]):null;
  const tail=exact?.[3]?toInteger(exact[3].slice(0,-1)):0;
@@ -340,7 +348,7 @@ function socialClosingForms(q,prior){
  const refs=[social,people,ref('人民團體會務輔導辦法第12條：大會紀錄','D0020094')];
  const steps=[
   ['表式看決算總收入，與預算分開','依第3、12條，以權責發生制的年度決算總收入為準；300 萬元以下可用附件二，逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
-  ...(/四種表|四張|哪些表|哪幾種帳表|總分類帳|明細帳/.test(raw)?[['會計報告和帳簿另分開','第12條的會計報告含收支決算表、資產負債表、財產目錄、基金收支表。第4條一律應備日記簿；有財產另備財產登記簿，年度預算超過300萬元才另須備總分類帳簿與明細分類帳簿。'+(budget!=null?(budget>3000000?'本案預算超過門檻，另須備兩種帳簿。':'本案預算未超過門檻，不是僅因實收超過300萬元就必須另備兩種帳簿。'):'')]]:[]),
+  ...(/四種表|四張|哪些表|哪幾種帳表|總分類[帳簿]|明細分類[帳簿]|明細帳|總帳.{0,8}明細/.test(raw)?[['會計報告和帳簿另分開','第12條的會計報告含收支決算表、資產負債表、財產目錄、基金收支表。第4條一律應備日記簿；有財產另備財產登記簿，年度預算超過300萬元才另須備總分類帳簿與明細分類帳簿。'+(budget!=null?(budget>3000000?'本案預算超過門檻，另須備兩種帳簿。':'本案預算未超過門檻，不是僅因實收超過300萬元就必須另備兩種帳簿。'):'')]]:[]),
   ['年度收支寫哪一段',(year?'這份是民國 '+year+' 年 1 月 1 日至 12 月 31 日。':'一般曆年制以所填決算年度的 1 月 1 日至 12 月 31 日為一期。')+'不因隔年的開會日而延伸到該日。'],
   ['何時編、先由誰看','理事會於會計年度終了後三個月內編製工作報告及會計報告'+(year?'，這案是民國 '+(year+1)+' 年 3 月 31 日前。':'（一般曆年制即次年 3 月 31 日前）。')+'決算先交監事會審核，併審核結果提會員（代表）大會通過，再報主管機關備查。'+(delayed?'延期不延長原本編製期限。':'')]
  ];
