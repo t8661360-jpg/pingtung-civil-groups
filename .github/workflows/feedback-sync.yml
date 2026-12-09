@@ -1,6 +1,9 @@
 name: Feedback Sync
 
 on:
+  schedule:
+    # 每天 03:00 UTC (台灣時間 11:00) 發佈反饋
+    - cron: '0 3 * * *'
   workflow_dispatch:
 
 jobs:
