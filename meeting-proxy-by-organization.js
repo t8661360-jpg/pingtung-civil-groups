@@ -82,6 +82,42 @@ function commercialGuest(raw,previous){
  ];
  return {direct:true,category:'商業同業公會｜列席、發言及代理',title:'員工未被派為會員代表：先問能否列席或發言，不代投',summary:'先問公會秘書處兩件事：您能不能旁聽，以及能不能在指定議題上說明。這兩件事按章程、議事規則和本次安排確認，不是當然權利；未被派為會員代表，就算能列席也不能代投或算進代表出席。',steps,refs:[trade(11),trade(16),trade(18),trade(19),trade(29)],meetingProxyByOrgContext:{case:'commercial-guest'},questionState:{focus:'cross-commercial-guild-guest'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+
+function commercialBoardDeparture(q,prior){
+ const raw=normalize(q);
+ if(!raw||raw.length>290||/^(?:換題|另問|改問|新題)|工業(?:同業)?公會|職業公會|工會|合作社|一般協會|社會團體|聯席|罷免|解職|解任|改選|選舉|辭職|出售|處分/.test(raw))return null;
+ const explicit=aliases.commerce.test(raw)&&!/(?:不問|不是|並非)(?:這次的)?商業(?:同業)?公會/.test(raw);
+ const follow=prior?.case==='commercial-board-departure'&&/^(?:更正|補充|只改|同一場)/.test(raw)&&!/另一家|另一場理事會|另一場監事會/.test(raw);
+ if(!explicit&&!follow)return null;
+ const t=raw.replace(/(?:不是|並非|不問)(?:開)?會員(?:[（(]?代表[）)]?)?大會(?=[,.。;:!?、]|而是|$)/g,'');
+ if(/會員(?:[（(]?代表[）)]?)?大會|代表大會/.test(t))return null; // a different meeting needs its own tally
+ const label=t.includes('理事會')?'理事會':t.includes('監事會')?'監事會':follow?prior.label:null;
+ if(!label||t.includes('理事會')&&t.includes('監事會'))return null;
+ const sections=t.split(/(?:另(?:一場|場|問)(?:縣|本縣|屏東縣|縣市)?商業會|[,;。](?:縣|本縣|屏東縣|縣市)?商業會(?:是)?另(?:一場|有))/);
+ const s=sections[0];
+ const number='([0-9]{1,3}|[零一二兩三四五六七八九十]{1,3})',u='(?:席|位|個|人|名)';
+ const z={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};
+ function get(re){const a=s.match(new RegExp(re))?.[1];if(!a)return null;if(/^\d+$/.test(a))return +a;if(!/^[一二兩三四五六七八九]?十[一二兩三四五六七八九]?$|^[零一二兩三四五六七八九]$/.test(a))return null;const j=a.indexOf('十');return j<0?z[a]:(j===0?10:z[a[0]]*10)+(z[a[j+1]]||0);}
+ const total=get('(?:理事會|監事會)(?:在任|應到|共|總數|共計|有)?'+number+u+'(?:理事|監事)?(?=$|[,、;。]|(?:都)?在任|開始|只有|先|有|起初|一開始|來|到)')
+   ??get('(?:應到|應出席|全體|在任)(?:理事|監事)?(?:有|共)?'+number+'(?![0-9零一二兩三四五六七八九十])(?:'+u+'|(?=$|[,、;。!?]))')
+   ??(follow&&/不變|照舊|人數一樣/.test(s)?prior.total:null);
+ if(!Number.isInteger(total)||total<1||total>150)return null;
+ const unchanged=/沒有(?:中途)?離席|沒有離開|始終|從頭到尾|全程/.test(s);
+ const departed=!unchanged&&/(?:表決|投票|舉手)(?:前|當時|時|當下).{0,18}(?:離席|走|剩|出去)|離席.{0,8}(?:剩|只剩|僅剩)|(?:投票|表決)時(?:只|僅)?剩/.test(s);
+ const v=departed?get('(?:離席|離開|出去|走了?)(?:[^;。]{0,8})(?:剩下|只剩|僅剩|剩|只有|僅)'+number+'(?:'+u+'|(?=[,。;、!?]|$))')??get('(?:投票|表決|舉手)(?:時|當下)(?:只剩|僅剩|剩下|剩|只有)'+number+u):null;
+ const now=get('(?:始終|從頭到尾|全程)(?:都)?'+number+u+'(?:本人|在場|親到)')??get(number+u+'(?:理事|監事)?(?:本人(?:始終|全程)?在場|本人到|親到|有效在場|到(?=[,、;。]))')??get('(?:有|實到|親到|有效出席)'+number+u+'(?:本人|親到|在場)?');
+ const present=departed?v:now;
+ const yes=get(number+'(?:票|位|個|人|名)(?:都)?(?:同意|贊成|說好|點頭)')??get('(?:同意|贊成)(?:有|共)?'+number+'(?:票|人)');
+ if(!departed&&!Number.isInteger(present))return null;
+ if(Number.isInteger(present)&&(present>total||present<0)||Number.isInteger(yes)&&Number.isInteger(present)&&yes>present)return null;
+ const min=Math.floor(total/2)+1,need=Number.isInteger(present)?Math.floor(present/2)+1:null;
+ const summary='應到 '+total+' 人，至少 '+min+' 人本人出席。'+(present===null?'不能用開場簽到或代理推算；請只補表決當時實際在場人數。':'表決時 '+present+' 位本人在場。'+(present<min?'未達出席門檻，不能以代理補足，也不能記成通過。':'出席足額，普通案至少 '+need+' 票同意。'+(yes===null?'請補有效同意票數。':yes>=need?'已知 '+yes+' 票，票數達門檻，仍須其他程序合法。':'已知 '+yes+' 票，票數不足。')));
+ const minutes=/紀錄|記錄|幾天送|何時報/.test(t);
+ const steps=[['本人出席，不收代理','即使是公司員工或另一名會員代表也不能代出席、代簽或代投。紀錄分列開場簽到、離席時間與表決當時的實際人數。']];const refs=[trade(32),rule(29)];
+ if(minutes){const chamber=/縣(?:市)?商業會/.test(t);steps.push(['兩場紀錄各自計算','依商業團體法施行細則第25條，公會會議後15日內分送各會員，並報團體主管機關及目的事業主管機關備查。'+(chamber?'縣商業會若均為適用會議，依第41條準用，各自按該場實際會議日期、會員及主管機關辦理。':'')]);refs.push(rule(25));if(chamber)refs.push(rule(41));}
+ if(/電話|個資|地址|名冊/.test(t))steps.push(['不要公開可辨識個資','正式備查與公開是兩回事；不將完整簽名、電話或住址公開。']);
+ return {direct:true,guarded:true,category:'商業同業公會｜理監事會表決',title:'按表決當時的本人出席重算',summary,steps,refs,meetingProxyByOrgContext:{case:'commercial-board-departure',label,total},questionState:{focus:'cross-commercial-board-attendance'}};
+}
 function commercialDirectorMeeting(q,prior){
  const raw=normalize(q);
  if(!raw||raw.length>390)return null;
@@ -245,6 +281,6 @@ function coopOrdinaryAssemblyProxy(question,last){
  if(/通知|下(?:週|星期)|再開|重開/.test(t))steps.push(['理事會另召社員大會','依法於會前七日，以書面載明召集事由和提議事項通知社員。']);
  return {direct:true,category:'普通合作社｜社員大會出席與委託',title:enough?'先算成會，再算普通議案同意票':'沒有書面代理，不能補足這場出席',summary,steps,refs:[46,48,50,51].map(x=>law('合作社法第'+x+'條','D0050112',x)),meetingProxyByOrgContext:{case:'coop-ordinary-proxy',total,onsite},questionState:{focus:'cross-meeting-proxy-by-org'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialDirectorMeeting,coopOrdinaryAssemblyProxy};return;}
-root.verifiedCoopOrdinaryAssemblyProxy=coopOrdinaryAssemblyProxy;root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;
+if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialBoardDeparture,commercialDirectorMeeting,coopOrdinaryAssemblyProxy};return;}
+root.verifiedCoopOrdinaryAssemblyProxy=coopOrdinaryAssemblyProxy;root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;root.verifiedCommercialBoardDeparture=commercialBoardDeparture;
 })(typeof window!=='undefined'?window:globalThis);
