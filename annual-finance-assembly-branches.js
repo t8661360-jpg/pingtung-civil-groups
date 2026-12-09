@@ -70,6 +70,7 @@ function finance(raw,prior){
   const t=q.replace(/(?:不是(?:問)?|並非|不問)(?:社會團體的)?(?:(?:一般|普通)(?:立案)?(?:協會|社會團體)|工商團體|商業同業公會|(?:屏東)?縣(?:市)?商業會|商業會|(?:今年|本年度)(?:的)?期中(?:報表|收支)|一般協會的年度決算)(?=[，,；;。也而:：]|$)/g,'');
   if(excluded.test(t)||/(?:今年|本年度).{0,8}(?:期中|迄今|本月|最近|截至.{0,12}開會)/.test(t))return null;
   const found=groupList(t);
+  const commercialForms=/(?:商業同業公會|同業公會|縣(?:市)?商業會)/.test(t)&&/年度決算|去年(?:那套帳|的帳|.{0,6}決算)|去年的決算|年度財務/.test(t)&&/哪些(?:財務)?(?:報)?表|哪幾張|哪幾份|書表|錢的表|哪些報表/.test(t);
   // A precise correction may reverse the known state for this same guild.
   // Do not infer a group when the turn names another one or resets the context.
   const guildMeetingCorrection=held&&!found.length&&Object.keys(held.states).length===1&&held.states.guild==='late'&&
@@ -91,7 +92,8 @@ function finance(raw,prior){
   if(follow){
    const named=t.match(/^(?:只更正|更正|(?:只)?(?:再)?補充|只改)[：:，,]?(?:只有)?(甲|乙)/)?.[1];
    const label=found[0];aliases=held.aliases;
-   const target=named&&aliases?.[named]|| (label?key(label[0]):null);
+   const onlyNamedGuild=!label&&Object.keys(held.states).length===1&&Object.hasOwn(held.states,'guild')&&/只有公會|只改公會|只更正公會/.test(t)&&/如期通過決算/.test(t)&&!/另一|其他團體|商業會|協會/.test(t);
+   const target=named&&aliases?.[named]|| (label?key(label[0]):onlyNamedGuild?'guild':null);
    if(!target||!Object.hasOwn(held.states,target))return null;
    const start=named&&aliases?.[named]?0:(label?.index??0);
    const finish=found.find(x=>x.index>start&&key(x[0])!==target)?.index??t.length;
@@ -101,15 +103,15 @@ function finance(raw,prior){
    states={...held.states,[target]:next};minute=held.minute;
   }else{
    const clearlyBothCommercial=found.length>=2&&found.every(x=>key(x[0])!=='social')&&/決算/.test(t)&&/如期通過決算|通過年度收支決算/.test(t);
-   if(!found.length||(!annual.test(t)&&!clearlyBothCommercial)||!goal.test(t))return null;
+   if(!found.length||(!annual.test(t)&&!clearlyBothCommercial&&!commercialForms)||(!goal.test(t)&&!commercialForms))return null;
    const hasSocial=found.some(x=>key(x[0])==='social');
-   if(!/(?:商業同業公會|同業商業公會|縣(?:市)?商業會)/.test(t)&&!/不是工商團體|不適用工商/.test(q)&&!(hasSocial&&['late','rejected'].includes(phase(t))&&/報|送|備查|追認|審|紀錄/.test(t)))return null;
+   if(!/(?:商業同業公會|同業商業公會|縣(?:市)?商業會)/.test(t)&&!commercialForms&&!/不是工商團體|不適用工商/.test(q)&&!(hasSocial&&['late','rejected'].includes(phase(t))&&/報|送|備查|追認|審|紀錄/.test(t)))return null;
    states={};aliases={};
    for(const [i,x] of found.entries()){
     const k=key(x[0]);const label=t.slice(Math.max(0,x.index-4),x.index).match(/(甲|乙)(?:是|為|屬於)?$/)?.[1];
     if(label)aliases[label]=k;
     const sub=t.slice(x.index,found[i+1]?.index??t.length);
-    const status=phase(sub);
+    const status=phase(sub)??(commercialForms&&/會員(?:代表)?大會如期通過|會員(?:代表)?大會都照常開.{0,8}已通過/.test(sub)?'regular':null);
     if(!Object.hasOwn(states,k)||states[k]===null)states[k]=status;
     else if(status!==null&&status!==states[k])states[k]='unknown';
    }
@@ -134,6 +136,9 @@ function finance(raw,prior){
     if(!/(?:大會|開完|閉會|如期)/.test(snippet))continue;
     const st=phase(snippet);if(st!==null){states[k]=st;phaseTagged.add(k);}
    }
+   if(commercialForms&&Object.hasOwn(states,'guild')&&Object.hasOwn(states,'chamber')&&/都照常開會員(?:代表)?大會.{0,8}已通過/.test(t)&&!/未通過|不確定|沒通過/.test(t)){
+    if(!states.guild)states.guild='regular';if(!states.chamber)states.chamber='regular';
+   }
    if(new RegExp(rejectionWords).test(t)&&!Object.values(states).some(x=>x==='rejected')&&!/不是(?:開了|已開|開完|已開完|已開後|開完後|開了後)/.test(t))return null;
    // Only consider minutes when the question actually asks about them (rather than saying "not minutes").
    const m=t.replace(/(?:不是|不問|不用問)(?:要問|要算|要看|開會|大會)?會議(?:紀錄|記錄)/g,'');
@@ -143,6 +148,8 @@ function finance(raw,prior){
  }
  const steps=[];
  const keys=Object.keys(states);
+ const requestsCommercialForms=keys.some(k=>k!=='social')&&/哪些(?:財務)?(?:報)?表|哪幾張|哪幾份|書表|錢的表|哪些報表/.test(q);
+ if(requestsCommercialForms)steps.push(['工商團體的年度決算書表','理事會編當年度工作報告，加上五張表：收支決算表、現金出納表或現金流量表（二擇一）、資產負債表、財產清冊及基金收支表。監事會（或監事）審核後出具審核意見書，送回理事會再提大會。不要拿預算書或會議紀錄取代決算表。']);
  for(const k of keys){
    const st=states[k],label=labels[k];
    if(st==='rejected'){
@@ -185,7 +192,7 @@ function finance(raw,prior){
  const unknown=keys.filter(x=>states[x]==='unknown');
  const approvedUndated=states.guild==='approved-undated';
  const choices=approvedUndated?[{label:'五月底前已開並通過',question:'櫃檯確認年度大會:guildregular'},{label:'五月底後才開並通過',question:'櫃檯確認年度大會:guildapproved-late'}]:unknown.length===1?[{label:labels[unknown[0]]+'如期召開且通過',question:'櫃檯確認年度大會:'+unknown[0]+'regular'},{label:labels[unknown[0]]+'不能及時召開',question:'櫃檯確認年度大會:'+unknown[0]+'late'},...((explicitStatusUnclear||keys.some(k=>states[k]==='rejected'))?[{label:labels[unknown[0]]+'已開但決算未通過',question:'櫃檯確認年度大會:'+unknown[0]+'rejected'}]:[])]:null;
- return {direct:true,guarded:true,category:'團體財務｜年度決算與大會延期',title:'編造、審核、決議和備查是不同時點',summary:(approvedUndated?'已開且通過，不是未開會或未通過。只需再確認大會是否在五月底前召開並通過。 ':states.guild==='approved-late'?'大會逾期才通過，送件要保留實際日期。 ':'')+(onlyCommercialDelay?'工商團體決算通常在次年五月底前報備。大會確實來不及開，要先報主管機關，再提大會追認；不要等追認才第一次報，也不要自行認定期限順延。 ':'')+(/前年|以前的年度|指定年度/.test(q)?'年度收支按所問的完整會計年度':'年度收支按上一完整曆年')+'（1 月 1 日至 12 月 31 日），不填到開會當天。'+(followUp(held,q)?'只更新你更正的團體，其他條件不變。':'')+(unknown.length===1?'只需確認'+labels[unknown[0]]+'的大會是否及時召開且通過決算。':''),steps,refs,questionState:{focus:'cross-annual-finance-assembly-branches'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states,minute,aliases},...(choices?{choiceHeading:'只確認這一個團體的大會狀態',choices}:{})};
+ return {direct:true,guarded:true,category:'團體財務｜年度決算與大會延期',title:'編造、審核、決議和備查是不同時點',summary:(requestsCommercialForms&&keys.every(k=>k!=='social'&&states[k]==='regular')?'如期通過後，年度決算於次年五月底前報主管機關備查。 ':'')+(approvedUndated?'已開且通過，不是未開會或未通過。只需再確認大會是否在五月底前召開並通過。 ':states.guild==='approved-late'?'大會逾期才通過，送件要保留實際日期。 ':'')+(onlyCommercialDelay?'工商團體決算通常在次年五月底前報備。大會確實來不及開，要先報主管機關，再提大會追認；不要等追認才第一次報，也不要自行認定期限順延。 ':'')+(/前年|以前的年度|指定年度/.test(q)?'年度收支按所問的完整會計年度':'年度收支按上一完整曆年')+'（1 月 1 日至 12 月 31 日），不填到開會當天。'+(followUp(held,q)?'只更新你更正的團體，其他條件不變。':'')+(unknown.length===1?'只需確認'+labels[unknown[0]]+'的大會是否及時召開且通過決算。':''),steps,refs,questionState:{focus:'cross-annual-finance-assembly-branches'},annualFinanceAssemblyBranchesContext:{scope:'annual-finance-assembly-branches',states,minute,aliases},...(choices?{choiceHeading:'只確認這一個團體的大會狀態',choices}:{})};
 }
 function followUp(h,q){return Boolean(h&&/^(?:只更正|更正|補充|只補充|櫃檯確認)/.test(q));}
 if(typeof module==='object'&&module.exports)module.exports=finance;else root.verifiedAnnualFinanceAssemblyBranches=finance;
