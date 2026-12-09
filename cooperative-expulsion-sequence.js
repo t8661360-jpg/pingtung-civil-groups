@@ -39,12 +39,14 @@ function technicalVotes(t){
  return {text,extra,included};
 }
 function counts(t){
+ const plainRoster=t.match(new RegExp('('+num+')(?:位|人|名|個)(?:理事(?:與|和|及|、)?監事|理監事)(?:中|裡|內)?來了?('+num+')(?:位|人|名|個)'));
  const compact=t.match(new RegExp('('+num+')(?:位|人|名)(?:理事(?:與|和|及|、)?監事|理監事)(?:中|裡|內)?(?:(?:有|只)?到|有(?='+num+'(?:位|人|名)(?:出席|到場)))('+num+')(?:位|人|名)'));
  const shorthand=/社務會/.test(t)?t.match(new RegExp('('+num+')(?:個|人|位|名)(?:裡|當中|中)(?:實際|只有|有)?(?:來了?|出席|到場|到了?)('+num+')(?:個|人|位|名)')):null;
- const compactTotal=compact?read(compact[1]):shorthand?read(shorthand[1]):null;
- const compactAttendance=compact?read(compact[2]):shorthand?read(shorthand[2]):null;
+ const compactTotal=compact?read(compact[1]):shorthand?read(shorthand[1]):plainRoster?read(plainRoster[1]):null;
+ const compactAttendance=compact?read(compact[2]):shorthand?read(shorthand[2]):plainRoster?read(plainRoster[2]):null;
  const statedSum=t.match(new RegExp('(?:當天|現場|這場|本次|社務會)(?:合法|實際|有效)?(?:到了?|出席)(?:'+num+')(?:名|位|人|個)?理事(?:'+num+')(?:名|位|人|個)?監事[，,、]?(?:共|合計)('+num+')(?:位|人|名|個)'));
  const attendance=compactAttendance??(statedSum?read(statedSum[1]):null)??find(t,[
+  '#(?:位|人|名|個)(?:理監事)?(?:才|才是|是|係)(?:有效|實際)?出席(?=[，,、；;。!?？！]|$)',
   '社務會(?:本次|當天|現場)?(?:有效|合法|實際)?出席(?:的)?(?:理監事|理事(?:與|和|及|、)?監事)(?:一共|合計|共有|共|總共|有)?#(?:位|人|名|個)(?=[，,、；;。!?？！]|$)',
   '(?:社務會(?:只(?:有)?|實際|合法)?|(?:合法|有效|實際))(?:到|到場|出席)#(?:位|人|名|個)',
 
@@ -61,8 +63,10 @@ function counts(t){
  const other=technicalVotes(t);
  // If "出席12人同意8票" is contiguous, "12人" is attendance, not yes.
  // Remove a separately negated old value, then prefer an explicit vote unit.
- const votesText=other.text.replace(new RegExp('(?:不是|並非|不再是|從)'+num+'票(?=[，,、；;。!?？！]|改|$)','g'),'');
+ const votesText=other.text.replace(new RegExp('(?:不是|並非|不再是|從)'+num+'票(?:贊成|同意)?(?=[，,、；;。!?？！]|改|$)','g'),'');
  const gross=find(votesText,[
+  '(?:贊成票數|同意票數|贊成票|同意票)(?:更正|修正)?(?:改為|改成|為|是)#(?:票)?(?=[，,、；;。!?？！]|$)',
+  '#(?:位|人|名|個)點頭(?:說)?(?:要)?把.{0,12}(?:除名|踢出)',
   '(?:贊成|同意)(?:票數)?(?:的是|是|為|共|:)?#票(?:同意|贊成|通過)?',
   '#(?:位|人|名|席|個)(?:說|投|表決)(?:把.{0,10}除名|贊成|同意)',
   '(?:同意|贊成)(?:是|為|共)?#(?:位|人|名|個)(?=[，,、；;。!?？！]|$)',
@@ -73,6 +77,8 @@ function counts(t){
   '(?:有|只有|僅|只|贊成|同意|票數|表決)(?:票數)?(?:的是|是|為|共|:)?#票(?:同意|贊成|通過)?']);
  const ayes=gross===null?(attendance!==null&&/(?:全(?:數|部)贊成|全(?:數|部)同意|全票(?:同意|贊成))/.test(t)&&!/(?:未|沒|非|並非|不是)全(?:數|部|票)|(?:未|沒|不)贊成/.test(t)?attendance:null):other.included===null?gross:gross>=other.included?gross-other.included:null;
  const total=find(t,[
+  '社務會(?:有|共有|全體|共計)?#(?:位|人|名|個)(?:理監事|理事(?:及|、|與)?監事)(?=[，,、；;。!?？！]|$)',
+  '社務會(?:有|共有|全體|共計)?#席(?=[，,、；;。!?？！]|$)',
   '(?:普通合作社(?:同案)?|一般合作社(?:同案)?|全體)(?:有)?#(?:位|人|名|個)理監事(?!出席|在場|到場|實到)',
   '(?:^|[，,、；;。]|全體|在任|現任)理監事(?:有|共)?#(?:位|人|名|個)(?=[，,、；;。!?？！]|$)',
   '(?:理事(?:跟|與|和|及|、)?監事|理監事)(?:頭尾)?(?:加起來|加總)(?:有|共|是)?#(?:位|人|名|席|個)',
@@ -235,6 +241,8 @@ function numericPriority(q){
  const fixedVoteFacts=/社務會(?:本次|當天|現場)?(?:有效|合法|實際)?出席(?:的)?(?:理監事|理事(?:與|和|及|、)?監事)(?:一共|合計|共有|共|總共|有)?[0-9〇零一二兩三四五六七八九十百千]+(?:位|人|名|個)/.test(neutral)&&
   !/(?:假設|假如|如果|若是|尚未|還沒)(?:合法|有效|實際|依法)?(?:有|出席|表決|投票|投完|到|開會|議決)|(?:票數|同意票)(?:未確認|不確定|還不知道)/.test(neutral);
  const knownVotes=fixedVoteFacts&&x.attendance>0&&x.total===null&&x.ayes!==null&&x.ayes>=0&&x.ayes<=x.attendance;
+ const missingAttendance=Boolean(a)&&x.attendance===null&&x.ayes!==null&&/社務會/.test(neutral)&&/(?:不確定|不知道|未確認|還沒確認)(?:實際|有效)?(?:出席|到場)(?:的)?(?:理監事)?(?:人數|有幾位)/.test(neutral);
+ if(missingAttendance)return {...a,summary:'還不能判定。已知'+x.ayes+'票同意；請只補社務會實際出席、有表決權的理監事合計幾人，才能算四分之三。'};
  return a&&(a.canCorrectCoopCounts||knownVotes||x.attendance>0&&x.total>0&&x.attendance<Math.ceil(x.total*2/3))?a:null;
 }
 function correctedCount(previous,q){
