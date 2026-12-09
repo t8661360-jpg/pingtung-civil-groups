@@ -263,6 +263,13 @@ function socialClosingForms(q,prior){
     .replace(/決算總收入正正/g,'決算總收入正好')
     .replace(/決算[,;。]?(?:按|依)?權責認列收入(?:合計|共)/g,'決算總收入合計');
  }
+ if(namedSocial){
+  // Normalize only complete, explicitly scoped amounts. A colloquial receipt is
+  // an amount, not proof the accounts have been adjusted on an accrual basis.
+  raw=raw.replace(/([0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)萬(?:零|〇|又)([0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)(?:塊錢?|元)?(?=[,;。!?、]|的|決算|收支|會計|報表|用|$)/g,'$1萬$2元');
+  raw=raw.replace(/(?:去年|上年度)(?:真的|確實|實際)?收(?:到|了)(?=(?:新臺幣|新台幣|[0-9一二兩三四五六七八九十百千]))/g,'去年實收');
+  raw=raw.replace(/^(?:不是預算(?:也不是支出)?|不是支出(?:也不是預算)?)[,;。](?=(?:更正[,;。]?)?.{0,24}決算(?:總收入|實收|收入))/,'');
+ }
  if(namedSocial)raw=raw.replace(/(?:不是|並非)(?:商業同業公會|商業公會)(?=[,;。!?]|$)/g,'').replace(/(?:年度)?決算(?:全年|全年度)總收入/g,'年度決算總收入');
  // Normalize only known, expressly accrued social-association totals.
  if(namedSocial){
@@ -310,14 +317,15 @@ function socialClosingForms(q,prior){
  if(/預算/.test(raw)&&/決算/.test(raw)){
   raw=raw.replace(/(?:[，,。；;]|^)(?:年度)?實際總收入(?=[0-9])/g,';決算總收入');
  }
- const formAsked=(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|附件怎麼選|附件[一二12]還是[一二12]|要哪種|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|簡單那張報表|簡單版|簡單的版本|簡表|哪份表|哪張表|哪個表|表用哪(?:一)?份|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ const formAsked=/附件幾|附件第幾|哪一式|決算(?:報表|表)?格式|表選哪款|選哪款表|用哪款|(?:會計報告|決算表)(?:該|要)?(?:用|選)哪/.test(raw)||(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|附件怎麼選|附件[一二12]還是[一二12]|要哪種|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|簡單那張報表|簡單版|簡單的版本|簡表|哪份表|哪張表|哪個表|表用哪(?:一)?份|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
  // A clearly scoped correction may omit the word 收入 after restating the old figure.
  if(follow&&/^(?:同一案)?更正/.test(raw)){
   const replacement=new RegExp('((?:不是|並非)(?:整整|剛好)?'+value+'(?:整)?[,;。]?(?:而)?是)(?:整整|剛好)?('+value+')(?=$|[,;。!?]|其餘)');
   raw=raw.replace(replacement,'$1決算總收入$2');
  }
  const incomeWords='(?:去年|上一年度|年度|全年)?(?:實際(?:已)?(?:收到|收入|進帳)|實收)|年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
- const clean=raw.replace(budgetToken,';').replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
+ // An explicit corrected amount followed by a rejected old value is not a range.
+ const clean=raw.replace(/[,;。](?:不是|並非)(?:整整?|剛好)?(?:300萬|三百萬)(?:元)?(?=[,;。!?]|$)/g,';').replace(budgetToken,';').replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
  const hasIncome=new RegExp(incomeWords).test(clean);
  const delayedHere=/大會.{0,10}(?:延期|延後|延到|沒辦成|沒開成)|(?:辦不成|開不成|不能如期|沒辦法開).{0,6}會員大會/.test(raw);
  const plans=/先.{0,14}(?:理事.{0,5}監事|聯席)|追認/.test(raw);
