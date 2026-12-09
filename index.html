@@ -2121,6 +2121,8 @@ async function ask(q){
   if(ordinaryAgenda){ordinaryAgendaContext=ordinaryAgenda.ordinaryAgendaContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯確認普通或修章:(ordinary|charter)$/,(m,k)=>k==="ordinary"?"普通議案":"正式修章"),ordinaryAgenda);return;}
   const associationCharterTally=window.verifiedAssociationCharterTallyOrder?.(originalAsk,heldAssociationCharterTally);
   if(associationCharterTally){financeMeetingPlanner=null;associationCharterTallyContext=associationCharterTally.associationCharterTallyContext;renderAnswer(originalAsk,associationCharterTally);return;}
+  const plainCommercialSale=window.verifiedPlainCommercialSale?.(originalAsk,heldPropertySecurity);
+  if(plainCommercialSale){financeMeetingPlanner=null;propertySecurityContext=plainCommercialSale.propertySecurityContext;renderAnswer(originalAsk,plainCommercialSale);return;}
   const commercialCountyBoardCaps=window.verifiedCommercialCountyBoardSeatCaps?.(originalAsk,heldCommercialCountyBoardCaps);
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
@@ -3910,7 +3912,7 @@ touch();
 <script src="association-external-audits.js?v=1"></script>
 <script src="cooperative-concurrent-offices.js?v=20261201-coop-director-review"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
-<script src="property-security-triage.js?v=20261209-verified-commercial-purchase"></script>
+<script src="property-security-triage.js?v=20261209-sale-spoken"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
 <script src="cooperative-contract-representation.js?v=1"></script>
 <script src="contract-signing-authority.js?v=20261130-cross-r4"></script>
