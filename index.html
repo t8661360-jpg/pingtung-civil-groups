@@ -2125,6 +2125,8 @@ async function ask(q){
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
   if(commercialPairedAdmission){financeMeetingPlanner=null;localGuildContext=commercialPairedAdmission.localGuildContext;renderAnswer(originalAsk,commercialPairedAdmission);return;}
+  const commercialSingleStatusDues=window.verifiedCommercialSingleStatusDues?.(originalAsk,heldCommercialClosureOral);
+  if(commercialSingleStatusDues){financeMeetingPlanner=null;commercialClosureOralContext=commercialSingleStatusDues.commercialClosureOralContext;renderAnswer(originalAsk,commercialSingleStatusDues);return;}
   const commercialMemberBusiness=window.verifiedCommercialMemberBusinessStages?.(originalAsk,heldCommercialMemberBusiness);
   if(commercialMemberBusiness){financeMeetingPlanner=null;commercialMemberBusinessContext=commercialMemberBusiness.commercialMemberBusinessContext;renderAnswer(originalAsk,commercialMemberBusiness);return;}
   const commercialWarningStage=window.verifiedCommercialWarningStage?.(originalAsk,heldCommercialWarningStage);
@@ -4005,7 +4007,7 @@ touch();
 <script src="commercial-chamber-actor-seats.js?v=20261206-1"></script>
 <script src="commercial-rep-change-and-chamber-seats.js?v=20261206-1"></script>
 <script src="commercial-member-business-stages.js?v=20261206-1"></script>
-<script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
+<script src="commercial-closure-oral.js?v=20261209-separate-single-dues-closure"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
