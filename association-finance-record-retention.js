@@ -12,9 +12,9 @@ function strictDisposal(raw,prior){
  const q=String(raw??'').normalize('NFKC').trim().replace(/\s/g,'');
  if(!q||q.length>560||/公益勸募|政治獻金|稅務查核|醫療|信用合作社|合作社|公職選舉|開票|災害|刪除個資請求/.test(q))return null;
  const correction=prior?.both&&/^(?:更正|只改|補充)/.test(q)&&/甲/.test(q)&&!/另外|換題|改問/.test(q);
- const disposal=/銷毀|銷燬|先銷|可銷|不能銷|(?:能|要|可以|可不可以)(?:先)?丟(?:掉)?|先處理哪份|判斷保留期限.{0,16}點驗/.test(q);
- const documents=/會計|帳簿|帳本|收支日報表|會計憑證|舊收據|資產負債表|決算程序|財務(?:檔案|文件)/.test(q);
- if(!disposal||!documents)return null;
+ const disposal=/碎掉|粉碎|(?:丟|扔)掉|銷毀|銷燬|先銷|可銷|不能銷|(?:能|要|可以|可不可以)(?:先)?丟(?:掉)?|先處理哪份|判斷保留期限.{0,16}點驗/.test(q);
+ const documents=/會計|發票|帳冊|舊帳|帳簿|帳本|收支日報表|會計憑證|舊收據|資產負債表|決算程序|財務(?:檔案|文件)/.test(q);
+ if((!disposal||!documents)&&!(prior?.sameSocialBatches===true&&/^(?:更正|只改|補充)/.test(q)&&/第二批/.test(q)))return null;
  const soc=/協會|社會團體/.test(q),guild=/商業(?:同業)?公會|工商團體|工業(?:同業)?公會/.test(q);
  const unknown=/(?:不清楚|不知道|沒有講|不確定|不知).{0,24}(?:一般協會|公會|團體類型|永久保存)|(?:一般協會|公會).{0,17}(?:不清楚|不確定|不知道)/.test(q);
  const select=q.match(/(?:;|；)財務銷毀團體:(soc|guild)$/)?.[1];
@@ -22,6 +22,29 @@ function strictDisposal(raw,prior){
  const privateRef=src('個人資料保護法第5、20條：目的與必要性','I0050021');
  const notPost=['含個資的原卷不貼群組','依法有必要提供時，只給得提供的範圍，遮蔽非必要的電話、地址、帳號與簽名；保留正本供授權者依程序查核。'];
  const social=['一般協會帳簿、憑證及報表','從年度決算程序辦理終了後至少保存十年。未結會計事項或依法須永久保存的資料，不因到十年就能銷。年限屆滿且無例外，經監事會點驗後才得銷毀。'];
+ const under=/九年十一個?月|9年11個?月|差一個?月(?:才|到)?(?:滿)?十年|快十年了?但還差一個?月|未滿十年|不到十年|還沒到十年/;
+ const nowMature=/(?:已|實際|今天|剛)(?:經|實際)?(?:滿|屆滿)(?:十|10)年/;
+ const incomplete=/(?:查核|核銷|補助|會計事項|爭議|訴訟)[^,。;!?]{0,14}(?:還沒|尚未|未)(?:結|完|核銷)|(?:還是|仍|尚)未結/;
+ const secondCorrection=prior?.sameSocialBatches===true&&/^(?:更正|只改|補充)/.test(q)&&/只改(?:第)?二批|只改第二批/.test(q)&&!/換題|另問|改問/.test(q);
+ if(secondCorrection&&!/假如|假設|不確定|尚未點驗|還沒點驗|沒有點驗|沒有經過監事會|未經監事會|還未滿/.test(q)&&nowMature.test(q)&&/監事會.{0,6}點驗/.test(q)&&/不屬永久保存|不是永久保存/.test(q)&&/其他不變|其餘不變/.test(q)){
+  return outcome('第一批相關事項仍未結，相關帳證先留。第二批已滿十年且已經監事會點驗，若確無未結、永久保存或另延長保留的要求，才可以依法銷毀。',
+   [social,['只處理確認屆期的那批','保留點驗與處理紀錄。若有補助機關、訴訟或其他依法保留要求，先不要銷毀相關資料。']],[socialRules],{financialDisposalContext:{sameSocialBatches:true}});
+ }
+ if(soc&&!guild&&/一批.{0,65}(?:另一批|第二批)/.test(q)&&/年度決算(?:的)?程序/.test(q)){
+  const [a,b]=q.split(/另一批|第二批/,2);
+  if(nowMature.test(a)&&incomplete.test(a)&&under.test(b)){
+   return outcome('兩批先都不要銷毀。第一批即使滿十年，相關事項尚未結案；第二批仍未滿十年，即使已點驗也不能提前銷毀。',
+    [social,['分批標記','將與未結案件有關的資料另外註記。第二批到期時再確認例外與監事會點驗結果，不一次把兩批處理掉。']],[socialRules],{financialDisposalContext:{sameSocialBatches:true}});
+  }
+ }
+ if(!guild&&(soc||/交接|移交/.test(q))&&under.test(q)&&/交接|移交/.test(q)&&!/可以先做好交接後銷毀|能不能在交接後銷毀/.test(q)){
+  return outcome('不需要先銷毀才交接。未到保存年限的帳冊先留，按清冊點交保管；未結案及依法應永久保存的資料也先留。',
+   [...(soc?[social]:[]),['做清冊，不動原件','按年度、資料種類、存放位置與未結案件逐項點交；先確認團體類型及適用的保管期限。']],[...(soc?[socialRules,handover]:[])]);
+ }
+ if(soc&&!guild&&under.test(q)&&/(?:決算(?:的)?程序(?:都)?(?:辦理)?(?:辦完|終了|結束)|決算(?:都)?(?:做完|辦完)|(?:做完|辦完)(?:年度)?決算)/.test(q)&&!/一批|兩批|第二份|哪一批|先後不同/.test(q)){
+  return outcome('不可以，這一批從年度決算程序完成算起還沒滿十年，請先保留。就算監事會已經點驗，也不能提前銷毀。',
+   [social,['滿十年後再核對','要同時確認沒有未結、永久保存或其他法定保留要求，再經監事會點驗；不是按開立發票或交接日開始算。']],[socialRules]);
+ }
  const industrial=['商業公會按每份文書分類','臨時性會計憑證依法保管五年；收支日報表三年；資產負債表永久。正式帳冊、傳票、憑證原則十年。對有年限的各份核對保管起點、是否屆期、有無依法延長或其他保留義務，屆期經監事會點驗才得銷。'];
  if(unknown&&!select){
   return outcome('現在先不要銷毀。單憑放了十一年不能確定能銷：請先核對立案類型、文件種類與是否有永久保存或未結事項。',[social,industrial,notPost],[socialRules,guildRules,privateRef],{choices:[{label:'一般協會／社會團體',question:q+'；財務銷毀團體:soc'},{label:'商業或工業同業公會',question:q+'；財務銷毀團體:guild'}],choiceHeading:'這批文件是哪一類團體的？'});
