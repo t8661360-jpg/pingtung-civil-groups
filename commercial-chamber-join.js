@@ -299,7 +299,29 @@ function countyGuildContrast(q){
   summary:'要。這個商業同業公會本身依商業團體法第55條第1款應加入所在地的縣（市）商業會，成為團體會員，不是由旗下店家另外入會。',
   steps:[guildMembership],docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
 }
+// Preserve the company and the already-established guild as independent applicants.
+function separateExistingCountyApplicants(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>220||/跨縣|外縣|全國|直轄市|工業|工會|合作社|協會|外國|聯合會|分公司|總公司|兼營|停業|退會|會費|改選|財產|借場|如何成立|怎麼成立/.test(t))return null;
+ const shell={direct:true,guarded:true,category:'商業團體｜縣商業會入會對象',docs:[],laws:[],notes:[],actions:[{label:'回到常見問題',view:'home',sub:''}]};
+ const dropped=t.replace(/(?:^|[,;。?!、])(?:不是|並非)(?:在)?問(?:各家|旗下|底下)?(?:店家?|公司|行號)(?=[,;。?!、]|$)/g,'');
+ if(dropped!==t&&!actorCompany.test(dropped)&&/(?:我們|本會)(?:這個|這間|這家)?(?:商業同業)?公會(?:已)?(?:組好了|成立好了|成立了)/.test(dropped)&&/(?:縣商業會|屏東縣商業會).{0,12}(?:還(?:得|要)|也(?:得|要))(?:再)?(?:加|加入|入會)/.test(dropped)){
+   const known=/商業同業公會/.test(dropped);
+   return {...shell,title:'公會自己的入會義務',summary:(known?'要。':'若你說的是本縣依法成立的商業同業公會，要。')+'公會本身加入所在地縣（市）商業會，成為團體會員，不是旗下店家另外入會。'+(known?'':'若只知道叫「公會」，請先確認立案類型。'),steps:[guildMembership],refs:[law(55),law(63),law(67)]};
+ }
+ const both=/(?:分別要加入誰|分別要加誰|兩邊的入會義務|另一業|另一行業)/.test(t)&&/(?:依法成立|已(?:經)?成立|有成立|既存)的?(?:商業)?(?:同業)?公會/.test(t)&&/(?:同(?:一)?縣|縣商業會)/.test(t);
+ if(!both||!/(?:入會|加入|加誰|未入)/.test(t))return null;
+ const company=t.match(/(?:公司|行號|商號)(?:那一業|這一業|該業|本身)?(?:其實|確實|已經|現在|原本)?(沒有|確無|無|有)(?:相符|對應)的?(?:商業)?(?:同業)?公會/);
+ if(!company||/不確定|沒確認|網上查不到|可能|假設/.test(t))return null;
+ const present=company[1]==='有';
+ const branch=present?'有相符公會：依法登記且實際開業後一個月內，加入所在地相符的同業公會，不因同一業再直接加入縣商業會。':'確無相符公會：依法登記並在縣內開業的公司或行號，依第55條第2款加入所在地縣（市）商業會，屬公司、行號會員，不是團體會員；依第62條準用第12條，以實際開業後一個月計。';
+ const steps=[['公司或行號',branch+' 尚未實際開業不從領證日起算；業別或組織區域不明時先核對。'],guildMembership];
+ if(/通知|通報|罰|未入|剩下/.test(t))steps.push(['公司沒入會時，通知程序不同','由應加入的商業團體先書面通知，限期不得少於三個月；逾期報主管機關另通知三個月內加入，仍未加入才由主管機關依法處罰鍰，不由公會直接罰。公會本身沒入縣商業會則依前述團體程序。']);
+ if(/代表/.test(t))steps.push(['縣商業會的代表','同業公會這個團體會員按分擔經費比例，由商業會章程定代表名額；直接加入的公司或行號限一名，由負責人或經理人充任。']);
+ return {...shell,title:'公司與公會各自有入會義務',summary:branch+' 另一個依法成立的縣內商業同業公會本身，仍加入所在地縣（市）商業會。',steps,refs:[law(12),law(55),law(60),law(62),law(63),law(67),rules(42),...(present?[]:[noGuildOpinion])]};
+}
 function route(q){
+ const separated=separateExistingCountyApplicants(q);if(separated)return separated;
  const contrast=countyGuildContrast(q);if(contrast)return contrast;
  const written=writtenMembershipPenalty(q);if(written)return written;
  const applicant=countyChamberOralApplicant(q);if(applicant)return applicant;
