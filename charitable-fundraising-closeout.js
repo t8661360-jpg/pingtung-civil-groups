@@ -97,6 +97,24 @@ function approvedUsePlanStatus(s,prev){
  const payment=['一萬元不能付現','同一筆開支確定由該批勸募所得支付，達新臺幣一萬元須用支票，或透過郵局、金融機構匯款；留存憑證。'];
  return {direct:true,guarded:true,category:'公益勸募｜兩個結案時點',title:finished?'用款做完後的成果報告及賸餘':'收款停止與用款完成，分開看',summary,steps:[report,...(hasLeft?[finished?remaining:['先確認計畫真的執行完竣','還在做的計畫就算帳戶有餘額，也不能當完竣後的賸餘自行挪用。']]:[]),...(cash?[payment]:[])],refs:[f(18),f(20),...(hasLeft?[f(19)]:[])],questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:{approvedUsePlanStatus:true,reportClock:true}};
 }
+// Prioritize only a verified public fundraising stage, not proposals or other types of income.
+function verifiedStageCorrection(q,prev){
+ const s=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>250||/^(?:換題|另問|新題)|合作社|商業(?:同業公會|會)|政治|宗教|補助|未經許可|沒有許可|私人帳|帳號|證號|刷卡|晚入帳/.test(s))return null;
+ const follow=prev?.trackedStage===true&&/^(?:更正|補充|其實|不是(?:活動|計畫)|那)/.test(s);
+ const explicitlyApproved=/(?:有核准的|主管機關核准的|已獲許可的)公益(?:勸募|募款)|公益(?:勸募|募款)(?:案)?(?:已|有)(?:依法)?(?:獲准|核准|許可)/.test(s)&&!/(?:尚未|沒有|未|尚無)(?:獲得|取得)?(?:許可|核准)/.test(s);
+ if(!follow&&!explicitlyApproved)return null;
+ const pending=/(?:使用|用款|支用)計畫.{0,12}(?:還沒|尚未|明年才|尚在).{0,8}(?:做完|完成|執行|完竣|完工)/.test(s);
+ const finished=!pending&&/(?:使用|用款|支用)計畫.{0,10}(?:執行完竣|執行完了|做完了|已完成)/.test(s);
+ const expired=/(?:活動|勸募|募款)(?:期|期間)?(?:已經|已)?(?:期滿|到期|屆滿)/.test(s)&&!/(?:還沒|尚未|未)(?:期滿|到期|屆滿)/.test(s);
+ const leftover=/剩餘|賸餘|結餘|有剩|剩的錢/.test(s);
+ if(!(pending&&expired||finished&&leftover))return null;
+ if(!/報|公告|轉作|改用|動支|繼續|支付/.test(s))return null;
+ return {direct:true,guarded:true,category:'公益勸募｜核准計畫的兩個階段',
+ title:finished?'計畫做完有剩餘：先報成果，另申請才能動支':'活動期滿先停止募集，不必等計畫完成才報',
+ summary:finished?'使用計畫實際執行完竣後30日內，經理事會或董事會通過，公告並辦理公開徵信，附成果、支出明細及證明報主管機關備查。剩餘款不能先支付再補件；完竣後三個月內擬同類目的使用計畫，經原主管機關同意後才動支。':'許可的募款期限確已屆滿，就停止對外募集。期滿翌日起30日內公告捐贈資料、募得財物和收支報告、公開徵信並報原主管機關備查。核准用途尚未執行完，不妨礙先做這一份報告。',
+ steps:finished?[report,remaining]:[report,privacy],refs:finished?[f(19),f(20)]:[f(18),f(20)],questionState:{focus:'cross-fundraising-closeout'},fundCloseoutContext:{trackedStage:true},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prev){
  const raw=String(q??'').trim(),s=raw.normalize('NFKC').replace(/\s/g,'');
  const planStatus=approvedUsePlanStatus(s,prev);if(planStatus)return planStatus;
@@ -120,6 +138,6 @@ function route(q,prev){
  const sum={settlement:'銀行入帳日不一定就是捐贈日。原期內已完成而只晚結算，和到期後才受公開邀捐不同；留存來源證明，請原許可機關核對。',newFunds:'先保存紀錄並關閉新收款與邀捐。確屬逾期勸募的所得依法返還；若來源時間不明，不先認成合法舊款。',announcement:'公告收支及捐贈資料，是期滿後的義務，不是繼續募款的許可。保留徵信內容，停用可捐款的連結、刷卡或邀捐入口。'};
  return {...out,title:pick?titles[pick]:index?'勸募期滿：先選晚入帳、新捐款或只徵信':'勸募許可期滿：停新收款，徵信照辦',summary:pick?sum[pick]:'先保存原頁及金流，關閉還能收新捐款的入口。只公告徵信可以繼續；晚入帳不等於逾期募得，先按實際交易分筆核對。',steps:pick==='settlement'?[trail,stop,report,privacy]:pick==='announcement'?[report,privacy,stop,trail]:[stop,trail,report,privacy,...(more?[remaining]:[]),...(shift?[plan]:[])],...(index?{choiceHeading:'目前比較像哪一種情形？',choices:Object.entries(labels).map(([k,label])=>({label,question:raw+'；櫃檯勸募期滿:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports)module.exports=route;
-else root.verifiedCharitableFundraisingCloseout=route;
+if(typeof module==='object'&&module.exports)module.exports=Object.assign(route,{verifiedStageCorrection});
+else {root.verifiedCharitableFundraisingCloseout=route;root.verifiedCharitableFundraisingStageCorrection=verifiedStageCorrection;}
 })(typeof window==='object'?window:globalThis);
