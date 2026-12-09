@@ -1643,6 +1643,7 @@ let commercialClosureOralContext=null;
 let commercialMemberBusinessContext=null;
 let commercialRepChangeSeatsContext=null;
 let commercialChamberActorContext=null;
+let countyActorMembershipContext=null;
 let commercialProxyHeadcountContext=null;
 let commercialAssemblyClocksContext=null;
 let cooperativeAssemblyCalendarContext=null;
@@ -1942,6 +1943,7 @@ async function ask(q){
   const heldCommercialSeparatedTally=commercialSeparatedTallyContext;commercialSeparatedTallyContext=null;
   const heldCommercialRecallCounts=commercialRecallCountsContext;commercialRecallCountsContext=null;
   const heldCommercialChamberActor=commercialChamberActorContext;commercialChamberActorContext=null;
+  const heldCountyActorMembership=countyActorMembershipContext;countyActorMembershipContext=null;
   const heldCommercialRepChangeSeats= commercialRepChangeSeatsContext;commercialRepChangeSeatsContext=null;
   const heldCommercialMemberBusiness=commercialMemberBusinessContext;commercialMemberBusinessContext=null;
   const heldCommercialClosureOral=commercialClosureOralContext;commercialClosureOralContext=null;
@@ -2126,6 +2128,8 @@ async function ask(q){
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
   if(commercialPairedAdmission){financeMeetingPlanner=null;localGuildContext=commercialPairedAdmission.localGuildContext;renderAnswer(originalAsk,commercialPairedAdmission);return;}
+  const countyActorMembership=window.verifiedCountyActorMembership?.(originalAsk,heldCountyActorMembership);
+  if(countyActorMembership){financeMeetingPlanner=null;countyActorMembershipContext=countyActorMembership.countyActorContext;renderAnswer(originalAsk,countyActorMembership);return;}
   const commercialMemberBusiness=window.verifiedCommercialMemberBusinessStages?.(originalAsk,heldCommercialMemberBusiness);
   if(commercialMemberBusiness){financeMeetingPlanner=null;commercialMemberBusinessContext=commercialMemberBusiness.commercialMemberBusinessContext;renderAnswer(originalAsk,commercialMemberBusiness);return;}
   const commercialWarningStage=window.verifiedCommercialWarningStage?.(originalAsk,heldCommercialWarningStage);
