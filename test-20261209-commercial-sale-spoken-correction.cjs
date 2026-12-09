@@ -27,6 +27,15 @@ test('commercial spoken and reshuffled language, separate ordinary motion and sa
  a.match(x.steps[1][1],/普通案21票達/);
  const y=f('只改出售會館同意票從26變27，原本40出席、普通案21票不變，這樣能不能依程序辦出售還要不要備查？',x.propertySecurityContext);
  a.match(y?.summary??'',/27票，票數達門檻/);a.match(y.steps[1][1],/普通案21票達/);
- a.equal(f('換題：這個同業公會全體代表60，39人實到、39票全同意賣會館，能不能算成立？',y.propertySecurityContext),null);
+ a.match(f('換題：這個同業公會全體代表60，39人實到、39票全同意賣會館，能不能算成立？',y.propertySecurityContext)?.summary??'',/先確認團體類型/);
  a.match(f('商業同業公會全體代表60，39人實際出席、39票全同意賣會館，能不能算成立？')?.summary??'',/出席不足/);
+});
+
+test('spoken house sale, rejected rental, effective affirmative votes, and colon-separated matters',()=>{
+ for(const q of ['我們商業同業公會要賣自家房子，總共六十個代表，只來三十九個，每個都說好。能不能照這個結果去賣？','不是租借場地，是賣商業同業公會名下的房地。60位會員代表實到39位，39都贊成，不能只靠同意票多就算過嗎？'])a.match(f(q)?.summary??'',/出席不足/);
+ a.match(f('更正同一個商業同業公會出售會館，總共60位，現場確認40位有效出席、27票有效同意。兩道票數門檻夠嗎、決議通過後是否要備查？')?.summary??'',/27票，票數達門檻/);
+ const x=f('同時問商業同業公會兩筆，六十個代表、四十位出席：普通議案21票、出售會館26票。哪項票數過，哪項不過？');
+ a.match(x?.summary??'',/26票，票數不足/);
+ a.match(x.steps[1][1],/普通案21票達/);
+ a.match(f('只知道有39個代表同意賣公會房地，沒說是商業同業公會、一般協會或其他，沒給全體或實到，能說通過嗎？')?.summary??'',/不能只憑/);
 });
