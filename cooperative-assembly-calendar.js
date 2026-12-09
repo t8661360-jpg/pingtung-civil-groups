@@ -52,6 +52,38 @@ function auditDates(t,prior){
  const sent=st?parsedDate(st,meeting?.m??prior?.sent?.m):prior?.sent??null;
  return {meeting,sent,hasPair:!!(meeting&&sent),provided:!!(mt||st),dateTokens:!!(mt&&st)};
 }
+function cooperativeNoticeContent(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>250||/合併|解散|改選|選舉|罷免|出席|代理|委託|(?:票|人)同意|監事會|年度書類|送審|備查|個資|查閱|退社|撤銷|異議|不同團體|另一場|臨時(?:社員)?大會|通知日期不明/.test(raw))return null;
+ const s=raw.replace(/不是(?:信用合作社|信合社)[,。]/g,'');
+ if(/信用合作社|信合社|保險合作社|聯合社|社員代表大會|公會|協會/.test(s))return null;
+ const follow=/^(?:更正|補充)/.test(s)&&prior?.noticeContent===true;
+ if(!/(?:普通|一般)?合作社/.test(s)&&!follow)return null;
+ if(!/(?:社員大會|開社員大會)/.test(s)&&!follow)return null;
+ if(!/通知|紙本/.test(s)||!/提議|提案|議程|要討論啥|要討論什麼/.test(s))return null;
+ const empty=/(?:沒|沒有|未|無|忘了)(?:半句|半句寫|載明|列出|列|寫明|寫)(?:這次)?(?:的)?(?:提議事項|提案|議程|要討論啥|要討論什麼)/.test(s);
+ const included=/(?:提議事項|提案|議程).{0,17}(?:完整|清楚)(?:寫|列)(?:在|於)(?:書面)?通知(?:的)?正文|通知(?:的)?正文.{0,16}(?:完整|清楚)(?:載明|列出|寫明|寫出)(?:召集事由及)?(?:提議事項|提案|議程)/.test(s);
+ const noAttach=/(?:沒|沒有|未|不|無需)(?:另外|另行|另)?(?:附|夾)(?:上)?(?:議程|議程附件|附件)/.test(s);
+ const scope=/召集事由|會議目的|召集理由/.test(s);
+ const mixedCharter=/改章|修章|變更章程/.test(s);
+ const unknownBody=noAttach&&/(?:不確定|不知道|還沒確認)(?:通知)?正文(?:有沒有|是否)(?:寫|載明|列)?(?:召集事由|提議事項|提案|議程|寫什麼)?/.test(s);
+ if(!empty&&!(included&&noAttach&&scope)&&!unknownBody)return null;
+ if(empty&&included)return null;
+ const primary=empty?'不算完整。書面即使寄得早，也要載明召集事由和這次提議事項。只有日期、時間和地點，沒有提議事項，不能當成通知內容已齊全。':unknownBody?'還不能只憑沒有另外附議程判定。請先確認：通知正文是否已寫明召集事由和提議事項？都有寫才不因沒另附而不完整；正文也沒寫就需要補正。':'不是只因沒另附議程就不完整。依第46條，重點是書面是否載明召集事由和提議事項；你說兩項已完整寫在正文，第46條未另要求一定要獨立附件。仍應核對章程及特別議程的專門規定。';
+ const calendar=normalizeDateWords(s);
+ const dateMatches=(template)=>[...new Set([...calendar.matchAll(new RegExp(template,'g'))].map(m=>m[1]))];
+ const ds=dateMatches('('+dateToken+')(?:已經|已|有)?(?:送達|收到)(?:社員|書面|紙本)');
+ const meetingStrings=[...new Set([...dateMatches('社員大會(?:訂於|訂|定於|在)('+dateToken+')'),...dateMatches('('+dateToken+')(?:定期|年度|要|那天){0,2}(?:召開|開)(?:社員)?大會')])];
+ const meeting=meetingStrings.length===1?parsedDate(meetingStrings[0]):null;
+ const delivery=ds.length===1?parsedDate(ds[0],meeting?.m):null;
+ const lead=daysBefore(meeting,delivery);
+ const timing=lead===null?'先核對實際通知和會議日期。':'按題述送達與開會相隔 '+lead+' 日，'+(lead>=7?'時間達七日前，但這不代表內容已齊全。':'未達七日前。');
+ const steps=[['期限和內容各自核對','由理事會召集的一般社員大會為開會七日前書面通知社員。'+timing+'不要把年度書類送監事會的十日當成通知社員的天數。若通知內容有缺，先確認能否依法補正；不要把臨時加未通知的議案當成當然可以。']];
+ if(mixedCharter)steps.push(['修章另看召集與有效決議','一般合作社修章須先依法召集、提案及作成社員大會決議。無其他特別規定時，按第48條以全體社員過半出席、出席社員過半同意，並核對章程；不能用票數補掉召集瑕疵。依法決議後一個月內依第9條以書面檢具紀錄辦變更登記。']);
+ return {direct:true,guarded:true,category:'普通合作社｜書面召集通知',title:'書面通知要載明是為何開會、要討論什麼',
+   summary:primary,steps,refs:[ref('書面通知及應載事項',46),...(mixedCharter?[ref('一般社員大會決議',48),ref('章程變更登記',9)]:[])],
+   cooperativeAssemblyCalendarContext:{noticeContent:true,raw}};
+}
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>340)return null;
@@ -305,5 +337,5 @@ function ordinaryCoopAssemblyTally(raw){
  if(charter)steps.push(['章程變更另看有效決議','未成會、章程案還沒依法決議或仍未通過，都不能拿這次資料當作已有章程決議送件。章程依法決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記。']);
  return {direct:true,guarded:true,category:'普通合作社｜社員大會出席與表決',title:'先算成會，再算同意票',summary,steps,refs:[ref('社員大會出席及同意均須過半',48),...(!valid?[ref('另行召集社員大會的書面通知',46)]:[]),...(charter?[ref('章程變更與一個月書面申請',9)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.cooperativeNoticeContent=cooperativeNoticeContent;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedCooperativeNoticeContent=cooperativeNoticeContent;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
 })(typeof window==='object'?window:globalThis);

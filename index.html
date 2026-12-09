@@ -2346,6 +2346,8 @@ async function ask(q){
   // Explicit corrections and the two safe choices belong to the earlier calendar answer.
   const rejectsCoopFinance=Boolean(window.correctedAssociationFinance?.(originalAsk));
   const coopCalendarFollowHandler=window.verifiedCooperativeAssemblyCalendar;
+  const coopNoticeContent=window.verifiedCooperativeNoticeContent?.(originalAsk,heldCooperativeAssemblyCalendar);
+  if(coopNoticeContent){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=coopNoticeContent.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk,coopNoticeContent);return;}
   const confirmedCoopFinance=window.correctedCooperativeFinance?.(originalAsk);
   if(confirmedCoopFinance){
     const answer=coopCalendarFollowHandler?.(confirmedCoopFinance,null);
