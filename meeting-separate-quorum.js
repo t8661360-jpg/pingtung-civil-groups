@@ -6,24 +6,38 @@ const menu={cb:'普通合作社理事會／監事會',cs:'普通合作社社務�
 function n(x){if(/^\d+$/.test(x??''))return Number(x);return x==='兩'?2:x==='十'?10:'零一二三四五六七八九'.indexOf(x);}
 function statedCoopBoard(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
- if(!q||q.length>340||/信用合作社|信合社|保險合作社|協會|公會|工會|社務會|聯席|社員大會|選舉|除名|解散|合併|補選|改選|辭職|罷免|採購|出席費|借款|處分|財產|預算|決算|條文|章程|解職|利益迴避|代理|委託|旁聽.+(?:表決|贊成)票/.test(q))return null;
+ if(!q||q.length>340||/信用合作社|信合社|保險合作社|協會|公會|工會|社務會|聯席|社員大會|選舉|除名|解散|合併|補選|改選|辭職|罷免|採購|出席費|借款|處分|財產|預算|決算|條文|章程|解職|利益迴避|代理|委託|(?:旁聽|列席)(?:者|人員)?(?:也|有|另|竟)(?:投了?|算作|計入)(?:贊成|表決)?票/.test(q))return null;
  const body=/理事會/.test(q)&&!/監事會/.test(q)?'理事':/監事會/.test(q)&&!/理事會/.test(q)?'監事':null;
  const fresh=/合作社/.test(q)&&!!body;
- const amend=!fresh&&(!body||body===prior?.boardRole)&&prior?.boardRole&&/^(?:更正|改一下|補充)[，,：:]?/.test(q)&&/實際|親自|本人/.test(q)&&!/另問|換題|換個問題|不確定|不知道/.test(q);
+ const amend=!fresh&&(!body||body===prior?.boardRole)&&prior?.boardRole&&/^(?:更正|改一下|補充)[，,：:]?/.test(q)&&/實際|親自|本人/.test(q)&&!/另問|換題|換個問題/.test(q);
  const role=fresh?body:amend?prior.boardRole:null;
  if(!role||!/成會|開會|開得成|可以開|門檻|夠不夠|有達|可以算/.test(q))return null;
  const digit='[0-9零〇一二兩三四五六七八九十]{1,3}', unit='(?:位|名|個|人|席)';
  const value=s=>s==null?null:/^\d+$/.test(s)?+s:s.includes('十')?(s.split('十')[0]?n(s.split('十')[0]):1)*10+(s.split('十')[1]?n(s.split('十')[1]):0):s==='〇'?0:n(s);
  const clean=q.replace(/(?:不是|原本|不是原先)(?:[0-9零〇一二兩三四五六七八九十]{1,3})(?:位|名|人|個)(?:都)?(?:親自)?(?:到場|出席|到|來)/g,'');
  const unique=ps=>{const values=new Set(ps.flatMap(p=>[...clean.matchAll(new RegExp(p,'g'))].map(m=>value(m[1]))));return values.size===1?[...values][0]:null;};
- const total=fresh?unique([role+'(?:總共|共有|共|總數|有|一共)('+digit+')'+unit,'(?:總共|全體|應到|在任)('+digit+')'+unit+role,'('+digit+')'+unit+role+'(?:只|僅|[，,、](?:實際|只|僅))',role+'會('+digit+')'+unit+'(?:只|僅|[，,、](?:實際|只|僅))']):prior.boardTotal;
- const present=unique(['(?:實際出席|實際到場|實到|只有來|只來|只到|出席)(?:了|有)?('+digit+')'+unit,'(?:實際有|親自到場(?:有)?)('+digit+')'+unit+'(?:'+role+')?(?:本人|親自)?(?:到場|出席|來|到)?','(?:只有|僅有)('+digit+')'+unit+'(?:'+role+')?(?:本人|親自)?(?:到場|出席|來|到)']);
- if(!Number.isInteger(total)||!Number.isInteger(present)||total<1||total>200||present>total||present<0)return null;
- const yes=unique(['('+digit+')票(?:贊成|同意)','(?:贊成|同意)(?:的有|票是|有)?('+digit+')票']);
- const min=Math.floor(total/2)+1, vote=Math.floor(present/2)+1, enough=present>=min;
+ const total=fresh?unique([role+'(?:總共|共有|共|總數|有|一共)('+digit+')'+unit,'(?:總共|全體|應到|在任)('+digit+')'+unit+role,'('+digit+')'+unit+role+'(?:只|僅|[，,、](?:實際|只|僅))',role+'會('+digit+')'+unit+'(?:只|僅|(?=[，,、。；;]))']):prior.boardTotal;
+ const explicit=unique(['(?:來了?|出席(?:了|有)?|到場(?:的有)?|到了?|(?<!共)實際有)('+digit+')'+unit+role+'(?!會|長)','('+digit+')'+unit+'(?:都|全)(?:是|為)'+role]);
+ const gross=unique(['(?:實際出席|實際到場|實到|只有來|只來|只到|出席|現場(?:有|來了?)?|房間有|來了|來|到了)(?:了|有)?('+digit+')'+unit,'(?:實際有|親自到場(?:有)?)('+digit+')'+unit+'(?:'+role+')?(?:本人|親自)?(?:到場|出席|來|到)?','(?:只有|僅有)('+digit+')'+unit+'(?:'+role+')?(?:本人|親自)?(?:到場|出席|來|到)']);
+ if(!Number.isInteger(total)||total<1||total>200)return null;
+ const observer='(?:列席|旁聽|會務人員|非本會成員|非'+role+'|不是'+role+')';
+ const tail='(?:只(?:是)?(?:來)?|僅(?:是)?(?:來)?|是|為|來|的)?(?:會務)?'+observer;
+ const inc=unique(['(?:其中|當中|裡面|內含|包含|含有)(?:有|包括)?('+digit+')'+unit+tail]);
+ const extra=unique(['(?:另外|另有|額外|再加)(?:有)?('+digit+')'+unit+tail,'[，,；;。](?:但|另外|此外)(?:還)?有('+digit+')'+unit+'(?:理事|監事|會務人員)?(?:列席|旁聽)']);
+ const unclear=/(?:不確定|不知道|不清楚|未確認).{0,12}(?:含|包括|算|列席|旁聽)/.test(clean);
+ const exclusion=inc!==null&&inc>0&&gross!==null&&inc<=gross?gross-inc:null;
+ const present=unclear?null:inc!==null?exclusion:explicit!==null?explicit:extra!==null||!/列席|旁聽/.test(clean)?gross:null;
+ const min=Math.floor(total/2)+1;
+ const refs=role==='理事'?[c(53)]:[c(53),c(54)];
+ const statedYes=unique(['('+digit+')票(?:贊成|同意)','(?:贊成|同意)(?:的有|票是|有)?('+digit+')票']);
+ const yes=statedYes??(amend?prior.boardYes:null);
+ const context={q,group:'cb',boardRole:role,boardTotal:total,boardYes:yes};
+ if(present===null&&(gross!==null||unclear))return {direct:true,guarded:true,category:'普通合作社｜'+role+'會成會與表決',title:'只算有資格的出席人數',summary:role+'共 '+total+' 人，至少 '+min+' 位有出席資格的'+role+'須出席。請只補實到的'+role+'有幾位，不含列席或旁聽，才能判斷是否成會。',steps:[],refs,meetingSeparateQuorumContext:context,questionState:{focus:'cross-meeting-separate-quorum'}};
+ if(!Number.isInteger(present)||present>total||present<0)return null;
+ const vote=Math.floor(present/2)+1, enough=present>=min;
  const summary=role+'共 '+total+' 人，至少 '+min+' 人出席；實際 '+present+' 人，'+(enough?'以題目人數已達出席門檻。普通案至少 '+vote+' 票同意。'+(yes!==null&&yes<=present?' '+yes+' 票'+(yes>=vote?'達同意門檻，仍須依法召集並核對資格。':'不足。'):''):'不能成會，也不能寫成已作成決議。');
  const steps=[['不要把旁聽算進出席','只算本會有出席資格的'+role+'；其他人旁聽、列席不能補足。'+(enough?'照實記載出席及表決；未提供有效票數不能認定決議通過。':'先照實記下到場情形，再依法重召，不可事後補列或先作成決議。')]];
- return {direct:true,guarded:true,category:'普通合作社｜'+role+'會成會與表決',title:'先算本人出席，再算普通決議同意票',summary,steps,refs:role==='理事'?[c(53)]:[c(53),c(54)],meetingSeparateQuorumContext:{q,group:'cb',boardRole:role,boardTotal:total},questionState:{focus:'cross-meeting-separate-quorum'}};
+ return {direct:true,guarded:true,category:'普通合作社｜'+role+'會成會與表決',title:'先算本人出席，再算普通決議同意票',summary,steps,refs,meetingSeparateQuorumContext:context,questionState:{focus:'cross-meeting-separate-quorum'}};
 }
 function route(q,prior){
  const board=statedCoopBoard(q,prior);
