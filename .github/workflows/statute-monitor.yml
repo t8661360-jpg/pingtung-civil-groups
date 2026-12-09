@@ -1,8 +1,6 @@
 name: 📜 每週法規監測
 
 on:
-  schedule:
-    - cron: '0 18 * * 0'   # 週日 18:00 UTC = 台灣週一 02:00
   workflow_dispatch:
 
 permissions:
