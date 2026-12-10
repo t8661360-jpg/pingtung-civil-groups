@@ -44,8 +44,39 @@ function scan(t){
  }
  return found.filter((x,i)=>x.mode!=='rule'||!found.some((y,j)=>x.group===y.group&&x.role===y.role&&(y.mode!=='rule'||j<i)));
 }
+// Scope this route to the published frequency / personal attendance rules,
+// never to a named meeting's quorum, notice, election, or paperwork.
+function everydayCadence(s,prior){
+ const t=s.replace(/^(?:換(?:新)?(?:一)?題|換個事情)[：:,，。]*/,'')
+   .replace(/(?:不是問|不問|不是|並非)(?:一般(?:立案)?(?:社會團體)?協會|一般社會團體|商業同業公會|縣商業會|商業公會|會員(?:代表)?大會)(?=[，,；;。？！?]|$)/g,'');
+ const cadence=/(?:多久|多常|幾個月|頻率)/.test(t), interval=elapsed.test(t);
+ const board=/(?:理監事會|理事(?:會|平常))/.test(t), audit=/(?:理監事會|監事會)/.test(t), assembly=/會員(?:代表)?大會/.test(t);
+ const proxy=/(?:代(?:理|簽|出席)|找(?:人|別人)代|可不可以代)/.test(t), joint=/聯席|分開(?!問)|分別(?!問)/.test(t);
+ const civic=/一般(?:立案)?(?:社會團體(?:協會)?|協會)/.test(t);
+ const guild=/商業同業公會|同業商業公會|做同一行的公會/.test(t), chamber=/縣(?:市)?商業會/.test(t);
+ const kinds=[...(guild?['guild']:[]),...(chamber?['chamber']:[]),...(civic?['social']:[])];
+ if(!t||interval||/工業|合作社|自由職業|會員資格|會員是|誰派|通知|名單|票數|幾票|表決|改選|罷免|財務|會費|章程(?:有|規定|明定)|連署|超過|辭職|報備|紀錄|人數|徵求|證明/.test(t))return null;
+ const brief=prior?.scope==='everyday-commercial-cadence'&&/^(?:改一下|更正|只問)/.test(t)&&chamber&&!guild&&!civic&&/理事本人/.test(t)&&proxy;
+ const colloquial=guild&&!chamber&&!civic&&/做同一行的公會/.test(t)&&cadence&&board&&!assembly&&!proxy;
+ const dual=guild&&chamber&&!civic&&cadence&&(board||audit)&&(/兩邊|同一天|分開問/.test(t))&&(assembly||proxy&&joint);
+ const social=civic&&!guild&&!chamber&&cadence&&board&&audit&&!assembly&&!proxy;
+ const unclassified=!guild&&!chamber&&cadence&&(board||audit)&&!assembly&&!proxy&&/一般協會還是商業公會(?:我)?不確定|不確定(?:是)?一般協會還是商業公會/.test(t);
+ if(unclassified)return {direct:true,guarded:true,category:'團體會務｜會議頻率',title:'先分一般協會和商業公會',summary:'你還不確定是哪一類，我先分兩種回答。',steps:[['一般社會團體','理事會、監事會各至少每 6 個月開一次；章程訂得更頻繁時照章程。'],['商業同業公會','理事會、監事會各至少每 3 個月分別開一次。'],['只要再確認一項','請看立案文件或章程所載的團體類型：是一般社會團體，還是商業同業公會？']],refs:[ref('人民團體法第43條：一般社會團體','D0050091',43),ref('商業團體法第31條：商業同業公會','D0050100',31)],questionState:{focus:'cross-commercial-meeting-frequency'},commercialMeetingFrequencyContext:null};
+ if(!brief&&!colloquial&&!dual&&!social)return null;
+ const steps=[];
+ if(!brief)for(const k of kinds){
+  const {label,max}=data[k];
+  const roles=(board&&audit)?'理事會、監事會各':audit?'監事會':'理事會';
+  steps.push([label+'｜定期會議',roles+'至少每 '+max+' 個月開一次。'+(assembly?'定期會員（代表）大會則每年至少一次。':'')+(k==='social'?'章程訂得更頻繁時照章程。':'')]);
+ }
+ if(dual&&joint)steps.push(['分開召開','兩邊都可以排同一天，但理事會和監事會要各自召開；不能把一場聯席當成兩場。']);
+ if(proxy)steps.push(['理事、監事都要本人出席','理事會或監事會不能找人代簽、代開或代表出席；這與會員大會代理是兩件事。']);
+ const refs=social?[ref('人民團體法第43條：一般社會團體','D0050091',43)]:[...(!brief?[ref('商業團體法第31條：理監事會分開','D0050100',31)]:[]),...(assembly?[ref('商業團體法第27條：定期大會','D0050100',27)]:[]),...(chamber?[ref('商業團體法第62條：商業會準用','D0050100',62)]:[]),...(proxy?[ref('商業團體法施行細則第29條：本人出席','D0050101',29),...(chamber?[ref('商業團體法施行細則第41條：商業會準用','D0050101',41)]:[])]:[])];
+ return {direct:true,guarded:true,category:'團體會務｜會議頻率與本人出席',title:'理監事會和會員大會分開看',summary:brief?'縣商業會理事會不能找人代出席。':'以下分開列各團體、各種會議的規則。',steps,refs,questionState:{focus:'cross-commercial-meeting-frequency'},commercialMeetingFrequencyContext:{scope:'everyday-commercial-cadence'}};
+}
 function answer(raw,prior){
  const s=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const scoped=everydayCadence(s,prior);if(scoped)return scoped;
  const prompt=s.replace(/(?:不是問|不問)(?:會員(?:代表)?大會|社員(?:代表)?大會)(?=[，,；;。？！?]|$)/g,'');
  if(!s||s.length>420||/^(?:換(?:新)?(?:一)?題|另問|改問)/.test(s)||excluded.test(prompt)||/不同.{0,5}(?:縣市|同業公會)|兩(?:個|家)同業公會|(?:甲|乙)公會.{0,25}(?:另有|另一個)(?:甲|乙)?公會/.test(s))return null;
  // Do not interpret explicit negations of a type as a second organization.
