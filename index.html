@@ -1840,6 +1840,7 @@ let venueFeeContext=null;
 let associationJointVoteContext=null;
 let industrialRepresentativeContext=null;
 let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
+let fundraisingPermitReturnContext=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
@@ -1867,6 +1868,7 @@ async function ask(q){
   const heldLocalGuild=localGuildContext;localGuildContext=null;
   const heldVoluntaryDonation=voluntaryDonationContext;voluntaryDonationContext=null;
   const heldFundraisingFacts=fundraisingFactsContext;fundraisingFactsContext=null;
+  const heldFundraisingPermitReturn=fundraisingPermitReturnContext;fundraisingPermitReturnContext=false;
   const heldResolutionConflict=resolutionConflictContext;resolutionConflictContext=null;
   const heldBoardSeat=boardSeatContext;boardSeatContext=null;
   const heldAssociationMonitorVacancyFinance=associationMonitorVacancyFinanceContext;associationMonitorVacancyFinanceContext=null;
@@ -2129,6 +2131,8 @@ async function ask(q){
   if(socialBudgetBeforeYear){financeMeetingPlanner=null;renderAnswer(originalAsk,socialBudgetBeforeYear);return;}
   const associationAndGuildNameScope=window.verifiedAssociationAndGuildNameScope?.(originalAsk);
   if(associationAndGuildNameScope){financeMeetingPlanner=null;renderAnswer(originalAsk,associationAndGuildNameScope);return;}
+  const fundraisingPermitReturn=window.verifiedFundraisingPermitReturn?.(originalAsk,heldFundraisingPermitReturn);
+  if(fundraisingPermitReturn){fundraisingPermitReturnContext=!!fundraisingPermitReturn.fundraisingPermitReturnContext;financeMeetingPlanner=null;renderAnswer(originalAsk,fundraisingPermitReturn);return;}
   const fundraisingExpenseCap=window.verifiedFundraisingExpenseCap?.(originalAsk);
   if(fundraisingExpenseCap){financeMeetingPlanner=null;renderAnswer(originalAsk,fundraisingExpenseCap);return;}
   const governmentMinutes=window.verifiedGovernmentMinutesRequest?.(originalAsk,heldGovernmentMinutes);
@@ -4057,6 +4061,7 @@ touch();
 <script src="commercial-separate-books.js?v=20261211-1"></script>
 <script src="commercial-cash-limits.js?v=20261211-1"></script>
 <script src="government-minutes-request.js?v=20261211-1"></script>
+<script src="fundraising-permit-return.js?v=20261211-1"></script>
 <script src="fundraising-expense-cap.js?v=20261211-1"></script>
 <script src="coop-nonmember-business.js?v=20261211-1"></script>
 <script src="coop-surplus-reserves.js?v=20261211-3"></script>

@@ -1,0 +1,5 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{route}=require('./fundraising-permit-return');
+test('未獲許可停止及返還，難返還經認定繳交非自行轉捐',()=>{const x=route('公益社團法人公開募款，募款計畫還沒取得許可就收了兩筆，可以先買物資嗎？');a.match(x.summary,/停止募集.*返還.*不能先買/);a.match(JSON.stringify(x.steps),/機關認定後繳交/);});
+test('廢止後用途不可延續，六萬與經查證兩萬分開',()=>{const x=route('不是沒申請，是原本依法募款後許可被廢止，廢止之前兩萬元確實依核定用途發放、也有證明，另外六萬元還沒動。能繼續用嗎、應怎麼退，查證過的兩萬元也都要退嗎？');a.match(x.summary,/60,000 元不能.*查證屬實/);a.match(JSON.stringify(x.steps),/沒有訂統一/);});
+test('非同一業務，未知選項不猜及單純會員主動捐贈',()=>{a.equal(route('協會立案被廢止要怎麼清算？'),null);a.equal(route('公益勸募案還有結餘，依法申請變更使用計畫可以嗎？'),null);a.match(route('沒有公開募款，只有接受會員主動給公益社團法人捐款，也一律按未許可公開勸募退款嗎？').summary,/不是一律/);const u=route('公開募款已收錢，還不清楚是否從未取得許可或原許可後來被撤銷，可以先用嗎或怎麼退？');a.equal(u.choices.length,2);a.match(route(u.choices[1].question).summary,/撤銷或廢止前/);});
+test('只有前題勸募退款才接不完整追問，換題不承接',()=>{const q='如果還不清楚到底從未取得許可或原許可後來被撤，現在已收到錢，可以先說哪件暫時不能做、要先查哪一份公文？';a.equal(route(q),null);a.match(route(q,true).summary,/先停止募集.*核對原許可/);a.equal(route('改問基金會變更許可還在申請，可以先付款嗎？',true),null);});
