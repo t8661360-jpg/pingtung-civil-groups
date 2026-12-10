@@ -1586,6 +1586,7 @@ function smartFallback(q,kb){
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
 let individualMemberProxyContext=null;
+let commercialMemberSolicitationContext=null;
 let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
@@ -1836,6 +1837,7 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldCommercialMemberSolicitation=commercialMemberSolicitationContext;commercialMemberSolicitationContext=null;
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
@@ -2087,6 +2089,8 @@ async function ask(q){
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
+  const commercialMemberSolicitation=window.verifiedCommercialMemberSolicitation?.(originalAsk,heldCommercialMemberSolicitation);
+  if(commercialMemberSolicitation){financeMeetingPlanner=null;commercialMemberSolicitationContext=commercialMemberSolicitation.commercialMemberSolicitationContext;renderAnswer(originalAsk,commercialMemberSolicitation);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const associationContactNoticeSplit=window.verifiedAssociationContactNoticeSplit?.(originalAsk,heldAssociationContactNoticeSplit);
@@ -4117,6 +4121,7 @@ touch();
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261206-activity-pause"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
+<script src="commercial-member-solicitation.js?v=20261210"></script>
 <script src="commercial-dues-warning-stage.js?v=20261206-warning-stage"></script>
 <script src="chair-candid-questions.js?v=20261207-595"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
