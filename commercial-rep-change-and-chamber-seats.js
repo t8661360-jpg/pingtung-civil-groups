@@ -19,6 +19,44 @@ function sayGuild(v){
  return common+'只須確認新代表有沒有正式派定。若已派定，原代表喪失資格；若是理事或監事，應即解任，由候補依序遞補。還沒派定時，僅討論不會自動使舊代表失去席位。';
 }
 const contextualGuard=(c,p)=>c&&p?.guild&&p?.county;
+function votingAfterSwap(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>360||banned.test(t)||/代理|委託|政黨|會費|出席門檻|(?:不是|並非)商業(?:同業)?公會/.test(t))return null;
+ const clean=t.replace(/(?:不是|並非)(?:屏東)?縣商業會(?=[。,.，；;])/g,'');
+ if(!guild.test(clean))return null;
+ if(chamber.test(clean)&&/會員是公會還是.{0,24}個人/.test(clean)&&/公會自己加入/.test(clean)){
+  const summary='會員是公會本身；它派到縣商業會的個人是出席代表，不是以個人名義入會。';
+  return {direct:true,guarded:true,title:'縣商業會：公會是會員，個人是代表',category:'商業團體｜會員代表',summary,steps:[['分清會員和代表',summary+'團體會員依經費負擔比例與商業會章程決定代表名額。']],refs:[ref(55,'縣商業會會員'),ref(60,'出席代表')]};
+ }
+ if(!/公司|行號|已離職/.test(clean)||!/改派|換派|換人|換(?:掉)?代表|換.*現職職員/.test(clean))return null;
+ const part=clean.split(/[;；。？！?]/).filter(x=>x&&!x.startsWith('更正'));
+ const county=chamber.test(clean);
+ const countyGroup=county&&/團體會員/.test(clean);
+ if(county&&!countyGroup)return null;
+ if(officer.test(clean)||part.length>4)return null;
+ const invalid=/(?:已|剛)?離職.{0,12}(?:且|又|也|並).{0,6}(?:不是|不具|非)負責人(?:或|及|、)經理人/.test(clean);
+ const asksOld=/(?:舊代表|前一位|原本那位|原代表|舊人).{0,16}(?:投票|投嗎|有沒有票|資格|有票)/.test(clean);
+ if(!invalid&&!asksOld)return null;
+ const settled= !no.test(clean)&&!/能不能改派|想改派|打算改派|要改派|改派申請/.test(clean)&& (yes.test(clean)||/換人後|換代表後|老闆換派|行號改派成年/.test(clean));
+ const answer=invalid?'不能。已離職，又不是該公司、行號的負責人或經理人，不符商業同業公會會員代表資格；提出這種改派不能當成已有效派定。':settled?'新代表一經有效派定，舊代表就喪失代表資格，不能再用原代表身分投票。':'若新代表已有效派定，舊代表就不能再用原代表身分投票；只是在考慮或尚未有效派定，不能因此認定舊代表已喪失資格。';
+ const steps=[['商業同業公會：新舊代表',answer+'新代表須為成年且是該公司、行號的負責人、經理人或現任職員，仍須核對法定失格事由；合格的新代表每人各有一權。']];
+ if(countyGroup)steps.push(['縣商業會：團體與直接會員','團體會員是公會本身，由該團體產生出席代表，依負擔經費比例與商業會章程定名額，不由個別會員公司自行代公會派人；符合直接會員資格的公司、行號則只限一位，由負責人或經理人充任。']);
+ return {direct:true,guarded:true,title:'商業同業公會改派代表：何時能投票',category:'商業團體｜代表資格',summary:answer,steps,refs:[ref(16,'資格及改派'),ref(17,'失格'),ref(18,'每位代表一權'),...(countyGroup?[ref(55,'縣商業會會員'),ref(60,'代表類別與名額')]:[])]};
+}
+function votingWithCountyCap(raw,capRoute){
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const parts=t.split(/[?？。;；](?:另問|再問|另外)[,:：，]?/);
+ if(parts.length!==2||typeof capRoute!=='function')return null;
+ const [first,second]=parts;
+ if(!/(?:屏東)?縣(?:市)?(?:的)?商業同業公會/.test(first)||/縣商業會|直轄市|全國/.test(first))return null;
+ const m=second.match(/^(?:這個|同一個|該|本)?縣(?:市)?(?:商業同業)?公會(?:全體|有效)?(?:會員)?代表(?:有|共|為)?(\d{1,4})人[,，](?:理事(?:可不可以|可以|能不能|能|可)?(?:有|設)|(?:可不可以|可以|能不能|能|可)設)(\d{1,2})席(?:理事)?(?:嗎|呢)?[?？]?$/);
+ if(!m||+m[1]===0||+m[2]===0)return null;
+ const vote=votingAfterSwap(first);
+ const cap=capRoute('縣商業同業公會全體會員代表'+m[1]+'人，理事'+m[2]+'席可以嗎？');
+ if(!vote||!cap)return null;
+ const refs=[...new Map([...vote.refs,...cap.refs].map(r=>[r.source,r])).values()];
+ return {direct:true,guarded:true,title:'改派代表與理事席數是兩件事',category:'商業團體｜代表資格與理事席數',summary:vote.summary+'\n\n'+cap.summary,steps:[...vote.steps,...cap.steps],refs};
+}
 function route(raw,prior){
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
  if(!t||t.length>450||banned.test(t.replace(/不是商業(?:同業)?公會/g,''))||/(?:不是|並非)商業(?:同業)?公會/.test(t))return null;
@@ -48,5 +86,5 @@ function route(raw,prior){
  const refs=[...(includeGuild?[ref(16,'公司改派代表'),ref(18,'代表權利'),ref(20,'理監事互選'),ref(25,'解任及候補遞補')]:[]),...(includeCounty?[ref(55,'縣（市）商業會會員種類'),ref(60,'團體與公司代表名額')]:[])];
  return {direct:true,guarded:true,title:'商業同業公會換代表，與縣商業會派人分開',category:'商業團體｜會員代表與理監事',summary:steps.map(x=>x.join('：')).join(' '),steps,refs,commercialRepChangeSeatsContext:{scope:'commercial-rep-change-seats',guild:includeGuild,county:includeCounty},questionState:{focus:'commercial-rep-change-and-seats'}};
 }
-if(typeof module==='object'&&module.exports)module.exports={route};else root.verifiedCommercialRepChangeAndChamberSeats=route;
+if(typeof module==='object'&&module.exports)module.exports={route,votingAfterSwap,votingWithCountyCap};else {root.verifiedCommercialRepChangeAndChamberSeats=route;root.verifiedCommercialVotingAfterSwap=votingAfterSwap;root.verifiedCommercialVotingWithCountyCap=votingWithCountyCap;}
 })(typeof window==='undefined'?globalThis:window);

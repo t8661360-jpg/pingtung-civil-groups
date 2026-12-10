@@ -2122,6 +2122,8 @@ async function ask(q){
   if(ordinaryAgenda){ordinaryAgendaContext=ordinaryAgenda.ordinaryAgendaContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯確認普通或修章:(ordinary|charter)$/,(m,k)=>k==="ordinary"?"普通議案":"正式修章"),ordinaryAgenda);return;}
   const associationCharterTally=window.verifiedAssociationCharterTallyOrder?.(originalAsk,heldAssociationCharterTally);
   if(associationCharterTally){financeMeetingPlanner=null;associationCharterTallyContext=associationCharterTally.associationCharterTallyContext;renderAnswer(originalAsk,associationCharterTally);return;}
+  const commercialVotingWithCountyCap=window.verifiedCommercialVotingWithCountyCap?.(originalAsk,window.verifiedCommercialCountyBoardSeatCaps);
+  if(commercialVotingWithCountyCap){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialVotingWithCountyCap);return;}
   const commercialCountyBoardCaps=window.verifiedCommercialCountyBoardSeatCaps?.(originalAsk,heldCommercialCountyBoardCaps);
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
@@ -2134,6 +2136,8 @@ async function ask(q){
   if(commercialResignationAndRecall){financeMeetingPlanner=null;commercialResignationRecallContext=commercialResignationAndRecall.commercialResignationRecallContext;renderAnswer(originalAsk,commercialResignationAndRecall);return;}
   const commercialRecallCounts=window.verifiedCommercialRecallCounts?.(originalAsk,heldCommercialRecallCounts);
   if(commercialRecallCounts){financeMeetingPlanner=null;commercialRecallCountsContext=commercialRecallCounts.commercialRecallCountsContext;renderAnswer(originalAsk,commercialRecallCounts);return;}
+  const commercialVotingAfterSwap=window.verifiedCommercialVotingAfterSwap?.(originalAsk);
+  if(commercialVotingAfterSwap){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialVotingAfterSwap);return;}
   const commercialChamberActor=window.verifiedCommercialChamberActorSeats?.(originalAsk,heldCommercialChamberActor);
   if(commercialChamberActor){financeMeetingPlanner=null;commercialChamberActorContext=commercialChamberActor.commercialChamberActorContext;renderAnswer(originalAsk.replace(/^櫃檯確認商業代表:(city|county|guild)$/,(m,k)=>({city:'直轄市商業會的直接公司會員',county:'縣市商業會的直接公司會員',guild:'商業同業公會的公司代表'})[k]),commercialChamberActor);return;}
   const commercialRepChangeSeats=window.verifiedCommercialRepChangeAndChamberSeats?.(originalAsk,heldCommercialRepChangeSeats);
@@ -4004,7 +4008,7 @@ touch();
 <script src="association-venue-office-records.js?v=20261206-1"></script>
 <script src="association-closed-records-and-notice.js?v=20261206-1"></script>
 <script src="commercial-chamber-actor-seats.js?v=20261206-1"></script>
-<script src="commercial-rep-change-and-chamber-seats.js?v=20261206-1"></script>
+<script src="commercial-rep-change-and-chamber-seats.js?v=20261210-voting-seat-split"></script>
 <script src="commercial-member-business-stages.js?v=20261206-1"></script>
 <script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
