@@ -2229,6 +2229,8 @@ async function ask(q){
   if(associationDirectorDenominator){financeMeetingPlanner=null;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,associationDirectorDenominator);return;}
   const commercialAnnualRoster=window.verifiedCommercialAnnualRoster?.(originalAsk);
   if(commercialAnnualRoster){financeMeetingPlanner=null;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialAnnualRoster);return;}
+  const commercialFloatCash=window.verifiedCommercialFloatCash?.(originalAsk);
+  if(commercialFloatCash){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialFloatCash);return;}
   const commercialResidenceCaps=window.verifiedCommercialResidenceCaps?.(originalAsk);
   if(commercialResidenceCaps){financeMeetingPlanner=null;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,commercialResidenceCaps);return;}
   const commercialTermCaps=window.verifiedCommercialTermCaps?.(originalAsk);
@@ -4118,6 +4120,7 @@ touch();
 <script src="plain-spoken-winding-up.js?v=20261206-activity-pause"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
 <script src="commercial-dues-warning-stage.js?v=20261206-warning-stage"></script>
+<script src="commercial-float-cash.js?v=20261210-1010"></script>
 <script src="chair-candid-questions.js?v=20261207-595"></script>
 <script src="own-data-request.js?v=20261205-association-contact-list-scope"></script>
 <script src="meeting-venue-delivery.js?v=20261202-meeting-venue-receipt"></script>
