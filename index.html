@@ -2136,6 +2136,8 @@ async function ask(q){
   if(commercialWarningStage){financeMeetingPlanner=null;commercialWarningStageContext=commercialWarningStage.commercialWarningStageContext;renderAnswer(originalAsk,commercialWarningStage);return;}
   const commercialResignationAndRecall=window.verifiedCommercialResignationAndRecall?.(originalAsk,heldCommercialResignationRecall);
   if(commercialResignationAndRecall){financeMeetingPlanner=null;commercialResignationRecallContext=commercialResignationAndRecall.commercialResignationRecallContext;renderAnswer(originalAsk,commercialResignationAndRecall);return;}
+  const commercialOfficerNonapplicability=window.verifiedCommercialOfficerNonapplicability?.(originalAsk);
+  if(commercialOfficerNonapplicability){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialOfficerNonapplicability);return;}
   const commercialRecallCounts=window.verifiedCommercialRecallCounts?.(originalAsk,heldCommercialRecallCounts);
   if(commercialRecallCounts){financeMeetingPlanner=null;commercialRecallCountsContext=commercialRecallCounts.commercialRecallCountsContext;renderAnswer(originalAsk,commercialRecallCounts);return;}
   const commercialVotingAfterSwap=window.verifiedCommercialVotingAfterSwap?.(originalAsk);
@@ -4014,6 +4016,7 @@ touch();
 <script src="commercial-member-business-stages.js?v=20261206-1"></script>
 <script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
 <script src="commercial-recall-counts.js?v=20261211-1"></script>
+<script src="commercial-officer-nonapplicability.js?v=20261211-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
 <script src="guild-grant-and-budget.js?v=20261207-595-u61"></script>
@@ -4167,7 +4170,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261207-595"></script>
+<script src="counter-upgrade.js?v=20261211-officer-20261207-595"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
