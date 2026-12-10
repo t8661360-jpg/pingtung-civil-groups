@@ -1831,11 +1831,13 @@ let industrialVoteContext=null;
 let resignationTypeContext=null;
 let venueFeeContext=null;
 let associationJointVoteContext=null;
+let suspensionElapsedContext=null;
 let industrialRepresentativeContext=null;
 let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldSuspensionElapsed=suspensionElapsedContext;suspensionElapsedContext=null;
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
@@ -2111,6 +2113,8 @@ async function ask(q){
   if(monitorAssemblyRequest){financeMeetingPlanner=null;monitorAssemblyRequestContext=monitorAssemblyRequest.monitorAssemblyRequestContext;renderAnswer(originalAsk.replace(/^櫃檯確認監事會正式函收件:([yn])$/,(m,k)=>k==='y'?'已確認理事長簽收監事會函':'還沒確認理事長實收'),monitorAssemblyRequest);return;}
   const confirmedStalledMonitor=window.verifiedConfirmedStalledMonitor?.(originalAsk,heldStalledBoard);
   if(confirmedStalledMonitor){financeMeetingPlanner=null;stalledBoardContext=confirmedStalledMonitor.stalledBoardContext;renderAnswer(originalAsk,confirmedStalledMonitor);return;}
+  const suspensionElapsed=window.verifiedAssociationSuspensionElapsed?.(originalAsk,heldSuspensionElapsed);
+  if(suspensionElapsed){financeMeetingPlanner=null;suspensionElapsedContext=suspensionElapsed.suspensionElapsedContext;renderAnswer(originalAsk,suspensionElapsed);return;}
   const associationSupervisorProcedure=window.verifiedAssociationSupervisorProcedure?.(originalAsk);
   if(associationSupervisorProcedure){financeMeetingPlanner=null;renderAnswer(originalAsk,associationSupervisorProcedure);return;}
   const associationSupervisorVote=window.verifiedAssociationSupervisorResignationVote?.(originalAsk,heldAssociationSupervisorVote);
@@ -4026,6 +4030,7 @@ touch();
 <script src="annual-finance-filing.js?v=20261205-form-income-follow"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
+<script src="association-suspension-elapsed.js?v=20261210"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
 <script src="association-resolution-conflict.js?v=20261207-u54"></script>
@@ -4165,7 +4170,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261207-595"></script>
+<script src="counter-upgrade.js?v=20261210-suspension"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
