@@ -1586,6 +1586,7 @@ function smartFallback(q,kb){
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
 let individualMemberProxyContext=null;
+let commercialRegionalElectionContext=null;
 let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
@@ -1836,6 +1837,7 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const heldCommercialRegionalElection=commercialRegionalElectionContext;commercialRegionalElectionContext=null;
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
@@ -2087,6 +2089,8 @@ async function ask(q){
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
+  const commercialRegionalElection=window.verifiedCommercialRegionalElection?.(originalAsk,heldCommercialRegionalElection);
+  if(commercialRegionalElection){financeMeetingPlanner=null;commercialRegionalElectionContext=commercialRegionalElection.commercialRegionalElectionContext;renderAnswer(originalAsk,commercialRegionalElection);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const associationContactNoticeSplit=window.verifiedAssociationContactNoticeSplit?.(originalAsk,heldAssociationContactNoticeSplit);
@@ -4011,6 +4015,7 @@ touch();
 <script src="commercial-rep-change-and-chamber-seats.js?v=20261210-voting-seat-split"></script>
 <script src="commercial-member-business-stages.js?v=20261206-1"></script>
 <script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
+<script src="commercial-regional-election.js?v=20261211"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
@@ -4165,7 +4170,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261207-595"></script>
+<script src="counter-upgrade.js?v=20261211-regional"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
