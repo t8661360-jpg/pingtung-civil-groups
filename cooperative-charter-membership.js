@@ -4,6 +4,40 @@ const coop={title:'合作社法第9、9-1、11、14、21、26至30、35、46、4
 const rule={title:'合作社法施行細則第11條：減少每股金額或保證金額的登記資料',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050113&flno=11'};
 const credit={title:'信用合作社法第2、5、8、11、15條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0380058'};
 const norm=q=>String(q??'').normalize('NFKC').replace(/\s/g,'');
+function memberAdmission(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(q.length>500||!/合作社/.test(q)||/信用合作社|信合社|保險合作社|聯合社|籌組|七名發起人|尚未成立|成立前|撤銷(?:決議|入社)|假冒社員|跨國/.test(q)||!/入社|再加入|加入|准入|退.{0,8}想回來|出社後回來|新人.{0,9}書面|成為社員|書面申請.{0,38}(?:報告|備查)/.test(q))return null;
+ if(!/介紹|書面|同意|表決|准入|批准|核准|報告|備查|幾票|票夠|再申請|回來|可不可以|能不能|行不行|是不是可以/.test(q))return null;
+ const t=q.replace(/(?:不是|並非)(?:普通協會|一般協會|縣商業會|有限|保證|無限)(?:責任合作社|的)?(?=[,;。!?]|而是|是)/g,'');
+ if(/協會|商業會|公會|工會|政黨/.test(t))return null;
+ const un=/無限責任/.test(t),ordinary=/(?:保證|有限)責任/.test(t);
+ const mixed=!un&&!ordinary||un&&ordinary||/三種責任|沒告訴你.{0,12}合作社|不確定.{0,8}責任|不知道.{0,8}責任/.test(t);
+ const ds='零一二三四五六七八九';const num=x=>/^\d+$/.test(x??'')?Number(x):x&&/^[一二兩三四五六七八九]?十[一二三四五六七八九]?$/.test(x)?((x[0]==='十'?1:ds.indexOf(x[0].replace('兩','二')))*10)+(x.endsWith('十')?0:ds.indexOf(x.slice(-1))):null;
+ const a='([0-9]{1,4}|[一二兩三四五六七八九]?十[一二三四五六七八九]?)';
+ const p=(...rs)=>{for(const r of rs){const n=num(t.match(new RegExp(r))?.[1]);if(n!==null)return n;}return null;};
+ const attending=p('(?:出席|實到)(?:有|為|:)?'+a+'(?:位|名|人|個)(?!同意|贊成|點頭)',a+'(?:位|名|人|個)(?:社員)?(?:有效)?(?:出席|實到)');
+ const voting=p(a+'(?:位|名|人|個|票)(?:社員)?(?:同意|贊成|點頭)','(?:同意|贊成|點頭)(?:有|為|:)?'+a+'(?:人|票|位|名)');
+ const expected=p('(?:全體社員|應到|應出席)(?:有|為|:)?'+a+'(?:位|名|人|個)');
+ const needed=attending>0?Math.ceil(attending*3/4):null, numbersOk=!(expected!==null&&attending!==null&&attending>expected)&&!(voting!==null&&attending!==null&&voting>attending);
+ const tally=needed!==null&&numbersOk?'按題述 '+attending+' 人出席，至少 '+needed+' 票。'+(voting===null?'':('已有 '+voting+' 票，'+(voting<needed?'票數不足。':'票數達門檻，仍須核對召集、成會及投票程序。'))):'如有出席及同意數字矛盾，請先確認實際的兩個人數再計算。';
+ const late=/退了|已退出|已退社|已出社|出社後回來|除名.*(?:再|回)|(?:再|重新|再次)(?:申請|加入|入社)|又想回來|想回來/.test(t);
+ const intro=late?'已出社仍可依第29條重新申請，不代表自動恢復資格。':'書面申請可代替兩位社員介紹，不必兩者都有。';
+ const regular='有限責任或保證責任合作社，由理事會同意，再向社員大會報告。';
+ const higher='無限責任合作社，由社務會提社員大會，需出席社員至少四分之三同意。';
+ const hold=attending!==null&&expected===null?'只知道出席數，沒得到全體社員數，不能就此認定成會。':expected!==null&&attending!==null?'第48條的成會要件為全體社員過半出席；按題述 '+expected+' 位至少需 '+(Math.floor(expected/2)+1)+' 人。':'成會要件和同意票門檻分開判斷，不能用普通議案的過半數取代入社特別門檻。';
+ const s=un&&!mixed?higher+' '+(attending!==null?tally+' '+hold:'')+' '+intro:ordinary&&!mixed?intro+' '+regular:intro+' '+regular+' '+higher+(attending!==null?' 如果是無限責任：'+tally+hold:'');
+ const lines=[['先選一個申請途徑','合作社成立後自願入社，可由至少兩位社員介紹，或由申請人書面提出。已出社、包括原依法遭除名者，得按第29條再請入社；仍須審查法定資格及章程，不等同撤回尚未生效的退社。'],
+ ['兩個程序分開',regular+' '+higher],
+ ['准予入社後才起算','新入社社員或準社員，合作社於准其加入後一個月內報主管機關備查，不以大會報告日或首次繳股金另起算。']];
+ if(/法人|營利公司/.test(t))lines.push(['法人是否有資格','第12條的法人社員限非營利法人，只能加入有限責任或保證責任合作社。先核對法人性質與章程，不把法人當成人直接算票。']);
+ if(/認股|幾股|首繳|第一次.{0,3}(?:付|繳)|股金總額/.test(t))lines.push(['認股另外算','第17條至少認購一股，每人不得超過股金總額百分之二十；第一次所繳至少是自己認股款的四分之一。']);
+ if(/原有.{0,6}債|舊債|社債|入社前.{0,7}(?:債|欠)|早就有.{0,5}債|以前.{0,5}債|過去.{0,5}債/.test(t))lines.push(['入社以前的社債','第15條規定，新社員對入社前社債與舊社員負同一責任，範圍依該社責任類型，不等於任何人都負無限責任。']);
+ if(/退.{0,8}股|股金.{0,8}(?:還|退)|原額還/.test(t))lines.push(['已出社的股金另算','依第30條照章程請求退還，通常按營業年度終了時財產狀況計算，不是立刻照原額退。']);
+ if(/乙|另一位/.test(t)&&/營業年度|年度結束/.test(t)&&/退社|想退/.test(t))lines.push(['另一位尚未出社','自然人自請退社一般於年度終了，須提前三個月書面請求，章程可延至六個月。如果題述章程明定六個月而只提前四個月，不足；核對年度終了、送達日和原章程。']);
+ if(/改.{0,5}章程|修改章程|換了章程/.test(t))lines.push(['章程又改了要另登記','第9條第4項：社員大會決議修章後一個月內，書面附會議紀錄向主管機關辦變更登記。']);
+ return {direct:true,guarded:true,category:'一般合作社｜入社與復入',title:'先分責任類型，再辦准入和備查',summary:s,steps:lines,refs:[{title:'合作社法第9、12、14、15、17、27、29、30、48條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'}],questionState:{focus:'cross-coop-member-admission'}};
+}
+
 function route(q){
  const t=norm(q);if(!t||t.length>410||/^(?:新題|另問)|公會|工會|農會|漁會|基金會|保險合作社|管委會|股東|法院出庭/.test(t))return null;
  const forced=t.match(/;確認合作社種類:(ordinary|credit)$/)?.[1];
@@ -50,6 +84,7 @@ function route(q){
  if(!/原社員|舊社員|重新|資格|退股|股金|名冊|居住|要住|入社|社籍/.test(b))return out('一般合作社修章：社員大會決議後，一個月內向主管機關辦變更登記','合作社修改章程，要經社員大會決議（全體社員過半數出席、出席社員過半數同意），並在決議後一個月內，以書面檢具會議紀錄向主管機關辦理變更登記（合作社法第9條第4項、第48條）。',steps,[coop,...(reducing?[rule]:[])]);
  return out('一般合作社修章：原社員不必為了修章重新入社','修章是同一合作社變更章程，不是成立新社。原則由社員大會決議、依法辦理變更登記；不能因為要送登記，就叫原社員全部重入。',steps,[coop,...(reducing?[rule]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,memberAdmission};return;}
 root.verifiedCooperativeCharterMembership=route;
+root.verifiedCoopMemberAdmission=memberAdmission;
 })(typeof window!=='undefined'?window:globalThis);

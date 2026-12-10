@@ -263,6 +263,8 @@ function cooperativeProxyAssemblyTally(raw){
 }
 
 function ordinaryCoopAssemblyTally(raw){
+ const admission=root.verifiedCoopMemberAdmission?.(raw);
+ if(admission)return admission;
  const countedProxy=cooperativeProxyAssemblyTally(raw);if(countedProxy)return countedProxy;
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?:不是|並非|不問)(?:普通|一般)?(?:協會|工會|理事會|監事會|社員代表大會)(?=[，,；;。：:]|是|而是|$)/g,'');
  if(!t||t.length>240||!/合作社/.test(t)||/信用合作社|信合社|聯合社|保險合作社|一般協會|普通協會|社會團體|工會|漁會|農會|公會|社員代表大會|社務會|理事會|監事會|解散|合併|清算|罷免|選舉|除名|改選|年度決算|異議|撤銷|第[2二]次|第[一1]次|連續.+流會|通訊表決|通信表決/.test(t))return null;
