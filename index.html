@@ -2085,6 +2085,10 @@ async function ask(q){
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
+  const explicitGovRequest=window.verifiedRecordAccessTriage?.(originalAsk,heldGovRecords);
+  if(explicitGovRequest?.questionState?.focus==='cross-government-records-time-transfer'){
+    financeMeetingPlanner=null;govRecordsContext=explicitGovRequest.govRecordsContext;renderAnswer(originalAsk,explicitGovRequest);return;
+  }
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
@@ -3950,7 +3954,7 @@ touch();
 <script src="association-fine-liability.js?v=20261129-execution"></script>
 <script src="association-permit-status.js?v=20261207-595"></script>
 <script src="association-post-removal-election.js?v=20261129-1320-r301"></script>
-<script src="record-access-triage.js?v=20261205-existing-grant-document-oral"></script>
+<script src="record-access-triage.js?v=20261210-existing-records-clock-transfer"></script>
 <script src="association-grant-financial-readiness.js?v=1"></script>
 <script src="association-guest-greeting.js?v=1"></script>
 <script src="association-grant-equipment-disposition.js?v=1"></script>
