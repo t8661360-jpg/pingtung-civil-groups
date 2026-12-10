@@ -33,3 +33,18 @@ test('facts follow article citation or precede the named organization in a vote 
  ]){const x=r(q);a.match(x?.summary??'',/40 票不足/);a.equal(gate(q,x),x);}
  a.equal(gate('合作社法第42條',null).summary,'article only');
 });
+test('ordinary board business and statutory duty removal use different numbers',()=>{
+ const x=r('普通合作社有68名社員，理事9位、理事會來6位有4位贊成。另有理事明確違反法令，要在社員大會解除他的職權；社員大會出席36人、贊成34票，不是普通業務表決。');
+ a.match(x?.summary??'',/至少 35 票.*34 票不足/);
+ a.match(JSON.stringify(x?.steps),/至少 5 位出席.*至少 4 票同意；4 票達標/);
+ const y=r('更正：原案社員仍然68人、出席36人，有效贊成票現在35票，其他不變。',x.spokenRecallContext);
+ a.match(y?.summary??'',/36 人、同意 35 票，已達兩道/);
+});
+test('reversed clause order in an explicit cross-organization case does not mix denominators',()=>{
+ const x=r('普通合作社理事9位來6位有4位贊成，理事會普通業務。合作社社員共68位，社員大會出席36位，理事違反法令要解除職權，34票。乙一般協會共60位會員、到35人、24票，正式罷免已循規定。');
+ a.match(x?.summary??'',/35 票.*34 票不足/);
+ a.match(JSON.stringify(x?.steps),/至少 31 人出席；到 35 人，至少 24 票同意。24 票達/);
+ const mc=r('普通合作社在社員大會解除失職理事職權，出席36人、同意34票，但還沒查全體社員。');
+ a.match(mc?.summary??'',/請確認全體/);
+ a.equal(r('新題，不是合作社，商業公會理事罷免要幾票',x.spokenRecallContext)?.spokenRecallContext?.kind,undefined);
+});
