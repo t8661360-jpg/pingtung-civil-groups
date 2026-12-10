@@ -1592,6 +1592,7 @@ let coopShareAmountState=null;
 let factoryGuildEntryState=null;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let associationElectionResultObjectionContext=null;
+let commercialDistrictContext=null;
 let commercialCountyBoardCapsContext=null;
 let commercialResignationRecallContext=null;
 let commercialWarningStageContext=null;
@@ -1849,6 +1850,7 @@ async function ask(q){
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
+  const heldCommercialDistrict=commercialDistrictContext;commercialDistrictContext=null;
   const heldCommercialCountyBoardCaps=commercialCountyBoardCapsContext;commercialCountyBoardCapsContext=null;
   const heldLimitedMarkAdoption=associationLimitedMarkAdoptionContext;associationLimitedMarkAdoptionContext=null;
   const heldIndividualMemberProxy=individualMemberProxyContext;individualMemberProxyContext=null;
@@ -2164,6 +2166,8 @@ async function ask(q){
   if(associationCharterTally){financeMeetingPlanner=null;associationCharterTallyContext=associationCharterTally.associationCharterTallyContext;renderAnswer(originalAsk,associationCharterTally);return;}
   const commercialVotingWithCountyCap=window.verifiedCommercialVotingWithCountyCap?.(originalAsk,window.verifiedCommercialCountyBoardSeatCaps);
   if(commercialVotingWithCountyCap){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialVotingWithCountyCap);return;}
+  const commercialDistrict=window.verifiedCommercialDistrictPremeetings?.(originalAsk,heldCommercialDistrict);
+  if(commercialDistrict){financeMeetingPlanner=null;commercialDistrictContext=commercialDistrict.commercialDistrictContext;renderAnswer(originalAsk,commercialDistrict);return;}
   const commercialCountyBoardCaps=window.verifiedCommercialCountyBoardSeatCaps?.(originalAsk,heldCommercialCountyBoardCaps);
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
@@ -4169,6 +4173,7 @@ touch();
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
 <script src="commercial-resignation-and-recall.js?v=20261206-distinguish-resignation-and-recall"></script>
+<script src="commercial-district-premeetings.js?v=20261211-1"></script>
 <script src="commercial-county-board-seat-caps.js?v=20261210-negated-org-correction"></script>
 <script src="association-proxy-arrival.js?v=20261206-known-proxy-ballot-stage"></script>
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
@@ -4223,7 +4228,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595"></script>
+<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595-20261211-commercial-district"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
