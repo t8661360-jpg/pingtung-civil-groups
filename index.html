@@ -2111,6 +2111,8 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const socialBudgetBeforeYear=window.verifiedSocialBudgetBeforeYear?.(originalAsk);
+  if(socialBudgetBeforeYear){financeMeetingPlanner=null;renderAnswer(originalAsk,socialBudgetBeforeYear);return;}
   const associationAndGuildNameScope=window.verifiedAssociationAndGuildNameScope?.(originalAsk);
   if(associationAndGuildNameScope){financeMeetingPlanner=null;renderAnswer(originalAsk,associationAndGuildNameScope);return;}
   const fundraisingExpenseCap=window.verifiedFundraisingExpenseCap?.(originalAsk);
@@ -4042,6 +4044,7 @@ touch();
 <script src="commercial-cash-limits.js?v=20261211-1"></script>
 <script src="government-minutes-request.js?v=20261211-1"></script>
 <script src="fundraising-expense-cap.js?v=20261211-1"></script>
+<script src="social-budget-before-year.js?v=20261211-1"></script>
 <script src="association-and-guild-name-scope.js?v=20261211-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
