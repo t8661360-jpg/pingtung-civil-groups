@@ -1,0 +1,5 @@
+const t=require('node:test'),a=require('node:assert/strict');const {route}=require('./commercial-cash-limits');
+const q=["商業同業公會日常一筆一萬元，可以從週轉金付現金嗎？", "我們商業公會要付剛好一萬塊的日常開支，零用週轉金直接出現金行不行？", "公會日常開銷正好一萬，從經理事會通過交財務人員保管的週轉金出現金可不可以？我是商業同業公會。", "接剛剛，更正不是一萬整，是一萬零一塊，其他不變，還能付現金嗎？另公會週轉金想設十一萬可以嗎？平常收入放出納個人帳戶嗎？", "新的一題：我只說公會，沒說是商業、工業還是專技公會；日常付款一萬零一能不能付現金？"];
+t('same meaning at exactly NT$10,000 under verified scope',()=>{for(const x of q.slice(0,3))a.match(route(x).summary,/10,000 元.*可.*現金/);});
+t('one dollar correction, maximum float, and no personal account',()=>{const x=route(q[3],route(q[2]).commercialCashState);a.match(x.summary,/10,001 元.*不能付現.*劃線抬頭支票/);a.match(x.steps[0][1],/10萬元.*11萬元超過/);a.match(x.steps[1][1],/不得存放於個人/);});
+t('unknown and changed organization; lower number stays valid; unrelated filings untouched',()=>{a.match(route(q[4]).summary,/請補充公會立案類別/);a.match(route('縣商業會日常付9,999元可以現金？').summary,/9,999 元.*可.*現金/);a.equal(route('原本不是商業公會，是一般協會可付現金嗎？'),null);a.equal(route('商業同業公會興辦事業預決算能否合併？'),null);});
