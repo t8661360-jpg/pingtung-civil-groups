@@ -20,8 +20,28 @@ function combine(contact,notice){
  const refs=[...new Map([...meetingRefs,...contact.refs].map(x=>[x.source,x])).values()];
  return {direct:true,guarded:true,title:'會議通知、紀錄和資料查閱分開算',category:'一般協會｜會務與個資',summary:'先按不同事項處理。會議通知以各場自己的時點判斷，團體紀錄的報備期限與會員的個資請求期限不互相影響。',steps,refs,...(contact.choices?.length?{choiceHeading:contact.choiceHeading,choices:contact.choices}:{}),associationContactNoticeSplitContext:{scope,notice,contact},questionState:{focus:scope}};
 }
+function personalAccuracy(t,prior){
+ const scoped='association-personal-accuracy';
+ if(reset.test(t)||/法院|合作社|基金會|信用合作社|縣府持有|外洩|洩漏|被盜|誤寄|資安|查帳|財報|會議紀錄|退會|不是本人|替我(?:爸|媽|朋友)/.test(t))return null;
+ const follow=prior?.scope===scoped&&correction.test(t)&&/只(?:有|要|想|是).{0,20}(?:查|閱覽|看)/.test(t)&&/(?:副本|複本)/.test(t)&&/自己的資料|本人資料/.test(t);
+ const initial=/協會/.test(t)&&/(?:我(?:的|本人|要)|自己|當事人|本人)/.test(t)&&/電話|地址|聯絡|個資|本人資料/.test(t)&&
+  /更正|寫錯|抄錯|補正|申請改/.test(t)&&/暫停|停(?:止|用)|正確性.{0,5}爭議|傳給|傳了|已取得|曾提供|通知哪/.test(t)&&!/不是.{0,3}要更正|只要查閱|全體會員.{0,3}改/.test(t);
+ if(!follow&&!initial)return null;
+ const pd=n=>({title:'個人資料保護法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno='+n});
+ const read=follow||/查閱|查自己|看自己|副本|複本/.test(t);
+ const recipient=initial&&/傳給|傳了|已取得|曾提供|通知哪|通知嗎/.test(t);
+ const action=read?['只查閱本人或拿本人複本','向持有資料的協會正式提出；受理後 15 日內作成准駁，必要時最多再延 15 日並書面說明原因。依法不予提供的例外另核對，不因此請求整份會員名冊。']:null;
+ const steps=follow?[action]:[
+  ['先向持有資料的協會提出','說明是哪一項本人資料有誤、適當釋明並經正式管道核身；更正或補充申請受理後 30 日內作成准駁，必要時最多再延 30 日，並書面通知原因。'],
+  ['有正確性爭議時，原則先停用','協會應主動或依本人請求停止處理或利用該筆資料。只有執行職務或業務所必須，或當事人書面同意，並且註明爭議時，才有例外。'],
+  ...(recipient?[['曾提供給其他對象，不等於改自己檔案就好','如果因可歸責於協會的事由，資料原先未更正或補充，協會應在更正或補充後通知曾提供利用的對象，例如曾收到該筆資料用於印製的受託方。不是把全體會員的個資一併通知或交給申請人。']]:[]),
+  ...(read?[action]:[]),
+  ...(/(?:全體|整份|其他)會員.{0,6}(?:電話|聯絡|名冊)/.test(t)?[['別人的電話不是本人請求範圍','本人個資請求不包含全體會員的電話。只有另有合法依據時才可按必要的範圍提供。']]:[])];
+ return {direct:true,guarded:true,category:'一般協會｜本人資料正確性',title:follow?'只申請查閱本人資料或副本':'更正本人資料，先處理有爭議的使用',summary:follow?'這次只查本人資料或拿複本，不走更正期限。':'先向持有資料的協會提出；資料正確性有爭議時，原則上先停止處理或利用。',steps,refs:[...(!follow?[pd(11)]:[]),...(read?[pd(10)]:[]),pd(13)],associationContactNoticeSplitContext:{scope:scoped},questionState:{focus:'association-contact-and-notice-split'}};
+}
 function route(raw,prior,contactRoute,noticeRoute){
  const t=normalize(raw);
+ const accuracy=personalAccuracy(t,prior);if(accuracy)return accuracy;
  if(!t||t.length>430||reset.test(t)||other.test(t)||typeof contactRoute!=='function'||typeof noticeRoute!=='function')return null;
  const old=prior?.scope===scope?prior:null;
  if(old&&contactChoice.test(t)){
