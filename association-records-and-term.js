@@ -3,8 +3,24 @@
 const ref=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const p=n=>ref('人民團體法','D0050091',n),g=n=>ref('人民團體會務輔導辦法','D0020094',n),e=n=>ref('人民團體選舉罷免辦法','D0050093',n);
 const common={direct:true,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+function activityOversight(t){
+ if(!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|商業同業公會|職業工會|工業會|農會|漁會|基金會/.test(t))return null;
+ const activity=/活動|業務|招生|授課|售票/;
+ if(!activity.test(t))return null;
+ const privateOnly=/(?:不是|並非|沒有).{0,8}(?:主管機關|局處).{0,5}(?:發函|來函|來文)/.test(t)&&/非會員|民眾|個人/.test(t)&&/第19條|會務輔導辦法/.test(t);
+ if(privateOnly)return {...common,guarded:true,questionState:{focus:'verified-association-activity-oversight'},category:'協會活動｜發函查核',title:'個人不能依第19條要求協會交資料',summary:'不能。這一條授權主管機關或目的事業主管機關通知團體提出資料，不是給民眾直接要求協會提供未公開財務報告的權利。',steps:[['其他管道另看身分及資料','若是申請政府機關已持有的資料，或依法主張會員查閱權，需另外依相關規定判斷。請不要把未公開報告或無關個資直接貼到網路。']],refs:[g(19)]};
+ const authority=/目的事業主管(?:機關|單位)|活動主管(?:機關|單位)|管(?:這個|這項|該)(?:活動|業務)的(?:機關|局處|單位)/;
+ const official=/來函|來文|發函|公文|原來發文|正式通知/;
+ const materials=/計畫|執行情形|做到哪|花費|財務|收支/;
+ if(!authority.test(t)||!official.test(t)||!materials.test(t))return null;
+ const permit=/許可|公開招生|收費授課|售票/.test(t);
+ const steps=[['先按原函確認並回覆','核對發文機關、業務事項、需要的資料、期限及收件方式。依原函向發文機關呈送所需的活動計畫、執行情形或財務報告；不要只交社會處代替回覆。權責或資料範圍不清楚，就向發文機關確認並留存回覆紀錄。']];
+ if(permit)steps.push(['團體立案不替代業務許可','公開招生、收費授課或售票如果依該項目的事業法令須立案或核准，還要依該法令向對應機關辦理。團體立案證書不等於已有該項許可，也不宜只看到收費就說所有活動都要申請。']);
+ return {...common,guarded:true,questionState:{focus:'verified-association-activity-oversight'},category:'協會活動｜發函查核',title:'管這項活動的機關也可以依法發函',summary:'可以，不是只有原立案的團體主管機關。目的事業主管機關也可以依職權通知協會在指定期限內提供活動資料。'+(permit?'如果該項業務依法另須許可，協會立案不能代替。':''),steps,refs:[g(19),...(permit?[g(20)]:[])]};
+}
 function dualFiling(question,previous){
  const t=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+ const activityAnswer=activityOversight(t);if(activityAnswer)return activityAnswer;
  if(!t||t.length>285||/合作社|社員大會|工會|公會|工業會|農會|漁會|基金會|股東|管委會|成立大會|銀行開戶|罷免|遞補|補選|撤銷|選票|出席不足|法院訴訟|會址.{0,8}(?:搬|變更|異動)|公開.{0,7}名冊|實際未召開/.test(t.replace(/(?:不是|並非)(?:商業(?:同業)?|工業|職業)?公會|(?:不是|並非)(?:要)?解散/g,'')))return null;
  if(/(?:已)?解散|清算/.test(t.replace(/(?:不是|並非)(?:要)?(?:協會)?解散/g,'')))return null;
  const reset=/^(?:換題|換一題|換個問題|新題|新問題|另問)/.test(t);
