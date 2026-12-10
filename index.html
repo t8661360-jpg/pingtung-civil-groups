@@ -2324,6 +2324,8 @@ async function ask(q){
   if(countyCommerce){financeMeetingPlanner=null;localGuildContext=countyCommerce.localGuildContext;renderAnswer(originalAsk,countyCommerce);return;}
   const contactListScope=window.verifiedAssociationContactListScope?.(originalAsk,heldSubjectAccess);
   if(contactListScope){financeMeetingPlanner=null;subjectAccessContext=contactListScope.subjectAccessContext;renderAnswer(originalAsk,contactListScope);return;}
+  const explicitBranchApproval=window.verifiedAssociationBranchApproval?.(originalAsk,heldBranchFormation);
+  if(explicitBranchApproval){financeMeetingPlanner=null;branchFormationContext=explicitBranchApproval.branchFormationContext;renderAnswer(originalAsk,explicitBranchApproval);return;}
   const venueOnlyFixedOffice=window.verifiedAssociationVenueOnlyFixedOffice?.(originalAsk);
   if(venueOnlyFixedOffice){financeMeetingPlanner=null;renderAnswer(originalAsk,venueOnlyFixedOffice);return;}
   const confirmedStalledBoard=window.verifiedConfirmedStalledBoard?.(originalAsk,heldStalledBoard);

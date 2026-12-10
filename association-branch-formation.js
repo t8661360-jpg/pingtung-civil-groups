@@ -17,6 +17,20 @@ const internal=['直屬分會不另設一套會員與理監事','依內政部函
 const newOrg=['獨立協會要申請自己的立案','若地方成員要成立自己的協會，依人民團體法第8至10條另向主管機關申請許可、籌組及召開成立大會，成立大會後30日內檢具章程、會員名冊及選任職員簡歷冊申請立案，不能沿用原協會的證書。兩邊若均合法取得正式會籍，依各自資格名冊及章程核對表決權，不因一起辦活動就自動取得另一會的投票資格。'];
 const level=['真正的下級團體：走分級，不是總會內部的分會','同一行政區域內依規定設分級組織，上級章程應載明名稱、下級團體選派代表名額與雙方權利義務等，並由上級出具同意文件、由下級向當地主管機關辦理。是否適用還要查組織類別及實際區域；不是掛「分會」牌或由分會會長自動當上級代表。'];
 const split=['真的要分立才另提移轉方案','一起辦活動不等於正式分立。若既有團體真的要分立，依人民團體法第56條向主管機關申請核定；人事、財產、契約等權利義務如何處理，依會務輔導辦法第7條先由會員（會員代表）大會決議，再報請主管機關核定。原會的錢與欠款不會因另立協會自動移轉；有補助限制、契約或債權人時另核，不先過戶、轉款或承諾免責。'];
+function branchApproval(q,last){
+ const t=String(q||'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>380||/合作社|農會|漁會|公司|公會|工會|財團法人|外國/.test(t))return null;
+ const unapproved=/沒(?:有|拿到)?(?:縣府)?核准|還沒准|尚未(?:取得)?核准|縣府卻還沒准|只(?:收到|有).{0,12}(?:收件|回執)/.test(t);
+ const named=/分支機構|直屬分會/.test(t);
+ const assoc=/協會|社會團體/.test(t);
+ const corrected=last?.approval===true&&/^(?:更正|我只改|補充|那)/.test(t)&&named&&unapproved;
+ if(/不是要開新分支|不是設分支|只把原本會址搬/.test(t))return null;
+ const mixed=assoc&&named&&/下級團體|分級組織/.test(t)&&/簡則|決議|誰.{0,4}辦|同一個/.test(t);
+ const oral=assoc&&/總部沒搬|原會址不搬|總會沒搬/.test(t)&&/另一個鄉|別的鄉|在外鄉/.test(t)&&/有組織的點|設.{0,8}據點|設.{0,8}分會/.test(t)&&/章程/.test(t)&&unapproved;
+ if(!(mixed||oral||corrected||(assoc&&named&&unapproved&&/收件|簡則|章程|理事會|大會/.test(t))))return null;
+ const first=unapproved?'還不能開始。主管機關收件或理事會同意，都不等於已核准。':mixed?'是兩個不同程序，既有會址不搬不必因此辦遷址。':'若說的是本會直屬分支，要先依章程和法定程序核准。';
+ return {direct:true,category:'社會團體｜分支核准與分級',title:'直屬分支要核准後才實施',summary:first,steps:[...(mixed?[level]:[]),branch],refs:[people,guide],branchFormationContext:{kind:'branch',approval:true},questionState:{focus:'cross-association-branch-formation'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,last){
  const clean=String(q||'').normalize('NFKC').trim().replace(/\s+/g,'');
  if(!clean||clean.length>470)return null;
@@ -55,5 +69,5 @@ function route(q,last){
  steps:selected,refs:[people,guide,moi,...(court&&kind==='branch'?[courtroom]:[])],questionState:{focus:'cross-association-branch-formation'},
  branchFormationContext:{kind},actions:[{label:'聯絡承辦',view:'contact',sub:''}],...(!kind?{choiceHeading:'您想辦的是哪一種？',choices:options.map(([value,label])=>({label,question:t+'；櫃檯分會型態確認:'+value}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route};else root.verifiedAssociationBranchFormation=route;
+if(typeof module!=='undefined'&&module.exports)module.exports={route,branchApproval};else {root.verifiedAssociationBranchFormation=route;root.verifiedAssociationBranchApproval=branchApproval;}
 })(typeof window!=='undefined'?window:globalThis);
