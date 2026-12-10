@@ -13,6 +13,7 @@ function route(q,prev){
  if(!t||t.length>330||/credit|除名|欠薪|股金退還|股金繼承|轉讓|解散|退社|入社|金融|信用合作社(?:要|的)|準社員|帳戶|借款/.test(t))return null;
  if(/(?:普通|一般)協會/.test(t)&&/常年會費/.test(t)&&/合作社每股/.test(t)&&/不能|能用|能不能|可以/.test(t))
   return make('普通協會會費不套合作社社股面額','不用每股6至150元規定。那是普通合作社社股；一般協會的入會費及常年會費，按會費規定及有效章程辦理。',[['看協會自己的章程','會費標準、繳納方式列於章程；涉及改費另按大會及主管機關核備規定辦理。']],null,[{title:'社會團體財務處理辦法第14條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=14'}]);
+ if(/公積|公益/.test(t)&&!/每股|單股|認股|認購|首次股款|抵銷/.test(t))return null;
  const follow=prev?.ordinary&&/^更正/.test(t)&&/每股|單股/.test(t)&&/不變|只改/.test(t)&&!/另問|換題|公會|協會|信用合作社|改成信合社/.test(t);
  const scoped=/(?:普通|一般)合作社/.test(t)&&!/不是(?:普通|一般)合作社|信用合作社/.test(t.replace('不是信用合作社',''));
  if(!follow&&!scoped)return null;
