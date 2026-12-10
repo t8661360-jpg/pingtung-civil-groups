@@ -148,7 +148,52 @@ function chairAndDirectorSeats(t,prior){
   refs:[...basic.refs,ref('人民團體法第41條：選任事項得經核准於章程另定','D0050091',41),ref('人民團體選舉罷免辦法第27條：辭職程序','D0050093',27)],
   boardSeatContext:{...basic.boardSeatContext,mixedChairSeats:{seats:basic}}};
 }
+function colloquialReplacementSeats(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const correction=/^(?:更正|補充|那如果|我更正)/.test(t)&&!reset.test(t)&&prior?.oralReplacement;
+ if(!t||t.length>295||/信用合作社|合作社|公會|商業會|財團法人|理事長|主席|保留席|出席|到場|簽到|通知|紀錄|備查|修章|增額|總辭|未就任|未出缺|沒有任何人辭職|還沒遞補|尚未遞補|尚未補完|還沒補完|未遞補|不是遞補後|不是補完/.test(t))return null;
+ if(!correction&&!/一般協會|普通協會|社會團體/.test(t))return null;
+ if(!/補選|補滿|補到|補齊|改選下一屆/.test(t))return null;
+ if(!correction&&!/(?:候補|備取).{0,16}(?:遞補完|遞補後|補完|叫完|用完|已遞補)|遞補完/.test(t))return null;
+ const finished=/(?:候補|備取).{0,16}(?:遞補完|遞補後|補完|叫完|用完|已遞補)|遞補完/;
+ const n='(['+cnums+']{1,4})', u='(?:席|位|名|個|人|咖)';
+ const found={};
+ const kinds=[...t.matchAll(/(理事|監事)(?:係)?(?:章程(?:所定)?|原定|原本|本來(?:要有)?|名額(?:是)?|共)?([0-9零〇一二兩三四五六七八九十百]{1,4})(?:席|位|名|個|人|咖)/g)].filter(m=>!['候補','備取'].includes(t.slice(Math.max(0,m.index-2),m.index)));
+ const capture=(s,allow)=>s.match(new RegExp('(?:只剩(?:下)?|還剩(?:下)?|剩下?|在任(?:有|共|是)?|現任(?:有|共|是)?)'+n+u+(allow?'':'(?![房萬元])')));
+ for(let i=0;i<kinds.length;i++){
+  const m=kinds[i], span=t.slice(m.index+m[0].length,kinds[i+1]?.index);
+  const value=capture(span,false);
+  if(found[m[1]])return null;
+  found[m[1]]={total:num(m[2]),cur:value?num(value[1]):null,confirmed:finished.test(span)};
+ }
+ const postCorrection=t.match(new RegExp('(?:更正一下|更正|改成)[,，]?'+n+u+'裡(?:候補|備取).{0,12}(?:遞補後|補完|用完).{0,9}(?:只剩|剩下?)'+n+u));
+ if(!Object.keys(found).length&&postCorrection&&/(?:理事|監事)不是/.test(t)){
+  const r=t.match(/(理事|監事)不是/)[1];found[r]={total:num(postCorrection[1]),cur:num(postCorrection[2]),confirmed:true};
+ }
+ if(correction&&!Object.keys(found).length){
+  const old=Object.entries(correction);
+  const value=capture(t,true);
+  if(old.length!==1||!value||/(?:理事|監事)/.test(t)&&!t.includes(old[0][0]))return null;
+  const [r,info]=old[0];
+  found[r]={total:info.total,cur:num(value[1]),confirmed:info.confirmed||finished.test(t)};
+ }
+ if(!Object.keys(found).length)return null;
+ if(Object.values(found).some(f=>!Number.isInteger(f.total)||f.total<1||f.total>150||f.cur!=null&&(f.cur<0||f.cur>f.total)))return null;
+ const lines=Object.entries(found).map(([r,f])=>{
+  if(f.cur===null)return r+'章程定 '+f.total+' 席，只需確認依序遞補後還有幾位在任。';
+  const min=Math.ceil(f.total*2/3);
+  const conclusion=f.cur<min?'須補選 '+(f.total-f.cur)+' 席足額，回到 '+f.total+' 席，由會員（代表）大會依法辦理。':'已達三分之二，不因這條強制補選。';
+  if(!f.confirmed){if(f.cur>=min)return r+'已知 '+f.cur+'／'+f.total+' 席，已達三分之二，不因這條強制補選；如還有具資格的候補，依序辦理。';return r+'章程定 '+f.total+' 席，現在有 '+f.cur+' 席。先確認同職候補是否已依序遞補；如果遞補完仍是 '+f.cur+' 席，'+conclusion;}
+  return r+'遞補後 '+f.cur+'／'+f.total+' 席：'+(f.cur<min?'未達三分之二（至少 '+min+' 席），':'')+conclusion;
+ });
+ return {...cfg,guarded:true,title:'依章程席次及遞補後在任數判斷',summary:lines.join(' ')+' 這是本屆缺額，不另外開新屆或重算整屆任期。',
+  steps:[fillOrder,['檢查真正出缺及遞補紀錄','理事、監事各算各的。這裡只看任內出缺及遞補後在任席次，不拿某次會議的出席人數代入。']],
+  refs:[ordinaryFill,ordinaryOrder,ref('人民團體選舉罷免辦法第18條：本屆任期','D0050093',18)],
+  boardSeatContext:{org:'association',oralReplacement:found}};
+}
+
 function associationDirectorSeats(q,prior) {
+ const oral=colloquialReplacementSeats(q,prior);if(oral)return oral;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>425)return null;
  const paired=chairAndDirectorSeats(raw,prior);if(paired)return paired;
