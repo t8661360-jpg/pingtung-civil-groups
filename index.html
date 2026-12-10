@@ -1639,6 +1639,7 @@ let splitMortgageVoteContext=null;
 let commercialAssemblyVotesContext=null;
 let commercialSeparatedTallyContext=null;
 let commercialRecallCountsContext=null;
+let commercialConvenerContext=null;
 let commercialClosureOralContext=null;
 let commercialMemberBusinessContext=null;
 let commercialRepChangeSeatsContext=null;
@@ -1941,6 +1942,7 @@ async function ask(q){
   const heldCommercialAssemblyVotes=commercialAssemblyVotesContext;commercialAssemblyVotesContext=null;
   const heldCommercialSeparatedTally=commercialSeparatedTallyContext;commercialSeparatedTallyContext=null;
   const heldCommercialRecallCounts=commercialRecallCountsContext;commercialRecallCountsContext=null;
+  const heldCommercialConvener=commercialConvenerContext;commercialConvenerContext=null;
   const heldCommercialChamberActor=commercialChamberActorContext;commercialChamberActorContext=null;
   const heldCommercialRepChangeSeats= commercialRepChangeSeatsContext;commercialRepChangeSeatsContext=null;
   const heldCommercialMemberBusiness=commercialMemberBusinessContext;commercialMemberBusinessContext=null;
@@ -2188,8 +2190,8 @@ async function ask(q){
   if(registeredMemberMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registeredMemberMeeting);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock?.numericMemberPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
-  const commercialConvenerMeetings=window.verifiedCommercialConvenerMeetings?.(originalAsk);
-  if(commercialConvenerMeetings){financeMeetingPlanner=null;renderAnswer(originalAsk,commercialConvenerMeetings);return;}
+  const commercialConvenerMeetings=window.verifiedCommercialConvenerMeetings?.(originalAsk,heldCommercialConvener);
+  if(commercialConvenerMeetings){commercialConvenerContext=commercialConvenerMeetings.commercialConvenerContext??null;financeMeetingPlanner=null;renderAnswer(originalAsk,commercialConvenerMeetings);return;}
   const catchupFinal=window.verifiedCatchupFinal?.(originalAsk);
   if(catchupFinal){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;if(catchupFinal.budgetApprovalContext)budgetApprovalContext=catchupFinal.budgetApprovalContext;renderAnswer(originalAsk,catchupFinal);return;}
   const catchupFollowup=window.verifiedCatchupFollowup?.(originalAsk);
@@ -4159,7 +4161,7 @@ touch();
 <script src="association-director-lecture-fee.js?v=1"></script>
 <script src="in-kind-donation-distinction.js?v=20261202-donation-steps-oral-20261204-dues-and-prior-batch"></script>
 <script src="meeting-convening-distinction.js?v=20261207-595"></script>
-<script src="commercial-convener-meetings.js?v=20261206-commercial-convener-meetings"></script>
+<script src="commercial-convener-meetings.js?v=20261211-commercial-convener-meetings"></script>
 <script src="stalled-board-meeting.js?v=20261206-monitor-failures"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>

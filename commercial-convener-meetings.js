@@ -4,9 +4,37 @@ const ref=(title,p,n)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle
 const unauthorized=/(?:無故|沒有理由|沒有正當理由|沒理由|沒正當理由|無正當理由|沒開也沒理由|沒開也沒原因|無理由)/;
 const notCalled=/(?:漏開|會次漏(?:了)?|未依法召[集開]|未依(?:規定|本法[^,，。;；!?]{0,12})召[集開]|未開|未召開|未召集|沒開(?:會)?|沒有開(?:會)?|沒有召集|沒有召開|沒召集|沒召開|不召集|不召開|不開(?:會)?|沒開過|都沒開|不開理事會|不開監事會|沒叫(?:理事|大家)開(?:理事會|監事會))/;
 const attendance=/(?:另一位|另外一位|第二位|另有|其他|還有|相比|同時另一位)(?:[^,，。;；!?]{0,10})?(?:理事|監事)(?:[^,，。;；!?]{0,20})(?:真正缺席|真缺席|真的缺席|缺席|真的沒到)/;
-function route(q){
+const pairScope=/(?:縣(?:內)?商業同業公會|商業同業公會).*(?:縣商業會|縣市商業會)|(?:縣商業會|縣市商業會).*(?:縣(?:內)?商業同業公會|商業同業公會)/;
+const n28={兩:2,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
+const countOf=s=>n28[s]??Number(s);
+const re28='(?:漏開(?:的是)?|(?:會)?漏召集(?:的是)?|(?:無故)?未召集(?:的)?)([2-9]|[1-9][0-9]|兩|二|三|四|五|六|七|八|九|十)(?:個(?:該開的)?)?(?:理事會|監事會)?(?:會次|次|監事會|理事會|(?=[,，。;；!?]|$))';
+function pairResult(x){
+ const c=x.convenerCount;const chair=x.convener==='super'?'監事會召集人':'理事長';
+ const act=x.convener==='super'?'另行改推監事會召集人':'另行改選理事長，不是由會員大會重選整批理事';
+ const tally=c>2?'無故未召集 '+c+' 個會次，已超過兩個；應解除'+chair+'的召集職務並'+act+'。第28條不當然使理事或監事席次出缺。':'只有 '+c+' 個會次，尚未達「超過兩個」；不能僅因這些會次按第28條解職。';
+ let steps=x.secondary==='absence'?
+  [['商業同業公會｜理事長未召集',tally],['縣商業會｜普通監事缺席','第29條須本人出席，請他人代理不算到場。連續缺席滿兩個會次視同辭職，由候補監事依序遞補；不可與公會理事長的召集會次合算。']]:
+  [['縣商業會｜監事會未召集',tally],['商業同業公會｜理事會未召集','只有 '+x.guildCount+' 個會次，尚未達「超過兩個」，不按第28條解職。']];
+ return {direct:true,guarded:true,category:'商業團體｜未召集與未出席分開',title:'公會和商業會分別認定',summary:steps.map(s=>s.join('：')).join(' '),steps,refs:[ref('商業團體法第31條：分別召開','D0050100',31),ref('施行細則第28條：未召集','D0050101',28),ref('施行細則第29條：缺席','D0050101',29),ref('施行細則第41條：商業會準用','D0050101',41)],commercialConvenerContext:x,questionState:{focus:'commercial-convener-nonmeeting'}};
+}
+function paired(t,last){
+ if(/^(?:換新題|另起一題|另一場|新問題)|(?:不是|並非)商業團體|合作社|工業同業|(?:不是|並非)無故|已依法召集|只是流會/.test(t))return null;
+ if(last?.secondary==='absence'&&/^(?:接剛才|延續上題|更正上一題)/.test(t)&&/只更正商業同業公會理事長/.test(t)&&/縣商業會普通監事仍連續缺席兩次/.test(t)){
+  const m=t.match(new RegExp(re28));
+  return m?pairResult({...last,convenerCount:countOf(m[1])}):null;
+ }
+ if(!pairScope.test(t)||!/無故/.test(t))return null;
+ const both=t.match(new RegExp('縣商業會監事會的召集人無故'+re28+'[^。]*?商業同業公會理事長則只'+re28));
+ if(both&&countOf(both[2])===2)return pairResult({convener:'super',convenerCount:countOf(both[1]),secondary:'convener',guildCount:2});
+ const mixed=t.match(new RegExp('商業同業公會理事長無故'+re28+'.*?縣商業會普通監事不是召集人.*?連續兩次無故未親到'));
+ if(mixed)return pairResult({convener:'board',convenerCount:countOf(mixed[1]),secondary:'absence'});
+ return null;
+}
+
+function route(q,last){
  const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
- if(!t||t.length>320||!/商業同業公會/.test(t)||/(?:不是|並非|不問)商業同業公會|合作社|一般協會|社會團體|工業|職業公會|縣商業會|市商業會|商業總會|聯合會|抵押|章程修正|改選結果|罷免|選票|監事查帳|補助|會員(?:代表)?大會|7日|七日|選票|代墊/.test(t))return null;
+ const pair=paired(t,last);if(pair)return pair;
+ if(!t||t.length>320||!/(?:商業同業公會|我們同業公會)/.test(t)||/(?:不是|並非|不問)商業同業公會|合作社|一般協會|社會團體|工業|職業公會|縣商業會|市商業會|商業總會|聯合會|抵押|章程修正|改選結果|罷免|選票|監事查帳|補助|會員(?:代表)?大會|7日|七日|選票|代墊/.test(t))return null;
  const u=t.replace(/^(?:更正[:：,，]?)?(?:不是|並非|不問)(?:理事|監事)(?:本人)?(?:沒有出席|沒出席|不出席|沒來|沒到|缺席)[,，。;；:：]/,'');
  if(/(?:不是|並非)(?:理事長|召集人|常務監事)(?:沒開|不開|不召集|沒有開)|依法(?:召集|通知)但(?:出席|流會)|(?:有|已)(?:依法)?召集但流會|並非無故|不是無故|公假理由已/.test(u))return null;
  const board=/理事長|會長/.test(u)&&/理事會|(?:叫|通知)理事(?:來|到|開會)/.test(u);
