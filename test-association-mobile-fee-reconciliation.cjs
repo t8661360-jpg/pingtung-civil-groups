@@ -53,3 +53,21 @@ ck('我們是協會，三位會員各繳1000元會費，平台說前一筆退款
 const nope=ck('協會LINE Pay本批新收1000元會費，前一筆沒有退款成功，說可能同一批扣抵退款1000元，手續費0元，銀行撥款0元；收據怎麼做？',/不先從本批扣除/);
 assert.doesNotMatch(text(nope),/銀行入帳 0 元對得上/);
 ck('協會會員繳會費的 LINE Pay 這期退款已完成1000元，但不知道是不是銀行這批扣的。可直接用銀行淨額開嗎？',/不先從本批扣除.*不按銀行數字開收據/);
+
+const financeControls=require("./association-mobile-fee-reconciliation.js").associationFinancialControls;
+const financeCross={"A": "一般協會這次收活動費，須不須開正式收據並留存根？用協會帳戶提存款時誰要共同蓋章？", "B": "我們一般社會團體，有常設辦事處跟常設委員會，到了會計年度終了能各做各的報表嗎？今年有活動收入收據須留存根嗎？財務人力編制不足，別的工作人員可兼辦嗎？", "C": "不是勸募，是一般協會收活動費，想問四件事：正式收據要不要開、要留下哪份、從協會帳戶領錢要幾種人共同蓋章、常設辦事處的財務年終是否要合併報表？", "D": "一般社會團體，不是工商公會。一方面收活動費，正式收據和存根怎麼辦；提用存款能不能只有理事長自己蓋章；若編制不足能否由別的工作人員兼會計出納；另有常設小組，年終能不能只交自己的報表不由總會合併？請逐項回答。", "E": "更正：沒有要領存款，也不是常設小組，只是臨時成立一週的活動工作組。第18條那個常設內部小組的合併報表規則還能直接套嗎？活動收入的正式收據還需要開及留存根嗎？", "F": "換題：普通協會會員大會紀錄閉會多久內報備？"};
+for (const key of 'ABCD') {
+ const a=financeControls(financeCross[key]);
+ assert.match(a?.summary??'',/正式收據並留存根/,key);
+ if(key!=='B')assert.match(a.summary,/團體負責人、秘書長或總幹事，以及財務人員.*共同蓋章/);
+ if(key!=='A')assert.match(a.summary,/會計年度終了時編製合併報表/);
+ if(key==='B'||key==='D')assert.match(a.summary,/編制不足時，得由其他工作人員兼辦/);
+}
+const matchedFinance=financeControls(financeCross.E,financeControls(financeCross.D).financialControlsContext);
+assert.match(matchedFinance?.summary??'',/臨時工作組，不直接套用/);
+assert.match(matchedFinance.summary,/正式收據並留存根/);
+assert.doesNotMatch(matchedFinance.summary,/共同蓋章/);
+for(const q of [financeCross.F,'我們是商業同業公會，收入要開收據，提用存款誰蓋章？','同一協會用平台代收活動費，手續費與正式收據怎麼算？','我們社團類型不確定，收入要開收據、帳戶提存款誰蓋章？'])assert.equal(financeControls(q,{financialControls:true}),null,q);
+
+assert.match(financeControls("我們一般協會收的活動費要不要開收據留存根？這次從協會帳戶提款，理事長一個蓋章就行嗎？").summary,/共同蓋章/);
+assert.match(financeControls("我沒說是一般協會還是商業同業公會，想問活動費要不要開正式收據和提用存款誰要在領款憑證蓋章？").summary,/先確認立案證書/);

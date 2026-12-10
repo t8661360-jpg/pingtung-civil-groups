@@ -1772,6 +1772,7 @@ let associationTaxSplitContext=null;
 let employmentExitContext=null;
 let noticeCalendarContext=null;
 let paymentOrderContext=false;
+let associationFinancialControlsContext=null;
 let fineLiabilityContext=null;
 let charterConsentContext=null;
 let charterVoteContext=null;
@@ -1895,6 +1896,7 @@ async function ask(q){
   const heldEmploymentExit=employmentExitContext;employmentExitContext=null;
   const heldNoticeCalendar=noticeCalendarContext;noticeCalendarContext=null;
   const heldPaymentOrder=paymentOrderContext;paymentOrderContext=false;
+  const heldAssociationFinancialControls=associationFinancialControlsContext;associationFinancialControlsContext=null;
   const heldFineLiability=fineLiabilityContext;fineLiabilityContext=null;
   const heldCharterConsent=charterConsentContext;charterConsentContext=null;
   const heldCharterVote=charterVoteContext;charterVoteContext=null;
@@ -2085,6 +2087,8 @@ async function ask(q){
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
+  const associationFinancialControls=window.verifiedAssociationFinancialControls?.(originalAsk,heldAssociationFinancialControls);
+  if(associationFinancialControls){financeMeetingPlanner=null;associationFinancialControlsContext=associationFinancialControls.financialControlsContext;renderAnswer(originalAsk,associationFinancialControls);return;}
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
@@ -3782,7 +3786,7 @@ touch();
 <script src="post-election-first-meeting.js?v=4"></script>
 <script src="member-roster-access.js?v=20261127-election-copy"></script>
 <script src="association-shared-account.js?v=20261130-dues-offset"></script>
-<script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
+<script src="association-mobile-fee-reconciliation.js?v=20261210-financial-controls-v2"></script>
 <script src="association-meeting-video-vote.js?v=20261201-charter-percent-u41"></script>
 <script src="association-dues-voting-status.js?v=20261207-595"></script>
 <script src="association-record-disclosure.js?v=20261204-audit-public-privacy"></script>

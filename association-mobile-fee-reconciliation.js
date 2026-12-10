@@ -202,6 +202,33 @@ function route(question,prior=false){
  if(wallet&&/linepay/i.test(clean)&&diff)sources.push(settlement);
  return {...base,title:'協會收款：正式收據與平台或銀行對帳分開',summary:wallet?(fee||typed==='dues'?'收到會費仍要開正式收據；':'先按實際收費與交易性質核對憑證；')+'是否可用這個行動支付，先核對團體帳戶、業者審核及撥款方式，不用私人錢包代收。':'先分款項，再按正式收據、交易憑證和實際入帳明細查對。',steps,refs:[...new Map(sources.map(x=>[x.source,x])).values()]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+// Ordinary associations: keep receipts, bank withdrawals and annual consolidation distinct.
+function associationFinancialControls(q, prior){
+ let t=String(q||'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>440||/^(?:換題|另問|新問題|換個問題)/.test(t))return null;
+ t=t.replace(/(?:並?不是|不屬於)(?:工商公會|工商團體|商業同業公會|合作社|勸募)(?=[,，。;；、]|是|而)/g,'');
+ if(/(?:沒說|不確定|不知道).{0,9}(?:一般協會|社會團體).{0,8}(?:還是|或是)(?:商業同業公會|工商團體)/.test(t)&&/收據|存根/.test(t)&&/提(?:用|領)?存款|提款|領款憑證/.test(t)){
+  return {direct:true,category:'團體財務｜先分適用規則',title:'先確認是一般協會，還是商業同業公會',summary:'你問的是團體收入要用什麼收據，以及領款憑證誰要蓋章。請先確認立案證書所列的團體類型；這兩類財務規定不同，不先套用一般協會的三方蓋章規則。',refs:[fin(17),{title:'工商團體財務處理辦法',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050106'}],questionState:{focus:'cross-association-financial-controls'}};
+ }
+ if(/工商公會|工商團體|商業(?:同業)?公會|合作社|公益勸募|支付命令|支付平台|手續費|LINEPay|信用卡|退費|保管年限|銷毀|核銷|勸募/.test(t))return null;
+ const social=/一般(?:社會團體|協會)|普通(?:社會團體|協會)|(?:我們|本)協會/.test(t);
+ const statedFollow=prior?.financialControls===true&&/^(?:更正|補充|那)/.test(t);
+ if(!social&&!statedFollow)return null;
+ const receipts=/收據|存根/.test(t)&&/收入|收費|活動費|報名費|要開|要留/.test(t);
+ const withdrawal=/提(?:用|領)?存款|領存款|帳戶.{0,7}(?:領錢|提款)|領款憑證/.test(t)&&!/沒有要領存款|不要領存款|不是問領存款/.test(t);
+ const staff=/編制不足|人力不夠|人力不足|其他工作人員兼|兼(?:辦)?會計.*出納/.test(t);
+ const report=/(?:常設|臨時).{0,14}(?:辦事處|委員會|小組|工作組)|(?:辦事處|委員會|小組).{0,15}(?:合併報表|常設)/.test(t)&&/合併|年終|年底|年度終了|報表/.test(t);
+ const temporary=/不是常設|臨時成立|短期.{0,5}(?:小組|工作組)/.test(t);
+ if([receipts,withdrawal,staff,report].filter(Boolean).length<2)return null;
+ const steps=[];
+ if(receipts)steps.push(['活動收入要開收據，也要留存根','依第17條，收入應開正式收據並留存根備查；確認實際收款與款項性質，再依團體帳務記錄。']);
+ if(withdrawal)steps.push(['從團體帳戶提用存款，不能一人蓋章','由團體負責人、秘書長或總幹事，以及財務人員，三方在領款憑證上共同蓋章。']);
+ if(staff)steps.push(['財務原則專任，編制不足可兼辦','財務人員辦理會計、出納及財物管理；團體編制不足時，得由其他工作人員兼辦。']);
+ if(report)steps.push(['分清常設組織和臨時工作組',temporary?'已說明是臨時工作組，不直接套用第18條的常設內部組織合併報表規定；其收支仍按本會帳務記錄，不得漏列。':'常設的辦事處、委員會、小組或其他內部作業組織，由團體在會計年度終了時編製合併報表，不是各交一份就算完成。']);
+ return {direct:true,category:'一般社會團體｜財務作業',title:'收據、提用存款與年終報表是不同程序',
+  summary:steps.map(x=>x[1]).join('\n\n'),steps,refs:[fin(17),...(report?[fin(18)]:[])],financialControlsContext:{financialControls:true},questionState:{focus:'cross-association-financial-controls'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,associationFinancialControls};return;}
 root.verifiedAssociationFeeReconciliation=route;
+root.verifiedAssociationFinancialControls=associationFinancialControls;
 })(typeof window!=='undefined'?window:globalThis);
