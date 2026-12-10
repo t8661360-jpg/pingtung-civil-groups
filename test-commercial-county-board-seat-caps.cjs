@@ -27,3 +27,18 @@ test('company delegate count is never a city chamber total, and corrections reta
  a.match(f.summary,/派一位負責人.*2席超過/);
  a.equal(route('換新題：一般協會公司想派兩位經理，可以嗎？',z.commercialCountyBoardCapsContext),null);
 });
+
+test('negative labels cannot steal stated scope; same headcounts and compact totals stay separate',()=>{
+ const a1=route('屏東縣的商業同業公會，不是縣商業會，會員代表50人，章程想訂理事23席，法定上限會不會擋？');
+ a.equal(a1.steps.length,1);a.match(a1.summary,/商業同業公會.*最多21席.*23席，超過/);
+ const b=route('我們是縣內那個單一行業公會，有50個會員代表，不是縣商會。想排23張理事椅，光沒超過代表的一半就行嗎？');
+ a.match(b.summary,/代表50人.*23席，超過/);
+ const c=route('同樣各有50名會員代表，甲是縣商業同業公會，乙是縣商業會。兩邊都想設25名理事，哪個可、哪個不行？');
+ a.match(c.steps[0][1],/25席，超過/);a.match(c.steps[1][1],/25席，未超過/);
+ const d=route('甲縣級商業同業公會有40名代表、想定21位理事及7位監事；乙縣商業會有56名代表、章程27理事9監事。甲理事21可不可以、監事7跟著21計對嗎？乙理事27可不可以、直接公司會員的人能產生10理事及4監事嗎？');
+ a.match(d.steps[0][1],/40人.*21席，超過/);
+ a.match(d.steps[1][1],/27席，未超過.*所問10席超過.*所問4席超過/);
+ const e=route('只更正甲的全體會員代表數為42，不是40，仍是縣商業同業公會，章程想設21理事，這次會超過半數限制嗎？',d.commercialCountyBoardCapsContext);
+ a.match(e.steps[0][1],/42人.*21席，未超過/);a.match(e.steps[1][1],/56人/);
+ a.equal(route('換新題：一般協會普通理事要怎麼辭職？',e.commercialCountyBoardCapsContext),null);
+});

@@ -20,18 +20,23 @@ const refs={
  chamber:{title:'商業團體法第61條：商業會理監事名額',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno=61'},
  companies:{title:'商業團體法第60條：公司行號直接會員產生的理監事名額',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno=60'}
 };
-const G='(?:屏東縣|縣內|縣(?:市)?|某業的縣)(?:的)?商業同業公會|屏東[^。；！？]{0,10}商業公會';
-const C='(?:屏東縣|本縣|縣(?:市)?)商業會';
+const G='(?:屏東縣|縣內|縣(?:市)?級?|某業的縣)(?:的|這個)?商業同業公會|屏東[^。；！？]{0,10}商業公會|縣內(?:那個)?(?:單一)?行業公會';
+const C='(?:屏東縣|本縣|縣(?:市)?)(?:商業會|商會)';
 const cardName={guild:'縣（市）商業同業公會',chamber:'縣（市）商業會'};
-const repRe=['(?:全體|全數|全部|有效|共有|計有|共)?(?:會員)?代表(?:總數)?(?:人數)?(?:都|也是|也為|共有|共|為|有|是|變成?|改為|改成|降為|變到)?'+N+U,N+U+'(?:有效)?(?:會員)?代表'];
-const peopleTag='直接(?:入會|會員)|公司行號直接會員|(?:直接會員)?產生的';
+// An explicit number of representatives is different from the expression 「代表一半」.
+const repRe=['(?:全體|全數|全部|有效|共有|計有|共)?(?:會員)?代表(?:總數|數)?(?:人數)?(?:都|也是|也為|共有|共|為|有|是|變成?|改為|改成|降為|變到|只有|僅有)?'+N+'(?:人|位|個|名)',N+'(?:人|位|個|名)(?:有效)?(?:會員)?代表','(?:全體|有效|有|至少有)'+N+'(?:會員)?代表(?=[，。；！？]|$)'];
+const peopleTag='直接(?:入會|會員|公司會員)|公司行號直接會員|(?:直接會員)?產生的';
 function parse(s){
  const clean=s.replace(new RegExp('(?:不是|並非|並不是)'+N+U,'g'),'');
  const tag=clean.match(new RegExp(peopleTag));
  let ordinary=tag?clean.slice(0,tag.index):clean, company=tag?clean.slice(tag.index):'';
  if(tag){const t=company.match(/(?:該商業會|商業會原本|商業會應有|總席次|原本法定).{0,10}理事/);if(t){ordinary+='，'+company.slice(t.index);company=company.slice(0,t.index);}}
- const read=(v,job)=>number(v,[job+'(?:想設|計畫設|原來是|規劃|名額(?:是|為)?|總數(?:為|是)?|想選|有|改為|改成|是|的有|設|變為|變成|改|想排)?'+N+U,'(?:想訂|想設|想選|能設|可設|想排|設|選|排|定)'+N+'(?:席|位|名|個|人|張)'+job]);
- return {rep:number(clean,repRe),director:read(ordinary,'理事'),monitor:read(ordinary,'監事'),cd:company?read(company,'理事'):null,cm:company?read(company,'監事'):null};
+ const read=(v,job)=>number(v,[job+'(?:想設|計畫設|原來是|規劃|名額(?:是|為)?|總數(?:為|是)?|想選|有|改為|改成|是|的有|可以設到其中|可設到|設到|設|變為|變成|改|寫|想排|還能設)?'+N+U,'(?:章程(?:可|想)定|原訂|擬|想占|想訂|想定|想設|計畫設|想選|能設|可設|想排|設|選|排|定|與|及|跟)'+N+'(?:席|位|名|個|人|張)?'+job]);
+ const companyRead=(job)=>read(company,job)??number(company,[N+U+job]);
+ const head=ordinary.split(/[。？！]/,1)[0];
+ const compact=head.match(new RegExp('章程(?:擬定|想訂|規劃|設|定)?'+N+U+'理事'+N+U+'監事'));
+ const office=(job)=>(compact?n(compact[job==='理事'?1:2]):null)??read(head,job)??number(head,[N+U+job])??read(ordinary,job);
+ return {rep:number(clean,repRe),director:office('理事'),monitor:office('監事'),cd:company?companyRead('理事'):null,cm:company?companyRead('監事'):null};
 }
 // Company delegates, seats won by that class, and the chamber's total seats are distinct.
 function companyChamberFacts(text){
@@ -65,28 +70,33 @@ function companyChamberAnswer(f,old){
  return {direct:true,category:'商業團體｜代表與席次',title:'公司派一位代表，不等於全會只有一個代表',summary:result.join(''),steps,refs:[refs.companies,refs.chamber,{title:'商業團體法第15、16條：同業公會代表',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}],commercialCountyBoardCapsContext:{companyChamber:d},questionState:{focus:'cross-commercial-county-board-seat-caps'}};
 }
 function route(input,prev){
- const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/[,.!?;:]/g,c=>({',':'，','.':'。','!':'！','?':'？',';':'；',':':'：'})[c]);
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/[,.!?;:]/g,c=>({',':'，','.':'。','!':'！','?':'？',';':'；',':':'：'})[c]);
+ const t=raw.replace(new RegExp('(?:不是|並非|不屬於|不問)(?:'+G+'|'+C+')(?=[，。；！？：]|$)','g'),'');
  if(!t||t.length>520||/工業同業公會|普通合作社|一般協會|職業公會|工會|聯合會|全國|省商業會|直轄市|高雄市|臺北市|台北市|罷免|辭職|解任|當選無效|候補|常務|監事會召集人|會費|勸募|股金|年資|國籍|表決|怎麼(?:修章|修改章程)|幾天(?:前)?通知|出席門檻|出席(?:夠|不足)|買賣|財產|決算|預算/.test(t))return null;
- const follow=prev&&/^(?:再更正|更正|補充|其實|只改)/.test(t)&&!/另問|換題|換新題|新題/.test(t);
+ const follow=prev&&/^(?:再更正|更正|補充|其實|只改|只更正)/.test(t)&&!/另問|換題|換新題|新題/.test(t);
  if((new RegExp(C).test(t)||follow&&prev?.companyChamber)&&!/另有.{0,18}商業同業公會.{0,14}(?:理事|監事)/.test(t)){
   const mixed=companyChamberAnswer(companyChamberFacts(t),follow?prev?.companyChamber:undefined);
   if(mixed)return mixed;
  }
 
- if(!/理事|監事/.test(t)||!/上限|席|名額|理事想設|可行|超過|當上|代表變|代表是/.test(t))return null;
+ if(!/理事|監事/.test(t)||!/上限|席|名額|理事想設|可行|超過|當上|代表變|代表是|理事椅|想定|名理事|位理事|可定.{0,10}理事|擬.{0,9}理事|會員代表從.{0,7}改/.test(t))return null;
  const parts=[...t.matchAll(new RegExp('(?<guild>'+G+')|(?<chamber>'+C+')','g'))];
  if(!parts.length)return null;
- const shared=number(t.slice(0,parts[0].index),['(?:兩邊|兩個團體|兩種團體).{0,14}(?:代表|會員代表)(?:都|均|皆|是|為|有)?'+N+U]);
+ const prefix=t.slice(0,parts[0].index);
+ const shared=number(prefix,['(?:兩邊|兩個團體|兩種團體).{0,14}(?:代表|會員代表)(?:都|均|皆|是|為|有)?'+N+U,'(?:同樣)?(?:各有|各是|都有|一樣|兩邊都是|兩邊均為)'+N+'(?:人|位|個|名)(?:會員)?代表'])??(parts.length===1?number(prefix,repRe)??(follow?number(prefix,['全體(?:會員)?代表(?:人數|數)(?:為|是|改為|改成)'+N+'(?=[，。；！？]|$)']):null):null);
+ const sharedDirector=parts.length>1?number(t,['(?:兩邊|兩個團體|兩種團體)(?:都|均|皆)(?:想設|擬設|設)'+N+U+'理事','(?:可各選|各自可選|各選|均可選)'+N+'(?:位|席|名|人)理事']):null;
  const ctx=follow?Object.fromEntries(Object.entries(prev).map(([k,v])=>[k,{...v}])):{};
  let touched=false;
  for(let i=0;i<parts.length;i++){
   const m=parts[i],k=m.groups.guild?'guild':'chamber',s=t.slice(m.index+m[0].length,parts[i+1]?.index??t.length);
   const found=parse(s);
+  if(follow){const update=number(s,['(?:會員)?代表(?:人數)?從(?:[0-9零一二兩三四五六七八九十百]{1,5})(?:位|人|名)?改(?:到|為|成)'+N+'(?:位|人|名|(?=[，。；！？]|$))']);if(update!==null)found.rep=update;}
   // A reference to the other organization with no new numerical facts leaves it alone.
   if(Object.values(found).every(v=>v===null)&&shared===null)continue;
   const next={...(ctx[k]??{})};
   for(const [f,x] of Object.entries(found))if(x!==null)next[f]=x;
   if(found.rep===null&&shared!==null)next.rep=shared;
+  if(next.director===undefined&&sharedDirector!==null)next.director=sharedDirector;
   if(next.rep!==undefined&&next.rep<1)continue;
   if(!next.director&&!next.cd&&next.cm===undefined&&next.rep===undefined)continue;
   if(next.cd!==undefined&&k!=='chamber')continue;
