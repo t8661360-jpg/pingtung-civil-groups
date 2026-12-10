@@ -35,7 +35,8 @@ function route(q,old){
   dates[k]=actual.length&&new Set(actual).size===1?actual[0]:next&&actual.length===0?old[k]:null;
  }
  const reminder=/line.{0,10}(?:只提醒|提醒|提醒用|不做投票|不投票)/i.test(t)&&!/line.{0,8}(?:取代|代替|直接投|投票收)/i.test(t);
- const replace=/line.{0,6}(?:取代|代替|直接投|投票收)|改用line.{0,8}投票|線上投票.{0,9}(?:取代|代替)/i.test(t);
+ const affirmative=t.split(/[，,、；;。!?？！]/).filter(v=>!/(?:不用|不拿|不以|不會用|不做|不收)(?:line)?(?:.{0,6})?(?:投票|電子票|取代)|(?:line).{0,8}(?:只提醒|不做投票|不收票)/i.test(v)).join('，');
+ const replace=/line.{0,6}(?:取代|代替|直接投|投票收|作(?:為)?投票|用來投票)|改用line.{0,8}投票|線上投票.{0,9}(?:取代|代替)/i.test(affirmative);
  const approved=/辦法.{0,10}(?:理事會通過|理事會已|通過了)|經理事會通過/.test(t);
  const filed=/(?:已|後)(?:向.{0,7})?報備|通過後報備/.test(t);
  const steps=[];
@@ -47,6 +48,7 @@ function route(q,old){
  if(dates.ballot!=null)known.push('開票前 '+dates.ballot+' 日寄紙票，'+(dates.ballot>=30?'符合 30 日的時間要求。':'不足 30 日，不可按這個時程寄票。'));
  if(replace)known.push('LINE 或線上回覆不能取代這項法定紙本通訊選票。');
  if(dates.ballot==null&&/會員大會(?:日)?前|投票日(?:前|起)|開票日沒說/.test(t))known.push('只知道相對於大會或投票的日期，還不能判定寄票期限；只需確認實際開票日。');
+ if(/草案|網路(?:說|傳)|新版.{0,10}(?:不知|未生效)/.test(t))known.push('未確認生效的新說法或草案不能替代所列現行條文。');
  if(reminder)known.push('LINE 只作額外提醒、並未取代正式通知或依期寄送的紙本選票，不等於用 LINE 投票。');
  steps.push(['兩道期限都由開票日往前算','理事會應在開票日 45 日前開會審定會員（會員代表）資格並造冊供會員閱覽；同次開票日 30 日前依名冊印製、寄送紙本通訊選票。核對的是理事會何時開會及紙票何時寄出，不是一般現場選舉的 15 日。']);
  steps.push(['選務辦法另報備查',approved&&!filed?'即使理事會已通過選務辦法，仍要報主管機關備查。':'選務辦法須提理事會通過後實施，另報主管機關備查；含通知、選務人員、投票規則與認定、開票、爭議及當選通知公告。']);

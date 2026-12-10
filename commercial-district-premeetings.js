@@ -13,7 +13,7 @@ const a30=ref('商業團體法第30條：分區預備會議','D0050100',30),a62=
  a24=ref('商業團體法施行細則第24條：理事會及備查','D0050101',24),a40=ref('商業團體法施行細則第40條：公司、行號代表分區','D0050101',40),
  a6=ref('商業團體法第6條：組織主管機關','D0050100',6);
 const guild='(?:(?:商業)?同業公會|縣內同業會)',chamber='(?:商業會|縣商會)';
-const split='(?:分開預備|預備會|分區.{0,22}(?:選|小會|開|改選|代表)|按區.{0,16}(?:選|代表)|地域.{0,16}(?:代表|選))';
+const split='(?:分區(?:嗎|可不可以|要不要|行不行)|分開預備|預備會|分區.{0,22}(?:選|小會|開|改選|代表)|按區.{0,16}(?:選|代表)|地域.{0,16}(?:代表|選))';
 const companies='公司[、，及與或]?行號(?:的)?(?:直接)?(?:會員)?(?:的)?';
 const reKinds=new RegExp('('+guild+'|'+chamber+')','g');
 const cleanNeg=s=>s.replace(new RegExp('(?:不是|並非|不問)'+n+'(?:名|位|人|個)?[，、。；]?', 'g'),'')
@@ -30,7 +30,7 @@ function parse(s){
 }
 function directCount(s){
  const patterns=[
- companies+'(?:會員)?代表(?:人數|總數)?(?:只有|僅有|共|有|是|達|剛好|正好)?'+n+'(?:位|名|人|個)',
+ companies+'(?:會員)?代表(?:人數|總數)?(?:只有|僅有|共|有|是|達|剛好|正好)?'+n+'(?:位|名|人|個|(?=[，。；！？,.;!?]|$))',
  n+'(?:位|名|人|個)'+companies+'(?:會員)?代表',
  companies+'(?:會員)?代表(?:人數)?(?:超過|破)(?:300|三百)'];
  for(let i=0;i<patterns.length;i++){const m=s.match(new RegExp(patterns[i]));if(m){if(i===2)return {state:'over'};const k=value(m[1]);if(Number.isInteger(k)&&k>=0&&k<=9999)return {count:k,state:k>300?'over':'not'};}}
@@ -53,7 +53,7 @@ function route(q,old){
   const newFacts=k==='guild'?parse(s):directCount(s);
   const statedTotal=k==='chamber'?parse(s):{};
   const held=continued?old[k]:null;
-  const f=newFacts.state?newFacts:held&&!statedTotal.state?held:{};
+  const f=newFacts.state?newFacts:held&&!statedTotal.state?{...held}:{};
   if(k==='chamber'&&!f.state&&statedTotal.count!=null&&statedTotal.count<=300){f.state='not';f.totalOnly=statedTotal.count;}
   result[k]=f;
  }
@@ -71,6 +71,7 @@ function route(q,old){
   else lines.push('縣商業會：全會代表總數不是分母。只需確認其中有多少名是公司、行號直接會員的代表；該批超過 300 才能先分區選，再與團體會員代表合開。');
  }
  if(!lines.length)return null;
+ if(/草案|網路(?:說|傳)|新(?:版|規).{0,6}(?:未生效|不知|不知道)/.test(t))lines.push('未核實的新說法或草案不當作現行規定；以下以所列現行官方條文為準。');
  step.push(['先按人數比例，不直接平分','以各區適用的會員代表人數比例分配應選代表名額；人數不同不逕自平均分配，具體名額按該會規定與已確認人口計算。']);
  step.push(['理事會及主管機關程序','地域劃分及應選代表名額比例經該會理事會通過，報組織主管機關備查；屏東縣級由屏東縣政府主管，不套一般協會的分區規定。']);
  return {direct:true,guarded:true,category:'商業團體｜分區預備會議',title:'商業同業公會與縣商業會的三百分母不同',summary:lines.join(' '),steps:step,refs:result.chamber?[a30,a62,a24,a40,a6]:[a30,a24,a6],questionState:{focus:'commercial-district-premeetings'},commercialDistrictContext:result};
