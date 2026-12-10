@@ -2450,6 +2450,8 @@ async function ask(q){
   if(plainMemberMinute){financeMeetingPlanner=null;associationDisclosureRecordContext=plainMemberMinute.associationDisclosureRecordContext;renderAnswer(originalAsk,plainMemberMinute);return;}
   const registryMeeting=window.verifiedRegistryMeeting?.(originalAsk);
   if(registryMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registryMeeting);return;}
+  const lateFinanceRatification=window.verifiedLateFinanceRatification?.(originalAsk,heldBudgetApproval);
+  if(lateFinanceRatification){financeMeetingPlanner=null;budgetApprovalContext=lateFinanceRatification.budgetApprovalContext;renderAnswer(originalAsk,lateFinanceRatification);return;}
   const spokenAssemblyStage=window.verifiedSpokenAssemblyStage?.(originalAsk,heldAnnualAccounts);
   if(spokenAssemblyStage){financeMeetingPlanner=null;annualAccountsContext=spokenAssemblyStage.annualAccountsContext;renderAnswer(originalAsk,spokenAssemblyStage);return;}
   const minuteRuleStatus=window.verifiedMinuteRuleStatus?.(originalAsk);
@@ -4235,7 +4237,7 @@ touch();
 <script src="meeting-separate-quorum.js?v=20261205-paired-minutes-spoken"></script>
 <script src="requested-extraordinary-meeting.js?v=20261206-corporate-member-petition"></script>
 <script src="finance-filing-correction.js?v=20261202-actual-approved-filing"></script>
-<script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
+<script src="budget-approval-stages.js?v=20261211-late-financial-ratification"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261207-u54"></script>
 <script src="meeting-proxy-by-organization.js?v=20261204-commercial-director-oral-short-count"></script>

@@ -87,6 +87,27 @@ function route(q,previous){
 function make(title,summary,steps,refs,context,ask){
  return {direct:true,category:'會務｜預算、決算與大會追認',title,summary,steps,refs,budgetApprovalContext:context,questionState:{focus:'cross-budget-approval'},...(ask?{choiceHeading:ask,choices:Object.entries(menu).map(([k,label])=>({label,question:'櫃檯確認預算團體:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+
+function financeRatification(q,previous){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const continued=!!previous?.verifiedLateRatification&&/^(?:那|更正|補充|所以|如果|承上)/.test(t)&&!/換題|另外問|新題/.test(t);
+ if(!t||t.length>300||/公會|工商團體|商業會|合作社|工會|財團法人|基金會|管委會|改選|罷免|除名|不動產|補助|委託|代理|臨時會/.test(t))return null;
+ if(!continued&&!/協會|社會團體/.test(t))return null;
+ const formal=/追認|(?:跳過|不用|免去).{0,5}(?:會員(?:代表)?大會|追認)/.test(t);
+ const filings=/預算|決算|會計報告|工作報告|今年.{0,8}怎麼花|去年的帳/.test(t);
+ const delayed=/沒辦法如期開|未能如期|大會[^，。；]{0,12}(?:改期|延期|開不成|趕不上|沒開|不能如期)|大會[^，。；]{0,12}開不成/.test(t);
+ const canMeet=/大會(?:這次|本次|這回)?(?:能|可|可以)(?:按時|如期|照常)(?:開|召開)/.test(t);
+ const dual=/理監事(?:聯席|各自)|理事會和監事會|理事會及監事會|理事會過.{0,8}監事會|理事會和監事會都過了/.test(t);
+ if(!formal||!(filings||dual||continued)||!(delayed||canMeet||continued))return null;
+ const onTime=canMeet||continued&&previous.canMeet&&!delayed;
+ const steps=[
+ ['編報時間不能混在一起','理事會在會計年度開始前編當年度工作計畫與收支預算表，並於會計年度終了後三個月內編上年度工作報告及會計報告。三個月是理事會編造期限，不是從大會延期或理監事會通過重新起算的備查期限。'],
+ ['正式備查和說明現況不同','需要先向主管機關說明延期，可據實說明；不能把尚未經會員大會審議的文件報成已通過。另有大會紀錄報備期限，不取代財務資料的程序。']
+ ];
+ const summary=onTime?'不能跳過。大會能如期召開，就走正常程序：年度資料由會員（代表）大會通過後，再報主管機關備查；理事會及監事會通過不能代替。':'大會確實無法如期召開，可先由理事會及監事會合法通過，或由理監事聯席會議合法通過；事後仍要由會員（代表）大會追認，再報主管機關備查。理監事個別點頭不是正式決議。';
+ return make(onTime?'大會能照開，不適用延期追認':'大會延期：先審議，會員追認後才備查',summary,steps,[sf(11),p(34)],{verifiedLateRatification:true,canMeet:onTime});
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,financeRatification};return;}
 root.verifiedBudgetApproval=route;
+root.verifiedLateFinanceRatification=financeRatification;
 })(typeof window!=='undefined'?window:globalThis);
