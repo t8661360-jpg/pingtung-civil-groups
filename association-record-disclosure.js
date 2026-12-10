@@ -158,21 +158,24 @@
   const t=q.replace(deny,'');
   if(!t||t.length>350||specialized.test(t)||/薪資|保險理賠|稅務|(?:確定|已經).{0,12}(?:誤寄|外洩|誤傳|外流)|政府資訊公開|年度決算.{0,12}(?:核退|不通過)|新題|行政處分/.test(t))return null;
   const supervisor=/監事(?:會)?/.test(t)&&!/(?:不是|並非)(?:協會(?:的)?)?監事(?:會)?(?=[,。;]|而是|$)/.test(t);
-  const finance=/帳|財務|財報|收支|憑證|收據|花費|付款|經費|支出/.test(t);
-  const audit=/查核|查核憑證|糾正|不當|有問題|違規|發現|看出|已讀不理|不處理|沒處理|不回應|帶去大會|提會員大會/.test(t);
+  const finance=/錢.{0,4}花|帳|財務|財報|收支|憑證|收據|花費|付款|經費|支出/.test(t);
+  const audit=/查核|查核憑證|糾正|不當|有問題|不對|違規|發現|看出|已讀不理|不處理|沒處理|不回應|帶去大會|提會員大會/.test(t);
   const direct=/協會|社會團體|人民團體|社團法人/.test(t)&&supervisor&&finance&&audit;
   const follow=prior?.supervisorAudit===true&&/^(?:補充|更正|那|如果|剛才|剛剛)/.test(t)&&!/另問|換題|我只是會員|改成會員|單純會員|不是監事/.test(t)&&/(?:不理|沒處理|不處理|不回應|交給理事會|送理事會|給理事會|能不能提大會|可否提大會|放群組|貼群組|收據|憑證)/.test(t);
   if(!direct&&!follow)return null;
-  const given=/(?:已經|已|剛|用書面|書面)[^，。；,;]{0,16}(?:送|給|交|向|提(?:出)?|發函)[^，。；,;]{0,9}理事會|(?:對|向)理事會.{0,12}(?:已(?:經)?提出|提出正式)糾正/.test(t);
+  const unsent=/(?:尚|還|仍|目前)?(?:未|沒|沒有)(?:把|將|正式|曾|已經)?[^,。;]{0,23}(?:送|交|給|交付|發函)[^,。;]{0,12}理事會|(?:糾正意見|這份糾正)[^,。;]{0,12}(?:還沒|尚未)送/.test(t);
+  const given=!unsent&&(/(?:已經|已|剛|用書面|書面)[^，。；,;]{0,16}(?:送|給|交|向|提(?:出)?|發函)[^，。；,;]{0,9}理事會|(?:對|向)理事會.{0,12}(?:已(?:經)?提出|提出正式)糾正/.test(t));
   const carry=follow&&!direct;
   const resolved=/(?:不是|並非)(?:不理|未處理|沒處理)|(?:理事會|對方)(?:現在|其實|已經|已)(?:有回覆|回了|處理了|完成處理)/.test(t);
-  const stalled=!resolved&&(/(?:已讀不理|不處理|沒處理|未處理|不理|不回應)/.test(t)||!!(carry&&prior.stalled));
-  const summary=stalled&&(given||carry&&prior.given)?'監事會已把糾正意見送理事會，理事會沒有處理時，監事會可以提會員（代表）大會審議；不是監事個人直接撤銷理事會決議。':'監事會查到不當支出，要先把糾正意見送理事會處理。理事會不處理，監事會才可提會員（代表）大會審議。';
+  const stalled=!unsent&&!resolved&&(/(?:已讀不理|不處理|沒處理|未處理|不理|不回應)/.test(t)||!!(carry&&prior.stalled));
+  const summary=unsent?'還沒送的話，現在先由監事會把糾正意見送理事會處理。送達後若理事會不處理，才提會員（代表）大會審議。':stalled&&(given||carry&&prior.given)?'監事會已把糾正意見送理事會，理事會沒有處理時，監事會可以提會員（代表）大會審議；不是監事個人直接撤銷理事會決議。':'監事會查到不當支出，要先把糾正意見送理事會處理。理事會不處理，監事會才可提會員（代表）大會審議。';
   const hasRecords=/憑證|付款|收據|原件|原本|帶回家/.test(t),hasData=/群組|上網|公開|轉傳|電話|住址|個資|受補助人/.test(t);
   const steps=[['先由監事會核對並留書面紀錄','核對是哪筆經費、有何差異及依據，記下查核日期、監事會意見及送達理事會的情況；把糾正意見送理事會處理，不能以監事個人口頭指示取代理事會決議。'],['理事會未處理再提大會審議','由監事會把查核結果、糾正意見、理事會有無回覆及建議處理方向提會員（代表）大會，並按章程和召集程序列入議程。向縣府反映與團體內部糾正是兩件事，不表示主管機關必定抽查、撤銷或代為召集。']];
+  if(/每次|每回|平常收支|例行|不(?:是|等).{0,10}(?:年底|年度決算)|要不要等年底/.test(t))steps.unshift(['經費和工作進度每次都要審','每次理事會都應提出經費收支和工作執行情形審議，再由理事會送監事會監察，不是等年度決算才查。']);
+  if(/(?:誰|自己|監事).{0,13}(?:追回|把錢追回)/.test(t))steps.push(['不要自行追回款項','第17條沒有授權監事個人自行追回款項；可先保留憑證，依糾正程序交權責單位處理，是否可求償再依實際事證及法律判斷。']);
   if(hasRecords)steps.push(['可核對必要憑證，不能自行帶走原件','財務查核以監事會職權辦理，可核對必要的傳票、原始憑證與付款紀錄。原件由協會依規保存；不要自行把整套帶回家或替換原件。']);
   if(hasData)steps.push(['對會員說明不等於公開完整個資','不要把完整收據、受補助人電話、住址或帳號貼群組。可用金額、項目等必要資訊，依法需要副本時再確認閱覽對象、依據、必要範圍並適當遮蔽。不需要把個資貼進櫃檯。']);
-  return {direct:true,guarded:true,category:'一般協會｜監事會財務糾正',title:'監事會先送理事會處理，未處理再提會員大會',summary,steps,refs:[law('人民團體會務輔導辦法第17條：監察及糾正','D0020094',17),...(hasRecords?[law('社會團體財務處理辦法第21條：憑證保存','D0050097',21),law('社會團體財務處理辦法第22條：監事會查核','D0050097',22)]:[]),...(hasData?[law('個人資料保護法第5條：必要範圍','I0050021',5),law('個人資料保護法第20條：資料利用','I0050021',20)]:[])],associationDisclosureRecordContext:{supervisorAudit:true,stalled,given:given||!!(carry&&prior.given)},questionState:{focus:'association-supervisor-audit-correction'}};
+  return {direct:true,guarded:true,category:'一般協會｜監事會財務糾正',title:'監事會先送理事會處理，未處理再提會員大會',summary,steps,refs:[law('人民團體會務輔導辦法第17條：監察及糾正','D0020094',17),...(hasRecords?[law('社會團體財務處理辦法第21條：憑證保存','D0050097',21),law('社會團體財務處理辦法第22條：監事會查核','D0050097',22)]:[]),...(hasData?[law('個人資料保護法第5條：必要範圍','I0050021',5),law('個人資料保護法第20條：資料利用','I0050021',20)]:[])],associationDisclosureRecordContext:{supervisorAudit:true,stalled,given:!unsent&&(given||!!(carry&&prior.given))},questionState:{focus:'association-supervisor-audit-correction'}};
  }
  const auditPick=/^櫃檯確認查帳身分:(member|supervisor)$/;
  function memberAuditPublicScope(q,previous){
