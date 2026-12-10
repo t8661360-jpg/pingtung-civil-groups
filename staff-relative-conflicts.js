@@ -54,6 +54,23 @@ function parse(q,prior){
    pay:has(/薪水|薪資|薪給|領薪|報薪|津貼|蓋章|薪核|核准|財務|查自己業務/,'pay'),
    grant:!knownEx&&!/(?:沒有|不涉及|不用|不問|並無)(?:政府|縣府)?補助/.test(t)&&has(/補助|核銷|縣府計畫/,'grant')};
 }
+function spouseHire(q,prior){
+ const t=norm(q);
+ if(!t||t.length>300||/合作社|工會|公會|商業會|基金會|財團法人|補助|核銷|加薪|津貼|續約|轉職|轉任|續聘|銀行|薪資制度/.test(t))return null;
+ const explicit=/一般協會|普通協會|社會團體|屏東.{0,5}協會/.test(t);
+ const follow=!!prior?.assocSpouse&&/^(?:更正|補充)/.test(t)&&!/(?:不是|並非).{0,5}(?:一般協會|普通協會|社會團體)/.test(t);
+ if(!explicit&&!follow)return null;
+ const spouse=/(?:理事長|會長)(?:的|之)?(?:配偶|另一半|太太|先生|老婆|老公)/.test(t)||follow&&/(?:配偶|她|他|已合法受聘)/.test(t);
+ if(!spouse||!(/總幹事|幹事|工作人員|會計|受聘|聘僱|解聘/.test(t)))return null;
+ const old=/接任前|上任前|就任前/.test(t)&&/已(?:經)?(?:合法)?(?:受聘|聘僱|聘用)|就已/.test(t)&&!/不是原本/.test(t);
+ const now=!old&&/新聘|才(?:想|要)?(?:找|聘)|接任後|上任後|現在.{0,4}(?:要|才)?聘/.test(t);
+ const steps=[];
+ if(/(?:在任|現任)?監事.{0,8}(?:兼|又當).{0,10}(?:會計|幹事|職員|工作人員)/.test(t))steps.push(['現任監事兼工作人員：不可以','同一人不能同時擔任選任職員及協會工作人員，例如受聘的有薪會計（第4條）。']);
+ if(/改聘|哪個會議|另找|其他人.{0,8}聘/.test(t))steps.push(['改聘符合資格的人：由理事會通過','按依法訂定的資格遴選，提經理事會通過後聘僱；不是理事長一人決定（第3條）。']);
+ return {direct:true,category:'一般協會｜工作人員聘僱',title:'理事長配偶新聘與已在職要分開',
+ summary:old?'不必僅因配偶接任理事長而解聘。這位工作人員在接任前已合法受聘，適用第5條例外；其他聘僱或解聘事由仍要依法。':now?'不可以新聘。現任理事長的配偶不得新聘為工作人員，即使理事會全數同意也不能取代第5條的限制。':'要先看聘僱時間。現任理事長接任後才新聘其配偶不可以；接任前已合法聘僱則有例外。只需確認：是在理事長接任前，還是接任後聘僱？',
+ steps,refs:[law('社會團體工作人員管理辦法第3–6條','D0050096')],staffRelativeContext:{assocSpouse:true,list:['s']},questionState:{focus:old||now?'compound':'clarify'}};
+}
 function route(q,prev){
  const s=parse(q,prev);if(!s)return null;
  const refs=[],steps=[];
@@ -92,6 +109,6 @@ function route(q,prev){
  if(!multi&&s.list[0]==='f'&&!s.fRole)return out(name,general,'該經理實際擔任何種職務？',['總經理或代理總經理','僅分社經理','還不清楚職務'].map(v=>({label:v,question:'確認信用合作社職務:'+v})));
  return out(name,general);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedStaffRelativeConflicts=route;
+if(typeof module==='object'&&module.exports)module.exports={route,spouseHire};
+else {root.verifiedStaffRelativeConflicts=route;root.verifiedAssociationSpouseHire=spouseHire;}
 })(typeof window==='object'?window:globalThis);

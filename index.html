@@ -2546,6 +2546,8 @@ async function ask(q){
   if(founderEligibility){financeMeetingPlanner=null;founderEligibilityContext=founderEligibility.founderEligibilityContext;renderAnswer(originalAsk.replace(/^櫃檯確認加入階段:(found|member|coop)$/,(m,k)=>({found:"要成立協會、核發起人",member:"已立案協會、要入會或投票",coop:"普通合作社、核社員資格"})[k]),founderEligibility);return;}
   const dataIncident=window.verifiedMeetingDataIncident?.(originalAsk,heldDataIncident);
   if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(dataIncident.noticeChoiceDisplay||originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
+  const spouseHire=window.verifiedAssociationSpouseHire?.(originalAsk,heldStaffRelative);
+  if(spouseHire){financeMeetingPlanner=null;staffRelativeContext=spouseHire.staffRelativeContext;renderAnswer(originalAsk,spouseHire);return;}
   const explicitTransfer=window.verifiedExplicitAssociationTransfer?.(originalAsk);
   if(explicitTransfer){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitTransfer);return;}
   const certificateReissue=window.verifiedAssociationCertificateReissue?.(originalAsk);
