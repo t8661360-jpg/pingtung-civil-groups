@@ -1,0 +1,5 @@
+const t=require('node:test'),a=require('node:assert/strict');const {route}=require('./association-and-guild-name-scope');
+const q=["屏東縣已有同類的普通文化協會，我們還能成立第二個嗎？名稱能跟已許可的那一家完全相同嗎？", "一般的縣級民間協會，想取一個會讓人以為是縣政府下屬單位的名字。名稱沒重複就可以嗎？籌組許可向縣府還是內政部，會址通常設哪裡？", "不是要成立另一個重名協會，是已立案的屏東縣級普通協會要把正式會址設到高雄。可以直接去那邊設嗎？通常會址跟主管機關所在地有什麼關係？要走核准還是一般會址備查？能不能因搬過去就當組織區域也一起變了？", "我們兩個都是屏東縣級一般文化協會，原團體已許可。新團體也做文化，能再成立嗎、名稱能否完全一樣、能不能用看起來像營利企業關係的名號？再問如果縣級團體想把會址設在外縣，是否要先核准、這等於可跨縣改組織區域嗎？", "新的一題：不是普通協會，是縣級商業同業公會，同縣市同一業別可不可以照一般協會那樣成立兩家同級公會？"];
+t('public association same category, name and apparent government affiliation',()=>{a.match(route(q[0]).summary,/可另組.*名稱不能/);a.match(route(q[1]).summary,/不能用.*縣政府.*向縣政府/);});
+t('mixed name and county office not automatically change area',()=>{a.match(route(q[3]).summary,/不能同名.*須先核准.*不等於改了組織區域/);a.equal(route(q[2]),null);});
+t('guild same trade and region one chapter, with explicit historical exception',()=>{a.match(route(q[4]).summary,/一會為限.*行政區域調整前.*例外/);a.equal(route('商業同業公會有兩家會員公司遲繳會費，程序為何？'),null);});
