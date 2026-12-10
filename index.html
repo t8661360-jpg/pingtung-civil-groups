@@ -2109,6 +2109,8 @@ async function ask(q){
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const retentionErasure=window.verifiedRetentionErasure?.(originalAsk,heldSubjectAccess);
   if(retentionErasure){financeMeetingPlanner=null;subjectAccessContext=retentionErasure.subjectAccessContext;renderAnswer(originalAsk,retentionErasure);return;}
+  const receiptDeposit=window.verifiedAssociationReceiptDeposit?.(originalAsk);
+  if(receiptDeposit){financeMeetingPlanner=null;renderAnswer(originalAsk,receiptDeposit);return;}
   const receiptWithdrawal=window.verifiedAssociationReceiptWithdrawal?.(originalAsk);
   if(receiptWithdrawal){financeMeetingPlanner=null;renderAnswer(originalAsk,receiptWithdrawal);return;}
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
@@ -4129,7 +4131,7 @@ touch();
 <script src="association-recall-address-agenda.js?v=20261204-recall-real-attendance"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
 <script src="association-notice-dispatch-delivery.js?v=20261207-595-u57"></script>
-<script src="finance-separation.js?v=20261201-finance-separation-20261211-0640"></script>
+<script src="finance-separation.js?v=20261201-finance-separation-20261211-0640-0700"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
 <script src="cooperative-ordinary-merger.js?v=20261201-ordinary-merger-20261205-tally-correction-separate-labeled-rosters"></script>
@@ -4249,7 +4251,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595-20261211-commercial-district-mail"></script>
+<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595-20261211-commercial-district-mail-0700"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>

@@ -59,7 +59,26 @@ function receiptWithdrawal(q){
  const steps=staffing?[step('兼辦與核章是兩件事','確認兼辦者的實際財務職務與授權；不能用人手不足作為跳過三方核章的理由。')]:[];
  return {direct:true,category:'社會團體｜收據與提款',title:negateWithdraw?'收款開正式收據；不是提款三方用印':receipt?'收款開據、提款共同蓋章分開看':'協會提款要三方共同蓋章',summary:heads.join('\n\n'),steps,refs:[{title:'社會團體財務處理辦法第17條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=17'}],questionState:{focus:'cross-association-receipt-withdrawal'}};
 }
+function receiptDeposit(q){
+ const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>280||!/協會|社會團體|社團/.test(t)||/公會|商業會|工會|(?<!信用)合作社|(?:我們|本社|一般|是)信用合作社|財團法人|基金會|管委會|補助|核銷|銷毀|稅務|捐贈抵稅/.test(t))return null;
+ const income=/(?:活動|報名|場次|會費|年費|團費).{0,9}(?:費|收入|收|繳)|收(?:到|了)?(?:款|現金|費|錢)|收入|收到的錢/;
+ const out=/支出|場地費|場租|租金|付(?:款|錢)|費用/;
+ const deposit=/存進|入帳|存到|存入|去存|進戶頭|隨收隨存|才進|轉.{0,12}(?:回|進)協會/;
+ if(!income.test(t)||!out.test(t)||!deposit.test(t))return null;
+ const whole=/(?:全額|原額|全部|一毛不扣).{0,10}(?:隨收隨存|存進|存到|存入|入帳|進戶頭)|隨收隨存/;
+ const privateAccount=/私人(?:帳戶|戶頭)|個人(?:帳戶|戶頭)|(?:總幹事|理事長|出納|會長)(?:的)?(?:私人|個人)/;
+ const refuse=privateAccount.test(t)&&!/(?:不|沒有|不會)(?:要|用|存|經過){0,4}(?:.{0,7})?(?:私人|個人)(?:帳戶|戶頭)/.test(t);
+ const split=/不(?:先)?扣|另(?:行|付|記)|分開.{0,4}(?:付|記)|先.{0,8}全額.{0,8}存.{0,18}再付/;
+ const net=/收支坐抵|收支坐支|扣完|直接.{0,9}扣|只(?:把|存|轉|剩)?[^，。；？]{0,11}(?:存|進|轉)|剩.{0,18}(?:存|進戶頭)|差額.{0,9}(?:入帳|存)|用其中.{0,14}(?:場地費|場租|付款)/;
+ if(!refuse&&!net.test(t)&&!(whole.test(t)&&split.test(t)))return null;
+ const ok=!refuse&&whole.test(t)&&split.test(t)&&!/只(?:把|存|轉)[^，。；？]{0,11}(?:存|進|轉)|扣完/.test(t);
+ const summary=ok?'可以。會費或活動費全額隨收隨存到協會名義的合規帳戶，另行付款、憑證與帳務分開處理。':'不可以。協會不能先從收款扣場地費再只存差額，也不能用個人帳戶代收。收入應全額隨收隨存，支出另外依法付款。';
+ const steps=[step('收入全額入協會帳戶','銀行、農會、漁會、信用合作社或郵局的團體名義帳戶均可依法存放。收款開正式收據並留存根；如果收一萬元，收入及存款以一萬元處理，不是只登記扣除支出後的淨額。'),step('支出與收入各自有憑證','例如場租三千元，另保留支出憑證並依法辦理付款，帳上分別記收入一萬元、支出三千元。如以提用存款方式付款，領款憑證由負責人、秘書長或總幹事及財務人員共同蓋章。')];
+ return {direct:true,category:'社會團體｜收款存入與支出',title:ok?'全額存入、支出另外處理':'不能把收入扣除花費後只存差額',summary,steps,refs:[{title:'社會團體財務處理辦法第5、16、17條',source:LAW+'D0050097'}],questionState:{focus:'cross-association-receipt-deposit'}};
+}
+root.verifiedAssociationReceiptDeposit=receiptDeposit;
 root.verifiedAssociationReceiptWithdrawal=receiptWithdrawal;
 root.verifiedFinanceSeparation=route;
-if(typeof module!=='undefined'&&module.exports)module.exports={route,receiptWithdrawal};
+if(typeof module!=='undefined'&&module.exports)module.exports={route,receiptWithdrawal,receiptDeposit};
 })(typeof window==='undefined'?{}:window);
