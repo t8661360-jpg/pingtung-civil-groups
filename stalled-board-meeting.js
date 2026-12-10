@@ -110,7 +110,40 @@ function confirmedFailures(q,previous){
 }
 // Only ordinary associations' own supervisor sessions. Attendance and the
 // number of failed summons are different facts; never change the appointee.
+// Separate three genuinely failed sessions, an overdue signed request,
+ // and two uncalled sessions. They do not share a remedy.
+function explicitMonitorNotHeld(q,prior){
+ const s=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!s||s.length>570||/^(?:另問|換題|換一題|新題|換個問題)/.test(s))return null;
+ const t=s.replace(/(?:不是|並非|不問)(?:在問|要問)?(?:會員(?:代表)?大會|理事會)(?=[,，。;；]|而是)/g,'');
+ const carry=prior?.knownAssociationMonitorFailure===true&&/^(?:我)?(?:更正|再更正|補充|同一)/.test(t);
+ if(!/監事會|監事(?:過半|連署)/.test(t)||!(/協會|一般社會團體/.test(t)||carry)||/合作社|同業公會|工會|會員(?:代表)?大會|聯席|罷免/.test(t))return null;
+ const source=[act(30,'無正當理由不召開'),act(32,'指定召集'),rules(13,'臨時監事會書面連署'),rules(14,'指定召集條件')];
+ const context={knownAssociationMonitorFailure:true,called:false};
+ const mk=(title,summary,steps)=>({direct:true,category:'一般協會｜監事會召集',title,summary,steps,refs:source,questionState:{focus:'cross-stalled-monitor-remedies'},stalledBoardContext:context});
+ const proof=['保留書面和收件憑據','將過半數監事的書面連署、雙掛號及實際送達回執、章程與是否開完的紀錄，送原立案主管機關核對。召集人不能親自召集時，按章程由代理人在同一 15 日期限內開完。'];
+ const clauses=t.split(/[，,。；;！？?]/);
+ const boardFail=clauses.some(c=>/理事會/.test(c)&&/(?:三|3)(?:次|回|場)/.test(c)&&/合法召集|依法召集/.test(c)&&/流會|未成會/.test(c));
+ const monitorMissed=/監事會/.test(t)&&/無正當理由|無故/.test(t)&&/(?:已|仍|無正當理由)超過(?:兩|二|2)(?:個)?會次/.test(t)&&/沒(?:叫|有召集|召開)|不召開|未召開|完全沒開/.test(t);
+ if(boardFail&&monitorMissed)return mk('理事會流會與監事會無故未召集，分開處理','理事會連續三次合法召集仍流會：主管機關核實後得指定一名理事召集，不能僅因流會解除理事長。監事會無正當理由不召開超過二個會次：由主管機關解除監事會召集人職務，再另行改推；不是會員自行解除。',[['分別保留紀錄','留原應召開會次及通知、送達和流會紀錄。指定一次是處理成會，與解除召集人不同，也不表示監事席次自動消失。']]);
+ if(/(?:只有|剛好|僅有)(?:兩|二|2)(?:個)?(?:次|會次)/.test(t)&&/無故|無正當理由/.test(t)&&/沒召開|沒有召開|未召開|沒召集/.test(t)&&/解除|換掉/.test(t)){
+  return mk('只有兩次未召集，尚未達解除門檻','即使無正當理由，只有兩次應開未開，還不符合第30條「超過二個會次」的解除門檻；不能只因這兩次解除監事會召集人。',[['不要把未召集記成流會','分別保留章程應開會次、通知與實際經過。連續三次依法召集仍未成會，或有效連署後逾期未開完，是另一個請主管機關指定召集的程序。']]);
+ }
+ const full=/(?:過半數(?:的)?監事|監事過半(?:數)?|多數監事)/.test(t)&&/書面|連署|聯署/.test(t)&&/連署|聯署/.test(t)&&!/(?:沒有|尚未|不確定).{0,6}(?:過半|連署)|未達過半/.test(t);
+ const actual=/(?:召集人|對方).{0,9}(?:收到了|收到|簽收)|已(?:經)?(?:收到|送達|簽收)|收件後/.test(t)&&!/(?:還沒|未確認|不確定).{0,8}(?:收到|送達|簽收)/.test(t);
+ const late=/(?:第|過了|超過|已到)(?:十[六七八九]|二十|1[6-9]|[2-9][0-9])(?:天|日)|逾期|超過(?:十五|15)(?:天|日)/.test(t);
+ const notFinished=/沒(?:有)?開完|還沒開完|仍(?:未|沒)開完|還(?:沒有|沒)召開|仍未召開/.test(t);
+ if(full&&actual&&late&&notFinished){
+  return mk('監事連署逾期未開完，請主管機關確認指定','過半監事的有效書面連署由召集人收件後 15 日內要開完。現在已是第十六天或更晚仍未開完，可請主管機關核實並依法指定一名監事召集；不能由監事們自行指定開會。',[proof,['指定不等於解除','這是第32條與辦法第14條的指定召集，不自行把召集人解任或把監事席次當缺額。']]);
+ }
+ if(full&&!actual&&/不確定|還沒|未確認|不知道/.test(t)&&/收到|送達|簽收/.test(t)){
+  return mk('先確認召集人是否收到連署','15 日從監事會召集人實際收到合法書面連署起算，不從交寄日推算。現在只需先確認實收日期；未確認前不能說已逾期，也不能自己召集。',[proof]);
+ }
+ return null;
+}
+
 function confirmedMonitorFailures(q,prior){
+ const remedy=explicitMonitorNotHeld(q,prior); if(remedy)return remedy;
  const raw=String(q??'').normalize('NFKC').replace(/兩個人/g,'兩人').replace(/\s/g,'');
  if(!raw||raw.length>360)return null;
  const t=raw.replace(/(?:不是|並非|不問)(?:在問|要問|開)?(?:會員代表大會|會員大會|理事會|一般協會以外的合作社)(?=[,;、。!?]|$|也不是|而是)/g,'');
