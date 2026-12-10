@@ -64,7 +64,60 @@ function companyChamberAnswer(f,old){
  steps.push(['商業同業公會是另一套','同業公會的公司、行號會員依會費等級及章程派一至七人，須為成年負責人、經理人或現職員，並符合其他法定資格。不要把這個範圍套到縣商業會的直接會員。']);
  return {direct:true,category:'商業團體｜代表與席次',title:'公司派一位代表，不等於全會只有一個代表',summary:result.join(''),steps,refs:[refs.companies,refs.chamber,{title:'商業團體法第15、16條：同業公會代表',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'}],commercialCountyBoardCapsContext:{companyChamber:d},questionState:{focus:'cross-commercial-county-board-seat-caps'}};
 }
+
+const termRefs={
+ term:{title:'商業團體法第23條：理監事任期與連任',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno=23'},
+ base:{title:'商業團體法施行細則第18條：依章程各職名額與得票',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=18'},
+ apply:{title:'商業團體法第62條：商業會準用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno=62'}
+};
+function termCaps(t,prior){
+ if(!t||t.length>340||/信用合作社|普通合作社|一般協會|社會團體|工業同業公會|職業工會|產業工會|全國商業總會/.test(t)||/辭職|解任|罷免|停權|不問.{0,5}連任|監事|不是(?:縣商業會|商業同業公會)/.test(t))return null;
+ const carry=prior?.termCaps;
+ const correction=carry&&/^(?:只更正|只改|更正)/.test(t)&&!/(?:換題|另一家|另一個團體)/.test(t)&&/直接會員/.test(t);
+ const proposed=/(?:直接|公司|行號)[^，。；;!?]{0,18}(?:會員|選出|產生)[^，。；;!?]{0,18}(?:變成|改為|改成|想(?:拿|選|有)|有|是)\s*([0-9零一二兩三四五六七八九十百]{1,5})(?:人|位|席|個|名)/;
+ if(correction){
+  const target=t.match(/(?:從|由)[0-9零一二兩三四五六七八九十百]+(?:位|席|個|名|人)?(?:改成|改為|變成)([0-9零一二兩三四五六七八九十百]{1,5})/);
+  const found=proposed.exec(t);const changed=target?n(target[1]):found?n(found[1]):null;
+  if(!Number.isInteger(changed)||!carry.chamber)return null;
+  const size=number(t,['(?:固定|總額|應有)'+N+'(?:位|席|個|名|人)理事','理事(?:固定|總額|應有)'+N+U]);
+  const total=size??carry.chamber.total;
+  if(!total||total>27)return null;
+  return termAnswer({chamber:{...carry.chamber,total,company:changed}},true);
+ }
+ if(!/續任|連任|舊理事又選上|現任理事.{0,9}繼續/.test(t))return null;
+ const seg=[...t.matchAll(/商業同業公會|我們同業公會|(?:屏東縣|本縣|縣(?:市)?)商業會/g)];
+ if(!seg.length||seg.length>3)return null;
+ const out={};
+ for(let i=0;i<seg.length;i++){
+  const k=/公會/.test(seg[i][0])?'guild':'chamber';
+  const part=t.slice(seg[i].index+seg[i][0].length,seg[i+1]?.index??t.length);
+  const count=number(part,['理事(?:一共|共|名額|固定|應有|共有|有|是)?'+N+'(?:席|位|個|人|名)']);
+  const retained=number(part,['(?:想(?:讓|給)|續任|連任人數(?:是|為)?|連任有)'+N+'(?:位|名|個|人|席)?','(?:換屆)?'+N+'(?:位|名|個|人)(?:現任|舊)理事']);
+  const d=proposed.exec(part);
+  const chair=/理事長.{0,15}(?:已經|已)(?:連續)?(?:當|做)?(?:兩|二|2)屆|理事長.{0,20}(?:第三屆|第三次)/.test(part)&&/理事長.{0,15}(?:已經|已)(?:連續)?(?:當|做)?(?:兩|二|2)屆/.test(part);
+  if(out[k]&&count===null&&retained===null)continue;
+  if(out[k]||count===null||retained===null||count<1||count>(k==='guild'?21:27)||retained>count)return null;
+  out[k]={total:count,retained,chair,company:k==='chamber'&&d?n(d[1]):null};
+ }
+ return termAnswer(out,false);
+}
+function termAnswer(out,onlyCompany){
+ const steps=[],summary=[];
+ for(const [k,d] of Object.entries(out)){
+  const label=k==='guild'?'商業同業公會':'縣（市）商業會';
+  const max=Math.floor(d.total/2),companyMax=Math.floor(d.total/3);
+  const info=[];
+  if(!onlyCompany)info.push('章程理事 '+d.total+' 席，最多 '+max+' 席可連選連任；'+d.retained+' 席'+(d.retained>max?'超過上限。':'未超過上限。'));
+  if(d.chair&&!onlyCompany)info.push('理事長已連續兩屆，不能連任第三屆；不等於一概不得選理事。');
+  if(Number.isInteger(d.company))info.push('直接入會的公司、行號合計可產生的理事，依應有理事總名額 '+d.total+' 席計，最多 '+companyMax+' 席；'+d.company+' 席'+(d.company>companyMax?'超過上限。':'未超過上限。')+' 分母不是續任席次。');
+  summary.push(label+'：'+info.join(' '));steps.push([label,info.join(' ')]);
+ }
+ steps.push(['兩種上限各自核對','理事、監事的續任依章程各自名額及得票計算，不用整會代表總數。理事長連任只限一次。縣市商業會依第62條準用，第60條另限制直接公司、行號會員產生的席次，不能混成同一比例。仍要核對候選資格和選舉程序。']);
+ return {direct:true,category:'商業團體｜換屆連任與席次',title:'連任上限、理事長屆次、公司席次分開算',summary:summary.join('\n\n'),steps,refs:[termRefs.term,termRefs.base,...(out.chamber?[termRefs.apply,refs.companies]:[])],commercialCountyBoardCapsContext:{termCaps:out},questionState:{focus:'cross-commercial-county-board-seat-caps'}};
+}
 function route(input,prev){
+ const term=termCaps(String(input??'').normalize('NFKC').replace(/\s/g,''),prev);if(term)return term;
+ if(prev?.termCaps)prev=null;
  const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/[,.!?;:]/g,c=>({',':'，','.':'。','!':'！','?':'？',';':'；',':':'：'})[c]);
  if(!t||t.length>520||/工業同業公會|普通合作社|一般協會|職業公會|工會|聯合會|全國|省商業會|直轄市|高雄市|臺北市|台北市|罷免|辭職|解任|當選無效|候補|常務|監事會召集人|會費|勸募|股金|年資|國籍|表決|怎麼(?:修章|修改章程)|幾天(?:前)?通知|出席門檻|出席(?:夠|不足)|買賣|財產|決算|預算/.test(t))return null;
  const follow=prev&&/^(?:再更正|更正|補充|其實|只改)/.test(t)&&!/另問|換題|換新題|新題/.test(t);
