@@ -2309,6 +2309,8 @@ async function ask(q){
   if(selectedMinutesFiling){minutesFilingSelectionContext=selectedMinutesFiling.minutesFilingSelectionContext||null;financeMeetingPlanner=null;renderAnswer(originalAsk,selectedMinutesFiling);return;}
   const debtVote=window.verifiedCorporateMemberDebtVote?.(originalAsk);
   if(debtVote){financeMeetingPlanner=null;renderAnswer(originalAsk,debtVote);return;}
+  const coopDutyRemoval=window.verifiedCooperativeDutyRemoval?.(originalAsk,heldSpokenRecall);
+  if(coopDutyRemoval){financeMeetingPlanner=null;priorSpokenRecall=coopDutyRemoval.spokenRecallContext;renderAnswer(originalAsk,coopDutyRemoval);return;}
   const ordinaryCoopAssemblyTally=window.verifiedOrdinaryCoopAssemblyTally?.(originalAsk);
   if(ordinaryCoopAssemblyTally){financeMeetingPlanner=null;renderAnswer(originalAsk,ordinaryCoopAssemblyTally);return;}
   const failedCoop=window.verifiedFailedOrdinaryCoopAssembly?.(originalAsk,heldCoopFailed);
