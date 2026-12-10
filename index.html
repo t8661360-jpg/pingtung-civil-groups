@@ -2548,6 +2548,8 @@ async function ask(q){
   if(dataIncident){financeMeetingPlanner=null;dataIncidentContext=dataIncident.dataIncidentContext;renderAnswer(dataIncident.noticeChoiceDisplay||originalAsk.replace(/^櫃檯確認名冊事故:(yes|no)$/,(m,k)=>({yes:"已經外流／誤寄",no:"尚未送出／仍在規劃"})[k]),dataIncident);return;}
   const explicitTransfer=window.verifiedExplicitAssociationTransfer?.(originalAsk);
   if(explicitTransfer){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitTransfer);return;}
+  const certificateReissue=window.verifiedAssociationCertificateReissue?.(originalAsk);
+  if(certificateReissue){financeMeetingPlanner=null;renderAnswer(originalAsk,certificateReissue);return;}
   const instrumentHandover=window.verifiedAssociationInstrumentHandover?.(originalAsk);
   if(instrumentHandover){financeMeetingPlanner=null;renderAnswer(originalAsk,instrumentHandover);return;}
   const receivedMixedOrder=window.verifiedReceivedMixedOrder?.(originalAsk);

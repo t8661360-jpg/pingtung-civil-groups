@@ -2,7 +2,7 @@
 'use strict';
 const cite=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
 const refs={
- reissue:cite('人民團體會務輔導辦法第3條：紙本立案證書遺失補發','D0020094',3),
+ reissue:cite('人民團體會務輔導辦法第3條：紙本立案證書遺失或毀損補換發','D0020094',3),
  handover:cite('人民團體會務輔導辦法第18條：整屆改選的移交','D0020094',18),
  seal:cite('人民團體法第10條：團體圖記','D0050091',10),
  roster:cite('人民團體法第54條：負責人名冊異動','D0050091',54),
@@ -155,6 +155,21 @@ function handoverDateClock(q){
  if(!scope&&!notInOffice)steps.push(['只需確認本次是整屆還是原任期換人','請核對理事、監事是否整屆改選。不用重新提供銀行換印鑑的日期。']);
  return {direct:true,category:'一般協會｜就任後移交與銀行印鑑',title:'團體交接不等銀行換章',summary,steps,refs:[refs.handover,refs.bank],questionState:{focus:'verified-chair-handover-date-clock'}};
 }
+function certificateReissue(q){
+ const t=norm(q);
+ if(t.length>320||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|法院.{0,6}(?:法人)?登記證書|不肯交|拒交|移交|交接|跨縣|外縣|外縣市/.test(t))return null;
+ const cert='(?:紙本)?(?:立案證書|立案(?:的)?(?:(?:那)?張(?:的)?)?紙|立案證明書)';
+ const bad='(?:遺失|弄丟(?:了)?|找不到|掉了|毀損|破損|泡水|爛掉|壞了)';
+ const loss=new RegExp(cert+'[^,。;，；]{0,10}'+bad);
+ const clauses=t.split(/[,。;，；]/).filter(x=>!/沒有弄丟|沒弄丟|沒有遺失|未遺失|沒壞|未毀損|沒有毀損/.test(x));
+ const line=clauses.find(x=>loss.test(x));
+ if(!line||!/補[發辦證換]|換發|重[辦領發]|哪裡|找誰|寫原因|要附|怎麼辦/.test(t))return null;
+ const damaged=/毀損|泡水|爛掉|壞了|破損/.test(line);
+ const move=clauses.some(x=>!/不是|並非|沒變|沒換/.test(x)&&/正式會址.{0,18}(?:搬|遷)|(?:搬|遷).{0,7}正式會址/.test(x));
+ const steps=move?[['會址異動另外辦','同一主管機關轄區內，正式會址異動先由理事會決議，再報原主管機關備查。若章程條文也因此改變，另循修章程序；這不是補換證書的程序。']]:[];
+ return {direct:true,category:'協會會務｜證書補換發',title:damaged?'紙本立案證書毀損：申請換發':'紙本立案證書遺失：申請補發',
+ summary:'現任負責人備妥申請書，敘明'+(damaged?'毀損':'遺失')+'原因，向原核發的主管機關'+(/屏東縣|屏東/.test(t)?'（屏東縣政府）':'')+'申請'+(damaged?'換發':'補發')+'。',steps,refs:[refs.reissue,...(move?[cite('人民團體會務輔導辦法第8條：會址異動','D0020094',8)]:[])],questionState:{focus:'compound'}};
+}
 function instrumentHandover(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw));
  if(!t||t.length>320||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|管委會|農會|漁會|轉帳|借款|核銷|網銀|存摺|銀行|解散/.test(t))return null;
@@ -217,7 +232,7 @@ function fullTransition(q){
   refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
   ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.handoverDateClock=handoverDateClock;return;}
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.certificateReissue=certificateReissue;module.exports.handoverDateClock=handoverDateClock;return;}
 root.verifiedAssociationHandoverRefusal=route;root.verifiedAssociationHandoverDateClock=handoverDateClock;root.verifiedExplicitAssociationTransfer=explicitTransfer;
-root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;
+root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;root.verifiedAssociationCertificateReissue=certificateReissue;
 })(typeof window!=='undefined'?window:globalThis);
