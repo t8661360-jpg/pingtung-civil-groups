@@ -20,18 +20,25 @@ function route(q,prev){
  if(!raw||raw.length>480)return null;
  const choice=raw.match(/^櫃檯確認選票團體:(assoc|coop)$/)?.[1];
  const base=choice?prev?.q:raw;if(!base)return null;
- const t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:一般協會|協會|合作社|罷免|公會)(?=[，。,！!?？、；;:：]|$|[，、再而是])/g,'');
+ let t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:一般協會|協會|合作社|罷免|公會)(?=[，。,！!?？、；;:：]|$|[，、再而是])/g,'');
+ // A correction replaces the disclaimed count, not the election type.
+ const correctedCount=t.match(/(?:不是|並非)(?:寫|圈|填)?同一(?:個)?人[^，,。；;]{0,16}[，,。；;](?:我)?更正[:：，,]?(.+)$/);
+ if(correctedCount&&/協會|社會團體/.test(correctedCount[1])&&/不同的人|不同候選人/.test(correctedCount[1]))t=correctedCount[1];
  if(/信用合作社|信合社|農會|漁會|工會|勞工公會|商業公會|職業公會|同業公會|工業會|公司股東|社區發展協會|管委會|理事會.{0,5}(?:互選|改選|選出)理事長|理事會主席|監事會主席|(?:罷免|議案).{0,5}(?:投票|票數|同票)/.test(t))return null;
  const hasAssoc=/協會|社會團體/.test(t),hasCoop=/合作社/.test(t);
  if(hasAssoc&&hasCoop)return null;
  const flags=Object.fromEntries(Object.entries(patterns).map(([k,re])=>[k,re.test(t)]));
+ const repeatOnBallot=hasAssoc&&!hasCoop&&
+  /一張|同張|同一張|選票/.test(t)&&!/選舉權|代理|資格|名冊|委託/.test(t)&&
+  /同一(?:個名字|個人|人|名候選人|位候選人).{0,12}(?:寫|圈|填|勾).{0,5}(?:兩|二|2)(?:遍|格|次)/.test(t);
+ if(repeatOnBallot)flags.duplicate=true;
  const ballot=flags.cap||flags.duplicate||flags.partial||flags.sameName||flags.blank||flags.pencil;
- const setting=/選(?:[舉票前]|三|二|[0-9])|改選|選.{0,5}(?:理監事|理事|監事)|理事.{0,6}最後|最後.{0,6}席|選票|監票|開票|計票|唱票|投票/.test(t);
+ const setting=repeatOnBallot||/選(?:[舉票前]|三|二|[0-9])|改選|選.{0,5}(?:理監事|理事|監事)|理事.{0,6}最後|最後.{0,6}席|選票|監票|開票|計票|唱票|投票/.test(t);
  const follow=!choice&&!!prev?.group&&/^(?:那|所以|如果|更正|補充)/.test(t)&&!/另問|換題|新題|會費|預算/.test(t)&&!hasAssoc&&!hasCoop;
  const group=choice||(hasCoop?'coop':hasAssoc?'assoc':follow?prev.group:null);
  // Only decide an ordinary association's single raw selection ballot here.
  // Keep mixed counting, objections and other organizations on their own routes.
- if(group==='assoc' && /選票|原票|一張.{0,8}圈|選.{0,10}(?:理事|監事)|(?:理事|監事).{0,8}(?:選舉|選票)|改選.{0,40}(?:票|一格|其餘)|這組.{0,8}上限/.test(t)
+ if(group==='assoc' && !repeatOnBallot && /選票|原票|一張.{0,8}圈|選.{0,10}(?:理事|監事)|(?:理事|監事).{0,8}(?:選舉|選票)|改選.{0,40}(?:票|一格|其餘)|這組.{0,8}上限/.test(t)
   && !/(?:乙|丙|丁)票|罷免|會費|修章|補助|決算|不具.{0,4}投票權|發錯票|蓋章|沒蓋|印錯|選務.{0,4}人員|候補|申訴|異議|公告日期|拆封|重算|[二兩2]次/.test(t) && (!/同票/.test(t) || /認定.{0,14}(?:正反|表決)|正反(?:意見)?同票/.test(t))){
   const N='([0-9一二兩三四五六七八九十]+)',unit='(?:個|位|名|席|格|人)';
   const num=(x)=>{
@@ -41,7 +48,7 @@ function route(q,prev){
    return p[x]||0;
   };
   const markRe=new RegExp('(?:圈(?:選)?|勾(?:選)?|畫|劃|填|寫|戳)(?:了|有|選了|寫了)?'+N+unit,'g');
-  const capRe=new RegExp('(?:最多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|至多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|(?:可以|可|限|只能|只給|只准)(?:圈(?:選)?|勾(?:選)?|選|寫|戳|劃)?|(?:連記|合法|圈選|每張)?上限(?:是|為)?)'+N+unit,'g');
+  const capRe=new RegExp('(?:最多(?:可)?(?:圈(?:選)?|勾(?:選)?|連記|填|選|戳|畫|劃)?|至多(?:可)?(?:圈(?:選)?|勾(?:選)?|填|選|戳|畫|劃)?|(?:可以|可|限|只能|只給|只准)(?:圈(?:選)?|勾(?:選)?|選|寫|戳|劃)?|(?:連記|合法|圈選|每張)?上限(?:是|為)?)'+N+unit,'g');
   const declared=t.split(/[，,。；;！？?!]/).filter(x=>!/(?:不是|並非|沒有)(?:只)?(?:圈|勾|畫|劃|多圈|超圈|超選)|不(?:知道|確定)|不清楚|忘了/.test(x)).join('，');
   const foundCaps=[...declared.matchAll(capRe)].map(m=>num(m[1]));
   const reported=declared.replace(capRe,'').replace(/(?:不知道|不確定|不清楚|忘了)[^，,。；;！？?!]*/g,'');
@@ -83,7 +90,7 @@ function route(q,prev){
   if(flags.seal)add('已宣布結果，不要自行拆票袋重算',coop?'會議主席與監票員將有效、無效票分別包封簽章，連同社員名冊及用餘票保存至任期屆滿，並將會議紀錄報主管機關備查。':'開票宣布後所有紙票包封、主席與監票員驗簽後保管；有爭議保全封存和開票紀錄，無爭訟才在本屆期滿且改選完後銷毀。',coop?29:26);
   if(flags.challenge)add('有異議，先確認是誰提出、哪天宣布',coop?'合作社出席的選舉人或被選舉人，針對宣布結果應當場向主席提出；未出席者會後三日內書面向主管機關提出，郵寄看郵戳。不能套協會的十五日。':'出席參加者可以當場向主席或主持人提出，或在現場結果宣布日起十五日內書面向團體提出，不等網頁公告日。團體收件後十五日內查明並書面答覆；仍有爭議可依法向法院提出。',coop?37:25);
  }
- const summary=!group?'先看是整張票無效，還是只有部分不算，再處理有效票和當選順序。團體不同，判票及異議程序也不同。':flags.partial&&follow?'如果只一格有問題，不能把其他清楚的格子一起作廢。'+(coop?'疑義由主席和監票員會商。':'認定有爭議且正反同票，該選舉票應為有效。'):'先按'+(coop?'普通合作社':'一般協會')+'的規則釐清哪些票或格子有效，再看順位、同票或其他後續問題。';
+ const summary=repeatOnBallot&&!flags.partial&&!flags.tie&&!flags.dual&&!flags.reserve&&!flags.challenge&&!flags.seal?'同一張票重複寫同一位候選人，只計一票；若有其他無效原因仍要另判。'+(flags.blank?'另那張完全空白的票無效。':''):!group?'先看是整張票無效，還是只有部分不算，再處理有效票和當選順序。團體不同，判票及異議程序也不同。':flags.partial&&follow?'如果只一格有問題，不能把其他清楚的格子一起作廢。'+(coop?'疑義由主席和監票員會商。':'認定有爭議且正反同票，該選舉票應為有效。'):'先按'+(coop?'普通合作社':'一般協會')+'的規則釐清哪些票或格子有效，再看順位、同票或其他後續問題。';
  return {direct:true,category:'選務｜從認定選票到宣布結果',title:'先判票、再計票，最後處理名次和異議',summary,steps,refs:refs.map(n=>link(coop,n)),ballotSequenceContext:{q:base,group},questionState:{focus:'cross-ballot-sequence'},...(ask?{choiceHeading:ask,choices:Object.entries(menus).map(([k,label])=>({label,question:'櫃檯確認選票團體:'+k}))}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
