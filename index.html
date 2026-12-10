@@ -1647,6 +1647,7 @@ let commercialConvenerContext=null;
 let commercialAssemblyRequestContext=null;
 let commercialSeparateBooksState=null;
 let commercialCashState=null;
+let fundraisingCashBoundaryContext=false;
 let governmentMinutesState=null;
 let commercialClosureOralContext=null;
 let commercialMemberBusinessContext=null;
@@ -1961,6 +1962,7 @@ async function ask(q){
   const heldCommercialConvener=commercialConvenerContext;commercialConvenerContext=null;
   const heldGovernmentMinutes=governmentMinutesState;governmentMinutesState=null;
   const heldCommercialCash=commercialCashState;commercialCashState=null;
+  const heldFundraisingCashBoundary=fundraisingCashBoundaryContext;fundraisingCashBoundaryContext=false;
   const heldCommercialSeparateBooks=commercialSeparateBooksState;commercialSeparateBooksState=null;
   const heldCommercialAssemblyRequest=commercialAssemblyRequestContext;commercialAssemblyRequestContext=null;
   const heldCommercialChamberActor=commercialChamberActorContext;commercialChamberActorContext=null;
@@ -2153,6 +2155,8 @@ async function ask(q){
   if(fundraisingExpenseCap){financeMeetingPlanner=null;renderAnswer(originalAsk,fundraisingExpenseCap);return;}
   const governmentMinutes=window.verifiedGovernmentMinutesRequest?.(originalAsk,heldGovernmentMinutes);
   if(governmentMinutes){governmentMinutesState=governmentMinutes.governmentMinutesState;financeMeetingPlanner=null;renderAnswer(originalAsk,governmentMinutes);return;}
+  const fundraisingCashBoundary=window.verifiedFundraisingCashBoundary?.(originalAsk,heldFundraisingCashBoundary);
+  if(fundraisingCashBoundary){financeMeetingPlanner=null;fundraisingCashBoundaryContext=true;renderAnswer(originalAsk,fundraisingCashBoundary);return;}
   const commercialCash=window.verifiedCommercialCashLimits?.(originalAsk,heldCommercialCash);
   if(commercialCash){commercialCashState=commercialCash.commercialCashState;financeMeetingPlanner=null;renderAnswer(originalAsk,commercialCash);return;}
   const commercialSeparateBooks=window.verifiedCommercialSeparateBooks?.(originalAsk,heldCommercialSeparateBooks);
@@ -4091,6 +4095,7 @@ touch();
 <script src="commercial-cash-limits.js?v=20261211-1-0720"></script>
 <script src="government-minutes-request.js?v=20261211-1"></script>
 <script src="fundraising-permit-return.js?v=20261211-1"></script>
+<script src="fundraising-cash-boundary.js?v=20261211-0740"></script>
 <script src="fundraising-expense-cap.js?v=20261211-1"></script>
 <script src="coop-nonmember-business.js?v=20261211-1"></script>
 <script src="coop-surplus-reserves.js?v=20261211-3"></script>
@@ -4253,7 +4258,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595-20261211-commercial-district-mail-0700"></script>
+<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595-20261211-commercial-district-mail-0700-0740"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
