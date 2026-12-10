@@ -7,7 +7,7 @@ const fmt=n=>n.toLocaleString('zh-TW',{maximumFractionDigits:4});
 const value=(s,u)=>s==='一百'?1000000:Number(s)*(u==='萬'?10000:1);
 function route(q){
   const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
-  if(!t||t.length>330||/退社|解散|股款|抵銷|欠繳|違約|招標|募款|捐款|補助|社區|公會|協會/.test(t))return null;
+  if(!t||t.length>330||/退社|解散|非社員|未入社的人|股款|抵銷|欠繳|違約|招標|募款|捐款|補助|社區|公會|協會/.test(t))return null;
   const topic=/公積|公益|留給社裡/.test(t);
   const unclear=/不(?:知|確定)(?:道)?(?:它)?(?:是)?(?:不是|否|哪種)?(?:信用合作社|信合社)/.test(t);
   const m=t.match(/(?:淨剩|才剩|剩(?:下|餘)?|手上還有|還有)(?:新臺幣)?(?:(一百)萬|(\d+(?:\.\d+)?)(萬|元))/);

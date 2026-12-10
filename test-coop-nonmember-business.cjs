@@ -1,0 +1,5 @@
+const {test}=require('node:test'),a=require('node:assert/strict'),{route}=require('./coop-nonmember-business');
+test('自己拓展35%超額、三成整不超但須大會備查',()=>{a.match(route('一般消費合作社為拓展業務想讓未入社的人用，章程本來有這項，當年度營業額100萬，非社員占35萬，沒政府委託，可以只讓理事會答應嗎？').summary,/大會.*備查.*350,000 元，超過/);a.match(route('消費合作社自己拓展，非社員占當年100萬裡的30萬整，章程有這項。需不需要社員大會及備查？').summary,/300,000 元，沒有超過/);});
+test('公立學校委託五成整與收益上限、解散',()=>{const x=route('一般合作社受公立學校委託代辦非社員業務，今年營業額100萬，非社員收入50萬，淨收益10萬，公積最多多少？解散能分掉嗎？');a.match(x.summary,/許可.*50%.*500,000 元，沒有超過/);a.match(JSON.stringify(x.steps),/最多 10,000 元.*90,000 元/);a.match(JSON.stringify(x.steps),/優先捐贈合作事業發展基金/);});
+test('否定委辦與跨組織反例保持隔離',()=>{a.match(route('更正同一間一般合作社：不是公立學校委辦，是自己拓展業務，非社員占當年100萬的35萬。').summary,/30%.*350,000 元，超過/);a.match(route('換問一般協會不是合作社，合作社非社員30%的上限直接套嗎？').summary,/不直接適用/);a.equal(route('一般合作社年終彌補虧損、付股息後剩100萬元，公積金和公益金法定至少各多少？'),null);});
+test('不確定有沒有委辦不可猜，兩個選項保留同樣的兩數',()=>{let x=route('一般合作社提供非社員營業，當年營業額100萬、非社員收入35萬，不確定有沒有正式委託，要先確認哪一點？');a.equal(x.choices.length,2);a.match(route(x.choices[0].question).summary,/350,000 元，沒有超過/);a.match(route(x.choices[1].question).summary,/350,000 元，超過/);});

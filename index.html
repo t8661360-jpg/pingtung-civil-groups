@@ -2115,6 +2115,8 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const coopNonmember=window.verifiedCoopNonmemberBusiness?.(originalAsk);
+  if(coopNonmember){financeMeetingPlanner=null;renderAnswer(originalAsk,coopNonmember);return;}
   const coopSurplus=window.verifiedCoopSurplusReserves?.(originalAsk);
   if(coopSurplus){financeMeetingPlanner=null;renderAnswer(originalAsk,coopSurplus);return;}
   const coopShareAmount=window.verifiedCoopShareAmount?.(originalAsk,lastCoopShareAmountState);
@@ -4056,7 +4058,8 @@ touch();
 <script src="commercial-cash-limits.js?v=20261211-1"></script>
 <script src="government-minutes-request.js?v=20261211-1"></script>
 <script src="fundraising-expense-cap.js?v=20261211-1"></script>
-<script src="coop-surplus-reserves.js?v=20261211-2"></script>
+<script src="coop-nonmember-business.js?v=20261211-1"></script>
+<script src="coop-surplus-reserves.js?v=20261211-3"></script>
 <script src="coop-share-amount.js?v=20261211-2"></script>
 <script src="factory-guild-entry.js?v=20261211-1"></script>
 <script src="association-board-finance-oversight.js?v=20261211-1"></script>
