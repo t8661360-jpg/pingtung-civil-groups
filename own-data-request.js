@@ -110,7 +110,35 @@ function distinguishAssociationContact(raw,last){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,distinguishAssociationContact};return;}
+function retentionErasure(input,prior){
+ const q=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!q||q.length>230||/合作社|公會|工會|基金會|財團法人|醫院|病歷|外洩|誤傳|外流|事故|政府機關|縣府.{0,5}(?:持有|保存)|(?:整份|全體)名冊/.test(q))return null;
+ const reset=/^(?:換題|換一題|換個問題|另問|新問題)/.test(q);
+ const follow=!reset&&prior?.retentionErasure===true&&/^(?:更正|再更正|補充|那|所以)/.test(q)&&/憑證|法定期限|保存|仍有|期限/.test(q);
+ const own=/(?:自己|本人|我的|我.{0,12}(?:電話|個資|手機)|我退)/.test(q);
+ const assoc=/協會|社會團體/.test(q);
+ const noRemove=/(?:不要求|不想|不用|不是要|沒有要)(?:申請)?(?:刪除|刪掉|停止)/.test(q);
+ const asksCopy=/(?:副本|複製本)/.test(q)&&/(?:自己|本人|我的|我.{0,7}(?:拿|請求))/.test(q);
+ const copy=asksCopy||!!(follow&&prior.copy);
+ const intent=/(?:刪除|刪掉|停止處理|停止利用)/.test(q);
+ const remove=!noRemove&&(intent||!!(follow&&prior.remove));
+ const endedHere=/目的.{0,8}(?:消失|結束|已無|沒了)|(?:用途|活動).{0,12}(?:消失|結束|已無|沒了|不再需要)|已無.{0,8}用途|聯繫用途|留.{0,9}沒有必要/.test(q);
+ const ended=endedHere||!!(follow&&prior.ended);
+ const accounting=/年費.{0,8}憑證|會計憑證/.test(q)||!!(follow&&prior.accounting);
+ const expired=accounting&&/(?:期限|年限).{0,10}(?:已|已經)(?:經)?屆滿/.test(q)&&!/尚未屆滿|還沒屆滿|沒有屆滿/.test(q);
+ const copyClockOnly=copy&&!remove&&/(?:十五|15).{0,12}(?:准駁|寄出|寄到|寄達)|(?:副本|複製本).{0,12}(?:准駁|寄出|寄達)/.test(q);
+ if(!follow&&!copyClockOnly&&!(assoc&&own&&remove&&ended))return null;
+ const lines=[],steps=[],refs=[law(13)];
+ if(copy){lines.push('查閱或申請自己的複製本：受理後15日內作成准駁決定，不是法定15日內一定寄達。必要時可再延最多15日，須書面通知原因。');refs.push(law(10));}
+ if(remove){lines.push('請求刪除或停止處理、利用：受理後30日內作成准駁決定；必要時最多再延30日，須書面通知原因。');refs.push(law(11));}
+ if(remove&&ended)steps.push(['已用不到的聯絡電話','原聯繫目的已消失，若沒有執行職務或業務所必需、也沒有當事人書面同意的例外，協會應刪除、停止處理或利用。向持有資料的協會用正式管道提出，不需在公開頁面貼電話或證件。']);
+ if(accounting){
+  steps.push(['會計憑證與活動電話分開',expired?'就更正後的條件，若已滿自年度決算程序辦理終了起至少十年的保存年限，且非永久保存或未結事項，並無其他有效延長或保存要求，須經監事會點驗後才得銷毀；不是一到期就自動刪。':'若仍有法定保存義務，依年度決算程序辦理終了起至少保存十年，永久或未結者除外；僅按保存目的所需使用，不因此保留獨立的活動電話，也不任意公開。']);refs.push(keep);
+ }
+ return {direct:true,category:'個資｜本人刪除與查閱',title:copy&&remove?'本人副本與刪除各有期限':remove?'自己的電話已無原用途：刪除請求30日內准駁':'申請本人複製本：15日是准駁期限',summary:lines.join('\n\n'),steps,refs,subjectAccessContext:{own:true,assoc:assoc||(follow&&prior.assoc),retentionErasure:true,copy,remove,ended,accounting},questionState:{focus:'cross-own-data-retention-erasure'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,distinguishAssociationContact,retentionErasure};return;}
 root.verifiedSubjectDataRequest=route;
+root.verifiedRetentionErasure=retentionErasure;
 root.verifiedAssociationContactListScope=distinguishAssociationContact;
 })(typeof window!=='undefined'?window:globalThis);
