@@ -143,7 +143,41 @@ function refundDeadlineRoute(q,prior){
  if(kind==='credit')return card('信用合作社：相關年度決算通過後三個月內退還',creditText,[['下一步','請向信合社確認這筆股金對應的決算年度、社員代表大會通過日期及退款明細。']],[credit]);
  return {...card('先確認合作社種類，退股期限不同','一般合作社與信用合作社的股金退還規則不同，不能只憑「合作社」就套三個月。',[['一般合作社',generalText],['信用合作社',creditText]],[generalRefundSource,credit]),choiceHeading:'您問的是哪一種合作社？',choices:[{label:'一般合作社',question:'確認股金退還類型:ordinary'},{label:'信用合作社（信合社）',question:'確認股金退還類型:credit'}]};
 }
+function formerMemberLiability(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(q.length>330||!/合作社/.test(q)||/信用合作社|信合社|保險合作社|銀行|減資|降低(?:股額|保證金額)|合併|個人信用|聯合社|合作社欠我|退股款.{0,8}(?:還沒給|催款)/.test(q)||!/出社|退社|先退|退出|離開|出去|以前的社員/.test(q)||!/債權人|社債|舊債|欠(?:的|債|款|這位|下)|就欠|債務|第31條|第三十一條/.test(q)||!/責任|不用管|無關|催款|主張|負責|例外/.test(q))return null;
+ const limited=/(?:一般|普通)?有限責任合作社/.test(q.replace(/(?:不是|並非)有限責任合作社/g,''));
+ const guarantee=/保證責任合作社/.test(q.replace(/(?:不是|並非)保證責任合作社/g,''));
+ const unlimited=/無限責任合作社/.test(q.replace(/(?:不是|並非)無限責任合作社/g,''));
+ if(Number(limited)+Number(guarantee)+Number(unlimited)>1)return null;
+ const old=/(?:出社|退社|退出)(?:以)?前|還在.{0,15}(?:欠|借)|舊債|以前.{0,10}欠/.test(q);
+ const newer=/不是(?:說)?(?:出社|退社|退出)之?後才(?:欠|借)/.test(q)?false:/(?:出社|退社|退出)(?:之|以)?後[^。，,；;!?]{0,10}(?:欠|才(?:有|借|發生)|新債)|(?:出社|退社|退出)(?:(?:半|一|二|三|[1-9])(?:年|個月))?(?:之|以)?後[^。，,；;!?]{0,12}才有|新債/.test(q);
+ const n=s=>/^[0-9]+$/.test(s??'')?Number(s):'一二三四五六七八九'.includes(s??'!')?'一二三四五六七八九'.indexOf(s)+1:null;
+ const month=n(q.match(/(?:社|整間社|合作社)(?:是在|在|其實在)?(?:他|我|社員|該人)?(?:出社|退社)(?:之?後)?第([1-9]|[一二兩三四五六七八九])個月(?:就|才)?(?:依法)?解散/)?.[1]??q.match(/第([1-9]|[一二兩三四五六七八九])個月(?:就|才)?(?:依法)?解散/)?.[1]);
+ const dissolvedEarly=month!==null&&month<=6||month===null&&/(?:出社|退社)(?:之?後)?(?:未滿|不到|不滿)(?:半|六個月|6個月)(?:年)?(?:就|即)?(?:依法)?解散/.test(q);
+ const dissolvedLate=month!==null&&month>6;
+ const elapsed=/(?:決定)?(?:已|早已)?(?:超過|逾|滿)(?:兩|二|2)年|(?:都|已)過(?:兩|二|2)年|距離出社決定(?:[3-9]|[三四五六七八九])年/.test(q);
+ const currentOne=/(?:出社|退社|離開|出去)(?:之?後)?(?:已|才|剛|只有)?(?:一|1)年/.test(q);
+ const noDissolve=/還沒解散|尚未解散|未解散|社還在/.test(q);
+ const debt=old&&newer?'兩筆分開。出社前的合作社債權才進入第31條；出社之後才發生的新債不套這條。':old?'這筆是出社前的合作社債務。':newer?'出社後才有的新債，不適用第31條的舊債責任延續。':'要先確認合作社是何時欠這筆債，避免把出社後的新債算進去。';
+ let conclusion;
+ if(limited)conclusion='不能用第31條把有限責任社員當成保證或無限責任社員。依第4條，有限責任原則以認股額為限；個人另簽保證或其他義務須分開查，不是說一定沒有責任。';
+ else if(!guarantee&&!unlimited)conclusion=debt+'第31條只適用保證責任或無限責任合作社；先查合作社名稱或登記責任種類、出社決定日及是否解散。';
+ else if(newer&&!old)conclusion=debt;
+ else if(!old)conclusion=debt+'出社決定日及解散日也會影響結論。';
+ else if(dissolvedEarly)conclusion='不能單憑已過兩年說責任解除。'+(month!==null?'在出社後第 '+month+' 個月解散，':'出社後不到六個月解散，')+'依第31條視為未出社。';
+ else if(elapsed&&(dissolvedLate||noDissolve))conclusion=(dissolvedLate?'出社後第 '+month+' 個月解散，不適用六個月內解散的例外。':'題述合作社尚未解散。')+'若已從出社決定之日起經過二年，原則上解除第31條所定的出社前債權責任；個人另外承諾的保證不因此自動解除。';
+ else if(currentOne)conclusion=debt+'出社才一年，不能主張已過第31條的兩年；實際起算看出社決定日，不看退股或領款日。';
+ else conclusion=debt+'不能只看有沒有離開，要核對出社決定日是否已經過二年，以及出社後六個月內有沒有解散。';
+ return {direct:true,guarded:true,category:'一般合作社｜出社前債權責任',title:'出社前舊債與退還股金，分開核對',summary:conclusion,
+ steps:[['先分清責任種類、欠款時間及日期',debt+'依第31條，保證或無限責任社的舊債須從出社決定日算二年；出社後六個月內解散視為未出社。請核對出社決定、解散及債權文件，不必貼姓名或證號。'],
+ ['退還股金不是清掉債務','第30條依章程請求退還一部或全部，通常按營業年度結束時的財產狀況計算，章程另有規定從其規定。不是直接領回原額；已解散的另核清算。']],
+ refs:[{title:'合作社法第4、30、31條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'}],questionState:{focus:'cross-coop-former-member-liability'}};
+}
+
 function ordinaryVoluntaryExit(raw,prior){
+ const liability=formerMemberLiability(raw);
+ if(liability)return liability;
  const t=norm(raw);
  if(!t||t.length>330)return null;
  const clean=t.replace(/(?:不是|並非|不屬於)\s*(?:信用合作社|信合社|保險合作社|被除名|除名)/g,'')
@@ -209,9 +243,10 @@ function route(q,prior){
   ['股金按年度末社產及章程核算','依合作社法第30條，可按章程請求退一部或全部股金，原則上以營業年度終了的財產狀況計算，章程另有規定則依其規定。不能直接套信用合作社的法定付款期限。'],
   ...(s.debt||s.unpaid?[debt]:[]),...(s.liability?[liability]:[]),...(s.agent?[auth]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit,formerMemberLiability};return;}
 root.verifiedCooperativeStockExit=route;
 root.verifiedOrdinaryVoluntaryExit=ordinaryVoluntaryExit;
+root.verifiedCoopFormerMemberLiability=formerMemberLiability;
 root.verifiedCooperativeRefundDeadline=refundDeadlineRoute;
 root.cooperativeNoLiquidation=underDiscussion;
 })(typeof window!=='undefined'?window:globalThis);
