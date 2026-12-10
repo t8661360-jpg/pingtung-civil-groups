@@ -170,6 +170,33 @@ function certificateReissue(q){
  return {direct:true,category:'協會會務｜證書補換發',title:damaged?'紙本立案證書毀損：申請換發':'紙本立案證書遺失：申請補發',
  summary:'現任負責人備妥申請書，敘明'+(damaged?'毀損':'遺失')+'原因，向原核發的主管機關'+(/屏東縣|屏東/.test(t)?'（屏東縣政府）':'')+'申請'+(damaged?'換發':'補發')+'。',steps,refs:[refs.reissue,...(move?[cite('人民團體會務輔導辦法第8條：會址異動','D0020094',8)]:[])],questionState:{focus:'compound'}};
 }
+function officialSealSize(q,prior){
+ const t=norm(q);
+ if(!t||t.length>350||/合作社|工會|公會|商業會|基金會|財團法人|銀行|金融|扣著|拒交|移交|交接|遺失圖記|換會長|整屆改選/.test(t))return null;
+ const explicit=/協會|社會團體|人民團體/.test(t)&&!/(?:不是|並非)(?:一般)?協會/.test(t);
+ const follow=!!prior&&/^(?:更正|補充)/.test(t)&&!/私章|個人章/.test(t);
+ if(!explicit&&!follow)return null;
+ if(!/正式圖記|圖記|正式大章|協會大章|團體大章/.test(t)&&!follow)return null;
+ const n='[0-9零一二兩三四五六七八九]+(?:[.點][0-9零一二兩三四五六七八九]+)?';
+ const read=s=>Number(s.replace(/[零一二兩三四五六七八九點]/g,c=>({零:'0',一:'1',二:'2',兩:'2',三:'3',四:'4',五:'5',六:'6',七:'7',八:'8',九:'9',點:'.'})[c]));
+ const parts=t.split(/[,。;，；]/).filter(x=>!/^(?:不是|並非|不是原本的|不再是)(?:[0-9零一二兩三四五六七八九]|直徑|短徑)/.test(x));
+ const stated=parts.join(',');
+ const short=stated.match(new RegExp('短徑(?:是|為|剛好|只有)?('+n+')公分'));
+ const round=stated.match(new RegExp('(?:直徑|圓的|圓章)(?:是|為|剛好|只有)?('+n+')公分'));
+ const long=stated.match(new RegExp('(?:長徑|長度|寬度|寬|長)(?:是|為|剛好|只有)?('+n+')公分','g'));
+ const dims=(short?[['短徑',read(short[1])]]:round?[['直徑',read(round[1])]]:long?.length?long.map(v=>['已提供的邊長',read(v.match(new RegExp(n))[0])]):[]);
+ const scope=/(?:直徑|短徑|圓的|圓章|長寬|尺寸|規格|公分|印模|印樣|自刻|自己刻|縣府.{0,6}(?:製發|發)|縣政府.{0,6}刻)/.test(t);
+ if(!scope)return null;
+ const fail=dims.find(([,x])=>x<3);
+ const clear=!!short||!!round||dims.length>=2;
+ const summary=fail?fail[0]+fail[1]+'公分，不到3公分，不符合正式圖記尺寸。':clear?'就你提供的尺寸，符合至少3公分的規定；刻好仍須送印模備查。':'正式圖記適用的長、寬、直徑或短徑須在3公分以上。要判是否合格，只需確認章的形狀及對應尺寸。';
+ const steps=[['自行製作後拓印報備','由協會自行製作，不是縣府製發。刻好後將印模送原立案主管機關備查；屏東縣立案的協會送屏東縣政府（人民團體法第10條第2項）。']];
+ const cert=certificateReissue(q);
+ if(cert)steps.push(['立案證書另辦，圖記不能替代','不能用新章代替。'+cert.summary]);
+ else if(/立案證書.{0,9}(?:泡水|毀損|破損|爛掉)/.test(t))steps.push(['立案證書需另申請換發','不能用新章代替。負責人準備申請書、敘明毀損原因，向原核發主管機關申請換發。']);
+ const refs2=[refs.seal,...(steps.length>1?[refs.reissue]:[])];
+ return {direct:true,category:'一般協會｜正式圖記',title:'正式圖記規格與備查',summary,steps,refs:refs2,questionState:{focus:clear||fail?'compound':'clarify'}};
+}
 function instrumentHandover(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw));
  if(!t||t.length>320||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|管委會|農會|漁會|轉帳|借款|核銷|網銀|存摺|銀行|解散/.test(t))return null;
@@ -232,7 +259,7 @@ function fullTransition(q){
   refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
   ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.certificateReissue=certificateReissue;module.exports.handoverDateClock=handoverDateClock;return;}
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.certificateReissue=certificateReissue;module.exports.officialSealSize=officialSealSize;module.exports.handoverDateClock=handoverDateClock;return;}
 root.verifiedAssociationHandoverRefusal=route;root.verifiedAssociationHandoverDateClock=handoverDateClock;root.verifiedExplicitAssociationTransfer=explicitTransfer;
-root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;root.verifiedAssociationCertificateReissue=certificateReissue;
+root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;root.verifiedAssociationCertificateReissue=certificateReissue;root.verifiedOfficialAssociationSealSize=officialSealSize;
 })(typeof window!=='undefined'?window:globalThis);

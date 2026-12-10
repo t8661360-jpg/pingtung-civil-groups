@@ -2550,6 +2550,8 @@ async function ask(q){
   if(spouseHire){financeMeetingPlanner=null;staffRelativeContext=spouseHire.staffRelativeContext;renderAnswer(originalAsk,spouseHire);return;}
   const explicitTransfer=window.verifiedExplicitAssociationTransfer?.(originalAsk);
   if(explicitTransfer){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitTransfer);return;}
+  const sealSize=window.verifiedOfficialAssociationSealSize?.(originalAsk);
+  if(sealSize){financeMeetingPlanner=null;renderAnswer(originalAsk,sealSize);return;}
   const certificateReissue=window.verifiedAssociationCertificateReissue?.(originalAsk);
   if(certificateReissue){financeMeetingPlanner=null;renderAnswer(originalAsk,certificateReissue);return;}
   const instrumentHandover=window.verifiedAssociationInstrumentHandover?.(originalAsk);
