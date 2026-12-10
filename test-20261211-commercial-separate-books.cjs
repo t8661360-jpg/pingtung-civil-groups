@@ -1,0 +1,5 @@
+const t=require('node:test'),a=require('node:assert/strict');const {route}=require('./commercial-separate-books');
+const q=["商業同業公會真的另外興辦一項事業，預算跟決算可以和公會混在同一本帳，只報縣府嗎？", "我們是同業公會，另外辦的事業那本帳能跟公會帳併一起？那些預決算要跟哪幾個機關說？", "屏東縣商業會跟縣內商業同業公會都各自依法興辦一項事業，兩邊各自要另立會計嗎？決算是分別報哪兩類機關？", "我們縣內商業同業公會的年度本帳這次大會來不及，年底後多久要先編決算，五月底前要怎麼辦？另一邊是縣商業會依法興辦的事業，要不要另外記帳、誰審議、要報哪兩類機關？", "接剛剛，只有縣商業會那邊更正：不是另外興辦事業，只是商業會內部常設委員會例行行政。那邊還需要另開年度預決算帳嗎？公會本帳大會來不及的條件不變。", "重新問，前面兩邊都先不管。一般社會團體是協會，不是商業會，年度決算可以直接套商業團體五月底前備查嗎？"];
+t('direct polarity, unknown type conditional, and both independent accounts',()=>{a.match(route(q[0]).summary,/不能併帳.*不能只報/);a.match(route(q[1]).summary,/如果是.*請補充/);a.match(route(q[2]).summary,/兩邊.*各自分報/);});
+t('mixed late regular account plus business, and correction of only one side',()=>{const d=route(q[3]);a.match(d.summary,/先報、後追認.*另立會計.*分報兩類/);const e=route(q[4],d.commercialSeparateBooksState);a.match(e.summary,/統收統支.*公會本帳.*先報/);a.doesNotMatch(e.steps[0][1],/分報/);});
+t('ordinary society is separate; no overrouting membership dues or data',()=>{a.match(route(q[5]).summary,/不能直接套/);a.equal(route('商業同業公會會員遲繳事業費，停權嗎？'),null);a.equal(route('商業同業公會理事配偶能否聘用？'),null);});

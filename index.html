@@ -1641,6 +1641,7 @@ let commercialSeparatedTallyContext=null;
 let commercialRecallCountsContext=null;
 let commercialConvenerContext=null;
 let commercialAssemblyRequestContext=null;
+let commercialSeparateBooksState=null;
 let commercialClosureOralContext=null;
 let commercialMemberBusinessContext=null;
 let commercialRepChangeSeatsContext=null;
@@ -1944,6 +1945,7 @@ async function ask(q){
   const heldCommercialSeparatedTally=commercialSeparatedTallyContext;commercialSeparatedTallyContext=null;
   const heldCommercialRecallCounts=commercialRecallCountsContext;commercialRecallCountsContext=null;
   const heldCommercialConvener=commercialConvenerContext;commercialConvenerContext=null;
+  const heldCommercialSeparateBooks=commercialSeparateBooksState;commercialSeparateBooksState=null;
   const heldCommercialAssemblyRequest=commercialAssemblyRequestContext;commercialAssemblyRequestContext=null;
   const heldCommercialChamberActor=commercialChamberActorContext;commercialChamberActorContext=null;
   const heldCommercialRepChangeSeats= commercialRepChangeSeatsContext;commercialRepChangeSeatsContext=null;
@@ -2105,6 +2107,8 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const commercialSeparateBooks=window.verifiedCommercialSeparateBooks?.(originalAsk,heldCommercialSeparateBooks);
+  if(commercialSeparateBooks){commercialSeparateBooksState=commercialSeparateBooks.commercialSeparateBooksState;financeMeetingPlanner=null;renderAnswer(originalAsk,commercialSeparateBooks);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
   if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':k==='rejected'?'大會已開但決算未通過':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
   const commercialMeetingFrequency=window.verifiedCommercialMeetingFrequency?.(originalAsk,heldCommercialMeetingFrequency);
@@ -4022,6 +4026,7 @@ touch();
 <script src="commercial-recall-counts.js?v=20261211-1"></script>
 <script src="commercial-officer-nonapplicability.js?v=20261211-1"></script>
 <script src="commercial-assembly-request.js?v=20261211-1"></script>
+<script src="commercial-separate-books.js?v=20261211-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
 <script src="guild-grant-and-budget.js?v=20261207-595-u61"></script>
