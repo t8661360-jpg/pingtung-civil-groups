@@ -9,6 +9,14 @@ const mailChoices={
  '確認僅有權限者能看到信箱':'emails-hidden'
 };
 // Separate the number affected by this event from routine holdings and people.
+function incidentScopeStillOpen(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/(?<=\d)[,，](?=\d{3}(?!\d))/g,'');
+ return raw.split(/[,，。;；!！?？]/).some(p=>
+  /(?:轉寄|轉傳|外流|外洩|外傳|影響|涉及|曝光)(?:的)?(?:範圍|總數|筆數|規模|多少筆).{0,6}(?:還在查|仍在查|還沒查清|尚未查清|未查明|未確認|不確定|不清楚|還沒清點)/.test(p)||
+  /(?:目前|現階段|暫時|到目前為止)(?:只|僅)(?:先)?(?:確定|確認|點到|查到|清出)(?:有|了)?(?:[0-9]{1,7}|九百九十九|八百|六百)筆/.test(p)||
+  /(?:還有|其餘|剩下|後面).{0,8}(?:多少筆|筆數|範圍).{0,10}(?:不清楚|不確定|還在查|還沒查清|未清點)/.test(p)
+ );
+}
 function incidentRecordThreshold(q){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/(?<=\d)[,，](?=\d{3}(?!\d))/g,'');
  const parts=raw.split(/[,，。;；!！?？]/);
@@ -29,7 +37,7 @@ function incidentRecordThreshold(q){
   }
  }
  if(unknown||new Set(findings.map(x=>x.tier+'|'+x.count)).size!==1)return {tier:'unknown',count:null};
- return findings[0];
+ return findings[0].tier==='below'&&incidentScopeStillOpen(raw)?{tier:'unknown',count:null}:findings[0];
 }
 function reportingThresholdLine(state){
  const n=state.count===null?'':String(state.count).replace(/\B(?=(\d{3})+(?!\d))/g,',');
@@ -179,7 +187,8 @@ function route(q,prior){
  const neutralClauses=clauses.filter(policyQuestion);
  const policy=neutralClauses.length>0;
  const incidentText=clauses.filter(c=>!policyQuestion(c)||/^(?:(?:補充|更正|其實)[:：]?)?(?:本會|我們|本社|我們的會員資料|名冊)?(?:昨晚|今早|剛剛|昨天|確定|實際)?已(?:經)?/.test(c)).join('，');
- const happened=/誤寄|誤傳|誤.{0,10}(?:寄|發|傳|貼|給)|寄錯|傳錯|失手|外洩|外流|洩漏|已.{0,10}(?:貼到|貼在|傳到|寄給|公開)|被人看到|被陌生人下載/.test(incidentText)||crossed;
+ const unauthorizedRead=incidentText.split(/[，,。;!?]/).some(c=>/(?:已(?:經)?被|確定被)(?:外人|陌生人|未獲授權者)(?:讀到|看到|讀取|存取)/.test(c)&&!/(?:假如|假設|如果|萬一|是否|不確定|確認沒有|並未)/.test(c));
+ const happened=unauthorizedRead||/誤寄|誤傳|誤.{0,10}(?:寄|發|傳|貼|給)|寄錯|傳錯|失手|外洩|外流|洩漏|已.{0,10}(?:貼到|貼在|傳到|寄給|公開)|被人看到|被陌生人下載/.test(incidentText)||crossed;
  const unsure=/不知道.{0,10}(?:外流|外洩|寄出|公開)|不確定.{0,12}(?:寄出|外流|公開|外洩|有人下載)|可能已.{0,8}(?:看|寄|公開|外流)|查不到.{0,10}誰看過/.test(t)||wrongTarget&&/(?:收件者|收件人|地址).{0,12}(?:是不是|是否|能不能)(?:已|有)?授權|(?:還不清楚|不確定).{0,15}(?:已寄出|寄出了|有權收件)/.test(t);
  const follow=!pick&&!!prior?.mode&&/^(?:更正|補充|那|如果|所以|其實)/.test(t)&&!/換題|新題|另問|預算/.test(t)&&/(?:筆|外洩|外流|誤寄|寄出|傳出|安全維護|通報|通知|分享|連結)/.test(t);
  if(!pick&&!follow&&!(local&&people&&(happened||policy||unsure||falseEvent&&/分享|連結|下載|公開|雲端/.test(t))))return null;
@@ -193,7 +202,7 @@ function route(q,prior){
   summary=mode==='ask'?'先收回公開連結或停止繼續寄送，留好時間及資料範圍。要分清檔案已讓未授權的人取得／可存取，還是根本沒對外開放。':'先阻止資料繼續流出去：立即關閉公開連結或取消分享，請誤收的人停止使用、轉傳，並確認如何安全刪除或返還。保留必要紀錄，不要為了留證再傳整份名冊。';
   if(mode==='yes'&&thresholdLine)summary=thresholdLine+' 這和通知當事人是兩件事；確認違反個資法並造成侵害，查明後仍要適當通知。 '+summary;
   add('留證據、查明後通知當事人','記下發現時間、錯寄對象、公開期間、涉及欄位、可確認的瀏覽或下載與受影響筆數，並限權存放。若違反個資法致資料受到侵害，依已施行的個資法第 12 條查明後，以當事人可知悉的方式通知，說明發生什麼、已做的補救和諮詢聯絡方式。只讓受託廠商自行刪檔，不等於團體已完成查明、通知或必要通報。未確認前不要把個人姓名、電話或欠費細目再次公開。',old12,ref('個人資料保護法施行細則','I0050022',22),rule(8));
-  add('當事人通知和機關通報分開','適用這套人民團體、合作社安全維護規定時，達 1,000 筆以上，須從發現起 72 小時內書面通報其主管機關。'+(threshold.tier==='over'&&threshold.count!==null?'您提供的 '+threshold.count+' 筆已達這個門檻。':threshold.tier==='below'?'以這次受影響範圍，'+(threshold.count===null?'確認不到 1,000':threshold.count)+' 筆，未達這一條的 1,000 筆門檻，但仍要查明、依適用規定通知當事人。':thresholdLine||'如果筆數還沒確定，應立即清點；不要等事情處理完才開始算時間。這是這次事故涉及的資料筆數，不是平時保有筆數或當事人人數。')+(/\d+份|[一二三四五六七八九十兩]+份|這幾份/.test(t)?'檔案或信件的份數不是個資筆數，每份可能含很多人的資料；請按實際受影響的內容核對，不要拿份數推定沒有達到門檻。':'')+'也要核特別行業規定、契約或安全維護計畫；不要把報警當成已完成主管機關通報。',rule(2),rule(8));
+  add('當事人通知和機關通報分開','適用這套人民團體、合作社安全維護規定時，達 1,000 筆以上，須從發現起 72 小時內書面通報其主管機關。'+(threshold.tier==='over'&&threshold.count!==null?'您提供的 '+threshold.count+' 筆已達這個門檻。':threshold.tier==='below'?'以這次受影響範圍，'+(threshold.count===null?'確認不到 1,000':threshold.count)+' 筆，未達這一條的 1,000 筆門檻，但仍要查明、依適用規定通知當事人。':thresholdLine||'筆數還沒確定，不能先認定低於門檻；應立即清點並向主管機關確認，不要等事情處理完才開始算時間。這是這次事故涉及的資料筆數，不是平時保有筆數或當事人人數。')+(/\d+份|[一二三四五六七八九十兩]+份|這幾份/.test(t)?'檔案或信件的份數不是個資筆數，每份可能含很多人的資料；請按實際受影響的內容核對，不要拿份數推定沒有達到門檻。':'')+'也要核特別行業規定、契約或安全維護計畫；不要把報警當成已完成主管機關通報。',rule(2),rule(8));
   if(/會計師|查帳|更正|刪除|媒體|存檔|出納/.test(t))add('依法查帳和個人請求另處理','有委任的會計師也只在約定與法定查帳需要內接觸，不能沿用公開連結。更正、刪除請求核法定依據，把依法須保存的會計憑證或事故證據限權留存；對外說明只報事件與措施，別再次公開名單。',act(4),act(5),act(11),act(20),ref('個人資料保護法施行細則','I0050022',8));
  }else if(mode==='policy'){
   summary='只是詢問規定，或確定沒有發生個資事故，不會啟動第 8 條的通報時限。但事故不只指外洩，也包括竊取、竄改、毀損或滅失；若有跡象，先查權限、寄件與存取紀錄，不要等別人證明已下載才開始查。';
@@ -212,9 +221,10 @@ function route(q,prior){
  const p=pick?prior.q:t;
  return {direct:true,category:'個資｜資料外流與事故處理',title:mode==='policy'?'個資事故：何時通報、何時通知':mode==='no'?'個資尚未外流：先處理權限與查閱範圍':mode==='ask'?'個資可能外流：先確認是否發生事故':'會員資料誤寄或外流，先阻止繼續擴散',summary,steps,refs,dataIncidentContext:{mode,ask:mode==='ask',q:p},questionState:{focus:'cross-data-incident'},...(mode==='ask'?{choiceHeading:'目前確定是哪一種情況？',choices:Object.entries(tags).map(([k,label])=>({label,question:'櫃檯確認名冊事故:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={routineNoticeNotIncident,route,noticeDelivery,incidentRecordThreshold,reportingThresholdLine};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={routineNoticeNotIncident,route,noticeDelivery,incidentRecordThreshold,reportingThresholdLine,incidentScopeStillOpen};return;}
 root.verifiedMeetingDataIncident=route;
 root.verifiedIncidentRecordThreshold=incidentRecordThreshold;
 root.verifiedReportingThresholdLine=reportingThresholdLine;
+root.verifiedIncidentScopeStillOpen=incidentScopeStillOpen;
 root.verifiedMeetingNoticeDelivery=noticeDelivery;
 })(typeof window!=='undefined'?window:globalThis);

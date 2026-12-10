@@ -20,3 +20,17 @@ test('count records in this accident, not normal holdings or person headcount',(
  const no=r('更正，還沒寄出，名冊尚未對外開放。',r(intro).dataIncidentContext);
  a.match(no.summary,/尚未寄出/);a.doesNotMatch(no.summary,/已達門檻|查明後仍要/);
 });
+
+test('a partial count below 1000 cannot close the reporting assessment',()=>{
+ for(const q of [
+  '不是全部只有999筆的確定案件：目前只確定999筆，轉寄範圍還在查',
+  '確認為999筆，轉傳總數尚未查清',
+  '先對到999筆，後面還有多少筆連外不清楚',
+  '目前僅確認有八百筆'
+ ]) a.deepEqual(p(q),{tier:'unknown',count:null},q);
+ a.deepEqual(p('確認這次合計999筆，沒有外部轉寄'),{tier:'below',count:999});
+ a.deepEqual(p('查到至少1,000筆，轉寄範圍還在查'),{tier:'over',count:null});
+ const live=r(intro.replace('要怎麼辦？','目前只確定999筆，轉寄範圍還在查。要怎麼辦？'));
+ a.doesNotMatch(live.summary,/999 筆.*未達/);
+ a.match(JSON.stringify(live.steps),/立即清點.*不要等事情處理完/);
+});
