@@ -10,13 +10,24 @@ const authority=['縣級申請向縣（市）政府','題示縣級一般協會�
 function make(title,summary,steps,refs){
  return {direct:true,guarded:true,category:'團體籌組｜名稱、區域與會址',title,summary,steps,refs,questionState:{focus:'association-and-guild-name-scope'}};
 }
-function route(q){
+function route(q,prior){
  const t=String(q||'').normalize('NFKC').replace(/\s+/g,'');
  if(!t||t.length>350||/工業同業|信用合作社|財團法人要成立|成立分支|成立分會|分級組織|移轉法人登記|解散|合併/.test(t))return null;
  const guild=/商業同業公會/.test(t),sameZone=/同縣(?:市)?|同一縣(?:[（(]市[）)])?|同一區域|同一組織區域/.test(t);
  const sameTrade=/同一業別|同業別|同行業|同類|同業的|同一業/.test(t),second=/兩家|二家|兩個|二個|第二(?:個|家|會)|成立兩|再成立一家|再組一家/.test(t);
  if(guild&&sameZone&&sameTrade&&second){
   return make('同一區域的同類商業同業公會，以一會為限','不能照一般協會再成立第二家：同一區域內同類商業同業公會以一會為限；行政區域調整前已成立的，另有法定例外。',[['先核對區域與行業','不是名稱不同就能另設。查縣（市）區域、實際業別和既有公會；如涉及行政區域調整前的舊公會，請原主管機關核對成立時間與適用條件。']],gRefs);
+ }
+ const civil=/協會|社會團體/.test(t)&&!guild;
+ const scope=/同.{0,5}(?:縣|區)|縣.{0,9}已(?:經)?有|屏東已經有/.test(t);
+ const activity=/同級同類|同種服務|同類|類型一樣|宗旨一樣|服務領域一樣/.test(t);
+ const correction=prior?.ordinary===true&&/^(?:更正|我更正)/.test(t)&&/服務領域一樣|全名.{0,15}一樣/.test(t);
+ const sameName=/(?:全名|名稱).{0,18}(?:完全一樣|相同)|直接用一樣名字/.test(t)&&!/(?:新名稱|名字|名稱)(?:並)?不(?:完?全)?(?:同|一樣)/.test(t);
+ const misleading=/看起來像公家|讓人以為是政府|冒充政府|誤認/.test(t)&&!/(?:不|沒有)(?:會)?(?:讓人誤認|冒充政府)/.test(t);
+ const hateful=/有歧視性?字眼|有仇恨/.test(t)&&!/沒有歧視|沒仇恨/.test(t);
+ if(!/公會|合作社|社區發展協會|政黨|財團法人登記|外縣市會址|會址.{0,10}(?:外縣|高雄)/.test(t)&&((civil&&scope&&activity&&/申請|成立|再辦|另.{0,4}辦/.test(t))||correction)){
+  const lead=(misleading||hateful)?'同類可以另行申請，但題示名稱若容易誤認為公家機關或含歧視字眼，就不可用。':sameName?'同類可另組，但名稱不能與已許可團體相同。若全名確實相同，應另取名稱。':'可以另行申請。只因為同區已有同級同類團體，不會當然被擋；有特別法律限制時另核。可申請不等於已獲許可。';
+  return {...make('先區分同類、同名及是否已獲許可',lead,[same,name,authority,['名稱先核對，再送申請','送前向主管機關確認名稱，並備申請書、章程草案與發起人名冊；不因題述名稱合規就宣稱已核准。']], [...nRefs,ref('人民團體法第8條：發起申請','D0050091',8)]),nameScopeContext:{ordinary:true}};
  }
  if(!/一般(?:的)?(?:縣級)?(?:民間)?協會|普通(?:文化)?協會|縣級一般文化協會/.test(t)||guild)return null;
  const names=/名字|名稱|名稱.*相同|名號|重名/.test(t);

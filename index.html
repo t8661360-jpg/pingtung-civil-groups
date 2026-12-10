@@ -1843,7 +1843,9 @@ let associationJointVoteContext=null;
 let industrialRepresentativeContext=null;
 let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 let fundraisingPermitReturnContext=false;
+let associationNameScopeContext=null;
 async function ask(q){
+  const heldAssociationNameScope=associationNameScopeContext; associationNameScopeContext=null;
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
   const lastCoopShareAmountState=coopShareAmountState;coopShareAmountState=null;
@@ -2135,8 +2137,8 @@ async function ask(q){
   if(boardFinanceOversight){financeMeetingPlanner=null;renderAnswer(originalAsk,boardFinanceOversight);return;}
   const socialBudgetBeforeYear=window.verifiedSocialBudgetBeforeYear?.(originalAsk);
   if(socialBudgetBeforeYear){financeMeetingPlanner=null;renderAnswer(originalAsk,socialBudgetBeforeYear);return;}
-  const associationAndGuildNameScope=window.verifiedAssociationAndGuildNameScope?.(originalAsk);
-  if(associationAndGuildNameScope){financeMeetingPlanner=null;renderAnswer(originalAsk,associationAndGuildNameScope);return;}
+  const associationAndGuildNameScope=window.verifiedAssociationAndGuildNameScope?.(originalAsk,heldAssociationNameScope);
+  if(associationAndGuildNameScope){associationNameScopeContext=associationAndGuildNameScope.nameScopeContext??null;financeMeetingPlanner=null;renderAnswer(originalAsk,associationAndGuildNameScope);return;}
   const fundraisingPermitReturn=window.verifiedFundraisingPermitReturn?.(originalAsk,heldFundraisingPermitReturn);
   if(fundraisingPermitReturn){fundraisingPermitReturnContext=!!fundraisingPermitReturn.fundraisingPermitReturnContext;financeMeetingPlanner=null;renderAnswer(originalAsk,fundraisingPermitReturn);return;}
   const fundraisingExpenseCap=window.verifiedFundraisingExpenseCap?.(originalAsk);
