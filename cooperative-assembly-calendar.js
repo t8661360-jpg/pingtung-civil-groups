@@ -262,7 +262,36 @@ function cooperativeProxyAssemblyTally(raw){
  return {direct:true,guarded:true,category:'普通合作社｜社員大會有效出席',title:'分開算親自到場、有效委託、同意票',summary:intro+' '+outcome,steps,refs:[ref('社員大會出席及同意均須過半',48),ref('書面委託一人只可代一人',50),...(notice?[ref('召集通知及應載事項',46)]:[]),...(board?[ref('理事會出席與同意門檻',53)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
 }
 
+function ordinaryExplicitNoProxyTally(raw){
+ const text=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const clause=/(?:沒有|沒|無|未有|不含)(?:任何)?(?:委託(?:代理)?|代理)(?:出席)?|(?:沒有|沒)人(?:代|幫)(?:別人|其他人)(?:來|出席|投票)|(?:委託(?:代理)?|代理)(?:人數)?(?:是|為|有|:)?(?:零|0)(?:名|位|人|份)?/g;
+ if(!text||text.length>275||!/合作社/.test(text)||!/社員大會/.test(text)||/信用合作社|保險合作社|信合社|聯合社|商業|協會|公會|農會|漁會|社員代表大會|社務會|理事會|監事會|決算|除名|罷免|改選|選舉|合併|解散|減資|章程|修章|改章|入社|不動產|(?:不確定|還沒確認|不知道).{0,12}(?:有沒有|是否有|是不是有)?(?:代理|委託)|不是.{0,6}(?:沒|無)(?:代理|委託)/.test(text))return null;
+ const q=text.replace(clause,';');
+ if(q===text||/委託|代理|(?:不確定|大約|差不多).{0,8}(?:到|出席)|另有|另一場|送件/.test(q)||!/能(?:不能)?(?:開|成會)|成會|開得|開嗎|開會|達標|過半|通過|普通.{0,3}議案/.test(q))return null;
+ const digits='零一二三四五六七八九',sizes={十:10,百:100,千:1000};
+ const convert=x=>{const s=x.replace(/兩/g,'二').replace(/〇/g,'零');if(!/[十百千]/.test(s))return Number([...s].map(c=>digits.indexOf(c)).join(''));let total=0,carry=0;for(const c of s){if(c in sizes){total+=(carry||1)*sizes[c];carry=0;}else carry=digits.indexOf(c);}return total+carry;};
+ const t=q.replace(/[零〇一二兩三四五六七八九十百千]{1,8}(?=名|位|人|個|票|社員)/g,s=>String(convert(s)))
+ .replace(/(?:不是|並非)(?:有)?\d{1,5}(?:名|位|個|人){0,2}(?:到|出席|人到了|人到|真的來|來了|到了)(?=[,;。!?]|而是|是)/g,';');
+ const values=(patterns)=>[...new Set(patterns.flatMap(p=>[...t.matchAll(p)].map(m=>Number(m[1]))))];
+ const total=values([/(?:全體(?:有表決權(?:的)?社員)?|全社|全部|應到|應出席|社員總數|全體社員|一共)(?:有|共|為|是|:)?(\d{1,5})(?!\d)(?:(?:名|位|人|個)|(?=[,;。!?]|$))/g,/(\d{1,5})(?:名|位|人|個)(?:有表決權(?:的)?|正式|合格)社員/g]);
+ const actual=values([/(?:現場(?:實際)?(?:實到|到場|出席)?|實到|實際(?:到|出席|到場)|有效出席|親自到場|只有|只來|只到)(?:有|為|:)?(\d{1,5})(?!\d)(?:名|位|人|個)(?!全|都|皆|贊成|同意|投)/g,/(\d{1,5})(?:名|位|人|個)(?:人)?(?:真的來|實到|實際出席|親到|到場|才到|有來)(?=[,;。!?]|$)/g]);
+ const due=total.length===1?total[0]:null;
+ if(!actual.length&&due>0&&/剛好(?:只)?來一半|剛好一半.{0,8}(?:來|到|出席)/.test(t)&&due%2===0)actual.push(due/2);
+ const present=actual.length===1?actual[0]:null;
+ const votes=values([/(\d{1,5})(?:票|名|位|人|個)(?:都|全|皆|投)?(?:贊成|同意)/g,/(?:贊成|同意)(?:有|共|僅|才|:)?(\d{1,5})(?:票|名|位|人|個)/g]);
+ if(due===null||present===null||due<1||present>due||votes.length>1||votes[0]>present)return null;
+ const min=Math.floor(due/2)+1, voteMin=Math.floor(present/2)+1, enough=present>=min;
+ const v=votes[0]??(/全(?:數|投)(?:贊成|同意)|全票/.test(t)?present:undefined);
+ const conclusion='全體 '+due+' 人至少要 '+min+' 人有效出席；無代理，實到 '+present+' 人。'+(!enough?'未成會，就算到場的人全贊成也不能作成普通議案的決議。':v===undefined?'已達成會門檻；普通議案至少要 '+voteMin+' 票同意，還沒提供同意票，不能判斷議案是否通過。':v>=voteMin?'已成會，普通議案的票數也達標：'+present+' 人出席至少需 '+voteMin+' 票，實際 '+v+' 票。':'已成會。普通議案至少 '+voteMin+' 票，實際 '+v+' 票，沒通過。');
+ return {direct:true,guarded:true,category:'普通合作社｜社員大會出席與表決',title:'先算有效出席，再算普通決議',summary:conclusion,
+ steps:[['不要把總人數當成實到人數','依合作社法第48條，出席與普通案同意各有不同分母；正好一半不算過半。依題述沒有代理，不替缺席人加人數或票數。'],
+ ...(!enough?[['本場照實記未成會','不能事後補票。由理事會另行召集時，按合作社法第46條於七日前以書面通知，並列明事由和提議事項。']]:[])],
+ refs:[ref('社員大會出席及同意均須過半',48),...(!enough?[ref('書面召集與通知',46)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
+}
+
 function ordinaryCoopAssemblyTally(raw){
+ const explicitNoProxy=ordinaryExplicitNoProxyTally(raw);
+ if(explicitNoProxy)return explicitNoProxy;
  const countedProxy=cooperativeProxyAssemblyTally(raw);if(countedProxy)return countedProxy;
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?:不是|並非|不問)(?:普通|一般)?(?:協會|工會|理事會|監事會|社員代表大會)(?=[，,；;。：:]|是|而是|$)/g,'');
  if(!t||t.length>240||!/合作社/.test(t)||/信用合作社|信合社|聯合社|保險合作社|一般協會|普通協會|社會團體|工會|漁會|農會|公會|社員代表大會|社務會|理事會|監事會|解散|合併|清算|罷免|選舉|除名|改選|年度決算|異議|撤銷|第[2二]次|第[一1]次|連續.+流會|通訊表決|通信表決/.test(t))return null;
