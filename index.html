@@ -2550,6 +2550,8 @@ async function ask(q){
   if(spouseHire){financeMeetingPlanner=null;staffRelativeContext=spouseHire.staffRelativeContext;renderAnswer(originalAsk,spouseHire);return;}
   const explicitTransfer=window.verifiedExplicitAssociationTransfer?.(originalAsk);
   if(explicitTransfer){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitTransfer);return;}
+  const duesPrinciples=window.verifiedAssociationDuesPrinciples?.(originalAsk);
+  if(duesPrinciples){financeMeetingPlanner=null;renderAnswer(originalAsk,duesPrinciples);return;}
   const sealSize=window.verifiedOfficialAssociationSealSize?.(originalAsk);
   if(sealSize){financeMeetingPlanner=null;renderAnswer(originalAsk,sealSize);return;}
   const certificateReissue=window.verifiedAssociationCertificateReissue?.(originalAsk);
@@ -3874,7 +3876,7 @@ touch();
 <script src="activity-choking-safety.js?v=20261129b"></script>
 <script src="activity-scald-safety.js?v=20261129a"></script>
 <script src="activity-crowd-safety.js?v=20261129a"></script>
-<script src="association-fee-charter.js?v=20261207-595"></script>
+<script src="association-fee-charter.js?v=20261211-0620"></script>
 <script src="association-sponsor-ballot.js?v=20261127-sponsor"></script>
 <script src="association-finance-inventory-download.js?v=20261129-statement-scope"></script>
 <script src="association-joint-final-accounts.js?v=20261203-board-counted-final-accounts"></script>

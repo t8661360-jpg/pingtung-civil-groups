@@ -25,6 +25,26 @@ function duesEffect(q){
  const choices=kind==='unknown'&&!fields?{choiceHeading:'目前能確認哪一步？',choices:[{label:'只宣布，沒有表決',question:raw+'；會費程序確認:announce'},{label:'合法通過，還沒核備',question:raw+'；會費程序確認:pending'},{label:'還不能確認有沒有表決',question:raw+'；會費程序確認:unknown'}]}:{};
  return {direct:true,title,summary,steps,refs,category:'人民團體財務｜會費生效',questionState:{focus:'compound'},...choices};
 }
+function duesPrinciples(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!/(?:一般|我們|本|該|這個).{0,4}協會|(?:一般)?社會團體/.test(t)||t.length>190)return null;
+ if(/合作社|社員|公會|工會|商業會|工業會|農會|漁會|基金會|財團法人|收據|退會|退出|除名|解散|補助|捐款|錯繳|重複繳|多繳|抵銷|免收|不必收|不用收|醫療費|學費|場地費|調高|調降|調整|調漲|改收/.test(t))return null;
+ const dual=/(?:入會費|加入那筆|剛加入.{0,6}錢|第一次.{0,5}(?:會費|錢)).{0,20}(?:年費|每年那筆|每年.{0,5}錢)|(?:年費|每年那筆).{0,20}(?:入會費|加入那筆)/.test(t);
+ const asksCharter=(dual||/會費的?標準|費用收不收.{0,20}(?:怎麼繳|怎麼交)/.test(t))&&/章程|寫在哪|寫在那|怎麼訂|怎麼定|如何訂/.test(t);
+ const refund=/退費原則|退款原則|退一部分費用|會費.{0,7}(?:退費|退還|退款)/.test(t)&&/理事會|(?:會員|代表)?大會/.test(t);
+ if(!asksCharter&&!refund)return null;
+ const pending=/還沒|未經|沒有|尚未|只(?:有|經)|訂好就/.test(t);
+ const uncertain=/(?:是否|有沒有|不清楚|不確定|不知道|沒查到).{0,18}(?:大會|有沒有|通過)|(?:大會).{0,8}(?:是否|有沒有)通過/.test(t);
+ const approved=!uncertain&&!/(?:大會).{0,14}(?:通過.{0,8}(?:新會費|調費|另案|其他案))/.test(t)&&/(?:會員(?:代表)?大會|大會)(?:也|已|經|正式|都|有|已經|已正式){0,4}(?:表決|決議)?通過/.test(t)&&!/(?:還沒|未經|沒有|尚未|沒)(?:經過?|給)?(?:會員(?:代表)?大會|大會)(?:表決|決議)?通過|(?:會員(?:代表)?大會|大會)(?:還沒|尚未|沒|沒有|未)(?:表決|決議)?通過/.test(t);
+ const clauses=[];
+ if(asksCharter)clauses.push('入會費和常年會費的標準及繳納方式，都要寫進章程。');
+ if(refund)clauses.push(approved?'可以依已經會員大會有效通過的退費原則辦理。':pending&&!uncertain?'還不能直接退。理事會先訂退費原則，再提會員（代表）大會通過後才能辦理。':'先看退費原則有沒有經會員（代表）大會通過。理事會訂好還不夠；通過後才能依原則退費。');
+ const refs=[law('社會團體財務處理辦法','D0050097',14)];
+ const steps=[];
+ if(asksCharter){refs.push(law('人民團體法','D0050091',33));steps.push(['先核對章程和有效的會費標準','把入會費與常年會費各自的標準和繳納方式列清楚；數額和繳納方式應經會員（代表）大會通過、報主管機關核備後施行。']);}
+ if(refund)steps.push(['退費按有效原則處理','核對大會通過的退費適用對象、金額或計算方式，不能把大會通過別的會費案當成已通過退費原則。']);
+ return {direct:true,category:'社會團體財務｜會費及退費',title:asksCharter?'會費標準與繳法寫入章程'+(refund?'；退費另看大會通過的原則':''):'退費先看會員大會有沒有通過原則',summary:clauses.join('\n\n'),steps,refs,questionState:{focus:'verified-association-dues-principles'}};
+}
 function documentedDues(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>140||!/章程/.test(t)||!/會費/.test(t)||/合作社|社員|公會|工會|農會|漁會|基金會|財團法人|政黨|商業會|工業會|欠費|收據|扣款|退費|退還|要退|不退|退會|退出|名冊|除名|罷免|投票|補助|捐款|解散|會址|抵銷|追溯|前任|理事長|會計年度|臨時動議|志工|義工|抵|做工|勞務/.test(t))return null; /* 理解把關1201-43：會費用當志工抵，不是章程怎麼寫會費 */
@@ -56,9 +76,10 @@ function feeCharter(q){
  statutes:[law('社會團體財務處理辦法','D0050097',14),law('人民團體法','D0050091',33),law('人民團體法','D0050091',27),law('人民團體法','D0050091',54)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function keepFeeCharterQuestion(q,normalize){return matches(q)?String(q):normalize(q);}
-if(typeof module!=='undefined'&&module.exports){module.exports={feeCharter,documentedDues,duesEffect,keepFeeCharterQuestion};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={feeCharter,documentedDues,duesEffect,duesPrinciples,keepFeeCharterQuestion};return;}
 root.verifiedAssociationDocumentedDues=documentedDues;
 root.verifiedAssociationDuesEffect=duesEffect;
+root.verifiedAssociationDuesPrinciples=duesPrinciples;
 const previous=root.verifiedRoundAnswer,normalize=root.normalizeQuestion;
 root.verifiedRoundAnswer=function(q,ctx){return documentedDues(q)||feeCharter(q)||previous.call(this,q,ctx);};
 root.normalizeQuestion=function(q){return keepFeeCharterQuestion(q,normalize);};
