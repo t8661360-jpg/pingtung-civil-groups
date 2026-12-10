@@ -1643,6 +1643,7 @@ let commercialConvenerContext=null;
 let commercialAssemblyRequestContext=null;
 let commercialSeparateBooksState=null;
 let commercialCashState=null;
+let governmentMinutesState=null;
 let commercialClosureOralContext=null;
 let commercialMemberBusinessContext=null;
 let commercialRepChangeSeatsContext=null;
@@ -1946,6 +1947,7 @@ async function ask(q){
   const heldCommercialSeparatedTally=commercialSeparatedTallyContext;commercialSeparatedTallyContext=null;
   const heldCommercialRecallCounts=commercialRecallCountsContext;commercialRecallCountsContext=null;
   const heldCommercialConvener=commercialConvenerContext;commercialConvenerContext=null;
+  const heldGovernmentMinutes=governmentMinutesState;governmentMinutesState=null;
   const heldCommercialCash=commercialCashState;commercialCashState=null;
   const heldCommercialSeparateBooks=commercialSeparateBooksState;commercialSeparateBooksState=null;
   const heldCommercialAssemblyRequest=commercialAssemblyRequestContext;commercialAssemblyRequestContext=null;
@@ -2109,6 +2111,8 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const governmentMinutes=window.verifiedGovernmentMinutesRequest?.(originalAsk,heldGovernmentMinutes);
+  if(governmentMinutes){governmentMinutesState=governmentMinutes.governmentMinutesState;financeMeetingPlanner=null;renderAnswer(originalAsk,governmentMinutes);return;}
   const commercialCash=window.verifiedCommercialCashLimits?.(originalAsk,heldCommercialCash);
   if(commercialCash){commercialCashState=commercialCash.commercialCashState;financeMeetingPlanner=null;renderAnswer(originalAsk,commercialCash);return;}
   const commercialSeparateBooks=window.verifiedCommercialSeparateBooks?.(originalAsk,heldCommercialSeparateBooks);
@@ -4032,6 +4036,7 @@ touch();
 <script src="commercial-assembly-request.js?v=20261211-1"></script>
 <script src="commercial-separate-books.js?v=20261211-1"></script>
 <script src="commercial-cash-limits.js?v=20261211-1"></script>
+<script src="government-minutes-request.js?v=20261211-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261206-1"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
 <script src="guild-grant-and-budget.js?v=20261207-595-u61"></script>
