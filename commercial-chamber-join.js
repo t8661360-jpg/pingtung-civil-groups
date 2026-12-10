@@ -227,5 +227,11 @@ function route(q){
   docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
-if(typeof renderAnswer==='function'){const prev=renderAnswer;renderAnswer=function(q,a){return prev(q,route(q)||a)}}
+if(typeof renderAnswer==='function'){
+ const prev=renderAnswer;
+ renderAnswer=function(q,a){
+  const liquidation=root.verifiedGuildLiquidationResidue?.(q);
+  return prev(q,liquidation?.category==='商業同業公會｜清算賸餘'?liquidation:route(q)||a);
+ };
+}
 })(typeof window!=='undefined'?window:globalThis);

@@ -15,7 +15,9 @@ function route(q){
  const z=t.replace(removeNeg,'');
  if(unrelated.test(z))return null;
  const idx=z.match(select)?.[1];
- const i=/工業(?:同業)?公會/.test(z), c=/商業(?:同業)?公會/.test(z);
+ const countyRecipient=/(?:縣|市)商業會/.test(z)&&/同業公會/.test(z)&&/清算|解散/.test(z)&&/賸餘|剩餘|剩下的錢|剩下的財產/.test(z)
+  &&!/(?:職業|工業)(?:同業)?公會|不確定.{0,12}(?:類型|性質|商業|職業)/.test(z);
+ const i=/工業(?:同業)?公會/.test(z), explicitCommercial=/商業(?:同業)?公會/.test(z), c=explicitCommercial||countyRecipient;
  const generic=/公會/.test(z)&&!/公會聯合會|公會全國聯合會|商業會|工業會|醫師公會|護理師公會|會計師公會|建築師公會|律師公會|職業公會|牙醫師公會|技師公會/.test(z);
  if(!generic&&!i&&!c||/公會聯合會|公會全國聯合會/.test(z))return null;
  const compare=i&&c&&/比較|差別|不一樣|差在哪|一樣嗎|分別|有何不同|怎麼不一樣|跟.{0,9}不同/.test(z);
@@ -29,7 +31,10 @@ function route(q){
  if(!(businessOnly||winding&&(residue||/要怎麼辦|如何辦|清算人/.test(z))))return null;
  const type=idx==='工業同業'?'i':idx==='商業同業'?'c':i?'i':c?'c':'';
  const certainDebt=/沒還|沒清|未清|未還|待還|欠租|債務還沒|債還沒|先.{0,5}分.{0,8}再還|沒付完|還有租金/.test(z);
- const short=/因.{0,15}(?:會員|家數).{0,12}(?:不足|不夠|低於|少於|不滿)|會員.{0,7}(?:不足|不夠|低於|少於|不滿).{0,6}(?:法定|最低|家|人|數額)/.test(z);
+ const operative=z.replace(/(?:不是|並非|不因|未因)(?:因為?)?會員.{0,4}(?:不足|不夠|低於|少於|不滿)(?:法定數額)?/g,'');
+ const short=/因.{0,15}(?:會員|家數).{0,12}(?:不足|不夠|低於|少於|不滿)|會員.{0,7}(?:不足|不夠|低於|少於|不滿).{0,6}(?:法定|最低|家|人|數額)/.test(operative)||/會員不夠.{0,8}(?:依法)?(?:解散|收掉|結束)/.test(operative);
+ const reorg=/重行組織|重新組織/.test(operative);
+ const separate=short&&reorg&&/分別|兩個|各給|甲.{0,100}乙/.test(operative);
  const conditional=['債務沒清完，不是可分的賸餘','先由清算人清點公會的資產、收回債權、清償債務，再判斷有無賸餘。不能先按會費分錢再還債；繳多少會費不會自動變成個人的分配比例。'];
  const property=['借用設備與用途受限的款項，先釐清','借用或代管的設備先查所有權和契約，不列為公會自己可分的財產。指定補助或捐款則先看核定文件、契約與清算安排，向原補助機關確認繳回、移交或結案要求，不當作一般公會現金發出去。保留清冊、憑證和處理紀錄。'];
  const industryCall=['工業團體法第40條：先選清算人，選不出來才聲請法院','工業同業公會依工業團體法第2條是法人。清算決議及清算人選派，第29條須會員代表三分之二以上出席，出席代表三分之二以上同意；不能選派時，公會或利害關係人可向公會事務所所在地地方法院聲請指定。施行細則第38條要求依有關民事法規清算。'];
@@ -43,7 +48,7 @@ function route(q){
   return {direct:true,category:'公會清算｜先確認種類',title:'先釐清是什麼公會，再判斷賸餘歸屬',summary,steps:[conditional,['先看立案名稱和發生的是哪件事','工業、商業同業公會有不同規則，只有公會的一項事業停止，也不等於公會解散。可先核對立案證書上的種類；不需要把具名清冊、銀行資料傳給小屏。']],refs:[civil],actions,questionState:{focus:idx?'compound':'clarify'},...(!idx?{choiceHeading:'您說的是哪一類公會？',choices:[['工業同業公會','工業同業'],['商業同業公會','商業同業'],['其他或不確定','其他或不確定']].map(([label,key])=>({label,question:raw+'；公會性質確認：'+key+'。'}))}:{})};
  }
  if(businessOnly)return {direct:true,category:'公會清算｜只停止興辦事業',title:'只停止公會興辦的事業，不直接分掉設備',summary:type==='i'?'仍營運的公會不是整個解散；由會員大會選任清算人，查清這項事業的財產、債務與用途限制，再依法清算。':'仍營運的商業同業公會不是整個解散。停辦事業須經會員大會決議，原事業的權利和義務由公會承擔，不能直接分設備。',steps:type==='i'?[activity,property,conditional]:[activity,property],refs:type==='i'?[industrial,details,civil]:[trade,civil],actions,questionState:{focus:'compound'}};
- if(type==='c')return {direct:true,category:'商業同業公會｜清算賸餘',title:'商業同業公會解散：賸餘依法定對象處理',summary:(certainDebt?'債務未清，不可以先分。':'先清償債務，再看清算賸餘。')+(short?'若確因會員不足法定數額而解散，歸它所加入的直轄市或縣（市）商業會。':'一般情形歸重行組織的商業同業公會；因會員數不足而解散則有不同歸屬。'),steps:[conditional,tradePay,property],refs:[trade,civil],actions,questionState:{focus:'compound'}};
+ if(type==='c')return {direct:true,category:'商業同業公會｜清算賸餘',title:'商業同業公會解散：賸餘依法定對象處理',summary:(!explicitCommercial&&countyRecipient&&!idx?'以下以立案種類確為商業同業公會為前提。':'')+(certainDebt?'債務未清，不可以先分。':'先清償債務，再看清算賸餘。')+(separate?'兩案分開：因會員不足法定數額解散的，歸其所加入的直轄市或縣（市）商業會；另一案如非因會員不足而解散，歸重行組織的商業同業公會。兩案都不分給會員公司。':short?'若確因會員不足法定數額而解散，歸它所加入的直轄市或縣（市）商業會，不分給會員公司。':reorg?'如非因會員不足法定數額而解散，賸餘歸重行組織的商業同業公會，不是原來加入的縣商業會，也不是會員公司。':'一般情形歸重行組織的商業同業公會；因會員數不足而解散則有不同歸屬。'),steps:[conditional,tradePay,property],refs:[trade,civil],actions,questionState:{focus:'compound'}};
  return {direct:true,category:'工業同業公會｜解散清算與剩餘財產',title:'工業同業公會解散，先還債，不直接按會費分配',summary:certainDebt?'債務未清，不能先照會費分錢。先由清算人清點財產和債權債務，借用設備、指定補助也要分開查。':'清算後不一定能分給會員工廠。先清債務，再依民法第44條看特別法、章程或有效大會決議；若屬公益法人，不能分給營利團體或自然人。',steps:[conditional,industryPay,industryCall,property],refs:[industrial,details,civil],actions,questionState:{focus:'compound'}};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;
