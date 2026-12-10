@@ -2087,6 +2087,8 @@ async function ask(q){
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
+  const industrialLateMembership=window.verifiedIndustrialLateMembership?.(originalAsk);
+  if(industrialLateMembership){financeMeetingPlanner=null;renderAnswer(originalAsk,industrialLateMembership);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const associationContactNoticeSplit=window.verifiedAssociationContactNoticeSplit?.(originalAsk,heldAssociationContactNoticeSplit);
@@ -4153,6 +4155,7 @@ touch();
 <script src="association-dues-vote.js?v=20261206-member-meeting-rights"></script>
 <script src="house-tax-referral.js?v=20261202-assoc-property-tax-r302"></script>
 <script src="industrial-guild-double-representation.js?v=1"></script>
+<script src="industrial-late-membership.js?v=20261211"></script>
 <script src="industrial-guild-membership-merger.js?v=1"></script>
 <script src="cooperative-commercial-guild.js?v=1"></script>
 <script src="clan-association-scope.js?v=1"></script>
