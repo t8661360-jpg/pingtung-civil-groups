@@ -1592,6 +1592,7 @@ let coopShareAmountState=null;
 let factoryGuildEntryState=null;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let associationElectionResultObjectionContext=null;
+let associationMailCalendarContext=null;
 let commercialDistrictContext=null;
 let commercialCountyBoardCapsContext=null;
 let commercialResignationRecallContext=null;
@@ -1850,6 +1851,7 @@ async function ask(q){
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
+  const heldAssociationMailCalendar=associationMailCalendarContext;associationMailCalendarContext=null;
   const heldCommercialDistrict=commercialDistrictContext;commercialDistrictContext=null;
   const heldCommercialCountyBoardCaps=commercialCountyBoardCapsContext;commercialCountyBoardCapsContext=null;
   const heldLimitedMarkAdoption=associationLimitedMarkAdoptionContext;associationLimitedMarkAdoptionContext=null;
@@ -2105,6 +2107,8 @@ async function ask(q){
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
+  const mailElectionCalendar=window.verifiedAssociationMailElectionCalendar?.(originalAsk,heldAssociationMailCalendar);
+  if(mailElectionCalendar){financeMeetingPlanner=null;associationMailCalendarContext=mailElectionCalendar.associationMailCalendarContext;renderAnswer(originalAsk,mailElectionCalendar);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const associationContactNoticeSplit=window.verifiedAssociationContactNoticeSplit?.(originalAsk,heldAssociationContactNoticeSplit);
@@ -3903,6 +3907,7 @@ touch();
 <script src="association-membership-exit-sequence.js?v=20261202-546-r312-exit-citation-20261204"></script>
 <script src="cooperative-chair-transition.js?v=20261130-affirmed-scope"></script>
 <script src="association-assembly-recount.js?v=20261204-proxy-headcount-20261204-plain-quorum-paired-attendance-roles"></script>
+<script src="association-mail-election-calendar.js?v=20261211-1"></script>
 <script src="mail-election-organization.js?v=20261207-595"></script>
 <script src="association-handover-refusal.js?v=20261205-chair-handover-clock"></script>
 <script src="association-account-close.js?v=20261205"></script>
@@ -4228,7 +4233,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595-20261211-commercial-district"></script>
+<script src="counter-upgrade.js?v=20261211-assembly-officer-20261207-595-20261211-commercial-district-mail"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
