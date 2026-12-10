@@ -142,6 +142,22 @@ function recountedCharter(q,prior){
 }
 function liveAssemblyMotion(q,prior){
  const charter=recountedCharter(q,prior);if(charter)return charter;
+ const up=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ // Narrow follow-up: the caller explicitly confirms a completed, approved recount.
+ if(prior?.liveAssembly&&/^(?:更正|補充)[，,：:]?經(?:表決)?同意(?:後)?(?:正式)?清點後/.test(up)&&up.length<=250&&Number.isInteger(prior.total)&&prior.total>0
+   &&!/不確定|聽說|私下|目測|未依法|還沒清點|沒通過|改問|新題|另問|合作社|社員|公會|工會|理事會|監事會|撤銷|代理|解散|修章|改章|罷免|補選|改選|已(?:經)?(?:宣布散會|閉會)|(?:應到|應出席|名冊|分母)(?:人數)?(?:改成|改為|有變|更正為)|分母.{0,3}改為/.test(up)){
+  const clean=up.replace(new RegExp('不是'+N+U+'[，,、]'),'');
+  const current=parse(clean,'(?:同意(?:後)?(?:正式)?清點後[，,：:]?|[，,])(?:是|有效|剩|只剩|有|共)?','(?:還|仍)?在場');
+  const statedTotal=value(clean.match(new RegExp('('+N+')'+U+'(?:依法)?(?:應出席|應到)'))?.[1])??parse(clean,'(?:應出席|應到)(?:是|有|總計|共|改為|改成)?');
+  if((statedTotal===null||statedTotal===prior.total)&&Number.isInteger(current)&&current>=0&&current<=prior.total){
+   const total=prior.total,min=Math.floor(total/2)+1,stop=current<min;
+   return {direct:true,guarded:true,category:'一般協會｜大會會中清查',title:stop?'依法清點不足，應散會':'依法清點達標，可依規續會',
+     summary:stop?'依法清點後 '+current+' 人，未達 '+min+' 人；主席應立即宣布散會。':'依法清點後 '+current+' 人，已達 '+min+' 人的出席門檻，其他程序符合即可繼續。',
+     steps:[['保留原已知分母','應到 '+total+' 人，須超過一半。原簽到不取代經表決後依法完成的現場清點。']],
+     refs:[law('D0020094',16,'人民團體會務輔導辦法'),assoc(27)],
+     associationQuorumRecount:{q:up,liveAssembly:true,state:'confirmed',total,current},questionState:{focus:'cross-association-quorum-recount'}};
+  }
+ }
  const facts=exactAssemblyCount(q,prior);if(facts)return facts;
  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  const selected=raw.match(key)?.[1];
@@ -168,6 +184,8 @@ function liveAssemblyMotion(q,prior){
   ??value(old.match(new RegExp('(?:協會|全體會員)(?:有|共)?('+N+')'+U+'(?=,|[。;、]|會員)'))?.[1])
   ??parse(old,'(?:全體|應到|依法應出席)(?:會員(?:人數)?)?(?:有|共|為)?','(?=[,。;、]|最初|最早|本來|原本|簽到|有效|$)')
   ??value(old.match(new RegExp('('+N+')'+U+'(?:依法)?(?:應到|應出席)(?=[，,。;!?、]|$)'))?.[1])
+  ??value(old.match(new RegExp('(?:有)?('+N+')'+U+'應出席(?=[，,。;!?、]|$)'))?.[1])
+  ??value(old.match(new RegExp('(?:大會[，,、])?(?:名單|名冊)(?:有|共)?('+N+')'+U+'(?=[，,。;!?、]|$)'))?.[1])
   ??((follow||selected)?prior.total:null);
  const counted=parse(old.split(/[,.。;!?、]/).filter(c=>!agendaOnly(c)).join('，'),'(?:確認(?:目前|在場)?(?:只)?剩|清點後(?:在場|只剩|剩)?|清查後(?:在場|只剩|剩)?|數完(?:後)?(?:只)?剩|只剩|剩下|在場)(?:只有|有|為)?')??null;
  const safeTotal=Number.isInteger(total)&&total>0?total:null;
@@ -183,6 +201,10 @@ function liveAssemblyMotion(q,prior){
   '清查動議已通過，按實際清點人數判斷；不足法定門檻就散會，不能用原簽到補人。'
  };
  const steps=[['現場清查的正確順序','由出席人員提出清查動議，主席現場交付表決；以表決人數較多數同意後清點在場。細節以實際簽到、有效書面代理和清查結果為準，發言與私下估算不取代正式清查。']];
+ const estimate=parse(old,'(?:聽說|有人說)(?:現在|只|還)?剩')??parse(old,'(?:[，,。;!?、]|^)(?:若|如果)(?:依法)?(?:清完|點完|清點後)(?:只)?剩');
+ if(min!==null&&state!=='confirmed'&&Number.isInteger(estimate)&&estimate>=0&&estimate<=safeTotal){
+  steps.push(['傳聞只是條件，不是正式結果',`如經同意並依法清點，確定有效在場為 ${estimate} 人，${estimate<min?'不足，主席應宣布散會。':'出席門檻已達；其他程序符合才能繼續。'}`]);
+ }
  if(min!==null)steps.push(['先算已知的門檻','應到'+safeTotal+'人，過半至少'+min+'人有效出席。'+(actual!==null?'本次依法清點'+actual+'人。':'')]);
  if(state==='confirmed'&&(actual===null||min===null))steps.push(['只確認沒有的數字',actual===null&&min!==null?'請補依法清點後的在場人數，不必重報已知的應到'+safeTotal+'人。':actual!==null?'已知清點'+actual+'人，只補應到人數。':'請補依法核定應到及實際清點人數，不要貼簽到或個資。']);
  if(/紀錄|記錄|怎麼記/.test(old))steps.push(['據實記錄','記原簽到、離席、動議表決、依法清點到的人數與未表決的議案。會員大會紀錄另於實際閉會後30日內報原主管機關，不靠事後補簽。']);
