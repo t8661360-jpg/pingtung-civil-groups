@@ -2084,6 +2084,8 @@ async function ask(q){
   const electionFollow=priorElectionObjection&&window.isElectionObjectionFactReply?.(q);
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
+  const ownCopyCost=window.verifiedAssociationOwnCopyCost?.(originalAsk);
+  if(ownCopyCost){financeMeetingPlanner=null;subjectAccessContext=null;renderAnswer(originalAsk,ownCopyCost);return;}
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
@@ -3931,6 +3933,7 @@ touch();
 <script src="venue-use-safety.js?v=2"></script>
 <script src="event-sponsorship-consideration.js?v=1"></script>
 <script src="civil-mediation-triage.js?v=1"></script>
+<script src="association-copy-cost.js?v=20261210-1020"></script>
 <script src="member-personal-rights.js?v=20261129-personal-rights"></script>
 <script src="privacy-incident-guidance.js?v=20261205-wrong-recipient-attachment"></script>
 <script src="guild-election-scope.js?v=20261130-guild-scope"></script>
@@ -4161,7 +4164,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261207-595"></script>
+<script src="counter-upgrade.js?v=20261210-1020-copy-cost"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
