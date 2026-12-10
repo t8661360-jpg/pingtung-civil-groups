@@ -163,7 +163,7 @@ function certificateReissue(q){
  const loss=new RegExp(cert+'[^,。;，；]{0,10}'+bad);
  const clauses=t.split(/[,。;，；]/).filter(x=>!/沒有弄丟|沒弄丟|沒有遺失|未遺失|沒壞|未毀損|沒有毀損/.test(x));
  const line=clauses.find(x=>loss.test(x));
- if(!line||!/補[發辦證換]|換發|重[辦領發]|哪裡|找誰|寫原因|要附|怎麼辦/.test(t))return null;
+ if(!line||!/補[發辦證換]|換發|重[辦領發]|哪裡|找誰|寫原因|要附|怎麼辦|(?:分開|分別).{0,7}辦什麼/.test(t))return null;
  const damaged=/毀損|泡水|爛掉|壞了|破損/.test(line);
  const move=clauses.some(x=>!/不是|並非|沒變|沒換/.test(x)&&/正式會址.{0,18}(?:搬|遷)|(?:搬|遷).{0,7}正式會址/.test(x));
  const steps=move?[['會址異動另外辦','同一主管機關轄區內，正式會址異動先由理事會決議，再報原主管機關備查。若章程條文也因此改變，另循修章程序；這不是補換證書的程序。']]:[];
@@ -195,7 +195,7 @@ function officialSealSize(q,prior){
  if(cert)steps.push(['立案證書另辦，圖記不能替代','不能用新章代替。'+cert.summary]);
  else if(/立案證書.{0,9}(?:泡水|毀損|破損|爛掉)/.test(t))steps.push(['立案證書需另申請換發','不能用新章代替。負責人準備申請書、敘明毀損原因，向原核發主管機關申請換發。']);
  const refs2=[refs.seal,...(steps.length>1?[refs.reissue]:[])];
- return {direct:true,category:'一般協會｜正式圖記',title:'正式圖記規格與備查',summary,steps,refs:refs2,questionState:{focus:clear||fail?'compound':'clarify'}};
+ return {direct:true,category:'一般協會｜正式圖記',title:'正式圖記規格與備查',summary,steps,refs:refs2,questionState:{focus:'verified-official-association-seal-size', needsClarification:!clear&&!fail}};
 }
 function instrumentHandover(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw));
