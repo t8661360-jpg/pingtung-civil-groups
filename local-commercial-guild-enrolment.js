@@ -120,12 +120,45 @@ function countyAnnualRatio(t,prior){
  return {direct:true,guarded:true,category:'商業團體｜縣商業會常年會費',title:'縣商業會向團體會員收費，先看法定比例',summary,
   steps:[['團體會員的比例','依商業團體法第59條第1款，以公會等團體會員自身的常年會費為基準，縣商業會章程可訂十分之一至十分之二，不套用同業公會向公司收費的第33條。'],...(pair?[['直接公司、行號的額度','依同條第2款，直接會員的常年會費，由縣商業會章程訂定，不得超過各團體會員實際繳納常年會費的最低額。'+((limit===null||fee===null)&&!relation?' 未給最低額或公司費額時，只能先說上限，不能猜金額。':'')]]:[])],refs:[law(59)],questionState:{focus:'county-article59-explicit-ratio'},localGuildContext:{scope:'county-article59-explicit-ratio',pair,limit,fee}};
 }
+function countyFeeWorkedAmounts(q,prior){
+ const newTopic=/^(?:換(?:新)?(?:一)?題|另問)/.test(q);
+ const t=q.replace(/^(?:換(?:新)?(?:一)?題|另問)[：:]*/,'');
+ if(/停權|欠費|裁罰|欠繳|退會|退費|表決|章程(?:變更|修正)|工業|合作社|聯合會|直轄市|全國|部分會費|約莫|大約|可能(?:是|有)/.test(t))return null;
+ const county=/(?:屏東縣|本縣|縣)(?:市)?商業會/.test(t);
+ if(county&&/一般(?:社會團體)?協會/.test(t)&&/不是商業同業公會/.test(t)&&/十分之一|10%/.test(t)&&/常年會費/.test(t))return {
+  direct:true,guarded:true,category:'商業團體｜會費適用對象',title:'一般協會不套縣商業會的團體會費',summary:'不用因為自己是一般協會，就把十分之一會費繳給縣商業會。',
+  steps:[['不同身分','商業團體法第59條是縣商業會向其團體會員收取常年會費的規則。一般協會向自身會員收費，另依章程、人民團體法第33條等規定辦理。']],refs:[law(59),{title:'人民團體法第33條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=33'}],localGuildContext:null};
+ const follow=!newTopic&&prior?.scope==='county-fee-worked-amounts'&&/^更正/.test(t)&&/其餘不變|其他不變/.test(t)&&/直接會員/.test(t);
+ if(!county&&!follow)return null;
+ const digit={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+ const unit='(?:[1-9][0-9]{0,3}|[一二兩三四五六七八九]?十[一二三四五六七八九]?|[一二兩三四五六七八九])萬(?:元)?';
+ const read=x=>{const k=x?.replace(/萬元?$/,'');if(!k)return null;if(/^\d+$/.test(k))return +k*10000;const [a,b]=k.split('十');return (k.includes('十')?((a?digit[a]:1)*10+(b?digit[b]:0)):digit[k])*10000;};
+ const own=read(t.match(new RegExp('(?:團體會員|同業公會|公會|本會)(?:[^，,；;。]{0,10})?常年會費(?:有|為|是|共|總額)?('+unit+')'))?.[1]);
+ const min=read(t.match(new RegExp('最低(?:的)?團體會員(?:只|仍|還是|是|實際)?(?:繳|為|收)?('+unit+')'))?.[1]);
+ const proposed=read(t.match(new RegExp('直接會員(?:公司|店家|行號)?(?:另繳|繳|收|為)?('+unit+')'))?.[1]);
+ const pct=t.match(/(?:\(|,|，|元|萬|\))([1-9]\d?(?:\.\d+)?)%/);
+ const n=pct?+pct[1]:null;
+ const rangeQuestion=/幾到幾|收多少|抓多少|最低|最高|在.{0,5}範圍|19%夠嗎/.test(t);
+ const amount=own??(follow?prior.own:null), lower=min??(follow?prior.min:null), fee=proposed??(follow?prior.fee:null), ratio=n??(follow?prior.ratio:null);
+ const guildPart=/自己向公司收.{0,8}入會費/.test(t)&&/每年/.test(t)||follow&&prior.guildPart;
+ const unknownBase=!amount&&rangeQuestion&&/團體會員/.test(t)&&/常年會費.{0,10}(?:不知道|未確定|不清楚|沒核實)/.test(t);
+ if(!follow&&!(rangeQuestion&&(amount||unknownBase)))return null;
+ if(follow&&proposed===null)return null;
+ const nw=x=>x.toLocaleString('en-US')+' 元';
+ const steps=[];
+ if(unknownBase)steps.push(['團體會費先看基礎','依縣商業會章程，在依法適用的前一年度常年會費決算的 10% 至 20% 內；只需確認該決算適用金額，再換算實際數字。']);
+ if(amount)steps.push(['團體會員的會費範圍','以依法適用的 '+nw(amount)+' 常年會費基礎計，10% 至 20% 是 '+nw(amount*0.1)+' 至 '+nw(amount*0.2)+'。實際按縣商業會章程、以前一年度決算金額為準結算。'+(ratio===null?'':ratio>=10&&ratio<=20?' '+ratio+'% 在法定範圍，這個基礎算出 '+nw(amount*ratio/100)+'。':' '+ratio+'% 不在法定範圍。')]);
+ if(/直接會員/.test(t)||follow)steps.push(['直接入會公司、行號的上限',lower&&fee?(fee>lower?'不能收 '+nw(fee)+'，因為高於所述最低團體會費 '+nw(lower)+'。':'所述 '+nw(fee)+' 未超過 '+nw(lower)+' 上限；仍須符合縣商業會章程。'):'不能超過團體會員所繳的最低常年會費。沒有核實兩個金額，先不猜。']);
+ if(guildPart)steps.push(['同業公會向公司另計','入會費只在入會時繳一次，不是每年。公司常年會費按資本額並參照營業額分級，依同業公會章程，而非縣商業會百分比。']);
+ return {direct:true,guarded:true,category:'商業團體｜常年會費金額',title:'分清收費團體，再算會費金額',summary:follow?'依更正只改直接會員費額，其餘條件照原題。':'先把團體會員比例、直接公司會員上限分開。',steps,refs:[law(59),{title:'商業團體法施行細則第39條準用第34條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'},...(guildPart?[law(33)]:[])],questionState:{focus:'county-commerce-fee-cap'},localGuildContext:{scope:'county-fee-worked-amounts',own:amount,min:lower,fee,ratio,guildPart}};
+}
 function countyCommerceDues(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>350||/停權|欠費|裁罰|欠繳|清算|公益勸募|罷免|個資|工業(?:同業)?公會|全國商業總會|直轄市商業會|省商業會|合作社/.test(q))return null;
  const t=q.replace(/(?:不是|並非)(?:一般)?(?:協會|社會團體|(?:商業)?同業公會|縣商業會)(?=$|[,，。;；!?]|而是)/g,'');
  const county=/(?:屏東縣|(?:本|各)?縣(?:[（(]市[）)])?)(?:的)?商業會/.test(t);
  const guild=/商業同業公會|同業公會|自己行業公會|公司繳(?:它自己行業的?)?公會/.test(t);
+ const worked=countyFeeWorkedAmounts(q,prior);if(worked)return worked;
  const federation=federationAnnualFee(t);if(federation)return federation;
  const ratio=countyAnnualRatio(t,prior);if(ratio)return ratio;
  const feeCap=countyCommerceFeeCap(t,prior);
