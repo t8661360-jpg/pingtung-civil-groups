@@ -1588,6 +1588,7 @@ function smartFallback(q,kb){
 let individualMemberProxyContext=null;
 let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
+let coopShareAmountState=null;
 let factoryGuildEntryState=null;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let associationElectionResultObjectionContext=null;
@@ -1842,6 +1843,7 @@ let verifiedReportWasPrevious=false,verifiedAccrualWasPrevious=false;
 async function ask(q){
   q=String(q||"").trim();if(!q||busy)return;
   const originalAsk=q;
+  const lastCoopShareAmountState=coopShareAmountState;coopShareAmountState=null;
   const lastFactoryGuildEntryState=factoryGuildEntryState;factoryGuildEntryState=null;
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
@@ -2113,6 +2115,8 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const coopShareAmount=window.verifiedCoopShareAmount?.(originalAsk,lastCoopShareAmountState);
+  if(coopShareAmount){coopShareAmountState=coopShareAmount.coopShareAmountState;financeMeetingPlanner=null;renderAnswer(originalAsk,coopShareAmount);return;}
   const factoryGuildEntry=window.verifiedFactoryGuildEntry?.(originalAsk,lastFactoryGuildEntryState);
   if(factoryGuildEntry){factoryGuildEntryState=factoryGuildEntry.factoryGuildEntryState;financeMeetingPlanner=null;renderAnswer(originalAsk,factoryGuildEntry);return;}
   const boardFinanceOversight=window.verifiedAssociationBoardFinanceOversight?.(originalAsk);
@@ -4050,6 +4054,7 @@ touch();
 <script src="commercial-cash-limits.js?v=20261211-1"></script>
 <script src="government-minutes-request.js?v=20261211-1"></script>
 <script src="fundraising-expense-cap.js?v=20261211-1"></script>
+<script src="coop-share-amount.js?v=20261211-1"></script>
 <script src="factory-guild-entry.js?v=20261211-1"></script>
 <script src="association-board-finance-oversight.js?v=20261211-1"></script>
 <script src="social-budget-before-year.js?v=20261211-1"></script>
