@@ -41,6 +41,25 @@ function route(q,prior){
  }
  return null;
 }
+function receiptWithdrawal(q){
+ const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>220||!/協會|一般社會團體|社會團體/.test(t)||/合作社|公會|工會|農會|漁會|基金會|財團法人|繼承|過世|死亡|離任|出缺|換印|變更.{0,6}(?:印鑑|戶名)|網銀|支票|定存|核銷|收據遺失|銷毀|聯席會|流會/.test(t))return null;
+ const negateWithdraw=/(?:不是|並非|不問|不用|沒有要)(?:在問|要)?(?:從銀行)?(?:提用存款|提存款|提款|提領|領存款|領錢)/.test(t);
+ const receipt=/(?:會費|年費|團體收入|收到.{0,5}款|收款|會員.{0,5}繳).{0,28}(?:收據|存根)|(?:正式收據|收據).{0,10}(?:存根|備查)|收款開據|收錢開據/.test(t);
+ const withdraw=/(?:提用存款|提存款|提款|提領|領存款|領錢|戶頭.{0,5}領|領款單|領款憑證)/.test(t);
+ const stamps=/蓋章|蓋.{0,9}章|用印|三方|一起蓋|共同蓋/.test(t);
+ if(!withdraw||!stamps||(negateWithdraw&&!receipt))return null;
+ if(/(?:怎麼|如何|要不要|能不能)開(?:銀行)?(?:帳戶|戶頭)|開戶要/.test(t)&&!/(?:不是|並非|不問)(?:在問|要問)?(?:怎麼|如何)?開(?:銀行)?(?:帳戶|戶頭)/.test(t))return null;
+ const staffing=/人手不足|編制不足|財務.{0,12}兼|工作人員.{0,6}兼/.test(t);
+ const heads=[];
+ if(receipt)heads.push('收到會費等收入，應開正式收據並留存根備查。');
+ if(negateWithdraw)heads.push('只是收款開收據，並非提款，不需要套用領款憑證的三方蓋章規定。');
+ else heads.push('不能只蓋理事長的章。提用存款時，團體負責人、秘書長或總幹事，以及財務人員，三方都要在領款憑證上共同蓋章。');
+ if(staffing)heads.push('承辦會計、出納、財物管理的財務人員原則應專任；團體編制不足時，可由其他工作人員兼辦。');
+ const steps=staffing?[step('兼辦與核章是兩件事','確認兼辦者的實際財務職務與授權；不能用人手不足作為跳過三方核章的理由。')]:[];
+ return {direct:true,category:'社會團體｜收據與提款',title:negateWithdraw?'收款開正式收據；不是提款三方用印':receipt?'收款開據、提款共同蓋章分開看':'協會提款要三方共同蓋章',summary:heads.join('\n\n'),steps,refs:[{title:'社會團體財務處理辦法第17條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=17'}],questionState:{focus:'cross-association-receipt-withdrawal'}};
+}
+root.verifiedAssociationReceiptWithdrawal=receiptWithdrawal;
 root.verifiedFinanceSeparation=route;
-if(typeof module!=='undefined'&&module.exports)module.exports={route};
+if(typeof module!=='undefined'&&module.exports)module.exports={route,receiptWithdrawal};
 })(typeof window==='undefined'?{}:window);

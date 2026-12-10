@@ -2107,6 +2107,8 @@ async function ask(q){
   const electionQuestion=electionFollow?priorElectionObjection+"；"+q:q;
 
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
+  const receiptWithdrawal=window.verifiedAssociationReceiptWithdrawal?.(originalAsk);
+  if(receiptWithdrawal){financeMeetingPlanner=null;renderAnswer(originalAsk,receiptWithdrawal);return;}
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const mailElectionCalendar=window.verifiedAssociationMailElectionCalendar?.(originalAsk,heldAssociationMailCalendar);
@@ -4125,7 +4127,7 @@ touch();
 <script src="association-recall-address-agenda.js?v=20261204-recall-real-attendance"></script>
 <script src="association-address-meeting-change.js?v=20261127-guild-venue"></script>
 <script src="association-notice-dispatch-delivery.js?v=20261207-595-u57"></script>
-<script src="finance-separation.js?v=20261201-finance-separation-kin-cross-r54"></script>
+<script src="finance-separation.js?v=20261201-finance-separation-20261211-0640"></script>
 <script src="association-grant-tax-number.js?v=20261201-grant-tax-number"></script>
 <script src="association-ballot-validity.js?v=20261201-ballot-validity-issued1-coop1"></script>
 <script src="cooperative-ordinary-merger.js?v=20261201-ordinary-merger-20261205-tally-correction-separate-labeled-rosters"></script>
