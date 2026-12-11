@@ -2535,6 +2535,8 @@ async function ask(q){
   if(socialClosingForms){financeMeetingPlanner=null;annualFinanceContext=socialClosingForms.annualFinanceContext;renderAnswer(originalAsk,socialClosingForms);return;}
   const exactAnnualFiling=window.verifiedOrdinaryAnnualFilingClock?.(originalAsk,heldAnnualAccounts);
   if(exactAnnualFiling){financeMeetingPlanner=null;annualAccountsContext=exactAnnualFiling.annualAccountsContext;renderAnswer(originalAsk,exactAnnualFiling);return;}
+  const closeoutPriority=window.verifiedCloseoutPriorityAnswer?.(originalAsk);
+  if(closeoutPriority){financeMeetingPlanner=null;renderAnswer(originalAsk,closeoutPriority);return;}
   const reportPeriod=window.verifiedFinanceReportingPeriod?.(originalAsk,new Date(),heldReportWasPrevious,heldAccrualWasPrevious);
   verifiedReportWasPrevious=reportPeriod?.questionState?.focus==="cross-finance-reporting-period";
   verifiedAccrualWasPrevious=reportPeriod?.questionState?.focus==="association-accrual-year";
@@ -4108,7 +4110,8 @@ touch();
 <script src="association-dues-grant-and-motion.js?v=1"></script>
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
 <script src="association-roster-election-exceptions.js?v=20261210-departure-deadlock"></script>
-<script src="association-finance-meeting-month.js?v=20261205-report-year-and-unclosed"></script>
+<script src="association-finance-meeting-month.js?v=20261211-paired-finance"></script>
+<script src="closeout-priority-answers.js?v=20261211"></script>
 <script src="association-minutes-finance.js?v=20261207-595"></script>
 <script src="catchup-final-legal.js?v=20261206-final"></script>
 <script src="catchup-followup-legal.js?v=20261206-fourth"></script>
@@ -4305,7 +4308,7 @@ touch();
 <script src="ai-first.js?v=1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261207-595-fallback1"></script>
-<script src="commercial-chamber-join.js?v=20261208-company"></script>
+<script src="commercial-chamber-join.js?v=20261211-corrected-actor"></script>
 <script src="festive.js?v=20261207-595" defer></script>
 </body>
 </html>

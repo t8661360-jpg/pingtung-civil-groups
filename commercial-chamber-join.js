@@ -22,11 +22,18 @@ function chamberAlias(raw){
 const guildMembership=['公會本身：加入縣（市）商業會','縣（市）商業同業公會是縣（市）商業會的團體會員。公會依法應入會而未入會，由商業會報請團體主管機關通知限期入會；逾三個月仍不入會，依第63條第2項及第67條由主管機關依法處分。不能直接套第63條第1項的公司罰鍰。'];
 function countyActorMembership(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const correctedCompany=t.match(/^(?:更正[，,：:]?)?(?:我)?(?:不是|並非)(?:在)?問(?:商業同業)?公會(?:本身)?(?:要不要)?(?:加入|加)(?:屏東縣?|本縣|縣)?(?:商業會|商會)[，,；;。](?:而|我|我們)?(?:是|現在)?(?:在)?問(.+)$/);
+ if(correctedCompany&&/^(?:剛|新|最近|已)?(?:開的|開業的|登記的)?(?:公司|行號).{0,10}(?:加入|加|入)同業公會/.test(correctedCompany[1])&&/多久|何時|什麼時候|起算/.test(correctedCompany[1])&&!/欠費|罰|稅|幾票|選舉|競合|停業|從來沒開|尚未開|還沒開|工業|工會|合作社|沒有(?:相符)?同業公會|另一/.test(correctedCompany[1])){
+  return {direct:true,guarded:true,category:'商業團體｜公司開業與入會',title:'從實際開業起算，不是登記日',
+   summary:'你問的是公司。依法登記的公司、行號若當地有相符的商業同業公會，應於實際開業後一個月內加入，不是從登記那天起算。',
+   steps:[['確認實際業別及公會','如果確認所在地沒有相符的商業同業公會，另按第55條第2款判斷是否加入縣（市）商業會；找不到名冊不等於確定沒有。']],
+   refs:[law(12),law(55)],countyActorContext:{countyActorMembership:true}};
+ }
  const county=/(?:屏東縣?(?:的)?|本縣(?:的)?|縣(?:市)?(?:的)?)商業會/;
  const groups=/(?:屏東(?:縣)?(?:的)?|本縣(?:的)?|縣(?:內|市)?(?:的)?)?(?:商業(?:同業)?公會|同業公會)/;
  const join=/(?:加入|入會|要(?:不要)?加|加屏東|進縣|直接進)/;
  if(!t||t.length>260||!county.test(t)||/直轄市|全國商業總會|工業同業公會|職業公會|外商商會|日本商會|同業公會.{0,6}成立第二|代表|理事|監事|會費|地址|電話/.test(t))return null;
- const clean=t.replace(/(?:^|[，,；;。！？?!])(?:不是|並非|不問|不要回答)(?:在問|問|我們的?|下面|旗下|底下|會員|某間|某家)*(?:公司(?:、?行號)?|行號|商號|店家|店)(?:要入公會|要不要入會|入會|啦|喔)?(?=[，,；;。！？?!]|$)/g,';');
+ const clean=t.replace(/(?:^|[，,；;。！？?!])(?:不是|並非|不問|不要回答)(?:在問|問|我們的?|下面|旗下|底下|會員|某間|某家)*(?:公司(?:[、／/]?行號)?|行號|商號|店家|店)(?:要入公會|要不要入會|入會|啦|喔)?(?=[，,；;。！？?!]|$)/g,';');
  const contrast=/^(?:更正|補充)/.test(clean)&&prior?.countyActorMembership&&/(?:公司|商號|行號)/.test(clean)&&/不是沒有相符公會|已(?:確認|確定).{0,12}有相符/.test(clean)&&/已實際開業|已開業|已營業/.test(clean);
  const form={direct:true,guarded:true,category:'商業團體｜縣商業會與公會分流',refs:[law(12),law(55),law(63),law(67)],countyActorContext:{countyActorMembership:true}};
  const companyYes='這家若已在當地依法登記且實際開業，有相符公會，就應自實際開業後一個月內加入當地該業商業同業公會，不用無相符公會的理由直接加入縣商業會。';
@@ -37,9 +44,10 @@ function countyActorMembership(q,prior){
  const shopOnly=/^(?:另問[：:,，]?)?(?:這家(?:店|公司|行號|商號)|我們公司|我是公司)/.test(clean)&&!/(?:公會本身|公會自己|兩件|一家.{0,40}另一家|這兩家|未開業|還沒開|沒營業)/.test(clean);
  if(shopOnly&&join.test(clean)&&/(?:已登記開業|已在.{0,12}(?:登記並|登記及|登記後)開業|正式開業)/.test(clean)&&/(?:確認|確定|確實)有相符.{0,7}(?:公會|業別)/.test(clean)&&!/不確定|還沒確認|兼營/.test(clean))return {...form,title:'同一業別已有相符公會，按開業後一個月辦',summary:companyYes,steps:[]};
  const slices=clean.split(/[。；;！？?!]/).map(x=>x.replace(/^[，,]+/,'')).filter(Boolean);
+ const guildSelf=/(?:問|講|指)的是(?:縣內|本縣|屏東縣)?(?:商業)?同業公會(?:本身|自己|自身)/.test(clean);
  const guildPart=slices.find((part,i)=>{
   if(!county.test(part)||!join.test(part)||/^(?:不是|並非)(?:屏東縣|本縣)?(?:商業)?同業公會/.test(part))return false;
-  return (groups.test(part)||slices.slice(0,i).some(x=>groups.test(x)))&&/公會(?:本身|自己|自身|整個公會)|(?:本縣|屏東縣)(?:的)?商業同業公會.{0,8}(?:不加入|未入|應加入|須加入)/.test(part)||/^(?:請問|我們)?(?:這個)?(?:同業公會|商業同業公會).{0,15}(?:要不要加|是否應加入).{0,12}(?:縣|屏東)/.test(part)||/^(?:要不要|是否|應否|是不是)(?:要)?(?:加|加入)(?:屏東縣?|本縣|縣).{0,3}商業會/.test(part)&&slices.slice(0,i).some(x=>groups.test(x)&&/整個公會|本身|自己/.test(x));
+  return (groups.test(part)||slices.slice(0,i).some(x=>groups.test(x)))&&(guildSelf||/公會(?:本身|自己|自身|整個公會)|(?:本縣|屏東縣)(?:的)?商業同業公會.{0,8}(?:不加入|未入|應加入|須加入)/.test(part))||/^(?:請問|我們)?(?:這個)?(?:同業公會|商業同業公會).{0,15}(?:要不要加|是否應加入).{0,12}(?:縣|屏東)/.test(part)||/^(?:要不要|是否|應否|是不是)(?:要)?(?:加|加入)(?:屏東縣?|本縣|縣).{0,3}商業會/.test(part)&&slices.slice(0,i).some(x=>groups.test(x)&&/整個公會|本身|自己/.test(x));
  });
  if(!guildPart||/^(?:不是|並非)(?:在問|說)?(?:商業)?同業公會(?:本身|自己|自身)/.test(clean))return null;
  const company=/公司|行號|商號|店家/.test(clean);
