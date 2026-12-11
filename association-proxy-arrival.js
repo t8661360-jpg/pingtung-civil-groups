@@ -4,7 +4,28 @@ const ref=(p,n,title)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.t
 const labels={unissued:'還沒發選票',issued:'已發票，還沒投',cast:'已投進票匭'};
 const tag=/^櫃檯確認代理投票:(unissued|issued|cast)$/;
 const assoc=/一般協會|普通協會|社區(?:發展)?協會|人民團體.{0,6}社會團體|一般社會團體|(?:我們|本)協會|(?:我們是|是)協會|(?:^|[:：])協會(?=改選|開大會|選理事|選監事)/;
+function assistedElectionMark(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非|不問)(?:普通|一般)?(?:合作社|商業同業公會|協會)(?=[,;。!?]|而是)/g,'');
+ if(!t||t.length>330||!assoc.test(t)||/合作社|工會|公會|農會|漁會|村長|里長|議員|公職|電子投票|遠距|拒絕發票|已經宣布結果/.test(t))return null;
+ if(!/改選|選理事|選監事|選舉|罷免/.test(t)||!/圈|畫圈|幫.{0,5}(?:填票|寫票)|代為填|替我填/.test(t))return null;
+ if(!/選務|被指定|指定.{0,8}(?:工作|人員|的人|誰)|協助|幫我/.test(t))return null;
+ const denied=/(?:不是因為|並非因為)(?:不識字|身心障礙)|(?:不識字|障礙)(?:或|和)?(?:身心)?障礙?都沒有|沒有(?:身心)?障礙.{0,12}(?:可以|能)自己圈|(?:能|可以|會)自己圈.{0,12}(?:嫌麻煩|圖方便)|只(?:是)?嫌麻煩/.test(t);
+ const absent=/(?:我(?:其實)?(?:是)?|本人)(?:完全|確實|仍|真的)?(?:沒|未|沒有|不會)(?:有)?(?:到(?:場|現場)?|出席|親自去)|(?:我|本人)(?:完全|確實)?缺席/.test(t.replace(/(?:不是|並非)(?:我|本人)(?:沒|沒有|未)到(?:場)?/g,''))&&!/我(?:本人)?(?:已)?有(?:親自)?到|本人(?:有|已)?親自簽到|我是本人到|我人有去/.test(t);
+ const difficulty=/不識字|身心障礙|手(?:沒辦法|無法|不能).{0,18}(?:圈|畫)|看不清.{0,8}(?:無法|沒辦法)圈|障礙圈不了|今.{0,5}圈不了/.test(t);
+ const askedControl=/不是.{0,7}(?:替我挑|他自己挑)|擅自|照(?:我|本)(?:人|的|選擇|意思)|自己決定|替我挑|改選別人|代(?:我|他)選/.test(t);
+ const questionProxy=/代理|委託|家人|親友|電話|語音|缺席|沒到場|沒有到場|簽到/.test(t);
+ if(!denied&&!absent&&!difficulty&&!askedControl)return null;
+ const summary=absent?'你本人沒有出席，不適用第8條在場代圈。缺席要另走書面委託；非會員家人不能以親友身分代出席投票。':denied?'若能自己圈寫，只是想省事，不適用第8條的協助代圈。':difficulty?'可以向現場選務人員說明。本人在場且因不識字或身心障礙無法圈寫，可請經推定或指定的選務人員只按你的意思代圈，不能改成他自己的選擇。':'只有本人在場且因不識字或身心障礙無法親自圈寫，才可按第8條請經推定或指定的選務人員按本人意旨協助；請先確認是這種情況，不是代出席。';
+ const steps=[['代圈不是代出席或代投主張','由現場經推定或指定的選務人員按照本人意旨協助，不由家人或工作人員自行決定。請維持秘密投票；不要求在公開群組公布投票內容。']];
+ if(questionProxy)steps.push(['真正缺席才另走書面委託','符合資格的會員（代表）不能到場，才可按第7條書面委託同團體其他合格會員（代表）；若有限制須同類別，一位代理人最多受一份。電話或語音不是書面，非會員家人不能直接代投。']);
+ if(/已受|已收到|另一張|一人.*(?:兩|2)份|兩份/.test(t))steps.push(['本人的協助代圈不算一份委託','代圈仍是你本人到場行使自己的權利，不占用你依法接受的那一份書面委託；不能因此再接受第二份。']);
+ if(/(?:後來|之後|又)(?:本人)?(?:再)?(?:來|到)|終止|自己簽到/.test(t))steps.push(['原會員後到，不能同一席投兩次','原本委託別人的會員本人到場時，先書面終止委託並辦理本人簽到，再行使權利；已發票或已投請選務人員現場核對，不重領、重投。']);
+ return {direct:true,guarded:true,category:'一般協會｜選票協助與委託',title:'本人在場的代圈，和缺席委託分開',summary,steps,refs:[ref('D0050093',8,'人民團體選舉罷免辦法'),...(questionProxy?[ref('D0050093',7,'人民團體選舉罷免辦法')]:[])],questionState:{focus:'cross-association-assisted-mark'},associationProxyArrival:{assistedMark:true}};
+}
+
 function statedElectionBallotStage(raw){
+ const assisted=assistedElectionMark(raw);
+ if(assisted)return assisted;
  const t=String(raw??'').normalize('NFKC').replace(/\s/g,'')
   .replace(/(?:不是|並非)(?:還沒|尚未|未|沒)(?:把我的|替我|幫我|為我)?(?:領(?:選)?票|投(?:票)?)(?=[,。;]|是)/g,'');
  if(!t||t.length>290||!assoc.test(t)||/合作社|公會|工會|農會|漁會|理事會|監事會|視訊|遠距|電子投票|章程|除名|罷免|董事會|書面罷免|已經宣布結果/.test(t))return null;
@@ -20,6 +41,7 @@ function statedElectionBallotStage(raw){
  return route('櫃檯確認代理投票:'+pick,{text:base});
 }
 function route(q,ctx){
+ if(ctx?.assistedMark===true&&/^(?:更正|補充|同一場|那如果)/.test(String(q??''))&&!/換題|另問|新案|合作社|工會|公會|農會|漁會/.test(String(q??''))&&/代圈|圈寫|選務|代理|家人/.test(String(q??''))){const amended=assistedElectionMark('一般協會改選：'+q);if(amended)return amended;}
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>260)return null;
  const key=raw.match(tag)?.[1];
@@ -61,5 +83,5 @@ function route(q,ctx){
  }
  return {direct:true,title:elect?'會員大會選舉：委託後本人到場，先核對選票狀態':'會員大會一般議案：本人和代理不重複計',category:'一般協會｜會員大會代理',summary,steps,refs,associationProxyArrival:{text:raw===t?t:(next?ctx.text:raw)},questionState:{focus:'compound'},...(elect&&!voteStage?{choiceHeading:'原受託人的選票進行到哪一步？',choices:Object.entries(labels).map(([k,label])=>({label,question:'櫃檯確認代理投票:'+k}))}:{})};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.statedElectionBallotStage=statedElectionBallotStage;}else {root.verifiedAssociationProxyArrival=route;root.verifiedStatedElectionBallotStage=statedElectionBallotStage;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.statedElectionBallotStage=statedElectionBallotStage;module.exports.assistedElectionMark=assistedElectionMark;}else {root.verifiedAssociationProxyArrival=route;root.verifiedStatedElectionBallotStage=statedElectionBallotStage;}
 })(typeof window==='object'?window:globalThis);
