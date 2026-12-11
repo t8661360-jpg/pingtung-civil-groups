@@ -1698,6 +1698,7 @@ let meetingProxyByOrgContext=null;
 let associationLiquidationCashContext=null;
 let associationDuesVoteContext=null;
 let disciplinaryMembershipContext=null;
+let registeredWithdrawalPrevious=false;
 let termContractContext=null;
 let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
@@ -2033,6 +2034,9 @@ async function ask(q){
   const heldAssociationLiquidationCash=associationLiquidationCashContext;associationLiquidationCashContext=null;
   const heldAssociationDuesVote=associationDuesVoteContext;associationDuesVoteContext=null;
   const heldDisciplinaryMembership=disciplinaryMembershipContext;disciplinaryMembershipContext=null;
+  const heldRegisteredWithdrawal=registeredWithdrawalPrevious;registeredWithdrawalPrevious=false;
+  const registeredWithdrawalNotice=window.verifiedRegisteredWithdrawalNotice?.(originalAsk,heldRegisteredWithdrawal);
+  if(registeredWithdrawalNotice){registeredWithdrawalPrevious=true;financeMeetingPlanner=null;renderAnswer(originalAsk,registeredWithdrawalNotice);return;}
   const heldTermContract=termContractContext;termContractContext=null;
   const heldWageLiability=wageLiabilityContext;wageLiabilityContext=null;
   const heldAssociationPropertyTax=associationPropertyTaxContext;associationPropertyTaxContext=null;
@@ -4005,7 +4009,7 @@ touch();
 <script src="association-deceased-handover.js?v=1"></script>
 <script src="coop-board-proxy-quorum.js?v=1"></script>
 <script src="association-charter-membership-term.js?v=1"></script>
-<script src="association-withdrawal-and-filing.js?v=2"></script>
+<script src="association-withdrawal-and-filing.js?v=20261209-retirement-article-routing"></script>
 <script src="association-meeting-finance-sequence.js?v=1"></script>
 <script src="association-canceled-grant-in-kind.js?v=1"></script>
 <script src="association-fiscal-cases.js?v=1"></script>
@@ -4205,7 +4209,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261207-595"></script>
+<script src="counter-upgrade.js?v=20261209-retirement-article-routing"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
