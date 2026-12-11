@@ -9,8 +9,8 @@ function priorityAnswer(raw){
  if(class4&&!/門檻|截止|表決|入會|加入|退會|會費|選舉|法人登記|第(?:5|五)條/.test(q)){
   const asksGuild=/商業(?:同業)?公會|商業團體|商業會/.test(q);
   const asksUnion=/工會/.test(q);
-  return {direct:true,guarded:true,category:'人民團體｜法定分類',title:'人民團體法第4條：職業、社會、政治三類',
-   summary:'依人民團體法第4條，分為職業團體、社會團體、政治團體。'+(asksGuild?'商業同業公會屬職業團體，不是另外的第四類。':''),
+  return {direct:true,guarded:true,category:'人民團體｜法定分類',questionState:{focus:'cross-explicit-answer-gate'},title:'人民團體法第4條：職業、社會、政治三類',
+   summary:'依人民團體法第4條，分為職業團體、社會團體、政治團體。'+(asksGuild?'商業同業公會與商業會屬職業團體，不是另外的第四類。':''),
    steps:[...(asksGuild?[['商業團體','人民團體法第35條用同業或同一職業的組成及宗旨界定職業團體，商業同業公會、商業會另依商業團體法辦理。']]:[]),...(asksUnion?[['工會不是商業同業公會','工會是勞工依工會法組織；職業工會是工會的一種，不等於商業同業公會。']]:[])],
    refs:[people(4),...(asksGuild?[people(1),people(35),business(3)]:[]),...(asksUnion?[law('工會法','N0020001',6)]:[])]};
  }
