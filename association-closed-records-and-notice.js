@@ -35,7 +35,43 @@ function answer(primary){
  }
  return {direct:true,guarded:true,category:'一般協會｜會議通知與紀錄',title:'會前通知和閉會後紀錄分開處理',summary:steps.map(x=>x.join('：')).join(' '),steps,refs:[article(12),...(primary.notices.length?[article(11)]:[]),...(primary.notices.includes(assembly)?[article(10)]:[])],closedRecordNoticeContext:primary,questionState:{focus:'closed-record-notice'}};
 }
+// Keep the actual assembly status separate from the date a report is compiled.
+function assemblyRecess(raw,prior){
+ const original=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const explicitOrdinary=/(?:一般|普通)(?:協會|社會團體|社團)/.test(original);
+ const negatedGuild=explicitOrdinary&&/(?:不是|並非|不屬(?:於)?)(?:商業同業)?公會(?=[，,。；;、]|$)/.test(original);
+ const correctedBoard=explicitOrdinary&&/(?:剛(?:才)?(?:說|講)成理事會不對|(?:不是|並非)理事會)[，,。；;、]/.test(original);
+ const t=original.replace(negatedGuild?/(?:不是|並非|不屬(?:於)?)(?:商業同業)?公會(?=[，,。；;、]|$)/g:/(?!) /g,'')
+  .replace(correctedBoard?/(?:剛(?:才)?(?:說|講)成理事會不對|(?:不是|並非)理事會)[，,。；;、]/g:/(?!) /g,'');
+ if(!t||t.length>380||/(?:公會|商業會|合作社|工會|社團法人|法人登記|甲是|乙是|兩個團體|兩場|改選|補選|改期通知|提供會員|投票門檻|預算|附件|表式|補助)/.test(t))return null;
+ const reset=/^(?:換新題|另問|換個問題|重新問|新的問題)/.test(t);
+ const sameFollow=!reset&&prior?.assemblyRecess&&/^(?:不對|更正|補充|我說錯|剛剛|現在|同一場)/.test(t)&&/(?:同一場|那場|這場|大會|(?:已經?|真正|正式|尚未|還沒)(?:正式)?閉會|(?:只是|仍在)(?:中途)?休會)/.test(t);
+ const knownOrg=/(?:一般|普通)?(?:社會團體|協會|社團)/.test(t)&&!/(?:不是|並非|不確定是不是)(?:一般|普通)?(?:協會|社會團體)/.test(t);
+ if(!sameFollow&&(!knownOrg||!/(?:會員(?:代表)?大會|大會)/.test(t)||!doRecord.test(t)||!/(?:縣府|報備|備查|起算|開始算|算了嗎|期限|幾天|三十天|30天|幾日|要送|得送|怎麼算|何時報|什麼時候(?:送|報)|報(?:備)?(?:紀錄|記錄))/.test(t)))return null;
+ const negative=/(?:還沒|尚未|沒有|未|不)\s*(?:正式|真正|實際)?(?:閉會|散會|開完)/;
+ const resume=/(?:休會|先喊停|先休息|(?:先|中途|暫時|按了)暫停|中途休息|開到一半|開一半).{0,22}(?:續開|繼續|接著開|接下去|改天|下[週周次]|下禮拜|還沒)|(?:只(?:是|有)?|先)休會/;
+ const ended=/(?:已經?|確實|真正|實際|正式)(?:正式)?(?:閉會|散會|開完)|(?:剛剛|今天)閉會/;
+ // A later explicit correction of the assembly status supersedes older wording.
+ const tail=t.split(/(?:更正[：:，,]?|我說錯[了，,。；;]*|(?:是)?我講錯[了，,。；;]*|不對[，,；;])/).at(-1);
+ const status=negative.test(tail)||resume.test(tail)?'recess':ended.test(tail)||((negatedGuild||correctedBoard)&&/(?:開完(?:會)?|散會|閉會)/.test(tail))?'closed':null;
+ if(!status||(!sameFollow&&status==='closed'&&!negatedGuild&&!correctedBoard&&!/(?:休會|(?<!不是)續開|(?:決算|會計報告).{0,14}(?:沒|未|沒有|不曾)表決)/.test(t)))return null;
+ const statedFinance=/(?:去年|上年度)?決算|會計報告/.test(t);
+ const statedNoVote=/(?:還)?(?:沒|未|沒有|不曾)(?:正式)?(?:表決|投票|投(?=[,，。;；!?！？]|$))/.test(t);
+ const revisedVote=/(?:已經?|有)(?:正式)?(?:表決|投票)|已經?(?:正式)?通過|有投(?:票)?但沒過/.test(t);
+ const noVote=!revisedVote&&(statedNoVote||sameFollow&&prior.noVote===true);
+ const finance=statedFinance||sameFollow&&prior.noVote===true;
+ const asksCompile=finance&&/(?:三個月|3個月|多久編|編製|編造|跟著延)/.test(t);
+ const asksSubmit=finance&&noVote&&/(?:報備|備查|送件|送|當通過|寫成.{0,8}通過|寫通過|紀錄|記錄|怎麼記)/.test(t);
+ if(finance&&!asksCompile&&!asksSubmit)return null;
+ const steps=[['大會紀錄',status==='recess'?'如果是同一場會員（會員代表）大會暫時休會、尚未閉會，30 日報備期限還沒開始算。等這一場實際閉會，再從實際閉會起算，在 30 日內向團體主管機關報備查。':'這場既已正式閉會，會員（會員代表）大會紀錄應從實際閉會起算，在 30 日內報主管機關備查，不必等另外整理完決算。']];
+ if(asksCompile)steps.push(['去年決算編製','理事會須於會計年度終了後三個月內編造上年度工作報告及會計報告。同一場大會休會或續開，不會延後這個編製期限；三個月不是大會紀錄的報備期限。']);
+ if(asksSubmit)steps.push(['尚未表決的決算','在大會紀錄據實記載尚未表決；不要把決算當成已通過送備查。決算先經監事會審核，再由會員（會員代表）大會通過後另報主管機關備查。']);
+ return {direct:true,guarded:true,category:'一般協會｜大會紀錄與期限',title:status==='recess'?'同一場大會只休會，30 日還沒起算':'大會正式閉會，紀錄開始起算',summary:steps.map(x=>x[1]).join(' '),steps,refs:[article(12),...(asksCompile||asksSubmit?[{title:'社會團體財務處理辦法第11條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050097&flno=11'}]:[]),...(asksSubmit?[{title:'人民團體法第34條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=34'}]:[])],closedRecordNoticeContext:{assemblyRecess:true,...(asksSubmit?{noVote:true}:{})},questionState:{focus:'closed-record-notice'}};
+}
 function route(raw,prior){
+ const assemblyStatusAnswer=assemblyRecess(raw,prior);
+ if(assemblyStatusAnswer)return assemblyStatusAnswer;
+ if(prior?.assemblyRecess)prior=null;
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/^(?:換新問題|換個新問題|換個問題|換題|另問)[：:，,]?/,'');
  if(!t||t.length>430||outside.test(t))return null;
  if(prior&&/^(?:只)?更正/.test(t)&&/(?:第一(?:個|場)|上(?:週|周|次)|只(?:有)?[甲乙丙])/.test(t)){
