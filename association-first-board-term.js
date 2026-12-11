@@ -72,6 +72,30 @@ function direct(raw,previous){
  }
  return {direct:true,guarded:true,category:'一般協會｜改選日期與報備',title:term&&wantsRecords?'任期和大會紀錄用不同起算日':term?'理事與監事的任期用同一個起算日':'大會紀錄以實際閉會日起算',summary:summary.join(' '),steps,refs,questionState:{focus:'cross-association-first-board-term'},firstBoardTermContext:{scope:'association-first-board-term',board,close,term,record:wantsRecords,windowAsk:wantsWindow,officers:wantsOfficers}};
 }
-if(typeof module==='object'&&module.exports)module.exports=direct;
-else root.verifiedAssociationFirstBoardTerm=direct;
+function overdueFirstBoard(raw,prior){
+ const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const t=q.replace(/(?:我)?不是(?:在|要)?問?臨時理事會(?:連署)?/g,'');
+ if(!q||q.length>360||/合作社|商業會|(?:同業|工業|職業|商業)公會|工會|罷免|解散|個資|調解|選舉異議|籌備|國際性|兩家|另一場|同日|急事|選票|決算|補助|表決門檻|理事辭職|卸任理事辭職/.test(t))return null;
+ const follow=prior?.scope==='overdue-first-board'&&/^(?:更正|補充|只改)/.test(q);
+ const identified=/協會|社會團體/.test(t)&&/(?:改選|換屆|選完|選出|閉會)/.test(t)&&/(?:第一(?:次|場)|首次|首(?:次)?屆|頭一場|首場|首會|新理事.{0,7}開)/.test(t)&&/理事|監事/.test(t);
+ if(!identified&&!follow||/連署|臨時理事會/.test(t))return null;
+ const affirmative=t.replace(/(?:沒有|未曾|從未|沒|未)(?:依法|合法|正式)?(?:召集|通知|發通知|約人|揪)/g,'');
+ const notifiedAndFailed=/(?:有|已(?:經)?|確實|依法|合法).{0,14}(?:召集|合法通知|發通知|約人|約新理事|揪).{0,32}(?:流會|人不夠|人數不足|不成會|沒成會|沒開成)/.test(affirmative);
+ const recount=/不知|不確定|不知道|沒說|未說/.test(t);
+ const otherClock=/(?:收件|送達|收到|簽收|通知|寄出|公告|投票|登記)(?:的|日|後|已經|起算|至今|到現在){0,6}第?([0-9]|[一二三四五六七八九十])/.test(t);
+ const notConvened=/(?:(?:首會|首次|第一(?:次|場)|頭一場|首場)(?:理事會|監事會)?.{0,6}(?:未召|沒召)|(?:原任|原理事長|舊理事長).{0,8}(?:未召|沒召))/.test(t)||/(?:仍未|尚未|從未|未曾|尚沒|還沒|一直沒|不曾|沒(?:有)?|根本沒|不為).{0,8}(?:召集|發過召集通知|發首會通知|發通知|約|揪|排).{0,12}/.test(t)&&!/不確定|不知是否/.test(t);
+ if(!notifiedAndFailed&&!notConvened)return null;
+ const counts=[...new Set([...t.matchAll(/(?:第|後|完|閉會|散會(?:已經)?|散了(?:已經)?)([0-9]{1,2}|[一二三四五六七八九十]{1,3})(?:天|日)(?![月號])/g)].map(x=>num(x[1])).filter(x=>x>=1&&x<=99))];
+ const explicitClose=/(?:閉會|散會|散了)(?:的|後|第|至今|已經|到現在){0,6}(?:[0-9]|[一二三四五六七八九十])/.test(t);
+ const days=notifiedAndFailed?(prior?.days??null):recount||otherClock&&!explicitClose?null:counts.length===1?counts[0]:!counts.length&&follow?prior.days:null;
+ const withoutPermission=/(?:未|沒(?:有)?|無)(?:申請|核准|核可|報准).{0,7}(?:延後|展延|延長|延期)|無展延|(?:沒|未)准延(?:期|長)?/;
+ const positiveExtension=/(?:已|核准了|核可了|有核准|有核可|主管機關核准|主管機關核可).{0,8}(?:核准|核可|准)?(?:延後|展延|延長|延期)|(?:延期|延長|展延).{0,8}(?:已獲核准|已核准|已核可)/.test(t.split(/[，,。；;！？]/).filter(x=>!withoutPermission.test(x)).join('。'));
+ const noExtension=!positiveExtension&&(withoutPermission.test(t)||(follow&&prior.noExtension));
+
+ const body=notifiedAndFailed?'原任已召集但未成會，不要直接當成逾期未召。保留原通知、簽到及流會紀錄，請主管機關依實況確認再召集方式。':days>15&&noExtension?'已逾通常期限、原任未召且未核准延長，首場理事會可由得票最多的理事或主管機關指定的理事召集；首場監事會另由得票最多的監事或主管機關指定的監事召集。':days===null&&(recount||otherClock||counts.length>1)?'先只確認會員大會實際閉會日期，未知時不能說最高票理事已能接手。':'一般協會首次理事會及監事會，通常於大會閉會後第7日起至第15日內，由原任理事長及監事會召集人分別召集。要判斷能否改由最高票者召集，需確認逾期且無核准延長。';
+ const handover={title:'會務輔導辦法第18條：交接',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0020094&flno=18'};
+ return {direct:true,guarded:true,category:'一般協會｜改選後首會',title:'首會未召與已召未成會要分開',summary:body,steps:[['最高票召集不等於當選理事長','原則自大會實際閉會後第7日至第15日舉行首會；依法核准延長另依核可。最高票是特定情形的召集人，不會因此當選理事長。'],['任期和交接各有起點','理事、監事任期從本屆首次依法召開的理事會起，不從大會投票日或流會起算。整屆交接是下屆理事長就任後15日內接收完畢。']],refs:[firstRef,boardRef,handover],firstBoardTermContext:{scope:'overdue-first-board',days,noExtension},questionState:{focus:'association-first-board-overdue'}};
+}
+if(typeof module==='object'&&module.exports){module.exports=direct;module.exports.overdueFirstBoard=overdueFirstBoard;}
+else{root.verifiedAssociationFirstBoardTerm=direct;root.verifiedOverdueFirstBoard=overdueFirstBoard;}
 })(typeof window==='object'?window:globalThis);
