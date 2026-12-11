@@ -135,7 +135,55 @@ function route(q,{instrumentTiming=false}={}){
 }
 // A direct question about handing over the association's official records is
 // distinct from the first board meeting and from bank signature mandates.
+// New formation, ordinary turnover and statutory reorganization are different phases.
+function handoverStage(q){
+ const raw=String(q??'').trim(),t=norm(raw);
+ const selection=t.match(/;交接階段:(formation|regular|reorganization|mid)$/);
+ const source=selection?t.slice(0,selection.index):t;
+ if(!source||source.length>370||!/協會|社會團體|人民團體/.test(source)||/合作社|信合社|農會|漁會|公會|工會|基金會|公寓|銀行|網銀|印鑑|借款|清算|團體解散/.test(source))return null;
+ const transfer=/交接|移交|點交|交給|由誰交|監交|(?:不交|扣著|拿著).{0,8}(?:印章|圖記|帳冊)|(?:章|帳冊|證書).{0,15}(?:要交|幾天內交|交給誰)/;
+ const timing=/起點|起算|天數|期限|階段|先只問|怎麼算|何時|幾(?:天|日)|(?:內|從).{0,10}(?:交接|移交|接收)|多久|(?:10|15|十|十五)[日天]|何日起|上任算|就任算/;
+ if(!transfer.test(source)||!timing.test(source))return null;
+ const rule='https://ws.moi.gov.tw/Download.ashx?n=56S%2B5pyD5ZyY6auU6Kix5Y%2Bv56uL5qGI5L2c5qWt6KaP5a6aMTA5LjUuMjLvvIjlkKvpmYTku7bvvIkucGRm&u=LzAwMS9VcGxvYWQvNDAwL3JlbGZpbGUvMTIzNTcvMjE2MjY2L2RkN2MwMWYzLTJiYzMtNDU4ZC04YjFhLTA1ZGRlOGEwOGI0Yi5wZGY%3D#page=6';
+ const sources={
+  formation:{title:'內政部社會團體許可立案作業規定第13點：籌備資料移交',source:rule},
+  reorganization:cite('人民團體會務輔導辦法第22條：整理小組交接','D0020094',22),regular:refs.handover
+ };
+ const clean=source.replace(/(?:不是|並非)(?:只有|只是|只)(?:換|補選|改選)理事長(?=[,;、。!?]|$)/g,'').replace(/(?:不是|並非)(?:整屆)?換屆(?=[,;、。!?]|而是|$)/g,'').replace(/(?:不等於|不是|並非)(?:第一次|首次|剛)?(?:初次成立|成立|限期整理)(?=[,;、。!?]|而是|是|$)/g,'');
+ const unknownPhase=z=>/(?:不知道|不知|不確定|不清楚|未說|沒說|沒確認).{0,20}(?:成立|換屆|限期整理).{0,18}(?:還是|或)/.test(z);
+ const stage=(z)=>{
+   if(unknownPhase(z))return null;
+   if(/(?:主管機關.{0,8}限期整理|整理小組召集人|依法限期整理)/.test(z))return 'reorganization';
+   if(/(?:新成立|第一次成立|首次成立|剛成立|籌備會(?:主任委員)?).{0,40}(?:第一屆|理事長|資料|移交|交接)|第一屆理事長.{0,30}籌備/.test(z))return 'formation';
+   if(knownTransition(z)==='mid')return 'mid';
+   if(knownTransition(z)==='full'||/換了一整屆|(?:整屆|整批)換屆|(?:協會|社會團體).{0,12}換屆(?:新|且|後|,|。|;)|(?:新任|新)理事長.{0,10}已(?:就任|上任).{0,12}(?:換屆|整屆)/.test(z))return 'regular';
+   return null;
+ };
+ const descriptions={
+  regular:'整屆改選：從新任理事長正式就任後15日內，由他會同新任監交人接收；改選前應先列清冊，不從當選或縣府補發證書日重新起算。',
+  formation:'新成立：籌備會負責移交籌備資料。第13點第7款未就這項移交訂10日或15日，不能套換屆或限期整理的時限。宜依團體決議及主管機關適用規定，儘快列冊與接任人完成點交；別把成立後30日報請立案的另一程序當交接日。',
+  reorganization:'主管機關限期整理：由整理小組召集人在新任理事長選出後10日內交接完竣，小組隨即解散；不等就任或重新領到立案證書。',
+  mid:'任期中只換理事長：先核接任是否已生效，再依章程及決議安排點交，不直接套整屆改選的15日。'
+ };
+ const proof=['清冊與證明','列檔案、財務、未完成案件及實際有的立案證書、團體圖記等；區分應交、實收及缺件，由有權接收人及按規定應參與的人員核對，留通知、日期和簽收或未交紀錄，不在群組公開名冊。'];
+ const result=(summary,steps,refs,choices)=>({direct:true,guarded:true,category:'一般協會｜交接三種階段',title:'先分交接階段，再算期限',summary,steps,refs,questionState:{focus:choices?'clarify':'compound'},...(choices?{choiceHeading:'目前是哪一種交接？',choices}:{}),actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
+ const clauses=clean.match(/甲(.{3,180})乙(.{3,180})/);
+ if(clauses){
+  const l=stage(clauses[1]),r=stage(clauses[2]);
+  if(!l||!r||l===r)return null;
+  return result('甲：'+descriptions[l]+' 乙：'+descriptions[r],[proof],[sources[l],sources[r]].filter(Boolean));
+ }
+ const s=selection?.[1]??stage(clean);
+ if(selection&&(s==='regular'||s==='mid'))return result(descriptions[s]+(s==='regular'?' 若新任理事長還未正式就任，期限尚未起算；要算到期日只需確認實際就任日。':''),[proof],[sources.regular]);
+ if(s==='regular'&&/換了一整屆|(?:協會|社會團體)(?:已|已經)?換屆(?=[,;。]|$)/.test(clean)&&!/(?:逾期|超過|已經滿|作廢|失效|名冊|補發)/.test(clean))return result(descriptions.regular,[officialHandover,proof],[sources.regular]);
+ if(s==='regular'||s==='mid')return null;
+ if(s==='formation'||s==='reorganization')return result(descriptions[s],[proof],[sources[s]]);
+ if(!unknownPhase(clean))return null;
+ const choices=[['第一次成立','formation'],['整屆改選','regular'],['主管機關限期整理','reorganization'],['任期中只換理事長','mid']].map(([label,kind])=>({label,question:source+';交接階段:'+kind}));
+ return result('先確認交接是第一次成立、整屆改選，還是依法限期整理或任期中換人；不能只憑理事長已當選，就認定有15日或10日。',[proof],[sources.formation,sources.regular,sources.reorganization],choices);
+}
 function handoverDateClock(q){
+ const stageAnswer=handoverStage(q); if(stageAnswer)return stageAnswer;
  const raw=norm(q),t=affirmedScope(raw);
  if(!/協會|社會團體|人民團體/.test(t)||t.length>330||/合作社|公會|工會|基金會|財團法人|管理委員會|死亡|法院判決|解散|送達瑕疵|清算/.test(t))return null;
  if(!/理事長|會長/.test(t)||!/證書|團體圖記|會章|帳本|檔案/.test(t)||!/交接|移交|接收|最晚.{0,10}交|舊.{0,12}(?:扣著|拿著)|不肯交|最慢.{0,6}交/.test(t))return null;
@@ -217,7 +265,7 @@ function fullTransition(q){
   refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
   ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.handoverDateClock=handoverDateClock;return;}
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.handoverDateClock=handoverDateClock;module.exports.handoverStage=handoverStage;return;}
 root.verifiedAssociationHandoverRefusal=route;root.verifiedAssociationHandoverDateClock=handoverDateClock;root.verifiedExplicitAssociationTransfer=explicitTransfer;
 root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;
 })(typeof window!=='undefined'?window:globalThis);
