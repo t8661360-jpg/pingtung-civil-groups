@@ -9,7 +9,7 @@ function readTally(raw,t,prior,correction) {
  const numbers={
   total:[/(\d+)(?:位|名|個|人)?(?:有表決權(?:的)?)?社員(?!代表|大會)|(?:社員(?:總數|共|合計)|全體(?:應出席(?:社員)?|社員)|應出席(?:社員)?|應到(?:總數|人數)?)[:：]?(\d+)|(?:社有|合計|總共)(\d+)(?:個|名|位)?人|(\d+)(?:個|位|名|人)(?:有表決權|能出席|應到)/g],
   present:[/(?:實(?:到|際出席)|出席(?:了|共)?|來(?:了|的)?|到場(?:了)?|(?<!應|需|要|算|計|未|沒|不)到)(\d+)(?:個|位|名|人)(?!有表決權|能出席|應到)|(\d+)(?:個|位|名|人)?(?:到場|出席|有到|到(?:了|[,。；;?!]|$))/g],
-  yes:[/(?:贊成|同意|支持)(?:為|是|有|改成)?(\d+)(?:票|個|位|名|人)|(\d+)(?:票|個|位|名|人)(?:人)?(?:都)?(?:贊成|同意|說好)/g]
+  yes:[/(?:贊成|同意|支持)(?:為|是|有|改成)?(\d+)(?:票|個|位|名|人)|(\d+)(?:票|個|位|名|人)(?:人)?(?:都)?(?:贊成|同意|說好|點頭)/g]
  };
  const excluded=t.replace(/(?:不是|非|而非|並非|沒有|無|未)(?:實到|出席|贊成|同意)?\d+(?:位|名|個|人|票)?(?:出席|到場|贊成|同意)?/g,'');
  const tally={};
@@ -33,10 +33,12 @@ function route(q,prior){
  if(reset.test(t)){prior=null;t=t.replace(reset,'');}
  const cleaned=t.replace(/(?:別用|不要用|不(?:可|能)套(?:用)?|不適用|不是用)(?:信用合作社|信合社|保險合作社)(?:的)?(?:規則|法規|規定|程序|門檻)/g,'').replace(/(?:不是|並非|不問|不談|而非|不屬於|非屬)(?:一般|普通)?(?:社區發展協會|協會|社會團體|一般社團|信用合作社|信合社|保險合作社)(?=$|[,，。；;:：、!?！？)）]|而是|是)/g,'');
  const hasMerger=/合併|併社|併另一(?:家|社)|併成(?:一|同)家|合成一家/.test(cleaned);
+ const notMerger=/(?:不是|並非|不問|不談|而非|沒有|不辦|不要)(?:要|在|真的)?(?:合併|併社|合成一家)/.test(cleaned);
+ if(notMerger)return null;
  const explicitCoop=/合作社|協同組合/.test(cleaned);
  const employment=/工作人員|員工|職工|職員|雇主|留用|年資|聘僱|資遣/.test(cleaned);
  const moveAssets=/設備|移轉|財產|資產|過戶|搬走|搬過去/.test(cleaned);
- const exit=/退社|退股|不同意|反對/.test(cleaned);
+ const exit=/退社|退股|社員.{0,8}(?:不同意|反對)|(?:不同意|反對)(?:的)?社員/.test(cleaned)||(!/債主|債權人|貸款方/.test(cleaned)&&/不同意|反對/.test(cleaned));
  const correction=!!prior&&/^(?:補充|更正|其實|改成|是實到)/.test(t)&&/實到|出席|到場|同意|贊成/.test(t);
  const follow=prior?.kind&&/^(?:補充|那|更正|如果)/.test(t)&&t.length<140&&(/債權|異議|清償|擔保|公告|通知|登記|股金|員工|職員|工作人員|設備|搬走|移轉|退社|退股/.test(t)||correction)&&!/協會|公會|工會|社區|補助|改選|選票|除名/.test(cleaned);
  if(!explicitCoop&&!follow||!hasMerger&&!follow)return null;
@@ -62,9 +64,10 @@ function route(q,prior){
  }
  if(!result&&low&&ns==null)result='依您提供的人數，只有約三分之二出席、或只有半數同意，都不夠；不要當作已通過。';
  const objected=/異議/.test(cleaned)&&/不(?:曾|再)?清償|沒(?:有)?清償|未還|沒還|沒(?:有)?提供擔保|未提供擔保|沒(?:有)?擔保/.test(cleaned);
- const missed=/沒(?:有)?收到|未收到|漏通知|沒(?:有)?通知|未通知|要另外通知/.test(cleaned);
+ const offered=/願意|打算|準備/.test(cleaned)&&/相當(?:的)?擔保/.test(cleaned);
+ const missed=/沒(?:有)?收到|未收到|漏通知|沒(?:有)?通知|未通知|要另外通知|沒(?:有)?一個個通知|只公告/.test(cleaned);
  return wrap('ordinary','一般合作社合併：各社先過門檻，再處理債權人與登記',
- (missed?'':result)+(objected?'債權人在指定期限內提出異議，若未清償、也未提供相當擔保，不能以合併對抗該債權人；不能把他當成已同意。':missed?'有沒有提出異議，都不能省略依法通知各債權人和公告。供應商未收到時，先核對個別通知、公告與送達證明，不能只靠登記補足。':follow&&!explicitCoop&&exit?'不同意合併不等於當天生效退社。可以提出退社申請，但要依有效章程、書面預告及營業年度認定。':'兩家是分開表決，不是把人數或票數合在一起。')+((employment||moveAssets)?'程序還沒弄清楚前，不要先移走設備或擅自換雇主。':'')+(missed?result:'') ,
+ (missed?'':result)+(objected&&offered?'只有願意提供，還不等於已提供相當擔保；在期限內有異議時，須實際清償或提供相當擔保，且依法個別通知及公告，才不會因這些缺失而不能對抗債權人。':objected?'債權人在指定期限內提出異議，若未清償、也未提供相當擔保，不能以合併對抗該債權人；不能把他當成已同意。':missed?'有沒有提出異議，都不能省略依法通知各債權人和公告。供應商未收到時，先核對個別通知、公告與送達證明，不能只靠登記補足。':follow&&!explicitCoop&&exit?'不同意合併不等於當天生效退社。可以提出退社申請，但要依有效章程、書面預告及營業年度認定。':'兩家是分開表決，不是把人數或票數合在一起。')+((employment||moveAssets)?'程序還沒弄清楚前，不要先移走設備或擅自換雇主。':'')+(missed?result:'') ,
  [['每一社各自核對兩個門檻','依合作社法第55條，各社社員大會應有全體社員四分之三以上出席，並有出席社員三分之二以上同意。這是合併的特別門檻，不是普通議案過半。若未達，不依這次表決辦合併登記。'],
  ['分別通知各債權人、另行公告','第59條：為合併時應在一個月內分別通知各債權人並公告，指定至少一個月可提出異議。留好清冊和送達、公告證明。未完成法定通知及公告，或對在期限內提出異議者未清償也未給相當擔保，不能以合併對抗債權人；這不等於直接宣告整個合併無效。'],
  ['依合併型態向主管機關辦登記','第58條規定一個月內申請：留下來的社辦變更，消滅的社辦解散，另成立新社辦設立。通知、異議和登記是不同要求，不先假定要等異議期完才能送登記；有待釐清的通知或異議，應即帶紀錄問主管機關如何依法辦理。'],
@@ -74,5 +77,12 @@ function route(q,prior){
  [{title:exit?'合作社法第27、30、55、58、59條':'合作社法第55、58、59條',source:standard},...(employment?[{title:'勞動基準法第20條（勞動部）',source:work}]:[])]);
 }
 root.verifiedCoopOrdinaryMerger=route;
-if(typeof module==='object'&&module.exports)module.exports={route};
+function routeSpokenTally(q){
+ const t=norm(q);
+ if(!/(?:普通|一般)合作社/.test(t)||!/合成一家|併成一家|併入另一(?:家|社)/.test(t)||!/債權人|債主|登記/.test(t)||!/\d+(?:個|位|名|人)?社員/.test(t)||!/\d+(?:個|位|名|票|人)點頭/.test(t)||/清算人|改問|新問題|另一方面/.test(t))return null;
+ return route(q);
+}
+root.verifiedCoopMergerSpokenTally=routeSpokenTally;
+
+if(typeof module==='object'&&module.exports)module.exports={route,routeSpokenTally};
 })(typeof window==='object'?window:{});
