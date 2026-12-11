@@ -37,7 +37,43 @@ function spokenCountyDirectEmployee(t){
  steps:[['先按實際身分確認','公司若確實是縣商業會直接會員，依第60條由負責人或經理人其中一人充任。商業同業公會允許依法指派的成年現任職員，是另一套規定，不能搬到縣商業會。']],
  refs:[source(55,'縣（市）商業會會員'),source(60,'商業會會員代表')],commercialChamberActorContext:{scope:'commercial-chamber-actor',cases:[{type:'county',name:''}]},questionState:{focus:'commercial-chamber-actor'}};
 }
+function chamberProxyCaps(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>360||/理事會|監事會|職業公會|工業|合作社|股東|會產|修章|罷免|改選|入會|依法除名/.test(raw))return null;
+ const q0=raw.replace(/(?:不是|並非)(?:普通|一般)協會(?=$|[，,。；;、])/g,'');
+ if(/協會/.test(q0))return null;
+ const join=prior?.scope==='chamber-proxy-caps'&&/^(?:只)?更正/.test(q0)&&!/換題|新題|另問/.test(q0);
+ if(!join&&!/代表大會|會員大會/.test(q0))return null;
+ if(!/代理|委託|代開會/.test(q0)||!/最多|上限|採|算|計入|幾份|幾位/.test(q0))return null;
+ const matches=[...q0.matchAll(/(?:商業)?同業公會|(?:縣(?:[（(]?市[）)]?)?|市)商業會/g)];
+ if(!matches.some(m=>!m[0].endsWith('公會')))return null;
+ const cn=x=>{if(/^\d+$/.test(x))return Number(x);const d={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9};const k=x.indexOf('十');return k<0?d[x]:(k?d[x[0]]:1)*10+(x[k+1]?d[x[k+1]]:0);};
+ const n='(\\d{1,5}|[一二兩三四五六七八九]?十[一二兩三四五六七八九]?|[零一二兩三四五六七八九])';
+ const read=(s,ps)=>{const xs=new Set(ps.flatMap(p=>[...s.matchAll(new RegExp(p,'g'))].map(m=>cn(m[1]))));return xs.size===1?[...xs][0]:null;};
+ const groups=join?{...prior.groups}:{};
+ for(let i=0;i<matches.length;i++){
+  const m=matches[i], k=m[0].endsWith('公會')?'guild':'chamber';
+  const scope=(matches.length===1?q0:q0.slice(m.index+m[0].length,matches[i+1]?.index??q0.length)).replace(/不是\d+(?:張|份|位|人)?(?=[，,。；;、]|$)/g,'');
+  const present=read(scope,['(?:親自出席|親到|本人(?:到|出席)|真的來了)(?:人數為|人數|有|是|:){0,2}'+n+'(?!\\d)','(?<!\\d)'+n+'(?:名|位|人|個)?(?:親自出席|親到|本人到)']);
+  const papers=read(scope,['(?<!最多|每人|可|能)(?:代理|委託)(?:是|共|有|書|:){0,2}'+n+'(?!\\d)','(?<!\\d)'+n+'(?:張|份)(?:的)?(?:代開會的)?(?:委託|代理)','(?<!\\d)'+n+'(?:份|張)?不是本人到場的人[,，]是(?:代理書|委託書)']);
+  if(present!==null||papers!==null)groups[k]={present:present??(join?groups[k]?.present:null)??null,papers:papers??(join?groups[k]?.papers:null)??null};
+ }
+ if(!Object.keys(groups).length||!groups.chamber)return null;
+ const names={chamber:'縣市商業會',guild:'商業同業公會'};
+ const rule={title:'商業團體法第19、62條：代表大會委託上限',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'};
+ const steps=Object.entries(groups).map(([k,v])=>{
+  if(v.present===null)return [names[k]+'｜需核對親自出席數','計算上限還缺這一場的親自出席代表數，不用全體代表數或加完代理的出席數代替。'];
+  const cap=Math.floor(v.present/2);
+  return [names[k]+'｜代理上限','親自出席 '+v.present+' 位，書面代理最多 '+cap+' 位。'+(v.papers===null?'沒有確定收到幾份，先核對實際書面委託。':v.papers>cap?'收到 '+v.papers+' 份，超過上限 '+(v.papers-cap)+' 份，不能全數採計。':'收到 '+v.papers+' 份，沒有超過數字上限，還要核對有效資格及委託。')];
+ });
+ const summary=steps.map(([title,text])=>title.split('｜')[0]+'：'+text).join(' ');
+ steps.push(['先查資格及書面委託','不能親自出席的會員代表，以書面委託其他會員代表；每位出席代表最多代理一位。不自行挑選哪一份有效或推定成會。']);
+ if(/紀錄|記錄/.test(q0))steps.push(['兩場紀錄各自處理','各記本人出席和有效代理，會後十五日內分送各會員並報團體及目的事業主管機關。']);
+ return {direct:true,category:'商業團體｜會員代表大會代理',title:'代理只用親自出席人數算半數',summary,steps,refs:[rule,...(/紀錄|記錄/.test(q0)?[{title:'商業團體法施行細則第25、41條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050101'}]:[])],commercialChamberActorContext:{scope:'chamber-proxy-caps',groups},questionState:{focus:'chamber-proxy-caps'}};
+}
+
 function route(raw,prior){
+ const proxy=chamberProxyCaps(raw,prior);if(proxy)return proxy;
  const full=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!full||full.length>420||forbidden.test(full))return null;
  const reset=/^(?:換題|換個問題|換新題|另問)[:：，,]*/;
