@@ -16,7 +16,7 @@ function route(q,prior){
    .replace(/(?:不是|並非)(?:只?剩(?:下)?|還有|餘)?(?:剛好)?(?:[0-9]{1,2}|[一二兩三四五六七八九十])個?月/g,'')
    .replace(/(?:整屆|全部|全體)(?:理監事)?要(?:重選|改選)嗎/g,'只補原職務嗎')
    .replace(/(?:是否|能否|要不要|是不是|還要|需要|不用)(?:整屆|全部|全體)(?:理監事)?(?:重選|改選)/g,'只補原職務');
- if(!t||t.length>200||excluded.test(t)||/連署|聯署|連名|聯名|臨時理事會|日期改期/.test(t))return null;
+ if(!t||t.length>200||excluded.test(t)||/連署|聯署|連名|聯名|臨時理事會|日期改期/.test(t)||/出國.{0,40}代理|理事(?:長)?辭職[、，,]?(?:理事|監事)又出缺|各只?剩(?:下)?[一1](?:位|名|個)(?:理事|監事)/.test(t))return null;
  const correction=!newTopic&&!!prior&&/^(?:更正|不是|其實|剛剛說的是)/.test(t);
  let role=monitor.test(t)?'monitor':chair.test(t)?'chair':null;
  if(role==='monitor'&&chair.test(t)){
