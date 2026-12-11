@@ -2352,6 +2352,8 @@ async function ask(q){
   if(urgentBoardReceipt){financeMeetingPlanner=null;noticeReviewContext=urgentBoardReceipt.noticeReviewContext;renderAnswer(originalAsk,urgentBoardReceipt);return;}
   const explicitPostponeProxy=window.verifiedAssociationPostponedProxy?.(originalAsk);
   if(explicitPostponeProxy?.explicitAssociationPostponedProxy){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitPostponeProxy);return;}
+  const deceasedProxyPriority=window.verifiedCooperativeHeirShares?.(originalAsk,heldHeirShares);
+  if(deceasedProxyPriority?.heirSharesSafety){financeMeetingPlanner=null;heirSharesContext=deceasedProxyPriority.heirSharesContext;renderAnswer(originalAsk,deceasedProxyPriority);return;}
   const coopWrittenProxy=window.verifiedCoopOrdinaryAssemblyProxy?.(originalAsk,heldMeetingProxyByOrg);
   if(coopWrittenProxy){financeMeetingPlanner=null;meetingProxyByOrgContext=coopWrittenProxy.meetingProxyByOrgContext;renderAnswer(originalAsk,coopWrittenProxy);return;}
   if(associationPetitionClock){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
@@ -4073,7 +4075,7 @@ touch();
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
 <script src="international-club-membership.js?v=20261129-club-explicit-dual"></script>
 <script src="dissolution-numeric-tally.js?v=20261205-corporate-total-dissolution"></script>
-<script src="cooperative-heir-shares.js?v=20261201-deceased-proxy"></script>
+<script src="cooperative-heir-shares.js?v=20261208-death-before-proxy"></script>
 <script src="credit-cooperative-exit-vote.js?v=1"></script>
 <script src="cooperative-exit-chair-share-timing.js?v=20261205-ordinary-exit-accounting"></script>
 <script src="cooperative-grant-and-dividend.js?v=20261127-no-restricted-dividend"></script>
