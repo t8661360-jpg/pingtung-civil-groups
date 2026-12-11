@@ -538,10 +538,16 @@ function commercialProxyHeadcount(input,prior){
  const lhead=/(\d{1,4})(?:名|位|個|人|位代表|名代表)(?:人|會員代表|代表)?(?:是)?(?:自己(?:來了?|到場|到)|本人(?:出席|到場|來|到)|親自(?:出席|到場|來|到)|親到)/g;
  const head=new Set([...n.matchAll(rhead),...n.matchAll(lhead)].map(x=>Number(x[1])));
  // A denied old quantity or a single last-arriving authorization is not the total batch.
- const batchText=n.replace(/(?:不是|並非|不只)(?:就|僅|只有)?\d{1,4}(?:張|份)(?:正式|合格|有效|書面)?(?:代理|委託(?:書)?)(?=[,，。；;])/g,'')
+ const distributed=new Set();
+ // A count of different holders who each hold one form is the batch, not one form.
+ // Scope this to a plain affirmative clause. Duplicates, negation and conflicts still need review.
+ const batchClause=/(^|[,，。；;、])(?:另(?:外)?(?:有)?|其中(?:有)?|有)?(\d{1,4})(?:位(?:合格)?(?:代表|受託人|會員代表)?|名(?:合格)?(?:代表|受託人|會員代表)?|人)(?:各自|各)(?:拿|持有|攜帶|帶|持)1(?:張|份)(?:(?:的|有效|合格|合法|書面)){0,5}(?:委託(?:書)?|代理)(?=$|[,，。；;、!?！？])/g;
+ const counted=n.replace(batchClause,(_,sep,holders)=>{distributed.add(Number(holders));return sep;});
+ const batchText=counted.replace(/(?:不是|並非|不只)(?:就|僅|只有)?\d{1,4}(?:張|份)(?:正式|合格|有效|書面)?(?:代理|委託(?:書)?)(?=[,，。；;])/g,'')
   .replace(/最後(?:才)?(?:簽到|到場|到|送達)(?:的)?(?:那|這)?\d{1,3}(?:張|份)(?:有效|合格|書面)?(?:代理|委託(?:書)?)/g,'');
  const paper=new Set([...batchText.matchAll(/(\d{1,4})(?:張|份)(?:的|均|都|是|有效|合格|合法|不同(?:合格)?(?:受託人|代表)(?:所持|持有|拿的|所拿)?|各(?:由)?(?:不同)?(?:合格)?(?:受託人|代表)(?:所持|持有)?|書面){0,5}(?:的)?委託(?:書|紙)?|(?:收到|另有|共計|合格委託|書面委託)(\d{1,4})(?:張|份)|(\d{1,4})(?:張|份)(?:分別|各自|各|都是|原本各自)?(?:確認)?(?:合格代理|合法代理|合規代理|書面代理|有效(?:的)?書面代理|原本各自合格|還是原本各自合格|代人投的紙)|(?:送來|另有)(\d{1,4})(?:張|份)[^,，。；;]{0,23}(?:書面委託|書面代理)/g)].map(x=>Number(x[1]??x[2]??x[3]??x[4])));
  for(const m of batchText.matchAll(/(?:^|[,，。；;])(?:本場|全場|合計|總共有?|共有?|總計)?(?:收到|收了|收|提交)?(?:的)?(?:書面)?(?:代理|委託書)(?:總共|共|是|有|：|:)?(\d{1,4})(?:張|份)(?!\d)/g))paper.add(Number(m[1]));
+ for(const holders of distributed)paper.add(holders);
  const colloquialPaper=n.match(/(?:能代的紙本|可代理的紙本)(?:有|共)(\d{1,4})(?:張|份)/);
  if(!paper.size&&colloquialPaper)paper.add(Number(colloquialPaper[1]));
  if(continued&&paper.size===0&&Number.isInteger(prior.submitted))paper.add(prior.submitted);
