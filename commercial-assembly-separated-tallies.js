@@ -83,8 +83,50 @@ function saleAnswer(t,last){
   refs:[{title:'商業團體法第29、62條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050100'},{title:'工商團體財務處理辦法第16條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050106'}],
   commercialSeparatedTallyContext:{sale:{...(change?last.sale:{}),...counts}},questionState:{focus:'cross-commercial-separated-tallies'}};
 }
+
+const saleSubject='(?:賣(?:掉)?(?:自有)?(?:會館|會產|不動產|房地)|出售(?:自有)?(?:會館|會產|財產|不動產|房地))';
+const article29={title:'商業團體法第29條：普通與重大議案的出席及同意門檻',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno=29'};
+const record25={title:'商業團體法施行細則第25條：會議紀錄',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050101&flno=25'};
+const finance16={title:'工商團體財務處理辦法第16條：不動產出售',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050106&flno=16'};
+function guildSaleWithCounts(raw, prior){
+ if(!raw||raw.length>315)return null;
+ const reset=/^(?:換一題|換題|換個問題)[,，:：；;。]*/;
+ const t=raw.replace(reset,'').replace(/(?:不是|不問|並非)(?:在問)?(?:普通|一般)?協會(?:的規則)?[,，;；]*/g,'');
+ const change=!reset.test(raw)&&/^更正|^只更正/.test(t)&&prior?.guildSaleOne&&/票(?:數)?不變|票還是|票照舊/.test(t);
+ if(/協會|合作社|工業|職業公會|縣商業會|直轄市|再一場|另場|隔場|股東|假(?:使|如|設)|抵押|購置|出租|借場|分兩場|撤回|代理|委託|離席|無效|停權/.test(t))return null;
+ if(!change&&(!/商業同業公會|屏東(?:縣)?同業公會/.test(t)||!new RegExp(saleSubject).test(t)))return null;
+ if(!change&&!/(?:代表|名單).{0,45}(?:實到|到場|出席|有夠|開會|只到|來)|門檻|能過|通過|夠不夠|達標|算過|可不可以說/.test(t))return null;
+ function read(...patterns){const hits=new Set(); for(const pattern of patterns){for(const m of t.matchAll(new RegExp(pattern,'g')))hits.add(integer(m[1]));}return hits.size===1?[...hits][0]:null;}
+ const total=change?prior.guildSaleOne.total:read('(?:全體|總共|代表有|名單有|名冊有|名冊)'+num+'(?:名|位|人|個|席)?(?:合格|有資格的)?(?:會員)?代表?',
+  num+'(?:名|位|人|個|席)(?:合格|有資格的|有效的?|能出席的)(?:會員)?代表','(?:全體|名冊|代表有|名單有)'+num+'(?:個|名|位|人)?');
+ const present=read('(?:實到|實際(?:有效)?出席|實際到場|有效出席|只有|只到|改成|(?:開會)?來)'+num+'(?:位|名|人|個|席)?(?='+sep+'|$|有效)',num+'(?:名|位|人|個)(?:合格|有效|合法)?(?:出席|到場)');
+ const askUnknown=/(?:不確定|不知道|還沒確認).{0,5}(?:實到|實際|有效出席)|(?:實到|實際出席|有效出席).{0,8}(?:不確定|不知道|未知)/.test(t);
+ const sale=change?prior.guildSaleOne.sale:read(saleSubject+'(?:案|有|得|是|同意)?'+num+'(?:位|名|人|個|票)(?:代表)?(?:都)?(?:同意|說好|贊成)?');
+ const ordinary=change?prior.guildSaleOne.ordinary:read('(?:普通(?:活動|議|提)?案|(?:一般|例行)活動(?:案)?)(?:同意|得|有)?'+num+'(?:位|名|人|個|票)(?:同意|贊成)?');
+ const charter=change?prior.guildSaleOne.charter:read('(?:修章(?:案)?|修改章程)(?:同意|得|有)?'+num+'(?:位|名|人|個|票)(?:同意|贊成)?');
+ if(!Number.isSafeInteger(total)||total<1||sale===null||present===null&&!askUnknown||/兩案票數不變/.test(t)&&change&&prior.guildSaleOne.charter!==null&&prior.guildSaleOne.ordinary!==null)return null;
+ if(change&&(!/有效出席|實到|出席人數|到場/.test(t)||/賣會館.+(?:改|少|多)|修章.+(?:改|少|多)|普通案.+(?:改|少|多)/.test(t)))return null;
+ const ctx={total,sale,ordinary,charter};
+ const minutes=/紀錄|閉會.{0,9}(?:報|送)/.test(t);
+ const notes=['不能先賣再追認','不動產出售須先經大會依法通過、再辦理並報主管機關備查。先授權後追認的例外僅限第16條規定的特殊購置，不包括出售。'];
+ const refs=[article29,finance16,...(minutes?[record25]:[])];
+ const mk=(title,summary,steps)=>({direct:true,guarded:true,category:'商業同業公會｜分案驗算',title,summary,steps,refs,commercialSeparatedTallyContext:{guildSaleOne:ctx},questionState:{focus:'cross-commercial-separated-tallies'}});
+ if(askUnknown)return mk('先確認有效出席數','至少要 '+Math.ceil(total*2/3)+' 位有效出席才能表決出售案。你提到有 '+sale+' 票同意，但未確認有效出席人數，不能判為通過。請先核對有效出席幾位。',[notes]);
+ const rows=[['出售會館',sale,true],...(ordinary!==null?[['普通活動案',ordinary,false]]:[]),...(charter!==null?[['修章案',charter,true]]:[])];
+ if(present>total||rows.some(([,v])=>v>present))return mk('人數或票數需先核對','票數與出席人數對不起來，請先核對有權名冊及各案有效票，不能直接報為通過。',[]);
+ const steps=rows.map(([name,yes,special])=>{
+  const entry=special?Math.ceil(total*2/3):Math.floor(total/2)+1;
+  if(present<entry)return [name,'未達出席門檻：'+total+' 位須至少 '+entry+' 位，現在 '+present+' 位。有 '+yes+' 票也不能補足出席。'];
+  const threshold=special?Math.ceil(present*2/3):Math.floor(present/2)+1;
+  return [name,'已達出席門檻；'+present+' 位有效出席，至少 '+threshold+' 票同意。'+yes+' 票'+(yes>=threshold?'達標。請另核對通知、議程與程序。':'未達標，不能列成通過。')];
+ });
+ steps.push(notes);
+ if(minutes)steps.push(['會議紀錄另算','會議後15日內分送各會員，並報團體主管機關及目的事業主管機關備查。']);
+ return mk('商業公會逐案核對出席與同意票',steps.slice(0,rows.length).map(([k,v])=>k+'：'+v).join(' '),steps);
+}
 function route(q,last){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const oneSale=guildSaleWithCounts(t,last);if(oneSale)return oneSale;
  if(t&&t.length<=300){const sale=saleAnswer(t,last);if(sale)return sale;}
  if(!t||t.length>300||/合作社|工業|職業公會|協會|(?:法規|團體法)修|停權|罷免|除名|財產|會費|代理|委託|通知|理事會|監事會|章程議案以外|另場|別場|不同(?!意).{0,3}票|兩案各不|棄權|入會|手續|送件|核備|備查|核准|已登記|補選|改選|補簽|補票|抵押|契約/.test(t))return null;
  const singleOrdinary=/縣(?:市)?商業會/.test(t)&&!/商業同業公會|商業公會|同業公會|(?:不是|並非)(?:縣(?:市)?)?商業會|各案|兩案/.test(t)&&/(?:普通|一般)(?:提案|議案|案)/.test(t);
