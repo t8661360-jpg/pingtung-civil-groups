@@ -142,10 +142,31 @@ function guildTransition(q){
  }
  return null;
 }
+function electionAndAttendance(q){
+ const common={direct:true,guarded:true};
+ const doctor=/醫師公會/.test(q), comparison=/自由職業(?:團體|公會)/.test(q), lawyer=/律師/.test(q), cpa=/會計師/.test(q);
+ if((doctor||comparison)&&/理事長/.test(q)&&/會員代表|直接選|直選|互選/.test(q)&&/選|要不要/.test(q)&&!/罷免|任期|入會|退會|另外|順便|還要問|不是醫師/.test(q)){
+  const dr=law('醫師法','L0020001',37);
+  if(doctor&&!comparison&&!lawyer&&!cpa)return {...common,category:'醫師公會｜理事長選任',title:'醫師公會由理事選理事長，不是會員代表大會直選',summary:'依醫師法第37條，會員（代表）大會先選理事、監事。設常務理事的，由理事就常務理事中選理事長；未設常務理事的，由理事互選。會員代表身分本身不等於當選理事或理事長。',steps:[['候選資格另外核對','請用該級公會的章程及選舉公告確認理事候選條件，不以代表身分一概推定。']],refs:[dr]};
+  return {...common,category:'專業公會｜理事長選任分流',title:'先分公會種類與層級，不是都先當會員代表或都直選',
+   summary:'會員代表、理事、理事長是不同身分。醫師公會有法定由理事選理事長的程序；不能套用到地方律師公會、全國律師聯合會或會計師公會。',
+   steps:[['醫師公會','依醫師法第37條，大會選出理事、監事；設常務理事的，由理事就常務理事中選理事長；未設者由理事互選。'],
+    ['律師公會，先分地方與全國','地方律師公會依律師法第57條查各會章程的選任條款。全國律師聯合會選舉辦法則規定理事長由全體個人會員以通訊投票直接選出，不是都先當會員代表。'],
+    ['會計師公會，確認層級及章程','省（市）會計師公會的理監事選任依其適用章程等核對，會計師法第55條規定章程應載明相關事項。請補具體公會全名及是地方組織或全國聯合會，才可確認候選資格與選法。']],
+   refs:[dr,law('律師法','I0020006',57),{title:'全國律師聯合會選舉辦法',source:'https://www.twba.org.tw/regulation/association/97d15bfb-bb94-4fc8-8362-6e16e7b9bf7b'},law('會計師法','G0400067',55)]};
+ }
+ if(/簽到|報到/.test(q)&&/英文.{0,2}(?:名字|姓名|名)|羅馬拼音/.test(q)&&/可以|可否|能否|能不能|行不行/.test(q)&&!/報關|護照申請|領款|代簽|投票|選票|核銷|(?:另|還|也)(?:要|想)?問/.test(q)){
+  return {...common,category:'團體會務｜簽到姓名核對',title:'簽到要能對上名冊，不用英文暱稱代替身分確認',
+   summary:'若問人民團體會議，會務輔導辦法第16條以簽到或報到計出席，並未指定只能用中文簽名。英文姓名是否能認列，要能對上正式名冊並依活動或會議的簽到規則，不能一律保證可用。',
+   steps:[['無法直接對上時','報到先由主辦方核對，可用名冊姓名簽到，或依表單指示註記名冊姓名與英文簽名的對應；不要用暱稱、代簽或自行改別人的紀錄。若是補助或其他行政表件，請向受理單位確認，不在公開對話貼證件。']],
+   refs:[guidance(16)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
