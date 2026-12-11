@@ -2,44 +2,39 @@ name: Feedback Sync
 
 on:
   schedule:
-    # 每天 03:00 UTC (台灣時間 11:00) 發佈反饋
+    # Daily 11:00 Asia/Taipei (03:00 UTC).
     - cron: '0 3 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: read
+
 jobs:
-  post-feedback:
+  feedback-summary:
+    name: Read-only feedback count
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v3
-      
-      - name: Setup Node.js
-        uses: actions/setup-node@v3
-        with:
-          node-version: '22'
-      
-      - name: 同步用戶反饋到 Issues
+      - name: Count existing feedback issues without publishing their contents
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "🔄 開始同步反饋..."
-          node feedback-github-poster.js --post-all
-          
-      - name: 生成週報
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPO: ${{ github.repository }}
-        run: |
-          echo "📊 生成週報..."
-          node feedback-github-poster.js --report
-      
-      - name: 提交変更
-        if: always()
-        run: |
-          git config --local user.email "action@github.com"
-          git config --local user.name "GitHub Action"
-          git add -A
-          git diff --quiet && git diff --staged --quiet || (
-            git commit -m "🤖 自動同步反饋 ($(date -u +'%Y-%m-%d %H:%M:%S'))"
-            git push
-          )
+          set -euo pipefail
+          since="$(date -u -d '7 days ago' +%F)"
+          query="repo:${GITHUB_REPOSITORY} is:issue label:\"反饋\" created:>=${since}"
+          count_issues() {
+            gh api graphql \
+              -f 'query=query($filter: String!) { search(type: ISSUE, query: $filter) { issueCount } }' \
+              -f "filter=${query} is:$1" --jq '.data.search.issueCount'
+          }
+          open_count="$(count_issues open)"
+          closed_count="$(count_issues closed)"
+          [[ "$open_count" =~ ^[0-9]+$ && "$closed_count" =~ ^[0-9]+$ ]]
+          {
+            printf '## 近七日既有 GitHub 回饋議題統計\n\n'
+            printf -- '- 自 %s（UTC）新建：%s 則開啟、%s 則關閉\n' "$since" "$open_count" "$closed_count"
+            printf -- '- 只統計「反饋」標籤，不讀取或列出回饋正文。\n'
+            printf -- '- 未提交檔案、未寫入議題、未發布網站。\n'
+          } >> "$GITHUB_STEP_SUMMARY"
