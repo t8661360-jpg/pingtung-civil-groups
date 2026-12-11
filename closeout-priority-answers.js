@@ -75,10 +75,21 @@ function civilRisk(q){
  }
  return null;
 }
+function sharedEventFunding(q){
+ if(!/社區(?:發展)?協會/.test(q)||!/合辦|一起辦|共同(?:辦|主辦)|聯合辦/.test(q)||!/晚會|餐會|活動|餐敘/.test(q)||!/商業公會|商業同業公會|對方|別的協會|另一個協會|其他協會/.test(q)||!/經費|費用|餐費|錢|出資|支付|可以.{0,4}付/.test(q)||!/可以|可否|能不能|能否|行不行|可不可以/.test(q)||/不是.{0,5}(?:合辦|一起辦|共同)|不(?:是|想|要).{0,3}(?:給錢|出錢)|核銷|採購|投票|會費|報稅|抵稅|(?:另|還|也)(?:要|想)?問/.test(q))return null;
+ const guild=/商業(?:同業)?公會/.test(q);
+ const trade=n=>law('工商團體財務處理辦法','D0050106',n);
+ return {direct:true,guarded:true,category:'社區發展協會｜合辦活動經費',title:'合辦活動可以約定由對方負擔，但先核准用途與預算',
+   summary:'若活動符合雙方宗旨、已依各自章程及預算程序同意，且資金沒有限制，原則上可約定由對方負擔部分或全部。先確認是對方直接付店家、把錢交給協會，還是有廣告等對價的贊助，不能都用同一種方式列帳。'+(guild?'商業公會自己的支出另依工商團體財務處理辦法核對，不能以協會同意代替公會內部程序。':''),
+   steps:[['對方直接付店家','合作書面約定誰訂約、誰負擔哪一項，憑證依實際交易對象開立，付款方留存付款與原始憑證；協會保留分工紀錄，不把沒收到或沒付的款列為自己的現金收支。'],
+    ['款項先交協會，按實質處理','依實際交易及合作文件入帳，經費收入按規定開正式收據及留存底，不把有廣告、代辦等對價的款項當成無償捐款。憑證種類若涉及稅務，先向會計或稅捐機關確認。'],
+    ['若有補助或指定用途','先看核定用途、經費表與是否允許其他來源分攤；同一筆費用不能重複報支，不把私人捐助、合作分攤與政府補助混為一談。不清楚先向原核定機關確認。']],
+   refs:[finance(5),finance(7),finance(11),finance(17),finance(20),...(guild?[trade(8),trade(11)]:[])]};
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
