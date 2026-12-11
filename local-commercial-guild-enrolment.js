@@ -81,7 +81,7 @@ function countyAnnualRatio(t,prior){
  const county=/(?:縣(?:[（(]市[）)])?(?:的)?商業會|縣商會)/.test(t)&&!/(?:不是|不問|並非)(?:要問)?(?:屏東)?縣(?:市)?商業會/.test(t);
  if(!county&&!next)return null;
  if(!next&&!/常年會費|會費|年費|團體會員.{0,10}(?:繳|收)|最低.{0,8}團體會員/.test(t))return null;
- if(!next&&!/團體會員|各(?:業)?公會|同業公會|我們公會|公會自己的|收公會\d{1,3}(?:\.\d+)?(?:%|趴)/.test(t))return null;
+ if(!next&&!/團體會員|各(?:業)?公會|同業公會|我們公會|公會自己的|收公會\d{1,3}(?:\.\d+)?(?:%|趴)|(?:縣商會|縣商業會)向公會本身收|(?:抽|收)公會每年(?:的)?會費/.test(t))return null;
  const clean=t.replace(/(?:不是|並非)(?:原(?:先|本)的?)?(?:\d+(?:\.\d+)?%|兩成半|二成半|四分之一|兩成|二成|百分之(?:\d{1,3}|[零一二兩三四五六七八九十]{1,3}))(?=[,，。；;]|$)/g,'');
  const rates=[...clean.matchAll(/(?<!\d)(\d{1,3}(?:\.\d+)?)\s*(?:%|趴)|([零一二兩三四五六七八九十])成(半)?|四分之一|百分之(\d{1,3}|[零一二兩三四五六七八九]?十[一二兩三四五六七八九]?|[零一二兩三四五六七八九])(?![0-9零一二兩三四五六七八九十百千萬點.])/g)];
  if(!rates.length||rates.length>1&&rates.some(match=>match[4]!=null))return null;
@@ -91,7 +91,8 @@ function countyAnnualRatio(t,prior){
  const n=pct[1]!=null?+pct[1]:pct[2]!=null?m[pct[2]]*10+(pct[3]?5:0):
    word==null?25:/^\d+$/.test(word)?+word:tens.length===2?(tens[0]?m[tens[0]]:1)*10+(tens[1]?m[tens[1]]:0):m[word];
  if(!Number.isFinite(n)||n<0||n>100||/不確定.{0,9}(?:比例|幾成|百分之)|可能.{0,6}(?:\d+%|百分之)/.test(clean))return null;
- const pair=/公司|行號/.test(t)&&/最低|繳最少|最少|最便宜的團體會員/.test(t)||next&&prior.pair;
+ const directFeePair=/(?:直接(?:加入|入會)?(?:的)?(?:會員)?(?:公司|行號)(?:會員)?|(?:公司|行號)直接會員|直接會員(?:公司|行號))/.test(t)&&/(?:兩[種邊類]|前者|後者|另外|也想收|分開|分兩種)/.test(t)&&!/(?:不是|並非)(?:向|對)?(?:直接(?:入會|加入)?(?:的)?)?(?:公司|行號)收/.test(t);
+ const pair=/公司|行號/.test(t)&&/最低|繳最少|最少|最便宜的團體會員/.test(t)||directFeePair||next&&prior.pair;
  const money=/^(?:一萬二(?:千)?|一萬|八千(?:元)?|九千(?:元)?|1萬2(?:千)?|\d{1,6}(?:元|萬|千)?)(?![0-9零一二兩三四五六七八九十百千萬])/;
  function num(s){const v=s?.match(money)?.[0]?.replace(/元$/,'');if(!v)return null;const known={一萬二:12000,一萬二千:12000,"1萬2":12000,"1萬2千":12000,一萬:10000,八千:8000,九千:9000};return known[v]??(/^\d+$/.test(v)?+v:/^\d+[千萬]$/.test(v)?+v.slice(0,-1)*(v.endsWith('萬')?10000:1000):null);}
  const low=num(clean.match(/(?:最低(?:的|一個)?團體會員|繳最少的(?:團體會員|公會)|最低團體會員|團體會員(?:所繳)?最低金額)(?:實際)?(?:只|要|仍然|仍)?(?:繳(?:納)?|是|為)?(.*)/)?.[1]);
@@ -122,6 +123,11 @@ function countyAnnualRatio(t,prior){
 }
 function countyCommerceDues(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ const metro=/(?:高雄|臺北|台北|新北|桃園|臺中|台中|臺南|台南)市(?:的)?商業會|直轄市商業會/;
+ if(metro.test(q)&&/團體會員/.test(q)&&/常年會費/.test(q)&&/同一條|同一個標準|適用第59條|同樣比例/.test(q)&&!/不是問.{0,10}市商業會|工業公會|合作社|同業公會聯合會|欠費|罰鍰|跨議題/.test(q)){
+  return {direct:true,guarded:true,category:'商業團體｜各級商業會常年會費',title:'縣市與直轄市商業會的團體會費同依第59條',summary:'是。同樣適用商業團體法第59條第1款，基準是各團體會員自己的常年會費，法定範圍10%到20%，由所加入的商業會章程訂定。不是套用屏東縣商業會章程，也不是每個商業會必須訂同一比例。',refs:[law(59)],steps:[]};
+ }
+
  if(!q||q.length>350||/停權|欠費|裁罰|欠繳|清算|公益勸募|罷免|個資|工業(?:同業)?公會|全國商業總會|直轄市商業會|省商業會|合作社/.test(q))return null;
  const t=q.replace(/(?:不是|並非)(?:一般)?(?:協會|社會團體|(?:商業)?同業公會|縣商業會)(?=$|[,，。;；!?]|而是)/g,'');
  const county=/(?:屏東縣|(?:本|各)?縣(?:[（(]市[）)])?)(?:的)?商業會/.test(t);
