@@ -4,6 +4,8 @@
 # 公開儲存庫使用 GitHub 提供的執行環境不另收費；儲存庫 60 天沒有任何更新時，GitHub 會自動停用排程。
 name: 櫃檯自動檢查
 on:
+  schedule:
+    - cron: '17 * * * *'
   push:
     branches: [main]
   workflow_dispatch:
