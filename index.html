@@ -1592,6 +1592,7 @@ let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
 let associationElectionResultObjectionContext=null;
 let commercialCountyBoardCapsContext=null;
+let regionalPreassemblyContext=null;
 let commercialResignationRecallContext=null;
 let commercialWarningStageContext=null;
 let cooperativeElectionPostmarkContext=null;
@@ -1960,6 +1961,7 @@ async function ask(q){
   const heldCommercialMemberBusiness=commercialMemberBusinessContext;commercialMemberBusinessContext=null;
   const heldCommercialClosureOral=commercialClosureOralContext;commercialClosureOralContext=null;
   const heldCommercialProxyHeadcount=commercialProxyHeadcountContext;commercialProxyHeadcountContext=null;
+  const heldRegionalPreassembly=regionalPreassemblyContext;regionalPreassemblyContext=null;
   const heldCommercialAssemblyClocks=commercialAssemblyClocksContext;commercialAssemblyClocksContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
@@ -2247,6 +2249,8 @@ async function ask(q){
   if(catchupCompound){financeMeetingPlanner=null;associationDirectorDenominatorContext=false;commercialRepresentativeBankruptcyContext=false;renderAnswer(originalAsk,catchupCompound);return;}
   const separatedTally=window.verifiedCommercialSeparatedTallies?.(originalAsk,heldCommercialSeparatedTally);
   if(separatedTally){financeMeetingPlanner=null;commercialSeparatedTallyContext=separatedTally.commercialSeparatedTallyContext;renderAnswer(originalAsk,separatedTally);return;}
+  const commercialRegionalPreassembly=window.verifiedCommercialRegionalPreassembly?.(originalAsk,heldRegionalPreassembly);
+  if(commercialRegionalPreassembly){regionalPreassemblyContext=commercialRegionalPreassembly.regionalPreassemblyContext;financeMeetingPlanner=null;renderAnswer(originalAsk,commercialRegionalPreassembly);return;}
   const commercialJointTally=window.verifiedCommercialJointTally?.(originalAsk,heldMeetingRecordsScope);
   if(commercialJointTally){financeMeetingPlanner=null;meetingRecordsScopeContext=commercialJointTally.meetingRecordsScopeContext;renderAnswer(originalAsk,commercialJointTally);return;}
   const commercialMortgageVoteSplit=window.verifiedCommercialMortgageVoteSplit?.(originalAsk,heldSplitMortgageVote);
@@ -3901,6 +3905,7 @@ touch();
 <script src="cooperative-assembly-calendar.js?v=20261209-meeting-audit-dates"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
+<script src="commercial-regional-preassembly.js?v=20261210-1000"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7-20261204-separate-filing"></script>
 <script src="association-ordinary-annual-accounts.js?v=20261206-record-clock-conflict"></script>
