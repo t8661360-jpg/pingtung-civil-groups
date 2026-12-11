@@ -2124,6 +2124,8 @@ async function ask(q){
   const heldStrictDisposal=strictFinancialDisposalContext;strictFinancialDisposalContext=null;
   const strictDisposal=window.verifiedStrictFinanceDisposal?.(originalAsk,heldStrictDisposal);
   if(strictDisposal){financeMeetingPlanner=null;strictFinancialDisposalContext=strictDisposal.financialDisposalContext||null;renderAnswer(originalAsk.replace(/[;；]財務銷毀團體:(soc|guild)$/,""),strictDisposal);return;}
+  const ownCopyCost=window.verifiedAssociationOwnCopyCost?.(originalAsk);
+  if(ownCopyCost){financeMeetingPlanner=null;subjectAccessContext=null;renderAnswer(originalAsk,ownCopyCost);return;}
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const associationSeparateAgenda=window.verifiedAssociationSeparateAgendaCounts?.(originalAsk,heldPropertySecurity);
   if(associationSeparateAgenda){financeMeetingPlanner=null;propertySecurityContext=associationSeparateAgenda.propertySecurityContext;renderAnswer(originalAsk,associationSeparateAgenda);return;}
@@ -4050,6 +4052,7 @@ touch();
 <script src="venue-use-safety.js?v=2"></script>
 <script src="event-sponsorship-consideration.js?v=1"></script>
 <script src="civil-mediation-triage.js?v=1"></script>
+<script src="association-copy-cost.js?v=20261210-1020"></script>
 <script src="member-personal-rights.js?v=20261129-personal-rights"></script>
 <script src="privacy-incident-guidance.js?v=20261210-scope-20261205-wrong-recipient-attachment"></script>
 <script src="member-personal-rights.js?v=20261210-own-retention-30d"></script>
@@ -4289,6 +4292,7 @@ touch();
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
 <script src="counter-upgrade.js?v=20261209-retirement-article-routing"></script>
+<script src="counter-upgrade.js?v=20261210-1020-copy-cost"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
