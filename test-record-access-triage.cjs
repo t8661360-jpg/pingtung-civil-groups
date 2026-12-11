@@ -71,3 +71,20 @@ assert.match(route(creditChoices[1].question).title,/監事依職務查核/);
 const mixPrivate = route('現在不是會計師，是協會監事要依法先看會費及租金憑證；查完後可以把整本帳傳給上次落選的人嗎？');
 assert.match(mixPrivate.summary,/^監事會可以依法查帳；未確認收件人有權取得及必要範圍前，不要把整本帳冊或原始憑證傳出去/);
 assert.match(route('協會監事想查核協會的租金及押金和收據，能要求看帳嗎？').summary,/監事會可以依法查帳/);
+
+const newTransferCases=["我向縣府甲處申請協會的核銷紀錄，甲處不持有，但確知縣府乙處所屬的另一個政府機關依法取得。甲處應函轉並通知我，還是只叫我自己重填？", "我把申請給錯機關了，他們手上沒有協會核銷資料，但明明知道是哪個政府機關有。能叫我自己重送嗎，還是要幫我轉並通知我？", "更正，不是要縣府去協會拿新資料，是我申請政府資訊的機關沒收存，但確定另一政府機關手上有既有的協會核銷紀錄。該說明、轉給誰，要不要跟我說？", "向不持有的甲機關申請已收存的協會核銷資料，但甲機關知道乙機關持有。要不要函轉、通知我？資料含可分離的私人電話，我只要其餘部分，可以直接整份拒絕嗎？"];
+for(const q of newTransferCases) {
+ const a=route(q);
+ assert.equal(a?.questionState.focus,'cross-government-records-time-transfer',q);
+ assert.match(a.summary,/應函轉該機關並通知申請人/);
+}
+assert.match(JSON.stringify(route(newTransferCases[3]).steps),/提供可分離且不受限制的部分/);
+const newClockCases=["我不是協會會員，向屏東縣政府申請提供它已收存的某協會會員大會會議紀錄，不含私人資料，請問縣府受理後幾天內要決定准駁？必要時最多延長幾天？", "縣府手上有那個協會開大會的紀錄，我不是要找協會要，已經跟縣府申請了。一般多久要說給不給？要延的話又能多幾天？", "想看協會開會紀錄；更正，不是叫協會把資料給我，是向縣政府申請它收存的那份。縣府受理之後應該多久決定，最長可延幾天？", "我向縣府申請縣府持有的協會會議紀錄，申請書有地方漏填但能補正，有幾天可以補？如果資料涉及某會員權益且他還沒同意，縣府應給他幾天表示意見？一般受理後多久決定給不給？"];
+for(const q of newClockCases) {
+ const a=route(q);
+ assert.equal(a?.questionState.focus,'cross-government-records-time-transfer',q);
+ assert.match(a.summary,/15 日內決定准駁.*最多再延 15 日/);
+}
+assert.match(JSON.stringify(route(newClockCases[3]).steps),/7 日內補正.*10 日內表示意見/);
+assert.match(route("更正：縣府既未在職權範圍內取得協會的內部核銷資料，也不知道任何其他政府機關有。可以要求縣府依政府資訊公開法去協會另外取得再給我嗎？").summary,/不要求它另向協會取得/);
+for(const q of ["更正：沒有要跟縣府申請，是我是一般協會會員，直接跟協會要我自己的個人資料副本。適用政府資訊公開法嗎？協會多久要決定，可以收什麼費用？", "換題：一般人民團體會員大會會議紀錄，閉會後要多久報備，不是問政府資訊申請。", "我們縣府補助核銷要填哪張表？"]) assert.notEqual(route(q)?.questionState?.focus,'cross-government-records-time-transfer',q);

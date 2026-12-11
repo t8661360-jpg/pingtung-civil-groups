@@ -54,6 +54,32 @@ function cooperativeCreditorAccess(q,prior){
  return {direct:true,guarded:true,category:'普通合作社｜社員與債權人查閱',title:'先確認是否仍是社員或有未清債權',summary,
   steps:[['向合作社確認身分與範圍','請透過合作社正式窗口，說明身分及要查的書類和年度。不要在聊天貼姓名、銀行帳號、交易明細或網銀密碼。'+(sensitive?' 即使有查閱權也不要交出或索取任何人的網銀密碼。':'')]],refs:[coop],coopCreditorContext:{coopCreditor:true}};
 }
+// Only a formal request for an existing agency-held record, not a filing or a request to create a new record.
+function govRequestClockOrTransfer(b){
+ const agency=/(?:縣府|公所|政府|機關)/;
+ const record=/(?:會議紀錄|開大會的紀錄|開會紀錄|核銷(?:紀錄|資料|單據)|已收存|政府資訊)/;
+ if(!agency.test(b)||!record.test(b))return null;
+ const notGovernment=/(?:沒有|並非|不是|不要)(?:要|想)?(?:向|跟|找)(?:屏東縣)?(?:縣府|政府|公所|機關).{0,7}(?:申請|調閱|索取)/.test(b);
+ if(notGovernment&&!/(?:而是|還是|也要)(?:向|跟)(?:屏東縣)?(?:縣府|政府|公所|機關)/.test(b))return null;
+ const transfer=/(?:函轉|轉給|重填|重送|幫我轉|受理機關.{0,8}(?:沒有|不持有))/.test(b)&&/(?:不持有|沒收存|沒持有|手上沒有|沒有.*資料|給錯機關|未在職權內)/.test(b);
+ const uncertainOther=/(?:不知道|不清楚|無從確認).{0,10}(?:任何|其他|另一|哪個).{0,8}(?:機關|公所)/.test(b);
+ const neverObtained=/(?:未在職權範圍內取得|從未取得|沒有取得|未曾取得|手上沒有|並未收存|沒收存)/.test(b);
+ const scope=neverObtained&&(uncertainOther||/另外取得|另向協會|去協會.{0,6}(?:取|拿|要)/.test(b));
+ const applied=/(?:向|跟)(?:屏東縣)?(?:縣府|縣政府|政府|公所|機關).{0,22}(?:申請|索取)|(?:向|跟)(?:屏東縣)?政府.{0,14}申請|(?:我|已經)申請.{0,8}(?:提供|政府資訊)/.test(b);
+ const clock=applied&&/准駁|受理|幾天內.{0,6}決定|多久.{0,10}(?:決定|給不給)|(?:多|延)幾天|有幾天可以補/.test(b)&&!/申請更正|更正本人|更正已公布|補助申請|申請補助/.test(b);
+ if(!transfer&&!scope&&!clock)return null;
+ const redaction=/(?:私人電話|簽名|個資|遮蔽|其餘部分|整份拒絕)/.test(b);
+ const unknown=scope&&uncertainOther;
+ const title=unknown?'機關沒有這份資料，不必另外向協會取得':transfer?'找錯機關，確知誰持有就應函轉並通知':'申請縣府已有的資料：從受理日起算准駁';
+ const summary=unknown?'政府機關應說明未在職權內作成或取得；政府資訊公開法不要求它另向協會取得這份原本未持有的文件。':transfer?'受理機關應說明自己沒有；如確知另一機關於職權內作成或取得，應函轉該機關並通知申請人，不是只叫您重送。':'機關受理提供資料的申請後，15 日內決定准駁；必要時最多再延 15 日。這不是協會大會紀錄的報備期限。';
+ const steps=[];
+ if(transfer||scope)steps.push(['有沒有其他持有機關，要看能否確認','依政府資訊公開法第17條，沒有在職權內作成或取得這份資訊的機關應說明。只有確知其他機關在其職權內作成或取得，才有應函轉並通知您的義務；不知道哪一機關持有，不保證會函轉。']);
+ if(clock)steps.push(['補正與通知第三人是不同時鐘','依第11、12條，可補正者在機關通知後 7 日內補正；涉及特定第三人權益且對方未同意時，先書面通知他在 10 日內表示意見。不要把補正天數直接加在准駁期上。']);
+ if(redaction&&!unknown)steps.push(['可分離的部分不能一律整份拒絕','依第18條，應審查私人電話等有限制的內容，提供可分離且不受限制的部分；不是承諾整份公開。']);
+ if(clock||redaction&&!unknown)steps.push(['駁回應有書面理由','依第16、20條，全部或部分駁回須以書面記明理由；不服得依法救濟。']);
+ return {direct:true,category:'政府資訊｜申請既有資料',title,summary,steps,refs:[gov],govRecordsContext:{publicRecords:true},questionState:{focus:'cross-government-records-time-transfer',govOnly:true,explicitGovRecords:true}};
+}
+
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500)return null;
@@ -112,6 +138,8 @@ function route(q,prior){
    ...(transfer?[['找錯機關不必自己逐一重送','依第17條，受理機關若未在職權內作成或取得該資訊，須說明；若確知其他機關在其職權內作成或取得，應函轉並通知申請人。']]:[])
   ],[gov],{govRecordsContext:{publicRecords:true,correction:true},questionState:{focus:'cross-record-access',govOnly:true,explicitGovRecords:true}});
  }
+ const requestGov=govRequestClockOrTransfer(b);
+ if(requestGov&&!mixedMinutes)return requestGov;
  if(explicitNotRead&&!affirmativeRead&&!mixedMinutes){
   if(social&&!ordinaryCoop&&/(?:理事|監事|選任職員|負責人).{0,10}(?:名單|名冊|簡歷|異動|變更|換人)|(?:異動|變更).{0,9}(?:理事|監事|選任職員|負責人)/.test(b)&&/核備/.test(b)&&/網站|公開名單|公開名冊/.test(b)){
    return answer('協會理監事名單有異動：先辦核備，不是申請閱覽','依人民團體法第54條，立案後選任職員簡歷冊或負責人名冊有異動，應在30日內報原主管機關核備。',[
