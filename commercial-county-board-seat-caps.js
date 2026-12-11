@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-const N='([0-9零一二兩三四五六七八九十百]{1,5})',U='(?:人|位|個|名|席|張)?';
+const DIGITS='[0-9零一二兩三四五六七八九十百]{1,5}',N='('+DIGITS+')',U='(?:人|位|個|名|席|張)?';
 function n(s){
  if(/^\d+$/.test(s))return Number(s);
  const chars='零一二三四五六七八九',d=x=>chars.indexOf(x==='兩'?'二':x);
@@ -31,7 +31,7 @@ function parse(s){
  const tag=clean.match(new RegExp(peopleTag));
  let ordinary=tag?clean.slice(0,tag.index):clean, company=tag?clean.slice(tag.index):'';
  if(tag){const t=company.match(/(?:該商業會|商業會原本|商業會應有|總席次|原本法定).{0,10}理事/);if(t){ordinary+='，'+company.slice(t.index);company=company.slice(0,t.index);}}
- const read=(v,job)=>number(v,[job+'(?:想設|計畫設|原來是|規劃|名額(?:是|為)?|總數(?:為|是)?|想選|有|改為|改成|是|的有|可以設到其中|可設到|設到|設|變為|變成|改|寫|想排|還能設)?'+N+U,'(?:章程(?:可|想)定|原訂|擬|想占|想訂|想定|想設|計畫設|想選|能設|可設|想排|設|選|排|定|與|及|跟)'+N+'(?:席|位|名|個|人|張)?'+job]);
+ const read=(v,job)=>number(v,[job+'(?:想設|計畫設|原來是|規劃|名額(?:是|為)?|總數(?:為|是)?|想選|要|有|改為|改成|是|的有|可以設到其中|可設到|設到|設|變為|變成|改|寫|想排|還能設)?'+N+U,'(?:章程(?:可|想)定|原訂|擬|想占|想訂|想定|想設|計畫設|想選|能設|可設|想排|設|選|排|定|與|及|跟)'+N+'(?:席|位|名|個|人|張)?'+job]);
  const companyRead=(job)=>read(company,job)??number(company,[N+U+job]);
  const head=ordinary.split(/[。？！]/,1)[0];
  const compact=head.match(new RegExp('章程(?:擬定|想訂|規劃|設|定)?'+N+U+'理事'+N+U+'監事'));
@@ -79,12 +79,13 @@ function route(input,prev){
   if(mixed)return mixed;
  }
 
- if(!/理事|監事/.test(t)||!/上限|席|名額|理事想設|可行|超過|當上|代表變|代表是|理事椅|想定|名理事|位理事|可定.{0,10}理事|擬.{0,9}理事|會員代表從.{0,7}改/.test(t))return null;
+ if(!/理事|監事/.test(t)||!/上限|席|名額|理事(?:想設|要)|監事要|超標|可行|超過|當上|代表變|代表是|理事椅|想定|名理事|位理事|可定.{0,10}理事|擬.{0,9}理事|會員代表從.{0,7}改/.test(t))return null;
  const parts=[...t.matchAll(new RegExp('(?<guild>'+G+')|(?<chamber>'+C+')','g'))];
  if(!parts.length)return null;
  const prefix=t.slice(0,parts[0].index);
  const shared=number(prefix,['(?:兩邊|兩個團體|兩種團體).{0,14}(?:代表|會員代表)(?:都|均|皆|是|為|有)?'+N+U,'(?:同樣)?(?:各有|各是|都有|一樣|兩邊都是|兩邊均為)'+N+'(?:人|位|個|名)(?:會員)?代表'])??(parts.length===1?number(prefix,repRe)??(follow?number(prefix,['全體(?:會員)?代表(?:人數|數)(?:為|是|改為|改成)'+N+'(?=[，。；！？]|$)']):null):null);
- const sharedDirector=parts.length>1?number(t,['(?:兩邊|兩個團體|兩種團體)(?:都|均|皆)(?:想設|擬設|設)'+N+U+'理事','(?:可各選|各自可選|各選|均可選)'+N+'(?:位|席|名|人)理事']):null;
+ const sharedDirector=parts.length>1?number(t,['(?:兩邊|兩個團體|兩種團體)(?:都|均|皆)(?:想設|想搞|要設|擬設|設)'+N+U+'理事','(?:可各選|各自可選|各選|均可選)'+N+'(?:位|席|名|人)理事']):null;
+ const sharedMonitor=parts.length>1?number(t,['(?:兩邊|兩個團體|兩種團體)(?:都|均|皆)(?:想設|想搞|要設|擬設|設)'+DIGITS+U+'理事'+N+U+'監事']):null;
  const ctx=follow?Object.fromEntries(Object.entries(prev).map(([k,v])=>[k,{...v}])):{};
  let touched=false;
  for(let i=0;i<parts.length;i++){
@@ -96,7 +97,7 @@ function route(input,prev){
   const next={...(ctx[k]??{})};
   for(const [f,x] of Object.entries(found))if(x!==null)next[f]=x;
   if(found.rep===null&&shared!==null)next.rep=shared;
-  if(next.director===undefined&&sharedDirector!==null)next.director=sharedDirector;
+  if(sharedDirector!==null){next.director=sharedDirector;if(sharedMonitor!==null)next.monitor=sharedMonitor;}
   if(next.rep!==undefined&&next.rep<1)continue;
   if(!next.director&&!next.cd&&next.cm===undefined&&next.rep===undefined)continue;
   if(next.cd!==undefined&&k!=='chamber')continue;
@@ -114,6 +115,10 @@ function route(input,prev){
   if(d.director>0)result.push('擬設理事'+d.director+'席，'+(validDir?(r?'未超過上述名額上限。':'未超過縣（市）級上限，但仍需核對全體代表人數。'):'超過上限，不可以。'));
   if(!r&&validDir)result.push('請補這個團體的全體有效會員代表總人數，不是出席人數。');
   if(d.monitor!==undefined&&validDir){const mcap=Math.floor(d.director/3);result.push('以'+d.director+'個合法理事席為前提，監事最多'+mcap+'席；所問'+d.monitor+'席'+(d.monitor<=mcap?'未超過這項比例。':'超過這項比例。'));}
+  if(d.monitor!==undefined&&d.director>upper&&d.monitor>Math.floor(upper/3))result.push('即使合法理事席設到上限，監事最多也只有'+Math.floor(upper/3)+'席；所問'+d.monitor+'席仍超過上限。');
+  if(k==='chamber'&&/(?:直接入會|直接會員)[^。！？；]{0,15}(?:公司|行號)[^。！？；]{0,10}(?:各派|派)[2-9二兩三四五六七八九](?:人|位|名|個)/.test(t)){
+    result.push('已合法直接加入縣商業會的公司、行號，每家只能派一位代表，由負責人或經理人充任，不能各派兩位。');if(!links.includes(refs.companies))links.push(refs.companies);
+  }
   if(k==='chamber'&&d.director!==undefined&&validDir){
     if(d.cd!==undefined){const cap=Math.floor(d.director/3);result.push('公司、行號直接會員合計產生的理事，以'+d.director+'個合法應有理事席計最多'+cap+'席；所問'+d.cd+'席'+(d.cd>cap?'超過上限。':'未超過上限。'));links.push(refs.companies);}
     if(d.cm!==undefined&&d.monitor!==undefined&&d.monitor>0&&d.monitor<=Math.floor(d.director/3)){const cap=Math.floor(d.monitor/3);result.push('公司、行號直接會員合計產生的監事，以'+d.monitor+'個合法應有監事席計最多'+cap+'席；所問'+d.cm+'席'+(d.cm>cap?'超過上限。':'未超過上限。'));if(!links.includes(refs.companies))links.push(refs.companies);}
