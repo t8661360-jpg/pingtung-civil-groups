@@ -22,10 +22,37 @@ function knownAssociationMemberMixed(q){
  ['原始憑證：提出想核對的項目','財務查核由監事會負責。一般會員不是以監事身分查帳，不能光憑會員資格取走或整批複印；可說明疑義及年度、項目，請協會依章程和適用規定核對閱覽範圍，或向監事會反映。']
  ],refs:[minutes,audit,privacy],recordAccessRoleContext:null,questionState:{focus:'confirmed-record-access-roles'}};
 }
+function associationMinutes(q,prior){
+ const chosen=q.match(/^櫃檯確認查閱身分:(member|public)$/)?.[1];
+ if(chosen&&prior?.domain==='assoc'&&prior?.purpose==='ordinaryMinutes')return associationMinutesAnswer(chosen,prior.contacts);
+ if(!q||q.length>260||/工會|公會|合作社|政府資訊公開|向.{0,5}(?:縣府|主管機關)|核備|撤銷|補助|帳簿|原始憑證|收據|出席門檻|表決門檻|改選|除名|退會|前會員|以前是會員|個資(?:被|已)外洩|更正.{0,6}(?:手機|電話|住址|紀錄有誤|會議紀錄|會議記錄)/.test(q))return null;
+ const lookup=/查閱|調閱|閱覽|看|翻|影印|複印|複製|索取|拿副本/.test(q);
+ const record=/(?:監事(?:會)?(?:開會|的會議)?|理事會|理監事聯席(?:會議)?|會員(?:代表)?大會).{0,8}(?:紀錄|記錄|記(?:下|的)|決議)/.test(q);
+ if(!lookup||!record||!/(?:協會|社會團體|社團法人)/.test(q))return null;
+ const publicRole=/(?:不(?:是|算)|並非|非)(?:那個|這個|該|本)?(?:普通|一般)?(?:協會|社會團體|社團法人)?的?(?:在籍|現任|正式)?會員(?!名冊|名單|大會)|(?:我|本人)(?:只是|是|就是)(?:一般)?民眾/.test(q);
+ const memberRole=/(?:我|本人)(?:目前|現在|確實|還)?是[^，,。；;]{0,18}(?:在籍|現任|正式|普通|一般)?會員(?!名冊|名單|大會)|以(?:現任|在籍|正式)?會員(?:代表)?身分|(?:協會|社會團體|社團法人)(?:的|之)?(?:在籍|現任|正式|普通|一般)?會員(?:可|能|想|要|是否|請求)/.test(q);
+ const confirmedUnknown=/(?:不確定|不知道|不曉得|沒(?:有)?說|沒講|還沒確認).{0,8}(?:是不是|是否|算不算|是不是現任)?(?:會員|在籍|身分)/.test(q);
+ const contacts=/(?:手機|住址|地址|電話|聯絡名單|會員名冊)/.test(q)&&/(?:一起|完整|整份|帶走|影印|複印|複製|外傳|寄|索取)/.test(q);
+ if(confirmedUnknown&&!/(?:我|本人)(?:只是|是|就是)(?:一般)?民眾/.test(q))return associationMinutesAnswer(null,contacts);
+ if(publicRole)return associationMinutesAnswer('public',contacts);
+ if(memberRole)return associationMinutesAnswer('member',contacts);
+ return null;
+}
+function associationMinutesAnswer(role,contacts){
+ const out=(title,summary,steps,refs,opts={})=>({direct:true,guarded:true,category:'協會資料｜會議紀錄查閱',title,summary,steps,refs,recordAccessRoleContext:{domain:'assoc',purpose:'ordinaryMinutes',contacts},questionState:{focus:'confirmed-record-access-roles'},...opts});
+ const limit=['查閱與取得副本要分開','第12條保障查閱，不是無條件取得或公開整份影本。若確有必要，先列明範圍，核對用途、適用規定及遮蔽方式。'];
+ const separate=['別人的手機和住址不要一併帶走','查閱會議紀錄，不等於可以複印其他會員的完整手機、住址或名冊。沒有合法依據及必要性時，請協會遮蔽，仍提供可依法查閱的紀錄內容。'];
+ const steps=[limit,...(contacts?[separate]:[])];
+ if(role==='member')return out('可以向協會查閱指定會議紀錄','可以。您以現任會員或會員代表身分，可請協會安排查閱它留存的監事會、理事會、會員（會員代表）大會或理監事聯席會議紀錄。先說明想查哪一次、哪一個議案。',steps,[minutes,privacy]);
+ if(role==='public')return out('非會員不能依同一條要求查閱協會內部紀錄','不能只憑一般民眾身分，依第12條要求協會提供內部會議紀錄；該條的查閱對象是會員或會員代表。可先找協會已公開的資料。如果要的是機關依法取得且確實持有的文件，另向持有機關申請，由它依法審查。',[...steps,['先確認文件在哪裡','不能假設縣府持有每次監事會或理事會紀錄；也不要在這裡張貼原件或個資。']],[minutes,disclosure,privacy]);
+ return out('先確認是不是這個協會的現任會員','現任會員（會員代表）可向協會查指定會議紀錄；一般民眾不能援用同一條要求。先選您的身分，不必提供姓名、證號或其他會員資料。',steps,[minutes,privacy],{choiceHeading:'您是以哪個身分查閱？',choices:choices([['這個協會的現任會員','member'],['一般民眾／不是會員','public']])});
+}
 function route(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  const known=knownAssociationMemberMixed(q);
  if(known)return known;
+ const meetingAccess=associationMinutes(q,prior);
+ if(meetingAccess)return meetingAccess;
  const pick=q.match(/^櫃檯確認查閱身分:(assoc|coop|member|supervisor|public)$/)?.[1];
  let domain,purpose,role;
  if(pick){
