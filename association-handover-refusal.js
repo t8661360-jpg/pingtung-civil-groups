@@ -42,6 +42,26 @@ function handoverExtras(t){
  }
  return null;
 }
+function organizationRoles(t){
+ if(t.length>150||/基金會|工會|公會|信用合作社|信合社|農會|漁會|國營|公股|公司|公職人員利益衝突|補助|採購|解散|借貸|(?:另|也|還)(?:想|要)?問/.test(t))return null;
+ const association=/協會|社會團體/.test(t),coop=/合作社/.test(t);
+ const negated=/(?:不是|不問|並非)(?:要問|想問)?(?:協會|合作社|社會團體)/.test(t);
+ if(association&&coop&&!negated&&/(?:同一|相同|一樣|同個|共用).{0,5}(?:地址|會址|社址|門牌)|(?:地址|會址|社址|門牌).{0,7}(?:同一|相同|一樣|共用)/.test(t)&&/負責人|理事長|主席|代表人/.test(t)&&/同一|相同|兼任|共用|一樣/.test(t)){
+  return {direct:true,guarded:true,category:'會務｜協會與合作社',title:'地址能否共用，和負責人能否兼任，要分開核對',
+   summary:'同一地址不等於同一個團體。不能只憑門牌相同就認定可以，或一律禁止；地址和兼任應各按這兩個團體的規定審查。',
+   steps:[['地址：兩邊各辦自己的程序','協會會址依會務輔導辦法第8條經理事會決議後報備；合作社依合作社法第9條把社址列入設立登記。兩邊都要核對實際使用及場所權源；同一門牌是否分樓層或室別、需要哪些文件，請向各自主管機關確認。'],
+    ['負責人：先確認合作社的職務及有無競爭關係','若是合作社理事或監事，依合作社法第40條，不得兼任同性質同級合作社的理事、監事，也不得兼任與合作社有競爭關係的團體或事業職務。不能只因另一邊叫協會就跳過競爭關係。若未落入該限制，仍須各自符合章程、任職與選任規定。兩邊的圖記、帳簿和簽約身分分開。']],
+   refs:[cite('人民團體會務輔導辦法第8條：會址','D0020094',8),cite('合作社法第9條：設立登記及社址','D0050112',9),cite('合作社法第40條：理監事兼任限制','D0050112',40)],questionState:{focus:'compound'}};
+ }
+ if(association&&!coop&&!negated&&/(?:退休|已離職|離職後)(?:的)?(?:公務員|公務人員)|(?:公務員|公務人員).{0,6}(?:退休|已離職)/.test(t)&&/理事長/.test(t)&&/可以|可否|能否|能不能|資格|報備|核備/.test(t)&&!/(?:還沒|尚未|不是|並非|未)退休|未離職|還在職|仍在職|再任公職|仍任/.test(t)){
+  return {direct:true,guarded:true,category:'協會會務｜退休公務員擔任理事長',title:'退休不是一般協會理事長的當然限制，當選異動仍要核備',
+   summary:'已正式退休、不再具現職公務員身分者，不因曾任公務員就不能當一般非營利協會理事長。還是要符合會員、選任與章程規定；負責人名冊有異動，由協會在30日內向原主管機關報請核備。',
+   steps:[['一般非營利協會與營利職務分開','《公務員服務法》第16條的離職限制針對離職後三年內，擔任與離職前五年職務直接相關的特定營利事業職務；不是禁止所有退休公務員擔任非營利協會理事長。如同時仍有現職公務員身分或兼任營利職務，須另外向人事單位核對，不能用退休一概判定。'],
+    ['核備是團體職員異動，不是退休身分報備','請由協會依章程和合法選任結果備妥負責人名冊及所需紀錄，在實際異動後30日內報原主管機關核備；若有法院法人登記且登記事項變更，另向登記法院確認。']],
+   refs:[cite('人民團體法第17條：理監事選任','D0050091',17),refs.roster,cite('公務員服務法第16條：離職後特定營利職務限制','S0020038',16)],questionState:{focus:'compound'}};
+ }
+ return null;
+}
 function relatedGovernance(t){
  if(t.length>160||/基金會|工會|公會|公司|(?:另|也|還)(?:想|要)?問|選票|罷免|報警|解散|清算/.test(t))return null;
  const association=/協會|社會團體/.test(t);
@@ -71,7 +91,7 @@ function relatedGovernance(t){
 }
 function explicitTransfer(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw)),state=knownTransition(t);
- const extra=handoverExtras(t)||relatedGovernance(t);if(extra)return extra;
+ const extra=handoverExtras(t)||relatedGovernance(t)||organizationRoles(t);if(extra)return extra;
  // A narrow spoken correction belongs to the cooperative, not the association.
  if(/(?:我們是|本社是|其實是)合作社/.test(t)&&/(?:不是|並非)(?:一般)?協會/.test(t)){
   const coop=t.replace(/(?:不是|並非)(?:一般)?協會(?=[,。;、:!?]|$)/g,'').replace(/(?:我們是|本社是|其實是)合作社/,'一般合作社').replace(/理事主席/g,'理事會主席');
