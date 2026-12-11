@@ -1656,6 +1656,7 @@ let commercialChamberActorContext=null;
 let commercialProxyHeadcountContext=null;
 let commercialAssemblyClocksContext=null;
 let cooperativeAssemblyCalendarContext=null;
+let coopDutyRemovalContext=null;
 let priorPlannedRecall=null;
 let priorSpokenRecall=null;
 let cooperativeRegistryAccountsContext=null;
@@ -1971,6 +1972,7 @@ async function ask(q){
   const heldCommercialClosureOral=commercialClosureOralContext;commercialClosureOralContext=null;
   const heldCommercialProxyHeadcount=commercialProxyHeadcountContext;commercialProxyHeadcountContext=null;
   const heldCommercialAssemblyClocks=commercialAssemblyClocksContext;commercialAssemblyClocksContext=null;
+  const heldCoopDutyRemoval=coopDutyRemovalContext;coopDutyRemovalContext=null;
   const heldCooperativeAssemblyCalendar=cooperativeAssemblyCalendarContext;cooperativeAssemblyCalendarContext=null;
   const heldCooperativeRegistryAccounts=cooperativeRegistryAccountsContext;cooperativeRegistryAccountsContext=null;
   const heldCreditCoopFiling=creditCoopFilingContext;creditCoopFilingContext=null;
@@ -2254,6 +2256,8 @@ async function ask(q){
   if(qualifiedAssemblyReceipt){qualifiedAssemblyReceiptContext=qualifiedAssemblyReceipt.receiptScope||null;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充大會收件:(filed|court)$/,(m,k)=>k==="court"?"已向法院登記為社團法人":"只有立案，沒有法院法人登記"),qualifiedAssemblyReceipt);return;}
   const registeredMemberMeeting=window.verifiedRegisteredMemberMeeting?.(originalAsk);
   if(registeredMemberMeeting){financeMeetingPlanner=null;renderAnswer(originalAsk,registeredMemberMeeting);return;}
+  const coopDutyRemoval=window.verifiedCoopDutyRemoval?.(originalAsk,heldCoopDutyRemoval);
+  if(coopDutyRemoval){financeMeetingPlanner=null;coopDutyRemovalContext=coopDutyRemoval.coopDutyRemovalContext;renderAnswer(originalAsk,coopDutyRemoval);return;}
   const associationPetitionClock=window.verifiedAssociationPetitionClock?.(originalAsk,heldRequestedMeeting);
   if(associationPetitionClock?.numericMemberPetition){financeMeetingPlanner=null;requestedMeetingContext=associationPetitionClock.requestedMeetingContext;renderAnswer(originalAsk,associationPetitionClock);return;}
   const commercialConvenerMeetings=window.verifiedCommercialConvenerMeetings?.(originalAsk,heldCommercialConvener);

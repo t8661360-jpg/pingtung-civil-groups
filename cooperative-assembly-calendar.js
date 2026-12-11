@@ -262,7 +262,29 @@ function cooperativeProxyAssemblyTally(raw){
  return {direct:true,guarded:true,category:'普通合作社｜社員大會有效出席',title:'分開算親自到場、有效委託、同意票',summary:intro+' '+outcome,steps,refs:[ref('社員大會出席及同意均須過半',48),ref('書面委託一人只可代一人',50),...(notice?[ref('召集通知及應載事項',46)]:[]),...(board?[ref('理事會出席與同意門檻',53)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
 }
 
+function coopDutyRemoval(raw,prior){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非|不問)(?:一般|普通)?協會(?=[，,；;。]|而是|$)/g,'');
+ if(!t||t.length>450||/信用合作社|信合社|聯合社|農會|漁會|公會|商業會|協會|基金會|社團|社員代表大會|罷免|除名|解散|合併/.test(t))return null;
+ const named=/合作社/.test(t)&&/(?:解除.{0,13}(?:理事|監事|職權|職務)|(?:理事|監事).{0,18}(?:解除|免職)|失職.{0,8}(?:免職|撤職))/.test(t)&&/失職|違法|違反.{0,8}(?:法令|章程)|危害合作社|第42條|第43條/.test(t)
+  &&!/(?:不是|不問)(?:要)?解除職權/.test(t);
+ const follow=!named&&!!prior&&/^(?:更正|補充|那)/.test(t)&&!/(?:換題|另問|新題|理事會|社員大會|章程修正|預算|決算|股東|票數不明)/.test(t)&&/票.{0,4}(?:贊成|同意)|(?:贊成|同意).{0,5}票/.test(t);
+ if(!named&&!follow)return null;
+ const numbers=(patterns)=>{const v=[...new Set(patterns.flatMap(r=>[...t.matchAll(r)].map(m=>Number(m[1]))))];return v.length===1?v[0]:null;};
+ const total=numbers([/(?:全體|全社|總共|有)(\d{1,5})(?:位|名|人|個)?社員/g,/(?:全體|全社)(\d{1,5})(?:位|名|人|個)(?=[、，,；;。])/g])??(follow?prior.total:null);
+ const att=numbers([/(?:出席|實到|到場|來)(\d{1,5})(?:位|人|名)/g,/(\d{1,5})(?:位|人|名)(?:親自)?(?:出席|到場)/g])??(follow?prior.att:null);
+ const yes=numbers([/(?<!\d|不是|原本|原先)(\d{1,5})(?:票|名|位|人)(?:投)?(?:贊成|同意)/g,/(?:贊成|同意)(\d{1,5})票/g]);
+ const safe=Number.isSafeInteger(total)&&total>0&&total<=10000&&(att===null||att<=total)&&(yes===null||yes<=total&&(att===null||yes<=att));
+ const need=safe?Math.floor(total/2)+1:null;
+ let summary='因理事或監事失職、違法或違反章程，由社員大會以「全體社員過半數同意」決議解除其職權，不用出席人員當分母。';
+ if(safe)summary+=' 全體 '+total+' 人至少要 '+need+' 票同意。'+(att!==null&&att<need?'本次有效出席不足，不能決議。':yes===null?'尚未確認同意票，不能判定通過。':yes<need?'只有 '+yes+' 票，未達門檻，不能算通過。':'有 '+yes+' 票，已達票數門檻，仍須確實依法召集並核對有效表決。');
+ const steps=[['主管機關另有處理權限','如理事、監事違反法令或有足以危害合作社的情事，主管機關認為必要時，得依法令其解除職權；不把任一內部爭議當成縣府必須解除。']];
+ if(/簽租約|代表|房東/.test(t))steps.push(['本社理事為相對人和外部房東不同','與本社理事簽契約時由監事代表合作社；對不具該身分的外部房東，依合作社法第34條由互推的對外代表依法及依章程辦理。']);
+ if(/兼同級|同樣業務|同業/.test(t))steps.push(['同級同業的兼職限制','理事、監事不得兼任業務性質相同的同級合作社之理監事，也不能兼與本社有競爭關係團體或事業的職務。']);
+ if(/監事.{0,22}召集臨時社員大會/.test(t))steps.push(['必要監查可另召集','監事為執行第39條職權認有必要，得召集臨時社員大會。']);
+ return {direct:true,guarded:true,category:'普通合作社｜解除理監事職權',title:'失職解除職權：按全體社員算同意票',summary,steps,refs:[ref('合作社法：社員大會解除職權',42),ref('主管機關令解除職權',43),...(steps.length>1?[ref('理事代表',34),ref('監事職權',39),ref('同業兼職',40)]:[])],coopDutyRemovalContext:{total:safe?total:null,att:safe?att:null},questionState:{focus:'ordinary-coop-duty-removal'}};
+}
 function ordinaryCoopAssemblyTally(raw){
+ if(coopDutyRemoval(raw))return null;
  const countedProxy=cooperativeProxyAssemblyTally(raw);if(countedProxy)return countedProxy;
  const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?:不是|並非|不問)(?:普通|一般)?(?:協會|工會|理事會|監事會|社員代表大會)(?=[，,；;。：:]|是|而是|$)/g,'');
  if(!t||t.length>240||!/合作社/.test(t)||/信用合作社|信合社|聯合社|保險合作社|一般協會|普通協會|社會團體|工會|漁會|農會|公會|社員代表大會|社務會|理事會|監事會|解散|合併|清算|罷免|選舉|除名|改選|年度決算|異議|撤銷|第[2二]次|第[一1]次|連續.+流會|通訊表決|通信表決/.test(t))return null;
@@ -295,5 +317,5 @@ function ordinaryCoopAssemblyTally(raw){
  if(charter)steps.push(['章程變更另看有效決議','未成會、章程案還沒依法決議或仍未通過，都不能拿這次資料當作已有章程決議送件。章程依法決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記。']);
  return {direct:true,guarded:true,category:'普通合作社｜社員大會出席與表決',title:'先算成會，再算同意票',summary,steps,refs:[ref('社員大會出席及同意均須過半',48),...(!valid?[ref('另行召集社員大會的書面通知',46)]:[]),...(charter?[ref('章程變更與一個月書面申請',9)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.coopDutyRemoval=coopDutyRemoval;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedCoopDutyRemoval=coopDutyRemoval;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
 })(typeof window==='object'?window:globalThis);

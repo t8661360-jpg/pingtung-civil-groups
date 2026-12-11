@@ -1,0 +1,6 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict'),{coopDutyRemoval:r,ordinaryCoopAssemblyTally:ordinary}=require('./cooperative-assembly-calendar');
+const A='我們普通合作社有120個社員，大會因理事失職處理解除職權，來75人、同意60票，可以過嗎？縣府認為必要能否另依法令解除？';
+test('理事失職解除按全體120人所需61票，不套出席',()=>{let x=r(A);a.match(x.summary,/全體 120 人至少要 61 票.*只有 60 票，未達/);a.match(x.steps[0][1],/主管機關認為必要時.*令其解除/);a.equal(ordinary(A),null);a.match(r(A.replace('60票','61票')).summary,/61 票，已達票數門檻/);});
+test('混合對象及短更正保留120/75',()=>{const q='這是普通合作社，不是一般協會。跟本社自己的理事簽租約誰代表，改成向外部房東租是誰代表；有一個理事要兼同級且同樣業務的別社理事，可不可以？另要解除一位失職的理事，全體120人、出席75人、現在61人投贊成，達法定門檻嗎？監事可以因為監查有需要自行召集臨時社員大會嗎？';const x=r(q);a.match(x.summary,/61 票，已達票數門檻/);a.match(JSON.stringify(x.steps),/監事代表.*外部房東.*同級合作社.*召集臨時社員大會/);a.match(r('更正，其他不變，是60票贊成，不是61票贊成，這樣解除過了沒？',x.coopDutyRemovalContext).summary,/60 票，未達/);});
+test('缺人數不猜、換問及罷免另行處理',()=>{a.match(r('普通合作社理事失職，社員大會要解除理事的職權，多少才過？').summary,/全體社員過半數/);const p=r(A).coopDutyRemovalContext;a.equal(r('另問一般協會，60票贊成夠嗎？',p),null);a.equal(r(A.replace('普通合作社','信用合作社')),null);a.equal(r('那商業會60票贊成可以嗎？',p),null);a.equal(r('那預算60票贊成可以嗎？',p),null);a.equal(r('普通合作社社員大會罷免理事，理事失職，解除職務要幾票？'),null);a.match(ordinary('普通合作社，總共120人，75人出席，60票同意普通案是否通過？').summary,/普通議案.*38 票/);});
