@@ -86,10 +86,29 @@ function sharedEventFunding(q){
     ['若有補助或指定用途','先看核定用途、經費表與是否允許其他來源分攤；同一筆費用不能重複報支，不把私人捐助、合作分攤與政府補助混為一談。不清楚先向原核定機關確認。']],
    refs:[finance(5),finance(7),finance(11),finance(17),finance(20),...(guild?[trade(8),trade(11)]:[])]};
 }
+function localActivityRouting(q){
+ const base={direct:true,guarded:true};
+ if(/協會|社會團體/.test(q)&&/卡拉(?:ok|ＯＫ)|卡啦(?:ok|ＯＫ)|karaoke|伴唱/i.test(q)&&/吵|噪音|安寧/.test(q)&&!/不是.{0,4}(?:噪音|太吵|卡拉)|租借|借用|補助|採購|(?:另|還|也)(?:要|想)?問/.test(q)){
+  const noise=n=>law('噪音管制法','O0030001',n);
+  return {...base,category:'生活噪音｜環保或警察受理',title:'卡拉OK太吵，先分是否正在發生及聲音型態',
+   summary:'噪音不因發聲者是協會就由社會處裁處。反覆發生、可量測，或涉及地方公告所管制的擴音、卡拉OK行為，可在發生時向環保機關陳情；若是不具持續性或不易量測、已妨害安寧的聲響，依第6條由警察機關處理。',
+   steps:[['向正確窗口提供必要資訊','可撥公害陳情專線0800-066-666，或透過環境部官方系統陳情；請記下發生日期、時段、持續多久、場所及聲音型態。不必在小屏公開對話留下姓名、門牌或電話。'],
+    ['不要先斷定違法','適用的時段、區域、場所和管制類型以當地最新公告及權責機關判斷為準，不單憑晚間或手機分貝讀數判定違規。']],
+   refs:[noise(6),noise(8),noise(9),{title:'環境部環境管理署：公害污染陳情',source:'https://www.ema.gov.tw/affairs/enforcement/petition/307.html'}]};
+ }
+ if(/社區(?:發展)?協會/.test(q)&&/活動中心/.test(q)&&/借|場地|使用/.test(q)&&/報備|申請|怎麼借|如何借|先跟誰/.test(q)&&!/不(?:要|是要|會)借|廟會|路權|封路|改選|表決|補助|核銷|(?:另|還|也)(?:要|想)?問/.test(q)){
+  return {...base,category:'社區發展協會｜活動與場地申請',title:'活動是否要報備，與活動中心能不能借，是兩件事',
+   summary:'不能一律要求先向村里辦公處報備，也不能說借到場地就辦完所有程序。借用請找這一間活動中心的管理單位；是否另須報備或許可，依活動內容、場地規則及各自適用的規定確認。',
+   steps:[['先確認中心名稱與鄉鎮','用場館全名向管理單位或所在地鄉鎮市公所確認管理者，再問申請表、借用時段、費用及押金、設備與清潔。管理者、費用和期限不能用別處的規則代替。'],
+    ['把活動內容另外說清楚','如有公開收費、售票、募款或其他受特別法規管制的情形，先確認各目的事業權責機關要求；有補助案則看核定文件。未確認前不要把借用同意寫成已獲活動許可。']],
+   refs:[guidance(20)],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

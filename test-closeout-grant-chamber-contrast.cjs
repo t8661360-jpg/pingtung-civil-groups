@@ -38,3 +38,11 @@ for(const q of ['社區發展協會想跟商業公會一起辦年終晚會，經
  assert.equal(d.includes('D0050106'),q.includes('商業公會'));
 }
 for(const q of ['社區發展協會不是合辦活動，商業公會經費可以出嗎？','社區發展協會跟商業公會一起辦活動，經費可以由對方出嗎？還想問票數。'])assert.equal(a(q),null,q);
+const neighborNoise=a('我家旁邊的協會常常在晚上唱卡拉OK很吵');
+assert.match(neighborNoise?.summary??'',/警察機關處理/);
+assert.match(JSON.stringify(neighborNoise),/0800-066-666/);
+for(const q of ['社區發展協會辦活動要不要向村里辦公處報備，活動中心怎麼借用','我們社區協會要借活動中心辦課，要先跟村里辦公處報備嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/不能一律要求先向村里辦公處報備/);assert.match(JSON.stringify(r),/不要把借用同意寫成已獲活動許可/);
+}
+for(const q of ['協會想租借卡拉OK設備，怎麼辦？','社區協會不是要借活動中心，想報備改選。'])assert.equal(a(q),null,q);
+assert.match(JSON.stringify(a('社區發展協會辦活動要不要向村里辦公處報備，活動中心怎麼借用')),/flno=20/);
