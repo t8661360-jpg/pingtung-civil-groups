@@ -148,10 +148,148 @@ function chairAndDirectorSeats(t,prior){
   refs:[...basic.refs,ref('人民團體法第41條：選任事項得經核准於章程另定','D0050091',41),ref('人民團體選舉罷免辦法第27條：辭職程序','D0050093',27)],
   boardSeatContext:{...basic.boardSeatContext,mixedChairSeats:{seats:basic}}};
 }
+// Oral quota and in-office headcount are accepted only after confirmed replacement.
+function ordinaryDirectorReplacementOral(raw,prior){
+ let t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ t=t.replace(/備的(?:也)?都(?:用完|用掉|補完)/g,'候補全用完').replace(/備取的(?:也)?全用掉了/g,'候補全用完');
+ if(!t||t.length>230||forbidden.test(t)||/合作社|社員|監事|理事長|會長|主席|罷免|錢|會費|章程.{0,4}(?:修正|修改)|保留席|補助|改選開票|只選出|當選未就任|選不足額|不確定|不知道|尚未補|未補完|還沒補/.test(t))return null;
+ const follow=prior?.ordinaryOralReplacement===true&&/^(?:(?:同一案[,。;])?更正|補充|只改|剛才說錯|不是只來)/.test(t)&&!/另一|別的|改問/.test(t);
+ if(!(follow||/(?:一般|普通|本)協會/.test(t))||!/補選|補足|還要補|補幾|(?:再|還)選[0-9一二兩三四五六七八九十幾]|補的人數|補缺額/.test(t))return null;
+ const n='(['+cnums+']{1,4})';
+ const unit='(?:席|位|名|人|個)';
+ const den=t.match(new RegExp('(?:章(?:程(?:所)?|)定(?:為)?(?:理事(?:名額)?)?|章程理事(?:名額)?|(?:本來|原本)理事|理事(?:本來|原本|原有|一共|共))'+n+unit+'(?:理事)?'))||
+  t.match(new RegExp('(?:原本|本來|原定|章程(?:原定|是)?|(?:一般|普通|本)協會)'+n+unit+'(?:的)?理事(?:的位子)?'))||
+  t.match(new RegExp('理事章程名額'+n+unit))||
+  (/(?:找人|別人|他人).{0,4}代開理事會/.test(t)?t.match(new RegExp('協會'+n+'席(?=[,。;])')):null);
+ if(!follow&&(!den||!/理事(?!長)/.test(t)||!/(?:候補|備取)[^。;]{0,13}(?:遞補完|遞補完成|遞補結束|遞補後|補完|補過了|都補了|用完|用盡|沒有了|補過|補了)|遞補(?:已經|已)?完/.test(t)))return null;
+ const withoutDenied=t.replace(new RegExp('(?:不是|並非)(?:只到|只來|只剩|剩|只有|是)?'+n+unit+'(?:開會|出席|到場|在任)?(?=[,。;]|是|而是|$)','g'),'');
+ if(/(?:如果|假設|可能|好像)[^,。;]{0,9}(?:在任|剩|現任)/.test(withoutDenied))return null;
+ if(/(?:這次|當天)只來.{0,8}(?:其他|餘下).{0,4}(?:都)?還在任|(?:沒有|沒有人|無人)辭職.{0,6}(?:只是|只有).{0,4}(?:沒到|請假)/.test(withoutDenied))return null;
+ const m=withoutDenied.match(new RegExp('(?:現在有|目前有|還有|還剩|只剩|剩下?|在任(?:只有|還有|只剩)?|現任(?:只有|還有)?|在做只|現下只|只有)'+n+unit+'(?![到來去])'))||(follow||/^更正/.test(t)?withoutDenied.match(new RegExp('(?:^|[,。;])(?:而)?是'+n+unit+'(?=在任)')):null);
+ if(!m||/^(?:出席|到場|來開會|開會|去開會)/.test(withoutDenied.slice(m.index+m[0].length)))return null;
+ const total=den?num(den[1]):prior?.tot, cur=num(m[1]);
+ if(!Number.isInteger(total)||total<1||total>150||!Number.isInteger(cur)||cur<0||cur>total)return null;
+ const min=Math.ceil(total*2/3), requireFill=cur<min;
+ const asksProxy=/代開理事會|(?:委託|代理).{0,10}(?:理事會|到會)|理事會.{0,12}(?:委託|代理)/.test(t);
+ const asksResign=/書面辭職.{0,12}(?:由誰|誰准|誰處理)|(?:由誰|誰准|誰處理).{0,12}(?:書面辭職|辭職)/.test(t);
+ return {...cfg,guarded:true,title:'按遞補後仍在任的理事，計算是否須補選',
+  summary:'章程定 '+total+' 席，三分之二至少 '+min+' 席；遞補後仍在任 '+cur+' 席（'+cur+'／'+total+'），'+(requireFill?'未達三分之二，須補選 '+(total-cur)+' 席足額。':'已達三分之二；單就這條，不強制補選。')+' 補選是補原任期，不是自動重選下一屆。',
+  steps:[['出席與在任分開','不是算某次有幾位到會。先核實任內出缺，再依序遞補同一職位的候補。確有補選需要時，由適格召集人循程序召集會員（代表）大會補足。'],...(asksProxy?[['理事會不得代開','理事應親自出席理事會，不得委託他人代理；請假不自動變成出缺，也不讓其他人補算出席。']]:[]),...(asksResign?[['理事的書面辭職另處理','由理事以書面向團體提出，經理事會決議准辭，再向會員（代表）大會報告。不是口頭說了或遞辭呈就視為已出缺。']]:[])],
+  refs:[ordinaryFill,...(asksProxy?[ref('人民團體法第31條：理事會不得委託代理','D0050091',31)]:[]),...(asksResign?[ref('人民團體選舉罷免辦法第27條：理事辭職','D0050093',27)]:[])],
+  boardSeatContext:{org:'association',directorStage:'verified-replacement',seatRole:'理事',tot:total,replacementCount:cur,ordinaryOralReplacement:true}};
+}
+// A meeting headcount is not a vacancy count; honor the labeled denominator
+// and count only directors who attended in person.
+// Bylaw seats govern ordinary board quorum; absence/leave is not a vacancy.
+function charterBoardHeadcount(raw,prior){
+ const t=raw.replace(/(?:不是|並非|不問)(?:開)?會員(?:[（(]?代表[）)]?)?大會(?=[,，。;；?!？！]|$)/g,'');
+ const follow=prior?.directorStage==='charter-board-count'&&!reset.test(t)&&/^(?:更正|補充|只改|只更正|確定|不是[^,。;]{0,12}都在任)/.test(t);
+ if(t.length>260||/合作社|社員|公會|工會|基金會|監事|會員(?:代表)?大會|理事長|章程(?:修正|修改|變更)|選理事|改選|罷免|視訊|輪值|晚到|投完|表決後|表決前|離席|先走|改期|通知|送達/.test(t))return null;
+ if(!follow&&(!/(?:一般|普通)協會|一般社會團體/.test(t)||!/(?:理事會|理事.{0,10}(?:親到|實到|在任|請假)|章程.{0,12}理事.{0,18}親到|理事.{0,22}(?:分母|親到|請假|出席))/.test(t)))return null;
+ if(!follow&&!/期內|在任|請假|病假|事假|出缺|缺席|本來|分母|章程/.test(t))return null;
+ if(!follow&&!/成會|表決|決議|投票|代投|紀錄|分母|開會|能開|門檻|能直接過/.test(t))return null;
+ const n='(['+cnums+']{1,4})',u='(?:個人|位|名|人|個|席)';
+ const a=t.match(new RegExp('章程(?:所定|明訂|明定|核定|規定|訂定|定|有|原定)?(?:理事)?'+n+u+'(?:理事)?'))
+  ||t.match(new RegExp('理事會(?:章程)?本來(?:就|有)?'+n+u+'[,，、]?(?:都還有在做|都還在任|全數在任)'));
+ if(!follow&&!a)return null;
+ if(a&&/(?:不確定|不清楚|不知道|不是|改問)(?:這個|本會)?章程(?:原)?(?:所定|明訂|定|有|是)?(?:理事)?[0-9零〇一二兩三四五六七八九十]/.test(t))return null;
+ const count=a?num(a[1]):prior?.chapter;
+ if(!Number.isInteger(count)||count<1||count>150)return null;
+ const att=t.match(new RegExp('(?:現場(?:只有|只|僅)?|真的來的(?:就|只有|只)?|本人實到|實到|親到|當時只有|到場(?:的)?(?:只有|只)?)(?:了)?'+n+u+'(?:理事)?(?:本人)?(?=[,，、。;；!?？！]|$|出席|能開|可開|開得成|可否|能否)'))
+  ||t.match(new RegExp(n+u+'(?:理事)?(?:本人(?:在場|出席|親到|到場|來)|親自(?:出席|到場|到|來)|親到|實到|本人來|人在場|到場)'))
+  ||t.match(new RegExp('理事會(?:來了|出席)'+n+u+'(?:理事)?本人'));
+ const actual=att?num(att[1]):follow&&!/(?:本人|親到|實到|出席)[^,。;]{0,6}(?:變|改|不明|不確定)/.test(t)?prior?.attended:null;
+ if(!Number.isInteger(actual)||actual<0||actual>count)return null;
+ const quorum=Math.floor(count/2)+1;
+ const votes=t.match(new RegExp(n+'(?:票|位|個|人)(?:都)?(?:贊成|同意|點頭)'))||t.match(new RegExp('(?:贊成|同意)(?:有)?'+n+'票'));
+ const yes=votes?num(votes[1]):follow?prior?.yes:null;
+ const leave=/請假|病假|事假|公假|有事/.test(t)||follow&&prior?.leave;
+ const trueVacancy=/(?:確定|確實|已經|已|依法|正式|因為兩席確定)(?:理事)?(?:出缺|辭職)|出缺(?:已|尚|並|,|，)|席確定出缺|(?:兩|二|2)席缺額/.test(t.replace(/沒有出缺|不是出缺|不算出缺/g,''))||follow&&prior?.trueVacancy;
+ const replacement=/補選/.test(t)&&/(?:候補|備的)[^,。;]{0,12}(?:用完|用光|已用盡)/.test(t)
+  ?t.match(new RegExp('(?:仍在任|現在任內就|仍有|尚有|仍剩下)'+n+u)):null;
+ const afterFill=replacement?num(replacement[1]):null;
+ const minutes=/紀錄|記錄/.test(t)||follow&&prior?.minutesAsked;
+ const pass=Math.floor(actual/2)+1;
+ const summary='章程定 '+count+' 席，至少須有 '+quorum+' 位本人出席；這場確認有 '+actual+' 位本人出席。'+
+  (actual<quorum?'依章程名額的基準未達出席門檻，不能以這場作有效決議。':'已達人數門檻。普通議案以出席過半數決定時需 '+pass+' 票。'+(Number.isInteger(yes)&&yes<=actual?'題述 '+yes+' 票'+(yes>=pass?'達到':'未達')+'同意門檻。':''))+
+  (leave?'請假不是出缺，不扣分母，也不因此補選。':'')+(Number.isInteger(afterFill)&&afterFill>0&&afterFill<=count?'另算補選：候補後 '+afterFill+' 席，章程的三分之二至少 '+Math.ceil(count*2/3)+' 席；'+(afterFill<Math.ceil(count*2/3)?'未達，依選罷辦法第17條補選足額。':'已達，單就第17條不強制補選。'):'')+(trueVacancy?'如主張法定例外得扣真正出缺的席次，先請主管機關核對，不可只用在任較少的人數逕認定決議通過。':'');
+ return {...cfg,guarded:true,category:'一般協會｜理事會出席及表決',title:'按章程席次判定，再看本人出席',summary,
+  steps:[['理事會不能用委託補出席','理事應親自出席。委託書不算本人出席，也不能替缺席理事投票。'],...(minutes?[['據實記錄','逐一記載實際到場及已請假者，分開記出缺席和決議；人數沒達門檻不得記成通過。紀錄原則自行留存，依法須報核辦的事項另辦。']]:[])],
+  refs:[ref('人民團體法第29條：理事會成會與決議','D0050091',29),ref('人民團體法第31條：親自出席','D0050091',31),{title:'內政部函釋：章程所定名額及因公病請假',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256686&sms=12360'},...(Number.isInteger(afterFill)?[ref('人民團體選舉罷免辦法第17條：補選','D0050093',17)]:[]),...(minutes?[ref('人民團體會務輔導辦法第12條：會議紀錄','D0020094',12)]:[])],
+  boardSeatContext:{org:'association',directorStage:'charter-board-count',chapter:count,attended:actual,yes,leave,trueVacancy,minutesAsked:minutes}};
+}
+function associationBoardAttendance(t,prior){
+ t=t.replace(/(?:不是|並非|不問)(?:開)?會員(?:[（(]?代表[）)]?)?大會(?=[，,。;；？！?!]|$)/g,'');
+ t=t.replace(/不是(?:在|於)?(?:表決|投票|舉手)前(?:就)?(?:到|來|進門)[，,、；;]?/g,'');
+ const same=prior?.directorStage==='counted-board'&&!reset.test(t)&&/^(?:更正|改一下|補充|只改|只更正|那如果|其實|不是[0-9零〇一二兩三四五六七八九十百]{1,4}人都在任)/.test(t);
+ const explicit=/一般協會|普通協會|社會團體|我們是(?:一般)?協會|我們協會|協會理事會/.test(t);
+ if(!(explicit||same)||t.length>255||/合作社|社員|公會|工會|基金會|監事|大會|理事長|提案修章|投票選舉|無記名|改選|(?:真的|已|依法|正式)(?:出缺|解任|辭職)|列席/.test(t))return null;
+ if(!/理事會|理事/.test(t)&&!same)return null;
+ if(!/普通案|一般案|普通議案|一般議案|算過|決議案|決議|同意|贊成|表決|幾票|票數|成會|能開|開得成|舉手|投完|通過|到場(?:夠|足)|開會.{0,5}議案/.test(t))return null;
+ const digit='(['+cnums+']{1,4})',u='(?:個|人|位|名|席)';
+ const scope=t.split(/[，,。;；？！?!]/).filter(x=>! /^(?:不是|並非|不只是)(?:只)?(?:剩|現任|只有|[0-9零〇一二兩三四五六七八九十百]{1,4}(?:人|位|席)都在任)|不知道|不確定/.test(x)).join(',');
+ const noDeparture=/(?:沒有|並未|沒)(?:提前|中途|真的)?(?:離開|離席|出去)|(?:一直|全程|從頭到尾)(?:都)?(?:在場|在席|[0-9零〇一二兩三四五六七八九十百])/.test(t);
+ const departNow=!noDeparture&&/(?:表決|投票|舉手)(?:之前|前)[^,。;]{0,13}(?:離席|離開|退出|出去|走了?一)|(?:中途|一開始)[^,。;]{0,16}(?:離席|離開|退出|出去)|(?:投票|表決|舉手)(?:時|當下)[^,。;]{0,10}(?:只剩|剩下)|(?:當下|當時)(?:只剩|僅剩)[0-9零〇一二兩三四五六七八九十百]{1,4}(?:位|名|人|個)(?:本人)?在場/.test(scope);
+ const departed=departNow||same&&prior.departed===true&&!noDeparture;
+ const quota=[...(departed?[new RegExp('(?:^|[,;。]|理事會)'+digit+u+'在任(?:理事)?(?=[,;。!?]|$|[0-9零〇一二兩三四五六七八九十百])')]:[]),...(same?[new RegExp('確定(?:就|是)'+digit+u+'(?=[,。;!?]|$)')]:[]),new RegExp('(?:現任(?:共有|只有|有|是|共)?)'+digit+u+'(?:理事)?(?:在任)?(?=[,。;！？!?]|$)'),
+  new RegExp('(?:就|是|只有)'+digit+u+'在任'),
+  new RegExp('(?:^|[,;。]|理事會)'+digit+u+'在任(?:理事)?(?=[,;。!?]|$)'),
+  ...(departed||noDeparture?[new RegExp('(?:理事會|一般協會)'+digit+u+'(?:理事(?:都在任)?)?(?=[,;。!?]|$)')]:[new RegExp('(?:還|只)?剩'+digit+u+'(?:理事)?(?:在任)?(?=[,。;！？!?]|$)')]),
+  new RegExp('(?:這屆|本屆|全體|一共)'+digit+u+'理事(?=[,;。!?]|$)'),
+  new RegExp('(?:在任(?:理事)?(?:共|有|是)?|應出席理事(?:共|有)?)'+digit+u),
+  new RegExp('(?:共有|一共有|理事會共|應出席|是|有|^|[,;。])'+digit+u+'在任(?:理事)?'),
+  new RegExp('(?:共|全體|全數)'+digit+u+'(?:在任理事|席理事|理事|席)?(?=[,;。!?]|$)'),
+  new RegExp('理事(?:總數|應到|應出席|在任(?:共|有)?|共|全數)'+digit+u),
+  new RegExp('理事'+digit+u+'(?:實際到任'+digit+u+'|都在任|皆在任|都還在任|都還有在做)'),
+  new RegExp(digit+u+'(?:理事)?(?:都|皆|均)(?:在任|仍在職|還在任|還有在做)')].map(re=>scope.match(re)).find(Boolean);
+ if(quota?.[2]&&num(quota[1])!==num(quota[2]))return null;
+ const unknownDenom=/(?:現任|在任|應出席)[^。;]{0,22}(?:不知道|不確定)|(?:不知道|不確定)[^。;]{0,18}(?:現任|在任|應出席)/.test(t);
+ const denom=unknownDenom?null:quota?num(quota[1]):same?prior.tot:null;
+ const parts=t.split(/[，,。;；？！?!]/),affirm=parts.filter(x=>!(/^(?:不是|並非|沒有|不曾)(?:只有|只|當天|當時|現場|實到|到場|來了|出席)/.test(x)||/不是只有|不是只到|並非只到/.test(x)));
+ const proxy=affirm.some(x=>/受託|委託|代理/.test(x)&&!/不含|不計|沒有委託|不用代理/.test(x));
+ const personal=new RegExp(digit+u+'(?:理事)?(?:都是本人|都本人|是本人|本人(?:親自)?|親自|親|自己)(?:到場|有來|出席|到|來)?');
+ const plain=new RegExp('(?:只來了?|來了|實到|到場|出席|親自到|實際到|(?:只|才|有|僅)到|現場來)'+digit+u);
+ const trailing=new RegExp(digit+u+'(?:本人)?(?:到齊|到場|有來|出席|到會)');
+ const separatelyStatedProxy=affirm.some(x=>/另(?:外|有|一)|沒來|未到|代帶|拿一張/.test(x)&&/委託|代理|受託/.test(x));
+ const counts=affirm.map(x=>(x.match(personal)||((!proxy||separatelyStatedProxy&&!/委託|代理|受託/.test(x))?(x.match(plain)||x.match(trailing)):null))?.[1]).filter(Boolean).map(num);
+ const distinct=[...new Set(counts)];
+ const explicitlyBefore=/(?:第[0-9零〇一二兩三四五六七八九十百]+(?:個|位|名)(?:理事)?|晚到(?:的)?理事)[^,。;]{0,12}(?:表決|投票|舉手)前(?:就|已)?(?:到|來|進門)/.test(t);
+ const late=(same&&prior.lateArrival===true&&!explicitlyBefore)||affirm.some(x=>/(?:表決|投票|舉手)(?:結束|完)?後(?:才|方|始|再)(?:到|來|進)|(?:投|表決|舉手)(?:票)?完(?:才|方|始)(?:到|來|進)|(?:投|表決)完後才(?:到|來|進)/.test(x));
+ const atVote=new RegExp('(?:表決(?:的時候|時|當下)?|舉手(?:的時候|時|當下)?|投票(?:的時候|時|當下)?|當時)(?:確實|實際|就|只有|僅有|僅|只有|只剩|剩|只|有)*'+digit+u+'(?:理事)?(?:本人)?(?:在場|出席|親到|到場|留在會場)(?:啦|喔|啊|喔啦|而已)?(?=[,。;!?]|$)');
+ const timed=[...new Set(affirm.map(x=>x.match(atVote)?.[1]).filter(Boolean).map(num))];
+ const atLeave=new RegExp('(?:離席|離開|退出|出去|走了?一)(?:[^,。;]{0,6})[,、]?(?:現場|當時|最後)?(?:只剩|僅剩|剩下|只剩下|剩|只有|僅有|僅)'+digit+'(?!['+cnums+'])(?:個|人|位|名|席|(?=[,、。;!?]|$))'+'(?:理事)?(?:本人|在場)?');
+ const voteLeft=new RegExp('(?:當下|表決時|投票時|舉手時)(?:只剩|僅剩|剩下|只剩下|剩|只有|僅有|僅)'+digit+u+'(?:理事)?(?:本人|在場)?');
+ const continuous=new RegExp('(?:從頭到尾|全程|一直)(?:都)?'+digit+u+'(?:理事)?');
+ const after=scope.match(atLeave)||scope.match(voteLeft);
+ const remained=noDeparture?scope.match(continuous):null;
+ const actual=departed?(after?num(after[1]):timed.length===1?timed[0]:null):remained?num(remained[1]):late?(timed.length===1?timed[0]:timed.length===0&&same&&!/(?:到|來|出席|在場)/.test(t)?prior.attended:null):distinct.length===1?distinct[0]:distinct.length===0&&same&&!proxy&&!/(?:來|到|出席).{0,8}[0-9一二兩三四五六七八九十]/.test(t)?prior.attended:null;
+ if(departed&&Number.isInteger(denom)&&denom>=1&&denom<=150&&!Number.isInteger(actual))return {...cfg,guarded:true,category:'一般協會｜理事會出席及表決',title:'先核對離席後表決當時的人數',summary:'應出席 '+denom+' 位，至少 '+(Math.floor(denom/2)+1)+' 位本人在場。先不拿開場簽到人數判定。請問表決當時有幾位在任理事本人在場？',steps:[['如實記錄','分開記開場、離席時間及表決當下人數；委託或贊成票不代替出席數。']],refs:[ref('人民團體法第29條：理事會成會與決議','D0050091',29),ref('人民團體會務輔導辦法第16條：出席清查','D0020094',16)],boardSeatContext:{org:'association',directorStage:'counted-board',tot:denom,attended:null,departed:true}};
+ if(late&&Number.isInteger(denom)&&denom>=1&&denom<=150&&!Number.isInteger(actual))return {...cfg,guarded:true,category:'一般協會｜理事會出席及表決',title:'先核對表決當時的本人出席',summary:'應出席 '+denom+' 位，至少 '+(Math.floor(denom/2)+1)+' 位本人到場才達門檻。表決後才到的理事不能補算到這案。請問這案表決當下，有幾位在任理事本人在場？',steps:[['如實記錄','記下晚到時間；不要把會末人數、舉手人數或委託票當成前一案的本人出席人數。']],refs:[ref('人民團體法第29條：理事會成會與決議','D0050091',29),ref('人民團體會務輔導辦法第12條：會議紀錄','D0020094',12)],boardSeatContext:{org:'association',directorStage:'counted-board',tot:denom,attended:null,minutesAsked:/紀錄|記錄/.test(t),lateArrival:true}};
+ if(unknownDenom&&Number.isInteger(actual)&&actual>=0&&actual<=150)return {...cfg,guarded:true,category:'一般協會｜理事會出席及表決',title:'先核對章程所定的理事席次',summary:'本次 '+actual+' 位本人出席。請先核對章程所定的理事席次，並分清請假和真正出缺；不能只用實際在任的人數，直接認定已達成會門檻。',steps:[['不把代理算進在場','理事應親自出席；如果未成會，不先判議案有效。']],refs:[ref('人民團體法第29、31條：成會及親自出席','D0050091',29)],boardSeatContext:{org:'association',directorStage:'counted-board',tot:null,attended:actual}};
+ if(!Number.isInteger(denom)||denom<1||denom>150||!Number.isInteger(actual)||actual<0||actual>denom)return null;
+ const min=Math.floor(denom/2)+1,pass=Math.floor(actual/2)+1;
+ // Only interpret an explicitly labeled or questioned yes-vote count.
+ const vote=affirm.map(x=>x.match(new RegExp('(?:支持|同意|贊成)(?:共|有|是|為)?'+digit+'(?:票|位|名|人|個)(?=[,。;!?]|$)'))||x.match(new RegExp(digit+'(?:票|位|名|人|個)(?:同意|贊成|夠|不夠|能過|有過)'))||x.match(new RegExp(digit+u+'(?:說好|點頭)(?=[^,。;]|[,。;]|$)'))||x.match(new RegExp('(?:同意|贊成)(?:票(?:有|是|為)?|有)?'+digit+'票'))).find(Boolean);
+ const yes=vote?num(vote[1]):null;
+ const noticeDate=t.match(/([0-9]{1,2})月([0-9]{1,2})日(?:才|已)?(?:發出|送達|發)?通知/);
+ const meetingDate=t.match(/([0-9]{1,2})月([0-9]{1,2})日(?:才|要|預定|預計)?開(?:非緊急|一般|普通|例行)?理事會/);
+ const noticeGap=noticeDate&&meetingDate&&noticeDate[1]===meetingDate[1]&&+noticeDate[1]>=1&&+noticeDate[1]<=12&&+noticeDate[2]>0&&+meetingDate[2]<=[31,28,31,30,31,30,31,31,30,31,30,31][+meetingDate[1]-1]?+meetingDate[2]-+noticeDate[2]:null;
+ const noticeText=/非緊急|不是緊急|不緊急/.test(t)&&noticeGap!==null&&noticeGap>=0&&noticeGap<7?'題述 '+noticeDate[1]+'/'+noticeDate[2]+' 才通知、'+meetingDate[1]+'/'+meetingDate[2]+' 開會，只相隔 '+noticeGap+' 日，不足通常 7 日；票數達門檻也不能補正通知。':'成會人數與會前通知是兩項條件。理事會一般須會前7日通知；因緊急事故召集臨時會議且會前一日送達，才有例外。請另比對實際會期與已有效通知日期。';
+ const minutes=/(?:會議)?(?:紀錄|記錄)|(?:報|送)(?:主管機關|縣府)|30天|三十天/.test(t)||(same&&prior.minutesAsked&&/其他|照舊|不變/.test(t));
+ const minutesNote='理事會紀錄照實記開會日期、出缺席及決議，'+(late?'晚到時間與這案表決當時的人數分開記，不得把後到的人補列進早先票決；未達門檻不得記成通過。':'')+'原則自行留存供會員（代表）查閱，不套會員大會閉會後30日的通則；只有依法須報核辦的決議另辦。';
+ const sentence=actual<min?'未達成會門檻，不能用票數補足出席。'+(departed?'這一案不能以開場簽到人數記成通過；經清點確認不足時，主席應宣布散會。':''):'已達成會門檻；普通案以出席過半數表決時，至少要 '+pass+' 票同意。'+(Number.isInteger(yes)&&yes>=0&&yes<=actual?'你問的 '+yes+' 票'+(yes>=pass?'達到':'未達')+'這項門檻。':'');
+ return {...cfg,guarded:true,category:'一般協會｜理事會出席及表決',title:'理事在任數、本人出席與同意票，分開算',summary:'應出席 '+denom+' 位，至少 '+min+' 位才成會；本次 '+actual+' 位本人出席。'+sentence+(late?'晚到理事不能回算這一案。':''),
+  steps:[['理事會不算代理出席','理事要親自出席，代帶委託書的人不能算作被委託理事到場。少到的人不是因此空出職位。若議案另有法定或章程特別門檻，應另依該規則。'],...(departed?[['把離席與前後案分開','出席人員可提出清查出席人數動議，按規定表決後清點，不足則宣布散會；勿單憑稍後離席就說此前合法作成的決議一律失效。紀錄區分簽到、離席時間和表決當下人數。']]:[]),...(minutes?[['按結果記錄及報送',minutesNote]]:[]),...(/通知/.test(t)?[['通知另行核對',noticeText]]:[])],
+  refs:[ref('人民團體法第29條：理事會成會與決議','D0050091',29),ref('人民團體法第31條：親自出席','D0050091',31),...(departed?[ref('人民團體會務輔導辦法第16條：出席清查','D0020094',16)]:[]),...(minutes?[ref('人民團體會務輔導辦法第12條：會議紀錄','D0020094',12)]:[]),...(/通知/.test(t)?[ref('人民團體會務輔導辦法第11條：理監事開會通知','D0020094',11)]:[])],
+  boardSeatContext:{org:'association',directorStage:'counted-board',tot:denom,attended:actual,minutesAsked:minutes,lateArrival:late,departed}};
+}
 function associationDirectorSeats(q,prior) {
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>425)return null;
+ const charter=charterBoardHeadcount(raw,prior);if(charter)return charter;
+ const board=associationBoardAttendance(raw,prior);if(board)return board;
  const paired=chairAndDirectorSeats(raw,prior);if(paired)return paired;
+ const oral=ordinaryDirectorReplacementOral(raw,prior);if(oral)return oral;
  const precise=confirmedReplacementSeats(q,prior);if(precise)return precise;
  const continuing=!!prior?.directorStage&&!reset.test(raw)&&/^(?:更正|補充|那|剛才|其實)/.test(raw);
  const explicit=/(?:一般|普通)協會|(?:一般|普通)社會團體|我們是(?:一般)?協會/.test(raw);
@@ -283,5 +421,5 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route,facts,directCoopFill,associationDirectorSeats};else {root.verifiedAssociationDirectorSeats=associationDirectorSeats;root.verifiedBoardVacancySeats=route;root.verifiedDirectCoopFill=directCoopFill;}
+if(typeof module!=='undefined'&&module.exports)module.exports={route,facts,directCoopFill,associationDirectorSeats};else {root.verifiedAssociationBoardAttendance=(q,prior)=>{const t=String(q??"").normalize("NFKC").replace(/\s/g,"");return charterBoardHeadcount(t,prior)||associationBoardAttendance(t,prior);};root.verifiedAssociationDirectorSeats=associationDirectorSeats;root.verifiedBoardVacancySeats=route;root.verifiedDirectCoopFill=directCoopFill;}
 })(typeof window!=='undefined'?window:globalThis);

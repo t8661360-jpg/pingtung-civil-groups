@@ -2146,6 +2146,8 @@ async function ask(q){
   const associationAnnualReview=window.verifiedAssociationAnnualReviewOrder?.(originalAsk,heldAssociationAnnualReview);
   if(associationAnnualReview){financeMeetingPlanner=null;associationAnnualReviewContext=associationAnnualReview.associationAnnualReviewContext;renderAnswer(originalAsk,associationAnnualReview);return;}
   const heldOrdinaryAgenda=ordinaryAgendaContext;ordinaryAgendaContext=null;
+  const exactBoardAttendance=window.verifiedAssociationBoardAttendance?.(originalAsk,heldBoardSeat);
+  if(exactBoardAttendance){boardSeatContext=exactBoardAttendance.boardSeatContext;financeMeetingPlanner=null;renderAnswer(originalAsk,exactBoardAttendance);return;}
   const ordinaryAgenda=window.verifiedAssociationOrdinaryAgenda?.(originalAsk,heldOrdinaryAgenda);
   if(ordinaryAgenda){ordinaryAgendaContext=ordinaryAgenda.ordinaryAgendaContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯確認普通或修章:(ordinary|charter)$/,(m,k)=>k==="ordinary"?"普通議案":"正式修章"),ordinaryAgenda);return;}
   const associationCharterTally=window.verifiedAssociationCharterTallyOrder?.(originalAsk,heldAssociationCharterTally);

@@ -1,0 +1,10 @@
+'use strict';
+const {test}=require('node:test'),a=require('node:assert/strict');
+const r=require('./board-vacancy-seats').associationDirectorSeats;
+const initial='一般協會理事會章程九席，兩席缺額且候補已全用完，現任七席。四名理事親自到，另有一人事先委託，能成會嗎？普通議案兩票同意、兩票棄權有過嗎？';
+const oral='我們協會理事原要九個，剩七個在任，備的補光了。四位自己來，還拿一張委託書，兩個說好兩個沒投，這樣開會跟議案到底行不行？';
+const mix='一般協會星期五12月18日才通知，12月22日開非緊急理事會。現任七席，四名親自到、兩票贊成兩票棄權，通知、出席、普通議案各有沒有達？';
+for(const [k,q] of [['formal',initial],['oral',oral],['mixed',mix]])test(k+' keeps the explicit charter separate from the reported people count',()=>{let x=r(q);if(k==='formal') a.match(x?.summary??'',/章程定 9.*5 位.*確認有 4.*未達/);else a.match(x?.summary??'',/應出席 7 位.*本次 4 位.*至少要 3 票.*2 票未達/);if(k==='mixed')a.match(JSON.stringify(x.steps),/4 日，不足通常 7 日/);});
+test('negative correction preserves the explicit board context',()=>{let x=r('不是九人都在任，確定就七席。兩票同意是四名親自到的人投的，另那張委託不算進去。普通案通過嗎？',r(initial).boardSeatContext);a.match(x?.summary??'',/章程定 9.*5 位.*確認有 4.*未達/);});
+test('three is enough; unknown denominator gets bounds, not a definitive result',()=>{let x=r('只更正同一案改三票贊成、一票棄權，四人親自到，仍只有七名現任，一般協會普通案。票數呢？',r(mix).boardSeatContext);a.match(x?.summary??'',/3 票達到/);let y=r('協會理事會親自到四個有兩票贊成，但現任到底七席、八席我不知道，開得成嗎？');a.match(y?.summary??'',/核對章程所定的理事席次.*不能只用實際在任/);});
+test('same numbers do not change cooperative or member assembly rules',()=>{for(const q of [mix.replace('一般協會','普通合作社'),initial.replace('理事會','會員大會')])a.doesNotMatch(r(q)?.title??'',/本人出席與同意票/)});
