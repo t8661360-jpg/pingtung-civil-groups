@@ -81,7 +81,8 @@
   if(focus==='duration')return answer('改選整體需要多久：沒有一律固定的總天數','整個改選作業多久能完成，要看會員資格整理、通知、選舉及會後作業，不能只用一個固定天數回答。\n'+(coop?'合作社應另核對社籍清查、公告及通知時程。':'一般協會的改選仍應排在任期屆滿前一個月內，會員大會原則上要十五日前通知。'),coop?[CE(11),CE(18)]:[E(21),P(26)]);
   if(focus==='documents'){
    if(coop)return answer('合作社改選文件：使用合作社書表','合作社應依選舉方式準備社員或社員代表名冊、選舉公告、通知、簽到、選票、會議紀錄及相關理監事資料。實際送件清單及份數，請使用合作社書表並核對承辦人要求。\n不要直接套用一般協會的改選文件。',[CE(18),CE(29)]);
-   return {...answer('一般協會改選：要準備哪些文件','這題問的是文件，請先看下方應備清單；送件份數及本次特殊要求，再依承辦人提供的書表核對。',[]),docs:context.electionDocuments||[],actions:[{label:'下載改選書表',view:'forms',sub:'改選'},{label:'看完整改選流程',view:'meet',sub:'m-elect'}]};
+   const electionDocs=context.electionDocuments||[];
+   return {...answer('一般協會改選：要準備哪些文件',(electionDocs.length?'改選常用的應備文件有：'+electionDocs.join('、')+'。\n':'請使用本站書表下載的改選書表。\n')+'送件份數及本次特殊要求，再依承辦人提供的書表核對。',[]),docs:electionDocs,actions:[{label:'下載改選書表',view:'forms',sub:'改選'},{label:'看完整改選流程',view:'meet',sub:'m-elect'}]};
   }
   // Existing procedural guides remain responsible for how-to questions.
   return null;

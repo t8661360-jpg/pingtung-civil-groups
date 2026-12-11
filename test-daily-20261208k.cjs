@@ -1,0 +1,26 @@
+'use strict';
+// 每日巡檢 2026-12-08：#877 合作社社員當協會理事、分會改選向誰報、任期併答、會員代表比較
+const assert=require('assert');
+const r=require('./round-fixes.js');
+const get=q=>r.verifiedRoundAnswer(r.normalizeQuestion(q),{});
+const has=(q,re)=>assert.match(get(q)?.title||'',re,q);
+const not=(q,re)=>assert.doesNotMatch(get(q)?.title||'',re,q);
+const A=/合作社社員也想當協會/;
+for(const q of ['我是農業合作社社員，也想當協會理事，可以嗎','合作社社員可以當協會理事嗎','合作社社員可以當協會監事嗎'])has(q,A);
+for(const q of ['合作社理事可以當協會理事嗎','協會理事可以當合作社社員嗎','合作社社員可以當協會總幹事嗎','合作社社員可以當社區發展協會理事嗎','我是合作社社員，協會理事會可以列席嗎'])not(q,A);
+const B=/分會改選向誰報/;
+has('協會分會改選要向誰報',B);
+has('獅子會屏東分會改選報縣府還是總會',/國際性社團分會改選/);
+assert.equal(require('./association-branch-formation.js').route?.('協會分會改選要向誰報')||null,null);
+for(const q of ['協會分會可以改選嗎','工會分會改選要向誰報','分會改選要附什麼資料'])not(q,B);
+const C=/社區發展協會和同鄉會的理事任期/;
+has('社區發展協會和同鄉會的理事任期各是幾年',C);
+has('社區發展協會跟同鄉會的理事任期一樣嗎',C);
+not('社區發展協會和同鄉會的理事長可以兼任嗎',C);
+const D=/公會和協會的會員代表/;
+has('公會和協會的會員代表產生方式有什麼不同',D);
+not('公會會員代表怎麼產生',D);
+not('工業公會和協會的會員代表產生方式有什麼不同',D);
+has('合作社理事可以當協會理事嗎',/協會理監事兼合作社理監事/);
+not('合作社理事可以當協會理事會的顧問嗎',/協會理監事兼合作社理監事/);
+console.log('ok test-daily-20261208k');

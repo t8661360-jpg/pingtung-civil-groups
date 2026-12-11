@@ -187,6 +187,8 @@ function route(q,prior){
  if(!prior&&!/(法人|登記|證書|清算人|表決|票|人數|幾人)/.test(raw)&&/(解散|結束|收掉)(?:了)?(?:後|以後|之後).{0,2}(?:捐給|捐出去|轉贈)/.test(raw)&&/(別的|其他|另一個|別家)(?:協會|團體|社團|單位)/.test(raw))return null;
  if(/(?:不是|並非|沒有)解散/.test(raw)&&/(?:取消|停辦).{0,12}(?:活動|課程)|(?:活動|課程).{0,10}(?:已取消|停辦)/.test(raw)&&/報名費|課程費/.test(raw)&&!/合作社|信合社|公會|財團法人/.test(raw))
   return {direct:true,category:'活動取消｜報名費',title:'只取消活動：先跟主辦方核對報名費退款',summary:'取消單場活動，不是團體解散，不辦法人清算。先看是主辦方取消、延期還是參加者退出，並核對退款通知、報名條件及實際付款。',steps:[['保留原報名資料及付款憑證','請主辦方說明退款金額、時間與方式；不能把原報名費自行轉成捐款或把它當整個團體的餘產。不在公開對話貼完整帳號或收據。']],refs:[],questionState:{focus:'cross-association-liquidation'}};
+ /* 每日巡檢 2026-12-10：「會員剩幾個人會被解散」問人數下限，不是解散表決門檻，交給規則層直答 */
+ if(!prior&&/會員.{0,4}(剩下|只剩|剩|不到|少於|低於|不足|太少).{0,16}(被解散|被廢止|被撤銷)/.test(raw)&&!/表決|同意|出席|大會|決議|清算|財產|欠|債|法人|合作社|公會/.test(raw))return null;
  const s=parse(q,prior);if(!s)return null;
  const make=(title,summary,steps,refs)=>({direct:true,category:'協會會務｜解散、清算與財產',title,summary,steps,refs,liquidationPathContext:s,questionState:{focus:s.plainDissolution?'cross-association-liquidation':'compound',domain:'association-dissolution-estate'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]});
  const pending=make('先確認團體與法人登記情況','如果是協會自行決議解散，要由會員（代表）大會決議，不能只靠理事會；也不要先分會費、移轉財產或關戶。法院法人登記會影響表決和清算程序。',[],[people,guide,moi]);

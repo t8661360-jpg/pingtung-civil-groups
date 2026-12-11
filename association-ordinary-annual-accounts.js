@@ -545,6 +545,7 @@ function route(q,prior){
  try{const vr=typeof root.verifiedRoundAnswer==='function'?root.verifiedRoundAnswer(raw,{}):null;if(vr&&vr.questionState&&vr.questionState.focus==='cross-1202r47')return null;}catch(e){} /* 交叉巡檢第47輪：決議違反章程撤銷、決算未經監事會審核直接送大會，讓給已核對的直接答案 */
  const choice=raw.match(select)?.[1]; if(choice&&!prior?.raw)return null;
  if(choice)return route(prior.raw,null,choice);
+ if(/(?:去年|上年|前年)(?:度)?(?:都)?(?:沒|未)(?:有)?(?:開|召開)/.test(raw)&&/補開|補辦/.test(raw)&&/兩年|二年|2年|兩個年度/.test(raw))return null; /* 待確認 V-81：一次補兩年度，讓給 round-fixes 的 V-50 直接答案 */
  const forced=arguments[2];
  if(!forced){const status=annualVoteStatus(raw,prior);if(status)return status;}
  if(!forced){const failed=failedAssemblyAccounts(raw,prior);if(failed)return failed;}

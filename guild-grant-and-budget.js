@@ -56,6 +56,7 @@ function parse(q,prior){
  const guild=declared.includes('c')||declared.includes('i')||/公會|職業團體/.test(t);
  const follow=!!prior&&!fresh&&(pickOrg||pickStage||/^(?:更正|補充|確認|其實|不是|剛才|剛剛|現在|這筆)/.test(raw)&&(guild||declared.length||aid.test(t)||cost.test(t)||fees.test(t)||enterprise.test(t)));
  if(!follow&&aid.test(t)&&/社區發展協會|社區協會/.test(t)&&/公會/.test(t)&&/(都|兩個|兩者|各自|分別)/.test(t))return null; /* 理解把關第61輪：「社區發展協會跟產業公會都想辦講習，兩個都可以申請補助嗎」兩種團體並列，交給把關層分開回答或出選單 */
+ if(!follow&&/協會.{0,12}(?:(?:申請|拿|領)(?:到)?(?:商業|工業|職業|同業|產業)?公會的?補助|向(?:商業|工業|職業|同業|產業)?公會(?:申請|要|拿|領).{0,4}補助)/.test(t))return null; /* 待確認 V-64：協會向公會要補助，公會是出錢的一方，不套公會財務流程 */
  const prev=follow?prior:{};
  const g=aid.test(t)&&!negAid.test(raw), b=cost.test(t), f=fees.test(t), p=enterprise.test(t);
  const missing=/這筆(?:錢|款).{0,18}(?:開大會|大會通過|大會決議)/.test(t)&&(/(?:還不確定|不確定類型|哪一種|種類)/.test(t)||t.length<20);

@@ -22,12 +22,13 @@ function route(q,prior){
  const tag=z.match(/大會預決算確認:(開成否決|未開成|尚未表決|不清楚)/)?.[1];
  const standaloneMiss=missingMeeting.test(reversed)&&/(?:會員(?:代表)?|社員)?大會.{0,30}(?:未能|沒能|無法|不能|無從)(?:.{0,4}(?:如期|照原期|按時))/.test(reversed)&&!/(?:理事會|監事會|聯席會).{0,10}(?:未能|沒能|無法|不能|無從).{0,4}(?:如期|照原期|按時)/.test(reversed);
  const failed=continued||standaloneMiss||/大會.{0,10}(?:沒開成|沒有開成|沒能召開|未能.{0,4}召開|無法.{0,4}(?:召開|成會)|無法如期舉行|流會|因故未開)|(?:人數|出席)(?:不夠|不足|沒過半|未過半).{0,12}(?:沒開|未能開會|不能開|流會|無法成會)|颱風延期沒能召開|因故未能如期召開|沒有達到開會門檻/.test(reversed);
- const rejected=/表決.{0,9}(?:否決|沒有通過|未通過|不通過|沒過)|(?:票決|投票).{0,8}(?:否決|沒通過|不通過|沒過|不過)|(?:預算(?:表|案)?).{0,8}(?:被否決|否決了|被退回|沒過)|(?:會議|會員|大會).{0,12}(?:決議|表決|票決|投票).{0,10}(?:不同意|否決)|會員不同意.{0,8}預算|決議不同意.{0,8}預算|有(?:如期)?開(?:成|會)?.{0,18}(?:預算|工作計畫).{0,8}(?:沒過|未通過|沒通過|不通過|否決)/.test(reversed);
+ const rejected=/大會(?:否決|退回)(?:了)?[^，,。？?]{0,6}預算|表決.{0,9}(?:否決|沒有通過|未通過|不通過|沒過)|(?:票決|投票).{0,8}(?:否決|沒通過|不通過|沒過|不過)|(?:預算(?:表|案)?).{0,8}(?:被否決|否決了|被退回|沒過)|(?:會議|會員|大會).{0,12}(?:決議|表決|票決|投票).{0,10}(?:不同意|否決)|會員不同意.{0,8}預算|決議不同意.{0,8}預算|有(?:如期)?開(?:成|會)?.{0,18}(?:預算|工作計畫).{0,8}(?:沒過|未通過|沒通過|不通過|否決)/.test(reversed);
  const upcoming=/還沒開|尚未開|還在排|下次才要開|已排定|尚未表決|還沒表決/.test(reversed);
  const generic=/(?:大會|預算|工作計畫).{0,13}(?:沒有通過|還沒通過|尚未通過|未通過|未過|沒通過|沒核過|沒過)|照(?:執行)?(?:去年|上年度|前一年度)|舊預算|先.{0,9}(?:理監事|理事會|監事會).{0,13}(?:同意|通過|追認|提下次大會)/.test(reversed);
  if(!tag&&!failed&&!rejected&&!(generic&&(/大會/.test(z)||!!named)))return null;
  const s=tag==='開成否決'?'rejected':tag==='未開成'?'failed':tag==='尚未表決'?'pending':tag?'unknown':failed?'failed':rejected?'rejected':upcoming?'pending':'unknown';
  const baseName=named||'一般協會';
+ const spent=s!=='failed'&&s!=='pending'&&/花掉|花了|花出去|用掉了|(?:已經?|之前)(?:辦過|辦完|支出|支付|付掉|動支)/.test(reversed)?'已經花掉的費用，本站查到的法規沒有寫預算沒通過後要怎麼處理或由誰負擔；請保留憑證和相關會議紀錄，洽承辦人員確認。':'';
  const lead={
  rejected:'大會有開成、預算被否決，不能因而自動延用去年預算，也不能把理監事同意當成大會通過。應按程序修正後再提大會。',
  failed:'如果確實未能如期召開大會，可依法先由理事會及監事會通過，或由理監事聯席會議通過；之後要提大會追認，再報主管機關備查。',
@@ -56,7 +57,7 @@ function route(q,prior){
  const payroll=/工資|薪水|薪資|聘書|員工|工作人員/.test(reversed);
  const pass=!tag&&s==='unknown'&&raw.length<300;
  const steps=[procedure,draft,minute,money,...(financed?[funding]:[])];
- return {direct:true,category:baseName+'｜大會預算未通過或未召開',title:baseName+'：預算表決沒過，和大會沒開成不同',summary:(!named?'若是一般協會：':'')+lead,steps,refs:[people,finance,records,...(payroll?[labor]:[]),...(financed&&/屏東|縣府|縣政府/.test(reversed)&&!/(?:高雄|新北|台北|臺北|臺南|台南|台中|臺中).{0,3}(?:政府|縣府|市府)/.test(reversed)?[grant]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:pass?'clarify':!!named&&(s==='failed'||s==='rejected')?'cross-association-budget-vote':'compound'},budgetAssemblyContext:{named},budgetAssemblyPriority:!!named&&(s==='failed'||s==='rejected')&&!/收受罰單|章程修改|董事選舉|資遣案/.test(z),
+ return {direct:true,category:baseName+'｜大會預算未通過或未召開',title:baseName+'：預算表決沒過，和大會沒開成不同',summary:(!named?'若是一般協會：':'')+lead+spent,steps,refs:[people,finance,records,...(payroll?[labor]:[]),...(financed&&/屏東|縣府|縣政府/.test(reversed)&&!/(?:高雄|新北|台北|臺北|臺南|台南|台中|臺中).{0,3}(?:政府|縣府|市府)/.test(reversed)?[grant]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:pass?'clarify':!!named&&(s==='failed'||s==='rejected')?'cross-association-budget-vote':'compound'},budgetAssemblyContext:{named},budgetAssemblyPriority:!!named&&(s==='failed'||s==='rejected')&&!/收受罰單|章程修改|董事選舉|資遣案/.test(z),
  ...(pass?{choiceHeading:'這次會員（代表）大會實際是哪一種情形？',choices:[['已開成，預算沒通過','開成否決'],['大會未能如期開成','未開成'],['還在排會，尚未表決','尚未表決'],['不清楚有沒有表決','不清楚']].map(([label,key])=>({label,question:raw+'；大會預決算確認：'+key+'。'}))}:{})};
 }
 if(typeof module==='object'&&module.exports)module.exports=route;

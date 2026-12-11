@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('assert');
+const fs=require('fs');
+const r=require('./round-fixes.js');
+const get=q=>r.verifiedRoundAnswer(r.normalizeQuestion(q),{});
+const title=q=>get(q)?.title||'';
+const v69=get('常務理事只剩兩個，常務監事也出缺，理事會還能開嗎');
+assert.match(v69.title,/常務理事、常務監事或監事會召集人出缺/);
+assert.match(v69.summary,/人民團體法第29條/);
+assert.doesNotMatch(get('常務理事辭職出缺怎麼辦').summary,/理事會能不能開/);
+assert.match(title('監事只剩一個，還能監察嗎'),/監事只剩/);
+assert.doesNotMatch(title('協會總幹事由合作社理事兼任，薪水怎麼算'),/協會理監事兼合作社理監事/);
+assert.match(title('協會理事可以兼合作社理事嗎'),/協會理監事兼合作社理監事/);
+const html=fs.readFileSync('index.html','utf8');
+const S=eval(html.match(/const KN_SCOPES=(\[.*\]);/)[1]);
+const ok=(row,q)=>S.every(([a,b])=>!a.test(row)||b.test(q));
+for(const row of ['社區發展協會理事長的任期，是接著上一屆算，還是重新算？','社區發展協會的會員一定要住在當地、而且滿20歲嗎？'])
+ assert.strictEqual(ok(row,'社區發展協會會員可以當公會理事嗎'),false,row);
+assert.ok(ok('社區發展協會理事長的任期，是接著上一屆算，還是重新算？','社區發展協會理事長任期怎麼起算'));
+assert.ok(ok('社區發展協會的會員一定要住在當地、而且滿20歲嗎？','外地人可以加入社區發展協會嗎'));
+console.log('ok test-daily-20261208d');

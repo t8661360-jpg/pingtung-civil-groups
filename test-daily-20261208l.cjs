@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('assert');
+const r=require('./round-fixes.js');
+const get=q=>r.verifiedRoundAnswer(r.normalizeQuestion(q),{});
+assert.match(get('合作社理事九人辭四人候補兩人怎麼辦').summary,/9－4＋2＝7人在任[\s\S]*沒有低於半數/);
+assert.match(get('合作社監事三人辭二人沒有候補怎麼辦').summary,/3－2＋0＝1人在任[\s\S]*應召開大會補選/);
+assert.match(get('理事九人辭四人候補二人怎麼辦').summary,/9－4＋2＝7人在任；名額三分之二是6人/);
+assert.match(get('理事十五人辭七人候補兩人怎麼辦').summary,/15－7＋2＝10人在任；名額三分之二是10人/);
+assert.match(get('理事9人辭4人候補2人怎麼辦').summary,/9－4＋2＝7人在任/);
+console.log('ok test-daily-20261208l');

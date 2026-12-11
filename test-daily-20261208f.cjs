@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('assert');
+const r=require('./round-fixes.js');
+const get=q=>r.verifiedRoundAnswer(r.normalizeQuestion(q),{});
+assert.match(get('合作社理事9人辭4人候補2人怎麼辦').summary,/9－4＋2＝7人在任[\s\S]*沒有低於半數/);
+assert.match(get('合作社監事3人辭2人沒有候補怎麼辦').summary,/3－2＋0＝1人在任[\s\S]*應召開大會補選/);
+assert.match(get('合作社社員代表出缺怎麼辦').summary,/第7條第3項/);
+assert.doesNotMatch(get('合作社理事主席出缺怎麼辦')?.title||'',/遞補後不到章程名額半數要補選/);
+assert.doesNotMatch(get('合作社理事辭職怎麼辦')?.title||'',/遞補後不到章程名額半數要補選/);
+console.log('ok test-daily-20261208f');
+assert.match(get('合作社的社員大會可以由理事會代替嗎').summary,/沒有規定理事會可以代替社員大會/);

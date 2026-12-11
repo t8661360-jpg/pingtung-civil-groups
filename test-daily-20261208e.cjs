@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('assert');
+const r=require('./round-fixes.js');
+const get=q=>r.verifiedRoundAnswer(r.normalizeQuestion(q),{});
+assert.match(get('理事9人辭4人候補2人怎麼辦').summary,/9－4＋2＝7人在任[\s\S]*不是一定要補選/);
+assert.match(get('理事15人辭職8人候補2人怎麼辦').summary,/15－8＋2＝9人在任；名額三分之二是10人。未達三分之二，應補選足額/);
+assert.doesNotMatch(get('合作社理事9人辭4人候補2人怎麼辦')?.summary||'',/三分之二|人民團體選舉罷免辦法/);
+const a=get('理事長一直不開會，監事可以怎麼做');
+assert.match(a.title,/理事長不開會時監事可以做什麼/);
+assert.match(a.summary,/30天[\s\S]*人民團體法第32條/);
+assert.doesNotMatch(get('監事可以怎麼查帳')?.title||'',/理事長不開會/);
+const b=get('協會沒有監事可以開大會選舉嗎');
+assert.match(b.title,/沒有監事也可以開大會選舉/);
+assert.match(b.summary,/^可以開/);
+assert.match(get('理監事怎麼產生').title,/理事、監事怎麼產生/);
+console.log('ok test-daily-20261208e');
