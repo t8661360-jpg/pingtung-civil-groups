@@ -2180,6 +2180,8 @@ async function ask(q){
   }
   const cooperativeAssessmentCurrent=window.verifiedCooperativeAssessmentCurrent?.(originalAsk);
   if(cooperativeAssessmentCurrent){financeMeetingPlanner=null;renderAnswer(originalAsk,cooperativeAssessmentCurrent);return;}
+  const correctedGrantHolder=heldGovRecords?.existingGrantDocument?window.verifiedExistingGrantDocument?.(originalAsk,heldGovRecords):null;
+  if(correctedGrantHolder?.existingGrantHolderCorrected){financeMeetingPlanner=null;govRecordsContext=correctedGrantHolder.govRecordsContext;renderAnswer(originalAsk,correctedGrantHolder);return;}
   const explicitPrivateContactSplit=window.verifiedPrivateContactSplit?.(originalAsk,heldSubjectAccess);
   if(explicitPrivateContactSplit){financeMeetingPlanner=null;subjectAccessContext=explicitPrivateContactSplit.subjectAccessContext||null;renderAnswer(originalAsk.replace(/^櫃檯確認資料持有人:(assoc|county)$/,(m,k)=>k==="assoc"?"向協會查閱我本人的資料":"向縣府申請它持有的會議紀錄"),explicitPrivateContactSplit);return;}
   const associationOwnContactPriority=window.verifiedAssociationOwnContactPriority?.(originalAsk,heldSubjectAccess);
