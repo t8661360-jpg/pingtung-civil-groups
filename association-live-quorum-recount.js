@@ -140,6 +140,36 @@ function recountedCharter(q,prior){
   (yes===null?'只要再確認這一案有幾票有效同意。':yes>=need?` ${yes} 票達到同意門檻；仍須符合合法召集、議程及表決程序。`:` ${yes} 票未達門檻，還差 ${need-yes} 票。`);
  return {direct:true,guarded:true,category:'一般協會｜清點後修章',title:'修章同意票按依法清點的出席數算',summary,steps,refs:[law('D0020094',16,'人民團體會務輔導辦法'),assoc(27),...(minutes?[law('D0020094',12,'人民團體會務輔導辦法')]:[])],associationQuorumRecount:{q:t,liveAssembly:true,state:'confirmed',charterRecount:true,total,current:actual,filed,yes,minutes},questionState:{focus:'cross-association-quorum-recount'}};
 }
+
+function spokenMidAssemblyRecount(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>300||/合作社|公會|工會|整理小組|監事會|理事會|視訊|修章|改章|除名|解散|改選|罷免|委託|代理|撤銷|補選|設立/.test(t))return null;
+ const sel=t.match(key)?.[1],pendingContext=!!prior?.spokenMidRecount;
+ const own=/(?:一般|普通|我們|本)協會|一般社會團體/.test(t)&&/大會/.test(t);
+ const follow=pendingContext&&!/換題|另問|改問|新題/.test(t)&&/^(?:現在|更正|補充|那|只改)/.test(t);
+ if(!own&&!follow&&!(sel&&pendingContext))return null;
+ if(/私下|目測|自己數|未經表決|沒表決|不是依法表決|未依法表決|動議沒通過|不確定|正式宣布散會|已(?:經)?閉會/.test(t)&&sel!=='notPassed')return null;
+ const total=parse(t,'(?:原應到|應到|應出席)(?:為|共)?')??value(t.match(new RegExp('(?:本來|應到|應出席)('+N+')'+'(?=[，,。、]|名應出席|人)'))?.[1])??value(t.match(new RegExp('('+N+')'+U+'應出席'))?.[1])??((follow||sel)?prior.total:null);
+ if(!Number.isInteger(total)||total<=0)return null;
+ const approved=/表決清查動議(?:已過|已(?:經)?通過)|(?:表決|投票)通過清查|依法表決後重點名|會中正式清點|已(?:經)?依法重數/.test(t);
+ const waiting=/還沒(?:有)?(?:正式)?(?:清點|清查)|清查動議還沒過|尚未(?:實點|清點)/.test(t);
+ const approvedResult=!waiting&&!/(?:如果|假設|假如|萬一)(?:已|依法|會中)?(?:表決|重點名|正式清點)/.test(t)&&(approved||follow&&prior.state==='confirmed'&&/清點(?:後|結果)?(?:只)?剩|清查後實到/.test(t));
+ const selected=t.match(key)?.[1];
+ const suggested=/提議清查在場|有到場的人喊要點名|出席者提議在場重點名/.test(t);
+ if(!approvedResult&&!suggested&&!selected)return null;
+ const clean=t.replace(new RegExp('不是'+N+'(?:人|個)?而是','g'),'是');
+ const actual=approvedResult?(parse(clean,'(?:正式清點|重新點完|重新點名|重點名|清點|清查後實到)(?:的結果|是|只|只有|只剩|剩|有效|剛好|還|有){0,5}')??null):null;
+ if(actual!==null&&(actual<0||actual>total))return null;
+ const example=!approvedResult&&!selected?parse(t,'(?:清查只剩|清出來剛好|清查若只剩)'):null;
+ const min=Math.floor(total/2)+1,hasCount=actual!==null;
+ const state=selected??(approvedResult?'confirmed':'pending');
+ const summary=hasCount?(actual<min?`依法清點只剩 ${actual} 人，未達 ${min} 人，主席應立即宣布散會，不能繼續表決新案。`:`依法清點現有 ${actual} 人，已達至少 ${min} 人的出席門檻。其他程序合法即可繼續；議案是否通過仍要另看各案票數。`):state==='confirmed'?`如果已依法通過動議並清點完成，請只補正式清點人數；應到 ${total} 人不用重說。`:state==='notPassed'?'沒通過清查動議，就不能把自行點名當成正式清查。':'由出席者提出清查動議，主席應交付現場表決；以表決人數較多數同意後，才清點在場。';
+ const steps=[['正式清點不同於原簽到',`應出席 ${total} 人，成會需要過半數，也就是至少 ${min} 人；正式清點結果不能用原簽到補足。`]];
+ if(Number.isInteger(example)&&example>=0&&example<=total)steps.push(['按你給的情境先說結論',`若正式清點是 ${example} 人，${example<min?'出席不足，要宣布散會。':'人數達標，仍須確認其他程序。'}`]);
+ const minutes=/紀錄|記錄|備查/.test(t);
+ if(minutes)steps.push(['據實記錄已開及未處理事項','記載原始簽到、離席情形、清查動議及表決、依法清查結果、散會與未處理議案。於實際閉會後30日內報主管機關備查。']);
+ return {direct:true,guarded:true,category:'一般協會｜大會會中清查',title:hasCount?(actual<min?'依法清點不足，應散會':'依法清點達標，可依規續會'):'會中清點：先表決，再看實到',summary,steps,refs:[law('D0020094',16,'人民團體會務輔導辦法'),...(minutes?[law('D0020094',12,'人民團體會務輔導辦法')]:[])],associationQuorumRecount:{q:t,liveAssembly:true,spokenMidRecount:true,state,total,current:actual},questionState:{focus:'cross-association-quorum-recount'},...(!selected&&state==='pending'?{choiceHeading:'現場動議到了哪一步？',choices:Object.entries(choices).map(([k,label])=>({label,question:'櫃檯確認清點狀態:'+k}))}:{})};
+}
 function liveAssemblyMotion(q,prior){
  const charter=recountedCharter(q,prior);if(charter)return charter;
  const up=String(q??'').normalize('NFKC').replace(/\s+/g,'');
@@ -159,6 +189,7 @@ function liveAssemblyMotion(q,prior){
   }
  }
  const facts=exactAssemblyCount(q,prior);if(facts)return facts;
+ const spoken=spokenMidAssemblyRecount(q,prior);if(spoken)return spoken;
  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
  const selected=raw.match(key)?.[1];
  const scoped=prior?.liveAssembly===true;
