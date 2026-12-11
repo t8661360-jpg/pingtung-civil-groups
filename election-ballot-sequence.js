@@ -15,6 +15,27 @@ reserve:/候補.{0,10}(?:遞補|放棄|不接)|書面放棄|放棄當選|不接�
 challenge:/異議|申訴|公告日期|爭議|宣布(?:的|結果|日期)|收到通知/,
 seal:/拆(?:封|票|開)|封(?:口|存)|重算|票袋|包封/
 };
+// Only association elections with an explicit seat tie, or a grounded ballot correction.
+function routeTail(q,prev){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>440||/換題|另問|罷免|合作社|公會|工會|農會|漁會|基金會|理事長/.test(t))return null;
+ const follow=prev?.tail===true&&/^(?:我)?(?:更正|補充)/.test(t);
+ const scoped=/協會|社會團體/.test(t)&&/(?:改選|選.{0,7}(?:理事|監事))/.test(t);
+ const tie=/(?:(?:最後一席|尾位|末席|尾席|最後一名).{0,17}(?:一模一樣|一樣|相同|同票|平手)|末席同票)/.test(t);
+ if(!follow&&!(scoped&&tie))return null;
+ const seal=/紙票|紙本選票|包封|封存/.test(t);
+ const partial=/名字.{0,10}(?:糊|看不清)|(?:糊掉|模糊).{0,10}(?:平手|表決)/.test(t);
+ const repeated=/同一(?:個)?人(?:的)?(?:名字)?.{0,10}寫(?:了)?(?:兩|二|2)(?:遍|次)/.test(t);
+ const over=!follow&&/(?:一口氣|原票|這張).{0,6}(?:畫|圈|寫)(?:了)?[六七八九6-9]個/.test(t);
+ if(follow&&!partial&&!repeated)return null;
+ const refs=new Set([15]);const steps=[];
+ if(over){refs.add(10);steps.push(['超過上限','如應選五席，且本次每張可圈五人，圈了六位不同候選人的那張票整張無效。採限制連記則依實際連記上限。']);}
+ if(repeated){refs.add(11);steps.push(['同一人重複寫','同一張若確定沒有超過這次的圈選上限，同一位候選人在同一張票重複寫，只計一票。']);}
+ if(partial){refs.add(10);steps.push(['只有一處模糊','由會議主席與全體監票員當場認定該部分；認定有爭議就由他們表決，正反平手時該選舉票有效，不要自行把整張作廢。']);}
+ steps.push(['候選人同票','不必重投，用抽籤決定末席。候選人未到場，或在場經唱名三次仍不抽，由會議主席或主持人代抽。']);
+ if(seal){refs.add(26);steps.push(['宣布後留存','開票宣布結果後，全部紙票一併包封，封面寫團體名稱、屆次、職稱、張數、日期，主席和監票員驗簽後交團體保管，不可散會就丟。']);}
+ return {direct:true,category:'一般協會｜改選票數與封存',title:'先判票，再處理末席同票',summary:'候選人同票用抽籤，不是重投；這與認定一張票是否有效時的表決平手不同。',steps,refs:[...refs].map(n=>link(false,n)),ballotSequenceContext:{q:t,group:'assoc',tail:true},questionState:{focus:'cross-ballot-sequence'}};
+}
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>480)return null;
@@ -98,6 +119,7 @@ function route(q,prev){
  const summary=repeatOnBallot&&!flags.partial&&!flags.tie&&!flags.dual&&!flags.reserve&&!flags.challenge&&!flags.seal?'同一張票重複寫同一位候選人，只計一票；若有其他無效原因仍要另判。'+(flags.blank?'另那張完全空白的票無效。':''):!group?'先看是整張票無效，還是只有部分不算，再處理有效票和當選順序。團體不同，判票及異議程序也不同。':flags.partial&&follow?'如果只一格有問題，不能把其他清楚的格子一起作廢。'+(coop?'疑義由主席和監票員會商。':'認定有爭議且正反同票，該選舉票應為有效。'):'先按'+(coop?'普通合作社':'一般協會')+'的規則釐清哪些票或格子有效，再看順位、同票或其他後續問題。';
  return {direct:true,category:'選務｜從認定選票到宣布結果',title:'先判票、再計票，最後處理名次和異議',summary,steps,refs:refs.map(n=>link(coop,n)),ballotSequenceContext:{q:base,group},questionState:{focus:'cross-ballot-sequence'},...(ask?{choiceHeading:ask,choices:Object.entries(menus).map(([k,label])=>({label,question:'櫃檯確認選票團體:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,routeTail};return;}
 root.verifiedBallotSequence=route;
+root.verifiedAssociationTailBallot=routeTail;
 })(typeof window!=='undefined'?window:globalThis);

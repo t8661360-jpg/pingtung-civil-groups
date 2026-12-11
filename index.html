@@ -2157,6 +2157,8 @@ async function ask(q){
   if(boardFinanceOversight){financeMeetingPlanner=null;renderAnswer(originalAsk,boardFinanceOversight);return;}
   const socialBudgetBeforeYear=window.verifiedSocialBudgetBeforeYear?.(originalAsk);
   if(socialBudgetBeforeYear){financeMeetingPlanner=null;renderAnswer(originalAsk,socialBudgetBeforeYear);return;}
+  const tailBallot=window.verifiedAssociationTailBallot?.(originalAsk,heldBallotSequence);
+  if(tailBallot){financeMeetingPlanner=null;ballotSequenceContext=tailBallot.ballotSequenceContext;renderAnswer(originalAsk,tailBallot);return;}
   const countyOralAssembly=window.verifiedCountyChamberOralAssembly?.(originalAsk);
   if(countyOralAssembly){financeMeetingPlanner=null;commercialAssemblyRequestContext=countyOralAssembly.commercialAssemblyRequestContext;renderAnswer(originalAsk,countyOralAssembly);return;}
   const associationAndGuildNameScope=window.verifiedAssociationAndGuildNameScope?.(originalAsk,heldAssociationNameScope);
@@ -4229,7 +4231,7 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261202-546-u35"></script>
 <script src="association-limited-mark-adoption.js?v=20261206-mark-consent-stage"></script>
-<script src="election-ballot-sequence.js?v=20261206-single-ballot-scope"></script>
+<script src="election-ballot-sequence.js?v=20261211-tail-ballot"></script>
 <script src="election-incident-clock.js?v=20261206-coop-attendance-facts"></script>
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261206-activity-pause"></script>
