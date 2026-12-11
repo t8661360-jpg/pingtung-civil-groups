@@ -34,10 +34,15 @@ function route(q){
  const capFor=n=>n<=1e7?n*0.15:n<=1e8?1.5e6+(n-1e7)*0.08:8.7e6+(n-1e8)*0.01;
  if(mixed&&!direct&&!unconverted)return ans('先確認捐物是否可直接使用','若物品不須變現且能依勸募用途直接使用，以上兩項合計 '+fmt(cash+goods)+' 計，上限 '+fmt(Math.floor(capFor(cash+goods)+1e-6))+'；若屬其他動產或不動產且尚未變現，不先加進去，只按已知現金算上限 '+fmt(Math.floor(capFor(cash)+1e-6))+'。',[val,formula]);
  const combined=mixed&&direct&&!unconverted;
- const total=combined?cash+goods:mixed&&unconverted?cash:get(body,'(?:總所得|全部所得|全部勸募所得|勸募所得|公開公益募款.{0,3}收到|公益募款.{0,4}收到)');
+ const onlyCash=/(?:無|沒有|並無|沒收到|沒收)物資|全是現金|只有現金/.test(body)&&!goods&&!!cash;
+ const total=combined?cash+goods:mixed&&unconverted?cash:get(body,'(?:總所得|全部所得|全部勸募所得|勸募所得|公開公益募款.{0,3}收到|公益募款.{0,4}收到|(?:公益勸募|公益募款).{0,5}(?:募到|募得|募了))')||(onlyCash?cash:null);
  if(!total)return ans('先核對勸募總所得再代算','需要這次許可活動可列入計算的全部所得。請補充總額或捐物性質，不用提供捐贈者個資。',[formula,val]);
  const cap=capFor(total),detail=total<=1e7?'所得 × 15%':total<=1e8?'150萬元 + 超過一千萬元部分 × 8%':'870萬元 + 超過一億元部分 × 1%';
- const allowed=Math.floor(cap+1e-6);return ans('按勸募所得級距計算必要活動支出','以總所得 '+fmt(total)+' 算，必要勸募活動支出上限 '+fmt(allowed)+'（以整元計）。',[
+ const allowed=Math.floor(cap+1e-6);
+ const added=onlyCash&&get(body,'(?:如果|假如|若)(?:又|再)?多募');
+ const alternate=added&&total+added<=1e11?total+added:null;
+ const compare=/估計|目標|可能/.test(body)?null:alternate;
+ return ans('按勸募所得級距計算必要活動支出','以總所得 '+fmt(total)+' 算，必要勸募活動支出上限 '+fmt(allowed)+'（以整元計）。'+(compare?'如果按題意再增加 '+fmt(added)+'，總所得為 '+fmt(compare)+'，上限是 '+fmt(Math.floor(capFor(compare)+1e-6))+'。'+(compare>1e7&&compare<=1e8?'第二級只將超過一千萬元的部分乘8%，不是整筆乘8%。':''):''),[
   ['算法',(combined?'現金 '+fmt(cash)+' 加捐贈時的物品價值 '+fmt(goods)+'。 ':'')+detail+'。'],val
  ]);
 }
