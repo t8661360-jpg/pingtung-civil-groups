@@ -55,10 +55,30 @@ function membershipAndProperty(q){
  }
  return null;
 }
+function civilRisk(q){
+ if(!/協會|社會團體/.test(q)||/合作社|基金會|工會|商業會|公會|不是協會|另問|另外|順便|還想問|也想問|幾天|期限|表決|票數/.test(q))return null;
+ const civil=n=>law('民法','B0000001',n);
+ const base={direct:true,guarded:true};
+ if(/辦活動|活動時|活動中|活動途中|活動期間/.test(q)&&/理事長|會長/.test(q)&&/開車|駕車/.test(q)&&/撞傷|車禍|撞到人|交通事故/.test(q)&&/賠|負責|責任/.test(q)&&!/沒出車禍|沒有撞傷|不是理事長/.test(q)){
+  return {...base,category:'一般協會｜活動車禍民事責任',title:'協會是否要賠，要看是否執行職務及實際法律關係',
+   summary:'不是只要活動期間出車禍就由協會賠，也不是只要開的是私人車就免責。若代表人因執行職務侵害他人，已登記的社團法人可能依民法第28條與代表人連帶賠償。',
+   steps:[['先查出車目的與身分','保留活動安排、派車或委託紀錄、行程及事故資料，查是執行活動交付的任務或個人行程。駕駛人本身的賠償責任須看事故事實；若另有僱用關係，分開核對民法第188條的要件與例外。'],
+    ['未辦法人登記或保險不明，不先下定論','不能只憑縣府立案就認定是法人，也不能反過來說團體一定無須負責。已發生事故，先處理救護與報警，並依保單通知保險公司，請法律專業依資料確認責任與理賠範圍；不在公開對話貼事故人的個資。']],
+   refs:[civil(28),civil(184),civil('191-2'),civil(188),people(11)]};
+ }
+ if(/圖記|印章|用印|蓋章|蓋錯章/.test(q)&&/蓋錯|用錯|誤蓋|錯章/.test(q)&&/契約|合約/.test(q)&&/有效|效力|無效|負責|責任/.test(q)&&!/偽造|不是蓋錯|不是用錯|還沒簽|補助|核銷/.test(q)){
+  return {...base,category:'一般協會｜契約用印錯誤',title:'蓋錯章不等於契約一定無效，也不等於理事長一定要賠',
+   summary:'先核對契約真正的當事人、簽署人是否有代表或代理權，以及法律或契約是否要求特定用印方式。不能只看印章，也不要自行補蓋就當成已更正。',
+   steps:[['可更正的誤蓋，留存原件並與對方確認','保留原件、章程、授權或決議和往來紀錄，由有權簽署人與對方書面確認，按需要辦理更正或重簽；不要自行改原件或倒填日期。'],
+    ['授權有爭議，分開判斷理事長責任','若真的無權代理，原則上未經本人承認不對本人生效，並須核對有無表見代理及可能的責任。不能只憑職稱或印章認定理事長個人負責。已有履約或損害爭議，請法律專業看完整文件。']],
+   refs:[civil(103),civil(166),civil(169),civil(170),civil(110),people(10)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

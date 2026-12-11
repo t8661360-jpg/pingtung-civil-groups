@@ -28,3 +28,8 @@ for(const [q,s] of [
  ['理事長兒子可以借協會財產嗎',/不能因親屬關係自行放行/]
 ])assert.match(a(q)?.summary??'',s,q);
 for(const q of ['商業公會的會員代表可由會員的員工擔任嗎？','合作社社員資格被理事會否決，多久內申訴？','理事長兒子可向協會借款嗎？'])assert.equal(a(q),null,q);
+for(const q of ['協會辦活動時理事長開車撞傷人，協會要不要賠','我們協會辦活動，理事長開車出了車禍，協會也得賠嗎？']){
+ const result=a(q);assert.match(result?.summary??'',/執行職務.+已登記/);assert.match(JSON.stringify(result),/flno=191-2/);
+}
+assert.match(a('協會的圖記蓋錯在契約上，契約有效嗎，理事長要負責嗎')?.title??'',/不等於契約一定無效/);
+for(const q of ['合作社辦活動理事長開車撞傷人，要不要賠？','協會圖記蓋錯在契約上還想問改選期限','協會圖記不是蓋錯，契約有效嗎？'])assert.equal(a(q),null,q);
