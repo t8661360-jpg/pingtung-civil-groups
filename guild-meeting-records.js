@@ -394,7 +394,30 @@ function representationAndRecords(q,prior){
  return {direct:true,category:'公會會務｜代表續派與紀錄',title:(c?'商業':'工業')+'同業公會：先核對代表，再分開算紀錄期限',summary:(absence||follow?result+' ':'')+'會議紀錄在會後'+days+'內分送各會員並報兩類主管機關。',steps,refs:[c?commerce:industry,c?commerceRules:industryRules,...(/電話|個資|公開|群組/.test(t)?[ref('個人資料保護法第5、19、20條','I0050021')]:[])],guildRecordsContext:{representationAndRecords:true,orgs:[c?'c':'i']},questionState:{focus:'guild-representation-and-records'}};
 }
 // A commercial assembly's notification, adjournment and signature are distinct.
+// Keep the two commercial bodies separate even when this is a board, not an assembly.
+function chamberBoardRecords(raw,prior){
+ const q=norm(raw);if(!q||q.length>340||/一般協會|社會團體|職業公會|工業|合作社|股東會|全國商業總會|聯合會|會員(?:代表)?大會|表決|出席人數|親到|幾票|處分會產|修章|改選|委託|罷免|決算|召集通知/.test(q))return null;
+ if(!/理事會|監事會/.test(q)||!(/紀錄|記錄/.test(q)||/都已散會|都已開完/.test(q)&&/分送/.test(q)&&/報/.test(q))||!/報|備查|分送|給誰|十五|三十|多久|幾天|起算|開始算/.test(q))return null;
+ const t=q.replace(/(?:不是|並非)(?:只問|單一行業)?(?:某個)?商業同業公會(?=[，,。；;]|是|而是|$)/g,'').replace(/(?:不是|並非)單一行業公會(?=[，,。；;]|是|而是|$)/g,'');
+ const c=/(?:縣(?:[（(]?市[）)]?)?|市)商業會/.test(t);
+ const g=/商業同業公會/.test(t);
+ if(!c)return null;
+ const follow=/^(?:只)?更正/.test(t)&&prior?.scope==='chamber-board-records';
+ const groups=[...(g||follow&&prior.groups.includes('guild')?['guild']:[]),'chamber'];
+ const closed=/都已散會|都已結束|都已開完/.test(t);
+ const pending=/(?:縣(?:[（(]?市[）)]?)?|市)商業會.{0,10}(?:尚未|還沒|沒有)(?:召開|開會|開完|散會)/.test(t);
+ const guildEnded=/商業同業公會.{0,16}(?:已散會|已結束|已開完)/.test(t)||follow&&prior.guildEnded;
+ const states={chamber:pending?'pending':closed?'ended':null,guild:guildEnded||closed?'ended':null};
+ const labels={chamber:'縣市商業會',guild:'商業同業公會'};
+ const process='會議紀錄自實際會議結束後十五日內分送各會員（不限出席者），並報團體主管機關及目的事業主管機關備查。縣級團體的團體主管機關是縣政府；目的事業主管機關要按業務及其管轄確認。';
+ const ongoing='還沒開完，會後十五日尚未起算；完成後才開始。';
+ const steps=groups.map(k=>[labels[k]+'｜這一場的紀錄',(states[k]==='pending'?ongoing+' ':states[k]==='ended'?'這一場已結束，從它自己的會後開始計算。 ':'')+process]);
+ const summary=(groups.length>1?'這是兩個團體，各按自己的實際會議結束日分開算。 ':'')+(pending?'縣市商業會這一場'+ongoing+(states.guild==='ended'?' 同業公會那一場已結束，其十五日照常起算。':''):'縣市商業會適用十五日，不是三十日。 '+process);
+ return {direct:true,guarded:true,category:'商業團體｜理事會與監事會紀錄',title:'依各場會後十五日分送與備查',summary,steps,refs:[chooseLaw('商業團體法施行細則第25條：紀錄分送與備查','D0050101',25),chooseLaw('商業團體法施行細則第41條：商業會準用','D0050101',41),chooseLaw('商業團體法第6條：主管機關','D0050100',6)],commercialAssemblyClocksContext:{scope:'chamber-board-records',groups,guildEnded:states.guild==='ended'},questionState:{focus:'commercial-board-records'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+
 function commercialAssemblyClocks(q, prior){
+ const board=chamberBoardRecords(q,prior);if(board)return board;
  const raw=norm(q);if(!raw||raw.length>480)return null;
  const t=raw.replace(/(?:不是|並非|不問|不談|不套|不要把它當)(?:一般|普通)?(?:協會|社會團體)(?=$|[，,。;；、]|而是)/g,'')
   .replace(/(?:做同業的|同行的)商業公會/g,'商業同業公會');
