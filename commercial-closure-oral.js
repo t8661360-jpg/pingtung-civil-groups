@@ -49,8 +49,43 @@ function tell(mark,state,ctx=''){
  if(state==='exit'&&/理事.{0,8}解任|當理事|擔任理事/.test(ctx))msg+='已依法退會生效後，原代表擔任的理事、監事依第25條解任，由候補依序遞補。';
  return [title,msg];
 }
+// Keep the same identified company's business status and dues enforcement separate.
+function singleStatusAndDues(t,prior){
+ const commercial=/(?:商業同業公會|商業公會)/.test(t);
+ const follow=prior?.singleDues===true&&/^(?:(?:只|再)?更正|補充)/.test(t);
+ if(!t||t.length>390||!(commercial||follow)||/^(?:換題|另外|另問)|縣(?:市)?商業會|聯合會|(?:另|兩|三)(?:有)?(?:一個|一間|一家|間|家|個團體)|(?:甲|乙)(?:會員|公司)|不是(?:這個|原本的)?商業同業公會|合作社|一般協會|工業|職業公會|清算|解散|罷免|永久停業|廢業|正式遷出|個資|退費|投票門檻|票數|買賣/.test(t))return null;
+ if(!follow&&!/(?:會員公司|公司會員|會員(?:行號|公司))/.test(t))return null;
+ if(!/會費|常年費|欠費/.test(t)||!/停業|(?:已|剛|上週)復業|恢復營業/.test(t))return null;
+ if(/假如|假設|如果|若是|也許|會不會其實/.test(t))return null;
+ const nums={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,十一:11,十二:12};
+ const n='(十一|十二|十|[一二兩三四五六七八九]|[0-9]{1,2})';
+ const hits=[...t.matchAll(new RegExp('(?:欠(?:繳|了)?(?:公會)?(?:的)?(?:會費|常年費)|(?:會費|常年費)(?:已)?(?:欠(?:了|繳)?|沒繳)|欠費)(?:滿|已有|已經|了)?'+n+'個?月','g'))].map(m=>nums[m[1]]??+m[1]);
+ const other=[...t.matchAll(new RegExp('(?:會費|常年費)(?:仍|還是|已)?'+n+'個?月(?:仍|都)?(?:沒|未|不)(?:有)?(?:繳|交)','g'))].map(m=>nums[m[1]]??+m[1]);
+ hits.push(...other);
+ if(new Set(hits).size>1)return null;
+ const months=hits[0];
+ if(!Number.isInteger(months)||months<0)return null;
+ const uncertainResume=/(?:不確定|不能確認|不清楚|不知道|還沒查到|尚待查).{0,10}(?:復業|恢復營業)|(?:是否|有沒有|到底有無)(?:已(?:經)?)?(?:復業|恢復營業)/.test(t);
+ const resumed=!uncertainResume&&/(?:上週已|上週|這週已|已經|已|剛剛|剛|實際已)復業|(?:已|已經)恢復營業/.test(t.replace(/(?:尚未|還沒|未|沒|沒有|不是|並非|不確定是否|不知道是否)(?:已(?:經)?)?復業/g,''));
+ const noResume=/尚未復業|仍未復業|還沒復業|(?:還)?沒復業|沒有復業|一直未復業/.test(t);
+ const known=/停業(?:已經|已|滿|屆滿){0,2}(?:一(?:整)?年|1年|十二個?月|12個?月)|暫停營業(?:已)?滿(?:一|1)年/.test(t);
+ const short=/停業(?:只|才|已有|已|目前|了){0,3}(?:1[01]|[1-9]|十一|十|[一二兩三四五六七八九])個?月(?![0-9])|停業(?:未滿|還沒滿|不到)(?:一|1)年/.test(t);
+ const state=resumed?'resumed':short?'short':known&&!uncertainResume&&noResume?'pending':known?'unknownResumption':null;
+ if(!state)return null;
+ const warned=!/(?:沒有|未曾|沒|尚未|未經|不確定是否)警告/.test(t)&&/(?:已|經|受到|收到|時已).{0,5}(?:書面|正式)?警告|(?:再|又)警告/.test(t);
+ const advised=/(?:已|經|時已|受到|收到).{0,5}(?:書面|正式)?勸告/.test(t);
+ const unpaid=/(?:還|仍|至今)(?:沒有|沒|未|不)(?:繳|履行)|(?:欠(?:繳)?(?:公會)?會費|會費欠)/.test(t);
+ const confirmed=months>=9&&warned&&advised&&unpaid;
+ const dues=months<3?'欠費 '+months+' 個月，尚未到第64條滿三個月的勸告階段，不能先停權。':months<6?'欠費 '+months+' 個月，滿三個月先勸告；未滿六個月，不能逕行警告或停權。':months<9?'欠費 '+months+' 個月，滿六個月且已經勸告仍未履行才警告；未滿九個月不能直接停權。':confirmed?'依你提供的欠費 '+months+' 個月、已勸告、已警告仍未繳，核實程序後應依第64條停權；不是註銷會籍。依法停權後不得出席或投票、不得當選；已當選理事或監事應解職，按第25條辦候補遞補。':'欠費已滿 '+months+' 個月，但仍需查是否依法勸告、警告後仍不履行；不能只憑月數停權或解職。';
+ return {direct:true,guarded:true,category:'商業團體｜同一公司停業與欠費',title:'復業、會籍與欠費處分各自判斷',
+ summary:tell('',state,t)[1]+' '+dues,steps:[
+ ['停業或復業只決定本條會籍程序',tell('',state,t)[1]+(state==='resumed'||state==='short'?' 本次如未依第65條辦理註銷，不走該條分送發證機關程序。':'')],
+ ['會費依章程與實際欠繳時間另處理',dues+' 停業本身不當成免繳，停權也不是停業註銷。核對帳期、章程、勸告和警告證明。']
+ ],refs:[ref(25,'代表解任與遞補'),ref(64,'欠費處分'),ref(65,'暫時停業會籍')],commercialClosureOralContext:{singleDues:true},questionState:{focus:'cross-commercial-closure-oral'}};
+}
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ const single=singleStatusAndDues(t,prior);if(single)return single;
  if(!t||t.length>520||!group.test(t)||!suspend.test(t)||!member.test(t)&&!(/^(?:只)?更正/.test(t)&&prior)||/^(?:換|另外換)|工業|職業公會|合作社|一般協會|工會|買賣|清算|退費|退還|股金|票數|出席|投票|選舉|罷免|個資|自辦事業|公會自己.{0,12}辦|停辦公會|解散公會|(?:代表.{0,12}(?:兩位|兩人|兩名|一人為限|幾個人|幾位|幾人)|(?:派|推)(?:兩位|兩人|兩名).{0,4}代表|任意公司|任何公司).{0,1}|(?:通知|紀錄).{0,10}(?:幾天|期限)/.test(t))return null;
  if(/(?:不是|並非|不問)(?:商業(?:同業)?公會|縣商業會)/.test(t))return null;
  if(t.match(group)[0]==='同業公會')return {direct:true,guarded:true,category:'公會｜會籍狀態',title:'先確認公會是哪一類',summary:'你說的同業公會是商業同業公會，還是工業或其他類型的公會？暫時停業與永久廢業不同；請先不要直接刪除公司會籍。確認公會類型後，才能判斷決議和報送程序。',steps:[],refs:[]};
@@ -113,5 +148,5 @@ function route(q,prior){
  return {direct:true,guarded:true,category:'商業團體｜會籍狀態',title:'暫停營業、復業和退會要分開',summary:steps.slice(0,3).map(x=>x.join('：')).join(' '),steps,refs:[ref(14,'依法退會'),ref(65,'暫時停業的會籍註銷'),...(Object.values(states).some(s=>['notWarned','duesSuspended','duesCheck'].includes(s))?[ref(64,'欠繳會費的處分順序')]:[]),...(/理事|監事/.test(t)?[ref(25,'原理監事解任及遞補'),ref(62,'各級商業會準用')]:[])],commercialClosureOralContext:{...(correction?prior:{}),...states,_owners:{...(correction?prior?._owners:{}),...owners}},questionState:{focus:'cross-commercial-closure-oral'}};
 }
 if(typeof module==='object'&&module.exports)module.exports={route,classify};
-else root.verifiedCommercialClosureOral=route;
+else {root.verifiedCommercialClosureOral=route;root.verifiedCommercialSingleStatusDues=(s,p)=>singleStatusAndDues(String(s??'').normalize('NFKC').replace(/\s+/g,''),p);}
 })(typeof window!=='undefined'?window:globalThis);

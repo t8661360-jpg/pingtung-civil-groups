@@ -11,6 +11,24 @@ const branchSpecial={title:'內政部函令：不動產經紀業分公司的登�
 const noGuild={title:'內政部：縣內未設該業商業同業公會時加入當地商業會',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219736'};
 const lookupCompany={title:'經濟部：商工登記公示資料查詢',source:'https://findbiz.nat.gov.tw/'};
 const lookupGuild={title:'屏東縣政府：人民團體名冊',source:'https://data.gov.tw/dataset/142753'};
+const localChamberOpinion={title:'內政部：縣內無對口公會，公司應加入商業會',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219420'};
+function resolvedPingtungBranch(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s/g,'');
+ if(t.length>320||!/屏東/.test(t)||!/分公司/.test(t)||!/入會|加入|加哪|進縣商會|逾期|應向哪(?:個|一個)(?:組織|團體)辦/.test(t))return null;
+ if(/工業|工會|合作社|社團法人|基金會|連鎖加盟|特許|外國公司|不動產|保險|金融|多業別|兼營|會費|選舉|退會|另有一個|另有一間|整個公會本身|公會本身還|會員代表/.test(t))return null;
+ if(!/(?:總公司|總部).{0,14}(?:外縣|外地|別縣)|外縣(?:市)?(?:的)?總公司/.test(t))return null;
+ const facts=t.replace(/不是(?:沒|沒有|未)辦分公司(?:登記)?/g,'已辦分公司登記')
+   .replace(/不是(?:縣內|屏東縣內|屏東|當地)?(?:找得到|有)(?:對口|相符|對應)(?:的)?(?=(?:商業同業)?公會)/g,'確無相符的');
+ if(/不確定|不知道|尚未核對|還沒查|不清楚|(?:不是|並非)(?:確)?(?:沒有|無)(?:對口|相符|對應)|未(?:辦|作|設立|獨立)?登記|沒(?:有)?(?:正式)?(?:辦)?(?:分公司)?登記|未開業|沒開張|還沒營業|如果|假如|可能/.test(facts))return null;
+ const knownRegistration=/已(?:經)?(?:有|正式|合法|依法)?(?:辦(?:妥|好)?)?(?:分公司)?登記|有正式辦分公司登記|正式(?:辦)?分公司登記|分公司正式登記|依法登記/.test(facts);
+ const knownOpen=/已(?:經)?(?:正式|實際)?(?:開始|在屏東)?(?:開業|營業|開張)|而且(?:實際)?(?:已|已經)?(?:開始)?(?:開張|開業|營業)|也(?:正式)?開張/.test(facts);
+ const noCounter=/(?:確認|確定|確實|確)?(?:無|沒有|沒)(?:任何|對口|相符|對應|該業|這行|當地|縣內){0,3}(?:的)?(?:商業同業公會|同業公會|商業公會|公會)/.test(facts);
+ if(!knownRegistration||!knownOpen||!noCounter)return null;
+ return {direct:true,guarded:true,resolvedPingtungBranch:true,category:'商業團體｜屏東分公司入會',title:'已登記及開業、縣內確無對口公會：向屏東縣商業會辦理',
+  summary:'按你說的情況，依法登記且已開業的屏東分公司，縣內確無相符的商業同業公會，應向屏東縣商業會辦理入會，期限原則自實際開業後一個月。總公司只在外縣市入會，不會當然涵蓋屏東。',
+  steps:[['先核實際開業日與會籍範圍','以所在地、公會組織區域和實際業別核對，不用總公司外縣入會日或登記核准日一概替代開業日。若兩邊其實落在同一組織區域，需查原會籍涵蓋，不在同一公會重複入會。'],['向縣商業會備資料','可用分公司登記、營業業別、開業及原會籍資料核對。這是問公司入會，不是會議代理。若日後確認反而有相符地區與業別的同業公會，改依該公會的入會程序。']],
+  refs:[biz,law('商業團體法','D0050100',55),law('商業團體法','D0050100',62),localChamberOpinion,branchOpinion],questionState:{focus:'pingtung-branch-no-corresponding-guild'}};
+}
 function businessBranch(raw){
  const q=String(raw??'').trim(),t=q.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>275||/職業工會|產業工會|企業工會|工業同業公會|工業會|合作社|社團法人|基金會|社區發展協會|戶籍|外國公司|境外|保險|金融|分會|支會|選舉|理事長|欠費|罷免/.test(t))return null;
@@ -29,7 +47,7 @@ function businessBranch(raw){
  return {direct:true,guarded:true,category:'商業公會｜分公司及門市入會',title:same&&own?'同一公司同縣市同業：不重複加入同一公會':ambiguity?'先查分公司登記與所在地公會':'先分屏東店的登記、業別與所在地',summary,steps,refs:[biz,law('商業團體法','D0050100',55),branchOpinion,branchSpecial,noGuild,lookupCompany,lookupGuild],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 function route(q){
- const store=businessBranch(q);if(store)return store;
+ const store=resolvedPingtungBranch(q)||businessBranch(q);if(store)return store;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>225||!/協會|社會團體/.test(t)||!/公會/.test(t)||!/外縣市|不是屏東人|非屏東人|屏東人|非本地|在外縣|不住|沒住|居住|住在|戶籍|設籍/.test(t)||!/入會|加入|當會員|會員資格/.test(t)||/合作社|工會|聯合會|罷免|除名|欠費|退會|退費|雙廠|監票|收款/.test(t))return null;
  const kinds=[/商業同業公會|商業公會|商會/.test(t),/工業同業公會|工業公會|工業會/.test(t),/醫師公會|專業公會|職業公會|自由職業公會|專業職業公會/.test(t)];
@@ -40,4 +58,5 @@ function route(q){
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
 root.verifiedAssociationGuildJoinLocation=route;
+root.verifiedResolvedPingtungBranch=resolvedPingtungBranch;
 })(typeof window!=='undefined'?window:globalThis);

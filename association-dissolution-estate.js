@@ -5,6 +5,19 @@ const c=n=>ref('民法','B0000001',n), p=n=>ref('人民團體法','D0050091',n);
 const guide=ref('人民團體會務輔導辦法','D0020094',27), dues=ref('社會團體財務處理辦法','D0050097',14);
 const interpretation={title:'法務部法律字第11003504230號：人民團體解散程序',source:'https://mojlaw.moj.gov.tw/LawContentExShow.aspx?id=FE348483&type=e'};
 const county={title:'屏東縣政府對民間團體補助經費作業要點第8、8之一及10點',source:'https://portal.ptc.edu.tw/bulletin/attachment.php?a_sn=33872&b_sn=B114003910'};
+function publicMemberResidue(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>250)return null;
+ const subject=t.replace(/(?:不(?:是|屬於)|並非)(?:一般|商業(?:同業)?|職業|工業)?(?:公會|工會|合作社)(?=[，。；,;]|$)/g,'');
+ if(/公會|工會|合作社|農會|漁會|財團法人|未.{0,5}法人登記|沒有.{0,5}法人登記|沒辦.{0,5}法人登記|不是公益|並非公益|補助|會費|墊款|借款|候補|出席|表決|補選|所得稅|募款/.test(subject))return null;
+ if(!/公益社團法人/.test(subject)&&!(/社團法人/.test(subject)&&/以公益為目的|公益為設立目的/.test(subject)))return null;
+ if(!/清算|解散/.test(subject)||!/(?:清算|解散).{0,14}(?:剩|賸|餘)|(?:賸餘|剩餘)財產|剩下的錢/.test(subject))return null;
+ if(!/(?:分(?:配)?給|發給|歸(?:給|屬)於?|分給|平分給).{0,6}(?:自然人|個人|社員|會員|理監事|營利)|(?:會員|社員).{0,6}(?:均分|平分|分紅)/.test(subject))return null;
+ return {direct:true,category:'公益社團法人｜清算賸餘',title:'就算章程有寫，也不能把清算賸餘分給會員個人',summary:'不可以。以公益為目的的社團法人，即使章程寫明或會員大會同意，也不得把清償後的賸餘財產分給自然人或以營利為目的的團體。',steps:[
+ ['先清債，再處理賸餘','請清算人先收取債權、清償債務，再依適用的特別法、合法的章程或大會決議確認接收對象。'],
+ ['找不到合法的歸屬規定時','若沒有法律、有效章程或大會決議可作歸屬依據，依民法第44條歸法人住所所在地的地方自治團體。請持清算清冊及章程向管轄法院確認，先不要分款。']
+ ],refs:[c(40),c(44)],questionState:{focus:'public-corporate-residue',domain:'association-dissolution-estate'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q){
  const input=String(q??'').trim(), t=input.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>460||!/協會|社會團體|社團法人/.test(t)||!/解散|清算/.test(t)||/合作社|公會|工會|農會|漁會|財團法人/.test(t))return null;
@@ -53,6 +66,7 @@ function route(q){
  {label:'僅立案，未辦法人登記',question:input+'；登記狀態確認：未辦法院法人登記'}
  ]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,publicMemberResidue};return;}
 root.verifiedAssociationDissolutionEstate=route;
+root.verifiedPublicCorporateMemberResidue=publicMemberResidue;
 })(typeof window!=='undefined'?window:globalThis);

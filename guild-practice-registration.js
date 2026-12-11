@@ -40,7 +40,7 @@ function guildPractice(q){
  const physical=physicalTherapyPractice(q);
  if(physical)return physical;
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
- if(t.length>185||/地政士|建築師|律師|藥師|牙醫師|中醫師|獸醫師|物理治療師|職能治療師|外籍|外國人|懲戒|改選|罷免|任期|理事長|解散|工會|工業同業公會|信用合作社|社員/.test(t))return null;
+ if(t.length>185||/地政士|建築師|律師|藥師|牙醫師|中醫師|獸醫師|物理治療師|職能治療師|外籍|外國人|懲戒|改選|罷免|任期|理事長|解散|工會|工業同業公會|信用合作社|社員|全國聯合會|全聯會|上級(?:團體|公會)/.test(t))return null; /* 1211：公會加入全國聯合會是團體層級，交給 professionalUpperJoin */
  const news=/執業|執登|執照|執行業務|加入|入會|公會.{0,4}(?:拒絕|退件)|上班/.test(t);
  const qualifiers=/何時|先|要不要|需要|資格|一定|可以|能否|能不能|能.{0,3}不|有沒有|沒(?:有)?加入|未加入|還沒|拒收|拒絕|怎麼|如何|要.{0,4}辦|應不應|得不|可否|沒入會/.test(t);
  if(!news||!qualifiers)return null;

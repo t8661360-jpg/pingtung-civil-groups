@@ -30,6 +30,44 @@ function route(q){
  if(done)steps.push(past);
  return {direct:true,category:'人民團體會務｜會員名冊與大會召集',title:formal?'依法書面請求的臨時大會，使用最近一次審定名冊':ordinary?'定期大會要先審名冊，不能因來不及就沿用舊名冊':'先分定期大會，還是依法連署或發函的臨時大會',summary:formal?'如果符合書面連署或監事會發函的法定程序，這場臨時大會用最近一次已由理事會審定的名冊。':'大會適用的名冊要看召集原因，不能只因時間不夠就一律使用舊名冊。',steps,refs:[assoc(25),guide(10),guide(15),...(done?[assoc(58),civil]:[])],questionState:{focus:'compound'},...(uncertain?{choiceHeading:'這場大會是怎麼召集的？',choices:[{label:'一般定期大會',question:'協會的定期會員大會沒有開理事會重新審會員名冊，大會還能照開嗎？'},{label:'已依法連署或發函的臨時大會',question:'協會會員達五分之一以上且已依規定書面連署，臨時會員大會可用上次理事會審的名冊嗎？'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+
+function rosterDeadlock(q,held){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>300||/合作社|社員大會|公會|工會|農會|漁會|公司|股東|財團法人|管委會|學生會|新問題|換題/.test(t))return null;
+ const scope=/協會|社會團體|人民團體|社團法人/.test(t);
+ const roster=/名冊|名單|名額名單|審定會員|確認會員|認.{0,6}會員資格/.test(t);
+ const noBoard=/無法成會|開不成|沒法開|無法開|沒辦法核|審不出|沒法.{0,7}通過|無法.{0,8}審定|少到/.test(t);
+ const board=/理事/.test(t);
+ const follow=held&&/^(?:延續|補充|更正|同一(?:案|個|場)|剛才|那(?:如果|這|份|位)|已確認)/.test(t);
+ const click=/^櫃檯確認名冊原因:(exit|absent)$/.exec(t);
+ if(click&&held!=='unknown')return null;
+ if(!click&&!(scope&&roster&&noBoard&&board||follow&&(/請假|退會|出會|沒出會/.test(t)&&roster||/會員|名單|名冊/.test(t)&&/委託|代理|繳費證明/.test(t))))return null;
+ if(!click&&/財產處分|解散|補助|會費退費|送法院|名冊公開|上傳|影印|下載|索取/.test(t))return null;
+ // Chair/director resignation is not withdrawal from the association.
+ const absent=/一個都沒出會|沒有(?:理事)?(?:退會|出會)|(?:不是|並未)(?:真的)?(?:退會|出會)|只是.{0,12}請假|只是.{0,8}缺席|(?:僅|只)辭理事|辭了理事.{0,8}仍是會員/.test(t);
+ const cause=t.replace(/(?:不是|不只)(?:普通(?:的|一次)?)?[^，。；：、！？,;]{0,22}(?:流會|請假|缺席)(?:[，。；：、,;]|$)/g,'');
+ const departed=/已出會|已退會|(?:已經|真的)退出|不當會員|退出協會|理事出會|出會特例/.test(cause);
+ const seats=/九(?:席|位|個)(?:理事|裡)|理事(?:有)?九(?:席|位|個)|9(?:席|位|個)(?:理事|裡)|理事(?:有)?9(?:席|位|個)/.test(cause);
+ const tally=seats&&/(?:五|六|七|八|九|[5-9])(?:位|個|人)(?:已|退|出|不當|是)/.test(cause);
+ const low=/不到半數|沒有過半|未達過半|沒過半/.test(t)||seats&&/(?:四|三|兩|二|一|[1-4])(?:位|個|人)(?:已|退|出|不當)/.test(cause);
+ const majority=departed&&(/多數|過半|大半|只剩不到一半/.test(cause)||tally);
+ const knownExit=click?.[1]==='exit'||(!absent&&!low&&majority);
+ const knownNo=click?.[1]==='absent'||absent||low;
+ const status=knownNo?'absent':knownExit?'exit':follow&&!departed&&/委託|代理|繳費證明/.test(t)?held:'unknown';
+ const summary=status==='exit'?'可以。以最近一次經理事會審定具資格者為應出席人員召開會員（代表）大會，由大會辦理會員（代表）資格的審定。':status==='absent'?'不能只因這次理事沒到齊、只是辭職，或沒有多數理事因出會而不能成會，就套用第10條第5項的名冊例外。應先依法安排理事會審定。':'如果確實是多數理事出會，且因此不能成會審定新名冊，可以用最近一次已審定具資格者召開大會，由大會審定會員資格。只有一次沒開成，不能直接套用；請先確認理事出會是否達多數。';
+ const steps=[status==='exit'?['這次大會要做什麼','先用最近一次已審定、仍具資格的人員開會，議程列會員資格審定。不是把未審定的名單或全部歷史名冊直接當成出席名單；已確認喪失資格者不能行使會員權利。']:common];
+ const refs=[guide(10)];
+ if(/委託|代理/.test(t)){
+  steps.push(['已具資格的會員不能親到','得以書面委託同一團體的其他合格會員（代表），每位受託人最多代理一人。第42條要求書面，並未寫所有情況只能採紙本；可先和協會核對收件方式。']);
+  refs.push(assoc(42));
+ }
+ if(/繳費證明|光拿.{0,6}投票|沒被審定/.test(t)){
+  steps.push(['未經審定的人','不能只拿繳費證明就自行簽到投票；先依程序審定會員資格，繳費證明可以作為查核資料。']);
+  refs.push(assoc(16));
+ }
+ return {direct:true,category:'一般協會｜理事多數出會與大會名冊',title:'理事會無法審定新名冊：看不能成會的原因',summary,steps,refs,rosterDeadlockContext:status,...(status==='unknown'?{choiceHeading:'理事會為什麼沒辦法審定名冊？',choices:[{label:'多數理事已退出協會',question:'櫃檯確認名冊原因:exit'},{label:'只是缺席或未達多數出會',question:'櫃檯確認名冊原因:absent'}]}:{})};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,rosterDeadlock};return;}
 root.verifiedAssociationRosterElectionExceptions=route;
+root.verifiedAssociationRosterDeadlock=rosterDeadlock;
 })(typeof window!=='undefined'?window:globalThis);

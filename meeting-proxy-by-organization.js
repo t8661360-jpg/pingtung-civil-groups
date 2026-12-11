@@ -256,6 +256,26 @@ function proxyRoute(q,previous){
 function make(title,summary,steps,refs,context,ask){
  return {direct:true,category:'會務｜委託出席與改章',title,summary,steps,refs,meetingProxyByOrgContext:context,questionState:{focus:'cross-meeting-proxy-by-org'},...(ask?{choiceHeading:ask,choices:Object.entries(labels).map(([k,label])=>({label,question:'櫃檯確認大會代理:'+k}))}:{})};
 }
+function coopIndividualProxyLimit(question,last){
+ const t=normalize(question);
+ if(!t||t.length>350||/信用合作社|信合社|協會|公會|工會|農會|漁會|社員代表|理事會|監事會|社務會|準社員|死亡|過世|身故|選舉|改選|罷免|除名|解散|修章|成會|門檻|傳票/.test(t))return null;
+ const direct=/合作社/.test(t)&&/社員大會/.test(t);
+ const follow=!direct&&last?.case==='coop-individual-proxy-limit'&&/^(?:更正|補充|反過來|同一場|那如果)/.test(t);
+ if(!direct&&/換一個問題|新題|新問題/.test(t)||!direct&&!follow||!/代理|委託|幫.{0,5}(?:去開|投|出席|兩個人)|拿.{0,8}委託/.test(t))return null;
+ const beyond=/(?:同時|一次)?(?:代理|代替|代|幫)(?:了)?(?:[23456789]|二|兩|三|四|五|六|七|八|九|十|多)(?:位|個|人|名)|(?:拿|收|接|帶|持有|有了|給我)(?:著|了)?(?:第[二2]|[2-9]|兩|二|三|四|多)(?:張|份)(?:書面(?:的)?)?(?:委託(?:書)?|嗎|呢|[，,；;。？?]|$)|(?:還|再)(?:拿|收|接)(?:一|1)(?:張|份).{0,5}委託/.test(t);
+ const justOne=/(?:只有|只拿|只收|就|僅)(?:一|1)(?:位|名|人|張|份).{0,8}(?:書面|委託)|(?:書面委託|代理)(?:那|這)?(?:一|1)(?:位|人|個)/.test(t);
+ const secondDenied=/(?:不是|沒有|並非)(?:[2二兩])(?:個人|人|位|份|張)|另一位.{0,7}(?:撤回|取消)/.test(t);
+ const nonMember=/(?:不是|並非|非)(?:社員|社內社員)|未入社|沒有社員資格|未具社員資格/.test(t)&&!/不是社員代表大會/.test(t);
+ const oral=/只有口頭|只是口頭|沒有書面|沒寫委託|沒寫書面|不用書面/.test(t);
+ const limit=/一人.{0,9}(?:代理|委託|代).{0,4}(?:幾個|幾位|幾人|幾名)|代理上限/.test(t);
+ if(!(beyond||justOne||nonMember||oral||limit))return null;
+ const over=beyond&&!(justOne&&secondDenied);
+ let summary=over?'不能同時代理兩位以上。即使有兩份書面委託，同一位受託社員最多代一人。':nonMember?'不是該合作社的社員，不能在社員大會代理。':oral?'不能僅憑口頭委託代理，必須有書面。':justOne?'可以。若受託人是同一合作社的合格社員，且只有一份有效的書面委託，可以代理那一位。':'同一位受託社員最多代理一人，且要有書面委託。';
+ if(over&&nonMember)summary+=' 另一位不是社員的配偶不能代理任何一位，即使有書面也不行。';
+ const steps=[['書面委託與受託人資格分開核對','不能出席的社員，可以書面委託同一合作社的其他社員。資格要核對，不能把一人持有的兩份書面都算入出席或表決。']];
+ if(over)steps.push(['第二位另找合格社員','請第二位委託人另找可以出席、尚未受託的社員，按規定出具書面；現場如有重複委託，由會務人員核對，本站不指定哪一份優先。']);
+ return {direct:true,category:'普通合作社｜社員大會書面代理',title:'同一位社員最多只能代理一人',summary,steps,refs:[law('合作社法第50條','D0050112',50)],meetingProxyByOrgContext:{case:'coop-individual-proxy-limit'},questionState:{focus:'cross-meeting-proxy-by-org'}};
+}
 function coopOrdinaryAssemblyProxy(question,last){
  const raw=normalize(question);
  if(!raw||raw.length>440)return null;
@@ -263,13 +283,13 @@ function coopOrdinaryAssemblyProxy(question,last){
  if(/信用合作社|信合社|協會|公會|會員大會|社員代表|監事會|社務會|改選|罷免|除名|解散|合併|修章|變更章程|兩張都|多張|不確定委託|委託.{0,5}效力不明/.test(t))return null;
  const explicit=/普通合作社|一般合作社/.test(t)&&/社員大會/.test(t);
  const follow=!explicit&&last?.case==='coop-ordinary-proxy'&&/^(?:補充|更正|同一場|那剛剛)/.test(t)&&!/換題|另問|另一場|下一場|改成(?:普通|一般)|下一個/.test(t)&&/(?:並|也|其實|根本)?(?:沒有|沒|無)(?:正式)?書面(?:委託|授權)?|不是書面|只是口頭|沒有委託書/.test(t)&&!/(?:實到|出席).{0,4}(?:變成|改成)|(?:從|原本)\d+.{0,7}(?:改|成)\d+/.test(t);
- if(!explicit&&!follow)return null;
+ if(!explicit&&!follow)return coopIndividualProxyLimit(question,last);
  const n=(re)=>{const q=t.match(re)?.[1];return q==null?null:q==='一'?1:Number(q);};
  const total=follow?last.total:n(/(?:全體|共有|共|有)?(\d{1,5})(?:位|名|個)社員(?=(?:[,。;、]|[、,。]|[0-9]|中|裡))/);
  const onsite=n(/(\d{1,5})(?:人|位|名)(?:在場|現場簽到|到場簽到|親自出席|實際到場)/)??n(/(?:實到|現場(?:有)?|親到|到場)(?:還是|仍是|共)?(\d{1,5})(?:位|人|名)/)??(follow?last.onsite:null);
  const confirmedProxy=n(/(?:另(?:有|加|外)?|再加|加上?)([一1])(?:人|張|份)(?:由在場社員持有的)?(?:合法|有效)(?:書面)?委託(?:書)?/);
  const noPaper=/(?:並|也|其實|根本)?(?:沒有|沒|無)(?:正式)?書面(?:委託|授權)?|不是書面|只是口頭|沒有委託書/.test(t);
- if(!Number.isInteger(total)||!Number.isInteger(onsite)||total<1||onsite<0||onsite>total||!noPaper&&confirmedProxy!==1||noPaper&&confirmedProxy===1)return null;
+ if(!Number.isInteger(total)||!Number.isInteger(onsite)||total<1||onsite<0||onsite>total||!noPaper&&confirmedProxy!==1||noPaper&&confirmedProxy===1)return coopIndividualProxyLimit(question,last);
  if(!follow&&!/成會|可(?:不可以|以)?開|能(?:不|否)?開|過半|表決|決議/.test(t))return null;
  const proxy=noPaper?0:confirmedProxy;
  if(onsite+proxy>total||proxy>onsite)return null;

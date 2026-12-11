@@ -1587,6 +1587,8 @@ function smartFallback(q,kb){
   return{related:parts.related||[],category:parts.category||"服務說明",title:parts.title||"小屏的回覆",summary:parts.summary,steps:parts.steps||[],docs:parts.docs||[],where:parts.where||[],guide:parts.guide||[],laws:parts.laws||[],notes:parts.notes||[],refs:parts.refs||[],groups:parts.groups||[],dirMeta:parts.dirMeta||"",staff:parts.staff||[],actions:parts.actions||[]};
 }
 let individualMemberProxyContext=null;
+let associationRosterDeadlockContext=null;
+let commercialMemberSolicitationContext=null;
 let associationDirectorDenominatorContext=false;
 let commercialRepresentativeBankruptcyContext=false;
 let financeMeetingPlanner, postponedProxyDateQuestion, assemblyRecountQuestion, sameDayReportQuestion, cooperativeExpulsionQuestion;
@@ -1706,6 +1708,7 @@ let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
 let wageAndDissolutionContext=null;
+let strictFinancialDisposalContext=null;
 let ordinaryAgendaContext=null;
 let qualifiedAssemblyReceiptContext=null;
 let associationEquipmentEstateContext=null;
@@ -1778,6 +1781,7 @@ let associationTaxSplitContext=null;
 let employmentExitContext=null;
 let noticeCalendarContext=null;
 let paymentOrderContext=false;
+let associationFinancialControlsContext=null;
 let fineLiabilityContext=null;
 let charterConsentContext=null;
 let charterVoteContext=null;
@@ -1806,6 +1810,7 @@ let candidateMembershipContext=null;
 let budgetAssemblyContext=null;
 let sharedAssociationAccountContext=null;
 let grossReceiptContext=null;
+let coopCreditorContext=null;
 let chairBankSuccessionContext=null;
 let associationExitSequenceContext=null;
 let associationDisclosureRecordContext=null;
@@ -1850,6 +1855,8 @@ async function ask(q){
   const groupFlow=window.verifiedOrganizationGroup?.(groupQuestion,groupContext);
   if(groupFlow){window.verifiedOrganizationGroupContext=true;renderAnswer(groupQuestion,groupFlow);return;}
 
+  const heldRosterDeadlock=associationRosterDeadlockContext;associationRosterDeadlockContext=null;
+  const heldCommercialMemberSolicitation=commercialMemberSolicitationContext;commercialMemberSolicitationContext=null;
   const heldCooperativeElectionPostmark=cooperativeElectionPostmarkContext;cooperativeElectionPostmarkContext=null;
   const heldCommercialResignationRecall=commercialResignationRecallContext;commercialResignationRecallContext=null;
   const heldCommercialWarningStage=commercialWarningStageContext;commercialWarningStageContext=null;
@@ -1910,6 +1917,7 @@ async function ask(q){
   const heldEmploymentExit=employmentExitContext;employmentExitContext=null;
   const heldNoticeCalendar=noticeCalendarContext;noticeCalendarContext=null;
   const heldPaymentOrder=paymentOrderContext;paymentOrderContext=false;
+  const heldAssociationFinancialControls=associationFinancialControlsContext;associationFinancialControlsContext=null;
   const heldFineLiability=fineLiabilityContext;fineLiabilityContext=null;
   const heldCharterConsent=charterConsentContext;charterConsentContext=null;
   const heldCharterVote=charterVoteContext;charterVoteContext=null;
@@ -2093,6 +2101,7 @@ async function ask(q){
   const heldAssociationSpecialTally=associationSpecialTallyContext;associationSpecialTallyContext=null;
   const heldSharedAssociationAccount=sharedAssociationAccountContext;sharedAssociationAccountContext=null;
   const heldGrossReceipt=grossReceiptContext;grossReceiptContext=null;
+  const heldCoopCreditor=coopCreditorContext;coopCreditorContext=null;
   const heldVideoVote=videoVoteContext;videoVoteContext=false;
   const heldCoopBallot=coopBallotContext;coopBallotContext=null;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
@@ -2114,13 +2123,34 @@ async function ask(q){
   const virtualAssetIndustryName=window.verifiedVirtualAssetIndustryName?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetIndustryName){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetIndustryName.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetIndustryName);return;}
 
+  const heldStrictDisposal=strictFinancialDisposalContext;strictFinancialDisposalContext=null;
+  const strictDisposal=window.verifiedStrictFinanceDisposal?.(originalAsk,heldStrictDisposal);
+  if(strictDisposal){financeMeetingPlanner=null;strictFinancialDisposalContext=strictDisposal.financialDisposalContext||null;renderAnswer(originalAsk.replace(/[;；]財務銷毀團體:(soc|guild)$/,""),strictDisposal);return;}
+  const ownCopyCost=window.verifiedAssociationOwnCopyCost?.(originalAsk);
+  if(ownCopyCost){financeMeetingPlanner=null;subjectAccessContext=null;renderAnswer(originalAsk,ownCopyCost);return;}
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const associationSeparateAgenda=window.verifiedAssociationSeparateAgendaCounts?.(originalAsk,heldPropertySecurity);
   if(associationSeparateAgenda){financeMeetingPlanner=null;propertySecurityContext=associationSeparateAgenda.propertySecurityContext;renderAnswer(originalAsk,associationSeparateAgenda);return;}
+  const resolvedPingtungBranch=window.verifiedResolvedPingtungBranch?.(originalAsk);
+  if(resolvedPingtungBranch?.resolvedPingtungBranch){financeMeetingPlanner=null;renderAnswer(originalAsk,resolvedPingtungBranch);return;}
+  const explicitGovRequest=window.verifiedRecordAccessTriage?.(originalAsk,heldGovRecords);
+  if(explicitGovRequest?.questionState?.focus==='cross-government-records-time-transfer'){
+    financeMeetingPlanner=null;govRecordsContext=explicitGovRequest.govRecordsContext;renderAnswer(originalAsk,explicitGovRequest);return;
+  }
+  const associationFinancialControls=window.verifiedAssociationFinancialControls?.(originalAsk,heldAssociationFinancialControls);
+  if(associationFinancialControls){financeMeetingPlanner=null;associationFinancialControlsContext=associationFinancialControls.financialControlsContext;renderAnswer(originalAsk,associationFinancialControls);return;}
+  const publicMemberResidue=window.verifiedPublicCorporateMemberResidue?.(originalAsk);
+  if(publicMemberResidue){financeMeetingPlanner=null;renderAnswer(originalAsk,publicMemberResidue);return;}
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const accurateFundraisingStage=window.verifiedCharitableFundraisingStageCorrection?.(originalAsk,heldFundCloseout);
   if(accurateFundraisingStage){fundCloseoutContext=accurateFundraisingStage.fundCloseoutContext;financeMeetingPlanner=null;renderAnswer(originalAsk,accurateFundraisingStage);return;}
+  const rosterDeadlock=window.verifiedAssociationRosterDeadlock?.(originalAsk,heldRosterDeadlock);
+  if(rosterDeadlock){financeMeetingPlanner=null;associationRosterDeadlockContext=rosterDeadlock.rosterDeadlockContext;renderAnswer(originalAsk.replace(/^櫃檯確認名冊原因:(exit|absent)$/,(m,k)=>k==="exit"?"多數理事已退出協會":"只是缺席或未達多數出會"),rosterDeadlock);return;}
+  const commercialMemberSolicitation=window.verifiedCommercialMemberSolicitation?.(originalAsk,heldCommercialMemberSolicitation);
+  if(commercialMemberSolicitation){financeMeetingPlanner=null;commercialMemberSolicitationContext=commercialMemberSolicitation.commercialMemberSolicitationContext;renderAnswer(originalAsk,commercialMemberSolicitation);return;}
+  const coopDeclined=window.verifiedCoopDeclinedElection?.(originalAsk);
+  if(coopDeclined){financeMeetingPlanner=null;renderAnswer(originalAsk,coopDeclined);return;}
   const memberMeetingRights=window.verifiedMemberMeetingRights?.(originalAsk,heldAssociationDuesVote);
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const coopNonmemberBusiness=window.verifiedCoopNonmemberBusiness?.(originalAsk,heldCoopNonmemberBusiness);
@@ -2129,12 +2159,16 @@ async function ask(q){
   if(associationContactNoticeSplit){financeMeetingPlanner=null;associationContactNoticeSplitContext=associationContactNoticeSplit.associationContactNoticeSplitContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactNoticeSplit);return;}
   const personalCopyAndMinutes=window.verifiedPersonalCopyAndMinutes?.(originalAsk,heldSubjectAccess);
   if(personalCopyAndMinutes){financeMeetingPlanner=null;subjectAccessContext=personalCopyAndMinutes.subjectAccessContext;renderAnswer(originalAsk,personalCopyAndMinutes);return;}
+  const ownAssociationRetention=window.verifiedOwnAssociationDataRetention?.(originalAsk,heldPersonalRights);
+  if(ownAssociationRetention){personalRightsContext=ownAssociationRetention.personalRightsContext;renderAnswer(originalAsk,ownAssociationRetention);return;}
   const associationContactAndRecords=window.verifiedAssociationContactAndRecords?.(originalAsk,lastOwnContactAndRecords);
   if(associationContactAndRecords){financeMeetingPlanner=null;ownContactAndRecordsContext=associationContactAndRecords.ownContactAndRecordsContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactAndRecords);return;}
   const venueOfficeRecords=window.verifiedAssociationVenueOfficeRecords?.(originalAsk,lastAssociationVenueOffice);
   if(venueOfficeRecords){financeMeetingPlanner=null;associationVenueOfficeContext=venueOfficeRecords.associationVenueOfficeContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會會址:(same|changed)$/,(m,k)=>k==="same"?"只換會場，會址不變":"正式會址也改了"),venueOfficeRecords);return;}
   const socialNoticeTimeline=window.verifiedSocialNoticeTimeline?.(originalAsk,heldSocialNoticeTimeline);
   if(socialNoticeTimeline){financeMeetingPlanner=null;socialNoticeTimelineContext=socialNoticeTimeline.socialNoticeTimelineContext;renderAnswer(originalAsk,socialNoticeTimeline);return;}
+  const minutesSignatureClock=window.verifiedMeetingMinutesClockWithLateSignature?.(originalAsk,heldAnnualAccounts);
+  if(minutesSignatureClock){financeMeetingPlanner=null;annualAccountsContext=minutesSignatureClock.annualAccountsContext;renderAnswer(originalAsk,minutesSignatureClock);return;}
   const closedRecordsAndNotice=window.verifiedAssociationClosedRecordNotice?.(originalAsk,lastClosedRecordNotice);
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const commercialBoardDeparture=window.verifiedCommercialBoardDeparture?.(originalAsk,heldMeetingProxyByOrg);
@@ -2143,6 +2177,12 @@ async function ask(q){
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
   const colloquialAnnualMinutes=window.verifiedColloquialAnnualMinutes?.(originalAsk,heldAnnualAccounts);
   if(colloquialAnnualMinutes){financeMeetingPlanner=null;annualAccountsContext=colloquialAnnualMinutes.annualAccountsContext;renderAnswer(originalAsk,colloquialAnnualMinutes);return;}
+  const coopClosingFormContrast=window.verifiedCoopClosingFormContrast?.(originalAsk);
+  if(coopClosingFormContrast){financeMeetingPlanner=null;renderAnswer(originalAsk,coopClosingFormContrast);return;}
+  const correctedAssociationFinanceForm=/更正|改問|改一下|現在(?:只)?問/.test(originalAsk)&&/不是(?:普通)?合作社|不問(?:普通)?合作社/.test(originalAsk)&&/一般(?:協會|社會團體)/.test(originalAsk)?window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance):null;
+  if(correctedAssociationFinanceForm?.annualFinanceContext?.income!=null){financeMeetingPlanner=null;annualFinanceContext=correctedAssociationFinanceForm.annualFinanceContext;renderAnswer(originalAsk,correctedAssociationFinanceForm);return;}
+  const formOutcomeCombo=/決算/.test(originalAsk)&&/表式|附件[一二12]|用哪(?:[一個份張套]){0,2}表|表用哪(?:一)?份/.test(originalAsk)&&/閉會|紀錄|記錄/.test(originalAsk)&&/帳號|電話|個資|(?:尚未|未|沒有|沒)通過決算|決算.{0,6}(?:未通過|沒過|被否決)/.test(originalAsk)?window.verifiedSocialClosingForms?.(originalAsk,heldAnnualFinance):null;
+  if(formOutcomeCombo?.annualFinanceContext?.fiscalConfirmed===true&&formOutcomeCombo.annualFinanceContext.income!=null){financeMeetingPlanner=null;annualFinanceContext=formOutcomeCombo.annualFinanceContext;renderAnswer(originalAsk,formOutcomeCombo);return;}
   const annualFinanceAssemblyBranches=window.verifiedAnnualFinanceAssemblyBranches?.(originalAsk,heldAnnualFinanceAssemblyBranches);
   if(annualFinanceAssemblyBranches){financeMeetingPlanner=null;annualFinanceAssemblyBranchesContext=annualFinanceAssemblyBranches.annualFinanceAssemblyBranchesContext;renderAnswer(originalAsk.replace(/^櫃檯確認年度大會:(social|guild|chamber)(regular|late|rejected)$/,(m,g,k)=>k==='regular'?'已如期開完且通過決算':k==='rejected'?'大會已開但決算未通過':'確實不能及時召開'),annualFinanceAssemblyBranches);return;}
   const professionalCap=window.verifiedProfessionalNumericCap?.(originalAsk,heldProxyCap);
@@ -2174,6 +2214,8 @@ async function ask(q){
   if(commercialPairedAdmission){financeMeetingPlanner=null;localGuildContext=commercialPairedAdmission.localGuildContext;renderAnswer(originalAsk,commercialPairedAdmission);return;}
   const countyActorMembership=window.verifiedCountyActorMembership?.(originalAsk,heldCountyActorMembership);
   if(countyActorMembership){financeMeetingPlanner=null;countyActorMembershipContext=countyActorMembership.countyActorContext;renderAnswer(originalAsk,countyActorMembership);return;}
+  const commercialSingleStatusDues=window.verifiedCommercialSingleStatusDues?.(originalAsk,heldCommercialClosureOral);
+  if(commercialSingleStatusDues){financeMeetingPlanner=null;commercialClosureOralContext=commercialSingleStatusDues.commercialClosureOralContext;renderAnswer(originalAsk,commercialSingleStatusDues);return;}
   const commercialMemberBusiness=window.verifiedCommercialMemberBusinessStages?.(originalAsk,heldCommercialMemberBusiness);
   if(commercialMemberBusiness){financeMeetingPlanner=null;commercialMemberBusinessContext=commercialMemberBusiness.commercialMemberBusinessContext;renderAnswer(originalAsk,commercialMemberBusiness);return;}
   const commercialWarningStage=window.verifiedCommercialWarningStage?.(originalAsk,heldCommercialWarningStage);
@@ -2188,6 +2230,10 @@ async function ask(q){
   if(commercialRepChangeSeats){financeMeetingPlanner=null;commercialRepChangeSeatsContext=commercialRepChangeSeats.commercialRepChangeSeatsContext;renderAnswer(originalAsk,commercialRepChangeSeats);return;}
   const commercialClosureOral=window.verifiedCommercialClosureOral?.(originalAsk,heldCommercialClosureOral);
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
+  const coopBudgetVote=window.verifiedOrdinaryCoopBudgetAndVote?.(originalAsk,heldCoopActualStage);
+  if(coopBudgetVote){financeMeetingPlanner=null;coopActualStageContext=coopBudgetVote.coopActualStageContext;renderAnswer(originalAsk,coopBudgetVote);return;}
+  const coopCreditor=window.verifiedCooperativeCreditorAccess?.(originalAsk,heldCoopCreditor);
+  if(coopCreditor){financeMeetingPlanner=null;coopCreditorContext=coopCreditor.coopCreditorContext;renderAnswer(originalAsk,coopCreditor);return;}
   const secondCoopFailure=window.verifiedCooperativeSecondFailureVote?.(originalAsk,heldCoopFailed);
   if(secondCoopFailure){financeMeetingPlanner=null;failedCoopContext=secondCoopFailure.failedCoopContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社第二次:(failed|canceled)$/,(m,k)=>k==="failed"?"第二次已確認出席不足而流會":"第二次事先取消，沒有確認出席"),secondCoopFailure);return;}
   const corporateLeaseVote=window.verifiedCorporateLeaseVote?.(originalAsk,heldResolutionConflict);
@@ -3842,7 +3888,7 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261211-596"></script>
+<script src="round-fixes.js?v=20261211-597"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -3867,7 +3913,7 @@ touch();
 <script src="post-election-first-meeting.js?v=4"></script>
 <script src="member-roster-access.js?v=20261127-election-copy"></script>
 <script src="association-shared-account.js?v=20261130-dues-offset"></script>
-<script src="association-mobile-fee-reconciliation.js?v=20261129-refund-batch"></script>
+<script src="association-mobile-fee-reconciliation.js?v=20261210-financial-controls-v2"></script>
 <script src="association-meeting-video-vote.js?v=20261201-charter-percent-u41"></script>
 <script src="association-dues-voting-status.js?v=20261207-595"></script>
 <script src="association-record-disclosure.js?v=20261204-audit-public-privacy"></script>
@@ -3914,7 +3960,7 @@ touch();
 <script src="commercial-regional-preassembly.js?v=20261210-1000"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7-20261204-separate-filing"></script>
-<script src="association-ordinary-annual-accounts.js?v=20261206-record-clock-conflict"></script>
+<script src="association-ordinary-annual-accounts.js?v=20261209-closed-not-signature"></script>
 <script src="association-expense-meals.js?v=20261202-expense-meals-r309-u52-582pend"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
@@ -3955,7 +4001,7 @@ touch();
 <script src="grant-evidence-and-privacy.js?v=20261202-546-u43"></script>
 <script src="cooperative-conflicts-and-contracts.js?v=2"></script>
 <script src="volunteer-team-training-and-grants.js?v=1"></script>
-<script src="association-dissolution-estate.js?v=2"></script>
+<script src="association-dissolution-estate.js?v=20261210-public-residue"></script>
 <script src="association-liquidation-path.js?v=20261201-voluntary-pause-r304"></script>
 <script src="staff-volunteer-cost.js?v=1"></script>
 <script src="association-required-worktime.js?v=20261129a"></script>
@@ -4018,8 +4064,9 @@ touch();
 <script src="venue-use-safety.js?v=2"></script>
 <script src="event-sponsorship-consideration.js?v=1"></script>
 <script src="civil-mediation-triage.js?v=1"></script>
-<script src="member-personal-rights.js?v=20261129-personal-rights"></script>
+<script src="association-copy-cost.js?v=20261210-1020"></script>
 <script src="privacy-incident-guidance.js?v=20261210-scope-20261205-wrong-recipient-attachment"></script>
+<script src="member-personal-rights.js?v=20261210-own-retention-30d"></script>
 <script src="guild-election-scope.js?v=20261130-guild-scope"></script>
 <script src="association-property-gift-tax.js?v=20261129a"></script>
 <script src="community-care-service-triage.js?v=1"></script>
@@ -4037,7 +4084,7 @@ touch();
 <script src="association-fine-liability.js?v=20261129-execution"></script>
 <script src="association-permit-status.js?v=20261208-reorganization-group"></script>
 <script src="association-post-removal-election.js?v=20261129-1320-r301"></script>
-<script src="record-access-triage.js?v=20261205-existing-grant-document-oral"></script>
+<script src="record-access-triage.js?v=20261210-existing-records-clock-transfer"></script>
 <script src="association-grant-financial-readiness.js?v=1"></script>
 <script src="association-guest-greeting.js?v=1"></script>
 <script src="association-grant-equipment-disposition.js?v=1"></script>
@@ -4060,7 +4107,7 @@ touch();
 <script src="association-leave-and-court-stages.js?v=1"></script>
 <script src="association-dues-grant-and-motion.js?v=1"></script>
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
-<script src="association-roster-election-exceptions.js?v=1"></script>
+<script src="association-roster-election-exceptions.js?v=20261210-departure-deadlock"></script>
 <script src="association-finance-meeting-month.js?v=20261205-report-year-and-unclosed"></script>
 <script src="association-minutes-finance.js?v=20261207-595"></script>
 <script src="catchup-final-legal.js?v=20261206-final"></script>
@@ -4093,7 +4140,7 @@ touch();
 <script src="commercial-chamber-actor-seats.js?v=20261206-1"></script>
 <script src="commercial-rep-change-and-chamber-seats.js?v=20261206-1"></script>
 <script src="commercial-member-business-stages.js?v=20261206-1"></script>
-<script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
+<script src="commercial-closure-oral.js?v=20261209-separate-single-dues-closure"></script>
 <script src="commercial-recall-counts.js?v=20261206-1"></script>
 <script src="commercial-assembly-separated-tallies.js?v=20261208-guild-sale-one"></script>
 <script src="guild-meeting-records.js?v=20261206-commercial-notice-and-minutes"></script>
@@ -4103,10 +4150,10 @@ touch();
 <script src="association-budget-assembly-vote.js?v=20261202-546-u45"></script>
 <script src="association-postal-box-and-seat.js?v=1"></script>
 <script src="directory-count-intent.js?v=20261129-topic-reset"></script>
-<script src="association-finance-record-retention.js?v=3"></script>
+<script src="association-finance-record-retention.js?v=4"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method-r307"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
-<script src="annual-finance-filing.js?v=20261205-form-income-follow"></script>
+<script src="annual-finance-filing.js?v=20261209-annual-decimal-yuan-minutes-r6"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
 <script src="association-chair-status.js?v=20261201-chair-personal-signatures"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
@@ -4117,7 +4164,7 @@ touch();
 <script src="ineligible-association-director.js?v=20261205-director-membership-defined"></script>
 <script src="commercial-paired-admission.js?v=20261206-1"></script>
 <script src="local-commercial-guild-enrolment.js?v=20261208-chamber-annual-dues"></script>
-<script src="voluntary-donation-vs-public-solicitation.js?v=20261205-voluntary-donation-separate"></script>
+<script src="voluntary-donation-vs-public-solicitation.js?v=20261208-spontaneous-gift"></script>
 <script src="fundraising-public-permit-triage.js?v=20261129a"></script>
 <script src="community-cooperative-pause.js?v=1"></script>
 <script src="association-event-private-contact.js?v=1"></script>
@@ -4170,7 +4217,7 @@ touch();
 <script src="association-chair-vote.js?v=20261201-chair-election-negation"></script>
 <script src="association-office-status.js?v=20261127-deprivation"></script>
 <script src="land-agent-guild-practice.js?v=20261127-refusal-license"></script>
-<script src="guild-practice-registration.js?v=3"></script>
+<script src="guild-practice-registration.js?v=4"></script>
 <script src="association-quorum-withdrawal.js?v=1"></script>
 <script src="association-qr-donation.js?v=20261127-qr"></script>
 <script src="charity-sale-fundraising.js?v=20261207-595"></script>
@@ -4199,12 +4246,13 @@ touch();
 <script src="farmer-community-role.js?v=20261202-community-farm-role"></script>
 <script src="farmer-association-representative.js?v=20261202-546-u35"></script>
 <script src="association-limited-mark-adoption.js?v=20261206-mark-consent-stage"></script>
-<script src="election-ballot-sequence.js?v=20261206-single-ballot-scope"></script>
 <script src="coop-nonmember-business.js?v=20261210"></script>
+<script src="election-ballot-sequence.js?v=20261210-declined-election"></script>
 <script src="election-incident-clock.js?v=20261206-coop-attendance-facts"></script>
 <script src="expense-voucher-correction.js?v=20261202-voucher-two-errors"></script>
 <script src="plain-spoken-winding-up.js?v=20261206-activity-pause"></script>
 <script src="association-filing-two-checks.js?v=20261202-cloud-reconcile"></script>
+<script src="commercial-member-solicitation.js?v=20261210"></script>
 <script src="commercial-dues-warning-stage.js?v=20261206-warning-stage"></script>
 <script src="commercial-float-cash.js?v=20261210-1010"></script>
 <script src="chair-candid-questions.js?v=20261207-595"></script>
@@ -4230,7 +4278,7 @@ touch();
 <script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261207-u54"></script>
-<script src="meeting-proxy-by-organization.js?v=20261209-commercial-board-actual-attendance"></script>
+<script src="meeting-proxy-by-organization.js?v=20261210-coop-individual-proxy-limit"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority-u42"></script>
@@ -4250,7 +4298,7 @@ touch();
 <script src="answer-arbiter.js?v=20261207-595-u58"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261209-retirement-article-routing"></script>
+<script src="counter-upgrade.js?v=20261210-1020-copy-cost"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>

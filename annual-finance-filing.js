@@ -252,21 +252,107 @@ function coopFinanceAccess(q,prior){
  if(shares)steps.push(['退股另外算','合作社法第30條：出社社員依章程請求退還一部或全部股金；股金一般按營業年度終了時的財產計算，章程另定則依章程。這不是年度財報備查一個月，也不是用縣府回函當退股起算日。']);
  return {direct:true,category:'一般合作社｜財報備查與查閱',title:onlyAccess?'向合作社查法定紀錄，不能因此公開別人的資料':'財報由合作社報備；社員或債權人可另外申請查閱',bulkVoucherDisclosure:bulkVoucherShare,summary:onlyAccess?'只想看法定會議紀錄或章程，社員或該社債權人可先向合作社約查；查閱並不等於可以要求公開所有社員的個資。':(bulkVoucherShare?'不要開放所有社員下載含帳戶、簽名或其他個資的原始憑證，也不要整批發到群組。'+(cooperatorClosingDecision(t)==='pending'?'既然社員大會尚未承認，備查期限還沒起算，不要當作已通過的決算送件。':''):'')+'一般合作社在社員大會承認年度財務書類後一個月內，由合作社書面報主管機關備查。社員和該社債權人可另向社查閱法定書類，不用等主管機關回函。',steps,refs:[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第36條：年度書表和時限',36),coopArticle('合作社法第37條：社員及債權人查閱',37),...(shares?[coopArticle('合作社法第30條：出社股金',30)]:[]),{title:'個人資料保護法第5條：必要範圍',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=5'},...(bulkVoucherShare?[{title:'個人資料保護法第20條：非公務機關的個資利用',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=I0050021&flno=20'}]:[])],actions:[{label:'聯絡承辦',view:'contact',sub:''}],coopClosingContext:{scope:'annual-reading'},questionState:{focus:'cross-coop-finance-access'}};
 }
-function socialClosingForms(q,prior){
+function coopClosingFormContrast(q){
  const raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
- if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw))return null;
- const follow=prior?.kind==='socialClosingForms'&&/^(?:更正|補充|那|所以|同一個|對了)/.test(raw)&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
- if(!follow&&!/一般協會|一般社會團體|普通協會|我們協會|本協會/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非|不問|不談)(?:要問|只問|的是)?(?:一般|普通)?(?:協會|社會團體|合作社)(?:啦|喔)?(?=[,;。!?]|$)/g,'');
+ if(!t||t.length>460||!/合作社/.test(t)||/信用合作社|信合社|農會|漁會|工商團體|公會|個資|銀行帳號|原始憑證|身分證/.test(t))return null;
+ if(/(?:一般協會|社會團體).{0,12}(?:跟|和|與|及).{0,6}合作社|合作社.{0,12}(?:跟|和|與|及).{0,6}(?:一般協會|社會團體).{0,15}(?:兩個|各自|分開|兩邊|各用|都)/.test(t))return null;
+ const closing=/年度|去年|上年度|年底|年終|決算|收支餘絀|交.{0,6}帳|財務書類|會計報告|會計附件/.test(t);
+ const form=/附件[一二12]|附件嗎|協會.{0,8}(?:簡表|表格|樣式|表.{0,4}套)|(?:年度帳|財報|決算|財務書類).{0,8}(?:哪一式|哪個表|哪種表|什麼格式|(?:附件)?(?:該)?(?:用|選|拿)哪(?:一)?份)/.test(t);
+ if(!closing||!form)return null;
+ const access=/能不能查章程|(?:社員|債權人).{0,10}(?:查閱|看|查).{0,5}章程/.test(t);
+ const pending=/(?:尚未|還沒|沒有|未)(?:正式|依法)?(?:承認|通過)(?:決算|財務書類)?/.test(t);
+ const done=!pending&&/(?:大會|代表大會)(?:已經?|正式|依法|已正式)(?:正式|依法)?(?:承認|通過)/.test(t);
+ return {direct:true,category:'普通合作社｜年度財務書類',title:'普通合作社不套用一般協會的決算附件',
+ summary:'不用套用《社會團體財務處理辦法》的附件一或附件二，也不是用協會的三百萬元門檻選表。普通合作社依《合作社法》第36條辦理年度財務書類。',
+ steps:[['年度要準備的書類','理事會於年度終了時製作業務報告書、資產負債表、收支餘絀表、財產目錄及結餘分配或短絀分擔案；若要下載表格，請使用主管機關提供的合作社表單。'],['監事審核、大會與備查','例行社員大會至少在開會十日前送監事會審核，再提社員大會；召集臨時社員大會不受前述十日限制。'+(pending?'題述社員大會尚未承認，備查期限還未起算。':done?'既已依法承認，請自承認後一個月內以書面報主管機關備查。':'社員大會承認後一個月內，以書面報主管機關備查。')],
+ ...(access?[['社員另可查閱章程','社員及該合作社債權人可向社查閱法定書類，包括章程；不是要求公開所有個資。']]:[])],
+ refs:[coopArticle('合作社法第36條：年度書類、監事審核及備查',36),ref('合作社財務報表及經費處理準則','D0050114'),...(access?[coopArticle('合作社法第35條：章程及會務書類',35),coopArticle('合作社法第37條：社員及債權人查閱',37)]:[])],
+ questionState:{focus:'coop-closing-form-contrast',domain:'annual-finance-filing'}};
+}
+function socialClosingForms(q,prior){
+ let raw=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ // A correction can name the same revenue twice; use only the explicitly corrected amount.
+ const reorderedCorrection=/^決算不是超過三百萬/.test(raw);
+ const namedSocial=/(?:一般|普通)(?:協會|社會團體)|我們協會|本協會/.test(raw);
+ if(namedSocial&&/(?:只問|改問|更正|改一下|現在(?:只)?問|(?:不是|並非)(?:普通)?合作社[,;。](?:而)?是)/.test(raw)){
+  raw=raw.replace(/^(?:(?:更正|改問)[,;。]?)?(?:不是|並非)(?:普通)?合作社(?:啦|喔)?[,;。](?:而)?是(?=(?:一般|普通)(?:協會|社會團體))/,'');
+  raw=raw.replace(/(?:不是|並非|不問)(?:普通)?合作社(?:啦|喔)?(?=[,;。!?]|$)/g,'');
+ }
+ if(/協會/.test(raw)&&/權責|應收應付都算/.test(raw)){
+  raw=raw.replace(/^(?:不是|不問)(?:銀行|存摺|帳戶)[^,;。]{0,17}[,;。]/,'')
+    .replace(/(?:帳上)?決算(?=正正[0-9一二兩三四五六七八九十百千])/g,'決算總收入')
+    .replace(/決算總收入正正/g,'決算總收入正好')
+    .replace(/決算[,;。]?(?:按|依)?權責認列收入(?:合計|共)/g,'決算總收入合計');
+ }
+ if(namedSocial){
+  // Normalize only complete, explicitly scoped amounts. A colloquial receipt is
+  // an amount, not proof the accounts have been adjusted on an accrual basis.
+  raw=raw.replace(/([0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)萬(?:零|〇|又)([0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)(?:塊錢?|元)?(?=[,;。!?、]|的|決算|收支|會計|報表|用|$)/g,'$1萬$2元');
+  raw=raw.replace(/(?:去年|上年度)(?:真的|確實|實際)?收(?:到|了)(?=(?:新臺幣|新台幣|[0-9一二兩三四五六七八九十百千]))/g,'去年實收');
+  raw=raw.replace(/^(?:不是預算(?:也不是支出)?|不是支出(?:也不是預算)?)[,;。](?=(?:更正[,;。]?)?.{0,24}決算(?:總收入|實收|收入))/,'');
+ }
+ if(namedSocial)raw=raw.replace(/(?:不是|並非)(?:商業同業公會|商業公會)(?=[,;。!?]|$)/g,'').replace(/(?:年度)?決算(?:全年|全年度)總收入/g,'年度決算總收入');
+ // Normalize only known, expressly accrued social-association totals.
+ if(namedSocial){
+  raw=raw.replace(/(?:按|依|用)?權責(?:發生制)?(?:認列|調整)(?:後)?(?:的)?(?:年度)?(?:決算)?(?:總)?收入(?=(?:是|為|正好|剛好|合計|共|新臺幣|新台幣|[0-9一二兩三四五六七八九十百千]))/g,'決算總收入');
+  raw=raw.replace(/去年用權責算完(?:進帳|收入)(?:一共|共)([一二兩三四五六七八九十百千]+萬)整(?=[,;。!?]|$)/g,'決算總收入正好$1元整');
+  raw=raw.replace(/([一二兩三四五六七八九十百千0-9]+萬元整)是我們(?:的)?一般協會年底權責調整後的收入/g,'一般協會決算總收入$1');
+ }
+ // In a 萬 + yuan amount, an oral 零 followed by Arabic digits is just a connector.
+ raw=raw.replace(/(萬)[零〇](?=[0-9]{1,4}元(?![0-9年月萬]))/g,'$1');
+ // Explicitly paired plain-Taiwanese boundary wording. Do not infer a comparison from an isolated 多一塊.
+ if(namedSocial){
+  const budgetAtLimit=/(?:原本編的預算|年度預算|年初預算|預算)(?:則是|剛好|正好|恰好|為|是)?(?:三百萬|300萬|3,000,000元|3000000元)(?:元)?(?=[,;。]|$)/.test(raw);
+  if(budgetAtLimit&&!/多(?:於|過)去年|比去年多|比前(?:一)?年多|比銀行多|是跟去年比|不是跟預算比|銀行.{0,8}(?:入帳|實收|進帳)/.test(raw)){
+   raw=raw.replace(/([,;。])(?:年底|年終)(?:結帳|算帳|決算)(?:的)?(?:總)?收入(?:比(?:年度)?預算)?多(?:了)?(?:一|1)(?:塊(?:錢)?|元)(?=[,;。!?]|$)/,'$1年度決算總收入3000001元');
+   raw=raw.replace(/(預算)(?:剛好|正好|恰好)(?:三百萬|300萬)(?:元)?(?=[,;。]|$)/g,'$1是300萬元');
+  }
+ }
+ const numeral='(?:[0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)';
+ const remainder='(?:[0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)';
+ const value=numeral+'(?:萬(?:'+remainder+'元|元)?|元)(?![0-9一二兩三四五六七八九十百千零〇萬元])';
+ const revision=new RegExp('((?:去年|上一年度|年度|全年)?(?:實際(?:已)?(?:收到|收入|進帳)|實收|決算總收入|決算收入))(?:(?:剛才|剛剛|原本)(?:說)?)?(?:不對|錯了|不是|並非)(?:剛好|正好|恰好)?'+value+'[,;。]?(?:而)?是((?:剛好|恰好|正好)?'+value+')');
+ raw=raw.replace(revision,'$1$2');
+ raw=raw.replace(/(萬)(?:又|多)(?=(?:[0-9]{1,4}|[一二兩三四五六七八九十百千零〇]+)元)/g,'$1');
+ if(namedSocial&&/(?:全年|年度)實收[,;。](?:不是預算[,;。])?/.test(raw))raw=raw.replace(new RegExp('((?:全年|年度)實收)[,;。](?:不是預算[,;。])?('+value+')(?=的|[,;。?!]|$)'),'$1$2');
+ if(!raw||raw.length>490||/合作社|公會|工會|農會|漁會|財團法人|國際性|特殊會計年度|補助|勸募|核銷|補正|誤報|報稅|扣繳/.test(raw.replace(/(?:不是|不算|並非)(?:在問|要問|看)?(?:單筆|單看)?補助(?:額|款|金額)?(?=$|[,;。]|也不是)/g,'')))return null;
+ raw=raw.replace(/(年度決算)[,;。](?:經|已按|已)?(?:權責)?調整後(?:的)?總收入/g,'$1總收入');
+ // Delimit the budget clause before extracting actual income or a decision amount.
+ const budgetLabel='(?:原本編的預算|年初預算|年度預算|預算)(?:的)?(?:總)?(?:收入|金額)?';
+ const amountLead='(?:則是|才是|也是|就是|其實|已確認|已更正為|也正好|剛剛好|剛好|正好|恰好|為|是|合計|新臺幣|新台幣|[=：:])*';
+ const budgetToken=new RegExp(budgetLabel+amountLead+'('+numeral+')(萬(?:元)?|元)('+remainder+'元)?(?:整)?(?![0-9一二兩三四五六七八九十百千零〇萬元])');
+ if(namedSocial||/預算/.test(raw)&&/決算/.test(raw)){
+  if(/年初估(?:三百萬|300萬)再多(?:一|1)(?:塊|元)/.test(raw)&&!/銀行|存摺|戶頭|帳戶|餘額|支出|結餘|大概|差不多/.test(raw))raw=raw.replace(/(?:到了)?年底(?=剛剛好|剛好|正好)(?:剛剛好|剛好|正好)(?:三百萬|300萬)(?:元)?(?=[,;。!?]|$)/g,'決算總收入3000000元');
+  raw=raw.replace(/決算(?:也)?(?:正好|剛好)(?:3000000元|300萬元|三百萬元?)(?=[,;。!?]|$)/g,'決算總收入3000000元');
+  raw=raw.replace(/(?:年初估|年初預算|預算)(?:才|是)?(?:剛好)?(?:三百萬|300萬)(?:再)?多(?:了)?(?:一|1)(?:塊(?:錢)?|元)(?=[,;。!?]|$)/g,'年度預算3000001元');
+  raw=raw.replace(/(?:年度)?決算不是(?:超過|逾)三百萬[,;。](?:是)?(?:正好|剛剛好|剛好)三百萬(?=[,;。!?]|$)/g,'決算總收入3000000元');
+  raw=raw.replace(/(?:實際(?:決算)?(?:總)?收入|年度決算(?:實際)?(?:總)?收入|年度決算(?:總)?收入|決算(?:實際)?(?:總)?收入)/g,'決算總收入');
+ }
+ raw=raw.replace(/(預算[^,;。]{1,26}[,;。])實際總收入(?=[0-9])/, '$1決算總收入');
+ const knownFiscal=/(?:年度(?:決算)?總收入|決算總收入|年度決算收入|決算(?:的)?(?:實收|收入))|(?:已|完成|編完|做完).{0,8}決算.{0,8}(?:總收入|收入)/.test(raw);
+ const accrued=/(?:依法(?:要|應)(?:認列|列計)|(?:已確認|確定)(?:須|應|應該)?認列|依法屬於).{0,8}(?:收入|應收)|(?:按|依)權責.{0,5}(?:調整|認列)|應收應付都算/.test(raw);
+ const bankOnly=/(?:銀行|戶頭|存摺|帳戶).{0,8}(?:實收|入帳|進帳|收到)/.test(raw);
+ const follow=prior?.kind==='socialClosingForms'&&(reorderedCorrection||/^(?:更正|補充|那|所以|同一個|同一案|對了)/.test(raw))&&!/換題|另問|新問題|新的團體|另一個協會/.test(raw);
+ if(!follow&&!namedSocial&&!(/協會|社會團體/.test(raw)&&knownFiscal&&accrued))return null;
  if(/^(?:不是|不問).{0,9}(?:協會|決算)|不(?:是|問)(?:年度|上年度|去年)(?:的)?決算|只問今年期中/.test(raw))return null;
- const formAsked=/附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
- const incomeWords='年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
- const clean=raw.replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
+ if(/預算/.test(raw)&&/決算/.test(raw)){
+  raw=raw.replace(/(?:[，,。；;]|^)(?:年度)?實際總收入(?=[0-9])/g,';決算總收入');
+ }
+ const formAsked=/附件幾|附件第幾|附件(?:該|要)?(?:用|選|拿)哪(?:一)?份|哪一式|決算(?:報表|表)?格式|表選哪款|選哪款表|用哪款|(?:會計報告|決算表)(?:該|要)?(?:用|選)哪/.test(raw)||(follow&&/附件.{0,8}(?:換|還是|改成|用[一二12])/.test(raw))||/表式|附件怎麼選|附件[一二12]還是[一二12]|要哪種|用哪套|拿哪張|選哪張|附件[一二12]|哪(?:一)?(?:個|份|套|張)附件|附件(?:要)?選哪|用哪(?:一)?(?:個|份)?附件|簡式|簡版|那張表|簡單那張報表|簡單版|簡單的版本|簡表|哪份表|哪張表|哪個表|表用哪(?:一)?份|用哪張表|簡化格式|比較簡單那份|比較簡單的|完整表|哪一(?:套|種|張)表|哪種表|收支決算(?:表)?.{0,6}(?:怎麼填|怎樣填|如何填)|決算(?:表)?要用/.test(raw);
+ // A clearly scoped correction may omit the word 收入 after restating the old figure.
+ if(follow&&/^(?:同一案)?更正/.test(raw)){
+  const replacement=new RegExp('((?:不是|並非)(?:整整|剛好)?'+value+'(?:整)?[,;。]?(?:而)?是)(?:整整|剛好)?('+value+')(?=$|[,;。!?]|其餘)');
+  raw=raw.replace(replacement,'$1決算總收入$2');
+ }
+ const incomeWords='(?:去年|上一年度|年度|全年)?(?:實際(?:已)?(?:收到|收入|進帳)|實收)|年度(?:決算)?總收入|決算總收入|決算(?:的)?(?:實收|收入)|實際總收入|(?:去年|前年度)(?:總)?收入|去年帳(?:剛剛好|剛好)?入|(?:總)?收入(?=(?:是|其實是|為|剛好|共)?[0-9一二兩三四五六七八九十百千零〇])';
+ // An explicit corrected amount followed by a rejected old value is not a range.
+ const clean=raw.replace(/[,;。](?:不是|並非)(?:整整?|剛好)?(?:300萬|三百萬)(?:元)?(?=[,;。!?]|$)/g,';').replace(budgetToken,';').replace(/(?:不是|並非|更正並非)(?:說|指|指的是)?(?:年度總)?收入.{0,12}(?=[，,。；;︰:]|而是)/g,'');
  const hasIncome=new RegExp(incomeWords).test(clean);
  const delayedHere=/大會.{0,10}(?:延期|延後|延到|沒辦成|沒開成)|(?:辦不成|開不成|不能如期|沒辦法開).{0,6}會員大會/.test(raw);
  const plans=/先.{0,14}(?:理事.{0,5}監事|聯席)|追認/.test(raw);
  const annual=/決算|年度.{0,4}(?:的)?帳|\d{2,3}年度.{0,3}(?:收入|的帳|決算)/.test(raw);
  if(!(formAsked&&(hasIncome||follow||annual&&/年度決算總收入|花了差不多|看結餘|不知道總收入/.test(raw))||annual&&delayedHere&&plans||annual&&hasIncome&&delayedHere))return null;
- const money=(label)=>{const x=raw.match(new RegExp('(?:'+label+')(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|約|大概|不到|超過|低於|以上|以下|介於|[=：:])*([0-9,]+(?:\\.[0-9]+)?)(萬(?:元)?|元)(?![0-9])'));if(!x)return null;const n=Number(x[1].replace(/,/g,''))*(x[2].startsWith('萬')?10000:1);return Number.isSafeInteger(n)&&n>=0?n:null;};
  // Approximate and comparative amounts do not establish the relevant exact figure.
  const uncertain=/(?:決算總收入|決算(?:的)?收入|實際總收入).{0,6}(?:約|大概|差不多|不到|超過|低於|以上|以下|介於)|(?:決算總收入|決算(?:的)?(?:實收|收入)|實際總收入).{0,10}(?:萬(?:元)?|元)(?:至|到|以上|以下|左右|上下)/.test(raw);
  const parseCN=(n)=>{
@@ -276,30 +362,54 @@ function socialClosingForms(q,prior){
   let total=0,prev=0,last=10000;for(const c of n){if(c in d){prev=d[c];continue;}if(!u[c]||u[c]>=last)return null;total+=(prev||1)*u[c];prev=0;last=u[c];}return total+prev;
  };
  const bound=/約|大概|差不多|不到|超過|低於|介於|不記得|沒查/.test(clean.slice(Math.max(0,clean.search(new RegExp(incomeWords))),Math.max(0,clean.search(new RegExp(incomeWords)))+25));
- const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:金額)?(?:是|為|有|共|其實|已確認|已更正為|剛剛好|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*([0-9,]+(?:\\.[0-9]+)?|[一二兩三四五六七八九十百千零〇]+)(萬(?:元)?|元)(?:整)?'));
- const whole=exact?( /^[0-9]/.test(exact[1])?Number(exact[1].replace(/,/g,'')):parseCN(exact[1])):null;
- const amount=whole===null?null:whole*(exact[2].startsWith('萬')?10000:1);
+ // Match a lower-unit remainder before accepting a 萬-only total. Never round across the form boundary.
+ const exact=clean.match(new RegExp('(?:'+incomeWords+')(?:的)?(?:金額)?(?:也是|也為|也正好|也剛好|則是|是|為|有|共|其實|已確認|已更正為|剛剛好|整整|恰好|正好|剛好|剛滿|合計|為新台幣|新台幣|新臺幣|[=：:])*('+numeral+')(萬(?:(?:元))?|元)('+remainder+'元)?(?:整)?(?![0-9一二兩三四五六七八九十百千零〇萬元])'));
+ const toInteger=x=>/^[0-9]/.test(x)?Number(x.replace(/,/g,'')):parseCN(x);
+ const whole=exact?toInteger(exact[1]):null;
+ const tail=exact?.[3]?toInteger(exact[3].slice(0,-1)):0;
+ const compound=exact?.[3]&&exact[2]==='萬'&&Number.isInteger(whole)&&Number.isInteger(tail)&&tail>=0&&tail<10000;
+ const amount=whole===null||(exact?.[3]&&!compound)?null:whole*(exact[2].startsWith('萬')?10000:1)+tail;
  const readIncome=uncertain||bound||!Number.isSafeInteger(amount)||amount<0?null:amount;
- const budget=money('年度預算|預算')??(follow?prior.budget:null);
- const income=uncertain?null:readIncome??(follow&&!hasIncome?prior.income:null);
+ const budgetMatch=raw.match(budgetToken);
+ const budgetWhole=budgetMatch?toInteger(budgetMatch[1]):null;
+ const budgetTail=budgetMatch?.[3]?toInteger(budgetMatch[3].slice(0,-1)):0;
+ const budgetValue=budgetWhole===null||(budgetMatch?.[3]&&(budgetMatch[2]!=='萬'||!Number.isInteger(budgetTail)||budgetTail<0||budgetTail>=10000))?null:budgetWhole*(budgetMatch[2].startsWith('萬')?10000:1)+budgetTail;
+ const budget=Number.isSafeInteger(budgetValue)&&budgetValue>=0?budgetValue:follow?prior.budget:null;
+ const replacingAmount=follow&&/^(?:同一案)?更正/.test(raw)&&new RegExp(value).test(clean);
+ const income=uncertain?null:readIncome??(follow&&!hasIncome&&!replacingAmount?prior.income:null);
  const yearAsk=raw.match(/(?:民國)?(\d{2,3})年(?:度)?(?:的)?(?:預算|決算|帳|總收入)/)?.[1];
  const year=yearAsk&&+yearAsk>=1?+yearAsk:follow?prior.year:null;
- const show=income===null||income===undefined?'請先用已結帳的年度決算總收入確認表式，不用預算金額代替。':income<=3000000?'年度決算總收入 '+(income/10000)+' 萬元，沒有超過 300 萬元，可以用附件二簡式決算報告表。'+(income===3000000?'剛好 300 萬元也在內。':''):'年度決算總收入 '+(income/10000)+' 萬元，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
- const delayed=delayedHere||(follow&&prior.delayed);
+ const incomeText=income==null?'':income%10000===0?(income/10000)+' 萬元':income.toLocaleString('en-US')+' 元';
+ const fiscalConfirmed=/(?:決算(?:的)?(?:總收入|收入|實收)|年度總收入)/.test(exact?.[0]??'')&&!/(?:沒有|沒|未|還沒)(?:算|做|編|結算)(?:出)?(?:正式|已調整)?(?:的)?(?:年度)?決算總收入/.test(raw)||follow&&!hasIncome&&prior.fiscalConfirmed===true;
+ const fiscalSummary=income===null||income===undefined?'請先用已結帳、按權責發生制調整的年度決算總收入確認表式，不用銀行實收或預算金額代替。':income<=3000000?'年度決算總收入 '+incomeText+'，沒有超過 300 萬元，可以用附件二簡式決算報告表。'+(income===3000000?'剛好 300 萬元也在內。':''):'年度決算總收入 '+incomeText+'，超過 300 萬元，應用附件一完整會計報告格式，不套附件二簡式。';
+ const conditionalAmount=income!=null&&!fiscalConfirmed;
+ const unsettledHere=/還沒收到|還沒收|尚未收到|未收款/.test(raw)&&/達到收入認列條件|依法應認列|已確認應認列|確定應認列/.test(raw);
+ const show=bankOnly&&!fiscalConfirmed?'先不要只拿銀行實收判定簡式。依法應列本年度且未重複的收入，就算尚未收到，也要納入權責調整；請用調整後的年度決算總收入，300 萬元以下可用附件二，超過用附件一。':(conditionalAmount?'如果這是按權責調整後的總收入：':'')+fiscalSummary+(unsettledHere?' 題述款項已符合當年收入認列條件，不等實收才列；請勿重複計入。':'');
+ const lastCorrection=raw.split(/(?:更正|改成|其實是|前面說錯)[,:;。]*/).at(-1);
+ const stateText=lastCorrection?.match(/大會|閉會|休會|表決/) ? lastCorrection : raw;
+ const stillRecessed=/(?:只是|仍(?:然)?|尚在|暫時|正式)休會(?:待續)?|還在休會|(?:只是|正式)休會(?:[,;。]|$)/.test(stateText.replace(/(?:不是|並非)休會/g,''));
+ const actuallyClosed=!stillRecessed&&/(?:正式|實際|確實|已經?|昨天|今天|會議|大會)(?:的)?閉會|已閉會(?:的)?(?:會議|會員大會)/.test(stateText.replace(/(?:並非|不是|尚未|還沒|沒有)(?:正式|已經?|實際)?閉會/g,''));
+ const pendingHere=/未表決|沒(?:有)?(?:正式)?表決|沒(?:有)?投票|只(?:是)?報告|決算(?:沒有|還沒|沒)(?:表決)?過(?:關)?|(?:決算.{0,4}(?:未通過|否決)|(?:未|沒|沒有)通過決算)|未(?:經大會)?通過|不能當(?:作)?(?:已)?通過/.test(stateText);
+ const approvedHere=!pendingHere&&/(?:會員(?:代表)?)?大會(?:已經?|正式)(?:合法)?(?:通過|表決通過)/.test(stateText);
+ const pending=pendingHere||(!approvedHere&&follow&&prior.pending===true);
+ const delayed=!(pending||actuallyClosed||stillRecessed)&&(delayedHere||(follow&&prior.delayed));
+ const minutesAsked=/最晚多久送會議紀錄|(?:會議|大會|散會|會後).{0,5}(?:紀錄|記錄|何時送)|(?:紀錄|記錄).{0,8}(?:送|報|期限)/.test(raw);
  const refs=[social,people,ref('人民團體會務輔導辦法第12條：大會紀錄','D0020094')];
  const steps=[
-  ['表式看決算總收入，與預算分開','依第12條，300 萬元以下可用附件二；逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
-  ...(/四種表|四張|哪些表|哪幾種帳表|總分類帳|明細帳/.test(raw)?[['會計報告和帳簿另分開','第12條的會計報告含收支決算表、資產負債表、財產目錄、基金收支表。第4條一律應備日記簿；有財產另備財產登記簿，年度預算超過300萬元才另須備總分類帳簿與明細分類帳簿。'+(budget!=null?(budget>3000000?'本案預算超過門檻，另須備兩種帳簿。':'本案預算未超過門檻，不是僅因實收超過300萬元就必須另備兩種帳簿。'):'')]]:[]),
+  ['表式看決算總收入，與預算分開','依第3、12條，以權責發生制的年度決算總收入為準；300 萬元以下可用附件二，逾 300 萬元用附件一。'+(budget!=null?'題述預算 '+budget/10000+' 萬元，用於另外判斷帳簿／記帳憑證的簡化，不是這次決算表式的判斷分母。':'年度預算是第4、7條帳簿與記帳憑證的另一個判斷基準。')],
+  ...(/帳簿和決算|帳簿與決算|四種表|四張|哪些表|哪幾種帳表|總分類[帳簿]|明細分類[帳簿]|分類帳|明細帳|總帳.{0,8}明細/.test(raw)?[['會計報告和帳簿另分開','第12條的會計報告含收支決算表、資產負債表、財產目錄、基金收支表。第4條一律應備日記簿；有財產另備財產登記簿，年度預算超過300萬元才另須備總分類帳簿與明細分類帳簿。'+(budget!=null?(budget>3000000?'本案預算超過門檻，另須備兩種帳簿。':'本案預算未超過門檻，不是僅因實收超過300萬元就必須另備兩種帳簿。'):'')]]:[]),
   ['年度收支寫哪一段',(year?'這份是民國 '+year+' 年 1 月 1 日至 12 月 31 日。':'一般曆年制以所填決算年度的 1 月 1 日至 12 月 31 日為一期。')+'不因隔年的開會日而延伸到該日。'],
   ['何時編、先由誰看','理事會於會計年度終了後三個月內編製工作報告及會計報告'+(year?'，這案是民國 '+(year+1)+' 年 3 月 31 日前。':'（一般曆年制即次年 3 月 31 日前）。')+'決算先交監事會審核，併審核結果提會員（代表）大會通過，再報主管機關備查。'+(delayed?'延期不延長原本編製期限。':'')]
  ];
- if(delayed||plans)steps.push(['會員大會來不及，先審再追認','因故未能如期召開會員（代表）大會，可先由理事會與監事會各自通過，或由理監事聯席會議通過。之後仍須提會員（代表）大會追認，追認後再辦年度報告備查。不能把理事會單獨通過或監事簽名當成正式備查。']);
- if(/(?:會議|大會|散會|會後).{0,5}(?:紀錄|記錄|何時送)|紀錄.{0,6}(?:送|報)/.test(raw))steps.push(['大會紀錄另外算 30 日','會員（代表）大會紀錄應在真正閉會後 30 日內報主管機關備查；不是年度報告的編製期限，也不能從原訂但未開的日期先算。']);
- if(/群組|貼網|公開/.test(raw)&&/收據|憑證|個資|地址/.test(raw)){
-  steps.push(['群組不貼含個資的原始收據','可先提供依法應公開或可閱覽的彙整資料，遮蔽無關地址、證號等；監事依職權審核及向機關報送的資料不等於可貼群組。']);refs.push(ref('個人資料保護法第5、20條','I0050021'));
+ if(delayed||plans&&!pending&&!actuallyClosed&&!stillRecessed)steps.push(['會員大會來不及，先審再追認','因故未能如期召開會員（代表）大會，可先由理事會與監事會各自通過，或由理監事聯席會議通過。之後仍須提會員（代表）大會追認，追認後再辦年度報告備查。不能把理事會單獨通過或監事簽名當成正式備查。']);
+ if(pending)steps.push(['決算尚未通過','已開但未表決或未通過，不能把決算列為已通過送備查；據實留存，依法再提會員（代表）大會審議。']);
+ if(minutesAsked&&stillRecessed)steps.push(['尚未閉會，不從休會算','原會議如果仍在休會待續，紀錄的30日從實際閉會後才開始。']);
+ else if(minutesAsked)steps.push(['大會紀錄另外算 30 日','會員（代表）大會紀錄應在真正閉會後 30 日內報主管機關備查；不是年度報告的編製期限，也不能從原訂但未開的日期先算。']);
+ if(/群組|貼網|公開/.test(raw)&&/收據|憑證|個資|地址|帳號|電話/.test(raw)){
+  steps.push([/收據|憑證/.test(raw)?'群組不貼含個資的原始收據':'公開資料不得包含無關個資','可先提供依法應公開或可閱覽的彙整資料，遮蔽無關的私人帳號、電話、地址或證號；監事依職權審核及向機關報送的資料不等於可貼群組。']);refs.push(ref('個人資料保護法第5、20條','I0050021'));
  }
- const summary=delayed&&!formAsked&&income==null?'可以先按法定程序由理事會與監事會通過，之後提大會追認才正式報年度備查；三月底是理事會編製期限。':show;
- return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看實際收入，區分編製、審議和備查',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income,budget,year,delayed},questionState:{focus:'compound',domain:'annual-finance-filing'}};
+ const summary=pending?(show+' 決算還不能列為已通過。'+(minutesAsked&&actuallyClosed?' 大會紀錄自實際閉會後30日內據實報備。':'')):delayed&&!formAsked&&income==null?'可以先按法定程序由理事會與監事會通過，之後提大會追認才正式報年度備查；三月底是理事會編製期限。':show;
+ return {direct:true,category:'一般協會｜年度決算表式與備查',title:'決算表看年度決算總收入，與銀行實收分開',summary,steps,refs,annualFinanceContext:{kind:'socialClosingForms',income:bankOnly&&!fiscalConfirmed?null:income,budget,year,delayed,pending,fiscalConfirmed},questionState:{focus:'compound',domain:'annual-finance-filing'}};
 }
-if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess,socialClosingForms};else {root.verifiedSocialClosingForms=socialClosingForms;root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
+if(typeof module==='object'&&module.exports)module.exports={route,guildClosingStage,coopClosing,coopFinanceAccess,socialClosingForms,coopClosingFormContrast};else {root.verifiedCoopClosingFormContrast=coopClosingFormContrast;root.verifiedSocialClosingForms=socialClosingForms;root.verifiedAnnualFinanceFiling=route;root.verifiedGuildClosingStage=guildClosingStage;root.verifiedCoopAnnualClosing=coopClosing;root.verifiedCoopFinanceAccess=coopFinanceAccess;}
 })(typeof window==='object'?window:globalThis);

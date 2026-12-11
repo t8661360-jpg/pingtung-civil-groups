@@ -15,6 +15,29 @@ reserve:/候補.{0,10}(?:遞補|放棄|不接)|書面放棄|不接受當選/,
 challenge:/異議|申訴|公告日期|爭議|宣布(?:的|結果|日期)|收到通知/,
 seal:/拆(?:封|票|開)|封(?:口|存)|重算|票袋|包封/
 };
+function coopDeclinedElection(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>280)return null;
+ const u=t.replace(/(?:不是|並非)(?:信用合作社|信用社|信合社)(?=[，。；,;]|$)/g,'');
+ if(/信用合作社|信用社|信合社|農會|漁會|公會|工會|協會|罷免|附帶異議|有效票|選票|辭職|辭任|准辭|已就任|已任職|名次同票/.test(u))return null;
+ if(!/(?:正式|普通|一般|有限責任)?合作社/.test(u))return null;
+ if(!/當選|選上/.test(u)||!/不接受|不接|拒絕|放棄當選|不想接|沒答覆|未答覆|沒回覆|不回|未回覆/.test(u))return null;
+ if(!/通知|書面|紙本|寫(?:信|函)|候補|遞補/.test(u))return null;
+ const rawDay=u.match(/(?:收到|接到|收到了|接獲)(?:當選)?通知(?:之後|之日起|後)?第?([0-9一二兩三四五六七八九十]{1,3})(?:天|日)/)?.[1];
+ const nums={一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
+ const day=nums[rawDay]??Number(rawDay);
+ const written=/書面|紙本|寫(?:信|函)/.test(u)&&!/(?:沒|未|沒有)(?:用|以)?書面|只有口頭|只口頭/.test(u);
+ const neverAnswered=/在此之前沒回覆|到期前沒回覆|期限內(?:没|沒|未|沒有)回覆|第一次.{0,8}(?:書面|拒絕)/.test(u);
+ const clock='合作社須在當選人名單公告後七日內通知當選人；當選人不接受，須自接到通知之日起七日內書面答覆。這是兩個不同的起算點。';
+ const standard='期限內未書面答覆，視為接受；依法表示不接受才由候補人依次遞補，不能當成就任後請辭。';
+ let summary=clock+standard;
+ if(day>0&&day<=7&&written)summary='依你說的，接到當選通知後第'+day+'天已書面答覆不接受，尚在七日期限內；由候補人依次遞補。';
+ else if(day>7&&neverAnswered)summary='第'+day+'天才首次書面拒絕，按你說期限內沒有書面答覆，已視為接受；不能只靠這封逾期回覆直接讓候補遞補。';
+ return {direct:true,category:'普通合作社｜不接受當選',title:'不接受當選：分開看通知與書面答覆兩個七日',summary,steps:[
+  ['先看公告，再看本人接到通知的日期',clock],
+  ['核對書面答覆與候補順序',standard+'請留存通知送達及書面回覆證明；若仍想卸任，另查實際階段的辭任程序。']
+ ],refs:[link(true,36),link(true,51)],questionState:{focus:'coop-declined-election'}};
+}
 function route(q,prev){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>480)return null;
@@ -86,6 +109,7 @@ function route(q,prev){
  const summary=!group?'先看是整張票無效，還是只有部分不算，再處理有效票和當選順序。團體不同，判票及異議程序也不同。':flags.partial&&follow?'如果只一格有問題，不能把其他清楚的格子一起作廢。'+(coop?'疑義由主席和監票員會商。':'認定有爭議且正反同票，該選舉票應為有效。'):'先按'+(coop?'普通合作社':'一般協會')+'的規則釐清哪些票或格子有效，再看順位、同票或其他後續問題。';
  return {direct:true,category:'選務｜從認定選票到宣布結果',title:'先判票、再計票，最後處理名次和異議',summary,steps,refs:refs.map(n=>link(coop,n)),ballotSequenceContext:{q:base,group},questionState:{focus:'cross-ballot-sequence'},...(ask?{choiceHeading:ask,choices:Object.entries(menus).map(([k,label])=>({label,question:'櫃檯確認選票團體:'+k}))}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,coopDeclinedElection};return;}
 root.verifiedBallotSequence=route;
+root.verifiedCoopDeclinedElection=coopDeclinedElection;
 })(typeof window!=='undefined'?window:globalThis);
