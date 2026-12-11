@@ -14,7 +14,7 @@ function pairResult(x){
  const tally=c>2?'無故未召集 '+c+' 個會次，已超過兩個；應解除'+chair+'的召集職務並'+act+'。第28條不當然使理事或監事席次出缺。':'只有 '+c+' 個會次，尚未達「超過兩個」；不能僅因這些會次按第28條解職。';
  let steps=x.secondary==='absence'?
   [['商業同業公會｜理事長未召集',tally],['縣商業會｜普通監事缺席','第29條須本人出席，請他人代理不算到場。連續缺席滿兩個會次視同辭職，由候補監事依序遞補；不可與公會理事長的召集會次合算。']]:
-  [['縣商業會｜監事會未召集',tally],['商業同業公會｜理事會未召集','只有 '+x.guildCount+' 個會次，尚未達「超過兩個」，不按第28條解職。']];
+  [['縣商業會｜監事會未召集',tally],['商業同業公會｜理事會未召集',x.guildCount>2?(x.guildUnexcused?'無故未召集 '+x.guildCount+' 個會次，應解除理事長職務並另行改選；不當然使理事席次出缺。':'已知 '+x.guildCount+' 個會次未召集，還需確認這些是否無故。第28條不能僅憑未開即判解除職務。'):'只有 '+x.guildCount+' 個會次，尚未達「超過兩個」，不按第28條解職。']];
  return {direct:true,guarded:true,category:'商業團體｜未召集與未出席分開',title:'公會和商業會分別認定',summary:steps.map(s=>s.join('：')).join(' '),steps,refs:[ref('商業團體法第31條：分別召開','D0050100',31),ref('施行細則第28條：未召集','D0050101',28),ref('施行細則第29條：缺席','D0050101',29),ref('施行細則第41條：商業會準用','D0050101',41)],commercialConvenerContext:x,questionState:{focus:'commercial-convener-nonmeeting'}};
 }
 function paired(t,last){
@@ -24,8 +24,8 @@ function paired(t,last){
   return m?pairResult({...last,convenerCount:countOf(m[1])}):null;
  }
  if(!pairScope.test(t)||!/無故/.test(t))return null;
- const both=t.match(new RegExp('縣商業會監事會的召集人無故'+re28+'[^。]*?商業同業公會理事長則只'+re28));
- if(both&&countOf(both[2])===2)return pairResult({convener:'super',convenerCount:countOf(both[1]),secondary:'convener',guildCount:2});
+ const both=t.match(new RegExp('縣商業會監事會的召集人無故'+re28+'[^。]*?商業同業公會理事長則(只|也無故|同樣無故)'+re28));
+ if(both)return pairResult({convener:'super',convenerCount:countOf(both[1]),secondary:'convener',guildCount:countOf(both[3]),guildUnexcused:both[2]!=='只'});
  const mixed=t.match(new RegExp('商業同業公會理事長無故'+re28+'.*?縣商業會普通監事不是召集人.*?連續兩次無故未親到'));
  if(mixed)return pairResult({convener:'board',convenerCount:countOf(mixed[1]),secondary:'absence'});
  return null;
