@@ -1706,6 +1706,7 @@ let wageLiabilityContext=null;
 let associationPropertyTaxContext=null;
 let dissolutionTallyContext=null;
 let wageAndDissolutionContext=null;
+let strictFinancialDisposalContext=null;
 let ordinaryAgendaContext=null;
 let qualifiedAssemblyReceiptContext=null;
 let associationEquipmentEstateContext=null;
@@ -2114,6 +2115,9 @@ async function ask(q){
   const virtualAssetIndustryName=window.verifiedVirtualAssetIndustryName?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetIndustryName){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetIndustryName.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetIndustryName);return;}
 
+  const heldStrictDisposal=strictFinancialDisposalContext;strictFinancialDisposalContext=null;
+  const strictDisposal=window.verifiedStrictFinanceDisposal?.(originalAsk,heldStrictDisposal);
+  if(strictDisposal){financeMeetingPlanner=null;strictFinancialDisposalContext=strictDisposal.financialDisposalContext||null;renderAnswer(originalAsk.replace(/[;；]財務銷毀團體:(soc|guild)$/,""),strictDisposal);return;}
   const heldWageAndDissolution=wageAndDissolutionContext;wageAndDissolutionContext=null;
   const associationSeparateAgenda=window.verifiedAssociationSeparateAgendaCounts?.(originalAsk,heldPropertySecurity);
   if(associationSeparateAgenda){financeMeetingPlanner=null;propertySecurityContext=associationSeparateAgenda.propertySecurityContext;renderAnswer(originalAsk,associationSeparateAgenda);return;}
@@ -4115,7 +4119,7 @@ touch();
 <script src="association-budget-assembly-vote.js?v=20261202-546-u45"></script>
 <script src="association-postal-box-and-seat.js?v=1"></script>
 <script src="directory-count-intent.js?v=20261129-topic-reset"></script>
-<script src="association-finance-record-retention.js?v=3"></script>
+<script src="association-finance-record-retention.js?v=4"></script>
 <script src="charitable-permit-changes.js?v=20261130-area-and-method-r307"></script>
 <script src="charitable-fundraising-stages.js?v=1"></script>
 <script src="annual-finance-filing.js?v=20261209-annual-decimal-yuan-minutes-r6"></script>
