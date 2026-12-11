@@ -75,6 +75,32 @@ function route(q,p){
  ];
  return result(title,summary,steps);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedCooperativeChairTransition=route;
+function oralChairProcedure(q){
+ const t=normalize(q);
+ if(!t||t.length>330||!/合作社/.test(t)||/信用合作社|信合社|聯合社|協會|公會|兩場|一場.{0,30}另一場/.test(t))return null;
+ const present=t.match(/(?:到場|出席|實到)(\d+)人/)?.[1];
+ const rule=src('合作社法施行細則第12、13條','D0050113');
+ const ans=(title,summary,steps)=>({direct:true,category:'普通合作社｜會議主持與召集',title,summary,steps,refs:[rule],questionState:{focus:'cross-coop-chair-oral-procedure'}});
+ if(/社員(?:代表)?大會/.test(t)&&!/不是(?:正常|臨時)?社員(?:代表)?大會/.test(t)&&/主席.{0,8}(?:沒來|沒到|缺席|請假)/.test(t)&&/推不出|無法產生|互推不成/.test(t)){
+  const n=Number(present);
+  const yes=[...t.matchAll(/(\d+)(?:位|人|個|票)(?:同意|贊成|呢)/g)].map(m=>Number(m[1])).filter(y=>y<=n);
+  const min=Math.floor(n/2)+1;
+  const calc=n>0?'如果當時有效出席'+n+'人，至少要'+min+'人同意。'+yes.map(y=>y+'人'+(y>=min?'達到':'未達')+'門檻。').join(''):'需要出席人數過半同意，不是半數剛好。';
+  return ans('社員大會的主席怎麼產生',calc,[['依序產生當次主席','由理事會主席主持；這位主席缺席時由理事互推一人，理事確實推不出人才由出席者過半同意臨時公推。須先確認該場已合法成會。這不是宣布主席辭職或重新選任。']]);
+ }
+ const side=/監事會主席/.test(t)&&!/理事會主席/.test(t)?'監事':/理事會主席/.test(t)&&!/監事會主席/.test(t)?'理事':null;
+ if(side&&/書面.{0,4}連署|連署.{0,7}書面/.test(t)&&/(?:15|十五)天|(?:15|十五)日/.test(t)&&/沒開完|未開完|未.{0,5}開.{0,5}完畢|還沒開/.test(t)&&!/社員(?:代表)?大會/.test(t)){
+  const n=Number(t.match(/(?:理事|監事)(?:共|合計)(\d+)(?:位|人)/)?.[1]);
+  const y=Number(t.match(/(\d+)(?:位|人|名)(?:已|有)?(?:書面|連署)/)?.[1]);
+  const min=Math.floor(n/2)+1;
+  const count=n>0&&y>0&&y<=n?('全體'+side+n+'人，至少'+min+'人。'+y+'人'+(y>=min?'達到':'未達')+'過半。'):'先核對是否確有過半數'+side+'書面連署。';
+  return ans(side+'會主席逾期未開完：過半數可共同召集',count+'符合法定書面送達且逾15日未開完者，由過半數'+side+'共同署名召集，並互推一人為主席。',[['原連署及副知','原書面連署應敘明理由，以雙掛號寄合作社社址並取得掛號回執後報主管機關備查。改由過半數共同召集時，亦應將開會通知副知主管機關備查。不是套用一般協會由主管機關指定召集人的程序。']]);
+ }
+ if(/理事會/.test(t)&&/理事長|理事會主席/.test(t)&&!/社員(?:代表)?大會|監事會|出缺已成立/.test(t)&&/不是辭(?:職|主席)|沒有辭(?:職|主席)|沒辭(?:職|主席)/.test(t)&&/缺席|沒到|沒來|請假/.test(t)&&/主持/.test(t)){
+  return ans('理事會主席單次缺席，不是辭職','由理事互推一人主持當次理事會。經理不能只憑經理職稱自行主持。',[['只處理當次會議','普通合作社理事會主席缺席，依施行細則第13條由理事互推。單次缺席不表示出缺，不啟動補選，也不因此移轉對外授權。']]);
+ }
+ return null;
+}
+if(typeof module==='object'&&module.exports)module.exports={route,oralChairProcedure};
+else {root.verifiedCooperativeChairTransition=route;root.verifiedCooperativeOralChairProcedure=oralChairProcedure;}
 })(typeof window==='object'?window:globalThis);
