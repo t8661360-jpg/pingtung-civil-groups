@@ -2157,6 +2157,8 @@ async function ask(q){
   if(boardFinanceOversight){financeMeetingPlanner=null;renderAnswer(originalAsk,boardFinanceOversight);return;}
   const socialBudgetBeforeYear=window.verifiedSocialBudgetBeforeYear?.(originalAsk);
   if(socialBudgetBeforeYear){financeMeetingPlanner=null;renderAnswer(originalAsk,socialBudgetBeforeYear);return;}
+  const countyOralAssembly=window.verifiedCountyChamberOralAssembly?.(originalAsk);
+  if(countyOralAssembly){financeMeetingPlanner=null;commercialAssemblyRequestContext=countyOralAssembly.commercialAssemblyRequestContext;renderAnswer(originalAsk,countyOralAssembly);return;}
   const associationAndGuildNameScope=window.verifiedAssociationAndGuildNameScope?.(originalAsk,heldAssociationNameScope);
   if(associationAndGuildNameScope){associationNameScopeContext=associationAndGuildNameScope.nameScopeContext??null;financeMeetingPlanner=null;renderAnswer(originalAsk,associationAndGuildNameScope);return;}
   const fundraisingPermitReturn=window.verifiedFundraisingPermitReturn?.(originalAsk,heldFundraisingPermitReturn);
@@ -4107,7 +4109,7 @@ touch();
 <script src="commercial-closure-oral.js?v=20261206-closure-dues"></script>
 <script src="commercial-recall-counts.js?v=20261211-2"></script>
 <script src="commercial-officer-nonapplicability.js?v=20261211-1"></script>
-<script src="commercial-assembly-request.js?v=20261211-1"></script>
+<script src="commercial-assembly-request.js?v=20261211-1120"></script>
 <script src="commercial-separate-books.js?v=20261211-1"></script>
 <script src="commercial-cash-limits.js?v=20261211-1-0720"></script>
 <script src="government-minutes-request.js?v=20261211-1"></script>

@@ -53,6 +53,18 @@ function route(q,last){
  const k=/縣商業會/.test(t)?'chamber':'guild',d={total:number(s[1]),request:number(s[2])};
  return make('請求開臨時大會，不等於自行召集',line(k,d)[1],[line(k,d),procedure],{[k]:d});
 }
-if(typeof module==='object'&&module.exports)module.exports={route};
-else root.verifiedCommercialAssemblyRequest=route;
+function countyOral(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>280||!/縣(?:市)?商業會/.test(t)||!/臨時會員代表大會/.test(t)||/同業公會|合作社|公會聯合會|一般協會.{0,10}(?:那場|這場)|改選|罷免|修章|決算/.test(t))return null;
+ const s=t.match(new RegExp(n+'位(?:有效)?代表[,、，](?:正好|剛好|其中|有)?'+n+'位(?:代表)?(?:書面)?請求'));
+ if(s&&/不能依法召集|無法依法召集|能請嗎|指定誰/.test(t)){
+  const d={total:number(s[1]),request:number(s[2])};
+  return make('縣商業會代表請求與召集人分開判斷',line('chamber',d)[1],[line('chamber',d),procedure],{chamber:d});
+ }
+ const denied=/(?:並無|沒有|不具|並非|不是|不確定)(?:真的|真正|有)?緊急|尚未(?:送達|通知)|不能(?:適時|及時)到會|未(?:經|有)理事會決議/.test(t);
+ if(denied||!/緊急事故/.test(t)||!/理事會(?:已經|已|有|確實)(?:作成)?決議/.test(t)||!/(?:已送達|通知送達|通知已送達|送達而且)/.test(t)||!/(?:能|可)適時到會/.test(t)||!/前1日|前一日|同日|當[天日]/.test(t))return null;
+ return make('縣商業會緊急臨時大會：不套協會前一日下限','按題述，有緊急事故、理事會已決議，通知已送達且代表能適時到會，符合第28條縮短通知的條件；沒有一律須前1日送達的限制。',[['召集、列席分開','由理事長依法召集，留存緊急事由、通知送達及能按時到會的證明。第28條是得報請主管機關派員列席，不是一律必須；仍須核對章程、其他適用規定及成會條件。'],['一般協會規則不同','一般人民團體法第26條的緊急臨時大會原則前一日送達；縣商業會依商業團體法第62條準用第28條，不套前一日規則。']],null);
+}
+if(typeof module==='object'&&module.exports)module.exports={route,countyOral};
+else {root.verifiedCommercialAssemblyRequest=route;root.verifiedCountyChamberOralAssembly=countyOral;}
 })(typeof window!=='undefined'?window:globalThis);
