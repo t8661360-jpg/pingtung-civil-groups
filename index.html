@@ -2129,6 +2129,8 @@ async function ask(q){
   if(socialNoticeTimeline){financeMeetingPlanner=null;socialNoticeTimelineContext=socialNoticeTimeline.socialNoticeTimelineContext;renderAnswer(originalAsk,socialNoticeTimeline);return;}
   const closedRecordsAndNotice=window.verifiedAssociationClosedRecordNotice?.(originalAsk,lastClosedRecordNotice);
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
+  const commercialBoardDeparture=window.verifiedCommercialBoardDeparture?.(originalAsk,heldMeetingProxyByOrg);
+  if(commercialBoardDeparture){financeMeetingPlanner=null;meetingProxyByOrgContext=commercialBoardDeparture.meetingProxyByOrgContext;renderAnswer(originalAsk,commercialBoardDeparture);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
   const colloquialAnnualMinutes=window.verifiedColloquialAnnualMinutes?.(originalAsk,heldAnnualAccounts);
@@ -4205,7 +4207,7 @@ touch();
 <script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261207-u54"></script>
-<script src="meeting-proxy-by-organization.js?v=20261204-commercial-director-oral-short-count"></script>
+<script src="meeting-proxy-by-organization.js?v=20261209-commercial-board-actual-attendance"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority-u42"></script>
