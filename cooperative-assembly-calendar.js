@@ -212,7 +212,7 @@ function actualCoopAccountsStage(q,prior){
 
 // A failed-quorum meeting is not dissolution of the cooperative.
 function failedOrdinaryCoopAssembly(raw,prior){
- const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?:不是|並非)(?:同個|同一個|同一)?(?:議案|提案)(?:已經|已)?(?:投票|表決)?(?:沒過|未通過|遭否決)/g,'');
  if(!t||t.length>310||/信合社|信用合作社|保險合作社|合作社聯合社|股東大會|社務會|理事會議|監事會議|清算|(?:要|想|聲請|決議|討論|如何|準備|辦理|打算)解散|債權人|除名|罷免|(?:要|想|進行|辦理)選舉/.test(t.replace(/不是要解散|不是全社解散/g,'')))return null;
  if(/一般協會|普通協會/.test(t)&&/會員大會/.test(t)&&/(?:用|套|比照)合作社/.test(t)&&/流會.{0,10}(?:通信|通訊)表決/.test(t)){
   return {direct:true,category:'一般協會｜會員大會未成會',title:'不直接套用合作社流會後的通信表決',summary:'你問的是一般協會會員大會，不是合作社社員大會。不能依合作社法第51條改用書面通信表決。',steps:[['先確認本場有效出席','依人民團體法第27條，全體有表決權的會員（會員代表）須過半數出席。未成會就照實記錄，不作成決議；依法重新召集再表決。']],refs:[{title:'人民團體法第27條：大會出席與決議',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno=27'},ref('流會二次以上的通信表決',51)],questionState:{focus:'compound'}};
@@ -220,12 +220,12 @@ function failedOrdinaryCoopAssembly(raw,prior){
  if(/公會|工會|一般協會|普通協會|會員大會/.test(t))return null;
  const selection=t.match(/^櫃檯確認合作社流會:(one|twice)$/)?.[1];
  if(selection&&(!prior?.unknownFlow||prior.scope!=='failed-ordinary-coop'))return null;
- let communication=/(?:通訊|通信)(?:表決|投票)|(?:紙本|書面).{0,15}(?:表決|投票|勾|寄回)|(?:寄回|寄紙本|回寄).{0,15}(?:表決|投票|勾|社員)|書面.{0,7}(?:請|給)全體.{0,2}投|改(?:寄|用)紙本|寄回來.{0,5}投票|回寄(?:表決|投票)|改(?:用|成)(?:通訊|通信)(?:嗎|呢|[！？!?])|回寄[^，,。]{0,14}(?:代替|取代)|十(?:日|天).{0,5}寄回/.test(t);
+ let communication=/(?:通訊|通信)(?:表決|投票)|(?:紙本|書面).{0,15}(?:表決|投票|勾|寄回)|(?:寄回|寄紙本|回寄).{0,15}(?:表決|投票|勾|社員)|書面.{0,7}(?:請|給)全體.{0,2}投|改(?:寄|用)紙本|寄回來.{0,5}投票|回寄(?:表決|投票)|改(?:用|成)(?:通訊|通信)(?:嗎|呢|[！？!?])|回寄[^，,。]{0,14}(?:代替|取代)|十(?:日|天).{0,5}寄回|寄.{0,7}(?:表決票|選票).{0,6}回來|(?:寄給|書面給|書面請)全體社員.{0,14}(?:寄回|回寄)|(?:在|限)?[一二三四五六七八九十0-9]{1,3}(?:天|日)內寄回/.test(t);
  const follow=selection||(prior?.scope==='failed-ordinary-coop'&&/^(?:更正|補充|那|其實|剛才)/.test(t)&&(/同一(?:個普通合作社|家|間|場)|上一次|剛剛|還是/.test(t)||communication&&/前一場|一次|第二次|這次/.test(t)||prior.communication&&/前一場.{0,10}(?:延期|改期)|只有這次開不成/.test(t))&&!/換題|另問|另一家|新開/.test(t));
  if(!follow&&!/合作社/.test(t))return null;
  if(selection||follow&&prior?.communication&&/前一場.{0,10}(?:延期|改期)|只有這次開不成|只有一次|沒有第二次/.test(t))communication=true;
  if(communication&&/社員代表大會|信用部|理事(?:會|長)選舉|補選/.test(t))return null;
- if(!follow&&!/社員大會|社員.{0,19}(?:開|開了|第一次).{0,10}大會|合作社[^。！？!?]{0,12}[，,]?(?:社員)?大會/.test(t))return null;
+ if(!follow&&!(communication&&/(?:普通|一般)合作社/.test(t)&&/(?:兩次|二次|2次).{0,8}(?:開不成|沒開成)|(?:只有|僅有)一次流會/.test(t)&&!/理事會(?:流會|開不成)|監事會(?:流會|開不成)/.test(t))&&!/社員大會|社員.{0,19}(?:開|開了|第一次).{0,10}大會|合作社[^。！？!?]{0,12}[，,]?(?:社員)?大會|合作社.{0,30}(?:兩|二|2)次.{0,7}(?:開不成|沒開成)/.test(t))return null;
  const failTerm=/流會|散了|未成會|沒(?:有)?成會|沒(?:有)?開成|開不成|不足成會|人(?:數)?[都也]?不足|人[都也]?湊不齊|只(?:到|來)一半/;
  if(!failTerm.test(t)&&!communication&&!selection)return null;
  const unknownFlow=!selection&&communication&&/(?:前一場|上一次|之前|前次|第二次).{0,20}(?:不確定|不知道|不清楚|是不是|是否).{0,8}|(?:不確定|不知道|不清楚).{0,12}(?:之前|前一場|前次|第二次|兩次|流會)/.test(t);
@@ -252,13 +252,26 @@ function failedOrdinaryCoopAssembly(raw,prior){
  const hypothetical=/(?:假如|假設|如果|若|萬一)(?:未成會|流會|只到|第二次|兩次)/.test(t);
  if(!failed&&!measured&&!first&&!second||enough&&failed&&!/^更正/.test(t))return null;
  let summary=(measured?'全體 '+total+' 名社員，至少 '+(Math.floor(total/2)+1)+' 人有效出席；你說 '+present+' 人，':'')+(enough?'依這組人數已達出席門檻，不應仍當這次流會。':failed||measured?(hypothetical?'在這種條件下，出席不足。':'這場沒成會。')+' 不得在本次作成決議，也不能把未表決的年度決算記為通過。':'先核對是否確實流會與次數。')+' '+(first&&!second&&!enough?'第一次流會不能直接改用第51條通信表決。':second&&!enough?'符合流會二次以上時，理事會才得書面列明議案，請全體社員通信表決，期限至少 10 日。':'');
- if(communication&&second&&!enough&&/(?:只給|只有|給|留|限|最快|至少|期限|寄出後)[^，,。]{0,7}(?:九|9|八|8|七|7|六|6|一個禮拜|一週|一星期)(?:天|日)?|(?:九|9|八|8|七|7)(?:天|日)(?:可行|能嗎|夠|可以|行不行)/.test(t))summary+=' 這個期限不到 10 日，不夠。';
+ const correctedWindow=t.match(/(?:更正|改為|改成|改留|現在(?:改|留|給))[^，,。；;!?！？]{0,14}?(\d{1,3}|[零一二兩三四五六七八九十]{1,4})(?:天|日)(?:才截止|截止|內|(?=[，,。；;!?！？]|$))/);
+ const windowText=(correctedWindow?.[1]??t.match(/(?:只給|只留|只能留|留|給|期限(?:是|為)?|最多)[^，,。；;!?！？]{0,5}?(\d{1,3}|[零一二兩三四五六七八九十]{1,4})(?:天|日)/)?.[1]??t.match(/(\d{1,3}|[零一二兩三四五六七八九十]{1,4})(?:天|日)內寄回/)?.[1]);
+ const days=toInt(windowText)??(/只(?:給|留)?一(?:個禮拜|週|星期)/.test(t)?7:null);
+ if(communication&&second&&!enough&&Number.isInteger(days))summary+=days<10?' 這個期限不到 10 日，不夠。':' 按更正後 '+days+' 日，已達最短 10 日的期限；這不等於表決已通過。';
+ const mailTotal=read('(?:全體|全部|總共)(?:社員)?'+n+u);
+ const mailRespond=read('(?:只有|僅|實際有|只收到|有)'+n+u+'(?:社員)?(?:表示意見|回覆|表達意見)');
+ const mailSilenceQuestion=communication&&second&&!enough&&/不表示意見|表示意見|回覆.{0,8}命令解散/.test(t)&&/命令解散|主管機關.{0,12}解散/.test(t);
+ let silenceNote=null;
+ if(mailSilenceQuestion&&Number.isInteger(mailTotal)&&Number.isInteger(mailRespond)&&mailTotal>0&&mailRespond>=0&&mailRespond<=mailTotal){
+  const unreported=mailTotal-mailRespond;
+  silenceNote='全體 '+mailTotal+' 人、只有 '+mailRespond+' 人表示意見，未表示意見的是 '+unreported+' 人。'+(unreported>mailTotal/2?'如果已依第51條合法辦完且期限已屆，未表示意見的人超過半數，主管機關依第55條之1得命令解散；不是自動解散。':'未表示意見的人沒有超過半數，不能依這一款命令解散；不表示沒有其他法定事由。');
+ }else if(mailSilenceQuestion) silenceNote='若依第51條合法表決後，期限屆至仍有全體社員逾半未表示意見，主管機關得命令解散。請核對應計全體社員及實際表示意見人數，不把未回覆當成反對票。';
+ if(silenceNote)summary+=' '+silenceNote;
+
  if(unknownFlow&&!enough)summary+=' 先確認已經確實流會幾次；第一次不能改通信，兩次以上才有這個法定方式。';
  const steps=[['本場紀錄照實，不把缺席者補成現場票','記實際出缺席、是否成會和有無議決；事後補簽或群組回覆不能當作原場表決。']];
  if(!second||enough)steps.push(['另行召集時重新書面通知','理事會召集社員大會，依第46條於開會 7 日前以書面載明召集事由及提議事項通知社員。']);
  else steps.push(['通信是另一次法定程序','書面列明應議事項，給全體社員不少於十日，不是只找沒來的人補進原場。仍應按議案性質及其他適用法令、章程核對程序。']);
  if(/決算|去年.{0,5}帳|帳還能/.test(t))steps.push(['年度書類尚未承認不能以已承認送件','正式承認後一個月內才書面報備；未成會不能從當天起算。']);
- return {direct:true,guarded:Boolean(unknownFlow||selection),category:'一般合作社｜社員大會流會',title:'出席不足、首次流會及通信表決分開',summary,steps,refs:[ref('書面召集通知',46),ref('社員大會成會過半',48),ref('流會二次以上的通信表決',51),...(/決算|帳/.test(t)?[ref('年度書類承認及備查',36)]:[])],
+ return {direct:true,guarded:Boolean(unknownFlow||selection),category:'一般合作社｜社員大會流會',title:'出席不足、首次流會及通信表決分開',summary,steps,refs:[ref('書面召集通知',46),ref('社員大會成會過半',48),ref('流會二次以上的通信表決',51),...(silenceNote?[ref('未表示意見逾半為得命令解散之一事由','55-1')]:[]),...(/決算|帳/.test(t)?[ref('年度書類承認及備查',36)]:[])],
   failedCoopContext:{scope:'failed-ordinary-coop',total,present,unknownFlow,communication},
   ...(unknownFlow&&!enough?{choiceHeading:'目前實際流會幾次？',choices:[{label:'這是第一次流會',question:'櫃檯確認合作社流會:one'},{label:'已確實流會兩次以上',question:'櫃檯確認合作社流會:twice'}]}:{}),
   questionState:{focus:'compound'}};
