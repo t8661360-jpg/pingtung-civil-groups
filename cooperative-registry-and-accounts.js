@@ -5,7 +5,26 @@ const address=/社址|會址|搬家|(?:搬|搬去|搬到|搬遷|換去).{0,6}(?:
 const accounts=/年度(?:書類|帳冊|帳|報表|財報|報告|決算|會計)|(?:財務|會計)報表|書類|結算|決算|財報|報表/;
 const filing=/報哪|怎麼(?:報|算|送|辦)|報備|備查|申報|登記|送(?:件|一套)|一起送|起算|日期|一個月|1個月|多久|期限|要報|同時做/;
 const reset=/^(?:另案|另問|換一題|換題|新題|重問一件|換個問題)/;
+function opening(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'').replace(/(?:不是|並非)(?:一般)?協會(?:籌組)?[，,；;]?(?:而是|是)?/g,'');
+ if(!t||t.length>350||/信用合作社|信合社|合作社聯合社|農會|漁會|公會|協會|分公司|計程車|合併|清算|扣繳|免稅/.test(t))return null;
+ const explicit=/合作社/.test(t)&&/(?:設立|登記成立|成立登記|成立).{0,22}(?:沒|尚未|還未|開始|經營|開業|開張|營業)|(?:沒開張|尚未開業|未營業).{0,24}(?:何時|多久|最晚|期限)/.test(t)&&/開業|開張|開始經營|開始做生意|開始營業|尚未營業/.test(t);
+ const follow=prior?.opening===true&&!reset.test(t)&&/^(?:更正|補充|那)/.test(t)&&/展延|延期/.test(t)&&/風災|天災|事變|不可抗力|淡季|旺季/.test(t);
+ const hazard=/(?:天災|風災|地震|淹水|事變|不可抗力)/.test(t)&&!/不是風災|不是天災|沒有天災|沒有不可抗力/.test(t);
+ const ordinaryDelay=/(?:等|等待|只是|因為|只有|因).{0,9}(?:淡季|旺季|商機|訂單|內部準備)/.test(t);
+ const named=explicit||/合作社/.test(t)&&/設立(?:已|後|滿)?[一二兩三四五六七八九十0-9]+個月/.test(t)&&/展延|延期/.test(t)&&(hazard||ordinaryDelay);
+ if(!named&&!follow)return null;
+ const branch=/分社/.test(t)&&(named||prior?.branch);
+ const steps=[['本社開業期限','一般合作社設立後六個月內應開始經營。天災、事變或不可抗力可以提出事證向主管機關申請展延，不能自行延長；主管機關核定前不可把期限當作已延。']];
+ if(branch)steps.push(['分社另起算，不從總社開業算','一般合作社有必要可設分社，從分社設立後一個月內報請主管機關備查。分社的一個月，與總社設立後開始經營的六個月是兩件事；如變更社址或修章另依法辦理。']);
+ const penalty=/逾期|罰多少|罰鍰|處罰|罰款|罰錢/.test(t);
+ if(penalty)steps.push(['到期未辦的後果另看實際情形','依合作社法第73條之1第1款，違反法定開始經營或分社備查期限，處合作社新臺幣2,000元以上1萬元以下罰鍰並限期改善；屆期未改善，按次處罰。須先核對起算日及展延狀態。']);
+ const summary=ordinaryDelay?'純粹等待淡季過去不是天災、事變或不可抗力，不能據此認定可展延。':hazard?'如果風災等不可抗力確實使本社無法如期開始經營，可以附事證向主管機關申請展延，但不是自動延長。':'一般合作社在設立後六個月內要開始經營業務，也就是要在這個期限內開始實際開業。';
+ return {direct:true,guarded:true,category:'一般合作社｜本社開業與分社備查',title:'本社開業六個月，分社備查另算',summary,steps,refs:[ref('10-1','開始經營及展延'),...(branch?[ref('10-2','分社設立後備查')]:[]),...(penalty?[ref('73-1','逾期、罰鍰與限期改善')]:[])],questionState:{focus:'compound'},cooperativeRegistryAccountsContext:{opening:true,branch}};
+}
 function route(q,prior){
+ const opened=opening(q,prior);if(opened)return opened;
+ if(prior?.opening)prior=null;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>360)return null;
  const t=raw.replace(/(?:不是|並非)(?:一般|普通)?(?:協會|社會團體)[，,；;]?(?:而是|是)?/g,'');
