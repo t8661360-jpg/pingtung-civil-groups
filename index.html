@@ -2137,6 +2137,8 @@ async function ask(q){
   if(associationContactNoticeSplit){financeMeetingPlanner=null;associationContactNoticeSplitContext=associationContactNoticeSplit.associationContactNoticeSplitContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactNoticeSplit);return;}
   const personalCopyAndMinutes=window.verifiedPersonalCopyAndMinutes?.(originalAsk,heldSubjectAccess);
   if(personalCopyAndMinutes){financeMeetingPlanner=null;subjectAccessContext=personalCopyAndMinutes.subjectAccessContext;renderAnswer(originalAsk,personalCopyAndMinutes);return;}
+  const ownAssociationRetention=window.verifiedOwnAssociationDataRetention?.(originalAsk,heldPersonalRights);
+  if(ownAssociationRetention){personalRightsContext=ownAssociationRetention.personalRightsContext;renderAnswer(originalAsk,ownAssociationRetention);return;}
   const associationContactAndRecords=window.verifiedAssociationContactAndRecords?.(originalAsk,lastOwnContactAndRecords);
   if(associationContactAndRecords){financeMeetingPlanner=null;ownContactAndRecordsContext=associationContactAndRecords.ownContactAndRecordsContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactAndRecords);return;}
   const venueOfficeRecords=window.verifiedAssociationVenueOfficeRecords?.(originalAsk,lastAssociationVenueOffice);
@@ -4042,6 +4044,8 @@ touch();
 <script src="civil-mediation-triage.js?v=1"></script>
 <script src="member-personal-rights.js?v=20261129-personal-rights"></script>
 <script src="privacy-incident-guidance.js?v=20261210-scope-20261205-wrong-recipient-attachment"></script>
+<script src="member-personal-rights.js?v=20261210-own-retention-30d"></script>
+<script src="privacy-incident-guidance.js?v=20261205-wrong-recipient-attachment"></script>
 <script src="guild-election-scope.js?v=20261130-guild-scope"></script>
 <script src="association-property-gift-tax.js?v=20261129a"></script>
 <script src="community-care-service-triage.js?v=1"></script>
