@@ -11,7 +11,26 @@
    election:{title:'人民團體選舉罷免辦法第7條：書面委託與專法優先',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093'}
  };
  const pickId=/^櫃檯確認大會代理上限:(social|business|industrial|professional)$/;
+ function professionalNumericCap(raw,previous){
+   const t=normal(raw).replace(/(?:非|不是|並不是|並非)(?:勞工)?工會/g,'');
+   if(!t||t.length>260||/理事會|監事會|商業|工業|合作社|社會團體|一般協會|工會|有專法|另有專法|醫師|護理|藥師|會計師|律師|改選|罷免|候選人/.test(t.replace(/無(?:另外)?專法/g,'')))return null;
+   const follow=previous?.scope==='professional-numeric-proxy'&&/^(?:只)?更正/.test(t)&&!/換題|另問|新題|另一場/.test(t);
+   if(!follow&&(!/職業團體|自由職業(?:這類)?公會|自由職業這類公會/.test(t)||!/會員(?:代表)?大會|職業這類公會/.test(t)))return null;
+   if(!/委託|代理/.test(t)||!/上限|最多|超過|全算|全採|可算|幾份|幾人|合格|有效/.test(t))return null;
+   const digit=x=>{if(/^\d+$/.test(x))return +x;const a={零:0,一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9}, k=x.indexOf('十');return k<0?a[x]:(k?a[x[0]]:1)*10+(x[k+1]?a[x[k+1]]:0);};
+   const n='(\\d{1,5}|[一二兩三四五六七八九]?十[一二兩三四五六七八九]?|[零一二兩三四五六七八九])';
+   const find=(pats)=>{const vals=new Set(pats.flatMap(p=>[...t.matchAll(new RegExp(p,'g'))].map(m=>digit(m[1]))));return vals.size===1?[...vals][0]:undefined;};
+   const n0=find(['(?:親自出席|親到|本人(?:到|出席)?|來了)(?:人數為|是|有|:)?'+n+'(?!\\d)']);
+   const p0=find(['(?:代理|委託)(?:只有|共|是|改為|有|書)?'+n+'(?:份|張)(?!\\d)','(?<!\\d)'+n+'(?:份|張)(?:書面|代開會)?(?:委託|代理)(?:書)?']);
+   const a=n0??(follow?previous.n:undefined), b=p0??(follow?previous.p:undefined);
+   if(a===undefined&&b===undefined)return null;
+   const cap=a===undefined?undefined:Math.floor(a/3);
+   const basis='適用人民團體法第38條且無優先特別法時，會員（代表）有事不能親到，可書面委託同團體有資格的其他代表；每人最多代理一位，全場不逾親自出席人數的三分之一。';
+   return {direct:true,guarded:true,category:'職業團體｜會員大會代理',title:'用親自出席人數算代理上限',summary:cap===undefined?'要算上限，還缺這場親自到場的會員（代表）人數，不是全體名冊人數。':'親自出席 '+a+' 人，總代理上限 '+cap+' 人，不是用全體名冊數除以三。'+(b===undefined?'':'已有 '+b+' 份，'+(b>cap?'超過數字上限 '+(b-cap)+' 份，不能全數採計。':'未超過數字上限，仍須核對每份有效性。')),steps:[['核對資格和有效書面',basis+' 不因這個算式就認定會議或決議有效。']],refs:[sources.professional],proxyCapContext:{scope:'professional-numeric-proxy',n:a,p:b},questionState:{focus:'professional-numeric-proxy'}};
+ }
+
  function route(question,previous){
+   const directProf=professionalNumericCap(question,previous);if(directProf)return directProf;
    const raw=normal(question);if(reset.test(raw))previous=null;
    const q=raw.replace(reset,'');
    const tag=q.match(pickId)?.[1];
@@ -415,9 +434,9 @@
      return route(q)||route('會員代表可以委託別的代表出席嗎，限幾個');
    };
  }
- if(typeof module==='object'&&module.exports){module.exports=route;module.exports.protectLegacy=protectLegacy;module.exports.socialPlainProxy=socialPlainProxy;module.exports.socialBoardCounts=socialBoardCounts;module.exports.verifiedAssociationNegation=verifiedAssociationNegation;}
+ if(typeof module==='object'&&module.exports){module.exports=route;module.exports.professionalNumericCap=professionalNumericCap;module.exports.protectLegacy=protectLegacy;module.exports.socialPlainProxy=socialPlainProxy;module.exports.socialBoardCounts=socialBoardCounts;module.exports.verifiedAssociationNegation=verifiedAssociationNegation;}
  else {
-   root.verifiedRepresentativeProxyCap=route;
+   root.verifiedRepresentativeProxyCap=route;root.verifiedProfessionalNumericCap=professionalNumericCap;
    root.verifiedSocialPlainProxy=socialPlainProxy;root.verifiedSocialBoardCounts=socialBoardCounts;
    root.verifiedAssociationNegation=verifiedAssociationNegation;
    if(typeof root.verifiedRoundAnswer==='function')root.verifiedRoundAnswer=protectLegacy(root.verifiedRoundAnswer);
