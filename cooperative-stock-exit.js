@@ -183,6 +183,27 @@ function ordinaryVoluntaryExit(raw,prior){
  if(offset)steps.push(['股金和欠款分開處理','合作社法第18條不許以已繳股款抵銷對合作社或其他社員的債務；認而未繳的股款也不能拿對合作社或其他社員的債權來抵繳。先分開對帳，不要直接扣。']);
  return {direct:true,category:'一般合作社｜自願退社',title:'自願退社：確認預告、生效與股金',summary:overview,steps,refs:[{title:'合作社法第18、26、27、49條',source:coop.source}],coopStockContext:{ordinaryVoluntary:true,type:'general',mode:'exit'},questionState:{focus:'compound'}};
 }
+
+function coopShareOffset(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>310||!/合作社/.test(t)||/信合社|信用合作社|保險合作社|聯合社|商業公會|一般協會|工會|協會|解散|清算|退股款|應退股金|出社前債務|除名|減資|減少股額/.test(t))return null;
+ const shares=/股款|股金|社股|合作社的股/.test(t);
+ const debt=/欠繳|缺繳|未繳|沒繳|不繳|還有.{0,8}沒繳|尚欠|股款未收/.test(t);
+ const offset=/抵銷|抵掉|扣抵|扣掉|打平|(?:用|拿).{0,12}(?:貨款|股金).{0,8}抵/.test(t);
+ const earned=/應得|已確定.{1,12}可領|依法已屬我可領/.test(t)&&/股息|結餘/.test(t);
+ const allocate=earned&&/撥充|撥抵|合作社本身.{0,13}用|普通合作社決定/.test(t);
+ if(!shares||!debt||!offset&&!allocate)return null;
+ const asksOldPay=/貨款|送貨錢|墊款|債權|欠我/.test(t);
+ const onlyAllocation=allocate&&/^(?:只改|只更正|更正)/.test(t)&&/不是.{0,8}(?:拿|用).{0,4}貨款/.test(t);
+ const alreadyPaid=offset&&/拿已繳|用已繳|已繳.{0,7}抵/.test(t);
+ if(!asksOldPay&&!allocate&&!alreadyPaid)return null;
+ let summary=onlyAllocation?'可以。第18條不是一律禁止這種撥充：第19條允許合作社把社員依法已應得的股息和結餘撥充其欠繳股款。':alreadyPaid?'不能直接用已繳的社股金額去抵銷自己欠合作社或其他社員的債務。':asksOldPay?'不能。社員不能把合作社欠他的貨款或其他債權，自行拿來抵銷已認但未繳的股款。':'第19條允許合作社以該社員依法應得的股息及結餘撥充欠繳股款。';
+ if(allocate&&asksOldPay&&!onlyAllocation)summary+=' 但合作社依法以該社員已應得的股息及結餘撥充，可以。';
+ return {direct:true,guarded:true,category:'普通合作社｜欠繳股款與貨款',title:'社員自行抵銷與合作社依法撥充，分開判斷',summary,
+  steps:[['社員不能把兩筆帳自行抵平','合作社欠社員的貨款即使已到期，也不因此能抵掉社員已認未繳的股款。依第18條，對合作社或其他社員的債權都不作這類抵銷；反過來也不能以已繳社股抵自己對合作社或其他社員的債務。帳款、股款應分開核對。'],
+  ['只有依法應得的股息及結餘，合作社才可依第19條撥充','由合作社按合法可領金額及帳務處理；不能把預計分配、未確定收益或貨款當成已應得股息。部分撥充不表示已繳清，請核對餘額及分配紀錄。']],
+  refs:[{title:'合作社法第18、19條：股款抵銷限制及撥充',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'}],questionState:{focus:'cross-explicit-answer-gate'}};
+}
 function route(q,prior){
  const paid=paidOffsetRoute(q,prior);if(paid)return paid;
  const funds=reserveRoute(q,prior);if(funds)return funds;
@@ -228,7 +249,8 @@ function route(q,prior){
   ['股金按年度末社產及章程核算','依合作社法第30條，可按章程請求退一部或全部股金，原則上以營業年度終了的財產狀況計算，章程另有規定則依其規定。不能直接套信用合作社的法定付款期限。'],
   ...(s.debt||s.unpaid?[debt]:[]),...(s.liability?[liability]:[]),...(s.agent?[auth]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit,coopShareOffset};return;}
+root.verifiedCoopShareOffset=coopShareOffset;
 root.verifiedCooperativeStockExit=route;
 root.verifiedOrdinaryVoluntaryExit=ordinaryVoluntaryExit;
 root.verifiedCooperativeRefundDeadline=refundDeadlineRoute;

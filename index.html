@@ -2643,6 +2643,8 @@ async function ask(q){
   if(annualAccounts){financeMeetingPlanner=null;annualAccountsContext=annualAccounts.annualAccountsContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會決算階段:(unheld|rejected|approved)$/,(m,k)=>({unheld:"大會還沒開",rejected:"已開、決算沒通過",approved:"大會已通過、還沒送"})[k]),annualAccounts);return;}
   const meetingRecordsScope=window.verifiedMeetingRecordsScope?.(q,heldMeetingRecordsScope);
   if(meetingRecordsScope){financeMeetingPlanner=null;meetingRecordsScopeContext=meetingRecordsScope.meetingRecordsScopeContext;renderAnswer(q,meetingRecordsScope);return;}
+  const coopShareOffset=window.verifiedCoopShareOffset?.(originalAsk);
+  if(coopShareOffset){financeMeetingPlanner=null;renderAnswer(originalAsk,coopShareOffset);return;}
   const ordinaryExitWithAccounting=window.verifiedCooperativeOrdinaryExitWithAccounting?.(originalAsk);
   if(ordinaryExitWithAccounting){financeMeetingPlanner=null;renderAnswer(originalAsk,ordinaryExitWithAccounting);return;}
   const coopVoluntaryExit=window.verifiedOrdinaryVoluntaryExit?.(originalAsk,heldCoopStock);
