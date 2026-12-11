@@ -14,7 +14,8 @@ function route(q,prior){
  if(!text||text.length>320||excluded.test(text))return null;
  const fresh=/(?:換新題|換題|另問|換一題|新題)/.test(text.slice(0,12));
  const carry=!fresh&&prior&&/^(?:更正|還是同|同一|補充|那我|不是|只說另外那筆)/.test(text);
- const org=ordinary.test(text)?'ordinary':registered.test(text)?'qualified':carry?prior.org:null;
+ const ambiguousStatus=/(?:不確定|不知道|不清楚|尚未確認)(?:有沒有|是否)?.{0,9}(?:法院|法人)登記|法人登記(?:不確定|不清楚|還沒查)/.test(text);
+ const org=ambiguousStatus?'unconfirmed':ordinary.test(text)?'ordinary':registered.test(text)?'qualified':carry?prior.org:/一般協會|普通協會|社會團體/.test(text)?'unconfirmed':null;
  if(!org)return null;
  if(/廢止|撤銷|期間展延|必要支出比率|活動結束後.{0,8}(?:結案|銷戶)|變更(?:核准)?用途/.test(text))return null;
  const t=text.replace(negPublic,'')
@@ -24,18 +25,22 @@ function route(q,prior){
   .replace(/(?:不是|並非|不問)(?:要|在)?(?:只)?(?:收|接受)?(?:會員的東西|會員捐贈|外界自發捐贈|自發捐贈|公益勸募|公開募款|公開邀募|公開向外募款)(?=[,，。；;]|而是)/g,'')
   .replace(/(?:沒|沒有|從未|沒有要)(?:對外|向外)?(?:發文)?(?:叫|找|請|邀)(?:任何人|人|大家|外人|陌生人)?(?:捐款|捐錢|捐|送)(?=[,，。；;]|$)/g,'');
  const memberOnly=/只(?:有|向|收|請)(?:自己的|本會的|本會)?(?:會員|所屬人員).{0,14}(?:捐|募)/.test(t);
- const receiptFacts=t.replace(/(?:能不能|可不可以|是否可以|能否)(?:當成|算成|用|視為)?(?:真正)?(?:外界)?(?:主動|自發)捐贈[^,，。；;!?！？]*/g,'');
- const spontaneous=passiveIntent.test(receiptFacts)||memberOnly;
+ const receiptFacts=t.replace(/(?:不問|不是問|並非問|不用回答)(?:任何|那筆|本案)?(?:外界)?(?:主動|自發)(?:的)?捐贈(?=[,，。；;!?！？]|$)/g,'').replace(/(?:能不能|可不可以|是否可以|能否)(?:當成|算成|用|視為)?(?:真正)?(?:外界)?(?:主動|自發)捐贈[^,，。；;!?！？]*/g,'');
+ const explicitPassive=/(?:已收|收到|有一筆|只有.{0,8}民眾).{0,25}(?:主動捐款|民眾自發|(?:民眾|對方)(?:主動|自行|自發))|(?:捐贈人|民眾|對方)自發(?=[,，;；。]|$)|未曾公開徵求的(?:指定)?捐款/.test(receiptFacts);
+ const spontaneous=passiveIntent.test(receiptFacts)||memberOnly||explicitPassive;
  // Inquiry about a permit for an already spontaneous gift is not an intention
  // to launch a public appeal. Separate clauses only when action is explicit.
  const approved=org==='qualified'&&/(?:已(?:經)?取得|已(?:經)?拿到|已(?:經)?獲准|已核准|已獲).{0,25}(?:勸募許可|許可勸募|公開勸募|公開邀募)/.test(t)&&!/(?:未|尚未|還沒|未曾)(?:依法)?(?:獲准|核准|取得許可|拿到許可)/.test(t);
  const cleaned=t.replace(/(?:申請|取得|需要|要不要|有沒有|是否要).{0,5}(?:公開)?勸募許可/g,'');
  const licensedCloseout=org==='qualified'&&/(?:另(?:一筆|一案)|乙(?:筆|案)|另一個活動|這項公開勸募)[^，,。；;!?！？]{0,12}(?:已有許可|有許可|取得許可|獲准勸募|已獲許可)(?=[，,。；;、!?！？]|但|而|且|的|$)/.test(t)&&/活動(?:已|已經)?(?:期滿|結束)|(?:使用)?計畫(?:仍|還|尚)?(?:沒|未)做完/.test(t)&&!/假設|如果|若乙|可能有許可|不知道|不確定/.test(t);
- const wantsPublic=approved||licensedCloseout||cleaned.split(/[。；;!?！？]/).some(clause=>publicIntent.test(clause));
+ const retracted=carry&&/(?:沒有|未曾)公開貼文/.test(text)&&/(?:沒有|沒|未曾)對外邀捐/.test(text)&&spontaneous;
+ const linkedAppeal=/(?:想|計畫|準備|打算|明天要|打算先).{0,12}貼(?:社群|網址|連結|文).{0,10}(?:公開募款|請不特定(?:民眾|人)捐)|想公開貼(?:網址|文|連結).{0,10}(?:不特定|邀捐|募款)/.test(cleaned);
+ const wantsPublic=!retracted&&(approved||licensedCloseout||linkedAppeal||cleaned.replace(/(?:需要|需不需要|要不要|是否需要|是否要)(?:事前|先|另外|另)?(?:辦理|申請|取得)?(?:公開)?勸募(?:活動)?(?:許可)?[嗎？?]?/g,'').split(/[。；;!?！？]/).some(clause=>publicIntent.test(clause)));
  const wantsPastReceipt=spontaneous&&(!/不再是只等/.test(text)||/之前|先前|原來那筆|混為/.test(text));
- const actionable=/許可|收據|結報|決算|徵信|帳戶|帳號|專戶|收支|資格|公文|要送|報哪|報給|核備|備查|報備|哪(?:一)?個機關|多久報/.test(text);
+ const actionable=/許可|收據|結報|決算|徵信|帳戶|帳號|專戶|收支|資格|公文|要送|報哪|報給|核備|備查|報備|哪(?:一)?個機關|多久報|留帳|挪作|先申請|公開勸募那一套/.test(text);
  if(!actionable||(!wantsPublic&&!spontaneous))return null;
- // Do not make a legal-status determination based only on a bare "association".
+ // For a bare association, keep legal status open but do not omit known facts.
+ if(org==='unconfirmed'&&!spontaneous)return null;
  const steps=[],refs=[];
  if(licensedCloseout){
   steps.push(['已有許可、活動期滿後先報收支','勸募活動期滿的翌日起30日內，公告並公開徵信捐贈資料、活動所得及收支報告，並報主管機關備查。不等使用計畫做完。'],
@@ -62,8 +67,15 @@ function route(q,prior){
   steps.push(['沒有邀募而自行送來的物資，按協會財務另外處理','先留存對方確為自發及用途的紀錄，依實際收到的品項數量登帳／列財產，應開正式收據時留存根。款項使用團體帳戶，不用理事長私人帳戶代收；尤其不能把自己主動公開募集所得假記成自發。這不是法定公益性勸募團體的第6條五個月申報，個別捐贈條件、特定物資或其他申報另核對。']);
   refs.push(finance(16),finance(17));
  }
+ if(org==='unconfirmed'&&spontaneous){
+  steps.push(['真正自發的這筆，不能套公開募款許可','沒有事先向外公開邀捐，是對方自願捐贈，就不為這一筆另辦公開勸募許可。以團體正式管道記錄實際收受、用途與憑證，依法開立收據及入帳，不借用別案的許可文號。若屬第5條的勸募團體，公益目的受贈還要按第6條開收據、徵信及年度備查；僅立案的一般協會不能直接套用該條的年度申報。']);
+  refs.push(law(5),law(6),finance(16),finance(17));
+  if(wantsPublic){steps.push(['另一筆如果要公開邀捐','請先確認協會是不是已向法院登記的公益性社團法人；若只是縣府立案，不具第5條勸募團體資格。符合資格也要先依法取得該活動許可，不能還沒確認就先貼邀捐連結。']);refs.push(law(7));}
+ }
+ if(spontaneous&&/指定(?:的|用於|用途|捐款|捐贈)|挪作|挪用|送餐款/.test(text))
+  steps.push(['指定用途這一筆另留紀錄','按捐贈約定用途使用，不自行挪給另一項活動或改買物品；確需變更，先停止動用，核對捐贈條件與適用規定，必要時取得適當同意並保留書面紀錄。']);
  if(!steps.length)return null;
- const summary=licensedCloseout?(wantsPastReceipt?'自發捐贈不用申請公開勸募許可，須開收據與定期徵信，年度終了後五個月內報備；另一筆已許可活動，另算期滿翌日與計畫完竣後各30日。':'已許可活動分兩次報：活動期滿翌日起30日內先報收支；使用計畫完成後30日內再報成果。'):org==='ordinary'&&wantsPublic?'只有縣府立案，不能以立案證書對外公開公益勸募。若有人真正自發捐贈，那是另一件事。':org==='ordinary'?'確認不是你們先公開邀募後，再把這筆按協會的財務規定記錄。':wantsPublic?(approved?'這件已取得許可，依核准範圍開募；自活動開始後七日內報專戶。':'要先取得勸募許可，不能先貼帳號邀捐。')+(wantsPastReceipt?' 另有的真正自發捐贈或會員內募，不併進許可活動。':''):'不用為這筆申請公開勸募許可，但仍要開收據、定期公開徵信，並在年度終了後五個月內報備。';
+ const summary=org==='unconfirmed'?(wantsPublic?'前一筆真正自發捐贈不用另申請公開勸募許可；下一筆如果要公開邀捐，確認資格並取得許可前不要開始。':'真正自發的捐款，不用申請公開勸募活動許可。先依實際收受開立或留存適用憑證、照實入帳。'):licensedCloseout?(wantsPastReceipt?'自發捐贈不用申請公開勸募許可，須開收據與定期徵信，年度終了後五個月內報備；另一筆已許可活動，另算期滿翌日與計畫完竣後各30日。':'已許可活動分兩次報：活動期滿翌日起30日內先報收支；使用計畫完成後30日內再報成果。'):org==='ordinary'&&wantsPublic?'只有縣府立案，不能以立案證書對外公開公益勸募。若有人真正自發捐贈，那是另一件事。':org==='ordinary'?'確認不是你們先公開邀募後，再把這筆按協會的財務規定記錄。':wantsPublic?(approved?'這件已取得許可，依核准範圍開募；自活動開始後七日內報專戶。':'要先取得勸募許可，不能先貼帳號邀捐。')+(wantsPastReceipt?' 另有的真正自發捐贈或會員內募，不併進許可活動。':''):'不用為這筆申請公開勸募許可，但仍要開收據、定期公開徵信，並在年度終了後五個月內報備。';
  return {direct:true,guarded:true,title:'公開邀捐與自發捐贈分開辦',category:'公益勸募｜先看有沒有主動向外邀募',summary,steps,refs,questionState:{focus:'compound'},voluntaryDonationContext:{org}};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
