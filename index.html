@@ -2137,6 +2137,8 @@ async function ask(q){
   if(venueOfficeRecords){financeMeetingPlanner=null;associationVenueOfficeContext=venueOfficeRecords.associationVenueOfficeContext;renderAnswer(originalAsk.replace(/^櫃檯確認協會會址:(same|changed)$/,(m,k)=>k==="same"?"只換會場，會址不變":"正式會址也改了"),venueOfficeRecords);return;}
   const socialNoticeTimeline=window.verifiedSocialNoticeTimeline?.(originalAsk,heldSocialNoticeTimeline);
   if(socialNoticeTimeline){financeMeetingPlanner=null;socialNoticeTimelineContext=socialNoticeTimeline.socialNoticeTimelineContext;renderAnswer(originalAsk,socialNoticeTimeline);return;}
+  const minutesSignatureClock=window.verifiedMeetingMinutesClockWithLateSignature?.(originalAsk,heldAnnualAccounts);
+  if(minutesSignatureClock){financeMeetingPlanner=null;annualAccountsContext=minutesSignatureClock.annualAccountsContext;renderAnswer(originalAsk,minutesSignatureClock);return;}
   const closedRecordsAndNotice=window.verifiedAssociationClosedRecordNotice?.(originalAsk,lastClosedRecordNotice);
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const commercialBoardDeparture=window.verifiedCommercialBoardDeparture?.(originalAsk,heldMeetingProxyByOrg);
@@ -3924,7 +3926,7 @@ touch();
 <script src="commercial-regional-preassembly.js?v=20261210-1000"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
 <script src="labor-union-meeting-rules.js?v=20261202-labor-union-citation-7-20261204-separate-filing"></script>
-<script src="association-ordinary-annual-accounts.js?v=20261206-record-clock-conflict"></script>
+<script src="association-ordinary-annual-accounts.js?v=20261209-closed-not-signature"></script>
 <script src="association-expense-meals.js?v=20261202-expense-meals-r309-u52-582pend"></script>
 <script src="bookkeeper-guild-reporting.js?v=20261201-dual-reporting"></script>
 <script src="association-decision-supervision.js?v=20261201-supervision-negation"></script>
