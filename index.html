@@ -1664,6 +1664,7 @@ let creditCoopFilingContext=null;
 let meetingRecordsScopeContext=null;
 let minutesFilingSelectionContext=null;
 let coopChairTransitionContext=null;
+let foundationMergerContext=null;
 let liquidationPathContext=null;
 let cooperativeLiquidationContext=null;
 let govRecordsContext=null;
@@ -1981,6 +1982,7 @@ async function ask(q){
   const heldResignationTerm=resignationTermContext;resignationTermContext=null;
   const heldOfficeResignation=officeResignationContext;officeResignationContext=null;
   const heldCoopChairTransition=coopChairTransitionContext;coopChairTransitionContext=null;
+  const heldFoundationMerger=foundationMergerContext;foundationMergerContext=null;
   const heldLiquidationPath=liquidationPathContext;liquidationPathContext=null;
   const heldAssociationRevocation=associationRevocationContext;associationRevocationContext=null;
   const heldAssociationInsurance=associationInsuranceContext;associationInsuranceContext=false;
@@ -2137,6 +2139,8 @@ async function ask(q){
   if(closedRecordsAndNotice){financeMeetingPlanner=null;closedRecordNoticeContext=closedRecordsAndNotice.closedRecordNoticeContext;renderAnswer(originalAsk,closedRecordsAndNotice);return;}
   const virtualAssetRegistration=window.verifiedVirtualAssetRegistration?.(originalAsk,heldVirtualAssetRegistration);
   if(virtualAssetRegistration){financeMeetingPlanner=null;virtualAssetRegistrationContext=virtualAssetRegistration.virtualAssetRegistrationContext;renderAnswer(originalAsk,virtualAssetRegistration);return;}
+  const foundationMerger=window.verifiedFoundationMerger?.(originalAsk,heldFoundationMerger);
+  if(foundationMerger){financeMeetingPlanner=null;foundationMergerContext=foundationMerger.foundationMergerContext;renderAnswer(originalAsk,foundationMerger);return;}
   const coopOralChair=window.verifiedCooperativeOralChairProcedure?.(originalAsk);
   if(coopOralChair){financeMeetingPlanner=null;renderAnswer(originalAsk,coopOralChair);return;}
   const coopSupervisingOfficer=window.verifiedCoopSupervisingOfficer?.(originalAsk);
@@ -3942,6 +3946,7 @@ touch();
 <script src="association-special-resolution-tally.js?v=20261203-expulsion-attendance-special-proxy-count-followup-quorum-paper-20261205-spoken-expulsion-effective-assembly-close-20261205-distinct-proxy-tally-spoken-shortfall"></script>
 <script src="association-membership-exit-sequence.js?v=20261202-546-r312-exit-citation-20261204"></script>
 <script src="cooperative-chair-transition.js?v=20261211-1100"></script>
+<script src="foundation-merger-routing.js?v=20261211-1110"></script>
 <script src="association-assembly-recount.js?v=20261204-proxy-headcount-20261204-plain-quorum-paired-attendance-roles"></script>
 <script src="association-mail-election-calendar.js?v=20261211-2"></script>
 <script src="mail-election-organization.js?v=20261207-595"></script>
