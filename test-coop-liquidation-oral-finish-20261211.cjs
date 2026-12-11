@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict')
+const test=require('node:test')
+const {route}=require('./cooperative-liquidation-residue.js')
+test('completion in ordinary language is the 20-day report, in addition to creditor notices',()=>{
+ const a=route('法院選任普通合作社的清算人，他就任後第一次社員大會流會，資產負債表和財產目錄怎麼辦、已知債主是否還要個別通知、要在幾天內刊登請債主申報、申報至少幾天、工作清完要在幾天內向誰報結？')
+ assert.match(a.steps.flat().join(' '),/就任後15日內公告.*終結後20日內.*呈報主管機關並分送各社員.*另呈報法院/)
+ const b=route('更正，清算人不是法院選的，是依章程產生。只問清算結束要報主管機關、社員及法院哪幾個，流會狀況不變。',a.cooperativeLiquidationContext)
+ assert.match(b.summary,/終結後20日.*分送各社員.*不要求另外呈報法院/)
+ assert.equal(route('另問一般協會依章程清算結束，報結哪幾個？',a.cooperativeLiquidationContext),null)
+ assert.equal(route('合作社沒有解散也不是清算，只想減少每股金額。通知債權人給十五天提出異議可以嗎？',a.cooperativeLiquidationContext),null)
+})
