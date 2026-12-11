@@ -259,7 +259,27 @@ function fullTransition(q){
   refs:[refs.handover],actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:known?'compound':'clarify'},
   ...(!known?{choiceHeading:'是哪一類團體？',choices:[{label:'一般協會／社會團體',question:'是一般協會，'+raw},{label:'其他團體',question:raw+'；交接團體：其他團體'}]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.certificateReissue=certificateReissue;module.exports.officialSealSize=officialSealSize;module.exports.handoverDateClock=handoverDateClock;return;}
-root.verifiedAssociationHandoverRefusal=route;root.verifiedAssociationHandoverDateClock=handoverDateClock;root.verifiedExplicitAssociationTransfer=explicitTransfer;
+function delayedDocumentHandover(raw,prior){
+ const t=norm(raw);
+ if(t.length>320||/信用合作社|合作社|公會|工會|基金會|銀行|提款|解散|單純遺失|遺失補發|換題|另問/.test(t))return null;
+ const follow=prior?.scope==='assoc-doc-handover'&&/^(?:我)?更正/.test(t);
+ if(!follow&&(!/一般協會|社會團體/.test(t)||!/改選|換屆/.test(t)))return null;
+ if(!/圖記|大章|舊章/.test(t)||!/不交|沒移交|未移交|壓住|扣著|扣住|不肯交|逾期|到期/.test(t))return null;
+ const before=/還沒就任|尚未就任/.test(t)&&!/(?:不是|並非)(?:還沒|尚未)就任/.test(t);
+ const overdue=!before&&/(?:就任.{0,8}(?:十六|十七|十八|十九|二十|16|17|18|19|20)[天日]|超過(?:十五|15)[天日]|已逾期)/.test(t);
+ if(!before&&!overdue)return null;
+ const mid=knownTransition(t)==='mid';
+ if(mid)return null;
+ const full=prior?.full&&follow||knownTransition(t)==='full'||/理監事(?:要|都要|都已)?換屆/.test(t);
+ const steps=[];
+ if(!follow)steps.push(officialHandover);
+ steps.push(late);
+ if(!full)steps.push(['不是整屆時先別套用','若只是任期中補選或替換理事長，不能直接拿整屆改選的十五日或舊圖記效力規則套用，先向原主管機關核對。']);
+ const summary=before?(full?'整屆換屆而新任尚未就任，十五日還沒起算。先列冊備妥，再由新任理事長會同監交人接收。':'若是整屆改選，新任尚未就任，十五日還沒起算。'):
+ full?'正式就任後已超過十五日且未移交完成，可由團體報請原主管機關註銷並重發立案證書；原備查圖記失效，不要再用。':'如果是整屆理監事改選，正式就任後已超過十五日仍未移交，可由團體報請原主管機關註銷並重發原立案證書；原備查圖記失效。';
+ return {direct:true,guarded:true,category:'一般協會｜改選交接逾期',title:'證書與圖記：先看是不是整屆、是否已就任',summary,steps,refs:[refs.handover],questionState:{focus:'compound'},delayedHandoverState:{scope:'assoc-doc-handover',full:!!full}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports=route;module.exports.explicitTransfer=explicitTransfer;module.exports.fullTransition=fullTransition;module.exports.instrumentHandover=instrumentHandover;module.exports.certificateReissue=certificateReissue;module.exports.officialSealSize=officialSealSize;module.exports.handoverDateClock=handoverDateClock;module.exports.delayedDocumentHandover=delayedDocumentHandover;return;}
+root.verifiedDelayedDocumentHandover=delayedDocumentHandover;root.verifiedAssociationHandoverRefusal=route;root.verifiedAssociationHandoverDateClock=handoverDateClock;root.verifiedExplicitAssociationTransfer=explicitTransfer;
 root.verifiedAssociationFullTransition=fullTransition;root.verifiedAssociationInstrumentHandover=instrumentHandover;root.verifiedAssociationCertificateReissue=certificateReissue;root.verifiedOfficialAssociationSealSize=officialSealSize;
 })(typeof window!=='undefined'?window:globalThis);

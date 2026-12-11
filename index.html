@@ -1728,6 +1728,7 @@ let officeAddressContext=null;
 let officerEligibilityContext=null;
 let coopMeetingRelocationContext=null;
 let handoverFinanceContext=null;
+let delayedHandoverState=null;
 let staffRecordsContext=null;
 let guildRecordsContext=null;
 let contractSigningContext=null;
@@ -2067,6 +2068,7 @@ async function ask(q){
   const heldOfficerEligibility=officerEligibilityContext;officerEligibilityContext=null;
   const heldCoopMeetingRelocation=coopMeetingRelocationContext;coopMeetingRelocationContext=null;
   const heldHandoverFinance=handoverFinanceContext;handoverFinanceContext=null;
+  const heldDelayedHandover=delayedHandoverState;delayedHandoverState=null;
   const heldStaffRecords=staffRecordsContext;staffRecordsContext=null;
   const heldGuildRecords=guildRecordsContext;guildRecordsContext=null;
   const heldContractSigning=contractSigningContext;contractSigningContext=null;
@@ -2157,6 +2159,8 @@ async function ask(q){
   if(boardFinanceOversight){financeMeetingPlanner=null;renderAnswer(originalAsk,boardFinanceOversight);return;}
   const socialBudgetBeforeYear=window.verifiedSocialBudgetBeforeYear?.(originalAsk);
   if(socialBudgetBeforeYear){financeMeetingPlanner=null;renderAnswer(originalAsk,socialBudgetBeforeYear);return;}
+  const delayedHandover=window.verifiedDelayedDocumentHandover?.(originalAsk,heldDelayedHandover);
+  if(delayedHandover){financeMeetingPlanner=null;delayedHandoverState=delayedHandover.delayedHandoverState;renderAnswer(originalAsk,delayedHandover);return;}
   const coopCreditor=window.verifiedCoopCreditorAccess?.(originalAsk);
   if(coopCreditor){financeMeetingPlanner=null;renderAnswer(originalAsk,coopCreditor);return;}
   const coopSpokenFailure=window.verifiedCooperativeSpokenFailureVote?.(originalAsk);
@@ -3958,7 +3962,7 @@ touch();
 <script src="association-assembly-recount.js?v=20261204-proxy-headcount-20261204-plain-quorum-paired-attendance-roles"></script>
 <script src="association-mail-election-calendar.js?v=20261211-2"></script>
 <script src="mail-election-organization.js?v=20261207-595"></script>
-<script src="association-handover-refusal.js?v=20261205-chair-handover-clock"></script>
+<script src="association-handover-refusal.js?v=20261211-delayed-document-handover"></script>
 <script src="association-account-close.js?v=20261205"></script>
 <script src="association-sameday-finance.js?v=1"></script>
 <script src="cooperative-expulsion-sequence.js?v=20261206-social-affairs-expulsion-count"></script>
