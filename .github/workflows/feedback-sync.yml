@@ -1,9 +1,6 @@
 name: Feedback Sync
 
 on:
-  schedule:
-    # Daily 11:00 Asia/Taipei (03:00 UTC).
-    - cron: '0 3 * * *'
   workflow_dispatch:
 
 permissions:
