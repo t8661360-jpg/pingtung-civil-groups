@@ -89,7 +89,8 @@ function routeCoopIncident(q,prior){
  const uncertain=/還在清點|不知道.{0,20}筆|不確定.{0,22}筆|大約|估計|估有|可能(?:有)?[0-9一六八]|千筆還是一千人|(?:要看|怎麼算).{0,16}(?:筆|人)|(?:還是|或者).{0,6}筆/.test(t)||counts.length>1;
  const count=uncertain?null:counts.length===1?counts[0]:null;
  const fewer=/未滿|不到|低於|未達/.test(t)&&/(?:千|1000|1,000)筆/.test(countText)&&!uncertain;
- const scope=select||(!uncertain&&(count!==null||fewer)?(fewer||count<1000?'below':'over'):uncertain?'unknown':continuation?prior.scope:'unknown');
+ const openScope=typeof module!=='undefined'&&module.exports?require('./meeting-data-incident.js').incidentScopeStillOpen:root.verifiedIncidentScopeStillOpen;
+ const scope=select||(openScope?.(t)&&(fewer||count!==null&&count<1000)?'unknown':!uncertain&&(count!==null||fewer)?(fewer||count<1000?'below':'over'):uncertain?'unknown':continuation?prior.scope:'unknown');
  const closed=/已.{0,8}(?:關|撤回|停掉|停用)|只.{0,4}關|關掉|關連結|按撤回/.test(t)||Boolean(continuation&&prior?.closed);
  const authority=/(?:屏東.{0,8}(?:立案|登記)|屏東縣政府(?:登記|立案))/.test(t)||Boolean(continuation&&prior?.authority);
  const cutoff=scope==='over'?'若已確認事故達1,000筆、且適用內政部安維辦法，應自發現後72小時內書面通報主管機關，不等廠商查完。':scope==='below'?'若已確認未滿1,000筆，未達這項安維辦法的書面通報門檻；不等於不用依法通知受影響的人，也要查有沒有其他適用義務。':'筆數不確定或可能達1,000筆，立即清點並向主管機關確認。適用安維辦法時，達1,000筆自發現後72小時內書面通報，不從廠商交紀錄那天算。';
