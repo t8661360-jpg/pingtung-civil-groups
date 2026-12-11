@@ -26,7 +26,7 @@ function take(t,patterns){
 }
 function read(t){return [
  take(t,['^(?:各有)?'+num+'席'+stop,'(?:總共|合計)'+num+'張代表票'+stop,'(?:全體(?:有效)?(?:會員)?代表|有效代表|合法代表|依法應計(?:代表)?|應到(?:代表)?|應出席(?:代表)?|全體|代表共)'+num+unit+'?(?:代表)?'+stop,num+unit+'(?:有效|合法|合格)?(?:會員)?代表(?=[裡中,，、；;。！？!?]|$)','^(?:的|會員(?:代表)?大會|(?:另一場|另外一場)也是罷免|罷免案|這一場)?(?:有|共有)?'+num+unit+'(?=[,，、；;。！？!?])','(?:罷免|該場|另一場)[,，、](?:有|共有|應到)'+num+unit+stop]),
- take(t,['(?:代表提出|提案者|提案人數|提議人數)'+num+unit+'?'+stop,num+unit+'(?:會員)?代表(?:依法)?(?:提出|連署|提案|提)(?=[,，、；;。！？!?]|$)',num+unit+'?(?:代表)?(?:代表出面提|出面提|提出|提起|提罷免(?:理事|監事)?|提|提議)'+stop,num+unit+'(?:代表)?出面提要拔(?:他|她)'+stop]),
+ take(t,['(?:代表提出|提案者|提案人數|提議人數|提案|提議)'+num+unit+'?'+stop,num+unit+'(?:會員)?代表(?:依法)?(?:提出|連署|提案|提)(?=[,，、；;。！？!?]|$)',num+unit+'?(?:代表)?(?:代表出面提|出面提|提出|提起|提罷免(?:理事|監事)?|提|提議)'+stop,num+unit+'(?:代表)?出面提要拔(?:他|她)'+stop]),
  take(t,['(?:實際(?:有效)?出席|實到|(?<!應)出席|到場|有到|來了)'+num+unit+'?(?:代表)?'+stop,num+unit+'?(?:代表)?(?:出席|到場|到|來了|人到)'+stop]),
  take(t,['(?:同意(?:票)?|贊成(?:票)?|有效同意)'+num+unit+'?(?:同意未變|未變|不變)?'+stop,num+unit+'?(?:同意|贊成|點頭|說好)(?:未變|不變|都沒改)?'+stop])
  ];}
@@ -61,6 +61,14 @@ function route(q,last){
   if(shared){for(const m of loc)rawTallies[domain(m[0])]=shared.slice(1).map(toNumber);}
   const separate=tail.match(new RegExp('[。；;]公會'+num+'席[、，,]'+num+'人提[、，,]'+num+'人到[、，,]'+num+'人贊成[；;]商業會'+num+'席[、，,]'+num+'人提[、，,]'+num+'人到[、，,]'+num+'人贊成'));
   if(separate){rawTallies.guild=separate.slice(1,5).map(toNumber);rawTallies.commerce=separate.slice(5,9).map(toNumber);}
+  // Explicit shared total and separately attributed counts. Do not use the
+  // chamber proposal count to fill a guild proposal that was not provided.
+  const partial=tail.match(new RegExp('各有'+num+'(?:位|名|人)會員代表[^。;；]*[。]公會只有'+num+'(?:名|位|人)出席(?:及|和|、)'+num+'票(?:贊成|同意)[，,](?:沒說|未提供|不知道)幾(?:位|人)提案[；;]商業會'+num+'席[、，,]'+num+'人提[、，,]'+num+'人到[、，,]'+num+'人贊成'));
+  if(partial){
+   const [nt,gc,gy,ct,cp,cc,cy]=partial.slice(1).map(toNumber);
+   if(nt!==ct)return null;
+   rawTallies.guild=[nt,null,gc,gy];rawTallies.commerce=[ct,cp,cc,cy];
+  }
  }
  const change=linked;
  const matchedPair=!!rawTallies.guild&&!!rawTallies.commerce;
