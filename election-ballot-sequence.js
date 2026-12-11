@@ -5,13 +5,13 @@ const link=(coop,n)=>({title:(coop?'合作社選舉罷免辦法':'人民團體�
 const patterns={
 cap:/(?:圈|寫|填|選票|連記|名額).{0,9}超(?:過|出)|超(?:過|出).{0,7}(?:名額|應選|連記)|(?:選|應選).{0,7}(?:席|名|人).{0,12}(?:寫|填|圈)了?/,
 duplicate:/同一(?:個人|人|位|名|候選人).{0,9}(?:寫|填|圈).{0,5}(?:兩|二|2)次|重複.{0,6}(?:寫|填|圈)|(?:寫|填|圈).{0,5}(?:兩|二|2)次/,
-partial:/塗改|模糊|圈錯|看不[出清]|部分(?:無效|寫錯)|(?:一|這|那)(?:個名字|格).{0,7}(?:無效|寫錯)|不是整張/,
-sameName:/同名|名字一樣|姓名一樣/,
+partial:/塗改|模糊|字糊.{0,8}(?:辨認|辨識|看不清)|圈錯|看不[出清]|部分(?:無效|寫錯)|(?:一|這|那)(?:個名字|格).{0,7}(?:無效|寫錯)|不是整張/,
+sameName:/同名|同姓名|名字一樣|姓名一樣/,
 blank:/白票|空白|整張沒(?:畫|圈|寫)/,
 pencil:/鉛筆|劃卡/,
 tie:/同票|票.{0,4}(?:持平|相同|一樣)|(?:最後|末).{0,7}平手/,
 dual:/(?:同時|也).{0,10}(?:當選|選上)|兩職|兩個職務|兼得/,
-reserve:/候補.{0,10}(?:遞補|放棄|不接)|書面放棄|不接受當選/,
+reserve:/候補.{0,10}(?:遞補|放棄|不接)|書面放棄|放棄當選|不接受當選/,
 challenge:/異議|申訴|公告日期|爭議|宣布(?:的|結果|日期)|收到通知/,
 seal:/拆(?:封|票|開)|封(?:口|存)|重算|票袋|包封/
 };
@@ -20,7 +20,7 @@ function route(q,prev){
  if(!raw||raw.length>480)return null;
  const choice=raw.match(/^櫃檯確認選票團體:(assoc|coop)$/)?.[1];
  const base=choice?prev?.q:raw;if(!base)return null;
- let t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:一般協會|協會|合作社|罷免|公會)(?=[，。,！!?？、；;:：]|$|[，、再而是])/g,'');
+ let t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:一般協會|協會|合作社|罷免|公會|工會)(?=[，。,！!?？、；;:：]|$|[，、再而是])/g,'');
  // A correction replaces the disclaimed count, not the election type.
  const correctedCount=t.match(/(?:不是|並非)(?:寫|圈|填)?同一(?:個)?人[^，,。；;]{0,16}[，,。；;](?:我)?更正[:：，,]?(.+)$/);
  if(correctedCount&&/協會|社會團體/.test(correctedCount[1])&&/不同的人|不同候選人/.test(correctedCount[1]))t=correctedCount[1];
@@ -32,10 +32,15 @@ function route(q,prev){
   /一張|同張|同一張|選票/.test(t)&&!/選舉權|代理|資格|名冊|委託/.test(t)&&
   /同一(?:個名字|個人|人|名候選人|位候選人).{0,12}(?:寫|圈|填|勾).{0,5}(?:兩|二|2)(?:遍|格|次)/.test(t);
  if(repeatOnBallot)flags.duplicate=true;
+ const signText=t.replace(/(?:不是|並非|沒有|沒|未)(?:在)?(?:這張|該張)?(?:紙本)?(?:選舉|罷免)?票(?:上)?(?:有)?(?:簽名|簽自己的名字)(?=[，,。；;!?！？]|而|$)/g,'');
+ const signed=/(?:投票人|選舉人|會員)(?:本人)?(?:在|把)[^，,。；;!?！？]{0,12}票(?:上)?(?:有|留下|還|又|親自)?(?:簽名|簽(?:了)?自己(?:的)?名字)|(?:選票|紙票|這張票|票面)(?:上|上面)?(?:有|留下|被)?(?:投票人|選舉人|會員)(?:的)?(?:簽名|簽(?:了)?自己(?:的)?名字)/.test(signText);
  const ballot=flags.cap||flags.duplicate||flags.partial||flags.sameName||flags.blank||flags.pencil;
  const setting=repeatOnBallot||/選(?:[舉票前]|三|二|[0-9])|改選|選.{0,5}(?:理監事|理事|監事)|理事.{0,6}最後|最後.{0,6}席|選票|監票|開票|計票|唱票|投票/.test(t);
  const follow=!choice&&!!prev?.group&&/^(?:那|所以|如果|更正|補充)/.test(t)&&!/另問|換題|新題|會費|預算/.test(t)&&!hasAssoc&&!hasCoop;
  const group=choice||(hasCoop?'coop':hasAssoc?'assoc':follow?prev.group:null);
+ if(group==='assoc'&&signed&&(setting||follow)&&!/另問|換題|新題|候選人同名|票袋|封存/.test(t)){
+  return {direct:true,category:'一般協會｜紙本選票',title:'投票人在這張紙票上簽名，整張無效',summary:'投票人若在紙本選票上簽自己的名字，這張票整張無效，不是只扣掉一格。',steps:[['與部分無效分開','人民團體選舉罷免辦法第10條第1項第11款適用簽名。只判一部分無效的例外限於同條第1項第4至第7款，不能套到簽名。若有爭議，應保留原票交主席及全體監票員依法認定。']],refs:[link(false,10)],ballotSequenceContext:{q:base,group},questionState:{focus:'cross-ballot-sequence'}};
+ }
  // Only decide an ordinary association's single raw selection ballot here.
  // Keep mixed counting, objections and other organizations on their own routes.
  if(group==='assoc' && !repeatOnBallot && /選票|原票|一張.{0,8}圈|選.{0,10}(?:理事|監事)|(?:理事|監事).{0,8}(?:選舉|選票)|改選.{0,40}(?:票|一格|其餘)|這組.{0,8}上限/.test(t)
