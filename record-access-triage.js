@@ -30,6 +30,24 @@ function creditRecords(q,t){
  summary:pick==='public'||!sensitive?'先找信用合作社的公開財務資訊，或向該社營業處所查閱依法公告的財報。':pick==='audit'?'監事可依法查核必要資料，但交給其他社員是另一件事；沒有法定依據，不把客戶憑證影印給他。':publicReport?'可以分享已依法公開的財報；不能只因對方是社員或社員代表，就把內部存放款憑證交給他。':'不能只因對方是社員或社員代表，就交付內部財務憑證；先分清職務查核與對外提供。',
  steps:pick==='public'?[financePath,...(sensitive?[secretPath]:[])]:pick==='audit'?[auditPath,secretPath]:sensitive?[...(publicReport?[financePath]:[]),auditPath,secretPath]:[financePath],refs:[creditLaw,banking,...(sensitive&&pick!=='public'?[supervisorLaw]:[])],questionState:{focus:'cross-record-access',explicitCoopRecords:true},...(options?{choiceHeading:'您接著想核對哪一種資料？',choices:options}:{})};
 }
+// §37: statutory annual documents, not all accounting papers or publication.
+function coopCreditorAccess(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ if(q.length>320||!/合作社/.test(q)||/信合社|信用合作社|聯合社|縣府持有|政府資訊|借款期限|幫我寄|幫我傳|監事監查|退出/.test(q))return null;
+ if(!/資產負債表|財產目錄|財物清單/.test(q)||!/查閱|翻|看|要查|想查|給看|調閱/.test(q)||!/想|可|能|要查|想翻|找他看/.test(q))return null;
+ const creditorNo=/不是(?:合作社)?債權人|沒有債權|並非債權人/.test(q);
+ const memberNo=/不是社員|不是裡頭的人|不是合作社的社員|也非社員|不具社員身分/.test(q);
+ const uncertain=/不確定|有爭議|還未確認|尚未確認|未確認|未經確認|沒確認|沒有確認|不知道|不清楚|可能/.test(q);
+ const creditorClaim=/確認債權|債權.{0,5}已確認|已認.{0,6}(?:款|債)|確定欠我|已確認欠我|我是.{0,9}債權人/.test(q);
+ if(!creditorClaim&&!(creditorNo&&memberNo))return null;
+ const denied=creditorNo&&memberNo;
+ const allowed=!denied&&!creditorNo&&creditorClaim&&!uncertain;
+ const steps=[['查的是法定文件，不是公開整套資料','資產負債表與財產目錄屬合作社法第36條書類。'+(denied?'可詢問有沒有已公開的版本，不能要求該社依第37條出示。':'先寫明年度與要看的文件，向合作社核對身分、約定查閱；不要在這裡貼證件、原始帳證或名冊。')]];
+ if(/個資|電話|地址|公開|貼網|副本/.test(q))steps.push(['不把別人的電話或其他個資公開','法定查閱不是公開整套會員電話、地址或同意別人轉傳。只按法定用途及必要範圍查閱。']);
+ if(allowed&&/拒絕|拒看|妨礙|不給看/.test(q))steps.push(['確有查閱權卻遭拒絕','可保留書面申請、回覆及要查的書類，向該合作社主管機關反映。依第74條，相關理事、監事或清算人如拒絕、規避或妨礙法定查閱，可由權責機關處4千元至2萬元罰鍰、限期改善；屆期未改善按次處罰。']);
+ const summary=denied?'既非該合作社的社員，也不是它的債權人，不能依第37條主張查閱這兩份文件。':allowed?'可以。只要是該合作社的債權人，即使不是社員，仍可依第37條向合作社查閱指定的年度書類。':'先請合作社核對你對該社是否確有債權；債權人不必同時是社員，但尚不能核對身分時不直接認定查閱權。';
+ return {direct:true,guarded:true,category:'普通合作社｜債權人查閱年度書類',title:'先核對身分，再分清查閱與公開',summary,steps,refs:[coop,pd,...(allowed&&/拒絕|拒看|妨礙|不給看/.test(q)?[{title:'合作社法第74條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=74'}]:[])],questionState:{focus:'cross-record-access',explicitCoopRecords:true}};
+}
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500)return null;
@@ -171,7 +189,8 @@ function existingGrantDocument(q,prior){
  steps.push(['從機關受理日起算，駁回須有書面理由','受理後15日內決定准駁，必要時最多再延15日。全部或部分駁回須以書面記明理由；對准駁不服，可依法提行政救濟。不能把文件日期當作時限起算日。']);
  return {direct:true,category:'政府資訊｜既有補助公文',title:separate?'協會的會議紀錄和縣府的既有公文，分開查':chosen?'先確認哪個機關持有核定公文':'向持有機關申請已存在的補助公文',summary:follow?'全部或部分駁回都要以書面記明理由；可分離且不受限制的部分仍應提供。':chosen?'先核對補助案名、年度或文號；只有主管機關在職權內作成或取得的那份文件，才走政府資訊申請。':separate?'大會紀錄向協會查；縣府職權內持有的補助公文，另向縣府申請。':'這是查已存在的政府資訊，不是辦補助，也不必先成為協會會員。向持有該份文件的機關申請。',steps,refs:[gov,...(separate?[assoc]:[])],...(chosen?{choiceHeading:'目前確認哪一邊有這份公文？',choices:[['政府機關持有','agency'],['只有協會持有副本','association']].map(([label,key])=>({label,question:String(q??'')+'；櫃檯核定公文持有:'+key}))}:{}),govRecordsContext:{publicRecords:true,subsidy:true,existingGrantDocument:true},questionState:{focus:'cross-existing-government-grant-record',explicitGovRecords:true}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,existingGrantDocument};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,existingGrantDocument,coopCreditorAccess};return;}
 root.verifiedRecordAccessTriage=route;
+root.verifiedCoopCreditorAccess=coopCreditorAccess;
 root.verifiedExistingGrantDocument=existingGrantDocument;
 })(typeof window!=='undefined'?window:globalThis);
