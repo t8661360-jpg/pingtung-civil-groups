@@ -1803,6 +1803,7 @@ let deceasedHandoverContext=null;
 let candidateMembershipContext=null;
 let budgetAssemblyContext=null;
 let sharedAssociationAccountContext=null;
+let grossReceiptContext=null;
 let chairBankSuccessionContext=null;
 let associationExitSequenceContext=null;
 let associationDisclosureRecordContext=null;
@@ -2088,6 +2089,7 @@ async function ask(q){
   const heldProfessionalGuildDues=professionalGuildDuesContext;professionalGuildDuesContext=null;
   const heldAssociationSpecialTally=associationSpecialTallyContext;associationSpecialTallyContext=null;
   const heldSharedAssociationAccount=sharedAssociationAccountContext;sharedAssociationAccountContext=null;
+  const heldGrossReceipt=grossReceiptContext;grossReceiptContext=null;
   const heldVideoVote=videoVoteContext;videoVoteContext=false;
   const heldCoopBallot=coopBallotContext;coopBallotContext=null;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
@@ -2186,6 +2188,8 @@ async function ask(q){
   if(corporateLeaseVote){financeMeetingPlanner=null;resolutionConflictContext=corporateLeaseVote.resolutionConflictContext;renderAnswer(originalAsk,corporateLeaseVote);return;}
   const ordinaryDecisionRemedy=window.verifiedOrdinaryDecisionRemedies?.(originalAsk,heldOrdinaryDecisionRemedy);
   if(ordinaryDecisionRemedy){financeMeetingPlanner=null;ordinaryDecisionRemedyContext=ordinaryDecisionRemedy.ordinaryDecisionRemedyContext;renderAnswer(originalAsk,ordinaryDecisionRemedy);return;}
+  const grossReceipt=window.verifiedAssociationGrossReceipt?.(originalAsk,heldGrossReceipt);
+  if(grossReceipt){grossReceiptContext=grossReceipt.grossReceiptContext||null;financeMeetingPlanner=null;renderAnswer(originalAsk,grossReceipt);return;}
   const paperCustody=window.verifiedAssociationPaperCustody?.(originalAsk,heldPaperCustody);
   if(paperCustody){financeMeetingPlanner=null;paperCustodyContext=paperCustody.paperCustodyContext;renderAnswer(originalAsk,paperCustody);return;}
   const cooperativeSeatResignation=window.verifiedOrdinaryCooperativeSeatResignation?.(originalAsk,heldCoopChairTransition);

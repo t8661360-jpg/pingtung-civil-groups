@@ -130,6 +130,51 @@ function associationAccountSeal(q){
   ...(two?[['縣府和開戶單位各辦什麼','若選任職員簡歷冊或負責人名冊有異動，依人民團體法第54條，應於異動後30日內報主管機關核備。可同時先向原開戶單位問需要什麼；若其要求縣府備查函或證明，再依該機構通知補件。不能一概說所有人都須先重刻圖記才能辦帳戶。']]:[])
  ],refs};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={associationAccountSeal};return;}
-root.verifiedAssociationAccountSeal=associationAccountSeal;
+function associationGrossReceipt(q,prev){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'')
+  .replace(/^(?:不是問|不是|並非)(?:信用合作社自己|信用合作社本身)怎麼收款[，,。；;]/,'');
+ const split=t.split(/[，,；;。！？?]|(?:另外|至於|再問)/).filter(Boolean);
+ const commerce=/商業同業公會|商業公會|縣(?:市)?商業會/;
+ const assocPart=t.match(/(?:一般|普通)?(?:協會|社會團體)(?:(?!商業同業公會|商業公會|縣(?:市)?商業會).){0,60}/)?.[0]||'';
+ const compareAssociation=/(?:會費|收入|收款).{0,24}(?:扣|差額)/.test(assocPart);
+ const onlyAccounts=assocPart&&commerce.test(t)&&/只(?:想知道|是問|問).{0,10}(?:兩邊|兩個|兩種).{0,8}帳戶.{0,12}(?:信用合作社|信合社)/.test(t)&&/勿(?:回答|談)|不問|不談/.test(t);
+ if(t.length<=150&&onlyAccounts&&!/不是.{0,5}(?:協會|公會|商業會)|並非|不適用/.test(t))return {direct:true,guarded:true,category:'協會與商業團體｜收入存放',title:'協會可用本會信合社帳戶；公會存銀行或郵局',summary:'一般協會可用協會名義在信用合作社開的合規帳戶；商業團體收入除週轉金外，應存銀行或中華郵政郵局，不存信用合作社。',steps:[],refs:[law('社會團體財務處理辦法','D0050097',16),law('工商團體財務處理辦法','D0050106',25)]};
+ const compareCommerce=split.find(x=>commerce.test(x)&&/(?:收入|會費|收款|存款)/.test(x)&&/信用合作社|信合社/.test(x)&&/能|可|行不行/.test(x));
+ if(t.length<=150&&compareAssociation&&compareCommerce&&!/不是.{0,5}(?:協會|公會|商業會)|並非|不適用|週轉金|募款|補助|清算|理事長出缺/.test(t))return {direct:true,guarded:true,category:'協會與商業團體｜收入存放',title:'協會不得扣代墊；商業團體收入存銀行或郵局',summary:'一般協會不能從會費先扣代墊，只存差額；收入要全額入帳，代墊另憑證報支。商業團體財務收入除週轉金外，應存銀行或中華郵政郵局，不存信用合作社。',steps:[],refs:[law('社會團體財務處理辦法','D0050097',16),law('工商團體財務處理辦法','D0050106',25)]};
+ const explicitCoopAccount=/(?:不是|並非)(?:商業同業公會|商業公會|縣商業會)[，,、；;]?(?:是)?(?:普通|一般)合作社.{0,25}(?:用|放|存).{0,6}(?:信用合作社|信合社).{0,5}帳戶/.test(t);
+ if(t.length<=150&&compareAssociation&&explicitCoopAccount&&!/募款|補助|清算/.test(t))return {direct:true,guarded:true,category:'協會與普通合作社｜分別核對',title:'協會的會費不能先扣；合作社帳戶另核',summary:'一般協會不能從會費先扣代墊，只存差額；全額入帳後，代墊款另憑證報支。另一個團體既是普通合作社，不套商業公會的銀行或郵局限制；我還不能確認其信合社帳戶是否合規，請先核對該社適用規定、章程及以合作社名義開戶的資格。',steps:[],refs:[law('社會團體財務處理辦法','D0050097',16)]};
+ if(!t||t.length>190||/商業會|公會|工會|補助|清算|募款|另.{0,8}團體|沒有說團體|沒說團體/.test(t))return null;
+ const credit=/信用合作社|信合社/.test(t), association=/協會|社會團體/.test(t)&&!/(?:不是|並非)(?:一般|普通)?協會|合作社自己的|信合社自身/.test(t);
+ const bank=/(?:存|放|放進|用).{0,5}銀行(?:的)?(?:本會|團體|協會)?(?:帳戶|戶頭)|銀行的(?:團體|協會)帳戶/.test(t);
+ const askedOnlyAccount=association&&credit&&/只問.{0,8}帳戶/.test(t)&&/不(?:扣|再問).{0,8}(?:支出|代墊|費用)/.test(t);
+ const narrowFollow=prev?.accountType&&/^(?:更正|我只問)[：:,，]?/.test(t)&&/只問.{0,8}帳戶/.test(t)&&/不再問.{0,5}(?:扣|抵|代墊)/.test(t)&&!/(?:普通|一般)合作社|公會|商業會/.test(t);
+ const ordinaryCoopOnly=/(?:普通|一般)合作社.{0,12}(?:存款|收入|帳戶).{0,20}(?:信用合作社|信合社)/.test(t)&&!/(?:不是|並非)(?:普通|一般)合作社|(?:一般|普通)協會|公會|商業會/.test(t);
+ if(ordinaryCoopOnly)return {direct:true,guarded:true,category:'普通合作社｜帳戶查證',title:'普通合作社的帳戶不能直接套協會規定',summary:'這題是普通合作社自己的帳戶，不能用一般協會的存款規定來判斷。我還不能確認這個信合社帳戶是否合規；請核對你們合作社適用的規定、章程及以本社名義開戶資格。',steps:[],refs:[]};
+ if(narrowFollow||askedOnlyAccount){
+  const institution='信用合作社|信合社|銀行|郵局|中華郵政|農會|漁會';
+  const corrected=t.match(new RegExp('(?:不是|並非)(?:'+institution+')(?:的?(?:團體|協會|本會)?(?:帳戶|戶頭))?[，,、；;]?(?:而是|是)([^，,。；;！？?]+)'));
+  const confirmed=corrected?.[1].match(new RegExp('^(?:用|存到|改用|改成)?('+institution+')'))?.[1];
+  const explicitKind=confirmed?(/信合社|信用合作社/.test(confirmed)?'credit':/銀行/.test(confirmed)?'bank':/郵局|中華郵政/.test(confirmed)?'post':confirmed==='農會'?'farm':'fish'):'unspecified';
+  const kind=corrected?explicitKind:askedOnlyAccount||credit?'credit':bank?'bank':prev?.accountType;
+  const accountName={credit:'信用合作社',bank:'銀行',post:'郵局',farm:'農會',fish:'漁會'}[kind];
+  const text=accountName?(kind==='bank'?'可以用協會名義開立的銀行帳戶存放協會收入；不要用任何人的私人戶。':'可以用協會名義在'+accountName+'開立的帳戶存放協會收入；不要用任何人的私人戶。'):'一般協會可用本會名義在銀行、農會、漁會、信用合作社或中華郵政開立的合規帳戶。您指的是哪一種帳戶？';
+  return {direct:true,guarded:true,category:'一般協會｜團體帳戶',title:'以協會名義使用合規的團體帳戶',summary:text,steps:[],refs:[law('社會團體財務處理辦法','D0050097',16)],grossReceiptContext:{accountType:kind||'unspecified'}};
+ }
+ const grossOnly=/(?:全額|全部|整筆)(?:先|都)?(?:入帳|存)|不(?:扣抵|再扣|從收入扣|互抵)|沒有直接扣抵/.test(t);
+ const offset=/扣(?:掉|除)?[^。；;]{0,12}(?:代墊|支出)|(?:支出|費用|代買款).{0,3}扣掉|抵掉代墊|坐抵|從裡面拿.{0,18}剩|(?:先扣掉|直接扣掉).{0,14}(?:只存|只記|再存)|只(?:存|記|寫)(?:剩下|差額|兩千五|2500)/.test(t);
+ const income=/會費|團體收入|收到的錢|收了[零一二兩三四五六七八九十百千萬0-9]+|收(?:到的?)?[零一二兩三四五六七八九十百千萬0-9]+(?:元|塊)?(?:之後|先|元|塊|[，,])/.test(t);
+ const expense=/代墊|核銷|印刷|印東西|支出|憑證|墊.{0,10}(?:印|費)/.test(t);
+ const typeUnclear=/(?:團體|組織).{0,7}(?:不清楚|不知道|沒說|不確定)|(?:不清楚|不知道|沒說|不確定).{0,8}(?:團體|組織)/.test(t);
+ if(!association&&typeUnclear&&income&&offset)return {direct:true,guarded:true,category:'團體帳務｜先確認類型',title:'先確認是哪一種團體',summary:'如果是一般協會，收到的會費要全額入帳，代墊款另憑證報支，不能只存差額。您是哪一類團體：一般協會、商業團體，還是合作社？',steps:[],refs:[law('社會團體財務處理辦法','D0050097',16)]};
+ if(!association||!income||(!offset&&!(grossOnly&&credit&&expense))||/信用合作社(?:不是|不適用)|會費{0,1}抵(?:扣|減)稅/.test(t))return null;
+ const askCompare=grossOnly&&offset&&/(?:但|可是|還是).{0,20}(?:扣|差額)/.test(t)&&/(?:哪一種|哪個|怎麼做).{0,12}(?:全數|全額|互抵|入帳)/.test(t);
+ if(askCompare)return {direct:true,guarded:true,category:'一般協會｜會費收存',title:'全額存入是先存實收，不是先扣差額',summary:'先把協會收到的會費全額入帳並存入合規團體帳戶，代墊款再另憑證報支。先扣代墊再存差額，不算全額存入。',steps:[],refs:[law('社會團體財務處理辦法','D0050097',16),law('社會團體財務處理辦法','D0050097',17)]};
+ if(grossOnly&&offset&&!/沒有直接扣抵|不從收入扣|不再扣/.test(t))return null;
+ const account=credit?'協會名義的信用合作社帳戶可以用。':'收入請存到協會自己的合規帳戶。';
+ return {direct:true,guarded:true,category:'一般協會｜會費收存',title:grossOnly?'收入全額入帳，費用另行報支':'先不扣代墊，收到的會費要全額入帳',
+ summary:grossOnly?'可以按所述全額入帳，代墊或印刷費另憑證核銷。'+account:'不可以先扣代墊款再把差額存入。'+account+'會費要按實收全額入帳，以隨收隨存為原則。',
+ steps:[['收入與報支各自記帳','收到會費開立正式收據並留存根；代墊款依團體程序檢附憑證另行報支，不用收入直接抵銷。'],['提用存款另有程序','領款憑證由團體負責人、秘書長或總幹事、財務人員共同蓋章，不用任何私人戶過帳。']],refs:[law('社會團體財務處理辦法','D0050097',16),law('社會團體財務處理辦法','D0050097',17)],grossReceiptContext:{accountType:credit?'credit':bank?'bank':'unspecified'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={associationAccountSeal,associationGrossReceipt};return;}
+root.verifiedAssociationAccountSeal=associationAccountSeal;root.verifiedAssociationGrossReceipt=associationGrossReceipt;
 })(typeof window!=='undefined'?window:globalThis);
