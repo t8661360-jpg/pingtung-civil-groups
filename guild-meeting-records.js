@@ -95,7 +95,35 @@ function correctedRecords(q){
  return a;
 }
 const chooseLaw=(title,pcode,flno)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+pcode+'&flno='+flno});
+// A known closed assembly with an explicitly uncertain association/guild
+// identity needs a conditional answer, not a guessed 15-day clock.
+const assemblyScopeLabel={association:'一般協會／社會團體',commerce:'商業同業公會'};
+const assemblyScopeText={association:'一般協會的會員（代表）大會紀錄，在實際閉會後30日內報主管機關備查。',commerce:'商業同業公會的會員（代表）大會紀錄，於實際會後15日內分送各會員，並報團體主管機關和目的事業主管機關備查。'};
+const assemblyScopeAsk=k=>'確認是'+(k==='association'?'一般協會':'商業同業公會')+'：這場會員大會已閉會，只問紀錄報送期限。';
+function uncertainClosedAssembly(q,prior){
+ const t=norm(q);
+ if(!t||t.length>300||/工業|職業公會|合作社|工會|商業會|選舉|罷免|財產處分|修章|票數|表決|名冊|縣府持有/.test(t))return null;
+ const association=/(?:一般|普通)協會|(?:一般)?社會團體|協會/;
+ const com=/商業(?:同業)?公會/;
+ const clarify=/(?:不知道|不確定|尚未確認|還沒確認|未確認|不清楚|分不清)/;
+ const certain=/^(?:更正|補充|我查到|已確認|確認是|確定是)/;
+ const strip=t.replace(/(?:不是|並非)(?:商業(?:同業)?公會|(?:一般|普通)?協會|(?:一般)?社會團體)(?=[,、。;!?]|$)/g,'');
+ const knownClosed=/(?:已(?:經|確實)?|確實已|今天已|昨天已)(?:正式)?(?:散會|閉會|開完|散場)|(?:大會|會議).{0,8}(?:散場|閉會|散會)了/;
+ const denyClosed=/(?:還沒|尚未|沒有|沒|未確定)(?:真的|正式)?(?:開完|閉會|散會|散場)|只是休會|尚在休會|中場休息/;
+ const memo=prior?.scopePending==='assembly-commerce-or-association';
+ const asks=/(?:紀錄|記錄|會議錄)/.test(t)&&/(?:報|送|寄|幾日|幾天|多久|期限)/.test(t);
+ const id=association.test(strip)===com.test(strip)?null:association.test(strip)?'association':'commerce';
+ const sources=[chooseLaw('人民團體會務輔導辦法第12條：閉會後三十日','D0020094',12),chooseLaw('商業團體法施行細則第25條：會後十五日及分送','D0050101',25)];
+ const base={direct:true,guarded:true,category:'會議紀錄｜確認團體與報送期限',actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'cross-guild-record-organization-selector'}};
+ const confirmedChoice=Object.keys(assemblyScopeLabel).find(k=>t===norm(assemblyScopeLabel[k])||t===norm(assemblyScopeAsk(k)));
+ if(memo&&id&&!clarify.test(t)&&(confirmedChoice||certain.test(t))&&!denyClosed.test(t)&&!/另問|另外|換題|理事會|監事會/.test(t)){
+   return {...base,title:'依已確認的立案類型辦理',summary:assemblyScopeText[id],refs:[sources[id==='association'?0:1]],steps:[['保留同一場已閉會的大會','從實際閉會起算，不是從寫好紀錄或主席簽字才算。如另有決議須個別報核，另按適用法令辦理。']]};
+ }
+ if(!clarify.test(t)||!association.test(t)||!com.test(t)||!/(?:還是|或是|或|可能)/.test(t)||!/大會/.test(t)||!knownClosed.test(t)||denyClosed.test(t)||!asks||/比較|各自的規則|兩場|大會和理事會|大會跟理事會|大會及理事會/.test(t))return null;
+ return {...base,title:'兩種團體期限不同，先看立案證書',summary:'這場會員（代表）大會已閉會。'+assemblyScopeText.association+assemblyScopeText.commerce,steps:[['只需確認團體類型','看立案證書上的正式類型，再選一個。你已說大會閉會，不用重說。']],choiceHeading:'立案證書寫的是哪一類？',choices:Object.keys(assemblyScopeLabel).map(k=>({label:assemblyScopeLabel[k],question:assemblyScopeAsk(k)})),refs:sources,guildRecordsContext:{scopePending:'assembly-commerce-or-association'}};
+}
 function uncertainRecordScope(q,prior){
+ const assembly=uncertainClosedAssembly(q,prior);if(assembly)return assembly;
  const t=norm(q);if(!t||t.length>340||/急救|救護車|投票|選舉|代理|罷免|修章|解散|財產處分|合作社|商業公會|商業同業公會|職業公會/.test(t))return null;
  const pick=t.match(/^會議紀錄確認團體:(association|industry)$/);
  const follow=/^(?:補充|更正|改一下|查到|確認|是|原來)/.test(t)&&/(?:已確認|確定是|登記是|是|為)(?:一般協會|普通協會|一般社會團體|工業同業公會)/.test(t);
@@ -345,6 +373,7 @@ function industryBoardVotes(q,prior){
 
 // Answer this paired intent before the general classifier separates the guilds.
 function representationAndRecords(q,prior){
+ const pendingAssembly=uncertainClosedAssembly(q,prior);if(pendingAssembly)return pendingAssembly;
  const raw=norm(q);
  if(!raw||raw.length>390||/^(?:新題|換題|換個問題|另問)/.test(raw))return null;
  const t=raw.replace(/(?:不是|並非|不屬於|不是問|不問)(?:屬於|一般)?(?:商業(?:同業)?公會|工業(?:同業)?公會|工業會|一般協會|協會|合作社)(?=$|[，,。；;、：:?!？！]|而是|是)/g,'');
