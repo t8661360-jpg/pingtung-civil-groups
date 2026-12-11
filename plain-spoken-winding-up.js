@@ -4,9 +4,30 @@ const l=(title,p,n)=>({title:title+'第'+n+'條',source:'https://law.moj.gov.tw/
 const civil=n=>l('民法','B0000001',n), assocLaw=n=>l('人民團體法','D0050091',n), chamberLaw=n=>l('商業團體法','D0050100',n);
 const aid=l('人民團體會務輔導辦法','D0020094',27);
 const act={label:'聯絡承辦',view:'contact',sub:''};
+const grantRules={title:'屏東縣政府教育處公告所附民間團體補助要點',source:'https://portal.ptc.edu.tw/bulletin/view.php?sn=B114003910'};
+function oneEventOnly(q){
+ if(!q||q.length>195||/合作社|公會|工會|財團法人|基金會|另一(?:個|家)團體|法院宣告|已(?:經)?決議解散|通過解散|遭廢止|已廢止|撤銷立案|處分書|欠薪|慈善勸募/.test(q))return null;
+ const event=/(?:只|僅)(?:要|是)?(?:取消|停辦|不辦)(?:本月|這個月|這次|這週|這禮拜)?(?:的)?(?:一場|這場|一次)?活動|(?:這週|這禮拜|本月|這次)的活動不辦|活動(?:照樣|仍然|確定)?(?:取消|不辦|停辦)/.test(q);
+ const stays=/(?:普通|一般)?協會(?:本身)?(?:都)?(?:仍在|仍然|還在|繼續)(?:運作)?|不是(?:要)?解散(?:普通|一般)?協會|仍(?:然)?不用解散(?:普通|一般)?協會/.test(q);
+ const asks=/難道.{0,10}整個會關掉|協會解散|解散(?:普通|一般)?協會|辦整個會關掉/.test(q);
+ if(!event||!stays||!asks)return null;
+ if(/補助|入帳|匯款|匯到|核認支出/.test(q)){
+  const county=/縣府.{0,7}(?:那筆|補助)/.test(q),paid=/已(?:經)?(?:實際)?(?:匯到|入帳|收到|撥款)/.test(q)&&!/(?:未|沒|沒有|尚未|不曾)(?:被|實際|收到)?(?:匯到|入帳|撥款)|不確定.{0,8}(?:匯|入帳)/.test(q);
+  if(!county||!paid||!/沒有(?:任何)?可核認支出|無可核認支出/.test(q)||!/繳回|退回/.test(q)||/另(?:一筆|有一筆|一機關)|兩筆|公所補助/.test(q))return null;
+  return {direct:true,guarded:true,category:'一般協會｜取消活動與已領補助',title:'活動取消，不必因此解散；已領補助另辦結案',
+   summary:'不必因一場活動停辦就辦協會解散。依所述，補助已實際入帳且沒有可核認支出，請通知原補助機關，核對核定函與應繳回金額、期限及帳戶，不要自行留作下次活動。',
+   steps:[['向原補助承辦確認應全額繳回的程序','依你說的條件，若該筆確實全無可核認支出，也沒有另行核准保留的情形，應按原機關指示辦理全額繳回。留存入帳與繳回紀錄；不要用不存在的支出做核銷，也不要在這裡貼帳號。'],['協會本身照常運作','停辦的是活動，不是會員大會作出解散決議。協會的會務、資產與名冊仍按原規則處理。']],
+   refs:[assocLaw(27),grantRules],actions:[act],questionState:{focus:'activity-cancel-established-group'}};
+ }
+ return {direct:true,guarded:true,category:'一般協會｜活動停辦',title:'只取消單場活動，不必辦協會解散',
+  summary:'不用。協會仍在運作的話，取消這一場活動不是團體解散，無須因此清算、刪除會籍或繳回立案證書。',
+  steps:[['只處理被取消的活動','通知參加者，檢查場地、報名費及合作契約。有核定補助才另向原補助機關確認停辦或核銷安排，不把停辦當成已完成。']],
+  refs:[assocLaw(27),assocLaw(59),aid],actions:[act],questionState:{focus:'activity-cancel-established-group'}};
+}
 // An affirmatively voluntary activity pause does not establish a dissolution event.
 function explicitActivityPause(x){
  const q=String(x??'').normalize('NFKC').replace(/\s/g,'');
+ const single=oneEventOnly(q);if(single)return single;
  if(!q||q.length>360||!/(?:一般|普通)協會|(?:一般|普通)社會團體/.test(q))return null;
  if(/合作社|商業會|公會|工會|農會|漁會|基金會|財團法人|社區發展協會|不同團體|另一(?:個|家)(?:協會|團體)|限期整理|處分書|停止業務|勒令|命令|法院宣告|欠薪|補助|破產|訴願|撤回解散|重啟解散|選清算人/.test(q))return null;
  const pause=/(?:只是|單純|僅|只有|這陣子|今年|暫時|先).{0,9}(?:暫停|停辦|不辦|取消|停一下).{0,11}(?:活動|課程)|(?:活動|課程).{0,8}(?:暫停|先不辦|停辦|先停一下)|(?:先不辦|不辦活動了).{0,6}先停一下/.test(q);
