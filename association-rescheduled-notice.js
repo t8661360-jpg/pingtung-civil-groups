@@ -165,7 +165,41 @@ function assemblyVenueOrDate(q,prior){
  return {direct:true,category:'人民團體會務｜大會日期與地點更正',title:follow?'已確認新會期，按新日期算通知':'會員大會：只換地點和改開會日要分開處理',summary:changed?'原訂開會日不能拿來算新會期的通知。'+(d?'確認的新開會日是 '+d.label+'。':''): '日期不變，不等於可以不告知新地點。',steps,refs:[assoc,guide,moi,{title:'社會團體財務處理辦法第11條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050097'}],noticeContext:{type:'assembly',venueDate:changed&&!d,roster:roster||follow&&prior.roster,finance:finance||follow&&prior.finance,minutes:minutes||follow&&prior.minutes},questionState:{focus:'assembly-venue-or-date'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
 
+// Scope: ordinary associations' board notice dates, not renewal/election or a change of meeting day.
+function boardNoticeDelivery(raw,prior){
+ const t=numericDays(normalize(raw));
+ if(!t||t.length>240||/公會|工會|合作社|農會|漁會|法院|法人|停業|改選|新題|換題|另一場|監事會|聯席|改期|延到|挪到/.test(t))return null;
+ const clean=t.replace(/(?:不是|並非|不是要開)(?:要開|開)?會員大會/g,'');
+ if(/會員(?:代表)?大會/.test(clean))return null;
+ const follow=prior?.scope==='board-notice-delivery'&&/^(?:更正|補充)/.test(t)&&/會議日期|會期|不變|原本/.test(t)&&/緊急|通知|送達/.test(t);
+ if(!follow&&(!/協會/.test(t)||!(/理事會/.test(t)||/理事們?.{0,10}(?:碰面|開會)/.test(t))))return null;
+ if(!/通知|告知|送達|收到/.test(t)||!/提前|日前|夠|太晚|符合|有滿|通知呢|差幾|還來得及/.test(t))return null;
+ const re=/(\d{1,2})月(\d{1,2})(?:日|號)/g;
+ const hits=[...t.matchAll(re)], meet=[], sent=[];
+ for(let i=0;i<hits.length;i++){
+  const m=hits[i], prev=hits[i-1], next=hits[i+1];
+  const before=t.slice(prev?prev.index+prev[0].length:0,m.index).split(/[，,；;。]/).at(-1);
+  const after=t.slice(m.index+m[0].length,next?.index??t.length).split(/[，,；;。]/)[0];
+  const d={m:+m[1],d:+m[2]};
+  if(/^(?:是|才是)?通知(?:日|日期)|^(?:才|已|已經|就)?(?:通知|送達|告知|收到|把.{0,18}告知)/.test(after)||/(?:通知|送達|告知|收到)(?:日|日期|是|為|在)?$/.test(before))sent.push(d);
+  else if(/^(?:才)?(?:開會|碰面)|^(?:才是|是)開會日/.test(after)||/(?:開會|會議日期|會期)(?:是|在|訂在|定於)?$/.test(before))meet.push(d);
+ }
+ if(meet.length>1||sent.length>1||/\d{2,4}年|明年|今年|去年/.test(t))return null;
+ const m=meet[0]??(follow?prior.meeting:null), s=sent[0]??(follow?prior.delivered:null);
+ if(!m||!s||m.m!==s.m)return null;
+ const ts=x=>{const dt=new Date(Date.UTC(2026,x.m-1,x.d));return dt.getUTCMonth()+1===x.m&&dt.getUTCDate()===x.d?+dt:NaN;};
+ const days=(ts(m)-ts(s))/86400000;if(!Number.isInteger(days)||days<0||days>31)return null;
+ const neg=/非緊急|沒有(?:什麼)?急事|沒有緊急|不是緊急/.test(t);
+ const emergency=!neg&&(/(?:確因|因|確有)緊急事故.{0,7}臨時理事會/.test(t)||follow&&prior.emergency);
+ const delivered=/已(?:經)?送達|確實送達|已(?:經)?收到/.test(t)||follow&&prior.knownDelivery;
+ const summary='理事會開會日是 '+m.m+'月'+m.d+'日，通知日是 '+s.m+'月'+s.d+'日，相差 '+days+' 天。'+(emergency?(days<1?'不符合開會前一日送達。':delivered?'按你說的已送達時間，符合緊急臨時理事會前一日送達的時間要求。':'如已確實送達，日期符合緊急臨時理事會的時間要求；只有寄出不等於送達。'):(days>=7?'符合七日前通知的時間要求。':'一般理事會要在開會七日前通知，這次少 '+(7-days)+' 天。'));
+ const steps=[['核對通知的送達與內容','通知各應出席理事並載明會議種類、時間、地點與議程。只有確因緊急事故另召臨時會議，才適用開會前一日確實送達；單純不及通知不構成例外。']];
+ if(/紀錄|記錄|報縣府/.test(t)||follow&&prior.minutes)steps.push(['會議紀錄另處理','例行理事會紀錄由協會留存、供會員或會員代表查閱，不一律要會後30日報送；依法須報請核辦的個別決議，另依其程序檢附文件。']);
+ return {direct:true,category:'一般協會｜理事會通知',title:'開會日與通知日分開算',summary,steps,refs:[guide],noticeContext:{scope:'board-notice-delivery',active:true,type:'board',meeting:m,delivered:s,emergency:!!emergency,knownDelivery:!!delivered,minutes:/紀錄|記錄|報縣府/.test(t)||follow&&prior.minutes},noticeFollowUp:!!follow,questionState:{focus:'cross-association-notice-correction'}};
+}
+
 function route(q,prior){
+ const boardDates=boardNoticeDelivery(q,prior);if(boardDates)return boardDates;
  const raw=String(q??'').trim(),t=normalize(raw);
  const coopAnswer=cooperativeShift(t,prior);if(coopAnswer)return coopAnswer;
  if(!t||t.length>355||/^(?:新題|另問)|合作社|社員|公會|工會|農會|漁會|股東|管委會|管委|成立大會|發起人|補助核銷|勸募|解散/.test(t))return null;
@@ -256,6 +290,7 @@ function assemblyReceiptVersusMeeting(raw,prior){
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={route,assemblyReissue,assemblyVenueOrDate,assemblyReceiptVersusMeeting};return;}
 root.verifiedAssociationRescheduledNotice=route;
+root.verifiedAssociationBoardNoticeDelivery=boardNoticeDelivery;
 root.verifiedAssociationAssemblyReceiptVersusMeeting=assemblyReceiptVersusMeeting;
 root.verifiedAssociationAssemblyReissue=assemblyReissue;
 root.verifiedAssociationAssemblyVenueOrDate=assemblyVenueOrDate;
