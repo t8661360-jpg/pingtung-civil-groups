@@ -31,6 +31,31 @@ function creditCase(t){
  ],refs:[credit],questionState:{focus:'compound'}};
 }
 const noLiquidation=typeof module!=='undefined'&&module.exports?require('./cooperative-stock-exit.js').underDiscussion:root.cooperativeNoLiquidation;
+// Article 59 addresses opposability to creditors, not validity of the dissolution or whether the debt exists.
+function creditorOpposability(t){
+ if(t.length>330||!/合作社/.test(t)||!/解散|合併|收掉/.test(t)||!/債權人|債主/.test(t))return null;
+ if(/信用合作社|信合社|保險合作社|聯合社|減資|減少(?:股額|保證金)|公會|協會|法院.{0,5}破產/.test(t))return null;
+ if(!/對抗|債主.{0,20}(?:主張|反對)|債權人.{0,13}(?:主張|異議)|擔保|異議期/.test(t))return null;
+ if(/章程.{0,10}餘產|公益金|公積金|薪資|資遣|未退股金|退股金.{0,10}分/.test(t))return null;
+ const history=/[。?！!;](?:還能|還可|能不能)(?:用|拿)(?:原來|原本|剛才)/.exec(t);
+ const fact=(history?t.slice(0,history.index):t).replace(/(?:不知道|不清楚|不確定|還要確認|有沒有)[^。；;?！!]{0,55}/g,'');
+ const missNotice=/(?:未|沒有|沒|不)(?:在一個月內|曾|再|把消息)?(?:逐一|一個個|分別|個別|直接)?(?:通知|告訴)|(?:未|沒有|沒)收到.{0,12}通知|只(?:有|貼了?|是)?(?:公告|貼公告)/.test(fact.replace(/(?:不是|並非)(?:沒有|沒|未)(?:分別|個別|逐一)?通知/g,''));
+ const missAnnounce=/(?:沒|未|沒有)(?:在一個月內)?公告|只(?:有|是)?(?:個別|分別)?通知/.test(fact.replace(/(?:不是|並非)(?:沒有|沒|未)公告/g,''));
+ const confirmedNotice=/(?:有|已|確實|按期)(?:逐一|分別|個別)?通知|逐一通知完|收到通知/.test(fact);
+ const confirmedAnnounce=/(?:有|已|確實|按期)公告/.test(fact);
+ const noObjection=/(?:未|沒有|沒)在期限內(?:提(?:出)?)?異議|逾期才(?:提(?:出)?)?異議/.test(fact);
+ const fullMonth=/滿一個月|至少一個月|一個月以上/.test(fact);
+ const asksSecurity=/擔保/.test(t), asksShort=/異議期|期限/.test(t)&&/(?:[12]\d|[一二]十)天|不滿一個月|少於一個月/.test(t);
+ const prefix=missNotice||missAnnounce?'不能。'+(missNotice?'只有公告不等於已分別通知各債權人。':'只有個別通知也不等於已公告。')+'缺了法定程序，合作社不得拿解散或合併來對抗債權人。':confirmedNotice&&confirmedAnnounce&&noObjection&&fullMonth&&/(?:一個月內|按期|如期)/.test(fact)?'不能再用「沒有通知」這個理由。依題述，通知與公告都依法辦理，異議期至少一個月，而這位債權人沒有按期異議；這不表示債務消失。':'先核對個別通知、公告、異議期限與處理。缺通知或公告時，合作社不得以解散或合併對抗債權人；資料不全，不能直接判定個案結果。';
+ const steps=[dissolCred,
+  ['通知公告與異議期限要分開',asksShort?'二十天等不足一個月的異議期不夠。解散或合併時在一個月內分別通知各債權人及公告，並另外指定至少一個月讓債權人異議。':'通知與公告的辦理期限是一個月；留給債權人提出異議的期間是至少一個月，兩個不是同一件事。'],
+  ['按期異議：清償或提供相當擔保',asksSecurity?'若已提供相當的擔保，就第59條的這一項要件，不必再同時先清償；若不清償也不提供相當擔保，不能以解散或合併對抗這位按期異議的債權人。':'有人在指定期限內提出異議時，須處理為清償或提供相當擔保；兩者都沒有，不能以解散或合併對抗該債權人。'],
+  ['有無對抗效力，不等於判定債務存否','保留通知、公告、異議日期與債權文件。若有爭議，先向合作社或清算人、原主管機關確認實際程序及期限；不要在此貼私人文件。']];
+ if(/第64條|清算人.{0,15}申報/.test(t))steps.push(publicNotice);
+ return {direct:true,category:'一般合作社｜解散或合併的債權保障',title:missNotice||missAnnounce?'只做一項不夠，通知和公告都要做':'合作社解散、合併：先核對債權人通知和異議',summary:prefix,steps,
+ refs:[act('合作社法第59條：解散或合併前後的債權人通知及異議','D0050112',59)],
+ cooperativeLiquidationContext:{cooperative:true},questionState:{focus:'cross-cooperative-liquidation-residue'}};
+}
 function route(q,prior){
  const asked=String(q??'').trim();
  const pick=/[;；]櫃檯確認合作社餘產:(charter|resolution|none)$/.exec(asked.normalize('NFKC'));
@@ -46,6 +71,7 @@ function route(q,prior){
  if(/(?:協會|社團|公會)/.test(t)&&/(?:給|歸|捐贈?|贈與?|送|轉)[^，,。？?]{0,6}合作社/.test(t)&&!/社員|股金|公積|公益金|合作社.{0,6}(?:解散|清算)/.test(t))return null; // 理解把關 20261130：解散的是協會、合作社只是受贈對象
  const c=creditCase(t);if(c&&t.length<=330)return c;
  if(/合作社.{0,3}(?:跟|和|與|及|還有).{0,6}(?:協會|社團|社會團體)|(?:協會|社團|社會團體).{0,3}(?:跟|和|與|及|還有).{0,8}合作社/.test(t)&&/一樣|相同|差別|差在|差異|不同|比較|哪裡不/.test(t))return null; // 理解把關 20261130-15：問合作社和協會的比較，這則只講合作社，交給把關出選單
+ const creditorCase=creditorOpposability(t);if(creditorCase)return creditorCase;
  if(!t||t.length>330||!/合作社/.test(t)||!/解散|清算|清償債務|債都清了/.test(t)||/信用合作社|信合社|保險合作社|聯合社|股東|股份有限公司|破產|農會|漁會|公會|工會|財團法人/.test(t))return null;
  const dissolutionVote=/社員(?:代表)?大會/.test(t)&&/解散/.test(t)&&/成會|門檻|四分之三|3\/4|多少(?:同意|票)|幾票/.test(t)&&/出席|到場|現場|沒到|同意|決議/.test(t);
  const notEnough=dissolutionVote&&/(?:不到|未達|不足|沒到|不滿|少於)(?:全體社員)?(?:四分之三|3\/4|75%)/.test(t);
