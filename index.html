@@ -2094,6 +2094,8 @@ async function ask(q){
   if(memberMeetingRights){financeMeetingPlanner=null;associationDuesVoteContext=memberMeetingRights.associationDuesVoteContext;renderAnswer(originalAsk,memberMeetingRights);return;}
   const associationContactNoticeSplit=window.verifiedAssociationContactNoticeSplit?.(originalAsk,heldAssociationContactNoticeSplit);
   if(associationContactNoticeSplit){financeMeetingPlanner=null;associationContactNoticeSplitContext=associationContactNoticeSplit.associationContactNoticeSplitContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactNoticeSplit);return;}
+  const personalCopyAndMinutes=window.verifiedPersonalCopyAndMinutes?.(originalAsk,heldSubjectAccess);
+  if(personalCopyAndMinutes){financeMeetingPlanner=null;subjectAccessContext=personalCopyAndMinutes.subjectAccessContext;renderAnswer(originalAsk,personalCopyAndMinutes);return;}
   const associationContactAndRecords=window.verifiedAssociationContactAndRecords?.(originalAsk,lastOwnContactAndRecords);
   if(associationContactAndRecords){financeMeetingPlanner=null;ownContactAndRecordsContext=associationContactAndRecords.ownContactAndRecordsContext;renderAnswer(originalAsk.replace(/^櫃檯確認查閱對象:(own|roster)$/,(m,k)=>k==='own'?'查我本人的資料':'查協會的會員名冊'),associationContactAndRecords);return;}
   const venueOfficeRecords=window.verifiedAssociationVenueOfficeRecords?.(originalAsk,lastAssociationVenueOffice);
