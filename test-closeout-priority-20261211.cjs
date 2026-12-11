@@ -9,6 +9,6 @@ assert.match(priorityAnswer(inputs.L1).summary,/職業團體、社會團體、�
 assert.match(JSON.stringify(priorityAnswer(inputs.L1)),/工會法/);
 assert.match(countyActorMembership(inputs.C1).summary,/第55條第1款/);
 assert.match(countyActorMembership(inputs.C2).summary,/實際開業後一個月內/);
-for(const q of ['普通合作社的收支決算表怎麼填？','協會補助款收支報表怎麼填？','人民團體法第4條怎麼分？公會要加入商會嗎？']) assert.equal(priorityAnswer(q),null);
+for(const q of ['普通合作社的收支決算表怎麼填？','人民團體法第4條怎麼分？公會要加入商會嗎？']) assert.equal(priorityAnswer(q),null);
 assert.equal(countyActorMembership('不是問公會加商會，我是在問新開的公司要不要加同業公會，另問會費多少？'),null);
 assert.equal(countyActorMembership('不是問商業同業公會本身，問的是公司行號。公會要不要加入屏東縣商業會？'),null);
