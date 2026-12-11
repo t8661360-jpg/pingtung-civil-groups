@@ -91,7 +91,11 @@ function route(q,prior){
 }
 function ordinaryAgenda(input,prior){
  const t=String(input??'').normalize('NFKC').replace(/个/g,'個').replace(/\s/g,'');
- const selection=t.match(/^櫃檯確認普通或修章:(ordinary|charter)$/)?.[1];
+ const explicitSelection=t.match(/^櫃檯確認普通或修章:(ordinary|charter)$/)?.[1];
+ const toCharter=prior?.kind==='ordinary-vs-charter'&&/^(?:再更正|更正|只更正)[,;、。:]?(?:是|改成|改為)(?:正式)?(?:修章|章程變更|變更章程|修改章程)(?:不是普通|不是一般|[,;、。!?]|$)/.test(t)
+   &&/(?:其餘|其他|出席及.{0,7}票|出席和.{0,7}票).{0,8}(?:相同|不變|照舊)/.test(t)
+   &&!/合作社|公會|商業會|解散|除名|變更會址/.test(t);
+ const selection=explicitSelection||(toCharter?'charter':undefined);
  if(!t||t.length>390||(selection&&prior?.kind!=='ordinary-vs-charter'))return null;
  const amt='([0-9零〇一二兩三四五六七八九十百千]{1,7})';
  const np='(?:位|名|個(?:人)?|人)';
@@ -100,9 +104,9 @@ function ordinaryAgenda(input,prior){
  const shared=/(?:兩案|兩項|兩個案|分別|各|都|同樣|同票)(?:各|都|是|有|只有|皆|同意|贊成){0,5}([0-9零〇一二兩三四五六七八九十百千]{1,7})(?:票|人同意)/;
  const questionUnclear=!selection&&/(?:不確定|不知道|還不清楚|還沒告訴|沒分清|還沒分).{0,18}(?:普通|一般|修章|章程)|普通(?:議|提)?案(?:還是|或)章程變更/.test(t);
  const explicitlyReset=resetAssociation(t)!==t;
- const redact=resetAssociation(t).replace(/(?:不是|並非|不問|不涉及|不把)(?:要|在|真的|做)?(?:改章程|章程修正|修正章程|章程門檻)(?=[,;、。!?]|而|只|$)/g,'').replace(/(?:不是|並非|不問|不涉及)(?:要|正式)?(?:解散|修章|處分會產)(?:或|及|跟|和)(?:解散|修章|處分會產)(?=[,;、。!?]|$)/g,'').replace(/(?:不是|並非|不問|不涉及|不要算成)(?:要|在|真的|正式)?(?:修章|修改章程|章程變更|處分(?:會產|財產)|會產處分|財產處分|賣會館|解散|罷免|除名)(?=[,;、。!?]|也|而|或|$)/g,'')
+ const redact=resetAssociation(t).replace(/(?:不是|並非|不問|不涉及|不把)(?:要|在|真的|做)?(?:改章程|章程修正|修正章程|章程門檻)(?=[,;、。!?]|而|只|$)/g,'').replace(/(?:不是|並非|不問|不涉及)(?:要|正式)?(?:解散|修章|處分會產)(?:或|及|跟|和)(?:解散|修章|處分會產)(?=[,;、。!?]|$)/g,'').replace(/(?:不是|並非|不問|不涉及|不要算成)(?:要|在|真的|正式)?(?:修章|修改章程|章程變更|變更章程|處分(?:會產|財產)|會產處分|財產處分|賣會館|解散|罷免|除名)(?=[,;、。!?]|也|而|或|是(?:普通|一般)議案|$)/g,'')
    .replace(/(?:不是|並非|不問)(?:法院法人|法院社團法人|合作社|職業公會|商業會|公會)(?=[,;、。!?]|而|$)/g,'');
- const knownFiled=selection?prior.filed:(filed.test(redact)||/(?:就|只由|只辦|只有)縣府立案/.test(redact))&&!unknown.test(redact)&&!/已向法院登記|法院已登記/.test(redact);
+ const knownFiled=selection?(toCharter&&/(?:沒有|未|沒)(?:辦(?:理)?|向)?(?:法院(?:法人)?登記|法人登記)/.test(t)||prior.filed&&!(toCharter&&/(?:已|有)(?:在|向|辦(?:理)?|完成){0,4}(?:法院(?:法人)?登記|法人登記)/.test(t))):(filed.test(redact)||/(?:就|只由|只辦|只有)縣府立案/.test(redact))&&!unknown.test(redact)&&!/已向法院登記|法院已登記/.test(redact);
  const simultaneous=!selection&&!questionUnclear&&ordinary.test(redact)&&chart.test(redact)&&/(?:同一場|同一次|同一天|另外一案|另一案|另案|兩案|兩件|兩項)/.test(redact)&&!/(?:不是|並非)(?:真的)?普通(?:提|議)?案/.test(redact);
  const follow=!selection&&prior?.kind==='ordinary-vs-charter'&&/^(?:更正|更新|只改)[,;、。]?/.test(redact)&&/普通(?:活動)?(?:議|提)?案/.test(redact)&&!/換題|新題|合作社|公會|理事會|監事會|解散|除名|法院/.test(redact);
  const confirmedOrdinary=selection==='ordinary'||follow||!selection&&ordinary.test(redact)&&!chart.test(redact);
@@ -123,7 +127,7 @@ function ordinaryAgenda(input,prior){
   att=counts(q,['(?:有效出席|實際出席|實際到場|實到|到場|出席有|真正到場|到)'+amt+np,amt+np+'(?:有效出席|有效到場|有效到|正式到場|親自出席|到場|有到|來了?|實到|出席(?=[,;、。!?]|$))',...(explicitlyReset?['(?:[,;、。!?]|^)出席'+amt+'(?=[,;、。!?])']:[])]);
   const ordinaryPart=simultaneous?(q.split(/同一場另外一案|另外一案|另案|另一案/)[0]):q;
   const voted=s=>counts(s,[amt+'票(?:是)?(?:同意|贊成|贊同|支持)',amt+np+'(?:同意|贊成|點頭|說好)', '(?:同意|贊成|點頭)(?:有|共|是)?'+amt+'票',...(explicitlyReset?['(?:[,;、。!?]|^)贊成'+amt+'(?=[,;、。!?])']:[])]);
-  yes=voted(ordinaryPart);
+  yes=voted(ordinaryPart)??(confirmedOrdinary?counts(ordinaryPart,['(?:普通|一般|例行|常規)(?:的)?(?:表決|提|議)?案(?:有|是|獲|拿到)?'+amt+'票(?=[,;、。!?]|$|通過|成立|夠)']):null);
   if(simultaneous&&shared.test(q)){yes=counts(q,[shared.source]);otherYes=yes;}
   else if(simultaneous){const v=q.match(/(?:同一場另外一案|另外一案|另一案)(.*)$/);otherYes=v&&(voted(v[1])??counts(v[1],['(?:另案|此案|該案)(?:也)?(?:只有|是|有)'+amt+'票(?=[,;、。!?]|$)']));}
  }

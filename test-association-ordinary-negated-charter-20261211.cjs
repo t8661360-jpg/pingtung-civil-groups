@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict')
+const test=require('node:test')
+const {ordinaryAgenda}=require('./association-charter-tally-order.js')
+const original='一般社會團體全體100人，會員大會實際51人出席。不是章程變更，是一般議案26票，成立嗎？另外有人說拿全體100當同意票分母，那是現行規則嗎？';
+test('negated charter does not capture an ordinary vote or make courts a prerequisite',()=>{
+ const a=ordinaryAgenda(original)
+ assert.match(a.summary,/至少 26 票；26 票達標/)
+ assert.doesNotMatch(a.summary,/34 票|修章/)
+ assert.equal(a.choices,undefined)
+ const b=ordinaryAgenda('一般社會團體全體100人，會員大會實際51人出席。不是變更章程是一般議案25票，成立嗎？')
+ assert.match(b.summary,/至少 26 票；25 票不夠/)
+})
+test('explicit correction to charter keeps the same recorded figures and respects missing status',()=>{
+ const first=ordinaryAgenda(original)
+ const fixed=ordinaryAgenda('更正，是章程變更不是一般議案，51人出席及26票同意其他不變，也沒辦法院登記。',first.ordinaryAgendaContext)
+ assert.match(fixed.summary,/修章案至少 34 票；26 票未通過/)
+ const unknown=ordinaryAgenda('更正，是章程變更不是一般議案，51人出席及26票同意其他不變。',first.ordinaryAgendaContext)
+ assert.match(unknown.summary,/還須確認法人登記/)
+ assert.equal(ordinaryAgenda('另問是合作社修章，其他不變。',first.ordinaryAgendaContext),null)
+ assert.equal(ordinaryAgenda('一般社會團體會員大會不是修章是普通議案，51人出席26票，可以嗎？'),null)
+})
