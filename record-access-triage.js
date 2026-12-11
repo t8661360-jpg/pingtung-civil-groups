@@ -30,6 +30,30 @@ function creditRecords(q,t){
  summary:pick==='public'||!sensitive?'先找信用合作社的公開財務資訊，或向該社營業處所查閱依法公告的財報。':pick==='audit'?'監事可依法查核必要資料，但交給其他社員是另一件事；沒有法定依據，不把客戶憑證影印給他。':publicReport?'可以分享已依法公開的財報；不能只因對方是社員或社員代表，就把內部存放款憑證交給他。':'不能只因對方是社員或社員代表，就交付內部財務憑證；先分清職務查核與對外提供。',
  steps:pick==='public'?[financePath,...(sensitive?[secretPath]:[])]:pick==='audit'?[auditPath,secretPath]:sensitive?[...(publicReport?[financePath]:[]),auditPath,secretPath]:[financePath],refs:[creditLaw,banking,...(sensitive&&pick!=='public'?[supervisorLaw]:[])],questionState:{focus:'cross-record-access',explicitCoopRecords:true},...(options?{choiceHeading:'您接著想核對哪一種資料？',choices:options}:{})};
 }
+function cooperativeCreditorAccess(q,prior){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const orgT=t.replace(/(?:不是|並非)(?:信用合作社|信合社)[，,、；;]?(?:而是|是)(?=(?:一般|普通)合作社)/g,'');
+ const coopType=/合作社/.test(orgT)&&!/信用合作社|信合社|信用部|不是(?:一般|普通)?合作社|縣府持有|向縣府/.test(orgT);
+ const access=/查[閱閲]|翻.{0,8}帳|(?:看|索取|提供|交).{0,8}(?:帳|簿冊|書類|財報|財務|交易流水|網銀)|(?:簿冊|書類).{0,8}(?:看|查|拿)/.test(t);
+ const creditor=/供應商|貨款|欠我|債權人|債款|賣東西給/.test(t);
+ if(/(?:信用合作社|信合社)/.test(t)&&!/(?:不是|並非)(?:信用合作社|信合社)|向縣府|縣府持有|另一家|另外/.test(t)&&access&&creditor&&/(?:貨款|債款|供應商|債權人)/.test(t)){
+  return {direct:true,guarded:true,category:'信用合作社｜依法核對查閱範圍',title:'先確認是法定書類還是金融往來資料',summary:'你問的是信用合作社。應先查信用合作社法及金融資料保密規定，未規定的事項再核其他相關法律；不能只因有貨款債權就保證能看全部或取得副本。',
+  steps:[['先指明要看的文件','如是已公告財務報表，可先找信用合作社官網；若是個別簿冊，請向該信用合作社確認文件名稱、債權證明及法定查閱範圍。網銀密碼、客戶存放款及匯款資料不得當成一般公開簿冊。']],refs:[{title:'信用合作社法第2、37條',source:creditLaw.source},banking,coop]};
+ }
+ const follow=prior?.coopCreditor===true&&/^(?:更正|補充|其實)/.test(t)&&creditor&&!/協會|公會|縣府|信合社/.test(t);
+ if(!(coopType||follow)||!access||!creditor||t.length>215||/另一家|另一個團體|另外.{0,6}(?:協會|公會|縣府)|同時問/.test(t))return null;
+ const statusText=t.replace(/不是(?:現在)?還欠(?:款|我)?|並非(?:現在)?還欠(?:款|我)?|不是未清償|不是已清償/g,'');
+ const explicitOutstanding=/(?:還|仍|尚)欠我|尚未(?:清償|付清)|(?:貨款|債款).{0,6}(?:未清|未付|沒付)|沒有清償|還沒結清/.test(statusText);
+ const settled=/(?:已|都|早|全部|全數|全額).{0,10}(?:清償|結清|付清|清完|付完)|(?:帳|貨款).{0,8}結清|付完了|還清/.test(statusText);
+ const unknown=/沒說.{0,8}(?:清償|結清)|不[確知].{0,8}(?:清償|結清)|是否(?:已經)?(?:清償|結清)|不清楚.{0,6}(?:清償|結清)/.test(t);
+ const isMember=/(?:我是|我仍是|我還是)(?:現任|現在的|這家|該合作社的)?社員/.test(t)&&!/不是社員|非社員|沒加入/.test(t);
+ const nonMember=/不是.{0,4}社員|非社員|沒加入.{0,4}社員/.test(t);
+ const sensitive=/網銀|密碼|銀行帳號|完整交易|全[部份]流水|交易明細/.test(t);
+ const scope='可查的是合作社法第35、36條的法定書類，例如章程、社員大會紀錄和年度財務報告。網銀密碼、登入憑證或完整銀行交易明細不在依第37條可當然要求交付的範圍。';
+ const summary=isMember?'如果你仍是社員，查閱權來自社員身分，不因貨款結清而消失。'+scope:unknown||settled===explicitOutstanding?'只當過供應商不等於現在有查閱權。要先確認：合作社還有欠你未清償的款項嗎？若已完全結清，也不是社員，不能再用這筆貨款的債權人身分要求查閱。':settled?'如果這筆貨款已全部清償且沒有其他未清債權，不能再以這筆貨款的債權人身分要求查閱。'+(nonMember?'你也不是社員，這兩種查閱資格在本案都沒有。':'如你仍是社員，社員身分的查閱權要分開看。'):'如果這筆貨款仍未清償且你是合作社現有債權人，即使不是社員，也可向合作社申請查閱法定書類。'+scope;
+ return {direct:true,guarded:true,category:'普通合作社｜社員與債權人查閱',title:'先確認是否仍是社員或有未清債權',summary,
+  steps:[['向合作社確認身分與範圍','請透過合作社正式窗口，說明身分及要查的書類和年度。不要在聊天貼姓名、銀行帳號、交易明細或網銀密碼。'+(sensitive?' 即使有查閱權也不要交出或索取任何人的網銀密碼。':'')]],refs:[coop],coopCreditorContext:{coopCreditor:true}};
+}
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>500)return null;
@@ -183,7 +207,8 @@ function existingGrantDocument(q,prior){
  steps.push(['從機關受理日起算，駁回須有書面理由','受理後15日內決定准駁，必要時最多再延15日。全部或部分駁回須以書面記明理由；對准駁不服，可依法提行政救濟。不能把文件日期當作時限起算日。']);
  return {direct:true,category:'政府資訊｜既有補助公文',title:separate?'協會的會議紀錄和縣府的既有公文，分開查':chosen?'先確認哪個機關持有核定公文':'向持有機關申請已存在的補助公文',summary:follow?'全部或部分駁回都要以書面記明理由；可分離且不受限制的部分仍應提供。':chosen?'先核對補助案名、年度或文號；只有主管機關在職權內作成或取得的那份文件，才走政府資訊申請。':separate?'大會紀錄向協會查；縣府職權內持有的補助公文，另向縣府申請。':'這是查已存在的政府資訊，不是辦補助，也不必先成為協會會員。向持有該份文件的機關申請。',steps,refs:[gov,...(separate?[assoc]:[])],...(chosen?{choiceHeading:'目前確認哪一邊有這份公文？',choices:[['政府機關持有','agency'],['只有協會持有副本','association']].map(([label,key])=>({label,question:String(q??'')+'；櫃檯核定公文持有:'+key}))}:{}),govRecordsContext:{publicRecords:true,subsidy:true,existingGrantDocument:true},questionState:{focus:'cross-existing-government-grant-record',explicitGovRecords:true}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,existingGrantDocument};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,existingGrantDocument,cooperativeCreditorAccess};return;}
 root.verifiedRecordAccessTriage=route;
+root.verifiedCooperativeCreditorAccess=cooperativeCreditorAccess;
 root.verifiedExistingGrantDocument=existingGrantDocument;
 })(typeof window!=='undefined'?window:globalThis);

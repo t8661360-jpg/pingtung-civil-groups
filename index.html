@@ -1807,6 +1807,7 @@ let candidateMembershipContext=null;
 let budgetAssemblyContext=null;
 let sharedAssociationAccountContext=null;
 let grossReceiptContext=null;
+let coopCreditorContext=null;
 let chairBankSuccessionContext=null;
 let associationExitSequenceContext=null;
 let associationDisclosureRecordContext=null;
@@ -2094,6 +2095,7 @@ async function ask(q){
   const heldAssociationSpecialTally=associationSpecialTallyContext;associationSpecialTallyContext=null;
   const heldSharedAssociationAccount=sharedAssociationAccountContext;sharedAssociationAccountContext=null;
   const heldGrossReceipt=grossReceiptContext;grossReceiptContext=null;
+  const heldCoopCreditor=coopCreditorContext;coopCreditorContext=null;
   const heldVideoVote=videoVoteContext;videoVoteContext=false;
   const heldCoopBallot=coopBallotContext;coopBallotContext=null;
   const heldRosterSharing=rosterSharingContext;rosterSharingContext=null;
@@ -2206,6 +2208,8 @@ async function ask(q){
   if(commercialClosureOral){financeMeetingPlanner=null;commercialClosureOralContext=commercialClosureOral.commercialClosureOralContext;renderAnswer(originalAsk,commercialClosureOral);return;}
   const coopBudgetVote=window.verifiedOrdinaryCoopBudgetAndVote?.(originalAsk,heldCoopActualStage);
   if(coopBudgetVote){financeMeetingPlanner=null;coopActualStageContext=coopBudgetVote.coopActualStageContext;renderAnswer(originalAsk,coopBudgetVote);return;}
+  const coopCreditor=window.verifiedCooperativeCreditorAccess?.(originalAsk,heldCoopCreditor);
+  if(coopCreditor){financeMeetingPlanner=null;coopCreditorContext=coopCreditor.coopCreditorContext;renderAnswer(originalAsk,coopCreditor);return;}
   const secondCoopFailure=window.verifiedCooperativeSecondFailureVote?.(originalAsk,heldCoopFailed);
   if(secondCoopFailure){financeMeetingPlanner=null;failedCoopContext=secondCoopFailure.failedCoopContext;renderAnswer(originalAsk.replace(/^櫃檯確認合作社第二次:(failed|canceled)$/,(m,k)=>k==="failed"?"第二次已確認出席不足而流會":"第二次事先取消，沒有確認出席"),secondCoopFailure);return;}
   const corporateLeaseVote=window.verifiedCorporateLeaseVote?.(originalAsk,heldResolutionConflict);
