@@ -52,3 +52,9 @@ assert.match(medical?.summary??'',/兩者都不得拒絕具會員資格者入會
 assert.match(JSON.stringify(medical),/退會不是一律要理事會同意/);
 assert.ok(medical.refs.some(x=>x.source.endsWith('L0020166&flno=10')));
 for(const q of ['合作社會員大會理事長主持到底嗎，臨時動議怎麼提？','協會會員大會理事長主持，臨時動議修章怎麼提？','商業公會會員資格審核、退會要不要理事會同意？'])assert.equal(a(q),null,q);
+const pendingSeal=a('理事長任期屆滿、新理事長還沒選出來，公會的印鑑誰能動');
+assert.match(pendingSeal?.title??'',/保管印章不等於有權用印/);
+assert.ok(!JSON.stringify(pendingSeal).includes('D0050106'));
+assert.match(JSON.stringify(a('我們商業同業公會理事長任期到了，新理事長還沒選出來，誰能用銀行印鑑？')),/D0050106&flno=26/);
+assert.match(a('自由職業公會的會員搬到外縣市，要轉會到當地公會嗎，會費還要繳嗎')?.summary??'',/執業地有沒有變更/);
+assert.equal(a('醫師公會會員搬到外縣市，要轉會嗎？'),null);

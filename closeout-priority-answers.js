@@ -124,10 +124,28 @@ function chairAndProfessionalMembership(q){
  }
  return null;
 }
+function guildTransition(q){
+ const base={direct:true,guarded:true};
+ if(/公會/.test(q)&&/理事長/.test(q)&&/任期.{0,5}(?:屆滿|到期|到了)|任滿/.test(q)&&/還沒|沒選出|尚未|未選出/.test(q)&&/印鑑|印信|圖記|用印/.test(q)&&!/法院|偽造|遺失|不見|(?:另|還|也)(?:要|想)?問/.test(q)){
+  const commercial=/商業(?:同業)?公會/.test(q)&&!/不是.{0,4}商業/.test(q);
+  return {...base,category:'公會會務｜換屆過渡與用印',title:'尚未選出新任時，保管印章不等於有權用印',
+   summary:'不能只因章在秘書、財務或前任手上，就認定他可單獨對外用印。先查公會類型、改選是否已辦、是否核准延期、代理或整理安排，再按章程及有效授權處理。'+(commercial?'商業同業公會的提款還有共同用印規定。':''),
+   steps:[['先釐清改選到哪一步','分清整屆理監事尚未改選，還是理監事已改選、只剩理事長尚未選出。若適用人民團體選舉罷免辦法第21條，確有困難才可申請核准延長改選，並非任期到了就自動延長。商業團體有主管機關對特定未改選情形的函釋；有無代理、整理處分或其他個案變動，仍須查公會主管機關。'],
+    ['文件圖記、銀行印鑑分開','團體圖記先按章程、決議和用印紀錄管理；不自行交人代簽或蓋章。有提款需求，先向開戶行確認留存印鑑及有權簽署人。'+(commercial?'適用工商團體財務處理辦法時，依第26條由負責人、秘書長或總幹事及財務人員於領款憑證共同蓋章。':'請提供公會類型及是對外文件或提款即可，不要在對話貼印模、帳號或證件。')]],
+   refs:[people(10),law('人民團體選舉罷免辦法','D0050093',21),...(commercial?[law('工商團體財務處理辦法','D0050106',26),{title:'內政部：商業團體屆滿未改選個案函釋',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=219810'}]:[])]};
+ }
+ if(/自由職業(?:團體|公會)/.test(q)&&/外縣市|跨縣市|搬家|搬到/.test(q)&&/轉會|退會|會費/.test(q)&&!/律師|醫師|護理|建築師|會計師|技師|地政士|社會工作師|不是.{0,4}自由職業/.test(q)){
+  return {...base,category:'自由職業公會｜跨縣市會籍釐清',title:'先分只是搬家，還是已變更執業地',
+   summary:'單純搬家不等於已變更執業登記，也不能一律認定必須轉會或原會費不必再繳。不同職業依各自專法及公會章程辦理；請補充是哪一種職業公會、執業地有沒有變更。',
+   steps:[['向原公會及新址公會核對','核對變更通知、舊會籍終止或變更生效日、新會入會程序，以及舊會費已繳或未繳的期間。需要辦執業異動時，另外向專業主管機關確認，不以轉會代替登記。']],
+   refs:[people(1)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
