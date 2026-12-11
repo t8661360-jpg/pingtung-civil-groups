@@ -3,8 +3,30 @@
 const ref=(name,code,n)=>({title:name+'第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+code+'&flno='+n});
 const p=n=>ref('人民團體法','D0050091',n),g=n=>ref('人民團體會務輔導辦法','D0020094',n),e=n=>ref('人民團體選舉罷免辦法','D0050093',n);
 const common={direct:true,questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+function handoverAndMinutes(t,previous){
+ const reset=/^(?:換題|換一題|換個問題|新題|新問題|另問)/.test(t);
+ if(reset||/合作社|社員大會|工會|公會|工業會|農會|基金會|管委會|罷免|解散|公開|個資|章程修正/.test(t))return null;
+ const carry=previous?.handoverMinutes&&/^(?:更正|補充)/.test(t)&&/就任|接手/.test(t);
+ const joint=/協會|社會團體/.test(t)&&/大會/.test(t)&&/閉會|散會|開完|結束/.test(t)&&/紀[錄录]|記錄/.test(t)&&/理事長|就任/.test(t)&&/交接|移交|監交|章戳.{0,8}(?:交|給)|手上.{0,12}(?:交|給)/.test(t);
+ if(!carry&&!joint)return null;
+ const date='([0-9]{1,2}月[0-9]{1,2}[日號]|[0-9]{1,2}號)';
+ const read=(patterns)=>{for(const re of patterns){const a=new RegExp(re).exec(t)?.[1]; if(a)return a;}return null;};
+ const end=read([date+'(?:不是(?:就任|接手)(?:是|而是))?(?:實際|正式)?(?:會員)?大會(?:閉會|散會|開完|結束)',date+'(?:已|實際|正式)?(?:閉會|散會|開完|結束)',date+'(?:已|實際|正式|才|先)*(?:開完|召開完畢)(?:.{0,8})?大會','(?:閉會|散會)(?:仍是|仍|是|在)?'+date])??(carry?previous.end:null);
+ const missing=/(?:還沒|未|尚未|沒有)(?:實際|正式|真的)?(?:就任|接手)/.test(t);
+ const start=missing?null:read([date+'(?:才|已|正式|真的|真正|實際|依法){0,4}(?:就任|接手)','(?:就任|接手)(?:日期)?(?:仍是|仍|是|在|為)'+date])??(carry?previous.start:null);
+ const full=/整屆|改選理監事|改選會員大會|改選大會|理監事改選/.test(t)||(carry&&previous.full);
+ const mid=/任期中|屆中|補選/.test(t);
+ const dates=(end?'從'+end+'實際閉會':'從會員大會實際閉會')+'後算，30日內報主管機關備查。';
+ const standard=mid?'任期中單換理事長，不直接套整屆改選交接期限；依章程、有效決議及主管機關確認。':
+   (full?'整屆理監事改選，':'若是整屆理監事改選，')+(missing?'尚未就任，交接15日尚未起算。':(start?'新任理事長'+start+'就任後':'從新任理事長實際就任後')+'，由新任與監交人在15日內完成接收。');
+ return {...common,guarded:true,category:'一般協會｜大會紀錄和職務交接',title:'大會紀錄與職務交接分開起算',summary:dates+' '+standard,
+ steps:[['大會紀錄不是理事會紀錄','會員大會會議紀錄報原主管機關；首次理事會紀錄原則由協會留存，依法須核辦者另依法辦理。'],
+ ['整屆移交的清冊與監交','整屆改選前備清冊，列立案證書、圖記、未結案件、檔案、財務及人事資料。監交人由新任監事會召集人（常務監事）或新任監事互推一人擔任。選出理事長、實際就任及銀行換印鑑不是同一件事。']],
+ refs:[g(12),g(18)],associationDisclosureRecordContext:{handoverMinutes:true,end,start,full:!!full},questionState:{focus:'verified-association-dual-filing'}};
+}
 function dualFiling(question,previous){
  const t=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+ const handover=t.length<=285&&handoverAndMinutes(t,previous);if(handover)return handover;
  if(!t||t.length>285||/合作社|社員大會|工會|公會|工業會|農會|漁會|基金會|股東|管委會|成立大會|銀行開戶|罷免|遞補|補選|撤銷|選票|出席不足|法院訴訟|會址.{0,8}(?:搬|變更|異動)|公開.{0,7}名冊|實際未召開/.test(t.replace(/(?:不是|並非)(?:商業(?:同業)?|工業|職業)?公會|(?:不是|並非)(?:要)?解散/g,'')))return null;
  if(/(?:已)?解散|清算/.test(t.replace(/(?:不是|並非)(?:要)?(?:協會)?解散/g,'')))return null;
  const reset=/^(?:換題|換一題|換個問題|新題|新問題|另問)/.test(t);
