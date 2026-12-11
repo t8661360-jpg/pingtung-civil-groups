@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict');
+const {priorityAnswer:a}=require('./closeout-priority-answers.js');
+for(const q of ['協會用補助款的收支報表怎麼填？','屏東縣政府的補助收支報表怎麼填？','實際支用明細表要怎麼寫？公所補助的。']){
+ const r=a(q);assert.match(r?.title??'',/補助案填該案實支/);assert.match(JSON.stringify(r),/不得重複請領/);
+}
+assert.match(JSON.stringify(a('我們協會的屏東縣府補助收支報表怎麼填？')),/家庭教育中心/);
+assert.deepEqual(a('協會用補助款的收支報表怎麼填？').refs,[]);
+for(const q of ['商業同業公會是要加入屏東縣商業會還是工業會？','本縣商業同業公會到底該加本縣商業會或工業會？','我們商業同業公會該加入工業會還是屏東縣商業會？']){
+ assert.match(a(q)?.summary??'',/應加入屏東縣商業會/);
+}
+for(const q of ['我們工業同業公會要加入屏東縣商業會還是工業會？','我們公司要加入商業同業公會、屏東縣商業會還是工業會？','全國商業同業公會應加入屏東縣商業會還是工業會？','這張不是補助的，協會收支報表怎麼填？','協會補助收支報表怎麼填？年度決算一起如何報？'])assert.equal(a(q),null,q);
+
+{
+ const assert=require('node:assert/strict');
+ const {priorityAnswer:answer}=require('./closeout-priority-answers.js');
+ const data=q=>JSON.stringify(answer(q));
+ const salary=data('協會收到法院扣押理事長（或工作人員）個人薪水的公文，要照辦嗎');
+ for(const needle of [/10日內/,/不等於提出書狀/,/不要自行把錢匯給債權人/,/三分之一上限/])assert.match(salary,needle);
+ assert.match(data('新成立的協會第一年沒有會員大會決議的預算，可以先花錢嗎'),/提成立大會審議/);
+ assert.match(data('補助款還沒核銷理事長就換人了，誰負責核銷'),/受補助團體接續辦理/);
+ for(const q of ['協會還沒收到法院扣押薪水的命令，要怎麼辦？','合作社新成立第一年沒預算，可以花錢嗎？','公會理事長換人，補助還沒核銷誰簽？'])assert.equal(answer(q),null,q);
+}
+assert.equal(a('新成立協會的預算已經會員大會通過，還沒核備，可以先花錢嗎？'),null);
+assert.equal(a('沒有換人，理事長補助案還沒核銷，誰負責？'),null);
+for(const [q,s] of [
+ ['協會的會員代表一定要是會員本人嗎，可以由會員的員工擔任嗎',/正式推派文件/],
+ ['會員資格被理事會否決，他要向誰申訴，多久內要提',/沒有適用所有一般協會的固定申訴天數/],
+ ['理事長兒子可以借協會財產嗎',/不能因親屬關係自行放行/]
+])assert.match(a(q)?.summary??'',s,q);
+for(const q of ['商業公會的會員代表可由會員的員工擔任嗎？','合作社社員資格被理事會否決，多久內申訴？','理事長兒子可向協會借款嗎？'])assert.equal(a(q),null,q);
