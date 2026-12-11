@@ -42,9 +42,36 @@ function handoverExtras(t){
  }
  return null;
 }
+function relatedGovernance(t){
+ if(t.length>160||/基金會|工會|公會|公司|(?:另|也|還)(?:想|要)?問|選票|罷免|報警|解散|清算/.test(t))return null;
+ const association=/協會|社會團體/.test(t);
+ const cooperative=/合作社/.test(t);
+ if(association&&cooperative&&!/信用合作社|信合社|不是.{0,4}(?:協會|合作社)|不問.{0,4}(?:協會|合作社)|銀行|印鑑卡/.test(t)&&/(?:圖記|印章|團體章|大章)/.test(t)&&/共用|通用|同一(?:個|顆|枚|套)|共一顆|一起用|用同一/.test(t)){
+  return {direct:true,guarded:true,category:'團體會務｜協會和合作社的圖記',title:'協會與合作社的正式圖記應分開用',
+   summary:'即使兩邊負責人是同一人，也不要用同一顆正式圖記代表兩個團體。核對文件是哪個團體出具，再使用該團體自己的圖記。',
+   steps:[['依不同團體的規定核對','人民團體法第10條要求人民團體自行製用圖記、拓具印模送主管機關備查。合作社依合作社法第2條是法人；合作社選舉罷免辦法第19條也明文使用合作社自己的圖記。不能把協會的備查印模當作合作社的印模。'],
+    ['已用錯章，先確認更正方式','不要直接加蓋第二顆章當成完成。向文件受理機關確認是補正或重出，並讓兩邊分開保管；涉及銀行印鑑時另按原開戶機構的程序。']],
+   refs:[refs.seal,cite('合作社法第2條：合作社為法人','D0050112',2),cite('合作社選舉罷免辦法第19條：選舉用合作社圖記','D0050022',19)],questionState:{focus:'compound'}};
+ }
+ if(association&&!cooperative&&/理事長/.test(t)&&/車輛|公務車|協會的車|協會車|會車/.test(t)&&/家人|親屬|家屬|小孩|私用|私人用途/.test(t)&&!/捐贈|出售|過戶|租車|交通事故|罰單/.test(t)){
+  return {direct:true,guarded:true,category:'協會會務｜車輛使用',title:'不能只憑理事長身分把協會車拿作私用',
+   summary:'如果只是為了接送自己的家人，不能因為是理事長，就把協會的車和油費用於私事。先核對車輛用途、章程、用車規則，以及是否有補助或捐贈所附的限制。',
+   steps:[['協會服務和私人行程分開','若家人本來就是依相同資格受服務的對象，應按既有方案、相同標準與派車程序辦理，不是理事長自行放行。私用不要當成協會業務或用協會名義核銷；有補助時依原核定用途及契約確認。'],
+    ['已發生時查核事實','保留派車、用途、里程和費用憑證，督促更正不實紀錄，交監事會查核，再依章程及個案事實處理，不單憑一趟行程就認定犯罪。']],
+   refs:[cite('社會團體財務處理辦法第20條：不得匿報或虛報','D0050097',20),cite('社會團體財務處理辦法第22條：監事會查核','D0050097',22)],questionState:{focus:'compound'}};
+ }
+ if(association&&!cooperative&&/(?:沒(?:有)?|未(?:辦)?|還沒(?:辦)?|尚未(?:辦)?)(?:做|完成|法院)?法人登記|只(?:有|是)縣府立案|非法人協會/.test(t)&&/理事長|會長/.test(t)&&/借錢|借款|貸款/.test(t)&&!/補助|開戶|買車|不動產|保險/.test(t)){
+  return {direct:true,guarded:true,category:'協會會務｜借款與責任',title:'未辦法人登記的協會借款，先確認誰簽、以何身分簽',
+   summary:'縣府立案不等於法院完成法人登記。不宜只憑理事長身分或蓋圖記就簽借款；若已簽，沒辦法人登記也不代表契約當然無效。誰負還款責任須看契約及個案，不能一律認定由理事長或全體會員承擔。',
+   steps:[['還沒簽：先核對權限與契約','請先看章程及有權機關的決議，核對借款用途、借款人、代表權、簽署方式及是否有個人保證。不要未經授權簽約，亦不要把代表簽名和個人借款或保證混在一起。'],
+    ['已簽或還不出：看具體文件','整理契約、會議決議、授權文件及撥款證明，請法律專業確認合法代表、對方是否知悉權限及個人有無承諾。縣府可說明立案與會務程序，不能代替法院認定民事債務。']],
+   refs:[cite('人民團體法第11條：立案後得辦法人登記','D0050091',11),cite('民事訴訟法第40條：當事人能力','B0010001',40),{title:'臺中地院113年度訴字第2432號：非法人團體行為效力須按個案判斷',source:'https://judgment.judicial.gov.tw/FJUD/printData.aspx?id=TCDV%2C113%2C%E8%A8%B4%2C2432%2C20250502%2C1'}],questionState:{focus:'compound'}};
+ }
+ return null;
+}
 function explicitTransfer(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw)),state=knownTransition(t);
- const extra=handoverExtras(t);if(extra)return extra;
+ const extra=handoverExtras(t)||relatedGovernance(t);if(extra)return extra;
  // A narrow spoken correction belongs to the cooperative, not the association.
  if(/(?:我們是|本社是|其實是)合作社/.test(t)&&/(?:不是|並非)(?:一般)?協會/.test(t)){
   const coop=t.replace(/(?:不是|並非)(?:一般)?協會(?=[,。;、:!?]|$)/g,'').replace(/(?:我們是|本社是|其實是)合作社/,'一般合作社').replace(/理事主席/g,'理事會主席');
