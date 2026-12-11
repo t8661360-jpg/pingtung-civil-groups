@@ -1565,7 +1565,7 @@ function smartFallback(q,kb){
   const twn=townOf(q);
   if(twn&&/統編|統一編號|國稅|扣繳|所得稅|免稅|報稅/.test(q)){const tr=STORE.kn.rows.find(r=>r.cat==="國稅轄區"&&r.text.includes(twn));if(tr)parts.where=[`${twn}的國稅窗口：`+tr.text,...(parts.where||[])]}
   /* 規則型問句（要不要、可不可以、需要…）沒有查詢名冊的字眼時，不要退回列名冊，改走「難倒小屏」交承辦補答案 */
-  if(!kb&&!parts.summary&&!PROCESS_RE.test(q)&&ENTITY_RE.test(q)&&STORE.dir.rows.length&&!(/要不要|需不需要|需要|可不可以|可以|能不能|能否|是否|一定要|必須|必要|會不會|為什麼|為何|怎樣|怎麼|如何|嗎|呢|誰要|誰來|誰負責|誰出|誰付|找誰|壞了|壞掉|故障|維修|修理|要做|要辦|要幾|幾件|幾次|做什麼|要什麼|是什麼|什麼意思|是啥|好處|目的|意義|看什麼|評比|評鑑|優點|缺點|用途|遺失|不見了|弄丟|丟掉|掉了|找不到|壞掉|過期|被偷|被搶|檢舉|投訴|陳情|舉報|亂丟|亂倒|很吵|吵鬧|噪音|擾民|停車|亂停|佔用|占用|鞭炮|很亂/.test(q)&&!QUERY_RE.test(q))&&!PUBLIC_WORKS_RE.test(q)&&!NON_GROUP_EDU_RE.test(q)&&!/(保險|受傷|出事|意外|跌倒)/.test(q)){ /* 理解把關1202-46：「巡守隊員受傷有沒有保險」不是查名冊 */ /* 理解把關1201-32：「社區巷口有人亂丟垃圾要檢舉」是公共事務檢舉，不是查社區發展協會名冊 */
+  if(!kb&&!parts.summary&&!PROCESS_RE.test(q)&&ENTITY_RE.test(q)&&STORE.dir.rows.length&&!(/要不要|需不需要|需要|可不可以|可以|能不能|能否|是否|一定要|必須|必要|會不會|為什麼|為何|怎樣|怎麼|如何|嗎|呢|誰要|誰來|誰負責|誰出|誰付|誰訂|誰定|誰擬|誰寫|誰編|找誰|壞了|壞掉|故障|維修|修理|要做|要辦|要幾|幾件|幾次|做什麼|要什麼|是什麼|什麼意思|是啥|好處|目的|意義|看什麼|評比|評鑑|優點|缺點|用途|遺失|不見了|弄丟|丟掉|掉了|找不到|壞掉|過期|被偷|被搶|檢舉|投訴|陳情|舉報|亂丟|亂倒|很吵|吵鬧|噪音|擾民|停車|亂停|佔用|占用|鞭炮|很亂/.test(q)&&!QUERY_RE.test(q))&&!PUBLIC_WORKS_RE.test(q)&&!NON_GROUP_EDU_RE.test(q)&&!/(保險|受傷|出事|意外|跌倒)/.test(q)){ /* 理解把關1202-46：「巡守隊員受傷有沒有保險」不是查名冊 */ /* 理解把關1201-32：「社區巷口有人亂丟垃圾要檢舉」是公共事務檢舉，不是查社區發展協會名冊 */
     const t=detectType(q),c=detectCat(q),d=townOf(q);
     if((c||t||d)&&!dirQueryFrom(q,{}).rule){const r=searchDir({kw:"",d,c,t},10);
       if(r.total&&!parts.groups){parts.groups=r.rows.slice(0,6);parts.dirMeta=dirMetaLine();
