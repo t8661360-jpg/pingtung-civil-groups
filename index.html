@@ -2176,6 +2176,8 @@ async function ask(q){
   if(ordinaryDecisionRemedy){financeMeetingPlanner=null;ordinaryDecisionRemedyContext=ordinaryDecisionRemedy.ordinaryDecisionRemedyContext;renderAnswer(originalAsk,ordinaryDecisionRemedy);return;}
   const paperCustody=window.verifiedAssociationPaperCustody?.(originalAsk,heldPaperCustody);
   if(paperCustody){financeMeetingPlanner=null;paperCustodyContext=paperCustody.paperCustodyContext;renderAnswer(originalAsk,paperCustody);return;}
+  const cooperativeSeatResignation=window.verifiedOrdinaryCooperativeSeatResignation?.(originalAsk,heldCoopChairTransition);
+  if(cooperativeSeatResignation){financeMeetingPlanner=null;coopChairTransitionContext=cooperativeSeatResignation.coopChairTransitionContext;renderAnswer(originalAsk,cooperativeSeatResignation);return;}
   const firstBoardTerm=window.verifiedAssociationFirstBoardTerm?.(originalAsk,heldFirstBoardTerm);
   if(firstBoardTerm){financeMeetingPlanner=null;firstBoardTermContext=firstBoardTerm.firstBoardTermContext;renderAnswer(originalAsk,firstBoardTerm);return;}
   const sameElectionDual=window.verifiedAssociationSameElectionDualChoice?.(originalAsk,heldSameElectionDual);
