@@ -2157,6 +2157,8 @@ async function ask(q){
   if(boardFinanceOversight){financeMeetingPlanner=null;renderAnswer(originalAsk,boardFinanceOversight);return;}
   const socialBudgetBeforeYear=window.verifiedSocialBudgetBeforeYear?.(originalAsk);
   if(socialBudgetBeforeYear){financeMeetingPlanner=null;renderAnswer(originalAsk,socialBudgetBeforeYear);return;}
+  const coopSpokenFailure=window.verifiedCooperativeSpokenFailureVote?.(originalAsk);
+  if(coopSpokenFailure){financeMeetingPlanner=null;renderAnswer(originalAsk,coopSpokenFailure);return;}
   const tailBallot=window.verifiedAssociationTailBallot?.(originalAsk,heldBallotSequence);
   if(tailBallot){financeMeetingPlanner=null;ballotSequenceContext=tailBallot.ballotSequenceContext;renderAnswer(originalAsk,tailBallot);return;}
   const countyOralAssembly=window.verifiedCountyChamberOralAssembly?.(originalAsk);
@@ -3922,7 +3924,7 @@ touch();
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261205-ordinary-board-notice-short"></script>
 <script src="association-meeting-record-scope.js?v=20261206-commercial-joint-tally"></script>
-<script src="cooperative-second-failure-vote.js?v=20261206-second-failure"></script>
+<script src="cooperative-second-failure-vote.js?v=20261211-oral-mail-vote"></script>
 <script src="cooperative-assembly-calendar.js?v=20261206-coop-assembly-proxy-tally"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>

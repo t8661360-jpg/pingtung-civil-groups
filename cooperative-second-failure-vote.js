@@ -4,6 +4,24 @@ const src=n=>({title:'合作社法第'+n+'條',source:'https://law.moj.gov.tw/La
 const first=/第(?:一|1)次[^。；;！？!?]{0,30}(?:流會|出席不足|人數不夠)/;
 const second=/第(?:二|2)次/;
 const prompt='櫃檯確認合作社第二次:';
+function routeSpoken(raw){
+ const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ if(q.length>300||!/合作社/.test(q)||/信合社|信用合作社|聯合社|公會|協會|借款|賣產|解散|社員代表大會|修章|罷免/.test(q))return null;
+ const general=/一般社務案|普通社務案|社務議題/.test(q), mail=/寄(?:單子|表決票|給|回)|通信表決|書面表決/.test(q);
+ if(!general||!mail||!/大會/.test(q))return null;
+ const two=/(?:連續?|連著)(?:兩|二|2)(?:場|次).{0,9}(?:湊不滿|開不成|不夠|不足|流會)|(?:確實|已|因出席不足)(?:連續)?流會(?:兩|二|2)次/.test(q);
+ const one=/只(?:有)?流會(?:一|1)次/.test(q);
+ if(two===one||/取消|不確定|還沒確認/.test(q))return null;
+ const mixed=/(?:另外|另問).{0,18}理監事改選/.test(q);
+ const positive=q.replace(/不是在?選理監事/g,'');
+ if(!mixed&&/改選|選理監事/.test(positive))return null;
+ const insufficient=/(?<![0-9一二兩三四五六七八九十百])[一二兩三四五六七八九1-9](?:天|日)(?![0-9])/.test(q);
+ const steps=[['一般社務：另外做書面程序','理事會書面寫清應議事項，請全體社員通信表決，不限曾到場者，從法定程序給至少十日。'+(insufficient?'題述不到十日，不夠。':'')]];
+ if(one)steps[0]=['只有一次流會','第一次流會不能直接改成第51條通信表決。重開社員大會時，理事會應在七日前書面通知，寫清召集事由與提議事項。'];
+ if(mixed)steps.push(['理監事改選另走選舉程序','不把一般社務通信表決當改選。理監事須開選舉會議投票；出席不足流會者，十五日內重開。重新召開時，只有章程有規定才得用實到人數且仍須達應出席三分之一。']);
+ const summary=one?'不行，只有一次流會不能直接改用通信表決。':insufficient?'兩次都因人數不足而流會，可依法另辦一般議案通信表決，但只給這幾天不夠。':'若確實兩次都因出席不足而流會，可以依法另辦一般議案的通信表決。';
+ return {direct:true,guarded:true,category:'普通合作社｜社員大會流會',title:'一般議案的通信表決，和理監事改選不同',summary,steps,refs:[src(46),src(48),src(51),...(mixed?[{title:'合作社選舉罷免辦法第3條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050022&flno=3'}]:[])],questionState:{focus:'cross-coop-second-adjournment'}};
+}
 function route(raw,previous){
  const prior=previous?.scope==='coop-second-failure'?previous:null;
  const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'').replace(/(?:不是|並非|不問)(?:信用合作社|信合社)(?=[，,。；;]|$)/g,'');
@@ -34,6 +52,6 @@ function route(raw,previous){
  {label:'第二次已確認出席不足而流會',question:prompt+'failed'}
  ]}:{})};
 }
-if(typeof module!=='undefined'&&module.exports)module.exports={route};
-else root.verifiedCooperativeSecondFailureVote=route;
+if(typeof module!=='undefined'&&module.exports)module.exports={route,routeSpoken};
+else {root.verifiedCooperativeSecondFailureVote=route;root.verifiedCooperativeSpokenFailureVote=routeSpoken;}
 })(typeof window!=='undefined'?window:globalThis);
