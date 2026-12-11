@@ -20,6 +20,8 @@ function cooperative(t){
 
 const tradeRecall={title:'商業團體法第66條：理事、監事職務罷免',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050100&flno=66'};
 function planned(q,prior){
+ const withdrawal=signatureWithdrawal(q,prior);
+ if(withdrawal)return withdrawal;
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>390)return null;
  const fresh=/^(?:另問|另案|換題|新題|換(?:個|一個)?問題|再換題|重新問)/.test(raw);
@@ -82,6 +84,46 @@ function tallyValue(x){
  for(const c of s){const v=d.indexOf(c);if(v>=0){digit=v;continue;}const unit=size[c];if(!unit||unit>=last)return null;n+=(digit||1)*unit;digit=0;last=unit;}
  return n+digit;
 }
+// Article 31 concerns signatures, not a vote or withdrawal of the entire case.
+function signatureWithdrawal(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const t=raw.replace(/(?:不是|並非)(?:理事自己辭|理事辭職|問商業同業公會|商業同業公會)(?=[,、;。!?]|而是)/g,'');
+ if(!t||t.length>300||/公會|工會|合作社|理事長|會員代表.{0,5}罷免|撤回(?:整件|整個|罷免案)|修章|除名|監事會選|不是要罷免/.test(t))return null;
+ const follow=prior?.signatureWithdrawal===true&&/^(?:更正|補充|那|只改|同一案)/.test(t)&&!/換題|另問|新案/.test(t)&&/撤回|撤簽|連署|簽|原選舉人|任職|就任|上任|只剩/.test(t);
+ const hasScope=/協會|社會團體/.test(t)&&/理事|監事/.test(t)&&(/罷(?:免|理事|監事)/.test(t)||/原選舉人/.test(t)&&/\d+|[一二三四五六七八九十]/.test(t)&&/簽/.test(t));
+ const hasWithdrawal=/撤回|抽掉|撤簽|反悔|不要簽|收回.{0,5}簽|取消連署/.test(t);
+ if(!(hasScope&&hasWithdrawal||follow))return null;
+ const a=tallyNumeral,u='(?:位|名|個|人)?';
+ const pick=(...patterns)=>{for(const p of patterns){const n=tallyValue(t.match(new RegExp(p))?.[1]);if(Number.isInteger(n))return n;}return null;};
+ const total=pick('(?:原選舉人(?:總數)?|選舉人總數|當初投票的總數)(?:有|共|是)?'+a+u,a+u+'(?:原)?選舉人',a+u+'(?:是)?(?:當初|原本)(?:投票|選他)')??(follow?prior.total:null);
+ const signed=pick('原本不是[^,;。]{1,18}[,;。](?:而)?是'+a+u+'(?=[,;。!?]|(?:書面)?(?:連署|簽))','(?:原本是|原先有)'+a+u+'(?:書面)?(?:連署|簽)','(?:罷免連署|連署|書面簽署)(?:有|共|是)?'+a+u,a+u+'(?:有效|書面)?(?:連署|簽(?:了|名|要罷|$|[,;。!?]))');
+ const current=pick('(?:現在剩|剩下|只剩|剩)'+a+u);
+ const removed=pick('(?!^)'+a+u+'(?:在[^,;。!?]{0,18})?(?:有效|合法|依法)?(?:撤回|撤簽|收回簽名)', '(?:撤回|抽掉|剔除)(?:了)?'+a+'(?:份|位|人|個)',a+u+'(?:說)?(?:不要簽|反悔)');
+ const days=pick('(?:提出|送件|送出)(?:後)?第'+a+'(?:天|日)', '(?:提出|送件|送出)後'+a+'(?:天|日)')??(/送件隔天|送出隔天|提出隔天/.test(t)?1:null);
+ const months=pick('(?:就任|上任|任職|做了)(?:已滿|已|滿|才)?'+a+'個?月')??(follow?prior.months:null);
+ const under=months!==null&&months<6||/未滿(?:6|六)個月/.test(t);
+ const base=signed??(follow?prior.signed:null),delta=removed??(follow?prior.removed:null),clock=days??(follow?prior.days:null);
+ const established=/(?:有效|合法|依法)撤回/.test(t)&&!/撤回(?:有沒有效|有效嗎)/.test(t);
+ const nonSigner=/(?:不是|並非|非|未經)原簽署人(?:本人)?(?:提出)?撤回|(?:沒有|無人|沒有人|尚未)(?:申請|有效|合法|依法)?撤回/.test(t);
+ const late=clock!==null&&clock>3;
+ const no=late||nonSigner;
+ const uncertain=/(?:不確定|不知道|還未查明).{0,14}(?:是否|有沒有|是不是).{0,10}(?:撤回|簽署人)/.test(t);
+ const valid=!no&&!uncertain&&(established||clock!==null&&clock>=0||follow&&prior.valid===true);
+ const computed=base!==null&&delta!==null&&valid?base-delta:base!==null&&no?base:null;
+ const remaining=current??computed;
+ const consistent=(remaining===null||remaining>=0&&(total===null||remaining<=total))&&(computed===null||current===null||computed===current);
+ const needed=total>0?Math.ceil(total/3):null;
+ const outcome=consistent&&needed!==null&&remaining!==null&&(valid||no);
+ const below=outcome&&remaining<needed;
+ const summary=under?'就任未滿六個月，不得提出罷免；簽名再多也不會成案。':outcome?(valid?'剔除有效撤回後，':nonSigner?'不是原簽署人有效撤回的簽名，不按撤回剔除；依題述，':'這份逾三日撤回不按第31條剔除；依題述，')+'原選舉人 '+total+' 人，至少要 '+needed+' 人簽署，現有 '+remaining+' 人，'+(below?'不足，不能往下辦。':'達到簽署人數門檻，仍須核對就任已滿六個月與簽署資格，並非已罷免。'):'先確認原選舉人總數、原有效簽署數及哪一份在提出罷免書之日起三日內撤回；才能確認剩下的簽署是否滿三分之一。';
+ const steps=[
+ ['確認哪份應剔除','從向協會提出罷免書那天起，三日內原簽署人撤回的簽名應剔除；查明不實的簽署也剔除。'+(late?'題述逾三日，不能當成第31條期限內撤回。':nonSigner?'沒有原簽署人的有效撤回，不按他人表示自行剔除。':'')+'簽署門檻用原選舉人總數，不用當天到場人數。'],
+ ...(under||below||!outcome?[['剔除後不足就退還並副知','若因剔除致不足，協會自收到原罷免書起五日內退還罷免書，並副知主管機關。不是從撤回日重算，也不是已投票否決。']]:[]),
+ ...(!under&&!below?[['仍達標才送達和答辯','協會收件起十五日內通知被罷免人並送達查核合格的罷免書影本。被罷免人從收到影本起十五日內向協會提出書面答辯，並把副本副知主管機關；答辯截止後十五日內再開原選任的會員（代表）大會。']]:[])
+ ];
+ return {direct:true,guarded:true,category:'一般協會｜罷免連署撤回',title:'先重新清點有效連署，再決定退件或送達',summary,steps,refs:[elections],questionState:{focus:'cross-association-signature-withdrawal'},plannedRecallContext:{known:true,role:'board',signatureWithdrawal:true,total,signed:base,removed:delta,days:clock,valid,months}};
+}
+
 function associationSpokenTally(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!raw||raw.length>380)return null;
@@ -168,7 +210,7 @@ function route(q){
  const cases=[{label:'登記會址真的搬了',question:'一般協會登記會址已搬遷，章程也許要改；要提罷免理事案，如何分開辦？'},{label:'會址沒變，只改會議場地',question:'一般協會登記會址沒變，只換大會場地；章程違反和罷免理事案怎麼分開辦？'}];
  return {direct:true,category:'人民團體｜罷免議案與會址／場地',title:'罷免理事與會址異動，分開處理',summary:base+(same?'登記會址沒變，不用因為場地變更辦會址備查，但應更正開會通知。':moved?'會址搬遷須另作決議與備查，開會通知也要有正確場地。':'舊地址可能是真搬家、也可能只是開會地點不同，先分清這兩個情況。'),steps:[proposal,deliberation,...(otherMember?[expulse]:[]),...(same?[]:[mov]),venue],refs:[groups,elections,scopes],questionState:{focus:'compound'},...(!same&&!moved?{choiceHeading:'您指的是哪種地址異動？',choices:otherMember?cases.map(c=>({...c,question:c.question+'另外，另一位會員可能也要除名，怎麼辦？'})):cases}:{})};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,numeric,planned,associationSpokenTally};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,numeric,planned,associationSpokenTally,signatureWithdrawal};return;}
 root.verifiedAssociationRecallAddressAgenda=route;
 root.verifiedOfficerRecallVote=numeric;
 root.verifiedAssociationSpokenTally=associationSpokenTally;
