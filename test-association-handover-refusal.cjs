@@ -57,3 +57,9 @@ ex(former,/書面通知前任點交/);
 assert.doesNotMatch(JSON.stringify(former.steps),/新任理事長不肯接/);
 ex(r.explicitTransfer('我們是合作社，不是一般協會，理事主席改選交接也是十五天嗎？'),/不是移交清冊的期限/);
 assert.equal(r.explicitTransfer('我們是信用合作社，不是一般協會，理事主席改選交接也是十五天嗎？'),null);
+
+for(const q of ['理事長交接要不要辦交接典禮','改選後的交接典禮要請縣長來嗎','我們協會換屆一定得辦交接儀式嗎？'])
+ ex(r.explicitTransfer(q),/沒有要求辦交接典禮/,/沒有規定必須邀請縣長/,/15日內/);
+ex(r.explicitTransfer('交接時前任說帳冊被颱風泡爛了，怎麼辦，要報警嗎'),/未規定單純水災一律要報警/,/原立案承辦確認/,/至少保存十年/,/不補造原始憑證/);
+for(const q of ['合作社理事會主席交接典禮一定要辦？','協會交接典禮又要問補助核銷','協會交接時帳冊泡爛，可向保險公司理賠嗎？'])
+ assert.equal(r.explicitTransfer(q),null,q);

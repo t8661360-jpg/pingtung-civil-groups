@@ -24,8 +24,27 @@ function knownTransition(t){
  const full=/(?:整屆|全屆|全體|全部)(?:(?:理監事|理事監事)(?:這屆|都)?)?(?:改選|換屆|重選)|理監事.{0,10}(?:全部|整屆)(?:改選|換屆)|理監事(?:全)?(?:已經?|都)改選|這屆全部改選/.test(t);
  return uncertain||(mid&&full)?null:mid?'mid':full?'full':null;
 }
+function handoverExtras(t){
+ if(t.length>140||/合作社|基金會|公會|工會|商業會|農會|漁會|管委會|公司|學校|個資|借款|圖記.{0,8}(?:失效|作廢)|(?:另|也|還)(?:想|要)?問/.test(t))return null;
+ const assoc=/協會|社會團體|人民團體|社團法人/.test(t);
+ if(/交接典禮|移交典禮|交接儀式/.test(t)&&/理事長|會長|改選|換屆/.test(t)&&/要不要|是否|一定|是不是|要請|可不可以|可以不|必須|需要/.test(t)&&!/會議紀錄|報備|備查|補助|帳冊|圖記|日內/.test(t)){
+  return {direct:true,guarded:true,category:'協會會務｜換屆交接',title:'交接典禮和正式點交是兩件事',
+   summary:(assoc?'一般協會':'若您問的是一般協會')+'，人民團體會務輔導辦法第18條沒有要求辦交接典禮，也沒有規定必須邀請縣長。可依章程和活動安排決定，但典禮不能取代點交。',
+   steps:[officialHandover],refs:[refs.handover],questionState:{focus:'compound'}};
+ }
+ if(/交接|移交|點交/.test(t)&&/帳簿|帳冊|帳本|會計憑證/.test(t)&&/颱風|淹水|泡水|泡爛|水災/.test(t)&&!/股金|補助|核銷|報稅|保險|刑事告訴|偽造/.test(t)){
+  return {direct:true,guarded:true,category:'協會會務｜交接帳冊受災',title:'帳冊泡水，先把毀損和未交的部分列清楚',
+   summary:(assoc?'一般協會的':'若您問的是一般協會，')+'帳冊毀損不能當成已完成移交。會務輔導辦法第18條與社會團體財務處理辦法第21條未規定單純水災一律要報警；是否另須向屏東縣府報備、用何種文件補正，請向原立案承辦確認。',
+   steps:[['先保存現況，實收與缺件分列','由新任和監交人清點可辨識的原件，保留照片、毀損日期、冊別、年度、實收與缺件紀錄，不把缺件簽成已收到。請監事會協助查核，再以留存的電子檔、銀行對帳、付款或收據資料核對可重建的帳，不補造原始憑證。'],
+    ['有交接期限，也有帳冊保管義務','若是整屆改選，仍依第18條從新任就任起15日內辦理點交，不因泡水自動延長。一般社會團體的會計帳簿、憑證及報表，於年度決算程序終了後至少保存十年；永久保存或未結會計事項不能只按十年處理。']],
+   refs:[refs.handover,cite('社會團體財務處理辦法第21條：財務檔案保管','D0050097',21),cite('社會團體財務處理辦法第22條：監事會查核','D0050097',22)],
+   actions:[{label:'聯絡承辦',view:'contact',sub:''}],questionState:{focus:'compound'}};
+ }
+ return null;
+}
 function explicitTransfer(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw)),state=knownTransition(t);
+ const extra=handoverExtras(t);if(extra)return extra;
  // A narrow spoken correction belongs to the cooperative, not the association.
  if(/(?:我們是|本社是|其實是)合作社/.test(t)&&/(?:不是|並非)(?:一般)?協會/.test(t)){
   const coop=t.replace(/(?:不是|並非)(?:一般)?協會(?=[,。;、:!?]|$)/g,'').replace(/(?:我們是|本社是|其實是)合作社/,'一般合作社').replace(/理事主席/g,'理事會主席');
