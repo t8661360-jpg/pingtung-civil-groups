@@ -5,6 +5,7 @@ const refs={
  reissue:cite('人民團體會務輔導辦法第3條：紙本立案證書遺失補發','D0020094',3),
  handover:cite('人民團體會務輔導辦法第18條：整屆改選的移交','D0020094',18),
  seal:cite('人民團體法第10條：團體圖記','D0050091',10),
+ minutes:cite('人民團體會務輔導辦法第12條：大會紀錄報備','D0020094',12),
  roster:cite('人民團體法第54條：負責人名冊異動','D0050091',54),
  election:cite('人民團體選舉罷免辦法第17條：任期中出缺','D0050093',17),
  resignation:cite('人民團體選舉罷免辦法第27條：書面辭職及准辭','D0050093',27),
@@ -25,15 +26,24 @@ function knownTransition(t){
 }
 function explicitTransfer(q){
  const raw=String(q??'').trim(),t=affirmedScope(norm(raw)),state=knownTransition(t);
+ // A narrow spoken correction belongs to the cooperative, not the association.
+ if(/(?:我們是|本社是|其實是)合作社/.test(t)&&/(?:不是|並非)(?:一般)?協會/.test(t)){
+  const coop=t.replace(/(?:不是|並非)(?:一般)?協會(?=[,。;、:!?]|$)/g,'').replace(/(?:我們是|本社是|其實是)合作社/,'一般合作社').replace(/理事主席/g,'理事會主席');
+  if(!/兼任|法院|銀行|個資|稅|補助|會費|(?:還|也|另外)(?:要|想)問/.test(coop)){const answer=cooperativeHandover(coop);if(answer)return answer;}
+ }
  if(!state||t.length>350||!/協會|社會團體|人民團體|社團法人/.test(t)||/合作社|工會|公會|財團法人|基金會|撤銷|死亡|往生(?![，,。；;])|解散|遺失|找不到|轉帳|借款|補助|網銀|銀行|離職證明|申請成立/.test(t))return null;
  if(!/圖記|團體章|會印|舊章|會章|印章|章拿|章抓|證書|帳冊|清冊|交接|監交|點交/.test(t)||!/交|(?:十五|15)[天日]|作廢|失效|未收|缺件/.test(t))return null;
+ const countyFile=state==='full'&&/(?:移交|交接)?清冊/.test(t)&&/(?:送|報|交|附).{0,9}(?:縣府|主管機關)|(?:縣府|主管機關).{0,7}(?:收件|備查)/.test(t)&&!/代收|代為接|代接/.test(t);
+ const countyProxy=state==='full'&&/縣府|主管機關/.test(t)&&/代收|代為接收|代接|幫忙收/.test(t);
  const steps=[];
+ if(countyFile)steps.push(['清冊交接與報備是兩件事','第18條沒有規定交接清冊一律送縣府。若是屏東縣個案，改選送件是否另須檢附清冊、應附何種版本，請向原立案承辦確認。會員（代表）大會紀錄仍依第12條於閉會後30日內報備，不從交接完成日起算。']);
+ if(countyProxy)steps.push(['縣府代收不等於完成交接','不能把清冊交縣府就視為完成交接。新任拒收時，保留書面通知、送達和拒收紀錄，由團體會同監交人保全原件，洽原主管機關處理；拒收本身不等於辭職或出缺。']);
  if(state==='full')steps.push(officialHandover,late);
  else steps.push(['先核合法接任，再依章程交接','任期中只換理事長，不直接套整屆改選的就任後15日，也不能據此把原備查圖記當成失效。核對已生效的補選或代理文件，依章程和團體決議安排交接與見證；若無法交接，先據實整理缺件再洽原主管機關，不自行宣布原圖記失效或主管機關會直接補發。']);
  steps.push(['留存證據，前任不交不等於新任拒收','按證書、圖記、財務、人事、未完成案件分別列冊，標明已收與未收，保留交接通知、送達及拒交或點交紀錄。由有權接任人簽收，監交人協助核對、見證，不自行代收或代簽。']);
  if(/名冊|異動|報備|核備/.test(t))steps.push(['負責人異動另算','負責人名冊及選任職員簡歷冊有實際異動時，依人民團體法第54條於異動後30日內報主管機關核備；不是用交接日重新起算，也不因此把全體會員名冊列為職員異動。']);
  if(/群組|公開|原件|明細|簽名|個資/.test(t))steps.push(['不要公開原件','帳戶明細、個人簽名或連絡資料供有權人員在必要範圍內核對，不放公開群組；若要向主管機關說明，提供個案必要資料。']);
- return {direct:true,guarded:true,category:'一般協會｜理事長交接',title:state==='full'?'整屆改選：就任後15日內完成交接':'任期中只換理事長，不直接套整屆的15日',summary:state==='mid'?'只在原任期換理事長，不能套用整屆改選的15日移交規定，也不能只因滿15日就宣布原圖記作廢。':'整屆改選後，從新任理事長正式就任起15日內，由新任理事長會同監交人接收；不是從投票或當選日一概起算。',steps,refs:[refs.handover,refs.seal,refs.roster],questionState:{focus:'compound'}};
+ return {direct:true,guarded:true,category:'一般協會｜理事長交接',title:state==='full'?'整屆改選：就任後15日內完成交接':'任期中只換理事長，不直接套整屆的15日',summary:state==='mid'?'只在原任期換理事長，不能套用整屆改選的15日移交規定，也不能只因滿15日就宣布原圖記作廢。':'整屆改選後，從新任理事長正式就任起15日內，由新任理事長會同監交人接收；不是從投票或當選日一概起算。',steps,refs:[refs.handover,refs.seal,refs.roster,...(countyFile?[refs.minutes]:[])],questionState:{focus:'compound'}};
 }
 const officialHandover=['整屆改選：清冊交給新任理事長，由他和監交人會同接收',
  '改選前把立案證書、團體圖記、未完成案件、檔案、財務和人事資料列冊。依會務輔導辦法第18條，自下屆理事長就任起15日內，由新任理事長和監交人會同接收。監交人是新任監事會召集人（常務監事）或新任監事互推的人；不是所有監事都能代表。'];
@@ -85,6 +95,8 @@ function route(q,{instrumentTiming=false}={}){
  if((!transition.test(mainText)&&!(instrumentTiming&&/換會長|舊會長|新會長/.test(mainText)))||(!disputed.test(mainText)&&!mid&&!instrumentTiming)||/會員名冊複印|對外公開名冊|團體解散|補助費|核銷|員工欠薪|申請成立/.test(t))return null;
  // 交接前先另開新帳戶：本站查無依據，交給 round-fixes 回固定用語（佇列 #108）
  if(/(?:先|另|自己|新)開.{0,2}(?:帳)?戶|開新帳戶|新帳戶|換帳戶|另開/.test(mainText))return null;
+ const confirmedOldRefusal=/(?:前任|舊任|卸任)(?:理事長|會長)?.{0,6}(?:不交|拒交|不肯交)/.test(mainText)&&/(?:不是|並非)(?:說)?新(?:任)?(?:理事長|會長)?(?:不收|不接|拒收)/.test(mainText);
+ const disputeStep=confirmedOldRefusal?['前任不交，不能當成新任拒收','由新任或有權接任人和監交人列出缺件，書面通知前任點交，保留送達和未交紀錄。不要把未收文件寫成已交接；爭議仍未解決時，帶必要資料向原主管機關確認。']:cannotSign;
  const bank=!instrumentTiming&&bankQuestion.test(mainText);
  if(bank&&/(?:個人|私人)(?:戶|帳戶|存摺)|他人名下|借會員.{0,4}(?:存摺|帳戶)/.test(mainText))
    return {direct:true,category:'協會財務｜私人帳戶與交接',title:'私人帳戶不能只換印鑑就當成協會團體戶',
@@ -105,7 +117,7 @@ function route(q,{instrumentTiming=false}={}){
  let summary='監交人協助清點和見證，不能只憑這個身分替新任理事長簽收。';
  const steps=[];
  if(full){
-   steps.push(officialHandover,cannotSign);
+   steps.push(officialHandover,disputeStep);
    if(elapsed){summary+='依您提供的就任時間，若已逾15日且尚未完成，請把未交接情形書面整理，洽主管機關處理，別再使用原備查圖記。';steps.push(late);}
    else if(inTime){
     summary+='如果確為就任後第'+n+'日，尚不能只因拒收就認定已逾期或舊團體圖記已失效。';
@@ -119,7 +131,7 @@ function route(q,{instrumentTiming=false}={}){
    title='先分整屆改選或任期中換人，再算交接期限';
    summary+='目前只知道理事長換人，不能直接認定15日規則或舊圖記失效。若是整屆改選，由新任理事長就任後15日內會同監交人接收。';
    if(elapsed)summary+='若選整屆改選，依您提供的時間已可能屆期，請先保全圖記和文件，不由前任繼續用印。';
-   steps.push(cannotSign,['已知事實不必再填','先選這次換人屬於哪一類；小屏會沿用您已提到的就任時間、清冊及金融資料的情況，不需要再提供姓名或帳號。']);
+   steps.push(disputeStep,['已知事實不必再填','先選這次換人屬於哪一類；小屏會沿用您已提到的就任時間、清冊及金融資料的情況，不需要再提供姓名或帳號。']);
  }
  if(bank)steps.push(bankStep(t));
  if(/縣府|主管機關|證書|圖記|核備|備查|報備/.test(t)&&!mid)

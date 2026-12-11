@@ -47,3 +47,13 @@ ex(official(unsureTerm.choices[1].question),/任期中只換/);
 const lawVersion=official('一般協會整屆改選，舊任不給立案證書和圖記，新任理事長還沒就任，舊的督導各級人民團體實施辦法說從選出就算，是嗎？');
 ex(lawVersion,/112年12月1日廢止/,/正式就任起15日/);
 ex(official('不是任期中換人，是一般協會整屆改選理監事，新任還沒就任，舊人不給團體圖記，十五天開始算了嗎？'),/這15日還沒有開始/);
+
+const filingAfter=r.explicitTransfer('屏東社區發展協會這次整屆改選，移交清冊交接後還要送縣府嗎？');
+ex(filingAfter,/沒有規定交接清冊一律送縣府/,/原立案承辦確認/,/閉會後30日/);
+const agencyProxy=r.explicitTransfer('我們協會已經整屆改選，但新理事長不肯收移交清冊，可以請縣府幫忙代收嗎？');
+ex(agencyProxy,/不能把清冊交縣府就視為完成交接/,/拒收本身不等於辭職或出缺/);
+const former=r('我們協會是舊任理事長不交清冊，不是新任不收，能怎麼處理？');
+ex(former,/書面通知前任點交/);
+assert.doesNotMatch(JSON.stringify(former.steps),/新任理事長不肯接/);
+ex(r.explicitTransfer('我們是合作社，不是一般協會，理事主席改選交接也是十五天嗎？'),/不是移交清冊的期限/);
+assert.equal(r.explicitTransfer('我們是信用合作社，不是一般協會，理事主席改選交接也是十五天嗎？'),null);
