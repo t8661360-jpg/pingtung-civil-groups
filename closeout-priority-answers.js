@@ -105,10 +105,29 @@ function localActivityRouting(q){
  }
  return null;
 }
+function chairAndProfessionalMembership(q){
+ const base={direct:true,guarded:true};
+ if(/會員(?:代表)?大會/.test(q)&&/理事長/.test(q)&&/主席|主持/.test(q)&&/臨時動議/.test(q)&&!/商業會|公會|合作社|工會|基金會|罷免|選舉|修章|章程修正|表決門檻|另問|順便問/.test(q)){
+  return {...base,category:'一般協會｜大會主持與臨時動議',title:'理事長可依規則主持；提臨時動議不只限理事長',
+   summary:'一般協會會員（代表）大會，先按章程和適用的議事規則確認主席。理事長依法召集大會，不代表一定要由他主持到底，也不代表可以代替大會作決議。依議事規則，有提案權的出席會員或會員代表可以提出臨時動議，不限理事長。',
+   steps:[['誰主持、何時換主席','若章程由理事長任主席，而沒有依法或議事規則應換人主持的情況，可以主持到散會。遇缺席、須迴避、另推代理主席等情形，依適用規定處理，不能由理事長自己決定個案結果。'],
+    ['臨時動議怎麼提','依程序請求發言，說明要請大會決定什麼；如適用規則要求附議，依規定辦理。主席按程序處理，決議仍由大會依法作成並記入紀錄；臨時動議不能規避法律、章程或個別事項的議程及門檻。']],
+   refs:[people(25),people(27),guidance(12),{title:'內政部函釋：會議規範僅供參考，不優先於法律',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256686&sms=12360'}]};
+ }
+ if(/醫師公會/.test(q)&&/護理(?:師|人員)公會/.test(q)&&/會員資格|入會|退會/.test(q)&&/審核|同意|要不要|能不能/.test(q)&&!/不是(?:問)?(?:醫師|護理)|會費|代表選舉|(?:另|還|也)(?:要|想)?問/.test(q)){
+  const doctor=n=>law('醫師法','L0020001',n), nurse=n=>law('護理人員法','L0020166',n);
+  return {...base,category:'醫事公會｜會員資格與退會',title:'醫師與護理人員各依專法入會；退會程序要核對各公會章程',
+   summary:'醫師執業應加入所在地醫師公會（醫師法第9條）；護理人員非加入所在地護理人員公會不得執業（護理人員法第10條）。兩者都不得拒絕具會員資格者入會，不能把理事會的資格核對解讀成可任意拒絕。',
+   steps:[['先核實執業與會員資格','依兩項專法、相關登記文件及各該公會的現行章程核對要件、申請對象及處理機關，不套用一般協會或商業公會的程序。'],
+    ['退會不是一律要理事會同意','先確認是停止執業、轉執業地，還是純會員資格異動。這兩條沒有規定所有退會一律由理事會同意；向該會核對適用章程及程序，仍執業者勿先退會造成入會義務中斷。執業異動另向衛生主管機關確認，不用公會退會代替停歇業或轉執業登記。']],
+   refs:[doctor(9),doctor(10),nurse(10),nurse(11)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

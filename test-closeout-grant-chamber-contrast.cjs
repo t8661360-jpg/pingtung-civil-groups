@@ -46,3 +46,9 @@ for(const q of ['社區發展協會辦活動要不要向村里辦公處報備，
 }
 for(const q of ['協會想租借卡拉OK設備，怎麼辦？','社區協會不是要借活動中心，想報備改選。'])assert.equal(a(q),null,q);
 assert.match(JSON.stringify(a('社區發展協會辦活動要不要向村里辦公處報備，活動中心怎麼借用')),/flno=20/);
+for(const q of ['會員大會可以由理事長一個人主持到底嗎，臨時動議誰可以提','我們協會開會員大會，理事長能一路當主席嗎？普通會員能不能提出臨時動議？']){const r=a(q);assert.match(r?.summary??'',/有提案權的出席會員或會員代表/);assert.match(JSON.stringify(r),/不優先於法律/);}
+const medical=a('醫師公會與護理師公會的會員資格審核、退會要不要理事會同意');
+assert.match(medical?.summary??'',/兩者都不得拒絕具會員資格者入會/);
+assert.match(JSON.stringify(medical),/退會不是一律要理事會同意/);
+assert.ok(medical.refs.some(x=>x.source.endsWith('L0020166&flno=10')));
+for(const q of ['合作社會員大會理事長主持到底嗎，臨時動議怎麼提？','協會會員大會理事長主持，臨時動議修章怎麼提？','商業公會會員資格審核、退會要不要理事會同意？'])assert.equal(a(q),null,q);
