@@ -44,6 +44,15 @@ function route(q,prior){
  if(fundFollow)return {direct:true,category:'一般合作社｜解散清算',title:'歷年提列的公益金，不是股金也不能私分',
   summary:'已提列為合作社公益金，就算章程沒寫，也不能拿來還給個人或按股金分。合作社法第23條的法定用途在解散後仍適用。',
   steps:[restricted,owed,ordinary(/也(?:沒有|沒)有效決議|沒有(?:有效)?社員大會決議/.test(t)?'none':null)],refs:[coop,civil,justice,nonMember,deposit],cooperativeLiquidationContext:{cooperative:true},questionState:{focus:'cross-cooperative-liquidation-residue'}};
+ // A reduction is a going-concern procedure, not creditor filing in liquidation.
+ const reduceText=t.replace(/(?:還沒(?:有)?|尚未|未|並非|不是(?:要)?|也不是|沒有|不)(?:解散|清算|合併)/g,'');
+ const reduction=/(?:有限責任|保證責任)(?:的)?合作社/.test(reduceText)&&!/(?:解散|清算|合併|信用合作社|信合社|無限責任|協會|公會)/.test(reduceText)&&
+   /(?:減少|下調|調降|降低|往下調|調低).{0,8}(?:每股|社股面額|保證金額)|(?:每股(?:金額|面額)?|社股面額|保證金額).{0,8}(?:往下調|調低|下調|調降|降低|減少)/.test(reduceText)&&
+   /債權人|債主|提出異議/.test(reduceText)&&!(/有限責任/.test(reduceText)&&!/每股|社股面額/.test(reduceText));
+ if(reduction)return {direct:true,category:'一般合作社｜減少每股或保證金額',title:'減少每股或保證金額：給債權人至少一個月提出異議',
+  summary:'應先經社員大會決議，再通知或公告債權人，指定至少一個月的提出異議期間。只給十五天不夠；不是清算債權申報的十五日。',
+  steps:[['期限內有異議，先處理債務','債權人於指定期限內提出異議，合作社須先清償該債務或提供相當擔保，才能減少每股金額或保證金額；不是表決通過就能先減。'],['變更登記另備文件','申請變更登記時敘明通知或公告結果，並附大會決議紀錄、財產目錄及資產負債表。異議期間與變更登記時程不是一回事；如期限接近，先向原登記主管機關確認送件安排。']],
+  refs:[act('合作社法第21條：減額的債權人程序','D0050112',21),act('合作社法施行細則第11條：減額變更登記','D0050113',11)],questionState:{focus:'compound'}};
  if(noLiquidation?.(t))return null;
  if(/(?:協會|社團|公會)(?:要|想)?(?:解散)?(?:跟|和|與|及|、)合作社|合作社(?:要|想)?(?:解散)?(?:跟|和|與|及|、)(?:社區發展)?(?:協會|社團|公會)/.test(t)&&!/(?:給|歸|捐贈?|贈與?|送|轉|併入|加入|改成|變成)[^，,。？?]{0,6}(?:合作社|協會)/.test(t))return null; // 理解把關 1201-24：協會和合作社並列問解散餘產，不只答合作社，交給兩種團體分開回答
  if(/(?:協會|社團|公會)/.test(t)&&/(?:給|歸|捐贈?|贈與?|送|轉)[^，,。？?]{0,6}合作社/.test(t)&&!/社員|股金|公積|公益金|合作社.{0,6}(?:解散|清算)/.test(t))return null; // 理解把關 20261130：解散的是協會、合作社只是受贈對象
