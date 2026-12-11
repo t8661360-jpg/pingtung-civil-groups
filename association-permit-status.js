@@ -9,6 +9,43 @@ const process={title:'行政程序法第92、102、106、110、174條：行政�
 const coopLaw={title:'合作社法第54條之1、第57條、第59至65條：命令解散與清算',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'};
 const privateData={title:'個人資料保護法第5、19、20條：目的與必要範圍',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=I0050021'};
 const challenge=['訴願期限與停止執行分開','團體若不服已生效的行政處分，通常自合法送達或公告期滿的次日起30日內，經原處分機關向訴願管轄機關提出。仍須核對救濟教示、正式送達日和有無特別程序。依訴願法第93條，提起訴願不會自動停止執行；符合法定要件可另外申請或聲請停止執行。'];
+
+// Keep the officially ordered reorganization group apart from ordinary committees.
+const organizeRules={title:'人民團體會務輔導辦法第21至26條：限期整理',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0020094'};
+function organizationGroup(question, prior){
+ const t=String(question??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>500||/合作社|商業會|工會|公會|基金會|只是(?:內部|理事會自己)|(?:沒有|不是|並非)(?:被|由)?(?:主管機關|縣府)?(?:命令)?限期整理/.test(t))return null;
+ const text=t.replace(/(?:不是|並非)(?:問)?會員大會(?:要找人代)?/g,'');
+ const official=/限期整理/.test(text);
+ const scoped=/整理小組|限期整理.{0,10}小組/.test(text)||/(?:四|4)位願意|(?:四|4)位.{0,8}小組/.test(text);
+ const follow=prior===true&&/^(?:更正|只更正|補充)/.test(text)&&/小組成員|小組會議|(?:親自|本人).{0,5}到/.test(text)&&!/另外|新的一場/.test(text);
+ if((!scoped&&!follow)||(!official&&!follow)||/(?:改問|換一題)[^。]*會員大會/.test(text)&&!/小組要開自己的會/.test(text))return null;
+ const formation=/補人|補到|怎麼補|願意|四(?:個|位|人)|[4](?:個|位|人)|組成/.test(text)&&!follow;
+ const vote=/決議|支持清查|過半/.test(text);
+ const proxy=/委託|代替|代理|請.{0,8}替.{0,6}(?:開|來)|不能到/.test(text);
+ const quorum=/成會|開得成|能開|可不可以開|幾個人是本人|幾個人親到/.test(text);
+ const lapse=/兩次缺席|二次缺席|2次缺席|遞補/.test(text);
+ const extension=/展延|延長|延期|可不可以延|做不完|完成|多久做完/.test(text)&&!/多久內交接/.test(text)||/整理期限|延多久|可不可以延/.test(text);
+ const transfer=/交接|選出(?:新任|新)?理事長|(?:新任|新)理事長(?:選出|當選)|何時解散|第幾屆|新一屆/.test(text);
+ const certificate=/(?:立案證書|圖記).{0,22}(?:接不到|拿不到|重發|註銷)/.test(text);
+ if(!formation&&!vote&&!proxy&&!quorum&&!lapse&&!extension&&!transfer&&!certificate)return null;
+ const steps=[];
+ if(formation)steps.push(['先補足小組人數、組成後報備','有意願的理事、監事先組成小組並互推召集人。少於五人就從會員（代表）補足，總員額不超過章程的理監事員額總和。小組組成後30日內報主管機關備查。']);
+ if(extension)steps.push(['三個月內完成，展延不能自行決定','確有困難，要在整理期間內敘明理由向主管機關申請；一次為限，最長三個月。']);
+ if(proxy||quorum||vote){
+  const digits={五:5,二:2,兩:2,三:3}; const number=x=>digits[x]??Number(x);
+  const total=text.match(/([5五])(?:名|位)(?:小組成員|小組)|小組(?:共|有)?([5五])(?:名|位|人)/)?.slice(1).find(Boolean);
+  const present=text.match(/([23兩二三])(?:個人|人|名|位)(?:是)?本人(?:到|[，,、]|$)|([23兩二三])(?:個人|名|位)親到/)?.slice(1).find(Boolean);
+  const yes=text.match(/其中([2二兩])(?:名|位)(?:支持|贊成)/)?.[1];
+  const result=total&&present?'小組五人至少三人親到。你說的 '+number(present)+' 人'+(number(present)>=3?'已達出席人數門檻。':'不足額，不可成會。'):'整理小組須過半數成員本人出席，不計任何代理。';
+  steps.push(['小組本人出席，不能委託',result+'就算拿到書面委託，也不能替小組成員算出席或表決。'+(vote?'法規按出席者過半數或較多數決定。'+(total&&present&&yes&&number(present)===3?'若實際三人有效出席，兩人同意已過半。':''):'')]);
+ }
+ if(lapse)steps.push(['連續兩次缺席要另擇遞補','小組成員出缺或連續兩次缺席，應解任並依規定另擇遞補；遞補後30日內報主管機關備查。']);
+ if(certificate)steps.push(['證書或圖記接管不到','無法接管時可報請主管機關註銷原立案證書、重新發給，原備查的圖記失去效力。保存清冊與接管未成的資料。']);
+ if(transfer)steps.push(['小組交接不是正常整屆改選的十五日','新理事長選出後十日內由整理小組召集人交接完竣，小組隨即解散。限期整理程序選出的理事、監事視為新一屆。']);
+ const primary=steps[0][1];
+ return {direct:true,guarded:true,category:'一般協會｜主管機關限期整理',title:'限期整理小組：按整理程序辦理',summary:primary,steps,refs:[organizeRules],organizationGroupContext:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function route(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>590||/法院(?:的)?支付命令|刑事判決|民事判決|農會|漁會|工會|公會|基金會|管委會/.test(t))return null;
@@ -98,6 +135,7 @@ function route(q,prior){
  const plainConsequence=/(會怎樣|會怎麼樣|會如何|後果|有什麼影響|會有什麼)/.test(b)&&!asset&&!subsidy&&!/(個人|理事長|轉給|轉到|另外|另一個|新團體|新協會|繼續辦|還能辦|能不能辦|可不可以辦|活動|課程|收費|招生)/.test(b);
  return body(plainConsequence?'協會被廢止許可會怎樣：屬於應予解散的情形，要停止以原協會名義辦新活動、收款，並辦理清算':'廢止許可或解散，不代表活動、補助和團體財產能轉給理事長','廢止許可屬人民團體法第59條的解散事由。處分生效後，停止以原協會名義開新的活動或收款，確認處分及清算程序；真正獨立的個人活動另依法處理。',[check,personal,...(isCorporate?[corporate]:isNonCorporate?[nonCorporate]:[corporate,nonCorporate]),...(asset?[['租約、捐款和帳戶不會自動轉到個人名下','由有權人清點原契約、收據、指定用途、帳戶及財產；交由清算人按權利義務處理。有權清算人核對原收據、退款及未了合同；另換團體須依契約確認有無相對人同意與授權，不能直接改開新團體的收據或沿用帳本。先不要關戶或轉私人款；讓清算人先保留必要收付與對帳資料。']]:[]),...(subsidy?[government]:[]),...(/名冊|會員資料|個資/.test(b)?[['名冊另查使用依據','會員資料不會跟著活動轉給新團體；先確認個資法上的合法依據與必要範圍，不直接搬整份名冊。']]:[]),...(/訴願|異議|救濟|期限|送達/.test(b)?[challenge]:[]),['不要把第60、61條當成自動處罰','廢止許可或解散後未依正式限期通知解散，才涉及第60條要件；第61條另要看仍以團體名義活動、主管機關制止仍不遵從及首謀等，不能只看到改以個人名義就判定違法結果。']],[law,rules,civil,...(subsidy?[grant]:[]),...(/名冊|會員資料|個資/.test(b)?[privateData]:[]),...(/訴願|異議|救濟|期限|送達/.test(b)?[appeal,process]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,organizationGroup};return;}
 root.verifiedAssociationPermitStatus=route;
+root.verifiedOrganizationGroup=organizationGroup;
 })(typeof window!=='undefined'?window:globalThis);
