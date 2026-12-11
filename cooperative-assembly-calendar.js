@@ -45,11 +45,44 @@ function auditDates(t,prior){
  const before=(key,phrase)=>phrase.match(new RegExp('('+dateToken+')(?:就|已經|已|要|才|才把|將|預計|預定|原定|當天|直接|開|來|剛|再|真的|(?:把[^，,、。;；!?！？]{0,13}(?:帳|決算|報表|書類))|[^0-9,，、。;；!?！？]){0,15}(?:'+key+')'))?.[1];
  // Statutory lead times are not dates, even when next to a delivery verb.
  const dateInput=normalizeDateWords(t).replace(/(?:(?:開會|大會|會議)?(?:前|後)|提前|至少|相隔|還差|只剩|剩下|距離|相差)[0-9]{1,2}日(?![0-9號月])|(?<![0-9年月/])[0-9]{1,2}日[前後](?![0-9])/g,'｜');
- const mt=after(meetingKey,dateInput)??before(meetingKey,dateInput);
+ const adjacent=dateInput.match(new RegExp('(?:例行|定期|年度)社員大會[，,]('+dateToken+')(?:[。；;]|$)'))?.[1];
+ const mt=after(meetingKey,dateInput)??before(meetingKey,dateInput)??adjacent;
  const meeting=mt?parsedDate(mt,prior?.meeting?.m):prior?.meeting??null;
  const st=before(sendKey,dateInput)??after(sendKey,dateInput);
  const sent=st?parsedDate(st,meeting?.m??prior?.sent?.m):prior?.sent??null;
  return {meeting,sent,hasPair:!!(meeting&&sent),provided:!!(mt||st),dateTokens:!!(mt&&st)};
+}
+function cooperativeNoticeContent(q,prior){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>250||/合併|解散|改選|選舉|罷免|出席|代理|委託|(?:票|人)同意|監事會|年度書類|送審|備查|個資|查閱|退社|撤銷|異議|不同團體|另一場|臨時(?:社員)?大會|通知日期不明/.test(raw))return null;
+ const s=raw.replace(/不是(?:信用合作社|信合社)[,。]/g,'');
+ if(/信用合作社|信合社|保險合作社|聯合社|社員代表大會|公會|協會/.test(s))return null;
+ const follow=/^(?:更正|補充)/.test(s)&&prior?.noticeContent===true;
+ if(!/(?:普通|一般)?合作社/.test(s)&&!follow)return null;
+ if(!/(?:社員大會|開社員大會)/.test(s)&&!follow)return null;
+ if(!/通知|紙本/.test(s)||!/提議|提案|議程|要討論啥|要討論什麼/.test(s))return null;
+ const empty=/(?:沒|沒有|未|無|忘了)(?:半句|半句寫|載明|列出|列|寫明|寫)(?:這次)?(?:的)?(?:提議事項|提案|議程|要討論啥|要討論什麼)/.test(s);
+ const included=/(?:提議事項|提案|議程).{0,17}(?:完整|清楚)(?:寫|列)(?:在|於)(?:書面)?通知(?:的)?正文|通知(?:的)?正文.{0,16}(?:完整|清楚)(?:載明|列出|寫明|寫出)(?:召集事由及)?(?:提議事項|提案|議程)/.test(s);
+ const noAttach=/(?:沒|沒有|未|不|無需)(?:另外|另行|另)?(?:附|夾)(?:上)?(?:議程|議程附件|附件)/.test(s);
+ const scope=/召集事由|會議目的|召集理由/.test(s);
+ const mixedCharter=/改章|修章|變更章程/.test(s);
+ const unknownBody=noAttach&&/(?:不確定|不知道|還沒確認)(?:通知)?正文(?:有沒有|是否)(?:寫|載明|列)?(?:召集事由|提議事項|提案|議程|寫什麼)?/.test(s);
+ if(!empty&&!(included&&noAttach&&scope)&&!unknownBody)return null;
+ if(empty&&included)return null;
+ const primary=empty?'不算完整。書面即使寄得早，也要載明召集事由和這次提議事項。只有日期、時間和地點，沒有提議事項，不能當成通知內容已齊全。':unknownBody?'還不能只憑沒有另外附議程判定。請先確認：通知正文是否已寫明召集事由和提議事項？都有寫才不因沒另附而不完整；正文也沒寫就需要補正。':'不是只因沒另附議程就不完整。依第46條，重點是書面是否載明召集事由和提議事項；你說兩項已完整寫在正文，第46條未另要求一定要獨立附件。仍應核對章程及特別議程的專門規定。';
+ const calendar=normalizeDateWords(s);
+ const dateMatches=(template)=>[...new Set([...calendar.matchAll(new RegExp(template,'g'))].map(m=>m[1]))];
+ const ds=dateMatches('('+dateToken+')(?:已經|已|有)?(?:送達|收到)(?:社員|書面|紙本)');
+ const meetingStrings=[...new Set([...dateMatches('社員大會(?:訂於|訂|定於|在)('+dateToken+')'),...dateMatches('('+dateToken+')(?:定期|年度|要|那天){0,2}(?:召開|開)(?:社員)?大會')])];
+ const meeting=meetingStrings.length===1?parsedDate(meetingStrings[0]):null;
+ const delivery=ds.length===1?parsedDate(ds[0],meeting?.m):null;
+ const lead=daysBefore(meeting,delivery);
+ const timing=lead===null?'先核對實際通知和會議日期。':'按題述送達與開會相隔 '+lead+' 日，'+(lead>=7?'時間達七日前，但這不代表內容已齊全。':'未達七日前。');
+ const steps=[['期限和內容各自核對','由理事會召集的一般社員大會為開會七日前書面通知社員。'+timing+'不要把年度書類送監事會的十日當成通知社員的天數。若通知內容有缺，先確認能否依法補正；不要把臨時加未通知的議案當成當然可以。']];
+ if(mixedCharter)steps.push(['修章另看召集與有效決議','一般合作社修章須先依法召集、提案及作成社員大會決議。無其他特別規定時，按第48條以全體社員過半出席、出席社員過半同意，並核對章程；不能用票數補掉召集瑕疵。依法決議後一個月內依第9條以書面檢具紀錄辦變更登記。']);
+ return {direct:true,guarded:true,category:'普通合作社｜書面召集通知',title:'書面通知要載明是為何開會、要討論什麼',
+   summary:primary,steps,refs:[ref('書面通知及應載事項',46),...(mixedCharter?[ref('一般社員大會決議',48),ref('章程變更登記',9)]:[])],
+   cooperativeAssemblyCalendarContext:{noticeContent:true,raw}};
 }
 function route(q,prior){
  const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
@@ -64,8 +97,8 @@ function route(q,prior){
  const isCoop=/合作社/.test(t)||follow;
  const dates=auditDates(t,follow||forced?prior:null);
  const datedAudit=(dates.hasPair&&dates.provided||dates.dateTokens)&&/監事/.test(t)&&/決算|年度|報表|書類|全年的帳|整年的帳|(?:十|10)[日天].{0,10}(?:送審|送監事|限制)|[日天]限制/.test(t)&&!/董事會|股東會/.test(t);
- const calendar=datedAudit||/改期|延期|改日|改時間|改日期|提早|提前|幾天|幾日|哪天|何時|多早|多久|七日|七天|7天|通知|寄出|改到|日程|十日|10日|十天|10天|三日|3日|一個月/.test(t);
- const agenda=/年度|報表|會計|監事(?:會|.{0,5}(?:報告|回覆))|(?:交|送|給)監事|承認|決算|財報|十天|10天|十日|10日|書類/.test(t);
+ const calendar=datedAudit||/最慢|最晚|改期|延期|改日|改時間|改日期|提早|提前|幾天|幾日|哪天|何時|多早|多久|七日|七天|7天|通知|寄出|改到|日程|十日|10日|十天|10天|三日|3日|一個月/.test(t);
+ const agenda=/去年(?:的|那份)?(?:帳|決算)|年度|報表|會計|監事(?:會|.{0,5}(?:報告|回覆))|(?:交|送|給)監事|承認|決算|財報|十天|10天|十日|10日|書類/.test(t);
  const assembly=/社員例會|社員(?:代表)?大會|(?:辦|開|召開)大會/.test(t)||/例行還是臨時|例行或臨時|例行(?:會|大會)?跟臨時/.test(t)||follow||/合作社/.test(t)&&/大會/.test(t)&&calendar&&agenda;
  if(!isCoop||!assembly||!(calendar&&agenda||follow&&(calendar||agenda||/臨時(?:社員)?大會/.test(t)&&/改期|改日期|另(?:行|外)?召/.test(t)))||/合法代理人|延期改選|清算報告|社員代表大會|視訊|補選理事|違規異議|提出異議|撤銷(?:決議|大會)|程序違法|罷免/.test(t))return null;
  const clauses=t.split(/[，,。；;？?！!]/);
@@ -75,7 +108,7 @@ function route(q,prior){
  const explicitSpecial=clauses.some(c=>special.test(c)&&positiveSpecial.test(c)&&!deniedSpecial.test(c));
  const negSpecial=clauses.some(c=>deniedSpecial.test(c));
  const reschedule=!explicitSpecial&&/改日期|改日|改期|改時間|改會期|延期|改到/.test(t.replace(/(?:不是|並非)(?:原來|原本)?(?:例會|大會|例行會)?(?:改期|改日期|改日)/g,''));
- const regular=negSpecial||clauses.some(c=>!/(?:不是|並非)(?:原本的?)?(?:年度|例行|定期)/.test(c)&&/(?:不是|並非)臨時會|照例(?:召|開)|年度社員大會|社員年度大會|社員.{0,14}年度會|年終社員大會|定期社員大會|例行社員大會|社員例會|年度定期大會|一般社員大會/.test(c));
+ const regular=negSpecial||clauses.some(c=>!/(?:不是|並非)(?:原本的?)?(?:年度|例行|定期)/.test(c)&&/(?:不是|並非)臨時會|照例(?:召|開)|年度社員大會|社員年度大會|社員.{0,14}年度會|年終社員大會|定期社員大會|例行社員大會|社員例會|例行的社員大會|年度定期大會|一般社員大會/.test(c));
  const unknown=/不確定|不知道|沒有說|還沒確認|尚未確認/.test(t)&&/例行|臨時/.test(t);
  const type=forced||(!unknown&&explicitSpecial?'extraordinary':!unknown&&regular?'regular':!unknown&&follow?prior.type:'unspecified');
  const numbers={一:1,二:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10};
@@ -89,6 +122,15 @@ function route(q,prior){
  [reschedule?'先把新日期通知社員':'會前7日：書面通知社員','由理事會召集的社員大會，依第46條在開會7日前書面通知社員，寫清召集事由及提議事項。'+(reschedule?'更改日時或地點應用新資料通知，不能只靠舊日期的通知。':'')],
  ['會前3日：審查報告送回理事會','年度決算的監事審核報告應由全體監事連署，連同原書類至少於社員大會或社員代表大會開會3日前送還理事會。這和給社員的7日通知不同。'+(type==='extraordinary'?'若臨時會擬承認年度書類，先核對議程與適用監查程序，不自行推定免審。':'')],
  ['正式承認後一個月內報備','年度業務報告書、資產負債表、收支餘絀表、財產目錄與結餘分配或短絀分擔案，經社員大會承認後，一個月內以書面報該管主管機關備查。若原登記的主管機關是屏東縣政府，向該機關辦理；不把規定的一個月改成固定30天，也不從監事簽章日算。']];
+ if(type==='regular'&&dates.meeting&&!dates.sent&&!dates.dateTokens&&!reschedule&&/(?:哪天|哪一天|何日|哪日|幾月幾日)/.test(t)){
+  const point=(n)=>{
+   const m=dates.meeting,years=m.year==null?[2000,2001]:[m.year];
+   const mmdd=years.map(y=>{const a=yrDay(y,m.m,m.d);if(a==null)return '';const dt=new Date((a-n)*86400000);return (dt.getUTCMonth()+1)+'月'+dt.getUTCDate()+'日';});
+   return mmdd[0]&&mmdd.every(x=>x===mmdd[0])?mmdd[0]:null;
+  };
+  const [a,b,c]=[10,7,3].map(point);
+  if(a&&b&&c)steps.unshift(['依題目的例行會期倒算','建議 '+a+' 或更早送監事會；'+b+' 或更早書面通知社員；'+c+' 或更早把全體監事連署的審核報告和原書類送還理事會。這是按日倒算的安排，不表示送審或通知已完成。']);
+ }
  const timing=dates.dateTokens&&!dates.hasPair?'目前看到兩個日期，但缺月份或日期不完整。請補開會及送監事會的月份；如果跨年，請一起補年份。':dates.hasPair?lead===null?'兩個日期需要正確的前後順序或年份，才能計算相隔幾天。':`由${dates.sent.m}月${dates.sent.d}日送監事會到${dates.meeting.m}月${dates.meeting.d}日開會，相隔${lead}天。`:'';
  const missingDate=dates.provided&&!dates.hasPair&&!dates.dateTokens&&/(?:相隔|差幾|夠嗎|是否已滿|有沒有滿|滿了嗎|滿(?:十|10))/.test(t)?(dates.meeting?'還缺實際送交監事會的日期，先不能判斷相隔幾天。':'還缺實際開會日期，先不能判斷相隔幾天。'):'';
  const dateStatus=!timing?missingDate:lead===null?timing:type==='extraordinary'?timing+'這是另行召集的臨時會：不以例行會10日送審條件判定。':timing+(lead<10?(type==='regular'?'不足例行大會會前10日，不能把本次年度決算當作已完成送審程序。':'如果是例行大會，沒有滿會前10日；若是依法另行召集臨時社員大會，才另看例外。'):(type==='regular'?'已滿這項會前10日要求；不代表通知、監事報告或表決也都完成。':'如果是例行大會，這項會前10日要求已滿；其他程序另核對。'));
@@ -295,5 +337,5 @@ function ordinaryCoopAssemblyTally(raw){
  if(charter)steps.push(['章程變更另看有效決議','未成會、章程案還沒依法決議或仍未通過，都不能拿這次資料當作已有章程決議送件。章程依法決議後一個月內，以書面檢具會議紀錄，向主管機關辦理變更登記。']);
  return {direct:true,guarded:true,category:'普通合作社｜社員大會出席與表決',title:'先算成會，再算同意票',summary,steps,refs:[ref('社員大會出席及同意均須過半',48),...(!valid?[ref('另行召集社員大會的書面通知',46)]:[]),...(charter?[ref('章程變更與一個月書面申請',9)]:[])],questionState:{focus:'ordinary-coop-assembly-tally'}};
 }
-if(typeof module==='object'&&module.exports){module.exports=route;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
+if(typeof module==='object'&&module.exports){module.exports=route;module.exports.cooperativeNoticeContent=cooperativeNoticeContent;module.exports.ordinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;module.exports.actualCoopAccountsStage=actualCoopAccountsStage;module.exports.failedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}else{root.verifiedCooperativeAssemblyCalendar=route;root.verifiedCooperativeNoticeContent=cooperativeNoticeContent;root.verifiedOrdinaryCoopAssemblyTally=ordinaryCoopAssemblyTally;root.verifiedActualCoopAccountsStage=actualCoopAccountsStage;root.verifiedFailedOrdinaryCoopAssembly=failedOrdinaryCoopAssembly;}
 })(typeof window==='object'?window:globalThis);

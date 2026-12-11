@@ -2392,10 +2392,24 @@ async function ask(q){
   // Explicit corrections and the two safe choices belong to the earlier calendar answer.
   const rejectsCoopFinance=Boolean(window.correctedAssociationFinance?.(originalAsk));
   const coopCalendarFollowHandler=window.verifiedCooperativeAssemblyCalendar;
+  const coopNoticeContent=window.verifiedCooperativeNoticeContent?.(originalAsk,heldCooperativeAssemblyCalendar);
+  if(coopNoticeContent){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=coopNoticeContent.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk,coopNoticeContent);return;}
   const confirmedCoopFinance=window.correctedCooperativeFinance?.(originalAsk);
   if(confirmedCoopFinance){
     const answer=coopCalendarFollowHandler?.(confirmedCoopFinance,null);
     if(answer){financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk,answer);return;}
+  }
+  const namedCoopAuditTimeline=/(?:普通|一般)合作社/.test(originalAsk)&&
+    /(?:例行|定期|年度)社員大會/.test(originalAsk)&&
+    /年度(?:決算|書類|報表)|去年(?:的|那份)?(?:帳|決算)|決算/.test(originalAsk)&&
+    /幾[日天]前|提前幾天|至少幾[日天]|哪天|最慢|最晚/.test(originalAsk)&&
+    /監事/.test(originalAsk)&&
+    !/信用合作社|信合社|不確定|不知道|還沒確認|債權|債務|查閱|公開|群組|個資|帳號|罷免|選舉|退社|改選|清算|不承認|沒承認|未承認|未通過|沒通過|備查|報備|查帳/.test(originalAsk);
+  if(namedCoopAuditTimeline&&!rejectsCoopFinance){
+    const answer=coopCalendarFollowHandler?.(originalAsk,null);
+    if(answer?.cooperativeAssemblyCalendarContext?.type==='regular'){
+      financeMeetingPlanner=null;cooperativeAssemblyCalendarContext=answer.cooperativeAssemblyCalendarContext;renderAnswer(originalAsk,answer);return;
+    }
   }
   if(!rejectsCoopFinance&&heldCooperativeAssemblyCalendar&&/^(?:櫃檯確認合作社會期:|那換成|不用改期|更正|補充)/.test(originalAsk)){
     const answer=coopCalendarFollowHandler?.(originalAsk,heldCooperativeAssemblyCalendar);
@@ -3870,7 +3884,7 @@ touch();
 <script src="meeting-kind-notice-review.js?v=20261205-ordinary-board-notice-short"></script>
 <script src="association-meeting-record-scope.js?v=20261206-commercial-joint-tally"></script>
 <script src="cooperative-second-failure-vote.js?v=20261206-second-failure"></script>
-<script src="cooperative-assembly-calendar.js?v=20261206-coop-assembly-proxy-tally"></script>
+<script src="cooperative-assembly-calendar.js?v=20261209-meeting-audit-dates"></script>
 <script src="cooperative-registry-and-accounts.js?v=20261202-cooperative-dual-deadlines"></script>
 <script src="credit-cooperative-filing-timelines.js?v=20261202-credit-cooperative-timelines"></script>
 <script src="commercial-representative-tally.js?v=20261202-commercial-representative-tally"></script>
