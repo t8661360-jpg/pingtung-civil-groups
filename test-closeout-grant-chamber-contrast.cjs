@@ -188,3 +188,21 @@ for(const q of ['志工沒有受傷，志工的醫療費可以用補助款嗎？
   assert.doesNotMatch(a(q)?.title??'',/醫師與護理人員是不同公會/);
  }
 }
+
+{
+ for (const q of ['要退會了還要等多久','我想退會，還要等幾天才生效？','一般協會退會什麼時候生效？']){
+  const r=a(q);assert.match(r?.title??'',/退會多久生效/);
+  assert.match(JSON.stringify(r),/民法第54條.*預告期間不得超過六個月/);
+ }
+ for (const q of ['工會要退會了還要等多久','商業同業公會退會多久生效','要退會了還要等多久，要退會費嗎？','理事長要退會了還要等多久']){
+  assert.doesNotMatch(a(q)?.title??'',/退會多久生效/);
+ }
+ for (const q of ['商業同業公會會員退會後再入會，會員代表資格要重新算嗎？','我們公司正式退出商業同業公會不久，退會後又加入，原先代表資格怎麼算？']){
+  const r=a(q);assert.match(r?.title??'',/再入會先確認會籍/);
+  assert.match(JSON.stringify(r),/可以指派原人.*符合現在的資格/);
+  assert.match(JSON.stringify(r),/沒有查到一律須等固定天數/);
+ }
+ for (const q of ['工業同業公會退會後再入會，會員代表資格要重新算嗎？','商業同業公會沒有退會，重新又加入，會員代表資格要重算嗎？','商業同業公會會員停權、退會後再入會，會員代表資格怎麼算？']){
+  assert.doesNotMatch(a(q)?.title??'',/再入會先確認會籍/);
+ }
+}

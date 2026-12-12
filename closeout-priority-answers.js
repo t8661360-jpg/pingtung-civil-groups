@@ -290,10 +290,32 @@ function assetAndWithdrawalCases(q){
  }
  return null;
 }
+function membershipClockAndGuildReentry(q){
+ const base={direct:true,guarded:true};
+ const plain=q.replace(/[?？。！!]/g,'');
+ if(/^(?:(?:那|請問|我|我們的會員|如果我)(?:想|已經|已|現在)?)*(?:(?:想|要|打算|準備)?(?:退出協會|退會|辦退會|申請退會)(?:了|後)?[，,]?(?:還|還要|還得|需要|要|得)?(?:等(?:到)?|隔)(?:多久|多少時間|幾天|幾個月)(?:才(?:算|生效|完成|能退)|嗎)?|(?:一般協會|協會|社團法人)退會(?:要等多久|幾天才生效|什麼時候生效))$/.test(plain)){
+  return {...base,category:'協會會籍｜退會生效',title:'退會多久生效？先看協會章程',
+   summary:'如果你是問一般協會會員退會，人民團體法沒有規定退會從哪一天生效，也沒有全國一律等待幾天；請先看協會的現行章程和通知送達日。',
+   steps:[['未確認章程前不要猜日期','向協會確認書面通知方式、收件日、預告及生效條款，保留送達紀錄。'],
+    ['已登記為社團法人','民法第54條原則上可隨時退社；章程可限定在事務年度終了，或預告一段時間後生效，預告期間不得超過六個月。六個月不是每個協會都要等的時間。'],
+    ['不是一般協會時','若你問的是商業同業公會、工會或合作社，請先說是哪一種，不能直接套用協會章程規則。']],
+   refs:[people(12),law('民法','B0000001',54)]};
+ }
+ const commercial=/商業(?:同業)?公會/.test(q);
+ const readmission=/(?:已|正式)?退會.{0,13}(?:重新|再|又|回去|重新申請)(?:入會|加入|加回|入)/.test(q);
+ if(commercial&&readmission&&/會員代表|代表資格|代表要重|代表要再/.test(q)&&!/工業公會|工業同業公會|職業|工會|合作社|協會|全國聯合會|沒有退會|沒退會|未退會|不是退會|停權|欠費|(?:(?:另|還|也)(?:要|想)?問)|除名/.test(q)){
+  return {...base,category:'商業同業公會｜再入會與代表資格',title:'公會再入會先確認會籍，再核對會員代表名冊',
+   summary:'公司或行號是會員，受指派的人才是會員代表。原會籍已正式終止的，不要只因公司重新入會，就拿舊代表證直接出席或投票；先確認新會籍何時有效，再由公司書面確認或重新指派符合資格的人，請公會登記並核對名冊。可以指派原人，但仍須符合現在的資格。',
+   steps:[['先核會籍和指派','依商業團體法第12條、第15至17條及公會章程確認公司會籍、會費等級所對應名額，以及代表是否是成年負責人、經理人或現任職員、有無不得任代表的情形。'],
+    ['要出席或投票時','請公會確認代表已登記、是否列入本次大會名冊，以及有無適用的章程或選務時間。第18條的表決、選舉等權利以有效的會員代表資格為前提，沒有查到一律須等固定天數重新起算的通則。施行細則第14條未聲明視為續派是大會前的例行通知，不能據此推定已退會的舊代表資格自動恢復。']],
+   refs:[business(12),business(14),business(15),business(16),business(17),business(18),law('商業團體法施行細則','D0050101',13),law('商業團體法施行細則','D0050101',14)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=membershipClockAndGuildReentry(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
