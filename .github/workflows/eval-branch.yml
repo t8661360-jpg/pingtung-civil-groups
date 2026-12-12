@@ -1,0 +1,41 @@
+# 暫時用：只在 claude/eval-run 分支推送時跑換說法題組與全站檢查（不合併進 main）
+name: 分支實測（暫時）
+on:
+  push:
+    branches: ['claude/eval-run']
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: ls test-*.cjs | xargs -P 4 -I{} sh -c 'node "{}" >/tmp/t.$$.log 2>&1 || { echo "== FAIL {}"; cat /tmp/t.$$.log; exit 255; }'
+  para:
+    runs-on: ubuntu-24.04
+    strategy: { fail-fast: false, matrix: { set: ['90', '40'] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-save playwright@1.56.0 && npx playwright install --with-deps chromium
+      - env: { BASE_URL: 'http://localhost:8765/', SET: 'verify/semantic-paraphrase-${{ matrix.set }}.json' }
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          node scripts/semantic-eval.mjs
+  smoke:
+    runs-on: ubuntu-24.04
+    strategy: { fail-fast: false, matrix: { shard: [0, 1, 2, 3, 4, 5] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install --no-save playwright@1.56.0 && npx playwright install --with-deps chromium
+      - env: { BASE_URL: 'http://localhost:8765/', SHARD: '${{ matrix.shard }}/6' }
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          node scripts/site-smoke.mjs
