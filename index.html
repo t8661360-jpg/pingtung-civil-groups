@@ -3525,7 +3525,7 @@ async function ask(q){
   const independent=typeof window.verifiedIndependentClauses==="function"?window.verifiedIndependentClauses(q):null;
   if(independent){financeMeetingPlanner=null;renderAnswer(q,independent);return;}
   const verifiedMixed=typeof window.verifiedMixedQuestionAnswer==="function"?window.verifiedMixedQuestionAnswer(q):null;
-  if(verifiedMixed){renderAnswer(q,verifiedMixed);return;}
+  if(verifiedMixed){/* 2026-12-12：一題多問的答案是分開逐題核對過的，跟交叉巡檢答案一樣免被選單蓋掉 */if(!verifiedMixed.questionState)verifiedMixed.questionState={focus:'cross-mixed'};renderAnswer(q,verifiedMixed);return;}
   const shownQ=q;const prevQ=convo.length?convo[convo.length-1].q:"";
   if(typeof normalizeQuestion==="function"){
     try{q=normalizeQuestion(typeof withContext==="function"?withContext(q,prevQ):q);}
@@ -3888,7 +3888,7 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261212-fullcheck"></script>
+<script src="round-fixes.js?v=20261212-fullcheck2"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -4307,7 +4307,7 @@ touch();
 <script src="answer-guard.js?v=20261207-595-fallback1"></script>
 <script src="commercial-chamber-join.js?v=20261208-company"></script>
 <script src="local-understand.js?v=20261212-lu1"></script>
-<script src="round-priority.js?v=20261212-rp1"></script>
+<script src="round-priority.js?v=20261212-rp2"></script>
 <script src="festive.js?v=20261207-595" defer></script>
 </body>
 </html>

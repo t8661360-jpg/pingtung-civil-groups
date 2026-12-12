@@ -4779,6 +4779,7 @@ function feeAndMemberStatus(t){
 }
 function directorMustBeMember(t){
  if(!/(理事長|理事|監事)/.test(t)||/合作社|社員|總幹事|工作人員/.test(t))return null;
+ if(/(加入|入會)/.test(t)&&/(除名|開除|踢|趕出)/.test(t))return null; /* 2026-12-12：問的是一般會員入會和除名，不是理監事資格 */
  if(/(可以|能不能|可不可以|能否).{0,4}(用|開)?(視訊|線上|遠距)|(視訊|線上|遠距).{0,6}(可以嗎|行嗎|開會|出席|參加)/.test(t))return null; /* U12：背景是搬家換戶籍，問的是視訊開會 */
  if(!/(一定要是會員|要是會員|必須是會員|非會員|不是會員|外面的人|外縣市|外地人|住在屏東|設籍|戶籍|找外人|本地人|在地人|當地人|外來的人|外來者|沒有加入|沒加入|未加入|沒入會|沒有入會|沒參加協會|不是(屏東|本縣|本地|這裡)人|住(在)?(高雄|台南|臺南|台東|臺東|台北|臺北|台中|臺中|嘉義|花蓮|宜蘭|新北|桃園|彰化|雲林|外縣|別的縣))/.test(t))return null;
  return{direct:true,category:'人民團體會務說明',title:'理事、監事一定要是會員；理事長要不要住在本縣，看章程的會員資格',
@@ -17926,7 +17927,7 @@ function cross1201r28(t){
   const a=redo('現任監事可以參選理事嗎',/監事可以參加理事選舉/);if(a)return a;
  }
  /* 4. 理事長（理監事）不是屏東縣民／戶籍不在屏東（原本難倒小屏） */
- if(/(理事長|理事|監事|會長)/.test(t)&&/((不是|非)(屏東|本縣)?(縣民|本縣人|屏東人)|戶籍不在屏東|沒有?設籍屏東|不住屏東|不住在屏東|住在外縣市)/.test(t)&&!NOT.test(t)&&!/(工作人員|總幹事)/.test(t)){
+ if(/(理事長|理事|監事|會長)/.test(t)&&/((不是|非)(屏東|本縣)?(縣民|本縣人|屏東人)|戶籍不在屏東|沒有?設籍屏東|不住屏東|不住在屏東|住在外縣市)/.test(t)&&!NOT.test(t)&&!/(工作人員|總幹事)/.test(t)&&!(/(加入|入會)/.test(t)&&/(除名|開除|踢|趕出)/.test(t))){ /* 2026-12-12：同時問一般會員入會和除名，交給「入會資格與會員除名，分開看」 */
   const a=redo('外縣市的會員可以當理事長嗎',/理事、監事一定要是會員/);if(a)return a;
  }
  /* 5. 理事長的配偶、親屬當會計、出納等工作人員（瀏覽器被「理監事兼會計」模組搶答） */
@@ -19124,7 +19125,7 @@ function cross1202r54(t){
   if(x)return x;
  }
  /* 5. 協會跟另一個協會合併，要不要開會員大會、要不要報縣府：既有「協會合併或分立」答案（原答成一般大會報縣府） */
- if(/合併/.test(t)&&/(協會|團體|社團)/.test(t)&&!/(合作社|社員|公會|工會|會籍|入會|會員(要|會|是|怎麼|自動)|帳|報表|發票|收據|預算|決算)/.test(t)){
+ if(/合併/.test(t)&&/(協會|團體|社團)/.test(t)&&!/(合作社|社員|公會|工會|會籍|入會|會員(要|會|是|怎麼|自動)|帳|報表|發票|收據|預算|決算)/.test(t)&&!/縣市合併|鄉鎮合併|村里合併|改制|升格|行政區/.test(t)){ /* 2026-12-12 全站檢查：縣市合併或改制問的是屆次怎麼算（內授中社字第1000705043號函），不是協會合併 */
   const x=via('協會可以合併嗎',/協會合併或分立/);
   if(x)return x;
  }
@@ -20525,9 +20526,33 @@ function proGuildFinance1209(t){
  /* patrolR224b 為商業、工業公會寫成而排除職業別名稱；自由職業團體依辦法第37條準用，答案內已註明 */
  return patrolR224b(t.replace(/(醫師|中醫|牙醫|律師|會計師|建築師|技師|藥師|護理師|護理人員|營養師|社工師|社會工作師|心理師|地政士|記帳士|獸醫師)公會/g,'公會'));
 }
+/* 2026-12-12 全站檢查：一句問兩件事、兩件都有已核對的答案時，分開完整回答（不只答一半）。
+   只收下列明確的組合；每一半都用題庫既有的答案，不另寫新的法規內容。 */
+function pairs1212(t){
+ if(pairs1212._busy)return null;
+ const PAIRS=[
+  {test:/監事會.{0,4}(召集人|常務監事).{0,8}(怎麼|如何|由誰|誰)(產生|選)/,and:/理事長.{0,6}(兼|同時|擔任|當)/,qa:'監事會召集人怎麼產生',qb:'理事長可以兼任監事會召集人嗎',ra:/召集人/,rb:/不能一人兼任/},
+  {test:/理事.{0,6}(同時|兼).{0,4}監事/,and:/夫妻|夫婦|配偶|親屬|親戚|父子|母子|兄弟|姊妹|姐妹|一家人/,qa:'理事可以同時當監事嗎',qb:'夫妻可以一個當理事一個當監事嗎',ra:/不能一人兼任/,rb:/親屬可以同時當理事或監事/},
+  {test:/監事會.{0,6}(幾個人|幾人|多少人|幾位).{0,6}(開|召開|成立)/,and:/委託|代理/,qa:'監事會要幾個人才能開',qb:'監事可以委託別人出席嗎',ra:/過半數出席/,rb:/不能委託/}
+ ];
+ if(/合作社|社員|公會|工會/.test(t))return null;
+ for(const P of PAIRS){
+  if(!P.test.test(t)||!P.and.test(t))continue;
+  let A=null,B=null;pairs1212._busy=true;
+  const VR=(typeof window!=='undefined'&&typeof window.verifiedRoundAnswer==='function')?window.verifiedRoundAnswer:verifiedRoundAnswer;
+  try{A=VR(P.qa,{});B=VR(P.qb,{});}catch(e){A=B=null}finally{pairs1212._busy=false}
+  if(!A||!B||!A.summary||!B.summary||!P.ra.test(A.title||'')||!P.rb.test(B.title||''))return null;
+  const st=[...(A.statutes||[]),...(B.statutes||[])].filter((x,i,a)=>x&&a.findIndex(y=>y&&y.title===x.title)===i);
+  return{direct:true,category:A.category===B.category?A.category:'人民團體會務說明',title:'您問了兩件事，小屏分開回答：'+[A,B].map(x=>{const h=String(x.title).split('：')[0];return h.length>=8?h:String(x.title)}).join('；'),
+   summary:'您一次問了兩件事，小屏分開回答。\n\n1. '+A.title+'\n'+A.summary+'\n\n2. '+B.title+'\n'+B.summary,
+   statutes:st,notes:[...new Set([...(A.notes||[]),...(B.notes||[])])],actions:A.actions||B.actions||[],questionState:{focus:'cross-1212pair'}};
+ }
+ return null;
+}
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=proGuildFinance1209(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=pairs1212(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol326(norm(q))||patrol324(norm(q))||patrol323(norm(q))||cross1207r67(norm(q))||cross1207r66(norm(q))||cross1207r65(norm(q))||cross1207r64(norm(q))||cross1207r63(norm(q))||cross1207r62(norm(q))||cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol320(norm(q))||patrol319(norm(q))||patrol318(norm(q))||patrol317(norm(q))||patrol316(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=pending1207(norm(q))}catch(e){x=null}
