@@ -1,5 +1,6 @@
 # 屏東縣人民團體數位櫃檯：自動檢查
 # 排程每小時檢查一次公開網站（完整檢查隨題數增加已需約 40～50 分鐘，故 timeout 設 100 分鐘；第149輪起原 40 分鐘上限讓每次檢查都被取消）。
+# 2026-12-12：問答已近五千題，單一工作約跑到第3073題就逾時；改成回歸測試一個工作、問答分 6 份同時跑，最後由一個工作開問題單。
 # push 時直接用本次提交的檔案起一個本機伺服器跑完整 smoke，不必等 Pages 部署。
 # 公開儲存庫使用 GitHub 提供的執行環境不另收費；儲存庫 60 天沒有任何更新時，GitHub 會自動停用排程。
 name: 櫃檯自動檢查
@@ -16,16 +17,28 @@ concurrency:
   # 改成不取消正在跑的檢查；同一組排隊中的檢查，GitHub 只會保留最新的一個，所以跑完一輪後接著檢查最新的提交。
   cancel-in-progress: false
 jobs:
-  check:
+  unit:
     runs-on: ubuntu-24.04
-    timeout-minutes: 100
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: 回歸測試
-        run: for t in test-*.cjs; do echo "== $t"; node "$t" || exit 1; done
+        run: ls test-*.cjs | xargs -P 4 -I{} sh -c 'node "{}" >/tmp/t.$$.log 2>&1 || { echo "== FAIL {}"; cat /tmp/t.$$.log; exit 255; }'
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: 快取瀏覽器
         uses: actions/cache@v4
         with:
@@ -37,6 +50,7 @@ jobs:
         if: github.event_name == 'push'
         env:
           BASE_URL: http://localhost:8765/
+          SHARD: ${{ matrix.shard }}/6
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
@@ -45,9 +59,14 @@ jobs:
         if: github.event_name != 'push'
         env:
           BASE_URL: https://t8661360-jpg.github.io/pingtung-civil-groups/
+          SHARD: ${{ matrix.shard }}/6
         run: node scripts/site-smoke.mjs
+  report:
+    needs: [unit, check]
+    if: failure() && github.event_name != 'push'
+    runs-on: ubuntu-24.04
+    steps:
       - name: 失敗時開立或更新問題單
-        if: failure() && github.event_name != 'push'
         uses: actions/github-script@v7
         with:
           script: |
