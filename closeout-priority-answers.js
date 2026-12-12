@@ -447,10 +447,19 @@ function associationGiftAndVisit(q){
   steps:[['有一致的會員照顧制度才依規辦理','若符合協會宗旨、適用資格及金額，並在預算與授權範圍內，依同一標準執行、留存適當憑證及登帳。不得為單一人臨時挪用指定款，亦不必在聊天張貼病名或證明。'],...(officer?[['區分會員福利與職務報酬','理事、監事是無給職，不能把慰問金當職務津貼或報酬。若理事長同時是符合資格的會員，依同一制度、核對章程及可能的利益衝突，不由本人自行核准。']]:[]),['沒有既定制度或個案有爭議','先向原主管機關確認適用的決議與預算程序，不保證只要大會或理事會同意就能支付。']],
   refs:[people(39),finance(7),finance(11),...(officer?[finance(19)]:[])]};
 }
+function chairPublicCandidacy(q){
+ if(!/理事長|會長/.test(q)||!/協會|社會團體/.test(q)||!/參選|登記|競選|選(?:鄉|鎮|市)長/.test(q)||!/鄉長|鎮長|鄉鎮市長/.test(q)||/公會|工會|合作社|基金會|農會|漁會|里長|村長|立委|(?:另(?:外)?|也|還)(?:想|要)?問/.test(q))return null;
+ if(!/名義|名號|頭銜|經歷|協會的章|協會.{0,8}(?:圖記|經費|款項|辦公室|場地)|個人身分/.test(q))return null;
+ const election=n=>law('公職人員選舉罷免法','D0020010',n), gift=n=>law('政治獻金法','D0020049',n);
+ return {direct:true,guarded:true,category:'一般協會｜理事長參選公職',title:'鄉長由理事長本人以個人身分登記，不能以協會名義登記',
+  summary:'符合法定資格的理事長，可以用自己的姓名及個人身分登記參選鄉長；協會不是候選人，也不能以協會圖記替代個人登記，或把協會背書當成法定的政黨推薦。',
+  steps:[['只列真實經歷，和協會出面支持不同','若只是如實填寫理事長經歷，按該次選舉公告及公報表件填寫。不要將個人經歷寫成協會已正式支持。資格、登記與公報填寫請向受理登記的選委會確認。'],['若涉及協會名義、款項或場地','不要只因本人是理事長就使用協會圖記或資源。若要用會費、補助款，或無償提供場地、設備等，先查章程、預算及款項用途；提供經濟利益可能屬政治獻金，需向監察院確認資格、限制及申報，不能只靠協會決議放行。依法設立的人民團體處所不得設為競選辦事處。']],
+  refs:[election(24),election(44),gift(2),gift(7),{title:'屏東縣選委會：鄉鎮市長候選人登記須知及書表範例',source:'https://web.cec.gov.tw/ptec/article/63554'}]};
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
