@@ -456,10 +456,34 @@ function chairPublicCandidacy(q){
   steps:[['只列真實經歷，和協會出面支持不同','若只是如實填寫理事長經歷，按該次選舉公告及公報表件填寫。不要將個人經歷寫成協會已正式支持。資格、登記與公報填寫請向受理登記的選委會確認。'],['若涉及協會名義、款項或場地','不要只因本人是理事長就使用協會圖記或資源。若要用會費、補助款，或無償提供場地、設備等，先查章程、預算及款項用途；提供經濟利益可能屬政治獻金，需向監察院確認資格、限制及申報，不能只靠協會決議放行。依法設立的人民團體處所不得設為競選辦事處。']],
   refs:[election(24),election(44),gift(2),gift(7),{title:'屏東縣選委會：鄉鎮市長候選人登記須知及書表範例',source:'https://web.cec.gov.tw/ptec/article/63554'}]};
 }
+function unresolvedBudgetAndJointEvents(q){
+ const multi=/(?:另(?:外)?|還|也|順便)(?:還|想|要)?問|不是問/.test(q);
+ if(multi)return null;
+ const a={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(/協會|社會團體/.test(q)&&/年度預算|年度收支預算|今年.{0,5}預算/.test(q)&&/沒通過|未通過|沒過|被否決|未獲通過|沒有通過|沒(?:有)?開.{0,5}大會/.test(q)&&/活動/.test(q)&&/還可以|還能|照辦|繼續|怎麼辦/.test(q)&&!/公會|工會|合作社|基金會|第一次|首年|第一年|上年度決算|補助核銷|已經通過|已通過/.test(q)){
+  return {...a,category:'一般協會｜預算未過與活動安排',title:'年度預算沒通過，先不要承諾沒有核准經費的新活動',
+   summary:'先確認大會是已開會而預算遭否決，還是因故沒如期開會。若已遭否決，不要自行動支或改用理監事決議取代；應補正計畫及預算，再依章程提會員（代表）大會審議。',
+   steps:[['只有因故未能如期開大會，才查第11條例外','若符合因故未能如期召開大會的情況，可先由理事會及監事會或理監事聯席會議通過，事後提交大會追認，再向主管機關備查；不能拿這個例外推翻大會已作成的否決決議。'],['已有契約或原核准項目另查','已合法承諾的契約或原有核准預算，不因新案沒過便能一概取消或繼續花。先逐項核對原授權、有效期間、契約責任及款項限制，不能確認或有急迫付款時，先找主管機關核對。']],
+   refs:[finance(11)]};
+ }
+ if(/合作社/.test(q)&&/協會|社會團體/.test(q)&&/一起辦|合辦|共同辦|聯合辦|合辦同一/.test(q)&&/活動|講座|市集/.test(q)&&/經費|預算|費用|出錢|分攤/.test(q)&&!/信用合作社|公會|工會|商業會|基金會|同一個帳戶|勸募|募款/.test(q)){
+  return {...a,category:'合作社與協會｜合辦活動與分攤',title:'可以依約分攤合辦費用，但不能把兩邊的帳混在一起',
+   summary:'先確認活動符合雙方章程與業務，各自依法完成預算與授權，再書面寫清楚誰訂約、誰付哪些項目；合辦不等於可以直接拿另一方的錢來用。',
+   steps:[['分開保留憑證與帳目','兩個團體分開對帳。若各自付廠商，各依實際交易取得憑證；若一方代墊再結算，雙方按合辦約定和實際交易留存分攤明細及相關憑證，不重複報支。'],['補助款或其他專款要另外核對','先看核定計畫與用途是否允許合作分攤，不能因兩邊都同意就自行挪用、核銷或共用帳戶；不清楚先找原核定機關。']],
+   refs:[law('合作社法','D0050112',2),law('合作社法','D0050112',36),{title:'合作社財務報表及經費處理準則',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050114'},finance(11),finance(17)]};
+ }
+ if(/協會|社會團體/.test(q)&&/名下|協會的(?:車|公務車)|會車/.test(q)&&/車禍|撞傷|撞到|交通事故/.test(q)&&/理事長|會長/.test(q)&&/賠|責任/.test(q)&&!/公會|工會|合作社|基金會|刑事|肇逃|車牌/.test(q)){
+  return {...a,category:'一般協會｜協會車輛事故',title:'車是協會的，不代表理事長個人一定要賠',
+   summary:'先確認誰開車、當時是否執行職務，以及協會是否已登記為法人。車輛登記在協會名下，不能單憑車主或職稱，就認定理事長個人有責。',
+   steps:[['理事長本人駕車與其他人開車分開看','若理事長是駕駛，依民法第191條之2等規定判斷駕駛人的責任；若他是有代表權之人，且在執行職務時致他人受損，已登記的法人可能依第28條與行為人連帶負責。若是受僱人執行職務，另看第188條及其例外。'],['先保留事故資料和通知保險','確認駕駛、用車授權、是否執行職務及保單資料。有人受傷先救護及報警。未登記為法人、責任有爭議，或理事長不是駕駛但有人主張他有其他過失時，須由法律專業依事實判斷。']],
+   refs:[law('民法','B0000001',28),law('民法','B0000001',188),law('民法','B0000001','191-2')]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
