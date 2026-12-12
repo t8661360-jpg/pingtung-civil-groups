@@ -341,10 +341,33 @@ function paperElectionSafeguards(q){
  }
  return null;
 }
+function closeoutEntityAndAudit(q){
+ const general={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const multiline=(q.match(/[?？]/g)||[]).length>1||/另外|順便|還想問/.test(q);
+ if(!multiline&&/商業同業公會|商業公會/.test(q)&&/理事長|理監事|理事|監事/.test(q)&&/併購|收購|被合併|吸收合併|合併消滅|合併存續/.test(q)&&/公司|行號/.test(q)&&!/工業同業公會|職業工會|合作社|不是.{0,6}(?:併購|合併)|兩家公會合併/.test(q)){
+  return {...general,category:'商業同業公會｜會員公司併購',title:'公司被併購，先分清原會員公司的法人是否消滅',
+   summary:'原會員公司若因合併消滅，原指派的會員代表失去資格，依商業團體法第25條應解任理事、監事；理事長若因此失去理事資格，也不能繼續任理事長。後來由存續公司合法指派為會員代表，不會因此恢復原任職位。若只是股權轉手、原公司仍是同一法人，不能只憑併購就認定應解任。',
+   steps:[['先看合併或收購的實際結果','核對變更登記及生效日、哪一家公司存續、原公司是否仍為合格會員，以及這位理事長是否仍是適格且登記的會員代表。即使公司仍存續，也要確認有沒有改派代表、身分變更、退會或停權等。'],['如已喪失資格','依第25條辦理理事或監事遞補，再分開依第20條、章程及適用選務程序處理理事長出缺及異動；不是由新公司接手原理事長席次。將登記與代表資料交公會和主管機關核對後辦理。']],
+   refs:[business(14),business(16),business(20),business(25),{title:'內政部台內中社字第0910029909號函（兩會員公司合併）',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=219580'}]};
+ }
+ if(!multiline&&/監事會|協會監事|社團監事/.test(q)&&/會計師/.test(q)&&/查帳|查核|稽核|調帳/.test(q)&&/請|找|委任|委託|費用|誰出/.test(q)&&!/工會|公會|合作社|基金會|不是.{0,6}(?:會計師|查帳)/.test(q)){
+  return {...general,category:'一般協會｜監事會查核與會計師費用',title:'監事會可依法查帳，但不能逕認可代協會委任並支出',
+   summary:'一般協會的財務由監事會查核，必要時可開臨時監事會議。第22條沒有直接授權監事會可單方以協會名義委任會計師，或規定費用一定由協會出。第11條的決算金額達新臺幣1,500萬元得委請會計師「簽證」，和這裡另聘人協助查帳是兩件事。',
+   steps:[['查帳權與委任分開','可先由監事會正式記錄查帳範圍、理由及是否需要專業協助，依查核權查閱必要憑證；不用先取得另外聘請會計師的同意才開始法定查核。'],['讓協會出錢前要核對什麼','先核章程、財務規則與核定預算，分別確認誰有權決定費用、誰能代表協會簽約，以及適用科目和憑證。查無權限或涉及利益衝突時，備妥監事會紀錄、預算及委任草案向主管機關確認。不要先以協會名義簽約或墊款，也不能說一定由監事個人負擔。']],
+   refs:[finance(11),finance(17),finance(22),people(18)]};
+ }
+ if(!multiline&&/社區發展協會|社區協會/.test(q)&&/一般協會|一般社團|一般社會團體/.test(q)&&/改名|改成|改為|轉型|變成|換成/.test(q)&&!/不是.{0,7}(?:改名|轉型|一般協會)|僅比較|章程範本|哪個比較/.test(q)){
+  return {...general,category:'社區發展協會｜更名或轉型',title:'先分清只是更名，還是變更設立性質或另設新會',
+   summary:'只是同一團體改名稱，與改成一般協會、改變宗旨或組織區域不同。只改名且立案主體不變，不能因名稱改了就要求原會員重入；若另成立新團體，原會員不會自動變成新會會員。先不要假定能單靠修章直接轉型，也不要先解散。',
+   steps:[['拿新舊章程比對','對照名稱、宗旨、組織區域、會員資格、核立機關及是否有法院法人登記。現行社區發展工作要點第4點以村里為單位、不超出鄉鎮市區為原則。只是更名時依人民團體法第12、27條及章程處理修章和主管機關程序；若同一團體另改會員資格，不直接推定原會籍不變。'],['決議前先確認立案路徑','把新舊章程對照、立案證明和想保留的會籍內容交縣府，並依需要透過鄉鎮市窗口確認是原團體變更還是需另辦設立。涉及資產、補助或法院登記另核處理；未確認前，不先轉移資產、解散或重辦會員入會。']],
+   refs:[people(5),people(12),people(27),{title:'衛生福利部社區發展工作要點第4點（114年7月1日）',source:'https://www.mohw.gov.tw/dl-95694-5dc346e5-6659-487b-9bb3-42e733c51da1.html#page=1'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
