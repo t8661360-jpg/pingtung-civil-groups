@@ -131,3 +131,50 @@ for(const q of ['志工沒有受傷，志工的醫療費可以用補助款嗎？
  const donation=JSON.stringify(a('社區發展協會可以接受政黨捐款嗎，要開收據嗎'));
  for(const x of [/開正式收據並留存根/,/不能只憑/,/先不要收或動支/])assert.match(donation,x);
 }
+
+{
+ const {priorityCompound:answer}=require('./verified-mixed-questions.js');
+ const forward='銀行存款利息有上限嗎？合作社清算報告多久要送？';
+ const reverse='一般合作社清算報告幾天要送？銀行定存利率最高多少？';
+ const oral='錢存在銀行，利息會封頂嗎？合作社的清算報告要幾時送？';
+ for(const q of [forward,reverse,oral]){
+  const {steps,refs,questionState}=answer(q),text=JSON.stringify(steps);
+  assert.match(text,/銀行存款不是合作社社股/);
+  assert.match(text,/銀行的牌告及該存款產品條款/);
+  assert.match(text,/清算事務終了後.*20日內.*主管機關.*各社員.*法院/);
+  assert.doesNotMatch(text,/百分之十|10%/);
+  assert.deepEqual(refs.map(r=>r.title),['銀行法第41條','合作社法第65條']);
+  assert.equal(questionState.focus,'cross-mixed');
+ }
+ assert.equal(answer(reverse).steps[0][0],'清算終結報告');
+ const combos=[
+  ['銀行存款利息有上限嗎？信用合作社清算報告多久要送？',/信用合作社清算報告/,/先向該案主管機關確認/],
+  ['銀行存款利息有上限嗎？合作社股金利息上限？',/一般合作社股息/,/社股年息不得超過百分之十/],
+  ['不是股金，是銀行存款利息有上限嗎？合作社清算報告多久要送？',/合作社清算報告/,/20日內/]
+ ];
+ for (const [q,title,body] of combos){
+  const r=answer(q);assert.match(r.title,title);
+  assert.match(r.steps[0][1],/銀行存款不是合作社社股/);
+  assert.doesNotMatch(r.steps[0][1],/百分之十|10%/);
+  assert.match(r.steps[1][1],body);
+ }
+ for(const q of [
+  '銀行貸款利率有上限嗎？合作社清算報告多久要送？',
+  '股份有限公司股息有上限嗎？合作社清算報告多久要送？',
+  '銀行存款利息有上限嗎？合作社清算報告多久要送？入社費怎麼處理？',
+  '銀行跟合作社的存款利息有上限嗎？合作社清算報告多久要送？'
+ ])assert.doesNotMatch(answer(q)?.title??'',/銀行存款利率與合作社清算報告/);
+}
+
+{
+ const {priorityCompound:answer}=require('./verified-mixed-questions.js');
+ for(const q of ['社區發展協會的理事長可以同時當工會理事長嗎','工會理事長能不能兼任社區發展協會理事長？']){
+  const r=answer(q),t=JSON.stringify(r);
+  assert.match(t,/不會觸發工會法第19條/);
+  assert.match(t,/工會理事長應具理事身分/);
+  assert.match(t,/工會會員參加工業團體或商業團體者/);
+ }
+ for(const q of ['社區發展協會理事長可以兼任商業同業公會理事長嗎？','社區發展協會理事長可以同時當工會理事長嗎？要報備嗎？','工業團體理事長可以同時當工會理事長嗎？']){
+  assert.doesNotMatch(answer(q)?.title??'',/社區發展協會理事長能否兼任工會理事長/);
+ }
+}

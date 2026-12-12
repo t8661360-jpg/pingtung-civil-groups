@@ -1385,7 +1385,44 @@ function catchupSecondPass(q){
  return null;
 }
 
+function bankDepositAndCoopReport(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!t||t.length>125||/儲蓄互助社|信用部|保險合作社|協會|公會|工會|公司|借款|貸款|借貸|違約|稅|扣繳|債權催告|剩餘財產/.test(t))return null;
+ const clean=t.replace(/^(?:更正[:：,，]?|不是(?:合作社的?)?(?:股金|股息|社股)(?:的)?(?:利息)?[,，]而?是)/,'');
+ const chunks=clean.split(/[?。;!]|[,](?=還|另外|那|以及)|另外(?:也)?(?:想)?問|順便(?:也)?(?:想)?問/).filter(Boolean);
+ if(chunks.length!==2)return null;
+ const legs=chunks.map(x=>{
+  const bank=/銀行(?:的)?(?:一般)?(?:定期存款|活期存款|定存|活存|存款)|存(?:在|到)銀行/.test(x)&&/利(?:率|息)/.test(x)&&/上限|最高|封頂|限制|最多/.test(x)&&!/合作社|清算/.test(x);
+  const report=/合作社|信合社/.test(x)&&!(/銀行|存款|定存|活存/.test(x))&&(topics.report.hit(x)||/清算報告.{0,7}(?:幾時|啥時|多快|限幾日)/.test(x));
+  const share=/合作社/.test(x)&&!/銀行|存款|定存|活存|清算|信用合作社|信合社/.test(x)&&topics.interest.hit(x);
+  return bank?'bank':report?(/信用合作社|信合社/.test(x)?'creditReport':'report'):share?'interest':null;
+ });
+ const second=legs.find(k=>k&&k!=='bank');
+ if(!legs.includes('bank')||!second)return null;
+ const b=['銀行存款利率','銀行存款不是合作社社股，不適用合作社社股年息上限。銀行法第41條要求利率以年率表示並揭示；實際利率、優惠適用金額與期間，請核對該銀行的牌告及該存款產品條款。'];
+ const credit=second==='creditReport';
+ const line=credit?['信用合作社清算報告','信用合作社解散原則上要清算，合併或破產例外。信用合作社應先核對特別法與金管會的個案處分或命令；未規定的事項依合作社法第3條之1回到合作社法。第65條的一般規則是清算終結後20日內，但請先向該案主管機關確認報告受理對象及有無特別期限，不以銀行存款問題推定。']:topics[second].line;
+ const refs=credit?[law('信用合作社法','G0380058',35),coop('3-1'),coop(65)]:topics[second].laws;
+ const subject=second==='interest'?'一般合作社股息':credit?'信用合作社清算報告':'合作社清算報告';
+ return {direct:true,category:'存款與合作社財務',title:'銀行存款利率與'+subject+'，分開看',summary:'這是兩件不同的事，銀行存款利率不要套用合作社的社股規定。',steps:legs.map(k=>k==='bank'?b:line),refs:[{title:'銀行法第41條',source:'https://law.banking.gov.tw/Chi/FLAW/FLAWDOC01.aspx?lno=41&lsid=FL006378'},...refs],questionState:{focus:'cross-mixed'}};
+}
+
+function communityAndUnionChairs(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(t.length>83||(t.match(/[?？]/g)||[]).length>1||/公會|商業|工業|雇主|報備|選舉無效|罷免|違法|陳情|監事|以及|另問|還要|不(?:是|問)|改問/.test(t))return null;
+ const social=/社區發展協會(?:的)?(?:現任)?理事長/;
+ const union=/(?<!公)工會(?:的)?(?:現任)?理事長/;
+ if(!social.test(t)||!union.test(t)||!/可以|可否|能不能|能否|能夠|行不行/.test(t)||!/同時|兼任|兼當|兼做|兼職|一人|同一個人/.test(t))return null;
+ return {direct:true,category:'社區發展協會與工會',title:'社區發展協會理事長能否兼任工會理事長，要分別確認資格',summary:'只因擔任社區發展協會理事長，不會觸發工會法第19條的工商團體限制；但不能只憑這點就判定一定可以兼任。兩邊的資格、章程和選任程序都要符合。',steps:[
+ ['社區發展協會','社區發展協會屬社會團體，不等於商業團體或工業團體。先看協會章程，再依人民團體法第17條辦理理事長選任。'],
+ ['工會','工會理事長應具理事身分；工會會員參加工業團體或商業團體者，依法不得擔任工會理事長。另確認該工會章程的選任及兼任限制。'],
+ ['個案怎麼確認','若同時還有商業或工業團體身分，請把團體類型與兩邊章程分別提供給會務、勞工主管機關確認。不要把工會和公會當成同一類。']],
+ refs:[association(17),law('工會法','N0020001',12),law('工會法','N0020001',17),law('工會法','N0020001',19),{title:'衛福部：社區發展協會為社會團體',source:'https://dep.mohw.gov.tw/DOSAASW/cp-552-4779-103.html'}]};
+}
+
 function priorityCompound(q){
+ const communityUnion=communityAndUnionChairs(q);if(communityUnion)return communityUnion;
+ const depositAndReport=bankDepositAndCoopReport(q);if(depositAndReport)return depositAndReport;
  // Two verified cooperative topics must survive earlier conversational context and the generic dissolution answer.
  const coopTopics=identify(q);
  if(coopTopics?.length===2&&coopTopics.includes('interest')&&coopTopics.includes('report')){
