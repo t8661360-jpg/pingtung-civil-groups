@@ -323,10 +323,28 @@ function associationThirdPartyGuarantee(q){
    ['簽約前請主管機關及法律專業確認','備妥章程、登記狀態及銀行草約，確認民事責任及會內授權。未完成法人登記，也不能假設責任一定由協會承擔或全體會員共同承擔。已簽署者，保留完整契約及決議資料並諮詢；不要自行判定有效、無效或可以撤回。']],
   refs:[law('民法','B0000001',739),law('民法','B0000001',27),people(12),people(18)]};
 }
+function paperElectionSafeguards(q){
+ const separate=/合作社|公寓大廈|管委會|公職|立委|里長|里民|工會|公會|選委會|不是問|另問|另外|順便|還想問/.test(q)||(q.match(/[?？]/g)||[]).length>1;
+ if(separate)return null;
+ const election=n=>law('人民團體選舉罷免辦法','D0050093',n);
+ if(/選舉票|選票/.test(q)&&/不夠|不足|少印|發完|缺票/.test(q)&&/影印|加印|補印|複印/.test(q)&&!/電子|通訊|罷免/.test(q)){
+  return {direct:true,guarded:true,category:'人民團體｜紙本選票不足',title:'選票不夠，先暫停發票，不要私自影印發放',
+   summary:'如果是一般人民團體的紙本選舉，會員不能自行影印拿來投。選罷辦法第10條明定非由團體提供的選票無效；但第6條、第8條沒有明文說現場缺票時團體一律可以或一律不能補印。不能只因影印格式相同就當成有效。',
+   steps:[['由主席和監票人員先清點','先暫停發票，核對有資格領票、已領票、尚未領票與剩餘票數，保存原票及發票紀錄。查章程或本次選務規則；如有主管機關列席人員，立即說明，並向主管機關確認該場次可否補印、如何控管及是否能繼續。先不要讓同一人重複領票。'],['已使用補印票時','保留原票、補印及發放紀錄，將來源、張數、處理及現場異議記入會議紀錄；開票後依第26條包封保管。不能只憑是否影印就宣布全場選舉有效或無效。沒有查到一律要蓋圖記、由監票員簽章或採特定登記方式的中央通則，個案向主管機關確認。']],
+   refs:[election(6),election(8),election(10),election(26)],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
+ if(/選舉|改選|要選|參選/.test(q)&&/候選人|自己.{0,6}參選|也有參選|也有被提名|自己.{0,8}被提名/.test(q)&&/監票員|監票/.test(q)&&!/費用|酬勞|罷免|唱票|發票|記票|主席能不能|怎麼異議/.test(q)){
+  return {direct:true,guarded:true,category:'人民團體｜候選人兼任監票',title:'先確認是哪一類團體，再判斷候選人能否兼選務',
+   summary:'如果是一般人民團體，第8條要求確定監票等選務人員，但沒有明文規定候選人一律能或不能監票。為免候選人參與判定自己的票，建議先由本場未參選的人監票；這是避免爭議的做法，不是全國一律禁止。',
+   steps:[['選前先核適用規則','確認立案類型、章程與本次選務規則；有專法的團體不能直接套用。由主席依適用程序確定選務人員，並記錄安排。若只能由候選人兼任，先向主管機關確認，不要把未明文當成當然允許。'],['若已經投票','若對人員安排或認票有疑義，當場向主席提出並請記入會議紀錄，保留選務資料；是否影響結果要看適用規定和事實，不因兼任就自動判選舉無效。第10條列明部分無效認定由主席會同全體監票員辦理。']],
+   refs:[election(8),election(10)],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

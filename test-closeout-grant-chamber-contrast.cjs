@@ -217,3 +217,11 @@ for(const q of ['志工沒有受傷，志工的醫療費可以用補助款嗎？
   assert.doesNotMatch(a(q)?.title??'',/協會替他人作保/);
  }
 }
+
+for(const q of ['選舉票發完了不夠，可以臨時影印選票嗎','協會改選選票印不夠，可以臨時補印嗎？','協會紙本選票不夠了，可以影印幾張嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/非由團體提供的選票無效/);assert.match(JSON.stringify(r),/暫停發票.*核對.*一律要蓋圖記/);assert.equal(r.refs.length,4);
+}
+for(const q of ['選舉時候選人可以自己當監票員嗎','協會改選時，同一位候選人可不可以當監票員？','協會要改選，自己也有參選，能監票嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/沒有明文規定候選人一律能或不能監票/);assert.match(JSON.stringify(r),/未參選的人監票.*不是全國一律禁止/);
+}
+for(const q of ['合作社選舉候選人可以自己當監票員嗎？','管委會選票不夠可不可以影印？','協會改選是否要安排監票員？','協會紙本選票不夠可以影印嗎？另外會員大會如何報備？','選舉票可以怎麼設計？','協會改選票數比領票人數多算有效嗎？'])assert.equal(a(q),null,q);
