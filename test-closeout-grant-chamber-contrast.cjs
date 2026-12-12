@@ -95,3 +95,11 @@ for(const q of ['補助款還沒核銷，協會就被廢止立案了，錢要繳
 }
 assert.match(a('社區發展協會辦旅遊可不可以向居民收費')?.summary??'',/合法旅行社/);
 for(const q of ['商業同業公會的會費收據可以手寫嗎？','合作社監事全部辭職，誰審決算？','協會被廢止了，會費要不要全退？','會員大會剛通過決算，監事沒辭職，財務誰審？','社區協會辦旅遊的補助款怎麼核銷？'])assert.equal(a(q),null,q);
+for(const q of ['理事長不肯蓋章，協會存款領不出來怎麼辦','我們協會理事長拒絕用印，還能提款嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/並不因此出缺/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050097&flno=17')));
+}
+for(const q of ['理事長辭職、新理事長還沒選出來前，協會的錢可以先用原印鑑領嗎','協會理事長已辭任出缺，尚未改選，可以拿舊印鑑提款嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/舊印鑑.{0,26}不代表前任還有權代表/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050093&flno=27')));
+}
+assert.match(a('社區發展協會用補助款買的冷氣，可以裝在理事長家嗎')?.summary??'',/先把登記/);
+for(const q of ['合作社理事長拒絕用印，協會銀行帳戶可以提款嗎？','協會理事長沒辭職只是請假，銀行提款可用原印鑑嗎？','社區協會不是補助買的冷氣，可以裝理事長家嗎？'])assert.equal(a(q),null,q);

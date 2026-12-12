@@ -250,10 +250,33 @@ function outstandingFinanceCases(q){
  }
  return null;
 }
+function assetAndWithdrawalCases(q){
+ const base={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const election=n=>law('人民團體選舉罷免辦法','D0050093',n);
+ if(/理事長/.test(q)&&/協會|社會團體|團體存款/.test(q)&&/提領|提款|存款|領款|領.{0,4}錢|錢.{0,8}領/.test(q)&&/印鑑|蓋章|蓋.{0,8}章|用印/.test(q)&&!/工會|公會|合作社|基金會|商業會|農會|漁會|工業會|個人帳戶|遺產|法院扣押|停權|已變更印鑑|銀行單方面|另問/.test(q)){
+  const refused=/(?:不肯|不願|拒絕|不給).{0,6}(?:蓋章|用印|蓋.{0,4}章)/.test(q);
+  const resignation=/辭職|請辭|辭任|辭掉/.test(q)&&/還沒選|尚未|未選|沒選|出缺|空窗/.test(q)&&!/不是辭職|已撤回辭職|臨時請假/.test(q);
+  if(refused||resignation){
+   return {...base,category:'一般協會｜銀行提款與簽章',title:resignation?'理事長出缺不能只拿原印鑑提款':'負責人拒絕用印，不能省略應有簽章直接提款',
+    summary:resignation?'先查書面請辭是否已由理事會決議准辭。已依法出缺時，舊印鑑留在銀行或協會，不代表前任還有權代表。未確認新任或有權代理人、以及銀行的核驗程序前，不宜用原負責人印鑑繼續提領。':'社會團體提用存款，依法須由團體負責人、秘書長或總幹事及財務人員共同在領款憑證蓋章。理事長仍在任但拒絕簽章，並不因此出缺；不能由財務人員直接代蓋，也不能只靠一紙理事會決議就當銀行已接受替代印鑑。',
+    steps:[resignation?['先補上有權代表，再向銀行確認','依法出缺原則上一個月內補選；所遺任期不足六個月時，得在同期限依章程或互推程序代理。拿准辭、補選或代理決議和立案資料問原銀行應如何核驗、變更印鑑。不要把申請變更等同已可提款。']:['把拒簽及付款爭議攤開處理','將付款依據、期限、憑證、拒簽時間或理由向理事會報告並留紀錄，監事可就帳務或程序查核，但不能取代應有用印人。若涉及章程違反，請立案主管機關確認可採程序；別自行挪用帳外資金。'],
+    ['急付款項分別處理','把薪資、租金、補助核銷等期限列清，先向原銀行、相關付款對象或補助機關確認可用程序及能否展期。只透過正式窗口提供文件，不公開存摺、印鑑或完整帳號。']],
+    refs:[finance(17),people(18),people(58),...(resignation?[election(17),election(27)]:[])]};
+  }
+ }
+ if(/協會|社會團體/.test(q)&&/補助款|補助買|補助經費/.test(q)&&/設備|冷氣|空調|電腦|物品|器材/.test(q)&&/裝|放|搬|留/.test(q)&&/理事長家|理事長.{0,4}(?:住家|住宅|私人住所)|私人住家|個人家|自己家/.test(q)&&!/公會|合作社|基金會|材料補助|住宅修繕|租金|另問|不是補助|沒有補助/.test(q)){
+  return {...base,category:'社區協會｜補助設備放置',title:'補助設備不要自行放在理事長住家私用',
+   summary:'補助買的冷氣等設備要照核定計畫的用途與地點使用，不能因為是理事長家就自行安裝或變成私人使用。若住家同時是核准的服務場地，也不要只憑是會址就先裝；先把登記、使用情形、管理與查核方式給原補助機關確認，必要時先申請變更。',
+   steps:[['尚未安裝','核對核定函、計畫、財產清冊與場地許可；若用途或地點不符，先不要支出或核銷。對屏東縣府案，也要查該補助項目本身能否購置設備。'],
+   ['已安裝或已報帳','別私下移轉、賣掉或把設備記為理事長個人所有。保留發票、設備編號與付款資料，向原補助機關據實說明並確認須否遷回、更正、追回及如何辦理。']],
+   refs:[people(18),finance(4),{title:'屏東縣政府對民間團體補助經費作業要點及核銷規定',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
