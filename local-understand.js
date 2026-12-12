@@ -108,7 +108,16 @@
     if (b && a.s - b.s < GAP) return null;
     return { canon: a.q, score: a.s, runnerUp: b ? b.q : '' };
   }
-  const api = { norm, rank, understand, build, MIN, GAP };
+  // 給雲端語意層用：候選題和問句的團體類型、會議種類、角色、主題、問法種類都要一致才算同一件事
+  function compatible(q, cand) {
+    const n = norm(q), c = norm(cand);
+    const ORG = /協會|公會|工會|團體|社區|合作社|社員|理事|監事|會員|大會|章程|本會|會務|會址|立案|籌組|成立|改選|總幹事|圖記|募款|勸募|補助|志工/;
+    if (!ORG.test(n)) return false;
+    if (!SLOTS.every(([, l]) => sameSet(slotOf(n, l), slotOf(c, l)))) return false;
+    return KIND(n) === KIND(c);
+  }
+  const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));
+  const api = { norm, rank, understand, build, compatible, sameType, MIN, GAP };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
   root.LocalUnderstand = api;
@@ -150,8 +159,16 @@
       if (raw.length < 6 || raw.length > 120 || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return out;
       if (!MENU.test(title) && !aliasOf(raw)) return out; // 人工核對過的說法即使原本答偏也換成正確題目；其他只救選單和難倒
       const hit = understand(raw, bankOf());
-      if (!hit) return out;
-      rescuing = { user: raw, canon: hit.canon, used: false };
+      if (!hit) { lastMiss = raw; return out; }
+      startRescue(raw, hit.canon);
+    } catch (e) { rescuing = null; }
+    return out;
+  };
+  let lastMiss = null;
+  // 用指定的標準問句重新回答（本機理解層和雲端語意層共用）
+  function startRescue(raw, canon) {
+    try {
+      rescuing = { user: raw, canon, used: false };
       const t0 = Date.now();
       (function go() {
         if (typeof busy !== 'undefined' && busy && Date.now() - t0 < 4000) return setTimeout(go, 40);
@@ -160,6 +177,8 @@
         setTimeout(() => { if (rescuing && rescuing.user === raw) rescuing = null; }, 8000);
       })();
     } catch (e) { rescuing = null; }
-    return out;
-  };
+  }
+  api.rescue = startRescue;
+  api.busy = () => !!rescuing;
+  api.lastMiss = () => lastMiss;
 })(typeof window !== 'undefined' ? window : globalThis);
