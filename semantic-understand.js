@@ -3,12 +3,12 @@
    1. 把民眾原句送到 Worker 的 /search，取回題庫（data/keyword-questions.json）裡意思最接近的 5 題。
    2. 依序檢查：相似度夠高，而且團體類型、會議種類、角色、主題、問法種類都和原句一致（LocalUnderstand.compatible）。
    3. 相似度 0.93 以上又通過檢查的第一題，交給本機理解層用那一題重新回答；答案仍是題庫已核對的答案，畫面會註明「小屏把您的問題理解成…」。
-   4. 沒有把握直接回答時，改列出意思最接近、團體類型相同的幾題（0.75 以上）讓民眾點選，取代原本的選單或「難倒小屏」。
+   4. 沒有把握直接回答時，改列出意思最接近、團體類型相同的幾題（0.82 以上）讓民眾點選，取代原本的選單或「難倒小屏」。
    端點寫在 index.html 的 <meta name="semantic-endpoint">；留空就不啟用。
    測試開關：網址加 ?sem=1 強制啟用、?sem=0 停用（只影響這次瀏覽）。 */
 (function () {
   'use strict';
-  const MIN = 0.93, MENU_MIN = 0.75;
+  const MIN = 0.93, MENU_MIN = 0.82;
   const meta = document.querySelector('meta[name="semantic-endpoint"]');
   const qs = new URLSearchParams(location.search);
   let base = (meta && meta.content || '').replace(/\/+$/, '');
@@ -18,6 +18,7 @@
   const LU = () => window.LocalUnderstand;
   const MENU = /^您是不是要問以下相關的問題？$|難倒小屏/;
   const tried = new Set();
+  let current = ''; // 畫面上最新一題的民眾原句；雲端結果回來時若民眾已經問了別題，就丟掉不用
   function search(q) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 4000);
     return fetch(base + '/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }), signal: ctl.signal })
@@ -36,6 +37,8 @@
   renderAnswer = function (q, a) {
     const out = prev(q, a);
     try {
+      const shown0 = window.__p1Display && window.__p1Display.canon === q ? window.__p1Display.user : q;
+      current = String(shown0 || '').trim();
       const lu = LU();
       if (!lu || typeof lu.rescue !== 'function' || lu.busy()) return out;
       const title = (document.querySelector('#board .atitle') || {}).textContent || '';
@@ -48,7 +51,7 @@
       search(raw).then(j => {
         const hit = j && j.ok && pick(raw, j.top);
         window.__semLast = { q: raw, top: j && j.top, pick: hit ? hit.q : '' };
-        if (!j || !j.ok || lu.busy()) return;
+        if (!j || !j.ok || lu.busy() || current !== raw) return;
         const now = (document.querySelector('#board .atitle') || {}).textContent || '';
         if (!MENU.test(now)) return; // 等待期間畫面已經換成別的答案
         if (hit) return lu.rescue(raw, hit.q);
