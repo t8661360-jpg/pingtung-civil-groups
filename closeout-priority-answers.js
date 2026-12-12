@@ -480,10 +480,28 @@ function unresolvedBudgetAndJointEvents(q){
  }
  return null;
 }
+function ordinaryElectionConduct(q){
+ if(/合作社|工會|公會|商業會|基金會|農會|漁會|村里長|里長|鄉長|鎮長|縣長|議員|立委|公職|(?:另(?:外)?|還|也|順便)(?:還|想|要)?問/.test(q))return null;
+ const voting=n=>law('人民團體選舉罷免辦法','D0050093',n);
+ const a={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(/改選|選舉/.test(q)&&/候選人|參選|選理事|理監事/.test(q)&&/傳單|文宣|自我介紹/.test(q)&&/請.{0,5}(?:吃飯|吃餐)|餐敘|餐會/.test(q)&&!/不是.{0,6}(?:改選|選舉)|會費|補助核銷/.test(q)){
+  return {...a,category:'一般協會｜改選宣傳與餐敘',title:'一般協會改選：發文宣與請會員吃飯，要分開判斷',
+   summary:'單純介紹候選人、發文宣，先核章程及本次選務公告的時間、地點與方式，不能在圈票時監看、勸誘或干涉。不要把請客、送禮或其他好處跟投票或支持綁在一起。',
+   steps:[['文宣與投票現場分開','選前依公告提供同等發表機會。選舉中若有人妨礙秩序或在旁干涉圈票，依第9條由監票員先依規處理，主席不是看到傳單就能自行宣布停權。'],['一般會務用餐與候選人招待不同','公開、依既定規則辦的例行餐敘，不因碰上改選就當然有違規；候選人為拉票特別請客，或以投票支持為條件的情況，先不要辦，不憑一句話判定有無違法。已發生爭議，保存公告、邀請及會議紀錄，由出席選舉的會員（代表）當場提出，或於結果宣布日起15日內向團體書面提異議。']],
+   refs:[voting(6),voting(8),voting(9),voting(25)]};
+ }
+ if(/監事/.test(q)&&/會員(?:代表)?大會|會員大會/.test(q)&&/主席|主持/.test(q)&&/監票/.test(q)&&/可以|可否|能不能|能當|能兼/.test(q)&&!/不是.{0,5}(?:監事|會員大會)|通訊選舉|通訊投票|線上投票/.test(q)){
+  return {...a,category:'一般協會｜監事、主持與監票',title:'監事不會自動成為大會主席或監票員，兩個角色分開安排',
+   summary:'一般協會的監事不因職務當然取得主席或監票資格，也不能只憑監事身分就認定一律不得擔任。大會主席、改選議程主持人與監票員須依各自的規則產生。',
+   steps:[['主持大會和召集大會不同','會員（代表）大會一般由理事長召集。要由監事主持，先核章程、代理或主席推選程序；若改選議程依法另推主持人，應與原主持人分開記錄。'],['監票要由適當的人正式負責','依第8條確定選務人員，依第10條等辦理有爭議的票；建議主持與監票分開，候選人不要兼監自己的選舉，避免利益衝突，不把建議寫成全國一律禁止。核對章程、本次選務規則及有無其他適用規定。']],
+   refs:[people(25),guidance(10),voting(8),voting(10),{title:'內政部函釋：分辨主持選舉議程的主席與該項監票員',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=219824'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
