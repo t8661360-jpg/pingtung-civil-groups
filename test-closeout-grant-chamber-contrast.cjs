@@ -113,3 +113,21 @@ for(const q of [
 }
 for(const q of ['志工沒有受傷，志工的醫療費可以用補助款嗎？','有人受傷但不是志工，醫藥費可以核銷補助款嗎？','志工服務受傷，醫藥費可以用補助款嗎？另問監事選舉。'])
  assert.doesNotMatch(a(q)?.category??'',/受傷與補助核銷/,q);
+{
+ const {priorityCompound}=require('./verified-mixed-questions.js');
+ for(const q of ['股金的利息有上限嗎？一般合作社清算結束多久內呈報清算報告？','一般合作社完成清算幾天內要報主管機關？社股的年息最高多少？']){
+  const r=priorityCompound(q);
+  assert.equal(r?.questionState?.focus,'cross-mixed');
+  assert.equal(r.steps.length,2);
+  for(const x of [/20日內造具報告書/,/分送各社員/,/不得超過百分之十/,/沒有結餘就不能發息/])assert.match(JSON.stringify(r.steps),x);
+ }
+ for(const q of ['銀行存款利息有上限嗎？合作社清算報告多久要送？','信用合作社清算報告多久要送？股息上限？','合作社清算報告多久要送？股息上限？怎麼報稅？','合作社完成清算多久要報主管機關？'])
+  assert.notEqual(priorityCompound(q)?.title,'合作社清算報告與股息上限，分開看');
+ const insurance='志工參加協會活動受傷，保險費可以用補助款支付嗎';
+ for(const q of [insurance,'志工在活動跌倒了，想補辦意外險，補助經費可以拿來付保費嗎？']){
+  const r=a(q);for(const x of [/事故當時有無有效/,/不能靠事後投保補回這次/,/不能冒列保費/,/原補助機關/])assert.match(JSON.stringify(r),x,q);
+ }
+ assert.doesNotMatch(a('協會志工交通費與意外保險費，可以用補助款核銷嗎？')?.category??'',/事故後/);
+ const donation=JSON.stringify(a('社區發展協會可以接受政黨捐款嗎，要開收據嗎'));
+ for(const x of [/開正式收據並留存根/,/不能只憑/,/先不要收或動支/])assert.match(donation,x);
+}

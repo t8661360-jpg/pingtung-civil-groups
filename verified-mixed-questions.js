@@ -1386,6 +1386,13 @@ function catchupSecondPass(q){
 }
 
 function priorityCompound(q){
+ // Two verified cooperative topics must survive earlier conversational context and the generic dissolution answer.
+ const coopTopics=identify(q);
+ if(coopTopics?.length===2&&coopTopics.includes('interest')&&coopTopics.includes('report')){
+  const out=identifiedAnswer(coopTopics);
+  return {...out,questionState:{focus:'cross-mixed'}};
+ }
+
  const second=catchupSecondPass(q);if(second)return second;
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>165||/更正|補充|換題|換一題|新問題|不問|不是(?:一般|普通)?(?:協會|合作社)|法院撤銷|個資外洩|賠償|偽造|另案/.test(t)||(t.match(/[?？]/g)||[]).length>2)return null;
