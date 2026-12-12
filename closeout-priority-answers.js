@@ -364,10 +364,43 @@ function closeoutEntityAndAudit(q){
  }
  return null;
 }
+function filingAndElectionStages(q){
+ const common={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const elect=n=>law('人民團體選舉罷免辦法','D0050093',n);
+ const mixed=(q.match(/[?？]/g)||[]).length>1||/另外|順便|還想問/.test(q);
+ if(!mixed&&/選舉票|選票/.test(q)&&/印錯|漏印|名字印錯|候選人.{0,5}漏掉/.test(q)&&/重印|重選|重投|怎麼辦|如何處理/.test(q)&&!/合作社|管委會|公職|工會|公會|非紙本|不是.{0,6}印錯|只是缺票/.test(q)){
+  return {...common,category:'人民團體｜紙本選票誤印',title:'發現選票印錯，先停發並依有沒有投票分開處理',
+   summary:'不要自行把已投票作廢，也不要混用新舊票。選罷辦法規定選票格式及選務程序，但沒有規定只要有誤印就能現場重印重投或一定得全場重選。先由主席與監票人員核對錯誤及發票、投票進度。',
+   steps:[['還沒有發票','先暫停發放，核對當次採用的合法選票格式及候選名單；選票採候選人參考名單與採列全體被選舉人姓名，並不相同。依章程及本次選務規則處理，必要時先向主管機關確認更正方式。'],['已發票或有人已投','保留原票、票匭與發票紀錄，記錄錯誤、票數和現場異議；向主管機關確認如何繼續、是否能重印與已投票應如何處理。出席選舉會員可當場提出程序異議，或在結果宣布之日起十五日內書面向團體提出（第24條）；不要把反映問題當成主管機關已決定重選。']],
+   refs:[elect(6),elect(8),elect(10),elect(24),elect(26)]};
+ }
+ if(!mixed&&/合作社/.test(q)&&/社員(?:代表)?大會/.test(q)&&/派員|列席|縣府.{0,6}監選/.test(q)&&!/信用合作社|農會|漁會|不開|不召集|改期|報備期限|通知社員|通訊投票/.test(q)){
+  return {...common,category:'普通合作社｜社員大會與主管機關列席',title:'普通合作社社員大會，不直接套協會的派員列席規定',
+   summary:'一般協會的會員大會，依人民團體法第26條應報請主管機關派員列席，並非主管機關一定會到。普通合作社的社員（代表）大會另依合作社法辦理；我沒有查到中央通則要求每場都報請縣府派員列席。',
+   steps:[['依場次確認','仍要依合作社法、章程及適用選務規定辦理社員通知、召集及改選等。縣府對特定社別、改選或專案另有書面通知時，確認該案應送文件與時間；不要把「未查到一律請列席」當成「不用通知社員」或「會後文件都不用報」。']],
+   refs:[people(26),law('合作社法','D0050112',36),law('合作社選舉罷免辦法','D0050022',2)]};
+ }
+ const assembly=/會員(?:代表)?大會|(?:協會|社會團體).{0,8}大會/.test(q);
+ const publicActor=/縣府|主管機關|社會處/.test(q);
+ const other=/合作社|公會|工會|大廈|管委會|公司股東|基金會/.test(q);
+ if(!mixed&&assembly&&publicActor&&!other&&/紀錄|記錄/.test(q)&&/寫錯|打錯|誤植|記錯|更正|補正/.test(q)&&/已.{0,4}(?:報|送)|報備後|送過|送出後/.test(q)&&!/沒有報|還沒報|尚未報|沒有寫錯/.test(q)){
+  return {...common,category:'一般協會｜已報備的會議紀錄更正',title:'可以向原收件機關申請補正，先分清誤植或改決議',
+   summary:'若原紀錄確實寫錯，不要直接換掉舊檔：保留原件、核對實際會議資料，備妥更正對照及證明，向原收件的縣府承辦確認補正。更正筆誤不能拿來改寫大會實際通過的決議。',
+   steps:[['文字或數字誤植','核對原始記錄、議案、點名或計票資料，依章程與原承辦要求確認紀錄、附更正前後說明及原報備文號。若涉及決議真意或想變更決議，先確認是否應重提會員大會；不能單靠理事會改寫大會決議。'],['時限分清楚','會務輔導辦法第12條的閉會後三十日內報備是原會議紀錄申報期限，不是全國統一的更正期限。若決議本身是應專案核備的事項，另依其程序辦理。']],
+   refs:[guidance(12),people(27),{title:'內政部會議紀錄報備與專案核備函釋',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=220081'}]};
+ }
+ if(!mixed&&assembly&&publicActor&&!other&&/理事長/.test(q)&&/不肯蓋|拒絕.{0,5}(?:蓋章|用印|簽)|不願用印|不簽/.test(q)&&/報|送件|送縣府/.test(q)&&!/提款|銀行|解任|罷免/.test(q)){
+  return {...common,category:'一般協會｜報備用印遭拒',title:'理事長拒絕用印，先保全會議紀錄並向縣府說明',
+   summary:'拒絕蓋章不等於大會決議當然無效，也不代表他人可替理事長簽名蓋章。大會會議紀錄仍應在閉會後三十日內報備；請在期限內向原承辦說明並請確認可接受的補件方式。',
+   steps:[['保留足以核對的紀錄','留存大會決議、出席及表決資料和催辦紀錄；請理事長說明是拒簽報備公文、對會議紀錄有異議，或另有用印授權問題。對於依法需專案報核的決議，與單純會議紀錄報備分開。'],['不要自行冒用圖記或名義','會員或理監事可依內政部函釋向主管機關反映未報，請其輔導補報；縣府是否接受其他有權代表具名或先送資料、後補印，須看章程、程序與承辦答覆，不把替代送件當成通則。']],
+   refs:[guidance(12),people(27),{title:'內政部理事長未執行決議或未報會議紀錄函釋',source:'https://www.moi.gov.tw/News_Content.aspx?n=14143&s=220302'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
