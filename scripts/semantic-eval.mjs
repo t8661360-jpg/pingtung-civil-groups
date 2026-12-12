@@ -6,6 +6,7 @@ import fs from 'node:fs';
 const BASE = (process.env.BASE_URL || 'http://localhost:8765/').replace(/\/?$/, '/');
 const SET = JSON.parse(fs.readFileSync(process.env.SET || 'verify/semantic-paraphrase-90.json', 'utf8')).items;
 const QS = process.env.QS ? '&' + process.env.QS : '';
+const SETTLE_MS = Number(process.env.SETTLE_MS) || 3500;
 const MENU = /您是不是要問以下相關的問題|難倒小屏/;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
@@ -22,7 +23,7 @@ async function ask(q) {
   for (const t0 = Date.now(); Date.now() - t0 < 15000;) {
     const [b, cur] = await page.evaluate(() => [typeof busy !== 'undefined' && busy, (document.querySelector('#board') || {}).innerHTML || '']);
     if (cur !== last) { last = cur; since = Date.now(); }
-    else if (!b && Date.now() - since >= 1200) break; // 語意層是非同步的，多等一下確定畫面不再變
+    else if (!b && Date.now() - since >= SETTLE_MS) break; // 語意層是非同步的，多等一下確定畫面不再變（雲端第一次查詢約1–1.5秒）
     await page.waitForTimeout(120);
   }
   const title = (await page.$eval('#board .atitle', e => e.innerText).catch(() => '')) || '';
