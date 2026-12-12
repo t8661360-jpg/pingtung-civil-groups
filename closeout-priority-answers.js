@@ -163,10 +163,28 @@ function electionAndAttendance(q){
  }
  return null;
 }
+function cooperativeSharesAndEventReferral(q){
+ const common={direct:true,guarded:true};
+ if(/合作社/.test(q)&&/勞務|勞力|工資|薪水|報酬/.test(q)&&/股金|社股|股款/.test(q)&&/換|抵|代替|替代|折算|繳|算成/.test(q)&&!/信用合作社|出社|退還|退股|強制執行|債權人|其他問題|另外|順便|還想問/.test(q)){
+  const coop=n=>law('合作社法','D0050112',n);
+  return {...common,category:'一般合作社｜勞務與認股分流',title:'提供勞務不是繳股；不能拿欠薪抵未繳的社股',
+   summary:'勞動合作社提供勞務，是合作社的業務，不等於社員已繳股金。社員已認購但未繳的社股，依合作社法第18條，不得用對合作社或其他社員的債權抵銷；例如不能把應領而未領的工資直接拿來抵。',
+   steps:[['把認股繳款與勞務報酬分開','依第17條每位社員至少認購一股，第一次所繳不得低於所認股款的四分之一。按章程及適用規定核對繳付方式、期限與憑證；勞務報酬另依實際法律關係處理，不製作已繳股款的不實紀錄。'],
+    ['不要援引廢止準則','舊市區鄉鎮保合作社章程準則曾有勞力折算文字，但已廢止，不能當成今天的依據。若有人主張另有現行特殊規定，請向原主管機關核對法規名稱與適用對象。']],
+   refs:[coop(3),coop(17),coop(18)]};
+ }
+ if(/協會|社會團體/.test(q)&&/辦活動|辦晚會|辦餐會/.test(q)&&/樂團|樂隊/.test(q)&&/推薦|哪裡找|去哪找/.test(q)&&!/採購|核銷|補助|合約|另外|順便/.test(q)){
+  return {...common,category:'活動籌辦｜表演團隊查詢',title:'小屏沒有推薦名單，可從文化處公開資訊找候選團隊',
+   summary:'小屏不替單位背書或媒合。若在屏東辦活動，可從屏東縣政府文化處的街頭藝人展演資訊找演出類型相符者當作線索；許可或公開演出紀錄不等於適合您的活動、也不代表有檔期。',
+   steps:[['詢價前先備好四項資料','整理活動日期、場地、聽眾與曲風、預算範圍，再向候選團隊確認演出時間、設備、交通與報價。若使用補助經費或有採購程序，另依主辦單位及核定規定辦理。']],
+   refs:[{title:'屏東縣政府文化處：街頭藝人展演許可申請平台及公開資訊',source:'https://streetartist.cultural.pthg.gov.tw/'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

@@ -64,3 +64,6 @@ assert.ok(multiChair.refs.some(x=>x.source.endsWith('G0400067&flno=55')));
 assert.match(a('醫師公會理事長是會員代表大會直接選，還是理事互選？')?.summary??'',/未設常務理事的，由理事互選/);
 assert.match(a('簽到可以寫英文名字嗎')?.summary??'',/對上正式名冊/);
 for(const q of ['投票簽到可以寫英文名字嗎？','護照申請報到英文名字可以嗎？','商業公會理事長可以由會員代表大會直選嗎？'])assert.equal(a(q),null,q);
+for(const q of ['合作社的社員可以用勞務代替股金嗎','我是勞動合作社社員，可以拿還沒領到的工資抵社股嗎？']){const r=a(q);assert.match(r?.summary??'',/不能把應領而未領的工資/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050112&flno=18')));}
+assert.match(a('協會辦活動想請樂團，有沒有推薦的')?.summary??'',/不替單位背書或媒合/);
+for(const q of ['信用合作社社員的工資可以抵股金嗎？','協會辦活動請樂團可以核銷嗎？','合作社的社員退社，工資和社股怎麼退還？'])assert.equal(a(q),null,q);
