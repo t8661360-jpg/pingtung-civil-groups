@@ -427,10 +427,30 @@ function cooperativeFundraisingPaperwork(raw,prior){
   refs:[law('公益勸募條例','D0050138',5),law('公益勸募條例','D0050138',7)],
   actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
 }
+function associationGiftAndVisit(q){
+ const group=/協會|社會團體|社團法人/.test(q)&&!/合作社|公會|工會|基金會|公司|商業會|互助會/.test(q);
+ const mixed=/(?:另外|還想問|順便問|還有一題|再問|但我不是問)/.test(q);
+ if(!group||mixed)return null;
+ const common={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const donation=/捐款|捐贈款|捐來的錢|捐給.{0,8}款/.test(q);
+ const reroute=/轉捐|再捐|轉給|轉交.{0,6}(?:協會|團體)/.test(q);
+ if(donation&&reroute&&!/勸募|核定計畫|核准.{0,5}募|募得|政府補助|返還|收據怎麼開|免稅/.test(q)){
+  return {...common,category:'一般協會｜捐款轉捐',title:'收到的捐款要轉捐：先確認錢的用途，再看誰有權決議',
+   summary:'一般協會不能只因收到善款，就決定再捐給其他協會；也不是一律要另開一次會員大會。先辨認款項來源、捐贈條件，並核對協會章程、已通過的工作計畫與預算、以及支出授權。',
+   steps:[['沒有指定用途的一般捐款','轉捐須符合本會章程宗旨及業務。若已在通過的計畫與預算內，按章程和內部授權辦理，備妥決議、收據和入帳資料；若未編列或逾原授權，不先支出，先確認應走的預算增修及決議程序。並非理事會或大會只要表決通過就一定能支出。'],['捐款有指定用途或附負擔','先對照捐贈約定是否允許交給其他團體執行。未經確認，不改用途也不逕自轉出；若屬附負擔贈與，受贈者仍要履行約定，內部決議不能替代捐贈人的同意。'],['若另查到其實是核准勸募或指定補助款','核准勸募所得依許可的財物使用計畫，不得自行移作他用；補助款按核定函與補助規定辦理。若資金來源或授權看不清，可先提供去識別的欄名或摘要給原主管機關核對。']],
+   refs:[people(38),people(39),finance(7),finance(11),law('民法','B0000001',412),law('公益勸募條例','D0050138',19)]};
+ }
+ if(!/慰問金|慰問費|慰問禮金/.test(q)||!/住院|入院|生病|開刀/.test(q)||!/會員|理事長|會長/.test(q)||/奠儀|身故|過世|勸募|補助|勞基法|職災|勞工|自己出|自掏腰包|私人掏錢|不是協會出/.test(q))return null;
+ const officer=/理事長|會長/.test(q);
+ return {...common,category:'一般協會｜住院慰問金',title:officer?'理事長住院，協會不因職務而當然要付慰問金':'會員住院慰問金：先看是否有適用的會員照顧制度',
+  summary:'先查章程、會員照顧辦法、已通過的預算和支出授權；沒有依據或預算時，不要先領協會款，也不把私人包紅包當成協會支出。',
+  steps:[['有一致的會員照顧制度才依規辦理','若符合協會宗旨、適用資格及金額，並在預算與授權範圍內，依同一標準執行、留存適當憑證及登帳。不得為單一人臨時挪用指定款，亦不必在聊天張貼病名或證明。'],...(officer?[['區分會員福利與職務報酬','理事、監事是無給職，不能把慰問金當職務津貼或報酬。若理事長同時是符合資格的會員，依同一制度、核對章程及可能的利益衝突，不由本人自行核准。']]:[]),['沒有既定制度或個案有爭議','先向原主管機關確認適用的決議與預算程序，不保證只要大會或理事會同意就能支付。']],
+  refs:[people(39),finance(7),finance(11),...(officer?[finance(19)]:[])]};
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

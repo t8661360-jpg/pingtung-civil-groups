@@ -268,3 +268,14 @@ assert.ok(a('理監事選舉選票印錯了，可以當場重印重選嗎').refs
  }
  for(const [q,prev] of [['要帶什麼文件',''],['補助案要附哪些資料','合作社可以公益勸募嗎'],['要帶什麼文件','公益性社團法人要怎麼申請勸募'],['要帶什麼文件','合作社不勸募只收捐贈']])assert.equal(route(q,prev),null);
 }
+
+{
+ const a=require('./closeout-priority-answers.js').priorityAnswer;
+ const r=a('協會收到的捐款可以轉捐給別的協會嗎，要大會同意嗎');
+ assert.match(r.summary,/不是一律要另開一次會員大會/);
+ assert.match(JSON.stringify(r),/不得自行移作他用/);
+ assert.match(a('捐款人指定急難救助的款項，協會能轉給另一個協會用嗎')?.title??'',/先確認錢的用途/);
+ assert.match(a('會員住院協會可以送慰問金嗎')?.title??'',/適用的會員照顧制度/);
+ assert.match(JSON.stringify(a('理事長生病住院協會要出慰問金嗎')),/不能把慰問金當職務津貼或報酬/);
+ for(const q of ['協會有核准的公益勸募，打算把募得捐款轉捐別的團體可以嗎','公會會員住院可以送慰問金嗎','理事長生病住院協會要出慰問金嗎，還想問表決門檻']) assert.equal(a(q),null);
+}
