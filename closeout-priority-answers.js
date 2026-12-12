@@ -312,10 +312,21 @@ function membershipClockAndGuildReentry(q){
  }
  return null;
 }
+function associationThirdPartyGuarantee(q){
+ const association=/協會|社會團體|社團法人/.test(q);
+ const guarantee=/作保|做保|保證人|(?:作|做|提供|當)(?:連帶)?擔保|擔保(?:貸款|借款|債務)/.test(q);
+ const actor=/當(?:理事長|理事|監事|會員|廠商)(?:的)?(?:借錢|借款|貸款).{0,4}保證人|(?:幫|替|為|給)(?:理事長|理事|監事|會員|廠商|第三人|別人)(?:的?|個人)?|(?:理事長|理事|監事|會員|廠商)(?:個人|自己)?(?:的)?(?:貸款|借款|向銀行|借錢).{0,15}(?:協會|社會團體).{0,7}(?:出面|當|提供|作|做)/.test(q);
+ if(!association||!guarantee||!actor||!/貸款|借款|借錢|債務|向銀行借/.test(q)||/公會|工會|合作社|基金會|不是.{0,5}(?:要)?作保|協會自己借|印鑑|偽造|強制執行|不動產|抵押|另外|順便|還(?:想|要)問/.test(q)||(q.match(/[?？]/g)||[]).length>1)return null;
+ return {direct:true,guarded:true,category:'協會財務｜替他人借款作保',title:'協會替他人作保，不是協會自己借款',
+  summary:'不要先用協會名義替理事長或其他人簽保證。理事長個人貸款的借款人不是協會；如果協會簽為保證人，依民法第739條，借款人不履行時，協會可能要代負履行責任。不是只借名義或蓋章。',
+  steps:[['先看宗旨、章程和授權','核對團體是否完成法人登記、這筆保證是否符合宗旨及財產用途、章程有沒有禁止或指定決議機關、誰能代表簽署。不要因為理事長有印章或取得一紙紀錄，就當然認為可以替私人債務作保。涉及理事長本人或關係人，要揭露利益衝突，請非利害關係人及專業人士審查。'],
+   ['簽約前請主管機關及法律專業確認','備妥章程、登記狀態及銀行草約，確認民事責任及會內授權。未完成法人登記，也不能假設責任一定由協會承擔或全體會員共同承擔。已簽署者，保留完整契約及決議資料並諮詢；不要自行判定有效、無效或可以撤回。']],
+  refs:[law('民法','B0000001',739),law('民法','B0000001',27),people(12),people(18)]};
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=membershipClockAndGuildReentry(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

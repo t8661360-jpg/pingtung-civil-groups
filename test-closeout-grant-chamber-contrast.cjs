@@ -206,3 +206,14 @@ for(const q of ['志工沒有受傷，志工的醫療費可以用補助款嗎？
   assert.doesNotMatch(a(q)?.title??'',/再入會先確認會籍/);
  }
 }
+
+{
+ for (const q of ['協會可以幫理事長的貸款做擔保嗎','協會能不能替理事借款作保？','協會可以當會員借錢的保證人嗎？','協會可以為廠商的貸款提供擔保嗎？']){
+  const r=a(q);assert.match(r?.title??'',/協會替他人作保/);
+  assert.match(JSON.stringify(r),/民法第739條.*不履行.*代負履行責任/);
+  assert.match(JSON.stringify(r),/揭露利益衝突/);
+ }
+ for (const q of ['協會可以跟銀行借款嗎？','協會自己借錢，理事長可以當保證人嗎？','不是要作保，協會可以借款嗎？','合作社可以替理事長貸款作保嗎？','協會幫理事長貸款作保可以嗎？另外可不可以賣會館？']){
+  assert.doesNotMatch(a(q)?.title??'',/協會替他人作保/);
+ }
+}
