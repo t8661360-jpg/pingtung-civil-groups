@@ -1,10 +1,12 @@
-/* 語意理解：只在小屏原本的規則和本機理解層都答不出來（選單或「難倒小屏」）時介入。
+/* 語意理解：主要在小屏原本的規則和本機理解層都答不出來（選單或「難倒小屏」）時介入。
    1. 先用網頁內建語意模型（browser-semantic.js，bge-small-zh-v1.5，在民眾的瀏覽器裡跑，不呼叫外部 AI）：
       找題庫裡意思最接近的題目，相似度夠高、團體類型等條件一致（LocalUnderstand.compatible）、詞語把關也通過，
       就交給本機理解層用那一題重新回答；答案仍是題庫已核對的答案，畫面會註明「小屏把您的問題理解成…」。
    2. 網頁內建模型沒把握（或這台裝置跑不動）時，用雲端語意的結果（Cloudflare Workers AI 的 bge-m3，不使用 Claude）：
       0.93 以上又通過檢查（團體類型、問的件數、比較句、正反動作）就直接回答；否則列出意思最接近、團體類型相同的幾題（0.82 以上）讓民眾點選。
       雲端查詢和網頁模型同時送出；網頁模型還在第一次下載時，雲端有把握的答案先用。
+   3. 原本規則已經直接回答、但問題是民眾自己打的（不是人工核對過的說法）時，也用雲端複查一次：
+      通過同一套檢查就改用那一題的答案（見下方 recheck）。
    雲端端點寫在 index.html 的 <meta name="semantic-endpoint">；留空就只用網頁內建模型。
    測試開關：網址加 ?sem=1 強制啟用雲端、?sem=0 停用雲端；?bsem=0 停用網頁內建模型（只影響這次瀏覽）。 */
 (function () {
@@ -83,6 +85,40 @@
         related: rel, steps: [], docs: [], laws: [], notes: [], actions: [], questionState: { focus: 'semantic-menu' }, guarded: true, semantic: true });
     });
   }
+  /* 原本規則已經直接回答時的複查（只用雲端，只限民眾自己打字送出的問題）：
+     雲端找到的題庫題通過上面同一套檢查（0.93、團體類型、件數、比較句、正反動作），就改用那一題的答案。
+     不介入：人工核對過的常見說法（paraphraseCanon）、「您問了兩件事」分開回答、按鈕或後續追問。
+     換過去的答案和原本一樣時不加「小屏把您的問題理解成…」；換過去變成選單時還原原本答案。 */
+  let typed = '', pending = null;
+  document.addEventListener('submit', e => {
+    if (!e.target || e.target.id !== 'askform') return;
+    const i = document.getElementById('q'); typed = i ? String(i.value || '').trim() : '';
+  }, true);
+  const titleNow = () => ((document.querySelector('#board .atitle') || {}).textContent || '');
+  function recheck(raw, q, a, title, lu) {
+    if (!base || raw !== typed || /^您問了兩件事/.test(title)) return;
+    if (window.__p1Display && window.__p1Display.canon === q) return; // 已換成人工核對過的標準問句
+    tried.add(raw);
+    const res = cloudStart(raw);
+    if (!res) return;
+    // 民眾還沒問別題、畫面仍是原本答案（換句重問的中途可能短暫出現選單，最後由 settle 決定）
+    const same = () => current === raw && (titleNow() === title || MENU.test(titleNow()));
+    res.then(r => {
+      if (!r || !r.hit || lu.busy() || !same()) return;
+      pending = { raw, canon: r.hit.q, q, a, title };
+      lu.rescue(raw, r.hit.q, undefined, same);
+      setTimeout(() => { if (pending && pending.raw === raw) pending = null; }, 9000);
+    });
+  }
+  function settle(raw, lu) {
+    const p = pending;
+    if (!p || (raw !== p.raw && raw !== p.canon) || lu.busy()) return false;
+    pending = null;
+    const t = titleNow();
+    if (MENU.test(t)) { renderAnswer(p.q, p.a); return true; } // 換過去反而答不出來：還原原本答案
+    if (t === p.title) { const n = document.querySelector('#board .local-understand'); if (n) n.remove(); } // 答案相同，不必說「理解成」
+    return true;
+  }
   const prev = renderAnswer;
   renderAnswer = function (q, a) {
     const out = prev(q, a);
@@ -91,10 +127,12 @@
       const raw = String(shown || '').trim();
       if (!(a && a.semantic)) current = raw;
       const lu = LU();
-      if (!lu || typeof lu.rescue !== 'function' || lu.busy()) return out;
-      const title = (document.querySelector('#board .atitle') || {}).textContent || '';
-      if (!MENU.test(title)) return out;
+      if (!lu || typeof lu.rescue !== 'function') return out;
+      if (pending) { if (settle(raw, lu) || lu.busy()) return out; }
+      if (lu.busy()) return out;
+      const title = titleNow();
       if (raw.length < 6 || raw.length > 120 || tried.has(raw) || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return out;
+      if (!MENU.test(title)) { if (!(a && a.semantic)) recheck(raw, q, a, title, lu); return out; }
       tried.add(raw);
       const res = cloudStart(raw);
       const bs = BSM();
