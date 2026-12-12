@@ -44,7 +44,8 @@ const ONLY_IF={
   verifiedAssociationPermitStatus:(q,r)=>/訴願|不服|救濟/.test(String(r&&r.title||''))||/不服|訴願|救濟/.test(q),
   verifiedCooperativeLiquidationResidue:q=>/股息|股利|利息/.test(q),
   verifiedAssociationRevocationWinddown:q=>/法院|公告|聲報|報告/.test(q),
-  verifiedAssociationBranchFormation:q=>/會費|出席|大會|表決|開會/.test(q)&&!/立案|帳/.test(q)
+  verifiedAssociationBranchFormation:q=>/會費|出席|大會|表決|開會/.test(q)&&!/立案|帳/.test(q),
+  verifiedAssociationCorporateMemberOfficers:q=>/候補|順位|跳過|遞補/.test(q)
 };
 function wrap(name){
   const f=root[name];
