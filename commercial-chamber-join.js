@@ -20,8 +20,30 @@ function chamberAlias(raw){
  return t.replace(/((?:公會(?:自己|自身|本身)?).{0,12}(?:不|沒|未|要|得|須))(?:進|加|入)(?=(?:屏東(?:縣)?|本縣|縣)?商業會)/g,'$1加入');
 }
 const guildMembership=['公會本身：加入縣（市）商業會','縣（市）商業同業公會是縣（市）商業會的團體會員。公會依法應入會而未入會，由商業會報請團體主管機關通知限期入會；逾三個月仍不入會，依第63條第2項及第67條由主管機關依法處分。不能直接套第63條第1項的公司罰鍰。'];
+function scopedCountyMembership(t,prior){
+ if(!t||t.length>230||/工業同業公會|職業公會|工會|合作社|全國|直轄市|高雄|國際|外商|日本商會|青年商會|改選|退會|欠費|遷址|兼營|分公司|復業|停業/.test(t))return null;
+ const scoped=/(?:屏東(?:縣)?|本縣|縣內|縣(?:市)?)(?:的)?商業同業公會/.test(t)||/商業同業公會(?:本身|自己)/.test(t);
+ if(/(?:我們|本會|這個團體)(?:並)?不是.{0,8}商業同業公會|不是問商業同業公會|而是一般協會/.test(t))return null;
+ const shopNegation=/(?:[，,。；;]|^)(?:不是|並非)(?:在問|問|我們的?|下面的?|旗下的?|底下的?|會員的?)*(?:公司行號|公司|行號|商號|店家)(?=[，,。；;！？?!]|$)/;
+ const noJoin=/(?:不|沒|未|還沒|尚未)(?:加(?:入)?|進|入)(?:屏東縣?|本縣|縣)商(?:業)?會/;
+ const asksDuty=/(?:要不要|可以選擇不|一定要|須不須|是否(?:需|要)?|能不能不)(?:加(?:入)?|進|入)(?:屏東縣?|本縣|縣)?商(?:業)?會/;
+ const groupLinked=(noJoin.test(t)||asksDuty.test(t))&&scoped;
+ const split=t.split(/(?:公司|行號|商號|店家)?另問[，,：:]?|再問[，,：:]?/);
+ const explicitBusiness=split.length===2&&/(?:公司|行號|商號|店家)/.test(t)&&/開張|營業|開業/.test(split[1])&&/期限|(?:[一1])個月|起算|開始算/.test(split[1]);
+ const correction=prior?.scopedCountyBusiness===true&&/^(?:更正|只更正)/.test(t)&&/公司|行號|店家/.test(t)&&/公會本身.{0,13}(?:不變|照舊|還是)/.test(t)&&/期限|(?:[一1])個月|起算|開始算/.test(t)&&!/換題|另問/.test(t);
+ if(!groupLinked&&!correction)return null;
+ const solo=groupLinked&&shopNegation.test(t)&&!/另問|另外|另有|兩件|兩者/.test(t)
+  &&/縣政府|主管機關|誰.{0,5}(?:通知|處理|報)|罰|處分|不加.{0,7}怎麼辦/.test(t);
+ if(!solo&&!explicitBusiness&&!correction)return null;
+ const intro='縣（市）商業同業公會本身應加入所在地縣（市）商業會。未依法加入，由商業會報請主管機關通知限期入會；逾三個月仍不加入，再依第67條由主管機關依法處分。這不是對店家的公司罰鍰，也不是由商業會自行開罰。';
+ const business=explicitBusiness?split[1]:t.split(/(?:其他|公會本身)/)[0];
+ const notOpen=/(?:確定|確實|從未|從來(?:都)?沒).{0,10}(?:沒開張|未開張|沒開業|未開業|還沒開|沒營業|未營業|從未開張|從未開業)|從未(?:開張|開業|營業)/.test(business)&&!/可能|不確定|不是還沒|不是未|不是從未/.test(business);
+ const ending=solo?'':notOpen?'公司如果確實從未實際開業，入會的一個月尚未起算；公司這項更正不會改變公會的入會義務。':'公司是否實際開業尚待確認。若已實際開業且有相符的同業公會，§12 的一個月從實際開業日起算，不從登記日。請只確認這家公司現在是否實際開始營業。';
+ return {direct:true,guarded:true,category:'商業團體｜入會主體及通知',title:solo?'公會不加入：由商業會報請主管機關通知':'先分公會入會和公司開業日',summary:intro+ending,steps:[guildMembership],refs:[law(55),law(63),law(67),...(!solo?[law(12)]:[])],countyActorContext:{countyActorMembership:true,scopedCountyBusiness:!solo},questionState:{focus:'cross-explicit-answer-gate'}};
+}
 function countyActorMembership(q,prior){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const oral=scopedCountyMembership(t,prior);if(oral)return oral;
  const correctedCompany=t.match(/^(?:更正[，,：:]?)?(?:我)?(?:不是|並非)(?:在)?問(?:商業同業)?公會(?:本身)?(?:要不要)?(?:加入|加)(?:屏東縣?|本縣|縣)?(?:商業會|商會)[，,；;。](?:而|我|我們)?(?:是|現在)?(?:在)?問(.+)$/);
  if(correctedCompany&&/^(?:剛|新|最近|已)?(?:開的|開業的|登記的)?(?:公司|行號).{0,10}(?:加入|加|入)同業公會/.test(correctedCompany[1])&&/多久|何時|什麼時候|起算/.test(correctedCompany[1])&&!/欠費|罰|稅|幾票|選舉|競合|停業|從來沒開|尚未開|還沒開|工業|工會|合作社|沒有(?:相符)?同業公會|另一/.test(correctedCompany[1])){
   return {direct:true,guarded:true,category:'商業團體｜公司開業與入會',title:'從實際開業起算，不是登記日',

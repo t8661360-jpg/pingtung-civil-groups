@@ -317,3 +317,20 @@ for(const q of ['合作社改選候選人可否發文宣請社員吃飯？','縣
  assert.match(recall('普通合作社社員大會解除監事職權，有效出席60人、同意40票，通過嗎？')?.summary??'',/確認全體應計社員/);
  assert.equal(recall('信用合作社社員大會解除監事職權，全體80名，出席60人、40票同意。'),null);
 }
+
+{
+ const vote=require('./cooperative-charter-membership').reduction, branch=require('./commercial-chamber-join').countyActorMembership;
+ const red='普通保證責任合作社計畫減少社員的保證金額，社員大會已決議，只給債權人20天提出異議，這期限合法嗎？';
+ const ans=vote(red);assert.match(ans?.summary??'',/期限不夠/);assert.doesNotMatch(ans.summary,/期限內有異議/);
+ assert.match(vote(red.replace('20天','二十日'))?.summary??'',/期限不夠/);
+ assert.match(vote(red.replace('20天','29天'))?.summary??'',/核對通知或公告生效日與異議截止日/);
+ assert.match(vote(red.replace('只給債權人20天','給債權人整整一個月'))?.summary??'',/符合最低/);
+ assert.match(vote('更正，債權人期限內提出異議，現在已提供相當擔保。',ans.capitalReductionContext)?.summary??'',/不必再同時清償/);
+ assert.equal(vote('信用合作社降低每股金額怎麼通知債權人？'),null);
+ const claim='我們是屏東商業同業公會，不是下面的店家。不加縣商會，是縣政府處理嗎？';
+ assert.match(branch(claim)?.summary??'',/商業會報請主管機關通知限期入會/);
+ const mixed='縣商業同業公會本身可以選擇不進商會嗎？店家另問：已登記、確定還沒開張的公司，一個月現在就算嗎？';
+ assert.match(branch(mixed)?.summary??'',/尚未起算/);
+ assert.match(branch(mixed.replace('確定還沒','可能還沒'))?.summary??'',/尚待確認/);
+ assert.notEqual(branch(claim.replace('縣商會','日本商會'))?.category,'商業團體｜入會主體及通知');
+}

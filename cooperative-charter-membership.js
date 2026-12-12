@@ -38,6 +38,34 @@ function memberAdmission(raw){
  return {direct:true,guarded:true,category:'一般合作社｜入社與復入',title:'先分責任類型，再辦准入和備查',summary:s,steps:lines,refs:[{title:'合作社法第9、12、14、15、17、27、29、30、48條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050112'}],questionState:{focus:'cross-coop-member-admission'}};
 }
 
+function reduction(raw,prior){
+ const t=norm(raw);
+ if(!t||t.length>300||/信用合作社|信合社|農會|漁會|公會|工會|基金會|公司減資|股東|換題/.test(t))return null;
+ const action=/(?:調低|調降|降低|減少|下調|降下來|往下調|減|降)/;
+ const target=/(?:保證(?:金額|額)|每(?:一)?股(?:的)?金額|社股金額)/;
+ const explicit=/合作社/.test(t)&&action.test(t)&&target.test(t);
+ const follow=!explicit&&prior?.type==='capital-reduction'&&/^(?:只更正|更正|補充|同一(?:間|案))/.test(t)&&/債權人|債主|擔保|異議/.test(t)&&!/(?:另外|另問|另一(?:間|個)|新問題)/.test(t);
+ if(!explicit&&!follow||!/社員大會|債權人|債主|異議|反對|通知|公告|擔保/.test(t))return null;
+ if(/無限責任/.test(t))return null;
+ const x=t.replace(/(?:不是|並非)(?:只)?(?:給|有)?(?:[1-2]?\d|二十|廿)[天日]/g,'');
+ const short=/(?:只(?:給|剩)?|只讓(?:債權人|債主)?|給|訂|期限(?:是|為)?)(?:債權人|債主)?(?:[1-9]|1\d|2[0-7]|廿|十[一二三四五六七八九]?|二十[一二三四五六七]?)[天日]/.test(x);
+ const edge=/(?:28|29|30|31|二十八|二十九|三十|三十一)[天日]/.test(x);
+ const month=/整整一個月|一個月整|剛好一個月|給足一個月/.test(x)&&!/不到一個月|未滿一個月|不是.{0,5}一個月/.test(x);
+ const rejected=/(?:社員大會|大會).{0,8}(?:沒有通過|沒通過|未通過|被否決)|只有(?:理事會|社務會).{0,8}(?:通過|決議)/.test(t);
+ const objection=/(?:債權人|債主)(?:已(?:經)?)?.{0,12}(?:期限內|期間內).{0,8}(?:提出異議|反對)|(?:已提出異議|已表明反對)/.test(t)&&!/無異議|沒有異議|沒人.{0,6}(?:異議|反對)/.test(t);
+ const guarantee=/(?:已(?:經)?|現在已)(?:提供|給了|有)(?:相當)?擔保/.test(t)&&!/不確定|不清楚|還沒|並沒有|尚未|沒提供|如果/.test(t);
+ const parts=[];
+ if(rejected)parts.push('社員大會尚未通過，不可先減額，不能用理事會或社務會代替。');
+ if(short)parts.push('給的期限不夠，通知或公告債權人時，應給至少一個月提出異議。');
+ else if(month)parts.push('如果已給足一個月，這項期限符合最低異議期限，不表示其他程序都完成。');
+ else if(edge)parts.push('法律用一個月，不固定換算為30天；請核對通知或公告生效日與異議截止日，不能只看天數。');
+ if(objection)parts.push(guarantee?'若已提供相當擔保，不必再同時清償以處理這項異議；其他程序仍要核對。':'期限內有異議，請先確認是否已清償或提供相當擔保；兩者均未完成，不得先減額。');
+ if(!parts.length)parts.push('須先經社員大會決議，再通知或公告債權人，給至少一個月提出異議。');
+ return {direct:true,guarded:true,category:'普通合作社｜集體減額與債權人異議',title:'社員大會先決議；債權人異議期至少一個月',summary:parts.join(''),steps:[
+  ['先確認責任類型與減額項目','有限責任合作社減少每股金額，以及保證責任合作社減少每股金額或保證金額，適用合作社法第21條。期內債權人提出異議時，應清償或提供相當擔保，兩者擇一。不是會員不服會議決議的救濟期限。'],
+  ['變更登記與個人退股分開','依施行細則第11條，辦理變更登記時檢附社員大會決議紀錄、通知或公告結果、財產目錄及資產負債表。個別社員退社時退還股金另按合作社法第30條及章程，不等於集體減額。']],
+  refs:[{title:'合作社法第21條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno=21'},rule],questionState:{focus:'cross-explicit-answer-gate'},capitalReductionContext:{type:'capital-reduction'}};
+}
 function route(q){
  const t=norm(q);if(!t||t.length>410||/^(?:新題|另問)|公會|工會|農會|漁會|基金會|保險合作社|管委會|股東|法院出庭/.test(t))return null;
  const forced=t.match(/;確認合作社種類:(ordinary|credit)$/)?.[1];
@@ -84,7 +112,8 @@ function route(q){
  if(!/原社員|舊社員|重新|資格|退股|股金|名冊|居住|要住|入社|社籍/.test(b))return out('一般合作社修章：社員大會決議後，一個月內向主管機關辦變更登記','合作社修改章程，要經社員大會決議（全體社員過半數出席、出席社員過半數同意），並在決議後一個月內，以書面檢具會議紀錄向主管機關辦理變更登記（合作社法第9條第4項、第48條）。',steps,[coop,...(reducing?[rule]:[])]);
  return out('一般合作社修章：原社員不必為了修章重新入社','修章是同一合作社變更章程，不是成立新社。原則由社員大會決議、依法辦理變更登記；不能因為要送登記，就叫原社員全部重入。',steps,[coop,...(reducing?[rule]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,memberAdmission};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,memberAdmission,reduction};return;}
 root.verifiedCooperativeCharterMembership=route;
+root.verifiedCooperativeCapitalReduction=reduction;
 root.verifiedCoopMemberAdmission=memberAdmission;
 })(typeof window!=='undefined'?window:globalThis);

@@ -1648,6 +1648,7 @@ let commercialMemberBusinessContext=null;
 let commercialRepChangeSeatsContext=null;
 let commercialChamberActorContext=null;
 let countyActorMembershipContext=null;
+let capitalReductionContext=null;
 let commercialProxyHeadcountContext=null;
 let commercialAssemblyClocksContext=null;
 let cooperativeAssemblyCalendarContext=null;
@@ -1966,6 +1967,7 @@ async function ask(q){
   const heldCommercialRecallCounts=commercialRecallCountsContext;commercialRecallCountsContext=null;
   const heldCommercialChamberActor=commercialChamberActorContext;commercialChamberActorContext=null;
   const heldCountyActorMembership=countyActorMembershipContext;countyActorMembershipContext=null;
+  const heldCapitalReduction=capitalReductionContext;capitalReductionContext=null;
   const heldCommercialRepChangeSeats= commercialRepChangeSeatsContext;commercialRepChangeSeatsContext=null;
   const heldCommercialMemberBusiness=commercialMemberBusinessContext;commercialMemberBusinessContext=null;
   const heldCommercialClosureOral=commercialClosureOralContext;commercialClosureOralContext=null;
@@ -2381,6 +2383,8 @@ async function ask(q){
   if(confirmedStalledBoard){financeMeetingPlanner=null;stalledBoardContext=confirmedStalledBoard.stalledBoardContext;renderAnswer(originalAsk,confirmedStalledBoard);return;}
   const duesAssemblyChange=window.verifiedAssociationDuesAssemblyChange?.(originalAsk,heldAssociationDuesVote);
   if(duesAssemblyChange){financeMeetingPlanner=null;associationDuesVoteContext=duesAssemblyChange.associationDuesVoteContext;renderAnswer(originalAsk,duesAssemblyChange);return;}
+  const earlyCapitalReduction=window.verifiedCooperativeCapitalReduction?.(originalAsk,heldCapitalReduction);
+  if(earlyCapitalReduction){financeMeetingPlanner=null;capitalReductionContext=earlyCapitalReduction.capitalReductionContext;renderAnswer(originalAsk,earlyCapitalReduction);return;}
   const statedCoopBoard=window.verifiedStatedCoopBoard?.(originalAsk,heldSeparateQuorum);
   if(statedCoopBoard){financeMeetingPlanner=null;meetingSeparateQuorumContext=statedCoopBoard.meetingSeparateQuorumContext;renderAnswer(originalAsk,statedCoopBoard);return;}
   const associationPairedQuorum=window.verifiedAssociationPairedQuorum?.(originalAsk,heldSeparateQuorum);
@@ -4085,7 +4089,7 @@ touch();
 <script src="volunteer-transport-crash.js?v=20261129b"></script>
 <script src="association-court-representation.js?v=20261202-550-governance-context"></script>
 <script src="community-association-continuity.js?v=1"></script>
-<script src="cooperative-charter-membership.js?v=20261207-595"></script>
+<script src="cooperative-charter-membership.js?v=20261213-creditor-window"></script>
 <script src="cooperative-meeting-ballots.js?v=20261130-representative-minimum"></script>
 <script src="association-fine-liability.js?v=20261129-execution"></script>
 <script src="association-permit-status.js?v=20261208-reorganization-group"></script>
@@ -4312,7 +4316,7 @@ touch();
 <script src="ai-first.js?v=1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261207-595-fallback1"></script>
-<script src="commercial-chamber-join.js?v=20261211-corrected-actor"></script>
+<script src="commercial-chamber-join.js?v=20261213-cross-sentence-actor"></script>
 <script src="festive.js?v=20261207-595" defer></script>
 </body>
 </html>
