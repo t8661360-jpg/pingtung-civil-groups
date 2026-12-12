@@ -130,7 +130,7 @@
   const bankOf = () => (typeof window.keywordQuestions === 'function' && window.keywordQuestions()) || [];
   const origCanon = typeof window.paraphraseCanon === 'function' ? window.paraphraseCanon : null;
   window.paraphraseCanon = function (x) {
-    if (rescuing && x === rescuing.user && !rescuing.used) { rescuing.used = true; return rescuing.canon; }
+    if (rescuing && !rescuing.direct && x === rescuing.user && !rescuing.used) { rescuing.used = true; return rescuing.canon; }
     return origCanon ? origCanon.apply(this, arguments) : '';
   };
   const runAsk = typeof window.askWithoutRoute === 'function' ? window.askWithoutRoute : null;
@@ -142,9 +142,15 @@
       const board = document.querySelector('#board');
       const title = (board && board.querySelector('.atitle') || {}).textContent || '';
       const shown = window.__p1Display && window.__p1Display.canon === q ? window.__p1Display.user : q;
-      if (rescuing && rescuing.used && rescuing.user === shown) { // 換成標準問句後的答案：加註理解方式
+      const direct = rescuing && rescuing.direct && q === rescuing.canon;
+      if (direct || (rescuing && !rescuing.direct && rescuing.used && rescuing.user === shown)) { // 換成標準問句後的答案：加註理解方式
         const r = rescuing; rescuing = null;
-        if (MENU.test(title)) return out;
+        if (MENU.test(title)) {
+          // 用原句重問時，前面幾層已經依原句判斷過，有時仍答不出來；這時改成直接問標準問句（畫面上「您問」仍顯示民眾原句）
+          if (!r.direct) startRescue(r.user, r.canon, true);
+          return out;
+        }
+        if (direct) { const qb = board.querySelector('.qline b'); if (qb) qb.textContent = r.user; }
         const note = document.createElement('div');
         note.className = 'sec local-understand';
         note.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--soft,#f6f1e8);font-size:.92em;line-height:1.7';
@@ -166,15 +172,15 @@
   };
   let lastMiss = null;
   // 用指定的標準問句重新回答（本機理解層和雲端語意層共用）
-  function startRescue(raw, canon) {
+  function startRescue(raw, canon, direct) {
     try {
-      rescuing = { user: raw, canon, used: false };
+      const me = rescuing = { user: raw, canon, used: false, direct: !!direct };
       const t0 = Date.now();
       (function go() {
         if (typeof busy !== 'undefined' && busy && Date.now() - t0 < 4000) return setTimeout(go, 40);
-        if (!rescuing || rescuing.user !== raw) return;
-        try { (runAsk || ask)(raw); } catch (e) { rescuing = null; }
-        setTimeout(() => { if (rescuing && rescuing.user === raw) rescuing = null; }, 8000);
+        if (rescuing !== me) return;
+        try { (runAsk || ask)(direct ? canon : raw); } catch (e) { rescuing = null; }
+        setTimeout(() => { if (rescuing === me) rescuing = null; }, 8000);
       })();
     } catch (e) { rescuing = null; }
   }
