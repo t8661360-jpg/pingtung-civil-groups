@@ -302,3 +302,18 @@ for(const [q,r] of [
  ['協會要改選，監事能當會員大會主席兼監票嗎？',/候選人不要兼監自己的選舉/]
 ])assert.match(JSON.stringify(a(q)),r,q);
 for(const q of ['合作社改選候選人可否發文宣請社員吃飯？','縣長選舉時候選人可以發傳單、請會員吃飯嗎？','工會監事可以擔任會員大會主席或監票員嗎','監事可以擔任會員大會主席或監票員嗎？另外想問出席人數。'])assert(!['一般協會｜改選宣傳與餐敘','一般協會｜監事、主持與監票'].includes(a(q)?.category),q);
+
+{
+ const {route:seats}=require('./commercial-county-board-seat-caps');
+ const {associationSpokenTally:recall}=require('./association-recall-address-agenda');
+ const guild='屏東縣的商業同業公會，不是縣商業會，會員代表50人，章程想訂理事23席，法定上限會不會擋？';
+ assert.match(seats(guild)?.summary??'',/理事最多21席.*超過上限，不可以/);
+ assert.match(seats('屏東縣商業會，不是本縣商業同業公會，會員代表50人，理事23席可以嗎？')?.summary??'',/理事最多25席.*未超過/);
+ assert.match(seats('更正，屏東縣商業同業公會會員代表從50改為38，原有理事23席不變。',seats(guild).commercialCountyBoardCapsContext)?.summary??'',/理事最多19席/);
+ const first='普通合作社把監事職權解除，不是理事長。全體80名社員、60個有效出席、40票同意，決議能不能當通過，遞補怎麼辦，可把另一個監事一併換掉嗎，報誰？';
+ const out=recall(first);
+ assert.match(out?.summary??'',/至少 41 票.*實際 40 票不足/);
+ assert.match(recall('更正只改有效同意票是41張，其他人及程序都不變。對原本那位監事有什麼不同？',out.spokenRecallContext)?.summary??'',/41 票，已達兩道/);
+ assert.match(recall('普通合作社社員大會解除監事職權，有效出席60人、同意40票，通過嗎？')?.summary??'',/確認全體應計社員/);
+ assert.equal(recall('信用合作社社員大會解除監事職權，全體80名，出席60人、40票同意。'),null);
+}
