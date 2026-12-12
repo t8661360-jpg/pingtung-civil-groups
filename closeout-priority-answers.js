@@ -188,7 +188,7 @@ function legacyAdministrativeAnswers(q){
    summary:'如果是各自成立的協會和財團法人，不能把兩個主體的款項混進同一個帳戶。是否能由同一位會計人員協助，是另外一件事；先核對各自主管機關的會計、任用及內控規定，不能因共用人員就共用帳簿、帳戶或核銷。',
    steps:[['各自以自己的名義收支','社會團體把收入存入合規金融機構；不得把款項存放在其他組織或個人。基金會保管及運用財產應以其法人名義為之。分開留存憑證、帳冊、存款紀錄與各自的財報。'],
     ['若已混存，先核對再更正','依來源及用途逐筆對帳、保留原始憑證，請各自主管機關或合適的會計專業人員確認更正方式，不要用一筆籠統轉帳掩蓋差額。']],
-   refs:[finance(5),finance(7),law('財團法人法','I0020030',19),law('財團法人法','I0020030',24)]};
+   refs:[finance(5),finance(16),law('財團法人法','I0020030',19),law('財團法人法','I0020030',24)]};
  }
  if(/志工|志願服務/.test(q)&&/補助款|補助(?:案|經費)|核銷/.test(q)&&/車資|交通費|車馬費|保險費|意外(?:險|保險)/.test(q)&&!/縣府.{0,10}(?:補助標準|上限)|上限|每人多少|能報多少|何時|多久|期限|不是志工|不是補助|另問|(?:理事|監事)(?:出席|交通費|車馬費)/.test(q)){
   return {...base,category:'志願服務｜補助支用',title:'志工交通費和保險費能否核銷，要看這筆補助的核定項目',
@@ -209,7 +209,7 @@ function communityActivitiesAndGifts(q){
  if(!/社區發展協會|社區協會/.test(q)||!/可以|可否|能不能|能收|要不要|須不須|怎麼|如何/.test(q))return null;
  const base={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const community={title:'衛福部：現行社區發展工作要點第11、17點',source:'https://www.mohw.gov.tw/dl-95694-5dc346e5-6659-487b-9bb3-42e733c51da1.html'};
- if(/進香|參香|宗教旅遊|寺廟參訪/.test(q)&&/辦|揪團|報名|招攬/.test(q)&&/收費|團費|自付|分攤|收.{0,5}錢/.test(q)&&!/補助|核銷|憑證|能否退費|怎麼退費|未成年|海外|不是.{0,6}(?:進香|旅遊)|另問|政黨/.test(q)){
+ if(/進香|參香|宗教旅遊|寺廟參訪|辦(?:理)?(?:國內)?旅遊/.test(q)&&/辦|揪團|報名|招攬/.test(q)&&/收費|團費|自付|分攤|收.{0,5}錢/.test(q)&&!/補助|核銷|憑證|能否退費|怎麼退費|未成年|海外|不是.{0,6}(?:進香|旅遊)|另問|政黨/.test(q)){
   return {...base,category:'社區發展協會｜進香旅遊與參加費',title:'先分清是協會活動分攤費用，還是對外招攬經營旅遊',
    summary:'不能因為是社區發展協會，就直接向居民招攬收費辦旅行團。若只是章程範圍內的社區活動，先確認活動性質、參加對象和實際分攤項目。若向不特定居民公開招攬、收取團費並安排食宿交通，建議不要由協會自行承辦，改由合法旅行社負責；有疑義先向交通部觀光署確認。',
    steps:[['福利服務不能一律套到進香','社區發展工作要點第11點只明定各項福利服務活動經理事會通過後得酌收費用，不能只把進香稱為福利活動就援引。先備章程、活動計畫、對象和費用項目，請立案機關確認能否由協會辦，以及適用的決議、收據和入帳方式。'],
@@ -225,10 +225,35 @@ function communityActivitiesAndGifts(q){
  }
  return null;
 }
+function outstandingFinanceCases(q){
+ const base={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(/監事/.test(q)&&/全(?:體|部|數)|都(?:已|要|還|無|沒|辭|出)|無監事|監事會沒人|監事缺額|監事出缺|監事辭光/.test(q)&&/辭|出缺|缺額|沒人|無監事/.test(q)&&/財務|決算|審帳|審查帳|核帳/.test(q)&&/誰|怎麼|如何|能不能|可以|沒人|尚未|還沒/.test(q)&&!/公會|工會|工業會|商業會|合作社|農會|漁會|基金會|監事不能|沒有辭職|另問|席次可以代理|查個資/.test(q)){
+  return {...base,category:'一般協會｜監事全數出缺與決算',title:'決算仍須由合法組成的監事會先審；先查有無出缺及遞補',
+   summary:'未補足監事前，理事會可以照規定編造決算，但不能代監事會審核或先報成已審。先查各監事是否已依法准辭；已出缺就由候補監事依序遞補，不足章程監事名額三分之二時補選足額。',
+   steps:[['仍有合法在任的監事','如果只是監事會無法依法召開，人民團體法第32條允許主管機關指定一名監事召集。這不是讓縣府代審，也不是任命沒有監事身分的人簽核。'],
+   ['若真的無人且無候補','請帶章程、監事名冊、辭職及遞補紀錄向立案主管機關確認補選召集程序；若報送期限將到，同時詢問可否延後及如何說明。期限不會自動延長，不要用代簽、倒填或無審核的大會紀錄充當已完成。']],
+   refs:[people(23),people(32),people(34),finance(11),law('人民團體選舉罷免辦法','D0050093',17)]};
+ }
+ if(/會費收據|會費.{0,9}(?:開|寫|蓋|給).{0,6}收據|收據.{0,9}會費/.test(q)&&/手寫|手填|電腦|印章|蓋章|蓋哪|蓋.{0,8}章|用印|圖記/.test(q)&&!/公會|工會|基金會|合作社|工業會|商業會|農會|漁會|發票|抵稅|所得稅|捐款|勸募|補助|政府核銷|匯款領款|銀行提款|另問/.test(q)){
+  return {...base,category:'一般協會｜會費收據格式與用印',title:'會費要開正式收據留存根；中央財務辦法未限定手寫或特定印章',
+   summary:'以一般社會團體來說，收到會費要掣給正式收據並留存根備查。財務處理辦法第17條沒有要求只能電腦列印，也沒有指定會費收據一律蓋某一顆章。手寫時應用團體正式樣式，填寫清楚，依團體核定的用印程序。',
+   steps:[['收據用途不同，先看指定表式','團體章、經手簽章或編號若已由章程、內部程序或收件機關指定，就照該要求辦理，不把常用做法說成全國統一法定格式。不要把銀行提用存款時的共同蓋章規定（第17條）套成會費收據規定。'],
+   ['保持可追查','可記載團體名稱、交款日期、會費期間、金額及交款人，將存根或留存聯與帳務核對。若收件單位另有用印要求，送件前先確認。']],
+   refs:[finance(8),finance(16),finance(17)]};
+ }
+ if(/協會|社會團體/.test(q)&&/補助款|補助經費|補助案/.test(q)&&/核銷|結報|未結案/.test(q)&&/被廢止|撤銷立案|已解散|被解散|廢止(?:了|許可|立案)/.test(q)&&/繳回|還錢|怎麼|如何|誰/.test(q)&&!/不是.{0,4}(?:廢止|解散)|還沒被|尚未被|合作社|基金會|工業會|商業會|勸募|個人補助|另問/.test(q)){
+  return {...base,category:'普通協會｜廢止後未核銷的補助',title:'未核銷不等於全數繳回；先停新支出，按原補助機關核定結算',
+   summary:'如果款已撥，先把合法實支、未使用餘額和可能不予認列的支出分開。適用屏東縣政府對民間團體補助經費作業要點時，補助經費餘額應繳回；至於已支出的部分能否核銷、是否另需追回，要由原補助機關依核定函、終止或撤銷處分及憑證確認。',
+   steps:[['先保全資料與款項','暫停新增動支，保存核定函、廢止處分、入帳、支出憑證及餘款明細；不要把錢轉入個人帳戶、改由另一團體核銷，或當成一般剩餘財產分配。若補助尚未撥款，也不要自行再請領。'],
+   ['找對承辦及有權代表','把未結補助列入交接，請原補助機關書面確認結算期限、應繳數額及繳款方式。有依法就任清算人的，請其接手；清算人或代表權還不明時先請主管機關確認，原理事長不宜自行以原名義續辦。']],
+   refs:[people(59),law('民法','B0000001',40),{title:'屏東縣政府對民間團體補助經費作業要點第8點及第8點之一',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

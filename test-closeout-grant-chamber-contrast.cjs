@@ -84,3 +84,14 @@ for(const q of ['社區發展協會可以接受政黨捐款嗎，要不要報縣
  const r=a(q);assert.match(r?.summary??'',/不能只憑/);assert.match(JSON.stringify(r),/別把這個5個月期限套到所有協會/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050138&flno=6')));
 }
 for(const q of ['社區發展協會可以辦進香旅遊用補助核銷嗎？','社區協會可以捐給政黨嗎？','社區協會不是問進香，居民清潔費能收嗎？','商業同業公會可以接受政黨捐助嗎？'])assert.equal(a(q),null,q);
+for(const q of ['監事全部辭職了，還沒補選前協會的財務由誰審','協會監事辭光了，決算要給誰審？']){
+ const r=a(q);assert.match(r?.summary??'',/不能代監事會審核/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050091&flno=34')));
+}
+for(const q of ['會費收據可以手寫嗎、要蓋哪一顆章','協會會費收據可以用手寫的嗎，要不要蓋協會的章']){
+ const r=a(q);assert.match(r?.summary??'',/沒有指定/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050097&flno=17')));
+}
+for(const q of ['補助款還沒核銷，協會就被廢止立案了，錢要繳回嗎','協會被廢止許可了，補助案還沒結報，要還錢嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/補助經費餘額應繳回/);assert.match(JSON.stringify(r),/已支出的部分能否核銷/);
+}
+assert.match(a('社區發展協會辦旅遊可不可以向居民收費')?.summary??'',/合法旅行社/);
+for(const q of ['商業同業公會的會費收據可以手寫嗎？','合作社監事全部辭職，誰審決算？','協會被廢止了，會費要不要全退？','會員大會剛通過決算，監事沒辭職，財務誰審？','社區協會辦旅遊的補助款怎麼核銷？'])assert.equal(a(q),null,q);
