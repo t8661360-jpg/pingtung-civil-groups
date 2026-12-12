@@ -205,10 +205,30 @@ function legacyAdministrativeAnswers(q){
  }
  return null;
 }
+function communityActivitiesAndGifts(q){
+ if(!/社區發展協會|社區協會/.test(q)||!/可以|可否|能不能|能收|要不要|須不須|怎麼|如何/.test(q))return null;
+ const base={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const community={title:'衛福部：現行社區發展工作要點第11、17點',source:'https://www.mohw.gov.tw/dl-95694-5dc346e5-6659-487b-9bb3-42e733c51da1.html'};
+ if(/進香|參香|宗教旅遊|寺廟參訪/.test(q)&&/辦|揪團|報名|招攬/.test(q)&&/收費|團費|自付|分攤|收.{0,5}錢/.test(q)&&!/補助|核銷|憑證|能否退費|怎麼退費|未成年|海外|不是.{0,6}(?:進香|旅遊)|另問|政黨/.test(q)){
+  return {...base,category:'社區發展協會｜進香旅遊與參加費',title:'先分清是協會活動分攤費用，還是對外招攬經營旅遊',
+   summary:'不能因為是社區發展協會，就直接向居民招攬收費辦旅行團。若只是章程範圍內的社區活動，先確認活動性質、參加對象和實際分攤項目。若向不特定居民公開招攬、收取團費並安排食宿交通，建議不要由協會自行承辦，改由合法旅行社負責；有疑義先向交通部觀光署確認。',
+   steps:[['福利服務不能一律套到進香','社區發展工作要點第11點只明定各項福利服務活動經理事會通過後得酌收費用，不能只把進香稱為福利活動就援引。先備章程、活動計畫、對象和費用項目，請立案機關確認能否由協會辦，以及適用的決議、收據和入帳方式。'],
+   ['若委託旅行社','核對旅行社是否合法，確認由誰和旅客訂約、收費、辦理退費與保險。只寫「成本分攤」或「不賺錢」不是當然免受旅行業規範。']],
+   refs:[community,law('發展觀光條例','K0110001',27),{title:'交通部觀光署：對外招攬、安排行程與收費的說明',source:'https://admin.taiwan.net.tw/News/NewsTravel?a=35&id=30097'}]};
+ }
+ if(/政黨|黨部/.test(q)&&/(?:接受|收受|收下|收|給協會|給社區).{0,9}(?:政黨|黨部|捐款|捐贈|捐助)|(?:政黨|黨部).{0,8}(?:捐|給|提供|贊助)/.test(q)&&!/捐給(?:政黨|黨部)|協會.{0,8}(?:捐|支持)(?:給|款給)(?:政黨|黨部)|不是(?:政黨|黨部)|政黨.{0,6}以外|另問|政治獻金專戶/.test(q)){
+  return {...base,category:'社區發展協會｜政黨捐助與備查',title:'先確認捐款來源與用途，再判斷可否收受及如何備查',
+   summary:'政黨捐給社區發展協會，不等於協會可以收政治獻金。一般社會團體被動收外界捐贈並非一概禁止，但不能只憑「政黨捐款」四字就答一定能收、一定免報縣府。先確認是真正無對價的公益捐贈，還是有選舉、宣傳、動員等附帶要求，並確認資金來源。',
+   steps:[['收受前查清楚','請對方以書面說明捐贈名義、資金來源、用途及是否有附帶條件。若與選舉或政黨活動有關、來源不明或要求回報，先不要收或動支，請立案主管機關確認；不要借協會名義替政黨或候選人收受款項。'],
+   ['收受、逐筆通報、年度備查是三件事','經確認可收者依規定開立收據、存入團體帳戶、列帳及納入決算。若是公益勸募條例第5條的勸募團體被動接受公益捐贈，依第6條開立收據、定期公開徵信並按指定用途使用，非公立學校並於年度終了後5個月內將辦理情形及收支決算函報立案等主管機關；不要套成逐筆報縣府，也別把這個5個月期限套到所有協會。是否因捐贈用途、補助條件或地方規定須另報，請就這筆款問立案機關。']],
+   refs:[people(33),people(34),finance(16),finance(17),law('公益勸募條例','D0050138',3),law('公益勸募條例','D0050138',5),law('公益勸募條例','D0050138',6),law('政治獻金法','D0020049',2),{title:'內政部：已立案社會團體被動接受非會員捐款函釋',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256737'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

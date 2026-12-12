@@ -77,3 +77,10 @@ for(const q of ['理事長連任過一次，隔一屆可以再選嗎','協會理
  const r=a(q);assert.match(r?.summary??'',/不是終身只能當兩屆/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050091&flno=20')));
 }
 for(const q of ['商業同業公會理事長連任過一次，隔一屆可以再選嗎','我們的理事長只是找人代理，能算隔一屆再選嗎','志工交通費補助每人多少？','不是基金會，協會跟分會可以共用帳戶嗎？'])assert.equal(a(q),null,q);
+for(const q of ['社區發展協會可以辦進香旅遊跟居民收費嗎','社區協會要揪團去進香，可以跟報名的居民收團費嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/合法旅行社/);assert.match(JSON.stringify(r),/只明定各項福利服務活動/);assert.ok(r.refs.some(x=>x.source.endsWith('K0110001&flno=27')));
+}
+for(const q of ['社區發展協會可以接受政黨捐款嗎，要不要報縣府','地方黨部說要捐給社區協會，可以收嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/不能只憑/);assert.match(JSON.stringify(r),/別把這個5個月期限套到所有協會/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050138&flno=6')));
+}
+for(const q of ['社區發展協會可以辦進香旅遊用補助核銷嗎？','社區協會可以捐給政黨嗎？','社區協會不是問進香，居民清潔費能收嗎？','商業同業公會可以接受政黨捐助嗎？'])assert.equal(a(q),null,q);
