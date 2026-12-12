@@ -181,10 +181,34 @@ function cooperativeSharesAndEventReferral(q){
  }
  return null;
 }
+function legacyAdministrativeAnswers(q){
+ const base={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(/協會|社會團體/.test(q)&&/基金會|財團法人/.test(q)&&/共用|合用|共管|用同一個|用同一位|用同一套|一起記/.test(q)&&/帳戶|銀行|會計|帳簿|帳冊/.test(q)&&!/不是.{0,5}(?:基金會|財團法人)|分會|受託代收|委託代收|併購|合併解散|保證|借款|勸募|另問/.test(q)){
+  return {...base,category:'財務｜協會與基金會',title:'即使同名，帳戶、帳簿和財報也要分開',
+   summary:'如果是各自成立的協會和財團法人，不能把兩個主體的款項混進同一個帳戶。是否能由同一位會計人員協助，是另外一件事；先核對各自主管機關的會計、任用及內控規定，不能因共用人員就共用帳簿、帳戶或核銷。',
+   steps:[['各自以自己的名義收支','社會團體把收入存入合規金融機構；不得把款項存放在其他組織或個人。基金會保管及運用財產應以其法人名義為之。分開留存憑證、帳冊、存款紀錄與各自的財報。'],
+    ['若已混存，先核對再更正','依來源及用途逐筆對帳、保留原始憑證，請各自主管機關或合適的會計專業人員確認更正方式，不要用一筆籠統轉帳掩蓋差額。']],
+   refs:[finance(5),finance(7),law('財團法人法','I0020030',19),law('財團法人法','I0020030',24)]};
+ }
+ if(/志工|志願服務/.test(q)&&/補助款|補助(?:案|經費)|核銷/.test(q)&&/車資|交通費|車馬費|保險費|意外(?:險|保險)/.test(q)&&!/縣府.{0,10}(?:補助標準|上限)|上限|每人多少|能報多少|何時|多久|期限|不是志工|不是補助|另問|(?:理事|監事)(?:出席|交通費|車馬費)/.test(q)){
+  return {...base,category:'志願服務｜補助支用',title:'志工交通費和保險費能否核銷，要看這筆補助的核定項目',
+   summary:'志願服務運用單位依法要替志工辦理意外事故保險；交通費則在必要時得補助。這不等於兩筆都能用某一筆補助款核銷，要分別查該案的核定函、經費表和核銷規定。',
+   steps:[['對照兩個項目','核對交通費與保險費是否各自列在可支用項目內、適用期間及憑證要求。未列、用途不符或不確定是否可流用時，先問原補助機關能否變更及是否須事先核准；未確認前不要逕列該案核銷。'],
+    ['保險不能等核銷才辦','即使這筆補助未核定保費，也不免除運用單位的投保責任。先安排保障，再依規定確認可用經費來源，不重複請領。']],
+   refs:[law('志願服務法','D0050131',16)]};
+ }
+ if(/理事長/.test(q)&&/(?:隔|空|隔了|空了)(?:了一|一|1)(?:整)?屆|下一屆.{0,12}(?:換人|別人當|沒當)|(?:換人|別人當).{0,9}(?:一|1)屆/.test(q)&&/再選|再當|回鍋|回任|選回來|回來選/.test(q)&&!/公會|工會|工業會|商業會|合作社|農會|漁會|基金會|補選|代理|判決|撤銷|改名|法人登記|縮短任期|沒有隔|沒隔|沒換人|另問/.test(q)){
+  return {...base,category:'一般協會｜理事長隔屆再選',title:'一般協會理事長確實隔一屆，原則上可依資格再選',
+   summary:'如果是適用人民團體法的一般協會，且由別人實際擔任完整一屆，原則上可以在再下一屆依程序參選。第20條限制的是連任一次，不是終身只能當兩屆；不是辭職、暫時找人代理，就算隔了一屆。',
+   steps:[['先核對屆次、章程與當屆資格','確認中間一屆的選任與任期紀錄。一般依第17條，由本屆理事從常務理事中選理事長；未設常務理事的，由理事互選。若有核准章程另定選任方式、特別法或任期爭議，按適用規定向主管機關確認。']],
+   refs:[people(17),people(20),people(41)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q);if(operation)return operation;
+ const operation=operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

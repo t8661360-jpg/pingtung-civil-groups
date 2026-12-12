@@ -67,3 +67,13 @@ for(const q of ['投票簽到可以寫英文名字嗎？','護照申請報到英
 for(const q of ['合作社的社員可以用勞務代替股金嗎','我是勞動合作社社員，可以拿還沒領到的工資抵社股嗎？']){const r=a(q);assert.match(r?.summary??'',/不能把應領而未領的工資/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050112&flno=18')));}
 assert.match(a('協會辦活動想請樂團，有沒有推薦的')?.summary??'',/不替單位背書或媒合/);
 for(const q of ['信用合作社社員的工資可以抵股金嗎？','協會辦活動請樂團可以核銷嗎？','合作社的社員退社，工資和社股怎麼退還？'])assert.equal(a(q),null,q);
+for(const q of ['協會跟同名的基金會可以共用帳戶跟會計嗎','基金會跟協會用同一個銀行帳戶可以嗎？']){
+ const r=a(q);assert.match(r?.title??'',/帳戶、帳簿和財報也要分開/);assert.ok(r.refs.some(x=>x.source.endsWith('I0020030&flno=19')));
+}
+for(const q of ['志工的交通費可以用補助款付嗎，志工保險費也可以嗎','我們的志工車資跟意外險能用補助案核銷嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/分別查該案的核定函/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050131&flno=16')));
+}
+for(const q of ['理事長連任過一次，隔一屆可以再選嗎','協會理事長連做兩屆，換人一屆可以回鍋嗎？']){
+ const r=a(q);assert.match(r?.summary??'',/不是終身只能當兩屆/);assert.ok(r.refs.some(x=>x.source.endsWith('D0050091&flno=20')));
+}
+for(const q of ['商業同業公會理事長連任過一次，隔一屆可以再選嗎','我們的理事長只是找人代理，能算隔一屆再選嗎','志工交通費補助每人多少？','不是基金會，協會跟分會可以共用帳戶嗎？'])assert.equal(a(q),null,q);
