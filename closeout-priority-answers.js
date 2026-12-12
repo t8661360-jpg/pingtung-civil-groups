@@ -397,10 +397,28 @@ function filingAndElectionStages(q){
  }
  return null;
 }
+function closeoutOfficerFiling(q){
+ const common={direct:true,guarded:true,category:'一般協會｜會務程序',actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ if(/^(?:請問|想請問)?(?:理事長|會長)(?:被|遭|已)?停權(?:了)?[，,。]?\s*(?:現在|那)?(?:的)?理事會(?:要)?(?:由誰召集|誰來?召集|誰能召集|誰可以召集|誰可以開|要誰開)[？?。嗎呢]*$/.test(q)){
+  return {...common,title:'先確認團體類型，以及停的是會員權還是理事長職務',
+   summary:'如果是一般協會，不能只憑「停權」就由副理事長、總幹事或監事接手。先查有效決定的主文、生效日及章程；若是公會、工會或合作社，請先說團體類型，不直接套用一般協會程序。',
+   steps:[['只停會員權或已停止職務，處理不同','只停止會員權且未達依法解任的條件，又無其他有效限制時，理事長原則仍召集。若有效決定確實停止理事長的召集權，查看章程代理規定；沒有有權代理人或有爭議，向原主管機關確認。暫停不等於出缺。'],['已連署要求開臨時理事會','一般協會理事過半以合格書面連署、理事長收件後，須在十五日內開會完畢；不能親自召集時依章程代理。若達法定逾期或連續召集未成會的條件，由主管機關指定理事召集，不自行推派。']],
+   refs:[people(23),guidance(11),guidance(13),guidance(14)]};
+ }
+ const filing=/核備|不(?:予)?備查|退(?:件|回)|補正|不收件/.test(q);
+ const elected=/選(?:出|完|上|任).{0,10}理(?:監)?事|理(?:監)?事.{0,10}(?:當選|選舉|改選)|理事.{0,9}選舉結果/.test(q);
+ if(/會員(?:代表)?大會|協會|社會團體/.test(q)&&/縣府|主管機關|縣政府/.test(q)&&filing&&elected&&!/合作社|公會|工會|基金會|理事長|變更法人登記|另問|還想問|也想問|不是選舉/.test(q)){
+  return {...common,title:'改選報備、補正與撤銷是不同程序',
+   summary:'如果是一般協會，會員大會紀錄原則在閉會後三十日內報主管機關備查；選任職員異動也是備查性質。縣府退回要求補正，不等於改選被撤銷，也不能只靠「未備查」三字認定理事當選無效。',
+   steps:[['先看縣府書面怎麼寫','核對是文件不齊、要求說明，還是已有具體處分。依通知補正、保留收件及會議資料；若公文載有處分或救濟，依其主文、法據及期限辦理。團體違法、違章或妨害公益時，主管機關可依人民團體法第58條處理，與單純補正分開。'],['如果爭的是選舉程序','出席參加選舉的會員或會員代表，若發覺程序違反法令、章程或團體的選罷規定，可當場向主席或主持人提出，或自結果宣布之日起十五日內以書面向團體提出異議。團體收件後十五日內應查明並以書面回復；仍有爭議，得向法院提起訴訟。不要為了等縣府回函而錯過期限，也不要在聊天張貼有個資的選票或完整公文。']],
+   refs:[guidance(12),people(58),law('人民團體選舉罷免辦法','D0050093',25),{title:'內政部台內團字第1030136171號：選任職員異動屬備查',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256701'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){

@@ -240,3 +240,19 @@ for(const [q,phrases] of [["會員大會決議要報縣府，可是理事長不�
 for(const q of ['合作社理監事選舉選票印錯了，可以重選嗎？','協會紙本選票不夠，可以補印嗎？','會員大會的會議紀錄還沒報縣府，但寫錯了怎麼改？','協會理事長不肯蓋章銀行不能提款，怎麼辦？']){const r=a(q);assert.ok(!/紙本選票誤印|已報備的會議紀錄更正|報備用印遭拒/.test(r?.category??''),q);}
 
 assert.ok(a('理監事選舉選票印錯了，可以當場重印重選嗎').refs.some(x=>x.source.endsWith('D0050093&flno=25')));
+
+{
+ const answer=require('./closeout-priority-answers.js').priorityAnswer;
+ const chair=answer('理事長被停權了，理事會由誰召集');
+ assert.match(chair.title,/團體類型.*會員權還是理事長職務/);
+ assert.match(JSON.stringify(chair),/十五日內開會完畢/);
+ assert.equal(answer('合作社理事長被停權，理事會由誰召集'),null);
+ assert.equal(answer('理事長已被撤免，理事會由誰召集'),null);
+ for(const q of ['會員大會選出來的理事，縣府可以不核備嗎','協會會員大會選完理事，縣府退回要補正，理事是不是就沒當選？']){
+  const filed=answer(q);
+  assert.match(filed.summary,/三十日.*不等於改選被撤銷/);
+  assert.match(JSON.stringify(filed),/十五日內以書面向團體/);
+  assert.ok(filed.refs.some(ref=>ref.source.endsWith('D0050093&flno=25')));
+ }
+ assert.equal(answer('合作社會員大會選出來的理事，縣府可以不核備嗎'),null);
+}
