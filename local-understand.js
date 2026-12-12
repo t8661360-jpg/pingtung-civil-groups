@@ -1,0 +1,165 @@
+/* 網頁內建理解層（不呼叫任何外部 AI、不花錢）
+   小屏原本的規則答不出來（「難倒小屏」）或不確定聽懂（「您是不是要問以下相關的問題？」選單）時，
+   在已核對的題庫（data/keyword-questions.json，約 4900 題）裡找「同一件事」的標準問句：
+   1. 先把口語、台語、常見錯字換成標準說法（阮→我們、按怎→怎麼、理監視→理監事、會長→理事長…）。
+   2. 用詞組（兩字）比對並依罕見程度加權，找出最像的標準問句。
+   3. 團體類型（協會／公會／合作社／社區發展協會／工會）和會議種類（理事會／監事會／會員大會…）必須一致，
+      數量、期限、可不可以這類問法也要相容，否則不採用。
+   4. 第一名夠像、而且明顯比第二名像，才用那一題重新回答；答案仍是題庫原本已核對的答案，畫面顯示民眾原句，
+      並標示「小屏把您的問題理解成…」。沒把握就維持原本的選單或回覆。 */
+(function (root) {
+  'use strict';
+  const NORM = [
+    [/臺/g, '台'], [/[？?。！!，,、；;：:\s「」『』（）()]/g, ''],
+    [/理監視/g, '理監事'], [/理視/g, '理事'], [/監視(?!器)/g, '監事'], [/裡事/g, '理事'], [/簡事/g, '監事'],
+    [/會原/g, '會員'], [/大回/g, '大會'], [/章成/g, '章程'], [/工會(?=.{0,4}(同業|商業|公會))/g, '公會'],
+    [/阮/g, '我們'], [/[欲愛](?=[換做辦開改選退入加申請報繳])/g, '要'], [/按怎|按呢/g, '怎麼'],
+    [/敢會使|敢有法度|敢通|會使/g, '可以'], [/擱/g, '再'], [/袂/g, '不'], [/毋/g, '不'], [/啥物|啥咪/g, '什麼'],
+    [/會長/g, '理事長'], [/社長(?!.*合作社)/g, '理事長'], [/社團(?!法人)/g, '協會'], [/學會|促進會|聯誼會|發展會/g, '協會'],
+    [/理監事(?!會|聯席)/g, '理事監事'], [/(幾個人|幾位|過半數?|一半)(要)?(到|來)(場)?(才)?(算數|才算|才能開|才可以開)/g, '$1出席才能開'], [/算數/g, '才能開'],
+    [/(已經)?(好幾|很多|多|兩|三|四|五|二)年(都)?(沒有?|未)/g, '好幾年沒'], [/很久(都)?(沒有?|未)/g, '好幾年沒'],
+    [/(縣府|縣政府|政府)?會(怎麼處理|怎麼處置|被怎樣|怎樣|怎麼辦)|縣府會不會(處理|處罰|撤銷)/g, '會怎樣'],
+    [/有什麼不一樣|有什麼差別|有什麼不同|有何不同|差在哪裡?|差別是什麼|哪裡不一樣|哪裡不同/g, '有什麼不同'],
+    [/(只|直接)?(用|透過|在)(line|LINE|Line|賴)(群組)?/g, '用LINE群組'],
+    [/會員大會|會員代表大會/g, '大會'],
+    [/(是|住在|住|設籍在?|戶籍在)(本|這個|同一個|同)?(村里|村|里)(的人|裡面?|內)?/g, '住在村里'],
+    [/幾個人|多少人|多少會員|幾位|幾名|多少個人/g, '幾個人'], [/至少|最少|最低/g, '最少'],
+    [/怎樣|如何|要怎麼|該怎麼|怎麼樣|怎麼做/g, '怎麼'], [/可不可以|能不能|能否|可否|是否可以|可以嗎|行不行|行嗎/g, '可以'],
+    [/需不需要|要不要|需要嗎|一定要嗎/g, '要不要'], [/多久|幾天|幾日|期限|多長時間/g, '多久'],
+  ];
+  const norm = s => { s = String(s || '').normalize('NFKC'); for (const [a, b] of NORM) s = s.replace(a, b); return s; };
+  // 必須一致的關鍵詞組：問句有、候選沒有（或候選有、問句沒有）就不採用
+  const SLOTS = [
+    ['type', [['公會', /公會|商業會|工業會|職業團體/], ['合作社', /合作社|社員/], ['社區', /社區|社發/], ['工會', /工會/], ['基金會', /基金會|財團法人/],
+      ['家長會', /家長會/], ['教育會', /教育會/], ['農漁會', /農會|漁會/], ['宗教', /宮|廟|寺|教會|宗教/], ['分會', /分會|支會|辦事處/]]],
+    // 角色：問理事長的不能套會員、問常務理事的不能套理事
+    ['role', [['理事長', /理事長/], ['副理事長', /副理事長/], ['常務', /常務/], ['總幹事', /總幹事/], ['會員', /會員/], ['監事', /監事(?!會)/]]],
+    ['body', [['理事會', /理事會|理監事會|理監事聯席/], ['監事會', /監事會/], ['大會', /會員大會|會員代表大會|社員大會|大會|常年會/]]],
+    // 主題：問句和標準問句問的必須是同一件事（例如問「成立」不能套「入會」、問「辦活動」不能套「申請補助」）
+    ['topic', [['成立', /成立|籌組|籌備|發起/], ['入會', /入會(?!費)|加入/], ['退會', /退會|退出|退社/], ['解散', /解散|清算/],
+      ['撤銷', /撤銷|廢止/], ['補助', /補助/], ['活動', /活動|旅遊/], ['募款', /募款|勸募|捐款/], ['選舉', /改選|選舉|投票|當選|候選|監票/],
+      ['解任', /罷免|解任|停權|除名/], ['辭職', /辭職|請辭|辭去|不想做/], ['會費', /會費/], ['會址', /會址|地址|搬/], ['章程', /章程/],
+      ['財務', /預算|決算|財務|帳/], ['計畫', /計畫/], ['證書', /證書|證明/], ['圖記', /圖記|印章|圖章|印信/], ['法人', /法人/],
+      ['紀錄', /紀錄|記錄/], ['志工', /志工|志願/], ['任期', /任期|連任/], ['補選', /補選|遞補|候補/], ['兼任', /兼任|兼/]]],
+  ];
+  const slotOf = (t, list) => { const out = new Set(); for (const [n, re] of list) if (re.test(t)) out.add(n); return out; };
+  const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
+  // 問法種類：問數量／期限的，候選也要問數量或期限
+  const KIND = t => /幾個人|幾次|幾屆|幾年|多少|最少|過半|三分之|比例|門檻/.test(t) ? 'count' : /多久|何時|什麼時候|幾月|期限|前幾天/.test(t) ? 'time' : '';
+  const grams = s => { const t = norm(s).replace(/[^一-鿿0-9a-z]/gi, ''); const g = new Set(); for (let i = 0; i < t.length - 1; i++) g.add(t.slice(i, i + 2)); return g; };
+  const COVER = 0.5;
+  let INDEX = null;
+  function build(bank) {
+    const list = [...new Set((bank || []).filter(x => typeof x === 'string' && x.length >= 4))];
+    const df = new Map();
+    const rows = list.map(q => { const n = norm(q), g = grams(q); for (const k of g) df.set(k, (df.get(k) || 0) + 1); return { q, n, g, kind: KIND(n), slots: SLOTS.map(([, l]) => slotOf(n, l)) }; });
+    const N = rows.length, idf = k => Math.log((N + 1) / ((df.get(k) || 0) + 1));
+    for (const r of rows) { let s = 0; for (const k of r.g) s += idf(k) ** 2; r.w = Math.sqrt(s); }
+    INDEX = { rows, idf, size: list.length };
+    return INDEX;
+  }
+  function rank(q, bank, k) {
+    if (bank && (!INDEX || INDEX.size !== bank.length)) build(bank);
+    if (!INDEX) return [];
+    const n = norm(q), g = grams(q); if (g.size < 3) return [];
+    let qw = 0; for (const x of g) qw += INDEX.idf(x) ** 2; qw = Math.sqrt(qw);
+    const ORG = /協會|公會|工會|團體|社區|合作社|社員|理事|監事|會員|大會|章程|本會|會務|會址|立案|籌組|成立|改選|總幹事|圖記|募款|勸募|補助|志工/;
+    if (!ORG.test(n)) return []; // 問句沒有任何團體會務的字眼（例如個人福利、寵物登記），不硬套題庫
+    const qs = SLOTS.map(([, l]) => slotOf(n, l)), qk = KIND(n);
+    const out = [];
+    for (const r of INDEX.rows) {
+      let s = 0; for (const x of g) if (r.g.has(x)) s += INDEX.idf(x) ** 2;
+      if (!s) continue;
+      const cover = s / (qw * qw || 1); // 問句的重要詞組有多少被候選涵蓋
+      s = s / (qw * r.w || 1);
+      if (cover < COVER) continue;
+      if (!qs.every((v, i) => sameSet(v, r.slots[i]))) continue; // 團體類型、會議種類不一致
+      if (qk !== r.kind) continue; // 問數量的只配問數量的，問期限的只配問期限的
+      out.push({ s, q: r.q });
+    }
+    out.sort((a, b) => b.s - a.s);
+    return out.slice(0, k || 5);
+  }
+  // 人工核對過的常見說法：只在小屏原本答不出來時使用，答案仍是題庫原題已核對的答案
+  const ALIAS = [
+    [/理事會.{0,8}(過半數?|一半).{0,4}(出席|到場|到)(?!.*決議)/, '開理事會幾個人到才算數'],
+    [/旅遊.{0,3}(收費|收錢|跟會員收)(?!.*(報備|縣府|補助|賠|保險))/, '協會想辦旅遊，費用可以從會費出嗎，非會員可以參加嗎'],
+    [/理事長.{0,6}(最多|最長|最久).{0,6}(幾年|多久|幾屆|幾任)/, '理事長任期幾年可以連任幾次'],
+    [/(好幾|多|兩|三|四|五)年(都)?沒(有)?開.{0,4}大會.{0,8}(縣府|政府).{0,4}(會怎|怎麼處理|處罰|撤銷|罰)(?!.*(檢舉|恢復|新幹部))/, '協會三年沒開大會，縣府會撤銷立案嗎，現在補開來得及嗎'],
+  ];
+  const MIN = 0.5, GAP = 0.05;
+  function understand(q, bank) {
+    const raw = String(q || '').normalize('NFKC').replace(/臺/g, '台').replace(/阮/g, '我們').replace(/會員代表大會|會員大會/g, '大會');
+    if (bank && bank.includes(String(q || '').trim())) return null; // 本來就是題庫原題，照原本答案
+    for (const [re, canon, anyType] of ALIAS) {
+      if (!re.test(raw)) continue;
+      if (bank && !bank.includes(canon)) break; // 題庫改版拿掉這題就不用
+      const typeOf = t => slotOf(norm(t), SLOTS[0][1]);
+      if (!anyType && !sameSet(typeOf(q), typeOf(canon))) continue;
+      return { canon, score: 1, runnerUp: '', alias: true };
+    }
+    // 一句話問好幾件事（用逗號、問號隔開）時，題庫的單題答案常只答到一半，交回原本的處理
+    if (String(q || '').split(/[，,？?；;。]/).filter(x => x.trim().length >= 4).length >= 2) return null;
+    const r = rank(q, bank, 3);
+    if (!r.length) return null;
+    const [a, b] = r;
+    if (norm(a.q) === norm(q)) return null; // 本來就是題庫原題
+    if (a.s < MIN) return null;
+    if (b && a.s - b.s < GAP) return null;
+    return { canon: a.q, score: a.s, runnerUp: b ? b.q : '' };
+  }
+  const api = { norm, rank, understand, build, MIN, GAP };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window === 'undefined') return;
+  root.LocalUnderstand = api;
+
+  /* 接上網站：最後一層包住 renderAnswer。畫面最後顯示的是選單或「難倒小屏」時才介入；
+     人工核對過的常見說法（ALIAS）則一律換成那一題的標準答案。其他答案一律不動。 */
+  const aliasOf = t => ALIAS.some(([re]) => re.test(String(t).replace(/阮/g, '我們').replace(/會員代表大會|會員大會/g, '大會')));
+  const MENU = /^您是不是要問以下相關的問題？$|難倒小屏/;
+  let rescuing = null, lastNote = null;
+  const bankOf = () => (typeof window.keywordQuestions === 'function' && window.keywordQuestions()) || [];
+  const origCanon = typeof window.paraphraseCanon === 'function' ? window.paraphraseCanon : null;
+  window.paraphraseCanon = function (x) {
+    if (rescuing && x === rescuing.user && !rescuing.used) { rescuing.used = true; return rescuing.canon; }
+    return origCanon ? origCanon.apply(this, arguments) : '';
+  };
+  const runAsk = typeof window.askWithoutRoute === 'function' ? window.askWithoutRoute : null;
+  if (typeof renderAnswer !== 'function') return;
+  const prev = renderAnswer;
+  renderAnswer = function (q, a) {
+    const out = prev(q, a);
+    try {
+      const board = document.querySelector('#board');
+      const title = (board && board.querySelector('.atitle') || {}).textContent || '';
+      const shown = window.__p1Display && window.__p1Display.canon === q ? window.__p1Display.user : q;
+      if (rescuing && rescuing.used && rescuing.user === shown) { // 換成標準問句後的答案：加註理解方式
+        const r = rescuing; rescuing = null;
+        if (MENU.test(title)) return out;
+        const note = document.createElement('div');
+        note.className = 'sec local-understand';
+        note.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--soft,#f6f1e8);font-size:.92em;line-height:1.7';
+        note.textContent = '小屏把您的問題理解成：「' + r.canon + '」。如果不是這個意思，請換個說法再問一次，或電洽承辦人員。';
+        const anchor = board.querySelector('.summary');
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(note, anchor); else board.prepend(note);
+        lastNote = r;
+        return out;
+      }
+      if (rescuing) return out;
+      const raw = String(shown || '').trim();
+      if (raw.length < 6 || raw.length > 120 || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return out;
+      if (!MENU.test(title) && !aliasOf(raw)) return out; // 人工核對過的說法即使原本答偏也換成正確題目；其他只救選單和難倒
+      const hit = understand(raw, bankOf());
+      if (!hit) return out;
+      rescuing = { user: raw, canon: hit.canon, used: false };
+      const t0 = Date.now();
+      (function go() {
+        if (typeof busy !== 'undefined' && busy && Date.now() - t0 < 4000) return setTimeout(go, 40);
+        if (!rescuing || rescuing.user !== raw) return;
+        try { (runAsk || ask)(raw); } catch (e) { rescuing = null; }
+        setTimeout(() => { if (rescuing && rescuing.user === raw) rescuing = null; }, 8000);
+      })();
+    } catch (e) { rescuing = null; }
+    return out;
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
