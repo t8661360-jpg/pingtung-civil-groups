@@ -2,8 +2,9 @@
    1. 先用網頁內建語意模型（browser-semantic.js，bge-small-zh-v1.5，在民眾的瀏覽器裡跑，不呼叫外部 AI）：
       找題庫裡意思最接近的題目，相似度夠高、團體類型等條件一致（LocalUnderstand.compatible）、詞語把關也通過，
       就交給本機理解層用那一題重新回答；答案仍是題庫已核對的答案，畫面會註明「小屏把您的問題理解成…」。
-   2. 網頁內建模型沒把握（或這台裝置跑不動）時，照原本的方式查雲端語意（Cloudflare Workers AI 的 bge-m3，不使用 Claude）：
-      0.93 以上又通過檢查就直接回答；否則列出意思最接近、團體類型相同的幾題（0.82 以上）讓民眾點選。
+   2. 網頁內建模型沒把握（或這台裝置跑不動）時，用雲端語意的結果（Cloudflare Workers AI 的 bge-m3，不使用 Claude）：
+      0.93 以上又通過檢查（團體類型、一句兩問、比較句、正反動作）就直接回答；否則列出意思最接近、團體類型相同的幾題（0.82 以上）讓民眾點選。
+      雲端查詢和網頁模型同時送出；網頁模型還在第一次下載時，雲端有把握的答案先用。
    雲端端點寫在 index.html 的 <meta name="semantic-endpoint">；留空就只用網頁內建模型。
    測試開關：網址加 ?sem=1 強制啟用雲端、?sem=0 停用雲端；?bsem=0 停用網頁內建模型（只影響這次瀏覽）。 */
 (function () {
@@ -20,17 +21,27 @@
   const MENU = /^您是不是要問以下相關的問題？$|難倒小屏/;
   const tried = new Set();
   let current = ''; // 畫面上最新一題的民眾原句；結果回來時民眾已經問了別題，就丟掉不用
+  // 用 text/plain 送出（Worker 一樣讀得懂），瀏覽器不必先做跨網域預檢，第一次查詢少等一趟來回
   function search(q) {
     const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 4000);
-    return fetch(base + '/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }), signal: ctl.signal })
+    return fetch(base + '/search', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ q }), signal: ctl.signal })
       .then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(to));
   }
+  /* 雲端直接回答前的把關（不需要模型，Save-Data 等不載入網頁模型的裝置也適用；
+     用 90 題換說法題組和全站檢查裡應維持選單的題目驗證：正確數不變，原本被雲端直接答錯的「一句問兩件事」擋下）
+     - 一句問好幾件事：題庫最像的那題通常只答其中一件，改列選單
+     - 比較句（一樣、差別…）、方向相反的動作（聘／解聘、入會／退會…）兩句要一致 */
+  const COMPARE = /一樣|不一樣|不同|差別|差在|差異|分別|區別|比較/;
+  const POLAR = [/解聘|辭退|解僱|解雇|開除|資遣/, /罷免|解任|停權|除名/, /撤銷|廢止/, /退會|退出|退社/];
+  const multiPart = q => String(q || '').split(/[，,？?；;。\s]/).filter(x => x.trim().length >= 4).length >= 2;
+  const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c));
   function pick(q, top) {
     const lu = LU();
+    if (multiPart(q)) return null;
     for (const t of top || []) {
       if (!t || typeof t.q !== 'string' || !(t.s >= MIN)) break; // 依相似度排序，低於門檻後面也不用看
       if (t.q === q) return null; // 本來就是題庫原題，原本答案已經是它
-      if (lu && typeof lu.compatible === 'function' && lu.compatible(q, t.q)) return t;
+      if (lu && typeof lu.compatible === 'function' && lu.compatible(q, t.q)) return guard(q, t.q) ? t : null;
     }
     return null;
   }
@@ -43,13 +54,21 @@
     if (!(await wait)) return null;
     try { const r = await bs.decide(raw); window.__bsemLast = { q: raw, top: r.top, pick: r.hit ? r.hit.q : '' }; return r.hit; } catch (e) { return null; }
   }
-  function cloud(raw, lu) {
-    if (!base) return;
-    if (typeof scrubPII === 'function' && scrubPII(raw) !== raw) return; // 含電話、身分證等個資的問句不送出
-    search(raw).then(j => {
-      const hit = j && j.ok && pick(raw, j.top);
+  // 送出雲端查詢（和網頁內建模型同時進行，省下排隊等待的時間）；回傳 { j, hit } 或 null
+  function cloudStart(raw) {
+    if (!base) return null;
+    if (typeof scrubPII === 'function' && scrubPII(raw) !== raw) return null; // 含電話、身分證等個資的問句不送出
+    return search(raw).then(j => {
+      const hit = j && j.ok ? pick(raw, j.top) : null;
       window.__semLast = { q: raw, top: j && j.top, pick: hit ? hit.q : '' };
-      if (!j || !j.ok || lu.busy() || !stillMenu(raw)) return; // 等待期間畫面已經換成別的答案
+      return j && j.ok ? { j, hit } : null;
+    });
+  }
+  function cloud(raw, lu, res) {
+    if (!res) return;
+    res.then(r => {
+      if (!r || lu.busy() || !stillMenu(raw)) return; // 等待期間畫面已經換成別的答案
+      const { j, hit } = r;
       if (hit) return lu.rescue(raw, hit.q, undefined, () => stillMenu(raw));
       const rel = (j.top || []).filter(t => t && t.s >= MENU_MIN && t.q !== raw && (!lu.sameType || lu.sameType(raw, t.q))).map(t => t.q).slice(0, 5);
       if (rel.length < 2) return; // 只有一題或沒有，維持原本畫面
@@ -71,12 +90,24 @@
       if (!MENU.test(title)) return out;
       if (raw.length < 6 || raw.length > 120 || tried.has(raw) || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return out;
       tried.add(raw);
+      const res = cloudStart(raw);
+      const bs = BSM();
+      // 網頁模型還在第一次下載時，雲端若先有把握的答案就先用，不讓民眾多等
+      if (res && !(bs && bs.ready())) res.then(r => { if (r && r.hit && !lu.busy() && stillMenu(raw)) lu.rescue(raw, r.hit.q, undefined, () => stillMenu(raw)); });
       browserHit(raw).then(hit => {
         if (hit) { if (!lu.busy() && stillMenu(raw)) lu.rescue(raw, hit.q, undefined, () => stillMenu(raw)); return; }
-        if (stillMenu(raw)) cloud(raw, lu);
+        if (stillMenu(raw)) cloud(raw, lu, res);
       });
     } catch (e) {}
     return out;
   };
-  window.SemanticUnderstand = { search, pick, MIN, MENU_MIN };
+  /* 暖機：民眾第一次點提問框時，先用固定字詞（不含民眾輸入）查一次，讓雲端先把題庫索引載入記憶體，
+     真正提問時不用再等索引載入（冷啟動約 1 秒）。每次開網頁最多一次。 */
+  let warmed = false;
+  document.addEventListener('focusin', e => {
+    if (warmed || !base || !e.target || e.target.id !== 'q') return;
+    warmed = true;
+    fetch(base + '/search?q=' + encodeURIComponent('協會')).catch(() => {});
+  }, { passive: true });
+  window.SemanticUnderstand = { search, pick, guard, multiPart, MIN, MENU_MIN };
 })();
