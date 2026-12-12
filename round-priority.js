@@ -11,7 +11,7 @@ const YIELDING=[
   'verifiedPingtungGrantApplicantAndPayee','verifiedMeetingProxyScope','verifiedBallotSequence',
   'verifiedAssociationRevocationWinddown','verifiedOfficerEligibilityAndElections','verifiedVillageOfficeAndAssociation',
   'verifiedOrdinaryAnnualAccounts','verifiedInternationalClubMembership','verifiedAssociationExpenseMeals',
-  'verifiedAssociationMeetingRecordAudit'
+  'verifiedAssociationMeetingRecordAudit','verifiedVolunteerTeamGovernance'
 ];
 /* 點選分流選單後送出的內部字句（例如「櫃檯確認…:」「核對…:」）一律交回分流模組處理 */
 const FOLLOW=/櫃檯|核對|確認[^，,。？?]{0,8}[:：]|[:：][a-z]+$/i;
@@ -35,7 +35,9 @@ function specificFrom(names,q){
 /* 這兩個模組另外也讓給「一題多問」與「補齊題」的具體答案（例如理事長出國、理事監事同時出缺、公會改派代表） */
 const EXTRA={
   verifiedAssociationChairVacancyRole:['verifiedPriorityCompound','verifiedCatchupFinal','verifiedMixedQuestionAnswer','verifiedRoundAnswer'],
-  verifiedCommercialChamberActorSeats:['verifiedMixedQuestionAnswer','verifiedRoundAnswer']
+  verifiedCommercialChamberActorSeats:['verifiedMixedQuestionAnswer','verifiedRoundAnswer'],
+  /* 2026-12-12 全站檢查：團體會員改派代表又問候補順位，「一題多問」答案兩件都答到 */
+  verifiedAssociationCorporateMemberOfficers:['verifiedMixedQuestionAnswer']
 };
 /* 有些分流模組本身答得比逐題規則完整，只在特定問法才讓出（2026-12-12 全站檢查比對後訂） */
 const ONLY_IF={
