@@ -2,6 +2,8 @@
 import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
+  // 2026-12-12 使用者回報：商業會理事長當職業工會總幹事（總幹事不在工會法§19Ⅱ）
+  ['商業會理事長可以當任職業工會總幹事嗎', '去當工會總幹事：法規沒有禁止'],
   // 2026-12-12 Notion 法規問答收錄（XP-Q-169、XP-Q-184）
   ['協會會員代表任期到了、理事還沒到期，要先改選哪一個', '會員代表任期到了先改選會員代表'],
   ['理事長任期剩一個月，可以先把下年度預算花掉嗎', '不可以：下年度的預算是下年度用的'],
