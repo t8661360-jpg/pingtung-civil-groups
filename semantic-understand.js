@@ -3,7 +3,7 @@
       找題庫裡意思最接近的題目，相似度夠高、團體類型等條件一致（LocalUnderstand.compatible）、詞語把關也通過，
       就交給本機理解層用那一題重新回答；答案仍是題庫已核對的答案，畫面會註明「小屏把您的問題理解成…」。
    2. 網頁內建模型沒把握（或這台裝置跑不動）時，用雲端語意的結果（Cloudflare Workers AI 的 bge-m3，不使用 Claude）：
-      0.93 以上又通過檢查（團體類型、一句兩問、比較句、正反動作）就直接回答；否則列出意思最接近、團體類型相同的幾題（0.82 以上）讓民眾點選。
+      0.93 以上又通過檢查（團體類型、問的件數、比較句、正反動作）就直接回答；否則列出意思最接近、團體類型相同的幾題（0.82 以上）讓民眾點選。
       雲端查詢和網頁模型同時送出；網頁模型還在第一次下載時，雲端有把握的答案先用。
    雲端端點寫在 index.html 的 <meta name="semantic-endpoint">；留空就只用網頁內建模型。
    測試開關：網址加 ?sem=1 強制啟用雲端、?sem=0 停用雲端；?bsem=0 停用網頁內建模型（只影響這次瀏覽）。 */
@@ -28,20 +28,26 @@
       .then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(to));
   }
   /* 雲端直接回答前的把關（不需要模型，Save-Data 等不載入網頁模型的裝置也適用；
-     用 90 題換說法題組和全站檢查裡應維持選單的題目驗證：正確數不變，原本被雲端直接答錯的「一句問兩件事」擋下）
-     - 一句問好幾件事：題庫最像的那題通常只答其中一件，改列選單
-     - 比較句（一樣、差別…）、方向相反的動作（聘／解聘、入會／退會…）兩句要一致 */
+     用 90、40 題換說法題組、另一份沒針對補過的 108 題換說法、全站檢查裡應維持選單的 153 題、
+     48 題「只差一個關鍵詞」的陷阱題驗證）
+     - 一句話分好幾段時，「問了幾件事」要和題庫那題一樣：
+       「理事去國外住半年，這樣算出缺嗎」前段只是情境、只問一件事，照樣回答；
+       「公會會員退會，常年會費要繳到哪個月」對到「…入會費可以退嗎，常年會費要繳到哪個月」（多問一件），改列選單
+     - 比較句（一樣、差別…）、方向相反的動作（聘／解聘、入會／退會、買／賣／租、借入／借出…）兩句要一致 */
   const COMPARE = /一樣|不一樣|不同|差別|差在|差異|分別|區別|比較/;
-  const POLAR = [/解聘|辭退|解僱|解雇|開除|資遣/, /罷免|解任|停權|除名/, /撤銷|廢止/, /退會|退出|退社/];
-  const multiPart = q => String(q || '').split(/[，,？?；;。\s]/).filter(x => x.trim().length >= 4).length >= 2;
+  const POLAR = [/解聘|辭退|解僱|解雇|開除|資遣/, /罷免|解任|停權|除名/, /撤銷|廢止/, /退會|退出|退社/,
+    /購|買/, /售|賣/, /租/, /借給|借錢給|貸給|貸款給/];
+  const parts = q => String(q || '').split(/[，,？?；;。\s、]/).filter(x => x.trim().length >= 4);
+  const ASK = /嗎|呢|怎麼|怎樣|如何|什麼|甚麼|哪|多少|幾|多久|誰|能不能|可不可以|可以不|要不要|是不是|有沒有|會不會|行不行|算不算|需不需要|是否|可否|不$/;
+  const asks = q => parts(q).filter(x => ASK.test(x)).length;
+  const multiPart = (q, c) => parts(q).length >= 2 && asks(q) !== asks(c);
   const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c));
   function pick(q, top) {
     const lu = LU();
-    if (multiPart(q)) return null;
     for (const t of top || []) {
       if (!t || typeof t.q !== 'string' || !(t.s >= MIN)) break; // 依相似度排序，低於門檻後面也不用看
       if (t.q === q) return null; // 本來就是題庫原題，原本答案已經是它
-      if (lu && typeof lu.compatible === 'function' && lu.compatible(q, t.q)) return guard(q, t.q) ? t : null;
+      if (lu && typeof lu.compatible === 'function' && lu.compatible(q, t.q)) return guard(q, t.q) && !multiPart(q, t.q) ? t : null;
     }
     return null;
   }
