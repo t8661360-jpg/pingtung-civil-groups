@@ -3529,6 +3529,8 @@ async function ask(q){
   const verifiedMixed=typeof window.verifiedMixedQuestionAnswer==="function"?window.verifiedMixedQuestionAnswer(q):null;
   if(verifiedMixed){renderAnswer(q,verifiedMixed);return;}
   const shownQ=q;const prevQ=convo.length?convo[convo.length-1].q:"";
+  const coopFundraisingPaperwork=window.verifiedCooperativeFundraisingPaperwork?.(originalAsk,prevQ);
+  if(coopFundraisingPaperwork){financeMeetingPlanner=null;renderAnswer(originalAsk,coopFundraisingPaperwork);return;}
   if(typeof normalizeQuestion==="function"){
     try{q=normalizeQuestion(typeof withContext==="function"?withContext(q,prevQ):q);}
     catch{q=shownQ;} // Optional wording layers can load without their dependency; keep the original question.
@@ -4111,7 +4113,7 @@ touch();
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
 <script src="association-roster-election-exceptions.js?v=20261210-departure-deadlock"></script>
 <script src="association-finance-meeting-month.js?v=20261211-paired-finance"></script>
-<script src="closeout-priority-answers.js?v=20261213-officer-filing"></script>
+<script src="closeout-priority-answers.js?v=20261213-paperwork-followup"></script>
 <script src="association-minutes-finance.js?v=20261207-595"></script>
 <script src="catchup-final-legal.js?v=20261206-final"></script>
 <script src="catchup-followup-legal.js?v=20261206-fourth"></script>

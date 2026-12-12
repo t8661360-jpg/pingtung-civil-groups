@@ -415,6 +415,18 @@ function closeoutOfficerFiling(q){
  }
  return null;
 }
+function cooperativeFundraisingPaperwork(raw,prior){
+ const clean=s=>String(s??'').normalize('NFKC').replace(/[\s，,。？！?!]/g,'');
+ const q=clean(raw), prev=clean(prior);
+ if(!/^(?:那麼?|請問|所以)?(?:要|需要)?(?:帶|準備|附|檢附|備齊)(?:什麼|哪些|啥)(?:文件|資料|證明)(?:呢|嗎)?$/.test(q))return null;
+ if(!/^(?:普通|一般)?合作社(?:自己|本身|可以|可不可以|能不能|能否|要不要|是否|想要|想|要|能|可|辦|申請|對外|公開|用自己名義|以自己的名義){0,10}(?:公益)?(?:勸募|募款)(?:嗎|呢)?$/.test(prev))return null;
+ return {direct:true,guarded:true,category:'公益勸募｜先確認申請主體',title:'您是不是要問以下相關的問題？',
+  summary:'如果你接著問「一般合作社自己向外界公開勸募，要帶什麼文件」，公益勸募條例第5條沒有把一般合作社列為可發起勸募的團體。先確認誰實際發起、收款及開收據，不是備齊申請文件就能用合作社名義辦理。',
+  choiceHeading:'若確定由有資格的團體主辦，可查看申請文件',choices:[{label:'公益性社團法人申請勸募的應備文件',question:'公益性社團法人申請公益勸募許可要準備哪些文件'}],
+  notes:['若沒向外徵募，只收到外界主動捐贈，不是這個公開勸募申請程序。合作社能不能收、如何入帳，請帶章程及不含個資的捐贈用途摘要，向合作社主管機關確認，不必在這裡貼完整文件。若是問其他業務，請說要辦哪一件事。'],
+  refs:[law('公益勸募條例','D0050138',5),law('公益勸募條例','D0050138',7)],
+  actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
@@ -454,6 +466,7 @@ function priorityAnswer(raw){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={priorityAnswer};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={priorityAnswer,cooperativeFundraisingPaperwork};return;}
 root.verifiedCloseoutPriorityAnswer=priorityAnswer;
+root.verifiedCooperativeFundraisingPaperwork=cooperativeFundraisingPaperwork;
 })(typeof window!=='undefined'?window:globalThis);

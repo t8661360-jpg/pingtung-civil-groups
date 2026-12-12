@@ -5066,6 +5066,17 @@ try {
     log(`${ok ? 'PASS' : 'FAIL'}｜${q}｜${title}`);
     if (!ok) fails.push(`問答：「${q}」未包含「${missing.join('、')}」，實際標題「${title}」`);
   }
+  // 只用既有案例重現：短追問須保留合作社與公開勸募脈絡，不落到一般答不出來。
+  if (shardK === 0) try {
+    await page.fill('#q','合作社可以辦勸募嗎');
+    await page.click('#askform button[type=submit]');
+    await page.locator('#board .atitle').filter({hasText:'合作社可以直接用合作社的名義申請公益勸募嗎'}).waitFor({timeout:10000});
+    await page.fill('#q','要帶什麼文件');
+    await page.click('#askform button[type=submit]');
+    await page.locator('#board .summary').filter({hasText:'沒有把一般合作社列為可發起勸募的團體'}).waitFor({timeout:10000});
+    await page.getByRole('button',{name:'公益性社團法人申請勸募的應備文件',exact:true}).click();
+    await page.locator('#board .atitle').filter({hasText:'申請勸募許可要附的文件'}).waitFor({timeout:10000});
+  } catch (e) { fails.push('合作社勸募後的文件追問或選項未保留勸募主體：'+String(e)); }
   // 1a. 財務報告索引：未提供會議類型時，先選類型再填日期。
   try {
     await page.fill('#q','協會8月開會，請問收支報告要做什麼時候');

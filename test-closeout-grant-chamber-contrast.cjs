@@ -256,3 +256,15 @@ assert.ok(a('理監事選舉選票印錯了，可以當場重印重選嗎').refs
  }
  assert.equal(answer('合作社會員大會選出來的理事，縣府可以不核備嗎'),null);
 }
+
+{
+ const route=require('./closeout-priority-answers.js').cooperativeFundraisingPaperwork;
+ for(const q of ['要帶什麼文件','那需要準備哪些資料？','請問要附啥文件']){
+  const a=route(q,'合作社可以公益勸募嗎');
+  assert.match(a?.summary??'',/沒有把一般合作社列為可發起勸募的團體/);
+  assert.equal(a.choices.length,1);
+  assert.match(a.notes.join(),/不是這個公開勸募申請程序/);
+  assert.ok(a.refs.some(x=>x.source.endsWith('D0050138&flno=5')));
+ }
+ for(const [q,prev] of [['要帶什麼文件',''],['補助案要附哪些資料','合作社可以公益勸募嗎'],['要帶什麼文件','公益性社團法人要怎麼申請勸募'],['要帶什麼文件','合作社不勸募只收捐贈']])assert.equal(route(q,prev),null);
+}
