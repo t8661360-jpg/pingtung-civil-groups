@@ -50,7 +50,7 @@
       const hit = j && j.ok && pick(raw, j.top);
       window.__semLast = { q: raw, top: j && j.top, pick: hit ? hit.q : '' };
       if (!j || !j.ok || lu.busy() || !stillMenu(raw)) return; // 等待期間畫面已經換成別的答案
-      if (hit) return lu.rescue(raw, hit.q);
+      if (hit) return lu.rescue(raw, hit.q, undefined, () => stillMenu(raw));
       const rel = (j.top || []).filter(t => t && t.s >= MENU_MIN && t.q !== raw && (!lu.sameType || lu.sameType(raw, t.q))).map(t => t.q).slice(0, 5);
       if (rel.length < 2) return; // 只有一題或沒有，維持原本畫面
       renderAnswer(raw, { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',
@@ -72,7 +72,7 @@
       if (raw.length < 6 || raw.length > 120 || tried.has(raw) || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return out;
       tried.add(raw);
       browserHit(raw).then(hit => {
-        if (hit) { if (!lu.busy() && stillMenu(raw)) lu.rescue(raw, hit.q); return; }
+        if (hit) { if (!lu.busy() && stillMenu(raw)) lu.rescue(raw, hit.q, undefined, () => stillMenu(raw)); return; }
         if (stillMenu(raw)) cloud(raw, lu);
       });
     } catch (e) {}

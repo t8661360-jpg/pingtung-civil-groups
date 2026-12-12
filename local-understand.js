@@ -172,13 +172,14 @@
   };
   let lastMiss = null;
   // 用指定的標準問句重新回答（本機理解層和雲端語意層共用）
-  function startRescue(raw, canon, direct) {
+  function startRescue(raw, canon, direct, still) {
     try {
       const me = rescuing = { user: raw, canon, used: false, direct: !!direct };
       const t0 = Date.now();
       (function go() {
         if (typeof busy !== 'undefined' && busy && Date.now() - t0 < 4000) return setTimeout(go, 40);
         if (rescuing !== me) return;
+        if (typeof still === 'function' && !still()) { rescuing = null; return; } // 等待期間民眾已經問了別題，不再補答前一題
         try { (runAsk || ask)(direct ? canon : raw); } catch (e) { rescuing = null; }
         setTimeout(() => { if (rescuing === me) rescuing = null; }, 8000);
       })();
