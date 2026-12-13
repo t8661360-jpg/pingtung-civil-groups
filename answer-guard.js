@@ -113,6 +113,37 @@
       if (!(hit(a.title, bg) >= 2 && hit(B.title, ask) > hit(a.title, ask))) return null; // 原答案不是被自我介紹帶走的，就不動
       return { ...B, direct: true, guarded: true };
     }
+    /* 2026-12-13 一句話問三件事（「理事長任期一屆幾年，可以連任幾次，連任需要大會同意嗎」「協會成立要幾個發起人，籌備會要開幾次，多久要開成立大會」）：
+       每一件分開找已核對的答案（後面幾件省略主詞時補上前面的職稱或開頭），三件答案都不一樣而且都有談到該件的主題才合在一起；
+       三件裡只答得出兩件時，答那兩件，並明講另一件小屏沒有把握。只重組既有答案，不新增內容。 */
+    if (parts.length === 3) {
+      const ps = parts.map(x => ((x.bg || '') + x.ask + (x.tail || '')).trim());
+      if (ps.some(x => x.length < 4)) return null;
+      const ROLE3 = /理事長|常務理事|常務監事|理事主席|理事|監事|總幹事|會員代表|會員|社員|理事會|監事會|會員大會|大會|發起人|籌備會/;
+      const role3 = (ps[0].match(ROLE3) || [''])[0], h3 = headOf(ps[0]);
+      const g2 = t => { const x = NFK(t).replace(/[^一-鿿0-9a-z]/gi, ''); const o = []; for (let k = 0; k < x.length - 1; k++) o.push(x.slice(k, k + 2)); return o; };
+      const STOP3 = /可不可以|可以|能不能|能否|是否|怎麼辦|怎麼|如何|怎樣|什麼|甚麼|要不要|需不需要|有沒有|會不會|幾|多少|多久|嗎|呢|要|需要|一定/g;
+      const cov3 = (ans, part) => { const gs = g2(NFK(part).replace(STOP3, '｜')).filter(x => !x.includes('｜')); if (!gs.length) return true; const wt = textOf(ans); const r = gs.filter(x => wt.includes(x)).length / gs.length;
+        const um = NFK(part).match(/幾(天|日|年|個月|人|位|次)/); if (um && r >= 0.3) { const u = { 天: '(?:天|日)', 日: '(?:天|日)', 位: '(?:人|位|名)', 人: '(?:人|位|名)' }[um[1]] || um[1]; if (new RegExp('[0-9一二三四五六七八九十百兩半]+\\s*' + u).test(wt)) return true; }
+        return r >= 0.6; };
+      const got = ps.map((p0, i) => {
+        const tries3 = i === 0 ? [withType(p0)] : [!ROLE3.test(p0) && role3 ? withType(role3 + p0, ps[0]) : '', withType(p0, ps[0]), h3 && !ROLE3.test(p0) ? withType(h3 + p0, ps[0]) : ''];
+        for (const c of tries3) { if (!c) continue; const r = resolvePart(c); if (r && cov3(r, p0)) return r; }
+        return null;
+      });
+      // 同一則答案已經回答了兩件（例如「理事會多久開一次」的答案也講了出席門檻），重複的那件不另列，也不算沒把握
+      for (let i = 1; i < 3; i++) if (got[i] && got.slice(0, i).some(x => x && x.title === got[i].title)) got[i] = 'dup';
+      for (let i = 0; i < 3; i++) if (!got[i] && got.some(x => { if (!x || x === 'dup') return false; const qq = /(幾個?人|多少人|人數).{0,6}(開|成會|才算)/.test(ps[i]), hq = /過半數?[^，。；]{0,4}出席|出席[^，。；]{0,8}過半/.test(textOf(x)); return qq ? hq : cov3(x, ps[i]); })) got[i] = 'dup';
+      const ok = got.filter(x => x && x !== 'dup');
+      if (ok.length < 1 || got.filter(Boolean).length < 2 || (ok.length === 1 && got.includes(null))) return null;
+      const blk = (n, x) => '第' + n + '個問題：' + x.title + '\n' + x.summary;
+      const st = []; const seen3 = new Set(); for (const x of ok) for (const y of (x.statutes || [])) { if (y && y.title && !seen3.has(y.title)) { seen3.add(y.title); st.push(y); } }
+      const base3 = { direct: true, guarded: true, category: '人民團體會務說明', statutes: st, refs: ok.flatMap(x => x.refs || []), notes: [...new Set(ok.flatMap(x => x.notes || []))], questionState: { focus: 'compound' }, steps: [], docs: [], laws: [], related: [], actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }] };
+      let n = 0; const body = got.map(x => x && x !== 'dup' ? blk(++n, x) : '').filter(Boolean).join('\n\n');
+      if (!got.includes(null)) return ok.length === 1 ? null : { ...base3, title: '您一次問了好幾件事，小屏分開回答', summary: body };
+      const miss = ps[got.indexOf(null)];
+      return { ...base3, title: '您問了三件事，小屏先回答有把握的兩件', summary: body + '\n\n另外「' + miss + '」這一部分，小屏沒有把握，怕答錯，建議您電洽承辦人員，或把這一部分單獨再問一次。' };
+    }
     /* B. 一句話問兩件事 */
     if (parts.length !== 2) return null;
     const p1 = (parts[0].bg || '') + parts[0].ask; let p2 = (parts[1].bg || '') + parts[1].ask + (parts[1].tail || '');
