@@ -8,9 +8,15 @@
 //   POST /click {q,pick}         ：民眾在選單點了哪一題（只收題庫裡有的題目；含個資的問句不收）
 //   GET  /learned                ：被 2 個以上不同民眾點過的「問法 → 題目」，給每日巡檢補成新說法
 //   GET  /build?kind=q|s         ：手動推進一段索引重建（平常由排程每 5 分鐘自動推進，不必呼叫）
+//   POST /check {q,t,s}          ：答案顯示前的把關（第 3 版，2026-12-13）。q＝民眾問題，t、s＝網頁準備顯示的答案標題和摘要。
+//                                  請 Workers AI 的對話模型判斷「這個答案有沒有回答到民眾問的那件事」；沒有的話，
+//                                  從題庫最接近的幾題挑出和民眾問題是同一件事的一題。只回判定和題庫原題，不產生任何答案文字。
+//                                  回傳 {ok, verdict:"ok"|"swap"|"none", pick, top}；額度用完、逾時或模型出錯回 ok:false，網頁照原本答案顯示。
 // 綁定（Settings → Bindings）：AI＝Workers AI，SEM＝KV Namespace
 // 排程（Settings → Triggers → Cron）：*/5 * * * *
 // 用量：bge-m3 與 bge-reranker-base 都很便宜；每天免費 10,000 Neurons 足夠數萬次查詢。
+//       /check 用對話模型，一次約 4～6 Neurons（qwen3-30b-a3b），每天上限預設 1,200 次（變數 CHECK_CAP 可改），超過就回 ok:false。
+// 選用變數（Settings → Variables）：CHECK_MODEL（預設 @cf/qwen/qwen3-30b-a3b-fp8）、CHECK_CAP（每天把關次數上限，預設 1200）
 
 const EMB = "@cf/baai/bge-m3", RR = "@cf/baai/bge-reranker-base";
 const SITE = "https://t8661360-jpg.github.io/pingtung-civil-groups/";
@@ -180,6 +186,68 @@ async function search(req, env) {
   return json({ ok: true, ver: idx.ver, top, statutes, learned: learned && idx.qs.includes(learned.q) ? learned : null });
 }
 
+// ===== 答案顯示前的把關（POST /check）=====
+const CHECK_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
+const usage = { day: "", n: 0, base: 0, at: 0 };
+async function useQuota(env) {
+  const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10); // 台灣時間換日
+  const c = Number(env.CHECK_CAP), cap = env.CHECK_CAP !== undefined && env.CHECK_CAP !== "" && Number.isFinite(c) ? c : 1200; // 設成 0＝暫停把關
+  if (usage.day !== day) { usage.day = day; usage.n = 0; usage.at = 0; usage.base = Number(await env.SEM.get("chk:" + day)) || 0; }
+  if (usage.base + usage.n >= cap) return false;
+  usage.n++;
+  // KV 每天免費寫入 1,000 次，所以每 10 次才記一次（多台機器同時跑時只是大約的數字）
+  if (usage.n - usage.at >= 10) {
+    usage.at = usage.n;
+    const kv = Number(await env.SEM.get("chk:" + day)) || 0;
+    usage.base = Math.max(kv, usage.base + 10) - usage.n;
+    await env.SEM.put("chk:" + day, String(usage.base + usage.n), { expirationTtl: 3 * 86400 });
+  }
+  return true;
+}
+function checkPrompt(q, t, s, cands) {
+  const list = cands.length ? cands.map((c, i) => (i + 1) + ". " + c.q).join("\n") : "（沒有）";
+  return [
+    { role: "system", content: "你是屏東縣政府人民團體諮詢櫃檯的審核員。你只判斷「答案有沒有回答到民眾問的那件事」，不判斷法律內容對不對，也不自己回答問題。主語、事件、要問的重點（例如：可不可以、要幾個人、期限、程序）都要對上才算有回答；只是有相同的詞（例如都有「理事會」）但講的是另一件事，就算沒有回答。只輸出一行 JSON，不要說明。" },
+    { role: "user", content: "民眾問題：" + q + "\n\n網頁準備顯示的答案\n標題：" + t + "\n內容開頭：" + (s || "（無）") +
+      "\n\n題庫裡意思接近的標準問題：\n" + list +
+      "\n\n判斷方式：\n- 答案有回答到民眾問的那件事：輸出 {\"ok\":true}\n- 沒有回答到：從標準問題挑一題「和民眾問題是同一件事」的，輸出 {\"ok\":false,\"pick\":編號}；都不是同一件事就輸出 {\"ok\":false,\"pick\":0}\n/no_think" },
+  ];
+}
+function parseVerdict(out, n) {
+  let r = out && (out.response !== undefined ? out.response : out.result && out.result.response);
+  if (r === undefined && out && out.choices && out.choices[0]) r = out.choices[0].message && out.choices[0].message.content;
+  if (r && typeof r === "object") return r;
+  const txt = String(r || "").replace(/<think>[\s\S]*?<\/think>/g, "");
+  const m = txt.match(/\{[^{}]*\}/);
+  if (!m) return null;
+  try { const v = JSON.parse(m[0]); return v && typeof v.ok === "boolean" ? v : null; } catch (e) { return null; }
+}
+async function check(req, env) {
+  let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+  const q = clean(b.q), t = clean(b.t).slice(0, 80), s = String(b.s || "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (q.length < 4 || !t) return json({ ok: false, why: "empty" }, 400);
+  const ip = req.headers.get("CF-Connecting-IP") || "";
+  const mk = "c:" + ip + ":" + Math.floor(Date.now() / 60000), n = (hits.get(mk) || 0) + 1;
+  hits.set(mk, n); if (hits.size > 5000) hits.clear();
+  if (n > 20) return json({ ok: false, why: "slow" }, 429);
+  const idx = await loadIndex(env, "q");
+  if (!idx) return json({ ok: false, why: "no-index" }, 503);
+  const [v0] = await embed(env, [q]);
+  const top = await rerank(env, q, topK(idx, new Float32Array(norm(v0)), 8));
+  const cands = top.filter(x => x.s >= 0.75 && (typeof x.r !== "number" || x.r >= 0.3)).slice(0, 5);
+  if (!(await useQuota(env))) return json({ ok: false, why: "cap", top });
+  const t0 = Date.now(), model = env.CHECK_MODEL || CHECK_MODEL;
+  let v = null;
+  try { v = parseVerdict(await env.AI.run(model, { messages: checkPrompt(q, t, s, cands), max_tokens: 200, temperature: 0 }), cands.length); }
+  catch (e) { return json({ ok: false, why: "model", msg: String(e && e.message || e).slice(0, 120), top }); }
+  if (!v) return json({ ok: false, why: "parse", top });
+  const ms = Date.now() - t0;
+  if (v.ok) return json({ ok: true, verdict: "ok", ms, top });
+  const k = Number(v.pick);
+  const pick = Number.isInteger(k) && k >= 1 && k <= cands.length ? cands[k - 1].q : "";
+  return json({ ok: true, verdict: pick ? "swap" : "none", pick, ms, top });
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors() });
@@ -190,12 +258,13 @@ export default {
       if (!env.AI || !env.SEM) return json({ ok: false, why: "binding" }, 500);
       if (p === "/search") return await search(req, env);
       if (p === "/click" && req.method === "POST") return await click(req, env);
+      if (p === "/check" && req.method === "POST") return await check(req, env);
       if (p === "/learned") return await learnedList(env);
       if (p === "/build") { const k = url.searchParams.get("kind") === "s" ? "s" : "q"; return json(await buildStep(env, k, 1)); }
       if (p === "/status" || p === "/") {
         const g = k => env.SEM.get(k, "json");
         const [qm, qn, sm, sn] = await Promise.all([g("q:meta"), g("q:next"), g("s:meta"), g("s:next")]);
-        return json({ ok: true, model: EMB, rerank: RR, questions: { active: qm, building: qn }, statutes: { active: sm, building: sn } });
+        return json({ ok: true, model: EMB, rerank: RR, check: env.CHECK_MODEL || CHECK_MODEL, questions: { active: qm, building: qn }, statutes: { active: sm, building: sn } });
       }
       return json({ ok: false, why: "route" }, 404);
     } catch (e) {

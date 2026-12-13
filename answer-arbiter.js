@@ -73,6 +73,7 @@ function score(q,a,ctx){
 }
 
 /* judge(q,candidates,ctx) -> {answer}|{clarify}|{} ；candidates 依原本優先順序傳入 */
+const gateOn=()=>root.__arbiterTopicGate===true||!!(root.location&&/[?&]arb=1(?:&|$)/.test(String(root.location.search||'')));
 function judge(q,candidates,ctx){
  const cands=(candidates||[]).filter(a=>a&&typeof a==='object'&&(a.title||a.summary));
  if(!cands.length)return{};
@@ -80,7 +81,13 @@ function judge(q,candidates,ctx){
  const PASS=0.6;
  const ok=scored.filter(x=>x.s>=PASS).sort((x,y)=>(y.s-x.s)||(x.i-y.i));
  /* 已核對法條、觸發詞明確的直接回答：只要不是領域不合，就採用（不受主題覆蓋分數門檻限制） */
- {const d0=scored.find(x=>x.a&&x.a.direct&&x.s>=0);if(d0)return{answer:d0.a};}
+ /* 2026-12-13 主題把關：直接回答也要至少碰到問題裡的一個強主題詞。
+    問題有 2 個以上強主題詞、答案一個都沒提到（例：問常務監事加入其他公會，卻答理事會開會人數），
+    就不走直接採用，改照分數判斷；都不及格就退回，交給後面的理解層、選單或固定用語。
+    預設關閉：全站檢查裡受影響的 17 題，開啟後有 3 題反而答錯（後面的理解層本來就會把這些題目答對），所以只在網址加 ?arb=1 時測試用；
+    防亂答改由答案顯示前的雲端把關（answer-check.js）處理。 */
+ const GATE=gateOn(),miss=x=>GATE&&x.cover===0&&topicsOf(q).filter(t=>!WEAK.has(t)).length>=2;
+ {const d0=scored.find(x=>x.a&&x.a.direct&&x.s>=0&&!miss(x));if(d0)return{answer:d0.a};}
  root.__lastArbiter={q,type:askType(q),topics:topicsOf(q),scored:scored.map(x=>({title:x.a.title,s:+x.s.toFixed(2),reasons:x.reasons}))};
  if(!ok.length)return{rejected:scored.map(x=>x.a.title)};
  // 已核對法條、直接回答問句的規則答案，分數接近時優先採用，不反問
