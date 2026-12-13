@@ -633,10 +633,123 @@ function remainingMixedBasics(q){
  }
  return null;
 }
+function frozenServiceReferrals(q){
+ const a={direct:true,guarded:true,category:'業務分流｜洽權責機關'};
+ const p=/協會|公會|工會|合作社|社區發展|社會團體|人民團體|基金會|理事|監事|本會|章程|會員|捐贈|志工/.test(q);
+ const conflicting=/(?:順便|另外|同時|也想|還想)(?:要|想)?問|[?？].{3,}|[;；]/.test(q);
+ const notSubject=/不是問|不是要|不是查|並非要/.test(q);
+ if(conflicting||notSubject)return null;
+ const src=(title,source)=>({title,source});
+ if(!p&&/公司/.test(q)&&/登記/.test(q)&&/變更|解散/.test(q)&&!/行號|商業登記|分公司|營業稅|統編|工廠|外國|僑外|清算期限|股東|董事/.test(q)){
+  const dis=/解散/.test(q);
+  return {...a,title:dis?'公司解散登記向公司登記機關辦，不是社會處本櫃檯':'公司變更登記向公司登記機關辦，不是社會處本櫃檯',
+  summary:'請到經濟部商工行政服務入口網的「本國公司登記」依公司種類、所在地與登記事項查受理機關、申請方式和書表。'+(dis?'解散登記與後續清算不同；是否須清算要看解散原因，不以辦完登記推論程序結束。':'公司登記與行號的商業登記不同，也不是協會到法院辦的法人登記。'),
+  refs:[src('經濟部商工行政服務入口網：本國公司登記','https://gcis.nat.gov.tw/mainNew/subclassNAction.do?method=getFile&pk=3'),law('公司法','J0080001',dis?24:5)]};
+ }
+ if(!p&&/(?:勞工退休金|勞退(?:新制)?)(?!條例)/.test(q)&&/請領|申請|如何領|怎麼領|怎麼請|何時領/.test(q)&&!/勞保|舊制|職災|雇主|投保|提繳率/.test(q)){
+  return {...a,title:'勞工退休金（勞退新制）請領請洽勞保局',summary:'勞退新制的個人專戶和勞保老年給付不同。請從勞保局「請領退休金」查資格、申請方式與表件；個人提繳年資與專戶情況請在官方服務自行查閱，不貼到小屏。',refs:[src('勞保局：勞工退休金請領','https://www.bli.gov.tw/0005595.html'),src('勞保局：勞工退休金與勞保老年給付的差異','https://www.bli.gov.tw/0017387.html')]};
+ }
+ if(!p&&/(?:勞保|勞工保險)/.test(q)&&/老年(?:給付|年金|一次金)|退休金/.test(q)&&/算|多少|請領|怎麼領|資格/.test(q)&&!/勞退|新制|舊制|雇主|職災/.test(q)){
+  return {...a,title:'勞保老年給付請看勞保局的資格及試算',summary:'先分老年年金、老年一次金或一次請領老年給付；三者不能用同一公式。依適用類型、出生年次、投保年資與投保薪資至勞保局查資格及試算，不能只用一個年齡直接認定可以領。不是勞退新制個人專戶。',refs:[src('勞保局：勞保老年給付請領資格','https://www.bli.gov.tw/0004856.htm'),src('勞保局：老年年金給付的請領及標準','https://www.bli.gov.tw/0102677.html')]};
+ }
+ if(/(?:幫我|幫忙|請幫|可以幫|可否幫).{0,6}(?:翻譯|翻成|譯成|譯為)|(?:會議(?:紀錄|記錄)|章程|開會通知).{0,6}(?:翻成|譯成|翻譯成)/.test(q)&&/會議(?:紀錄|記錄)|章程|開會通知/.test(q)&&!/報備|要附|核備|可以用.{0,6}(?:寫|填)|有效|法院/.test(q)){
+  return {...a,title:'小屏不代為翻譯文件',summary:'翻譯請由團體自行處理或委託翻譯。如果是要把外文文件送主管機關，先向收件機關確認是否要附中文譯本或其他證明；勿把含會員個資的原始文件貼到小屏。',refs:[]};
+ }
+ if(!p&&/立委|立法委員/.test(q)&&/服務處|辦公室/.test(q)&&/電話|聯絡|連絡|地址|在哪/.test(q)){
+  return {...a,title:'立委服務處電話請查立法院的公開通訊資料',summary:'這不是屏東社會處人民團體的聯絡電話，也不應用縣府總機當作立委服務處。請依委員姓名查立法院官方公開資料，留意國會辦公室與選區服務處的電話可能不同。',refs:[src('立法院：立法委員通訊錄','https://data.ly.gov.tw/odw/getds.action?id=9')]};
+ }
+ if(!p&&/統一發票|雲端發票/.test(q)&&/中獎|領獎|兌獎/.test(q)&&!/報帳|會計|憑證|捐|扣繳|稅率/.test(q)){
+  return {...a,title:'統一發票領獎請用財政部官方兌獎資訊',summary:'先核對發票期別與領獎期限；紙本、電子發票證明聯和雲端載具的領法可能不同。請到財政部統一發票兌獎服務查適用方式，不在小屏輸入完整發票號碼、載具或身分資料。',refs:[src('財政部：統一發票兌獎服務','https://invoice.etax.nat.gov.tw/')]};
+ }
+ if(!p&&/民宿/.test(q)&&/保勞保|勞[、就職災]*保|投保/.test(q)&&!/協會|公會|特約|旅客|公共意外|責任險/.test(q)){
+  return {...a,title:'民宿員工的勞、就、職災保是勞保局業務',summary:'先區分是民宿負責人本人，還是民宿僱用的員工。若有僱用員工，普通勞保、就業保險和職災保險各有不同的強制條件，不能只用員工未滿五人就判定都不必保。請依僱用情況查勞保局並確認應申報種類。',refs:[src('勞保局：受僱勞工的勞、就、職災保','https://www.bli.gov.tw/0101393.html'),src('勞保局：勞工保險投保對象','https://www.bli.gov.tw/0007758.html')]};
+ }
+ if(!p&&/^(?:地政士|代書)[?？。]?$/.test(q)){
+  return {...a,title:'你是想查地政士開業，還是想委託辦土地登記？',summary:'地政士不是人民團體的一種。如果是問地政士開業，請查所在地縣市政府地政主管單位；如果是問自己的土地登記案件，可先向不動產所在地的地政事務所確認。',refs:[src('全國法規資料庫：地政士法','https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0060081'),src('屏東縣各地政事務所轄區','https://data.gov.tw/dataset/90573')]};
+ }
+ const publicStreet=!/協會|公會|合作社|私人|自家|管委會|室內|會址|活動中心/.test(q);
+ if(publicStreet&&(/路燈/.test(q)&&/壞|故障|不亮|報修|閃|找誰/.test(q)||/水溝|排水溝/.test(q)&&/堵|塞|積水|不通/.test(q)&&!/惡臭|異味|很臭|污水外排/.test(q))){
+  const lamp=/路燈/.test(q);
+  return {...a,title:lamp?'公共路燈故障：先向所在地公所通報':'公共排水溝堵塞：先向所在地公所通報',
+   summary:'這是公共設施維護，不是人民團體業務。先提供地點或附近路口'+(lamp?'，若看得到燈桿編號也附上。':'，並說明堵塞範圍、是否已溢流。')+'所在地鄉鎮市公所可協助確認由誰維護；若屬其他道路或水利權責，請由受理單位轉分。不要在小屏公開留下私人電話或住址。',
+   refs:[src('屏東縣政府提供：各鄉鎮市公所名單','https://data.gov.tw/dataset/167351')]};
+ }
+ if(publicStreet&&(/水溝|排水溝/.test(q)&&/很臭|異味|惡臭|污染|污水外排/.test(q)||/亂丟垃圾|亂倒垃圾|非法棄置/.test(q)&&/檢舉|通報|陳情|找誰/.test(q))){
+  const odor=/水溝|排水溝/.test(q);
+  return {...a,title:odor?'水溝異味或疑似污染：可向環保機關陳情':'公共場所亂丟垃圾：由環保或清潔單位受理',
+   summary:odor?'有惡臭、疑似排放污水，可向環保機關陳情；如果只是公共水溝堵塞需要清疏，先向所在地公所通報。':'如看到公共場所被亂丟垃圾，記下時間、位置及情況，送所在地環保或清潔單位；若疑似大量或事業廢棄物棄置，可透過環境部公害污染陳情系統通報。',
+   steps:[['用官方管道','在陳情系統填地點及所見情況，必要的照片交給受理機關，不必上傳至小屏。不要自行接觸不明物品。']],
+   refs:[src('環境部環境管理署：公害污染陳情','https://www.ema.gov.tw/affairs/enforcement/petition/307.html')]};
+ }
+ return null;
+}
+function ambiguousMeetingCall(q){
+ if(!/^(?:(?:請問|想問|假如|如果|我們)?(?:是)?(?:一般協會|協會|社會團體)(?:的)?[，,]?)?(?:理事長|會長)(?:(?:就是|都|一直|故意|不願|遲遲))?(?:不|不肯|不願|沒有|沒)(?:肯|想)?(?:召開會議|召開|開會)(?:[，,]?(?:怎麼辦|怎辦|該怎麼處理|怎麼處理|可以怎麼做))?[?？。]?$/.test(q))return null;
+ return {direct:true,guarded:true,category:'會務｜先分會議再算召集期限',title:'先分會員大會還是理事會，兩種連署和期限不一樣',
+  summary:'如果是一般協會，先確認是哪一種會議。如果是過半數理事有效書面連署要開臨時理事會，原則是收件後十五日內開完；臨時會員（代表）大會符合另外的請求門檻，則是三十日內開完，不從開始連署那天算。',
+  steps:[['要開的是臨時理事會','過半數理事書面連署，依規定以雙掛號函知理事長並取得回執，報主管機關備查。召集人無法親自召集時，依章程的代理程序在同一十五日期限內開完，不是等滿十五天再自行找人代理。'],['要開的是臨時會員（代表）大會','依過半數理事、五分之一以上有權會員（代表）的書面連署，或監事會發函辦理；依法通知並保留回執，報主管機關備查。理事長收件後三十日內要開完。'],['期限到了還沒依法開會','保留合法收件證明，請原立案主管機關判斷是否依規定指定召集人，不是會員或幹部看到逾期就自行開會。你要問的是會員大會還是理事會？若不是一般協會，也請補團體類型。']],
+  refs:[people(25),people(32),guidance(13),guidance(14),guidance(15)]};
+}
+function frozenMeetingOperations(q){
+ // Small, bounded answers for existing reports; never intercept a compound or different entity case.
+ const bare=q.replace(/^(?:請問|想請問|我們是一般協會[，,]|一般協會[，,])+/,'').replace(/[?？。！]+$/,'');
+ const a={direct:true,guarded:true,category:'一般協會｜會務實作'};
+ const elect=(n)=>law('人民團體選舉罷免辦法','D0050093',n);
+ const data=(n)=>law('個人資料保護法','I0050021',n);
+ const card=(title,summary,refs=[],steps=[])=>({...a,title,summary,refs,steps});
+ if(/^(?:協會)?理事長可以把(?:協會的?)?印章帶出國嗎$/.test(bare))
+  return card('協會圖記不是私人物品，先核對保管與授權','不宜因私人出國就自行把圖記或銀行留印帶離。先確認是協會圖記還是銀行印鑑、是否確有會務需要，以及章程、保管與授權規則。需要臨時交接時建議記錄保管人、用途和歸還時間；異動理事長時依法定程序交接。這不是法規一律禁止出境的結論。',[people(10),guidance(18),finance(17)]);
+ if(/^(?:協會跟合作社|合作社跟協會)可以共用電話嗎$/.test(bare))
+  return card('可以考慮共用公開電話，但兩邊要分開受理','先確認兩個團體都同意，且各自的主管機關或收件機構沒有要求專線。對外標示何時由誰接聽，電話共用不代表法人、授權、帳務或會員資料能混用。如果要變更已報的聯絡資料，請各自向原受理機關核對更新方式。',[data(19),data(20)]);
+ if(/^(?:會員大會)?可以(?:邀請|請)議員(?:上台|來)?致詞嗎$/.test(bare))
+  return card('可邀請議員以來賓身分致意，勿混同出席或競選','先依團體內部程序及會議議程安排，與正式議事、表決分開。單純來賓致詞不計入會員出席、也沒有表決權；如果同時具會員資格，會員權利依審定名冊與會議規則。避免使用團體名義、會員資料或經費替候選人助選；若涉及競選活動，另向選務或權責機關核對。',[guidance(10)]);
+ if(/^理事長的?任期可以在(?:臉書|Facebook)(?:上)?公告嗎$/i.test(bare))
+  return card('可公告已確認的任期，不用公布完整文件','若團體授權，可公開已確認的屆次、職稱和任期；尚未確定時不要寫成已就任。不附有身分證號、住址、私人聯絡方式或簽名的備查資料；臉書貼文也不能取代正式會務通知或報備。',[guidance(10),data(19),data(20)]);
+ if(/^會員大會手冊可以(?:改)?用電子檔嗎$/.test(bare))
+  return card('大會手冊可先做電子版，正式通知仍要依規定','電子手冊可供會員閱覽或現場使用，但不能以公開連結取代通知應出席者。務必讓沒有手機、網路的會員也能閱覽，保存發送版本及紀錄；含會員個資的名冊應依可閱覽範圍提供，不隨手放上公開網址。',[guidance(10),data(19),data(20)]);
+ if(/^(?:改選|選舉)(?:的)?選票要用(?:什麼|哪種)顏色(?:的)?紙印$/.test(bare))
+  return card('先依選票規格；一般協會沒有統一法定紙色','依人民團體選舉罷免辦法第6條，理事會（籌備階段為籌備會）決定適用選票方式，並載明團體、屆次、職稱、日期等。一般協會法規未統一紙色；理事票與監事票可以用顏色與大字標題區分。若主管機關或適用團體規則另有格式，先按其規定核對。',[elect(6),elect(10)]);
+ if(/^協會(?:的)?存摺(?:不見了|遺失了?)(?:怎麼辦|怎辦)$/.test(bare))
+  return card('先聯絡開戶銀行辦理存摺掛失，再依銀行程序補發','由團體有權人員使用原開戶機構的官方電話，確認是否需臨櫃、應備證件及留印。若連印鑑也不見或發現異常交易，立即一併通知銀行並留下紀錄。銀行手續各有規定，不把銀行掛失或補發當成理事長改選；也不要貼出帳號或印鑑影本。',[finance(17)]);
+ if(/^(?:協會)?補發立案證書(?:費用|要)多少(?:錢)?$/.test(bare))
+  return card('由原主管機關補（換）發，費用須個別確認','紙本證書遺失或毀損時，由負責人檢具申請書、敘明理由，向原核發主管機關申請。若主管機關已核發電子證明，可先問是否可下載；未核實該機關的收費，不能直接報一個金額。法院法人登記證書不是同一張，請向原法院核對。',[guidance(3)]);
+ if(/^協會可以(?:頒|發)感謝狀給捐款人嗎$/.test(bare))
+  return card('可以致謝，但感謝狀不能代替捐款收據','團體可依內部程序致謝。依法應開立之正式收據仍須開立、留存存根；是否可作所得稅扣除另看捐贈者及受贈團體適用稅法，不能以感謝狀保證。公開致謝名單前先確認個資利用依據，勿公開捐款人敏感資訊。',[finance(17),data(19),data(20)]);
+ if(/^會員大會理事長致詞(?:要)?講什麼$/.test(bare))
+  return card('致詞可簡短帶到這一年、今天要討論什麼','可用四句：謝謝出席、用一件事說明今年成果、講今天要討論的重點、請大家依議程提供意見。實際宣告成會、議案討論及表決仍按程序辦，不以致詞取代。',[guidance(10),guidance(16)]);
+ if(/^理事長(?:的)?當選證書可以(?:裱框)?掛在會址嗎$/.test(bare))
+  return card('公開陳列可用副本，正本仍保管','先確認是主管機關核發證明或團體內部證書。陳列副本時不揭露不必要的個資；有正式用途時依原核發機關認可的證明辦理。不得把它當作法院法人登記證書。',[guidance(3),data(20)]);
+ if(/^辦活動要準備哪些文件$/.test(bare))
+  return card('先備計畫、預算和場地資料，再看活動類型','先列活動目的、地點、日期、人數及安全措施，備預算、內部決議或授權、場地同意。若有補助、使用公有場地、道路、售票、公開勸募或其他特別情形，分別核對核定函、場管及目的事業主管規定。請補充是會員內部活動、對外活動或補助案，才能列正式附件清單。',[guidance(19),guidance(20)]);
+ if(/^(?:會員大會可以帶小孩進場|理監事開會可以帶小朋友|理事長可以帶小孩來開會)嗎$/.test(bare))
+  return card('先問會議是否准許陪同，陪同不是出席資格','不要因為是理事長或會員的家人，就把陪同的小孩登記為應出席人員或讓他接觸非公開會議資料。會員大會依法核對應出席名冊，理事或監事會也只計具該次出席資格者。有照顧需要可先向主辦方確認旁聽、會場秩序與場地安全安排。',[guidance(10),guidance(16)]);
+ if(/^理事會的?會議紀錄可以用台語寫嗎$/.test(bare))
+  return card('先確保決議可查核，再核對收件格式','會議中可使用讓與會者聽得懂的語言；正式紀錄務必清楚記載議案、決議和表決結果，保留可辨識的書面內容。若打算用台語文字或羅馬字送備查，先向受理機關確認格式，必要時檢附中文對照，不因法條未限定寫法就保證會收件。',[guidance(12)]);
+ if(/^會員大會的?場地要多大$/.test(bare))
+  return card('先用預估到場人數與場地核准容量選場地','沒有一個適用所有協會的平方公尺數。要容納應出席者與會務人員，另保留無障礙動線、出入口和選務或報到空間；以場館核准容量與使用條件為上限，不以法定成會最低人數當作場地容量。',[guidance(10),guidance(16)]);
+ if(/^成立協會有什麼好處$/.test(bare))
+  return card('能共同做事，也會有治理與財務責任','協會可依章程凝聚會員、推動共同宗旨、辦理活動，並在符合各申請條件時爭取資源。立案不是保證補助、免稅或自動取得法院法人資格。成立後須依章程處理會議、報告、會費與帳務；是否值得成立，可先問團隊是否有長期會務人力。',[people(11),people(33),finance(11)]);
+ if(/^會員大會的?座位要怎麼排$/.test(bare))
+  return card('先讓大家好報到、好進出、看得清楚','可先分報到、會員席、工作席和來賓席；保留無障礙位置及逃生動線。若有改選，圈票處應避免旁人看出選擇，不要把來賓席或受邀人數算進會員出席。',[guidance(10),guidance(16),elect(4)]);
+ if(/^(?:會員大會的?紀念品要怎麼選|理事長的?任期滿了要送什麼禮物|選上理事長要辦桌嗎)$/.test(bare))
+  return card('不是會務義務，先分個人自費或動用會款','一般協會不必為當選辦桌或為卸任送禮。若想準備會員大會紀念品，可選實用、單價合理、同一標準的物品。個人自費不要列團體帳；若用會款，先核對章程宗旨、預算及內部授權，留存憑證；若要用補助款，另查核定用途。有改選時切勿把送禮或招待和投票綁在一起。',[finance(5),finance(11),guidance(17),elect(4)]);
+ if(/^改選的?海報要貼在哪裡$/.test(bare))
+  return card('海報可貼核准公告處，不能代替正式通知','活動提醒可用會址公告欄、會場可張貼區或團體的會員專區，先取得場地方同意。會員大會與理監事選舉所需通知仍須對應法定應受通知者及期限；不要把會員名冊、聯絡資料或簽到表貼到公開處。',[guidance(10),elect(10),data(19),data(20)]);
+ if(/^理事會開完要拍照上傳到哪裡$/.test(bare))
+  return card('例行會議先留正式紀錄，照片不是通用上傳義務','若是一般協會例行理事會，先依規定留存會議紀錄，不能用照片取代。只有補助核銷、主管機關的個案要求或其他正式規定明列照片時，才依其指定管道提供；不把簽到簿或可識別資料放到公開社群。',[guidance(12),guidance(19),data(20)]);
+ if(/^會員大會要準備多少瓶礦泉水$/.test(bare))
+  return card('按實際人數與場地飲水設備估算','可按預估到場者加工作人員每人一份作起點，再依會議長短、天氣和場地飲水機調整。不是法定瓶數。若用團體或補助款，按已核定用途和預算辦理並留憑證。',[finance(5),finance(11)]);
+ if(/^哪家印刷廠印大會手冊比較便宜$/.test(bare))
+  return card('小屏沒有即時報價，先用同規格比價','先把份數、頁數、紙張、彩色頁、裝訂、交期、運費與稅額列成同一張詢價表，再比較實付總價。提供排版樣張時先遮蔽會員個資；若用補助款，按核定與採購條件辦理。',[data(20)]);
+ if(/^志工保險哪家比較便宜$/.test(bare))
+  return card('先確認意外事故保障，再按同條件比價','依法志願服務運用單位應為志工辦理意外事故保險。小屏沒有即時保費；以同服務期間、活動、年齡範圍、保障額度和除外條件詢價，若有公辦團體保單先確認適用，不只挑最便宜。',[law('志願服務法','D0050131',16)]);
+ return null;
+}
+
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=remainingMixedBasics(q)||existingMixedGovernance(q)||closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=frozenMeetingOperations(q)||ambiguousMeetingCall(q)||frozenServiceReferrals(q)||remainingMixedBasics(q)||existingMixedGovernance(q)||closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
