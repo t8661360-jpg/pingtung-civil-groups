@@ -95,7 +95,7 @@
   }
   /* 題庫找不到夠接近的題目時，列出雲端找到最相關的法條（只用站內已收錄的逐條白話說明，不自己寫內容），
      標題明說「找不到直接的答案」，避免被當成正式答覆；走動的小屏可以走過去說明每一條 */
-  const ST_MIN = 0.6;
+  const ST_MIN = 0.7; // 實測：相關的法條多在 0.72 以上，無關的在 0.6 左右
   function statuteFallback(raw, j) {
     const list = (j.statutes || []).filter(x => x && x.k && x.s >= ST_MIN).slice(0, 3);
     if (!list.length || !stillMenu(raw)) return;
