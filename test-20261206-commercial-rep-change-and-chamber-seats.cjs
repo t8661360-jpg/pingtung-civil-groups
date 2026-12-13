@@ -19,3 +19,11 @@ test('the chamber does not use the same quota for organizations and direct compa
  assert.equal(route('普通協會，不是商業同業公會，代表幾人？'),null);
  assert.equal(route('縣商業會未入會的公司，能派兩人去參加嗎？'),null);
 });
+
+test('change of company head does not by itself settle existing guild officer status',()=>{
+ const a=route('原公司還沒正式改派，但商業同業公會的會員公司換了負責人，舊代表已卸任理事嗎？');
+ assert.match(a.summary,/不能直接判定原代表已解任.*是否仍符合代表資格.*現任職員.*縱未改派.*應即解任/);
+ assert.match(route('商業同業公會會員公司變更負責人，原代表還是經理人，他的監事位子怎麼辦？').summary,/仍具資格且尚未派定新代表/);
+ assert.match(route('商業同業公會會員公司換了負責人，也已正式改派新代表，舊代表的理事位子怎麼辦？').summary,/已正式派定.*應即解任/);
+ assert.equal(route('工業同業公會公司變更負責人，原代表的理事位子怎麼辦？'),null);
+});
