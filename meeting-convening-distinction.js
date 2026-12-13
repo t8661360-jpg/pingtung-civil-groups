@@ -41,6 +41,29 @@ function charterBeforeAssembly(q){
   ['已發通知或已經開會：不要直接認定有效或無效','留下章程、通知及會議紀錄，向主管機關確認補正、重行通知或爭議處理。一般大會應依第10條於會前15日通知；若是臨時大會依法由會員書面連署或監事會函請，另有第15條程序，不能用內部規定堵住合法請求。']],
   refs:[assoc(22),assoc(25),guide(10),guide(15),{title:'內政部：理事長執行職務仍應遵守法令與章程',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=220131'}],questionState:{focus:'compound'}};
 }
+function stalledOrdinaryDirectors(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ const bare=/^理事會(?:議)?不依規定召開[,，]?(?:怎辦|怎麼辦|怎麼處理)[?。！!]?$/.test(t);
+ if(t.length>180||!bare&&!/協會|社會團體/.test(t)||!/理事會/.test(t)
+  ||/會員(?:代表)?大會|監事會|理監事聯席|合作社|公會|工會|工業會|商業會|公司|董事|農會|漁會|基金會|公務人員協會|另問|另外|順便|還想問|也想問|補簽|代理|表決票數/.test(t))return null;
+ const failed=/流會(?!議)|沒(?:有)?成會|未(?:能)?成會|開不成|出席(?:不足|不夠|沒過半)|出席人數不足|(?:沒有|未達|不到)過半數出席/.test(t)
+  &&!/(?:沒有|並未|不是|未曾)(?:發生)?流會/.test(t);
+ const missed=/不依規定召開|沒照章程開|理事會.{0,10}(?:一直|長期|好久)(?:都)?(?:沒有|未|沒|不)(?:召集|召開|開)|理事長.{0,12}(?:根本不|根本沒|一直不|一直沒|從未|無故不)(?:通知|召集|召開|開會|開理事會)/.test(t);
+ const question=/是否|可以|能不能|會不會|要不要|一定要|怎辦|怎麼辦|怎麼做|怎麼處理|同一回事|一樣嗎|解職嗎|解任嗎/.test(t);
+ const repeated=/連續(?:[2-9]|十|[兩二三四五六七八九])(?:個會次|次|場)/.test(t);
+ if(!question||(!missed&&!(failed&&(/理事長|召集人/.test(t)&&(repeated||/解職|解任|撤換|解除|不召集/.test(t))||repeated&&/指定|派理事/.test(t)))))return null;
+ const comparison=failed&&missed, onlyFailed=failed&&!missed;
+ const knownThree=/連續(?:[3-9]|[1-9][0-9]|[三四五六七八九十])(?:個會次|次|場)/.test(t);
+ return {direct:true,guarded:true,category:'一般協會｜理事會召集與流會',
+  title:comparison?'依法召集卻流會，和理事長不召集是兩件事':onlyFailed?'理事會流會，不會自動解除理事長職務':'理事會未依章程召開，先核對會次與召集程序',
+  summary:comparison?'不是同一回事：出席不足是有依法召集但沒成會；無正當理由不召開，才可能適用人民團體法第30條。':onlyFailed?(knownThree?'如果已連續三次以上依法召集都未成會，主管機關得指定一名理事召集；這不是解除理事長職務。':(/(?:兩|二|2)次/.test(t)?'不能單憑兩次流會就解除理事長職務。':'不能單憑流會就解除理事長職務。')+'要區分是否已依法召集。'):(bare?'若是一般協會（社會團體），':'一般社會團體的')+'理事會每六個月至少一次，也要照章程。先把原應召開的會次、日期、通知及未召開原因核對清楚，再向原立案主管機關反映。',
+  steps:[
+   ['未召開：先依章程與會次查證','人民團體法第30條是無正當理由不召開理事會超過二個會次，由主管機關解除理事長職務、另行改選；不是兩次就自動解職。不是每個會員都能自行召集。'],
+   ['已依法召集但流會：保存通知、出席和流會紀錄','出席沒過半數，不能作成決議。依會務輔導辦法第14條，連續三次以上召集仍未成會，或合法請求的臨時理事會未在法定期限內開完，主管機關得依人民團體法第32條指定一名理事召集；兩個原因各自可以成立，不必同時符合。'],
+   ['需要臨時理事會時','可由理事過半數正式連署，以雙掛號通知理事長、取得回執後報主管機關備查。理事長收到後15日內須開會完畢。']
+  ],
+  refs:[assoc(29),assoc(30),assoc(32),assoc(43),guide(13),guide(14),guide(16),interpretation],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function answer(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
  if(/合作社|公會|工會|公司|董事|財團法人|農會|漁會|大廈|業主委員會|理監事聯席|公務人員協會|工業會/.test(t))return null;
@@ -66,7 +89,8 @@ function answer(q){
    ['請主管機關處理','若連續召集三次以上未成會，或未在法定期限內開完臨時監事會，主管機關得依人民團體法第32條及輔導辦法第14條指定一名監事召集。若監事會召集人無正當理由不開超過二個會次，則另依第30條處理解除職務、另行改推；不是理事長自行解任或取代。']],
   refs:[guide(11),guide(13),guide(14),assoc(30),assoc(32)]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={answer,charterBeforeAssembly};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={answer,charterBeforeAssembly,stalledOrdinaryDirectors};return;}
+root.verifiedStalledOrdinaryDirectors=stalledOrdinaryDirectors;
 root.verifiedMeetingConveningAnswer=answer;
 root.verifiedCharterBeforeAssembly=charterBeforeAssembly;
 })(typeof window!=='undefined'?window:globalThis);
