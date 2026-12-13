@@ -2146,6 +2146,8 @@ async function ask(q){
   // Death, a past proxy and inherited shares are distinct from ordinary admission.
   const earlyCoopDeathProxy=window.verifiedCooperativeHeirShares?.(originalAsk,heldHeirShares);
   if(earlyCoopDeathProxy?.earlyDeathProxy){financeMeetingPlanner=null;heirSharesContext=earlyCoopDeathProxy.heirSharesContext;renderAnswer(originalAsk,earlyCoopDeathProxy);return;}
+  const exactCommercialPurchase=window.verifiedCommercialPurchaseOrder?.(originalAsk);
+  if(exactCommercialPurchase){financeMeetingPlanner=null;renderAnswer(originalAsk,exactCommercialPurchase);return;}
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const accurateFundraisingStage=window.verifiedCharitableFundraisingStageCorrection?.(originalAsk,heldFundCloseout);
@@ -4063,7 +4065,7 @@ touch();
 <script src="association-external-audits.js?v=1"></script>
 <script src="cooperative-concurrent-offices.js?v=20261201-coop-director-review"></script>
 <script src="association-expulsion-proxy.js?v=20261128-member-votes"></script>
-<script src="property-security-triage.js?v=20261208-association-agenda-counts"></script>
+<script src="property-security-triage.js?v=20261213-commercial-purchase-order"></script>
 <script src="association-asset-sale-authority.js?v=1"></script>
 <script src="cooperative-contract-representation.js?v=1"></script>
 <script src="contract-signing-authority.js?v=20261130-cross-r4"></script>

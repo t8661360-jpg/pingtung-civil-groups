@@ -162,6 +162,30 @@ function associationMortgageAuthorization(raw,prior){
  if(shortVenue)s.push(['短期外借會議空間是另一件事','若只是借用一天，沒有移轉所有權或設定不動產物權，不用套抵押的表決和登記程序；仍依章程、場地使用條件及內部授權辦理。']);
  return {...fn('一般協會會館抵押：大會授權與追認怎麼分',summary,s,[auth.land,auth.vote,auth.registration],{kind:'association-mortgage-authorization',shortVenue}),guarded:true};
 }
+// A purchased venue is not the same question as routine reporting or a meeting quorum.
+function commercialPurchaseOrder(input){
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>240)return null;
+ const t=raw.replace(/(?:不是|並非|不問)(?:在問|要問|要|想)?(?:出售|賣|抵押|一般協會)(?:喔|啦)?(?=[，,。;；]|而是)/g,'');
+ if(/工商團體以外|工業|職業|公會聯合會|商業總會|合作社|工會|農會|漁會|基金會|協會|社會團體|公司自己|補助|清算|賣|出售|移轉|轉讓|抵押|投票|票數|出席|會議紀錄.{0,7}(?:幾天|何時|期限)|另問|分別/.test(t))return null;
+ const actors=t.replace(/(?:不是|並非)(?:在問)?(?:商業同業公會|縣(?:市)?商業會|市商業會)(?=[，,。;；]|而是)/g,'');
+ const guild=/商業同業公會/.test(actors), chamber=/縣(?:市)?商業會|市商業會/.test(actors);
+ if(guild===chamber)return null;
+ if(!/(?:購置|購買|買(?:下|入|新|了)?)(?:自有|新的|一處)?(?:會館|會所|不動產|房屋|房子|土地|辦公處所)/.test(t)||!/追認|備查|報備|聯席|先授權|事前授權/.test(t))return null;
+ const past=/先(?:購買|買|購置).{0,20}(?:才|後來|事後|之後).{0,12}追認|已(?:經)?買.{0,21}(?:才|事後).{0,10}追認/.test(t);
+ const no=/未(?:經|取得|先)|沒(?:有)?(?:先|事先|事前)?(?:授權|經大會|取得.{0,8}授權)|大會.{0,13}(?:沒|未)(?:事先|先)?授權/.test(t);
+ const yes=/(?:大會|代表大會).{0,8}(?:先|事前|已經|有效)?授權|先(?:拿到|取得).{0,10}大會授權/.test(t)&&!no;
+ const primary='購置不動產須報主管機關備查。原則是會員（代表）大會先通過，才能處理。';
+ const exception='有特殊需要時，須有大會事前授權、理監事聯席會議合法通過，才可先處理；購置後仍要提大會追認並報主管機關備查。';
+ let summary=primary+' '+exception;
+ if(past)summary='要，追認不能取代向主管機關備查。'+exception+'如果買入前沒有大會決議，也不符合上面例外，事後追認不代表程序已補正；請把實際的時間順序及文件交主管機關確認後續。';
+ else if(no)summary=primary+' 沒有會員（代表）大會事前授權，不能只由理監事聯席會議先買再追認。'+exception;
+ else if(yes)summary=exception+'有授權不等於可以直接買，仍要核對特殊需要、授權範圍與聯席決議。';
+ return {direct:true,guarded:true,category:(guild?'商業同業公會':'縣市商業會')+'｜不動產購置',title:'購置會館：事前決議、追認與備查分開',summary,
+ steps:[['把各項決議日期排開','查會員（代表）大會決議、授權範圍、聯席會議紀錄及實際買入日期。若已簽約或過戶，不先下交易有效或無效的結論；簽約權限、地政登記及團體備查是不同的事。']],
+ refs:[{title:'工商團體財務處理辦法第16條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050106&flno=16'}],questionState:{focus:'commercial-purchase-order'}};
+}
+
 function commercialPropertyMortgage(input,prior){
  const association=associationMortgageAuthorization(input,prior);if(association)return association;
  const raw=String(input??'').normalize('NFKC').replace(/\s/g,'');
@@ -391,8 +415,9 @@ function route(q,prior){
  }
  return null;
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={associationSeparateAgendaCounts,route,commercialVenue,commercialPropertyMortgage};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={commercialPurchaseOrder,associationSeparateAgendaCounts,route,commercialVenue,commercialPropertyMortgage};return;}
 root.verifiedCommercialPropertyMortgage=commercialPropertyMortgage;
+root.verifiedCommercialPurchaseOrder=commercialPurchaseOrder;
 root.verifiedAssociationSeparateAgendaCounts=associationSeparateAgendaCounts;root.verifiedPropertySecurityTriage=route;
 root.verifiedCommercialVenueDisposition=commercialVenue;
 root.verifiedOralPropertySequence=(q,prior)=>{
