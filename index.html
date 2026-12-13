@@ -1855,6 +1855,7 @@ async function ask(q){
   window.verifiedOrganizationGroupContext=false;
   const groupFlow=window.verifiedOrganizationGroup?.(groupQuestion,groupContext);
   if(groupFlow){window.verifiedOrganizationGroupContext=true;renderAnswer(groupQuestion,groupFlow);return;}
+  {const giving=window.verifiedAssociationPoliticalGiving?.(q);if(giving){renderAnswer(q,giving);return;}} /* 協會捐政治獻金給候選人、政黨：先於收受方向及一般對外捐款 */
 
   const heldRosterDeadlock=associationRosterDeadlockContext;associationRosterDeadlockContext=null;
   const heldCommercialMemberSolicitation=commercialMemberSolicitationContext;commercialMemberSolicitationContext=null;
@@ -4056,7 +4057,7 @@ touch();
 <script src="association-ballot-authentication.js?v=20261207-595"></script>
 <script src="candidate-membership-tenure.js?v=1"></script>
 <script src="guild-liquidation-residue.js?v=1"></script>
-<script src="association-term-convocation.js?v=20261201-reelection-pending"></script>
+<script src="association-term-convocation.js?v=20261213-overdue-board"></script>
 <script src="volunteer-plan-and-team-lead.js?v=20261202-546-r308"></script>
 <script src="association-rescheduled-notice.js?v=20261205-assembly-delivery-vs-meeting"></script>
 <script src="meeting-notice-calendar.js?v=20261207-595"></script>
@@ -4237,7 +4238,8 @@ touch();
 <script src="cooperative-inspection-association-roster.js?v=1"></script>
 <script src="association-public-election.js?v=1"></script>
 <script src="association-ledger-loss.js?v=1"></script>
-<script src="association-political-donation.js?v=20261130-r1"></script>
+<script src="association-political-donation.js?v=20261213-r2"></script>
+<script src="association-political-giving.js?v=20261213-pg1"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>

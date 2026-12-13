@@ -16,7 +16,8 @@ function route(q){
  if(!t||t.length>690)return null;
  const z=t.replace(other,'');
  const named=/協會|社會團體|人民團體/.test(z);
- const assumed=!named&&!/公會|工業會|商業會|銀行|農會|聯合會/.test(z)&&/理事長/.test(z)&&/臨時會員大會/.test(z);
+ const overdue=/任期(?:已(?:經)?)?(?:到了|過了)/.test(z)&&/(?:還沒|尚未|沒有|未)(?:辦)?改選/.test(z);
+ const assumed=!named&&!/公會|工業會|商業會|銀行|農會|聯合會/.test(z)&&/理事長/.test(z)&&(/臨時會員大會/.test(z)||(overdue&&/理事會/.test(z)&&/召集|召開/.test(z))); /* 12-13：沒寫團體類型、問逾期未改選的理事會誰召集 */
  const type=/商業(?:同業)?公會/.test(z)?'trade':named||assumed?'assoc':'';
  const tradeCompare=type==='trade'&&/商業團體.{0,10}一般協會.*(?:同|一樣|不同)/.test(z);
  if(!type||/合作社|信合社|信用社|工業(?:同業)?公會|工業會|工會|農會|漁會|牙醫師公會|基金會|管委會/.test(z))return null;
@@ -28,7 +29,7 @@ function route(q){
  const authorityAsk=/誰.{0,10}(?:簽|通[知告]|召|當主席)|簽通知|發通知|先.{0,4}通知|以.{0,10}名義|可(?:以|否).{0,10}(?:召|通知|開|主持)|能.{0,8}(?:召|通知|開|擔任主席)|自行|自己|可不可以|適用/.test(z);
  const first=/(?:首(?:場|次)|第[一1](?:次|場))理事會/.test(z);
  const actualElected=/(?:已(?:經|依法|按期)?改選出|已(?:經|依法|按期)?選出|已(?:經|依法|按期)?完成改選)|已經改選|已改選.{0,12}(?:理事|還沒開|尚未)/.test(z)&&!/(?:未|還沒|沒有)改選/.test(z);
- const termOver=/(?:任期|理事長|理監事|原任).{0,12}(?:屆滿|滿了|已到期|已經到期|已經過期|過期)|已(?:經)?到期/.test(z)&&!/(?:租約|租金|契約).{0,5}已(?:經)?到期/.test(z);
+ const termOver=/(?:任期|理事長|理監事|原任).{0,12}(?:屆滿|滿了|已到期|已經到期|已經過期|過期)|已(?:經)?到期/.test(z)&&!/(?:租約|租金|契約).{0,5}已(?:經)?到期/.test(z)||overdue;
  const uncertain=/(?:不清楚|不知道|不確定|還不曉得).{0,22}(?:任期|改選|到期|屆滿)/.test(z);
  const selected=z.match(stage)?.[1];
  const signed=/租約|承租|續租|簽約|代簽|對外代表|授權簽|簽契約/.test(z);
@@ -53,6 +54,16 @@ function route(q){
  ],refs:[trade,tradeRules,ele,guildTrans],actions,questionState:{focus:'compound'}};
  if(signingDuringExtension&&!first&&!lateRequest&&!/臨時|會員大會|召集/.test(z))return {direct:true,category:'協會會務｜改選展延與急件簽署',title:'先看任期到期日，再分改選展延與租約授權',summary:'若目前還在任期內，不把「月底才到期」當成已逾期。改選延長還沒核准，也不能先當成已展延；租約能不能簽，要另查團體決議、章程和現任代表的權限。',steps:[extension,['接近到期的租案，先看是否已有合法授權','把理事會等內部決議、監事會的監督、對外簽字三件事分開。原理事長只有在有代表權且授權範圍內才可代表。若權限有疑義，向主管機關核對現況及改選安排，不先用舊印章或口頭同意。'],signing],refs:[law,ele],actions,questionState:{focus:'compound'}};
  if((first&&actualElected)||selected==='已改選')return {direct:true,category:'協會改選｜第一次理事會及過渡權限',title:'理監事已選出，第一次理事會的召集與簽約權分開',summary:'通常由原任理事長召集第一次理事會；原任逾期不召集，才由得票最多的理事或經主管機關指定的理事接續。'+(signed?'誰可代簽租約，要另核代表與授權。':''),steps:[...(/原理事長已經改選|理事長已經改選/.test(z)&&!/改選出理事|已選出理事/.test(z)?[['先確認已選出的是理事，還是理事長','若實際只是大會已選出理監事，下面是首次理事會的程序。若已另開理事會選出理事長，請以正式選舉和會議紀錄核對代表權，不重走第一次理事會的分支。']]:[]),firstBoard,...(signed?[signing]:[]),['不是所有逾期未改選都等於正常交接','第28條以首次理事會為新屆任期起算，內政部原新屆銜接函的前提是已依法按期改選；不能外推成任何屆滿未改選都由原任照常決定。']],refs:[law,ele,trans],actions,questionState:{focus:'compound'}};
+ const boardOnly=/理事會/.test(z.replace(/理監事聯席會議?/g,''))&&!/大會/.test(z)&&!first;
+ if(type==='assoc'&&boardOnly&&termOver&&!lateRequest&&!signed&&!selected){
+  const resign=/辭職|請辭|辭任|不做了/.test(z);
+  return {direct:true,category:'協會會務｜逾期未改選與理事會',title:'任期到了還沒改選：先洽縣府確認誰召集理事會，並儘快辦改選'+(resign?'；理事辭職要經理事會准辭才算出缺':''),
+   summary:(assumed?'若是一般協會，':'')+'理事會依章程通常由理事長召集；但任期已屆滿還沒改選時，原理事長能不能繼續召集，法規沒有明文，請先洽縣府承辦人員確認，並把辦理改選列為最優先的事。'+(resign?'理事辭職要以書面向理事會提出，經理事會決議准辭，才算出缺。':''),
+   steps:[['逾期未改選，最優先是辦改選','理監事應在任期屆滿前一個月內辦理改選；確有困難，要向主管機關申請核准延長，最多三個月（人民團體選舉罷免辦法第21條）。已經過期又沒有核准延長，請立刻洽承辦人員，說明預定的改選日期。逾期不改選，主管機關可依人民團體法第58條處理，也會影響縣府補助的申請。'],
+    ['這次理事會誰召集，先問縣府','內政部函釋說明的是「依法按期改選」時前後屆的銜接，不能直接外推到已經逾期的情形。開會前請帶著章程、上次改選紀錄，向承辦人員確認由誰召集、通知怎麼發；大會不能依法召集時，主管機關可指定理事一人召集（人民團體法第32條）。'],
+    ...(resign?[['理事辭職：書面提出、理事會准辭','依人民團體選舉罷免辦法第27條，理事辭職要以書面向理事會提出，經理事會決議准辭，並在會員（會員代表）大會報告。准辭以後才算出缺，空出的席次依章程由候補理事遞補。只有口頭說不做、理事會還沒決議，不能先當成出缺。']]:[])],
+   refs:[law,ele,trans],actions,questionState:{focus:'compound'}};
+ }
  const hasKnown=selected||termOver||/正在任期|尚在任期|還沒到期|未屆滿|月底到期|這週到期|明天到期/.test(z)||actualElected;
  const shouldChoose=(uncertain||!hasKnown)&&!selected&&!lateRequest;
  const summary=lateRequest?'會員連署是請求召開，不是自行發通知。理事長收到書面連署逾30日仍未依法開完，可備妥回執向主管機關反映，請依規定指定理事召集。':
