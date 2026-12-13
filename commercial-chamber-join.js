@@ -526,7 +526,18 @@ function route(q){
    ['加入哪一個商業會','縣（市）商業同業公會是縣（市）商業會的會員（第55條）；直轄市及全國層級另依第57、58條。個案請洽縣府社會處承辦人員，縣府總機 08-7320415。']],
   docs:[],laws:[],refs:[law(55),law(63),law(67)],notes:[],actions:[{label:'聯絡承辦',view:'contact',sub:''},{label:'回到常見問題',view:'home',sub:''}]};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,countyActorMembership};return;}
+// The site's own wrong-answer report formats the question and the old answer separately.
+function guildReportQuestion(raw){
+ const m=String(raw||'').trim().match(/^〔答錯回報〕\s*([^｜\r\n]{1,90})｜\s*小屏答[：:]\s*([^｜\r\n]{1,480})$/);
+ if(!m||!m[2].trim())return null;
+ const question=m[1].trim();
+ if(!/^(?:請問\s*)?(?:屏東縣?|本縣|縣內)?(?:的)?商業同業公會(?:本身|自己|自身)?[，,\s]*(?:一定要|要不要|是否(?:一定)?要|是不是要|應不應該|需不需要|必須|應否|要)?(?:加入|入會到|進|加)(?:屏東縣?|本縣|縣(?:市)?)?商業會(?:會員)?(?:嗎|呢|咩|啦|不)?[？?。\s]*$/.test(question))return null;
+ const answer=route(question);
+ if(!answer||answer.category!=='商業團體｜公會加入商業會')return null;
+ return {question,answer};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={route,countyActorMembership,guildReportQuestion};return;}
+root.verifiedCountyGuildReportQuestion=guildReportQuestion;
 root.verifiedCountyActorMembership=countyActorMembership;
 if(typeof renderAnswer==='function'){const prev=renderAnswer;renderAnswer=function(q,a){return prev(q,a?.countyActorContext?a:route(q)||a)}}
 })(typeof window!=='undefined'?window:globalThis);

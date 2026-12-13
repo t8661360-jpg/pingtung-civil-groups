@@ -2221,6 +2221,8 @@ async function ask(q){
   if(associationCharterTally){financeMeetingPlanner=null;associationCharterTallyContext=associationCharterTally.associationCharterTallyContext;renderAnswer(originalAsk,associationCharterTally);return;}
   const commercialCountyBoardCaps=window.verifiedCommercialCountyBoardSeatCaps?.(originalAsk,heldCommercialCountyBoardCaps);
   if(commercialCountyBoardCaps){financeMeetingPlanner=null;commercialCountyBoardCapsContext=commercialCountyBoardCaps.commercialCountyBoardCapsContext;renderAnswer(originalAsk,commercialCountyBoardCaps);return;}
+  const countyGuildReport=window.verifiedCountyGuildReportQuestion?.(originalAsk);
+  if(countyGuildReport){financeMeetingPlanner=null;renderAnswer(countyGuildReport.question,countyGuildReport.answer);return;}
   const commercialPairedAdmission=window.verifiedCommercialPairedAdmission?.(originalAsk,heldLocalGuild);
   if(commercialPairedAdmission){financeMeetingPlanner=null;localGuildContext=commercialPairedAdmission.localGuildContext;renderAnswer(originalAsk,commercialPairedAdmission);return;}
   const countyActorMembership=window.verifiedCountyActorMembership?.(originalAsk,heldCountyActorMembership);
@@ -4136,7 +4138,7 @@ touch();
 <script src="association-charter-floor-amendment.js?v=20261201-charter-floor-motion"></script>
 <script src="association-roster-election-exceptions.js?v=20261210-departure-deadlock"></script>
 <script src="association-finance-meeting-month.js?v=20261211-paired-finance"></script>
-<script src="closeout-priority-answers.js?v=20261213-election-procedure"></script>
+<script src="closeout-priority-answers.js?v=20261213-withdrawal-role-split"></script>
 <script src="association-minutes-finance.js?v=20261207-595"></script>
 <script src="catchup-final-legal.js?v=20261206-final"></script>
 <script src="catchup-followup-legal.js?v=20261206-fourth"></script>
@@ -4333,7 +4335,7 @@ touch();
 <script src="ai-first.js?v=1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261207-595-fallback1"></script>
-<script src="commercial-chamber-join.js?v=20261213-cross-sentence-actor"></script>
+<script src="commercial-chamber-join.js?v=20261213-report-envelope"></script>
 <script src="festive.js?v=20261207-595" defer></script>
 </body>
 </html>
