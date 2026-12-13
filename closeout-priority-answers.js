@@ -498,10 +498,30 @@ function ordinaryElectionConduct(q){
  }
  return null;
 }
+function associationSpendingAuthorization(q){
+ if(!/協會|社會團體/.test(q)||/合作社|社員|公會|工會|農會|漁會|基金會|廟|另(?:外)?問|順便問|不是問|另一(?:件|題)|解散|清算|改選|委託書/.test(q))return null;
+ const a={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ const rules=/(?:理事會|理監事會)(?:先|另|再|事先|一定|要|需|須|比照|來|開會|決議|不|[，,]){0,5}(?:通過|同意|決議|審議|核准|批准)|(?:要不要|是否|需不需要|要|須)(?:先|再)?(?:經|送|提|開)?(?:理事會|理監事會)/;
+ if(/尾牙|春酒/.test(q)&&/會費|自籌|活動費|協會(?:的)?錢/.test(q)&&rules.test(q)&&!/政府補助|公款|核銷|股金|個人請客|會費.{0,4}怎麼收|收.{0,3}報名費|誰出席|選舉/.test(q)){
+  return {...a,category:'一般協會｜尾牙或春酒經費',title:'會費能不能辦尾牙、要不要提理事會，分兩步看',
+   summary:'不是叫「尾牙」就一定能用會費。若是符合章程宗旨的正式會員活動，已列入通過的計畫及預算，才依章程、決議與授權辦理。幹部私人聚餐，不應拿協會會費報帳。',
+   steps:[['理事會要不要另外決議','先查章程、年度決議及支出授權。有現成授權的預算內支出，不是每筆都得另開理事會；若章程要求決議、沒有授權、超過預算或需變更計畫，先按規定提有權機關，必要時回會員大會。不能用理事會決議替代依法應由大會通過的預算程序。'],
+    ['經費用對、留單據','會費或自籌款不等於政府補助。若另要動用補助，要先核對核定計畫及可支項目。保留真實憑證並據實列帳；經費收支與工作執行情形仍按會務輔導辦法第17條提理事會審議、送監事會監察，不等同每筆事前都要另開會。']],
+   refs:[people(39),finance(11),finance(14),finance(20),guidance(17)]};
+ }
+ if(/申請.{0,14}補助|補助(?:案|經費)?(?:的)?(?:申請|計[畫劃]書)/.test(q)&&/計[畫劃]書|實施計畫|申請書/.test(q)&&(rules.test(q)||/理事長.{0,5}(?:簽名|簽章|蓋章|簽|用印).{0,3}(?:就好|就行|可以嗎|夠嗎)/.test(q))&&!/核銷|結餘|繳回|未獲補助|不予補助|沒交年度|未報年度|會費|申訴|表決門檻/.test(q)){
+  return {...a,category:'一般協會｜補助申請與內部授權',title:'先核對協會授權，再核對這一案的送件文件',
+   summary:'不一定每份補助計畫書都要另外提理事會；也不是理事長簽一下就一定能送。先分清「協會內部誰有權同意」和「補助機關要附哪些文件」。',
+   steps:[['協會內部先看章程及已通過的計畫、預算','若已有適用的計畫、預算及授權，依授權簽送；若章程或決議要求理事會同意，或新案已超出授權，要先提有權機關，不能靠簽名代替決議。會務輔導辦法第17條規範收支與執行情形的審議和監察，不等於每份補助申請都須事前決議。'],
+    ['送件要看本案公告','以屏東縣一般民間團體補助要點為例，第6點列實施計畫、經費概算明細、申請函及聲明書；如經公所陳報，依該程序。這不代表每個專案都免會議紀錄：若該案公告要求附決議或其他資料，就按公告確認。拿專案名稱及申請表向原補助窗口核對即可。']],
+   refs:[finance(11),guidance(17),{title:'屏東縣政府對民間團體補助經費作業要點第6點（屏東縣家庭教育中心刊載）',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=3'}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
