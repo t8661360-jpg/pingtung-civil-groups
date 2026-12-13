@@ -466,9 +466,9 @@ function unresolvedBudgetAndJointEvents(q){
    steps:[['只有因故未能如期開大會，才查第11條例外','若符合因故未能如期召開大會的情況，可先由理事會及監事會或理監事聯席會議通過，事後提交大會追認，再向主管機關備查；不能拿這個例外推翻大會已作成的否決決議。'],['已有契約或原核准項目另查','已合法承諾的契約或原有核准預算，不因新案沒過便能一概取消或繼續花。先逐項核對原授權、有效期間、契約責任及款項限制，不能確認或有急迫付款時，先找主管機關核對。']],
    refs:[finance(11)]};
  }
- if(/合作社/.test(q)&&/協會|社會團體/.test(q)&&/一起辦|合辦|共同辦|聯合辦|合辦同一/.test(q)&&/活動|講座|市集/.test(q)&&/經費|預算|費用|出錢|分攤/.test(q)&&!/信用合作社|公會|工會|商業會|基金會|同一個帳戶|勸募|募款/.test(q)){
+ if(/合作社/.test(q)&&/協會|社會團體/.test(q)&&/一起辦|合辦|共同辦|聯合辦|合辦同一/.test(q)&&/活動|講座|市集/.test(q)&&/經費|預算|費用|出錢|分攤|支出|開銷/.test(q)&&!/信用合作社|公會|工會|商業會|基金會|同一個帳戶|勸募|募款/.test(q)){
   return {...a,category:'合作社與協會｜合辦活動與分攤',title:'可以依約分攤合辦費用，但不能把兩邊的帳混在一起',
-   summary:'先確認活動符合雙方章程與業務，各自依法完成預算與授權，再書面寫清楚誰訂約、誰付哪些項目；合辦不等於可以直接拿另一方的錢來用。',
+   summary:'支出由實際承擔的一方按憑證及分攤約定列帳，不是固定算主辦方。先確認活動符合雙方章程與業務，各自依法完成預算與授權，再書面寫清楚誰訂約、誰付哪些項目；合辦不等於可以直接拿另一方的錢來用。',
    steps:[['分開保留憑證與帳目','兩個團體分開對帳。若各自付廠商，各依實際交易取得憑證；若一方代墊再結算，雙方按合辦約定和實際交易留存分攤明細及相關憑證，不重複報支。'],['補助款或其他專款要另外核對','先看核定計畫與用途是否允許合作分攤，不能因兩邊都同意就自行挪用、核銷或共用帳戶；不清楚先找原核定機關。']],
    refs:[law('合作社法','D0050112',2),law('合作社法','D0050112',36),{title:'合作社財務報表及經費處理準則',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050114'},finance(11),finance(17)]};
  }
@@ -587,10 +587,56 @@ function existingMixedGovernance(q){
  }
  return null;
 }
+function remainingMixedBasics(q){
+ const a={direct:true,guarded:true};
+ const community=/社區發展協會|社區協會/.test(q), coop=/合作社/.test(q)&&!/信用合作社|信合社|合作社聯合社/.test(q);
+ const hasAnother=/(?:另外|順便)(?:還|也)?(?:想|要)?問|[?？].{3,}|[;；]/.test(q);
+ const ds=(n)=>law('社區發展工作綱要','D0050077',n);
+ const cp=(n)=>law('合作社法','D0050112',n);
+ if(hasAnother)return null;
+ if(/改選|選舉/.test(q)&&/錄影|錄像|拍影片|用手機拍|用手機錄/.test(q)&&/可以|可否|能不能|能錄|可拍|可錄/.test(q)&&!/合作社|公會|工會|商業會|基金會|農會|漁會|公職|選舉人名冊|查閱|檢舉|違法嗎|直播|不是.{0,4}選舉/.test(q)){
+  return {...a,category:'會務｜改選錄影與投票秘密',title:'先問清楚要拍哪一段；不得拍出誰投給誰',
+   summary:'若是一般協會改選，不是開會就能由任何人任意全程拍攝。投票是無記名，勿拍攝圈票處或會揭露個人票向的畫面；拍會場或開票流程，則要依選務秩序和錄影目的分開判斷。',
+   steps:[['若是主辦團體要留存流程','先界定必要的拍攝範圍、保存期限與可觀看的人。若錄到可辨識個人的影像，團體須有特定目的及法定依據，並依規定告知；不要順手拍下簽名、聯絡資料，或把存證片段直接公開。'],['若是會員自行拍','先確認現場是否准許，有疑慮向監票員或主席反映，並請記載於會議紀錄。要補充判斷的關鍵是：你是主辦方還是會員，想拍投票、開票，還是一般會議流程？']],
+   refs:[law('人民團體選舉罷免辦法','D0050093',6),law('人民團體選舉罷免辦法','D0050093',9),law('個人資料保護法','I0050021',8),law('個人資料保護法','I0050021',19),law('個人資料保護法','I0050021',20)]};
+ }
+
+ if(community&&/公會/.test(q)&&!/工會|合作社/.test(q)&&/會員(?:代表)?大會/.test(q)&&/出席|成會|要到多少|要來幾/.test(q)&&/一樣|比較|差|都是|各自/.test(q)&&!/代理|委託|表決|改選|罷免|視訊|流會/.test(q)){
+  return {...a,category:'社區發展協會與公會｜成會門檻',title:'協會可先確認過半數；公會要分種類',
+   summary:'依法立案的社區發展協會，會員（代表）大會一般成會要有應計會員（代表）過半數出席。公會不一定適用同一條，不能只憑稱呼套用相同門檻。',
+   steps:[['社區發展協會','先看開的是會員大會還是依法組成的會員代表大會，以有權列入該次會議人數的會員或代表為基礎；贊助會員無表決權，不當作可投票會員計算。成會與議案應得同意票是不同門檻。'],['公會的部分','請補充是商業同業公會、工業同業公會，還是其他職業或專業公會；再核對它的專法及有效出席的計算方式。']],
+   refs:[ds(8),people(1),people(27)]};
+ }
+ if(community&&coop&&/會費|入會費|會員費/.test(q)&&/可以收|能收|可不可以收|能不能收|有收/.test(q)&&/也是|一樣|兩邊|都能|都可以|各自/.test(q)&&!/補助|預算|報稅|抵|退費|募款|攤/.test(q)){
+  return {...a,category:'社區發展協會與普通合作社｜會費及股金',title:'社區發展協會能收會費；合作社先分辨是不是股金',
+   summary:'社區發展協會可以收會費；普通合作社的社員要認購社股，股金是出資，不是協會那種常年會費。不要把兩者當成一樣的款項。',
+   steps:[['社區發展協會','入會費、常年會費的金額與繳法，依章程提會員（代表）大會通過，並報主管機關核備後實施。'],['普通合作社','依法至少認購一股；如果另要收活動、服務或其他費用，先確認費用名目、章程、決議及所適用規定，不把股金或任何收費一概稱作年費。']],
+   refs:[ds(17),people(33),cp(9),cp(17)]};
+ }
+ if(community&&/公會/.test(q)&&!/工會|合作社|其他公會|不同公會|兩個公會|配偶|親屬/.test(q)&&/理事長/.test(q)&&/兼(?:當|做|任)?(?:總幹事|秘書長)/.test(q)){
+  return {...a,category:'社區發展協會與公會｜同一團體聘僱限制',title:'社區發展協會理事長不能兼同會總幹事；公會要分種類',
+   summary:'不能兼同一社區發展協會的總幹事。理事長是選任職員，總幹事是由理事會通過聘僱的會務工作人員。商業同業公會的理事長，也不能兼同一公會的總幹事。',
+   steps:[['社區發展協會','依法設總幹事，但不能由該團體的選任職員擔任；理事會須依資格條件另行遴聘。'],['公會的部分','商業同業公會依施行細則第22條；若是別類公會，請補公會種類。若你問的是兼另一個團體的職務，也要分開查，不直接套用「同一團體」的限制。']],
+   refs:[ds(10),law('社會團體工作人員管理辦法','D0050096',3),law('社會團體工作人員管理辦法','D0050096',4),law('商業團體法施行細則','D0050101',22)]};
+ }
+ if(coop&&/協會/.test(q)&&/解散/.test(q)&&/都(?:要|得|應|需要)(?:做|辦|進行)?清算|各自.{0,8}清算/.test(q)&&!/分配|剩餘|賸餘|分錢|合併|破產|公司|公會|工會/.test(q)){
+  return {...a,category:'協會與普通合作社｜一般解散清算',title:'一般解散都要清算，但清算人的產生不同',
+   summary:'若是一般的決議解散，協會和普通合作社都要處理清算，不是開會決議就結束；若實際是合併或破產，則要另按該程序核對。',
+   steps:[['協會','法人已登記者依民法，通常由董事清算，另有適用規定、章程或大會決議時依其規定。未法人登記者先按章程或大會決議；章程未規定或大會無法召開時，由理事長或依章程所定代理人擔任清算人；不能產生清算人時由主管機關選任。'],['普通合作社','原則由理事任清算人，章程另訂或社員大會另選的除外，無法產生時由法院依規定選任。清算包括了結事務、收債和還債；不是直接把錢分掉。']],
+   refs:[guidance(27),law('民法','B0000001',37),cp(55),cp(60),cp(61)]};
+ }
+ if(/協會|社會團體/.test(q)&&/分會|分支機構/.test(q)&&/改名|更名|換名字/.test(q)&&/先辦|先做|哪個先|哪一個先|哪一個|順序|同時/.test(q)&&!/合作社|公會|工會|基金會|公司|另立|不是要設/.test(q)){
+  return {...a,category:'一般協會｜更名及分支機構',title:'更名和設分會分案決議；名稱先請主管機關核對',
+   summary:'若分會是本會內部的分支機構，不是另成立一個協會，更名與設分會是兩件事。可先把兩案及文件拿給主管機關預核，尤其分會要沿用新會名時，先確認新名稱和核准文件如何銜接，再掛用新名稱；不是只有一個法定通用的先後順序。',
+   steps:[['更名是改章程','分案記載修正草案與表決結果，依有無法院法人登記適用正確修章門檻，送主管機關。已辦法院法人登記者，另辦名稱及章程的變更登記。'],['設分會看本會章程','先看章程有無分支機構依據；沒有時先補修章程。依章程擬組織簡則，經會員（代表）大會決議通過並報主管機關核准後實施。送件時不要把新舊名稱混寫。']],
+   refs:[people(6),people(27),law('民法','B0000001',53),guidance(6)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=existingMixedGovernance(q)||closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=remainingMixedBasics(q)||existingMixedGovernance(q)||closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
