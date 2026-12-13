@@ -116,7 +116,39 @@ function suspensionPeriod(t){
  if(!term||!Number.isFinite(elapsed)||elapsed<term/2&&started[3])return {term,result:null};
  return {term,result:elapsed>term/2||elapsed===term/2&&started[3]?'over':elapsed===term/2?'equal':'below'};
 }
+/* 2026-12-14 使用者截圖：「理事任期20270101到20301231，20270112決議把某理事停權到20300201，會立刻被解職嗎？」
+   原本只回「先確認停的是哪種身分」。民眾給了完整日期時，直接比對「停權處分的期間」和「整屆任期」：
+   依人民團體法第23條第1項第4款（已對照原文），受停權處分期間逾任期二分之一者應即解任；站內已收錄的內政部函釋也說明，
+   理事的會員資格經理事會決議停權，停權期間沒有超過任期二分之一仍具理事資格，超過的應即解任，由候補理事遞補。 */
+function datedSuspension(q){
+ const raw=norm(q); if(!raw||raw.length>350)return null;
+ if(!/停權/.test(raw)||!/(理事|監事)/.test(raw)||/理事長/.test(raw))return null;
+ if(!/(解職|解任|解除|失去|喪失|還是理事|還能當|還可以當|資格|出缺|遞補|還算)/.test(raw))return null;
+ if(/合作社|公會|工會|農會|漁會/.test(raw))return null;
+ const ds=[...raw.normalize('NFKC').matchAll(/(?:(\d{4})|(\d{2,3})年?)[\/\-.年]?(\d{1,2})[\/\-.月]?(\d{1,2})日?/g)].map(m=>{const y=m[1]?+m[1]:+m[2]+1911;const d=new Date(Date.UTC(y,+m[3]-1,+m[4]));return (m[3]>=1&&m[3]<=12&&m[4]>=1&&m[4]<=31&&y>1990&&y<2200)?d:null}).filter(Boolean);
+ if(ds.length===0&&raw.length<=40&&/(還能|還可以|能不能|可不可以|會不會|是否).{0,4}(當|擔任|是|算|做)|解職|解任|資格/.test(raw)){
+  const role0=/監事/.test(raw)&&!/理事/.test(raw.replace(/監事/g,''))?'監事':'理事';
+  return{direct:true,guarded:true,category:'一般協會｜停權與理事解任',title:role0+'被停權，還能不能當'+role0+'：看停權期間有沒有超過任期一半',
+   summary:'要看停權的期間有多長。\n\n• 停權期間沒有超過任期的一半：仍然保有'+role0+'資格，可以執行職務。\n• 停權期間超過任期的一半：依人民團體法第23條第1項第4款，應即解任，缺額由候補'+role0+'依次遞補。\n\n內政部函釋也說明：停權的規範只及於會員，審定會籍是理事會的職權；停權期間由團體在章程或理事會議中訂定或議決。理事的會員資格經理事會決議停權，期間沒有超過任期二分之一的仍具理事資格；超過的應即解任。\n\n如果您告訴小屏任期起訖和停權起訖的日期（例如「任期20270101到20301231，停權20270112到20300201」），小屏可以幫您算算看有沒有超過一半。',
+   statutes:[{title:'人民團體法第23條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'}],
+   notes:['停權決議是否有效有爭議時，請洽縣府總機 08-7320415，請總機轉接社會處承辦人員。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
+ if(ds.length!==4)return null;
+ const [ts,te,ss,se]=ds, day=864e5;
+ if(!(te>ts&&se>ss&&ss>=ts))return null;
+ const term=(te-ts)/day+1, susp=(se-ss)/day, half=term/2;
+ const role=/監事/.test(raw)&&!/理事/.test(raw.replace(/監事/g,''))?'監事':'理事';
+ const ymd=d=>d.getUTCFullYear()+'年'+(d.getUTCMonth()+1)+'月'+d.getUTCDate()+'日';
+ const yrs=x=>{const y=Math.floor(x/365.25),m=Math.round((x-y*365.25)/30.44);return (y?y+'年':'')+(m?m+'個月':'')||Math.round(x)+'天'};
+ const over=susp>half, eq=Math.abs(susp-half)<1;
+ const lead=over?'會。停權的期間超過任期的一半，依法應即解任，由候補'+role+'依次遞補。':eq?'不會。停權期間剛好是任期的一半，沒有「超過」，仍然保有'+role+'資格。':'不會。停權期間沒有超過任期的一半，仍然保有'+role+'資格。';
+ return{direct:true,guarded:true,category:'一般協會｜停權與理事解任',title:over?'停權期間超過任期一半：'+role+'應即解任，由候補依次遞補':'停權期間沒有超過任期一半：仍保有'+role+'資格',
+  summary:lead+'\n\n依您提供的日期：\n• 任期：'+ymd(ts)+'到'+ymd(te)+'，約'+yrs(term)+'（'+Math.round(term)+'天），一半是'+Math.floor(half)+'天。\n• 停權：'+ymd(ss)+'到'+ymd(se)+'，約'+yrs(susp)+'（'+Math.round(susp)+'天）。\n\n人民團體法第23條第1項第4款規定，理事、監事受停權處分期間逾任期二分之一者，應即解任，缺額由候補依次遞補。內政部函釋也說明：理事的會員資格經理事會決議停權，停權期間沒有超過任期二分之一的，仍具理事資格、可以執行職務；超過的，應即解任，由候補理事遞補。'+(over?'\n\n所以停權決議生效時就應即解任，不是等停權期滿才處理，缺額由候補依次遞補。':'')+'\n\n前提是這個停權決議本身有效：停權要依章程規定、由理事會決議；停權的期間由團體在章程或理事會議中訂定。',
+  statutes:[{title:'人民團體法第23條',source:'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091'}],
+  notes:['停權決議是否有效有爭議時，請洽縣府總機 08-7320415，請總機轉接社會處承辦人員。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
 function suspendedChair(q,prior){
+ const dated=datedSuspension(q); if(dated)return dated;
  const raw=norm(q);if(!raw||raw.length>350||/急救|119|昏倒|昏迷|死亡|過世|理事長停權無關|不談理事長停權|不是要問停權/.test(raw))return null;
  const t=raw.replace(/(?:不是|不問|並非)(?:合作社|(?:工業|商業)(?:同業)?公會|公會)/g,'');
  if(/合作社|公會|工會|農會|漁會|基金會|財團法人|管委會|政黨/.test(t))return null;
