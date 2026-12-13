@@ -2139,6 +2139,8 @@ async function ask(q){
   if(explicitGovRequest?.questionState?.focus==='cross-government-records-time-transfer'){
     financeMeetingPlanner=null;govRecordsContext=explicitGovRequest.govRecordsContext;renderAnswer(originalAsk,explicitGovRequest);return;
   }
+  const sealOrVolunteerSeat=window.verifiedLimitedBankSeal?.(originalAsk)||window.verifiedVolunteerBoardPosition?.(originalAsk);
+  if(sealOrVolunteerSeat){financeMeetingPlanner=null;renderAnswer(originalAsk,sealOrVolunteerSeat);return;}
   const associationFinancialControls=window.verifiedAssociationFinancialControls?.(originalAsk,heldAssociationFinancialControls);
   if(associationFinancialControls){financeMeetingPlanner=null;associationFinancialControlsContext=associationFinancialControls.financialControlsContext;renderAnswer(originalAsk,associationFinancialControls);return;}
   const publicMemberResidue=window.verifiedPublicCorporateMemberResidue?.(originalAsk);
@@ -4057,7 +4059,7 @@ touch();
 <script src="branch-correspondence.js?v=2"></script>
 <script src="meeting-proxy-scope.js?v=20261129-association-member-proxy"></script>
 <script src="event-fees-and-fundraising.js?v=20261207-595"></script>
-<script src="volunteer-team-governance.js?v=20261207-595-pend"></script>
+<script src="volunteer-team-governance.js?v=20261213-volunteer-role"></script>
 <script src="grant-multiple-sources.js?v=20261201-licensed-dual-r307"></script>
 <script src="grant-procurement-threshold.js?v=20261129-amounts"></script>
 <script src="association-legal-property.js?v=20261203-filing-is-not-court-registration"></script>
@@ -4141,7 +4143,7 @@ touch();
 <script src="association-wages-and-signing.js?v=1"></script>
 <script src="association-admission-equality.js?v=1"></script>
 <script src="association-chair-term-seal-filing.js?v=20261127-term-seal"></script>
-<script src="association-account-seal.js?v=20261129-authorized-withdrawal"></script>
+<script src="association-account-seal.js?v=20261213-seal-versus-voucher"></script>
 <script src="cooperative-fund-quorum-asset-borrowing.js?v=1"></script>
 <script src="association-company-bank-proof.js?v=1"></script>
 <script src="association-resigned-chair-withdrawal.js?v=1"></script>

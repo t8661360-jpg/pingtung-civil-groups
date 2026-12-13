@@ -99,5 +99,25 @@ function route(q,prev){
  const summary=c&&(x.member||x.fee)&&!x.plan?'小隊不是另一個合作社。先確認費用究竟是正式社員依章程認繳的社股、依規定收的費用，還是服務活動的實際成本。不要只因名叫社費就收。':x.fee?'內部志工隊不是獨立團體，非會員也不因參加志工隊就有會員會費義務。團體的錢不放私人帳戶。':'若只是原團體的內部小隊，不用為招募志工另行立案；志願服務計畫的事前備案和事後備查，則看章程目的與服務計畫。';
  return output(title,summary,steps,refs);
 }
-if(typeof module==='object'&&module.exports)module.exports={route};else root.verifiedVolunteerTeamGovernance=route;
+// Nonmember guest participation is distinct from a volunteer leader's appointment.
+function volunteerBoardPosition(q){
+ const t=norm(q);
+ if(!t||t.length>170||outside.test(t)||/合作社|社員|會員(?:代表)?大會|聯席|改選|罷免|薪資計算|審核補助|保險|另問|解散|提款|銀行|存款/.test(t)||!/志工隊長|志願服務隊長|志工隊.{0,4}的?隊長/.test(t))return null;
+ const p=n=>({title:'人民團體法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050091&flno='+n});
+ const w=n=>({title:'社會團體工作人員管理辦法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050096&flno='+n});
+ if(/理事會/.test(t)&&/(?:不是|並非|非|沒有會籍|未入會)(?:本會|協會)?(?:會員)?/.test(t)&&/不是(?:本會|協會)?會員|非(?:本會|協會)?會員|沒有會籍|未入會/.test(t)&&/列席|旁聽|發言|說明|能.{0,5}參加/.test(t)){
+  return {direct:true,guarded:true,category:'一般協會｜理事會列席',title:'非會員志工隊長不是理事，列席及發言要先確認',summary:'不是會員的志工隊長，不會因為隊長身分就有權參加理事會或發言。若章程及議事程序允許，可先請會議依程序邀請他就議題列席說明；沒有受邀或未獲准，不自行列席。受邀也不算理事出席人數，不能表決。',
+   steps:[['先確認邀請方式及議程','人民團體法第29條明文可通知候補理事、候補監事列席，不是給所有非會員發言權。若要請志工隊長報告，先確認章程、是否可邀請、哪個議程可以說明及是否須退席，並將他記為列席。']],refs:[p(29),p(31)],questionState:{focus:'volunteer-board-guest-not-voter'}};
+ }
+ if(/協會|社會團體/.test(t)&&/監事/.test(t)&&/兼任|兼當|同時.{0,8}(?:當|擔任)|當.{0,6}志工隊長/.test(t)&&!/列席|旁聽|發言/.test(t)){
+  const hired=/領(?:固定)?薪|薪水|聘[僱用]|受僱|聘書|勞動契約|有薪/.test(t.replace(/(?:沒有|並未|不是|無|未)(?:被|有|受)?(?:聘[僱用]|受僱|領(?:固定)?薪|有薪)/g,''));
+  const pure=/無給|無薪|純志工|沒有(?:領)?薪|不是受[聘僱]|未聘僱/.test(t);
+  const ban='若是由協會聘僱承辦會務、業務的工作人員，依法不能由選任監事兼任，不是改稱「志工隊長」就可以。';
+  const volunteer='若確實只是志願服務分工而非受聘僱，該條未一律禁止；仍要看章程、志工運用計畫與相關案子的監督或利益衝突，不自行查核自己執行、經手的事項。';
+  return {direct:true,guarded:true,category:'一般協會｜監事兼任志工隊長',title:'先看隊長是不是協會聘僱的工作人員',summary:(hired&&!pure?ban:pure&&!hired?volunteer:'先分受聘僱與無給志願服務。'+ban+volunteer),
+   steps:[['看實際工作，不只看職稱或有沒有領一筆費用','核對聘僱關係、工作內容與章程。若隊長會經手志工隊經費、核銷或由監事會查核的事項，先把執行、審核分開，另由適當人員核對；有疑義拿職務規範向主管機關確認。']],refs:[w(2),w(4)],questionState:{focus:'supervisor-volunteer-or-employed'}};
+ }
+ return null;
+}
+if(typeof module==='object'&&module.exports)module.exports={route,volunteerBoardPosition};else {root.verifiedVolunteerTeamGovernance=route;root.verifiedVolunteerBoardPosition=volunteerBoardPosition;}
 })(typeof window==='object'?window:globalThis);
