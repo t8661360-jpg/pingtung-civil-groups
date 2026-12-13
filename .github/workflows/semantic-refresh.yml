@@ -1,0 +1,53 @@
+name: 語意索引自動更新
+# 題庫（site-smoke CHECKS、知識庫）有改時：重新產生關鍵字題庫、網頁內建語意索引、法條說明清單並提交；
+# 雲端 Worker（pingtung-semantic）每 5 分鐘會自己發現新版本並在背景重建，不需要另外通知。
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/site-smoke.mjs
+      - data/knowledge.json.gz
+      - data/statutes.json.gz
+      - scripts/build-keyword-index.mjs
+      - scripts/build-statute-hints.mjs
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: semantic-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 產生題庫與法條清單
+        run: |
+          node scripts/build-keyword-index.mjs
+          node scripts/build-statute-hints.mjs
+      - name: 題庫有變才重算網頁內建語意索引
+        run: |
+          if ! git diff --quiet -- data/keyword-questions.json; then
+            npm install --no-save --no-package-lock onnxruntime-node@1
+            node scripts/build-semantic-index.mjs
+          fi
+      - name: 提交
+        run: |
+          if git diff --quiet -- data/keyword-questions.json data/semantic-index.json data/semantic-index.bin data/statute-hints.json; then
+            echo "沒有變更"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/keyword-questions.json data/semantic-index.json data/semantic-index.bin data/statute-hints.json
+          git commit -m "語意索引自動更新（題庫或法條有變）"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
