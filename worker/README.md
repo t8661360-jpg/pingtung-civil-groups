@@ -118,3 +118,20 @@ curl -s -X POST https://pingtung-unanswered.t8661360.workers.dev/draft \
 測試：`node test-ai-first.cjs`（不連網、不呼叫 Claude API）。
 
 提醒：已存入的回答是 AI 依法條原文整理、經自動查核，但沒有經過人工審核；請定期用 `list` 抽查。
+
+## 答案顯示前的雲端把關（pingtung-semantic 的 POST /check，免費 Workers AI）
+民眾自己打字問、小屏準備直接回答時，網頁（`answer-check.js`）先把「問題＋答案標題＋摘要開頭」送到 `/check`，
+由 Workers AI 的對話模型判斷答案有沒有回答到民眾問的那件事；沒有的話，從題庫最接近的幾題挑出同一件事的一題，網頁改用那一題已核對的答案，
+都不是就列選單或顯示固定用語。模型只回判定和題庫原題，不產生答案文字；不使用 Claude 或其他付費 API。
+
+- 用量：一次約 4～6 Neurons（預設模型 `@cf/qwen/qwen3-30b-a3b-fp8`），每天上限預設 1,200 次（KV 記數），超過就回 `ok:false`，網頁照原本答案顯示。和 `/search` 合計仍在每天免費 10,000 Neurons 內。
+- 每個 IP 每分鐘限 20 次；逾時（網頁等 3.5 秒）、出錯、額度用完都照原本答案顯示。
+
+部署（在自己的電腦，Cloudflare 後台）：
+1. Workers & Pages → `pingtung-semantic` → Edit code，把 `worker/semantic.js` 全部貼上覆蓋 → Deploy。綁定（AI、SEM）和排程不用改。
+2. （選用）Settings → Variables：`CHECK_MODEL`（換模型，名稱請以 Cloudflare 目前目錄為準）、`CHECK_CAP`（每天把關次數上限）。
+3. 確認：開 `https://pingtung-semantic.t8661360.workers.dev/status`，回傳裡有 `"check":"@cf/qwen/qwen3-30b-a3b-fp8"` 就是新版。
+4. 量準確度：在倉庫目錄執行 `node scripts/answer-check-eval.mjs 120`（約 15 分鐘）。誤擋率 2% 以下、漏放率 25% 以下再開啟；結果存在 `verify/answer-check-eval-latest.json`。
+   - 模型名稱錯誤時，會看到每題都是 fail（`why:"model"`），換 `CHECK_MODEL` 再試（例如 `@cf/meta/llama-3.1-8b-instruct-fast`）。
+5. 開啟：把 `index.html` 的 `<meta name="answer-check" content="off">` 改成 `on` 後推送。開啟前可以先在網址後面加 `?chk=1` 自己試。
+6. 緊急關閉：把 `answer-check` 改回 `off`，或在 Cloudflare 把 `CHECK_CAP` 設成 `0`（網頁就照原本答案顯示）。

@@ -5,7 +5,9 @@
 <meta name="ai-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
 <meta name="unanswered-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
 <meta name="ai-understand-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
-<meta name="ai-first-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
+<meta name="ai-first-endpoint" content=""><!-- 2026-12-13 依使用者「盡量不用 API」停用 Claude 路線（pingtung-unanswered）；改由免費的雲端語意（semantic-endpoint）處理 -->
+<meta name="semantic-endpoint" content="https://pingtung-semantic.t8661360.workers.dev"><!-- 雲端語意理解（測試版）：填 https://pingtung-semantic.t8661360.workers.dev 即對所有人啟用；留空時只有網址加 ?sem=1 才啟用 -->
+<meta name="answer-check" content="off"><!-- 答案顯示前的雲端把關（answer-check.js，呼叫 semantic-endpoint 的 /check）：Worker 部署好、量過誤擋率後改成 on；網址加 ?chk=1 可先測 -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>屏東縣人民團體數位櫃檯</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -834,7 +836,7 @@ async function saveChunked(coll,rows,metaExtra){
 async function loadAll(force){
   if(loadPromise&&!force)return loadPromise;
   loadPromise=(async()=>{
-    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261207-595";
+    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261212-kb1";
     const jf=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
     const jgz=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const b=new Uint8Array(await r.arrayBuffer());if(b[0]!==31||b[1]!==139)return JSON.parse(new TextDecoder().decode(b));if(typeof DecompressionStream==="undefined")throw new Error("gzip unsupported");const text=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();return JSON.parse(text)};
     const [d,s,k,f]=await Promise.allSettled([jf(base+"directory.json"+DV),jf(base+"staff.json"+DV),jgz(base+"knowledge.json.gz"+DV).catch(()=>jf(base+"knowledge.json"+DV)),jf(base+"forms-catalog.json?v=20261105-5")]);
@@ -1855,6 +1857,7 @@ async function ask(q){
   window.verifiedOrganizationGroupContext=false;
   const groupFlow=window.verifiedOrganizationGroup?.(groupQuestion,groupContext);
   if(groupFlow){window.verifiedOrganizationGroupContext=true;renderAnswer(groupQuestion,groupFlow);return;}
+  {const giving=window.verifiedAssociationPoliticalGiving?.(q);if(giving){renderAnswer(q,giving);return;}} /* 協會捐政治獻金給候選人、政黨：先於收受方向及一般對外捐款 */
 
   const heldRosterDeadlock=associationRosterDeadlockContext;associationRosterDeadlockContext=null;
   const heldCommercialMemberSolicitation=commercialMemberSolicitationContext;commercialMemberSolicitationContext=null;
@@ -3552,7 +3555,7 @@ async function ask(q){
   const independent=typeof window.verifiedIndependentClauses==="function"?window.verifiedIndependentClauses(q):null;
   if(independent){financeMeetingPlanner=null;renderAnswer(q,independent);return;}
   const verifiedMixed=typeof window.verifiedMixedQuestionAnswer==="function"?window.verifiedMixedQuestionAnswer(q):null;
-  if(verifiedMixed){renderAnswer(q,verifiedMixed);return;}
+  if(verifiedMixed){/* 2026-12-12：一題多問的答案是分開逐題核對過的，跟交叉巡檢答案一樣免被選單蓋掉 */if(!verifiedMixed.questionState)verifiedMixed.questionState={focus:'cross-mixed'};renderAnswer(q,verifiedMixed);return;}
   const shownQ=q;const prevQ=convo.length?convo[convo.length-1].q:"";
   const coopFundraisingPaperwork=window.verifiedCooperativeFundraisingPaperwork?.(originalAsk,prevQ);
   if(coopFundraisingPaperwork){financeMeetingPlanner=null;renderAnswer(originalAsk,coopFundraisingPaperwork);return;}
@@ -3917,7 +3920,7 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261211-upperjoin"></script>
+<script src="round-fixes.js?v=20261213-renew6"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -4084,7 +4087,7 @@ touch();
 <script src="association-ballot-authentication.js?v=20261207-595"></script>
 <script src="candidate-membership-tenure.js?v=1"></script>
 <script src="guild-liquidation-residue.js?v=1"></script>
-<script src="association-term-convocation.js?v=20261201-reelection-pending"></script>
+<script src="association-term-convocation.js?v=20261213-overdue-board"></script>
 <script src="volunteer-plan-and-team-lead.js?v=20261202-546-r308"></script>
 <script src="association-rescheduled-notice.js?v=20261205-assembly-delivery-vs-meeting"></script>
 <script src="meeting-notice-calendar.js?v=20261207-595"></script>
@@ -4098,7 +4101,7 @@ touch();
 <script src="member-personal-rights.js?v=20261210-own-retention-30d"></script>
 <script src="guild-election-scope.js?v=20261130-guild-scope"></script>
 <script src="association-property-gift-tax.js?v=20261129a"></script>
-<script src="community-care-service-triage.js?v=1"></script>
+<script src="community-care-service-triage.js?v=20261212-quickaudit"></script>
 <script src="social-worker-practice-triage.js?v=1"></script>
 <script src="association-food-donation-safety.js?v=3"></script>
 <script src="association-harassment-triage.js?v=1"></script>
@@ -4266,7 +4269,8 @@ touch();
 <script src="cooperative-inspection-association-roster.js?v=1"></script>
 <script src="association-public-election.js?v=1"></script>
 <script src="association-ledger-loss.js?v=1"></script>
-<script src="association-political-donation.js?v=20261130-r1"></script>
+<script src="association-political-donation.js?v=20261213-r2"></script>
+<script src="association-political-giving.js?v=20261213-pg2"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
@@ -4325,17 +4329,24 @@ touch();
 <script src="commercial-convener-meetings.js?v=20261206-commercial-convener-meetings"></script>
 <script src="stalled-board-meeting.js?v=20261210-monitor-remedies"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>
-<script src="answer-arbiter.js?v=20261207-595-u58"></script>
+<script src="answer-arbiter.js?v=20261213-topicgate1"></script>
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
 <script src="counter-upgrade.js?v=20261210-1020-copy-cost"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
-<script src="ai-first.js?v=1"></script>
+<script src="ai-first.js?v=20261212-lu1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
-<script src="answer-guard.js?v=20261207-595-fallback1"></script>
+<script src="answer-guard.js?v=20261213-tri4-fallback1"></script>
 <script src="commercial-chamber-join.js?v=20261213-report-envelope"></script>
+<script src="local-understand.js?v=20261212-lu4"></script>
+<script src="browser-semantic.js?v=20261212-bs1"></script>
+<script src="semantic-understand.js?v=20261213-v3"></script>
+<script src="topic-guard.js?v=20261213-tg1"></script>
+<script src="answer-check.js?v=20261213-ac1"></script>
+<script src="round-priority.js?v=20261212-rp3"></script>
+<script src="clerk-roam.js?v=20261212-roam1"></script>
 <script src="festive.js?v=20261207-595" defer></script>
 </body>
 </html>

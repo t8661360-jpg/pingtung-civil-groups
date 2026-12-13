@@ -643,7 +643,8 @@ function memberMeetingExpenseFunding(q){
 }
 function missedSupervisorNotice(q){
  const t=String(q??'').normalize('NFKC').replace(/\s/g,'');
- if(t.length>150||!/協會|社會團體/.test(t)||/合作社|公會|工會|農會|漁會|公司|基金會|董事會|罷免|股東/.test(t))return null;
+ /* 2026-12-12：民眾常省略「協會」（例：理事會開會沒通知監事來列席決議有效嗎）；沒寫團體種類時，比照協會（社會團體）回答 */
+ if(t.length>150||/合作社|公會|工會|農會|漁會|公司|基金會|董事會|罷免|股東|政黨|宗教|寺廟|宮廟|教會/.test(t))return null;
  if(!/理事會|理監事聯席/.test(t)||!/監事/.test(t)||!/沒(?:有)?通知|未通知|漏通知|不通知|沒(?:有)?邀請|沒有收到通知|只通知理事|沒通知到/.test(t)
     ||!/列席|出席|決議|有效|無效|算數|通過|決算|直接送|送縣府/.test(t))return null;
  if(/指定召集|召集人出缺|理事長請辭/.test(t))return null;

@@ -16,7 +16,7 @@ function politicalDonation(q){
  if(/(?:協會|社會團體)(?:能|可|要|該|想|打算).{0,5}(?:捐給|贈予|給候選人|捐政治獻金|捐贈政治獻金)|(?:候選人|擬參選人).{0,6}(?:收受|接受).{0,6}協會/.test(t))return null;
  const campaign=/政治獻金|競選捐款|競選專戶|政治專戶|競選資金|競選經費|選舉經費|選舉結餘/.test(t);
  const candidate=/候選人|參選人|參選者|議員|民代|鎮長|鄉長|里長|村長|立委|政治人物/.test(t);
- const donate=/捐|資助|贊助|開收據|給協會|交給|給社會團體|收受|接受?|收款|收入/.test(t);
+ const donate=/捐|資助|贊助|開收據|給協會|交給|給社會團體|收受|接受?|收款|收入|收(?:下|取)?(?:政治)?獻金/.test(t);
  if(!campaign&&/(?:理事|監事)/.test(t)&&/指派|指定|任命|安排|派任/.test(t))return null; /* 交叉巡檢1130：里長指派理事不是捐款題（「直接」誤觸「接」） */
  if(!campaign&&!(candidate&&donate))return null;
  if(campaign&&!donate&&!/款項|用途/.test(t))return null;

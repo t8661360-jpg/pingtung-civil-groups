@@ -24,6 +24,8 @@ const out=(title,summary,steps,refs,extra={})=>({direct:true,category:'社區照
 function route(q,active){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
  if(!t||t.length>550||/^(?:另問|新題|換題)|食品中毒|過期食品|性騷擾/.test(t))return null;
+ /* 2026-12-12：理事長、理監事兼任據點負責人能不能領人事費，是無給職問題，交給 round-fixes 既有的「理事長兼關懷據點負責人能不能領人事費」規則。 */
+ if(/(理事長|會長|理事|監事|理監事)/.test(t)&&/(人事費|薪水|薪資|月薪|支薪|領薪|有給)/.test(t))return null;
  const pick=t.match(/;櫃檯確認社區照顧:(center|station|day|unknown)$/)?.[1];
  const source=/關懷據點|巷弄長照站|巷弄站|日間照顧|日照中心|白天照顧|托老|長照機構/.test(t);
  const scope=/協會|社區|共餐|關懷據點|巷弄/.test(t);

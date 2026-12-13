@@ -52,6 +52,7 @@
     return origCanon?origCanon.apply(this,arguments):'';
   };
   const origAsk=ask;
+  window.askWithoutRoute=function(){return origAsk.apply(this,arguments)}; // 網頁內建理解層換成標準問句重問時用，不再重複呼叫雲端
   ask=async function(q){
     const raw=String(q==null?'':q).trim();
     if(routing)return;
