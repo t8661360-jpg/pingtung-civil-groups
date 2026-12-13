@@ -334,3 +334,14 @@ for(const q of ['合作社改選候選人可否發文宣請社員吃飯？','縣
  assert.match(branch(mixed.replace('確定還沒','可能還沒'))?.summary??'',/尚待確認/);
  assert.notEqual(branch(claim.replace('縣商會','日本商會'))?.category,'商業團體｜入會主體及通知');
 }
+
+{
+ const {coopIndividualProxyLimit:limit}=require('./meeting-proxy-by-organization');
+ const {explicitOrdinaryVoluntaryExit:exit}=require('./cooperative-stock-exit');
+ const q='普通合作社社員大會，同一個合格社員已接受一份書面委託，能再接受第二份嗎？';
+ const proxy=limit(q);assert.match(proxy?.summary??'',/^不能同時代理兩位以上/);
+ assert.match(limit('更正，第一份已正式撤回且不列出席，只剩一名社員書面委託，也沒有其他委託。這樣可以嗎？',proxy.meetingProxyByOrgContext)?.summary??'',/只.*一份有效書面委託/);
+ for(const text of [q.replace('普通','信用'),q.replace('社員大會','理事會')])assert.equal(limit(text),null);
+ assert.match(exit('一般合作社，社員不是被除名，也不是過世，是我自願想退社，現在可以辦嗎？')?.summary??'',/三個月前.*不等於今天就退社生效/);
+ for(const q0 of ['信用合作社我想自願退社，可以嗎？','我們合作社的社員不是自願退社，是被除名，現在可以辦嗎？'])assert.equal(exit(q0),null);
+}

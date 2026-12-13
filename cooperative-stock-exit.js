@@ -249,10 +249,22 @@ function route(q,prior){
   ['股金按年度末社產及章程核算','依合作社法第30條，可按章程請求退一部或全部股金，原則上以營業年度終了的財產狀況計算，章程另有規定則依其規定。不能直接套信用合作社的法定付款期限。'],
   ...(s.debt||s.unpaid?[debt]:[]),...(s.liability?[liability]:[]),...(s.agent?[auth]:[])]);
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit,coopShareOffset};return;}
+function explicitOrdinaryVoluntaryExit(q){
+ const raw=String(q??'').normalize('NFKC').replace(/\s/g,'');
+ if(!raw||raw.length>185||!/合作社/.test(raw)||/信用合作社|信合社|農會|漁會|工會|公會|基金會|保險合作社|(?:另外|另|還|也)(?:想|要)?問/.test(raw))return null;
+ const t=raw.replace(/(?:不是|並非|沒有|並沒有)(?:社員|我)?(?:被)?(?:除名|過世|身故|死亡)(?=[,，、;；。?!？！]|而是|是|$)/g,'');
+ if(!/(?:自願|自請|自己|主動|我想)(?:想|要)?(?:辦)?(?:退社|出社|退出)/.test(t)||!/可以|能不能|能否|怎麼|如何|何時|幾個月|多久|現在/.test(t)||/除名|過世|死亡|身故|解散|已退社|法院|借款|債務|債權人|抵銷|退社沒生效/.test(t))return null;
+ const ref=n=>({title:'合作社法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno='+n});
+ return {direct:true,guarded:true,category:'普通合作社｜自願退社',title:'可以先提出書面退社請求，原則上在年度終了退社',
+ summary:'你問的是自願退社，不是除名或身故。一般合作社社員原則在年度終了退社，應在三個月前向合作社提出書面請求；現在可以提出，不等於今天就退社生效。',
+ steps:[['先確認年度終了日及章程','章程可以把一般社員的提前期間延至六個月；社員是法人時，得延至一年。確認章程、收件日和該社業務年度，不先假定這次會在哪一日生效。'],['退社生效後再按章程計退股金','可依章程請求退還一部或全部股金。原則按營業年度終了的財產狀況計算，章程有規定則依其規定；不是一交申請就原額退還。']],
+ refs:[ref(26),ref(27),ref(30)],questionState:{focus:'cross-explicit-answer-gate'}};
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={explicitOrdinaryVoluntaryExit,route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit,coopShareOffset};return;}
 root.verifiedCoopShareOffset=coopShareOffset;
 root.verifiedCooperativeStockExit=route;
 root.verifiedOrdinaryVoluntaryExit=ordinaryVoluntaryExit;
 root.verifiedCooperativeRefundDeadline=refundDeadlineRoute;
 root.cooperativeNoLiquidation=underDiscussion;
+root.verifiedExplicitOrdinaryVoluntaryExit=explicitOrdinaryVoluntaryExit;
 })(typeof window!=='undefined'?window:globalThis);
