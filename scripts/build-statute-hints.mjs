@@ -13,7 +13,7 @@ for (const r of rows) {
   if (!m || !code) continue;
   const law = st[code];
   if (!law || law.abolished || /廢止/.test(String(law.status || ''))) continue;
-  let t = String(r.text || '').replace(/^\[[^\]]*\]\s*/, '').replace(/^【[^】]*】/, '').split(/辦理提醒[:：]/)[0].replace(/\s+/g, ' ').trim();
+  let t = String(r.text || '').replace(/^\[[^\]]*\]\s*/, '').replace(/^(?:\s*【[^】]*】)+/, '').replace(/【現行法規位置[^】]*】/g, '').split(/辦理提醒[:：]/)[0].replace(/\s+/g, ' ').trim();
   if (t.length < 8 || /本條已刪除|條文已刪除/.test(t)) continue;
   const k = m[1].trim() + '第' + m[2] + '條';
   if (seen.has(k)) continue; seen.add(k);
@@ -22,5 +22,5 @@ for (const r of rows) {
 }
 let old = null; try { old = JSON.parse(fs.readFileSync('data/statute-hints.json', 'utf8')); } catch (e) {}
 const same = old && JSON.stringify(old.items) === JSON.stringify(items);
-fs.writeFileSync('data/statute-hints.json', JSON.stringify({ updatedAt: same ? old.updatedAt : new Date().toISOString().slice(0, 10), items }));
+fs.writeFileSync('data/statute-hints.json', JSON.stringify({ updatedAt: same ? old.updatedAt : new Date().toISOString().slice(0, 16), items }));
 console.log('法條', items.length);

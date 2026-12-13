@@ -46,8 +46,20 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/keyword-questions.json data/semantic-index.json data/semantic-index.bin data/statute-hints.json
           git commit -m "語意索引自動更新（題庫或法條有變）"
+          pushed=0
           for i in 1 2 3; do
-            git pull --rebase origin main && git push origin HEAD:main && exit 0
+            if git pull --rebase origin main && git push origin HEAD:main; then pushed=1; break; fi
             sleep 5
           done
-          exit 1
+          [ "$pushed" = 1 ] || exit 1
+      - name: 請雲端 Worker 重建索引（Worker 每 5 分鐘也會自己檢查，這一步讓更新更快生效）
+        if: always()
+        run: |
+          sleep 90  # 等 GitHub Pages 部署新的題庫
+          for kind in q s; do
+            for i in $(seq 1 15); do
+              r=$(curl -s -m 60 "https://pingtung-semantic.t8661360.workers.dev/build?kind=$kind" || true)
+              echo "$kind $r"
+              echo "$r" | grep -q '"building"' || break
+            done
+          done
