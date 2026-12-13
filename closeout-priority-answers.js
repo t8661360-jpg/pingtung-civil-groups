@@ -690,6 +690,37 @@ function ambiguousMeetingCall(q){
   steps:[['要開的是臨時理事會','過半數理事書面連署，依規定以雙掛號函知理事長並取得回執，報主管機關備查。召集人無法親自召集時，依章程的代理程序在同一十五日期限內開完，不是等滿十五天再自行找人代理。'],['要開的是臨時會員（代表）大會','依過半數理事、五分之一以上有權會員（代表）的書面連署，或監事會發函辦理；依法通知並保留回執，報主管機關備查。理事長收件後三十日內要開完。'],['期限到了還沒依法開會','保留合法收件證明，請原立案主管機關判斷是否依規定指定召集人，不是會員或幹部看到逾期就自行開會。你要問的是會員大會還是理事會？若不是一般協會，也請補團體類型。']],
   refs:[people(25),people(32),guidance(13),guidance(14),guidance(15)]};
 }
+const boardCount=(s)=>{
+ if(/^\d{1,2}$/.test(s))return Number(s);
+ const v={'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'〇':0,'零':0};
+ if(!s.includes('十'))return v[s];
+ const [t,u]=s.split('十');
+ return (t?v[t]:1)*10+(u?v[u]:0);
+};
+function frozenBoardAttendance(q){
+ const t=q.replace(/^(?:請問|一般協會[，,]|我們是一般協會[，,]|協會的?)+/,'').replace(/[?？。]+$/,'');
+ const n='([0-9一二兩三四五六七八九十〇零]{1,3})', u='(?:人|位|名|席)';
+ const left=t.match(new RegExp('^理事(?:共有|有|共)?'+n+u+'[，,]?開會中(?:途)?(?:先)?(?:走了?|離席(?:了)?|離開了?)'+n+u+'[，,]?(?:只)?剩(?:下)?'+n+u+'(?:可以|能不能|還能|還可以)(?:繼續開嗎?|繼續開會嗎?|繼續表決嗎?)$'));
+ const initial=t.match(new RegExp('^理事(?:只剩(?:下)?|現任(?:有)?|在任(?:有)?|共(?:有)?)'+n+u+'[，,]?(?:親自)?(?:出席(?:有)?|到場(?:有)?|來了?)'+n+u+'[，,]?(?:可以|能不能|能|可否)(?:開會嗎?|成會嗎?)$'));
+ if(!left&&!initial)return null;
+ const a={direct:true,guarded:true,category:'一般協會｜理事會出席門檻'};
+ const roster=boardCount((left||initial)[1]);
+ const count=boardCount((left||initial)[2]);
+ const actual=left?boardCount(left[3]):count;
+ if(!Number.isInteger(roster)||!Number.isInteger(count)||!Number.isInteger(actual)||roster<1||count>roster||actual>roster)return null;
+ if(left&&roster!==count+actual)return null;
+ const needed=Math.floor(roster/2)+1;
+ const refs=[people(29),people(31),guidance(16)];
+ if(left){
+  return {...a,title:'離席不是辭職；重新清點仍按應出席人數算',
+   summary:'若是一般協會，且依法應出席的理事有 '+roster+' 人，過半數是 '+needed+' 人。'+count+' 人中途離席並不使理事名額減少。清點若剩 '+actual+' 人，'+(actual<needed?'未達門檻，主席應宣布散會，不能再作決議。':'仍達成會人數，再依議案門檻表決。'),
+   steps:[['依程序清點在場人數','若出席人員提出清查動議，主席應交付現場表決，以表決人數較多數同意後清點。將離席及清點時間、人數與結果記錄清楚，不把事後離席一概當成先前決議無效。']],refs};
+ }
+ return {...a,title:'先確認在任應出席人數，再算親自到場',
+  summary:'若是一般協會，且 '+roster+' 人是核對後依法應出席的在任理事，過半數要 '+needed+' 人。'+actual+' 人親自出席，'+(actual>=needed?'已達出席門檻，但還要依法召集，不能只憑人數認定議案通過。':'未達成會門檻，不得作成決議。'),
+  steps:[['只來了幾人不是在任總數','先確認其餘是缺席，還是已解任並完成必要的遞補程序。缺席不從應出席數扣除；若真有出缺，亦須另核對是否達到應補選的情形，不因本次達出席門檻免除。']],refs:[...refs,law('人民團體選舉罷免辦法','D0050093',17)]};
+}
+
 function frozenMeetingOperations(q){
  // Small, bounded answers for existing reports; never intercept a compound or different entity case.
  const bare=q.replace(/^(?:請問|想請問|我們是一般協會[，,]|一般協會[，,])+/,'').replace(/[?？。！]+$/,'');
@@ -749,7 +780,7 @@ function frozenMeetingOperations(q){
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=frozenMeetingOperations(q)||ambiguousMeetingCall(q)||frozenServiceReferrals(q)||remainingMixedBasics(q)||existingMixedGovernance(q)||closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=frozenBoardAttendance(q)||frozenMeetingOperations(q)||ambiguousMeetingCall(q)||frozenServiceReferrals(q)||remainingMixedBasics(q)||existingMixedGovernance(q)||closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
