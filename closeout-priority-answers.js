@@ -518,10 +518,39 @@ function associationSpendingAuthorization(q){
  }
  return null;
 }
+function closeoutFilingDistinctions(q){
+ const common={direct:true,guarded:true};
+ const mixed=/(?:另外|順便|另|也|還)(?:想|要)?問|[?？].{2,}|[;；]/.test(q);
+ if(mixed)return null;
+ if(/^(?:我們的?|本社)?(?:信用合作社|信合社)/.test(q)&&/帳冊|帳簿|帳本|會計帳/.test(q)&&/報|送|繳|交|備查|核備/.test(q)&&/縣府|縣政府|主管機關|備查|核備/.test(q)&&!/一般合作社|普通合作社|協會|保存多久|銷毀|交接|移交|監管|接管|清理/.test(q)){
+  return {...common,category:'信用合作社｜金融監理報送',title:'信用合作社不能直接套一般合作社的例行備查',
+   summary:'信用合作社的管理適用信用合作社法及相關金融監理規定。先分清楚，是例行報表或會計師查核報告，還是主管機關正式要求調閱原始帳冊；不能把兩者當成同一件事。',
+   steps:[['確認文件與送交方式','按指定表報或正式通知核對收件機關、範圍、期限及傳送方式。請透過縣府金融業務承辦或金管會官方窗口查證，不要在聊天提供帳冊或客戶資料。']],
+   refs:[law('信用合作社法','G0380058',4),law('信用合作社法','G0380058',5)]};
+ }
+ if(/^(?:(?:我們的?|本社|一間)?(?:一般|普通|農業|消費|勞動)?合作社|我們社員)/.test(q)&&/帳冊|帳簿|帳本|會計帳|帳目/.test(q)&&/報|送|繳|交|備查|核備/.test(q)&&/縣府|縣政府|主管機關|社會處|備查|核備/.test(q)&&!/信用合作社|信合社|協會|公會|保存多久|保存幾年|保管多久|遺失|銷毀|交接|移交|監事|稅務|國稅局|不是合作社/.test(q)){
+  return {...common,category:'普通合作社｜年度報送與帳冊稽查',title:'年度書類要報；原始帳冊依正式稽查通知提供',
+   summary:'普通合作社每年例行報送的是法定年度書類，不是主動把整本原始帳簿或傳票交給縣府。年度書類在社員大會承認後一個月內書面報主管機關備查。',
+   steps:[['年度書類有哪些','業務報告書、資產負債表、收支餘絀表、財產目錄、結餘分配或短絀分擔案。理事會應在年度終了製作，至少在社員大會開會十日前送監事會審核，再提報大會；召集臨時社員大會不套用該項要求。'],
+    ['收到正式稽查通知時','書面或實地稽查都可能發生，這不是只等機關到場才配合。依通知確認資料及期間、送交方式，保存原件並配合查核，勿在聊天貼完整帳冊或社員個資。']],
+   refs:[law('合作社法','D0050112',36),law('合作社稽查考核及獎勵辦法','D0050124',2),law('合作社決算報表查核辦法','D0050202',4)]};
+ }
+ if(/協會|社會團體/.test(q)&&/屏東縣?政府|屏東縣?府|縣府|本縣/.test(q)&&/補助/.test(q)&&/申請|送件|受理/.test(q)&&/年度工作報告|上年度工作報告|年度會務報告/.test(q)&&/沒繳|沒交|未繳|未交|沒報|未報|沒送|未送|還沒|尚未|逾期|遲交|晚交/.test(q)&&!/核銷|成果報告|繳回|合作社|工會|公會|外縣|他縣|其他縣|高雄|臺東|台東|花蓮|臺北|台北|嘉義|臺南|台南|新北/.test(q)){
+  const missingFinancial=/(?:財務(?:資料|報表|報告)?|決算)(?:也|又|還)?(?:沒|未|尚未|還沒)(?:報|送|交|陳報|繳)|(?:沒|未|尚未|還沒)(?:報|送|交|陳報|繳)(?:財務(?:資料|報表|報告)?|決算)/.test(q);
+  if(!missingFinancial&&/財務|決算|預算/.test(q))return null;
+  return {...common,category:'屏東縣民間團體補助｜年度工作報告欠報',title:missingFinancial?'財務資料也欠報，屬一般要點列明的不予補助情形':'只欠年度工作報告，不宜直接判定不能申請',
+   summary:missingFinancial?'若申請適用屏東縣一般補助要點，且財務資料確實未依規定陳報，第5點第3款第4目列為不予補助。請先確認補報流程、受理公告及補正期限，不能預設補送一定能獲准。':'屏東縣一般補助要點第5點第3款列的是「財務資料未依規定陳報」等不予補助情形，沒有把單純欠報非財務的年度工作報告另外列為一項。這不代表保證受理或核准，也不免除原有的陳報義務。',
+   steps:[['先確認欠的是哪一份','如果財務資料也未依規定陳報，或另有一年未開大會等情形，就涉及第5點列明的不予補助情形。一般協會的年度工作報告、會計報告及預算，仍要依法依程序報主管機關備查。'],
+    ['依這一案的公告確認','查申請年度、受理單位及該補助項目的審查規範，確認有無指定附件、補正期限，以及能否補報後送件。不同方案可能有不同要求，不要把本案認定延伸為全縣一律可或不可。']],
+   refs:[finance(11),{title:'屏東縣政府對民間團體補助經費作業要點第3、5、6點',source:'https://ptc.familyedu.moe.gov.tw/fileRename.aspx?fid=40994&kid=2&site_id=19&uid=3454#page=2'}],
+   actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
