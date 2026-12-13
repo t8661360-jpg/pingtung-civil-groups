@@ -16,6 +16,23 @@ function route(q){
  const state=t.match(/設備確認:(借用|補助購置|仍不清楚)/)?.[1];
  const closing=/解散|清算/.test(t)&&!/(?:沒有|不是|不打算|不準備|不會|取消)(?:要)?解散/.test(t);
  const dispose=/送給|送人|轉到|轉給|捐給|報廢|移設|移置|移轉|搬去|換據點|處分|歸還|交回|交還|不續借|返還|退還/.test(t);
+ // Frozen #163: temporary third-party use is not a gift or disposal.
+ const lend=/(?:借給|借予|借去給|轉借|出借|借人|外借|借(?:出去|出))|(?:給|讓).{0,12}(?:協會|團體|別人|他們).{0,6}(?:借|用)|(?:協會|團體).{0,9}(?:想|要|來)借/.test(t);
+ const borrowedSource=/(?:縣府|公所|原出借方).{0,14}(?:借來|借的|借用|借給(?:我們|本會|協會))|只(?:是|有)?借用|借用單/.test(t);
+ const grantPurchase=/(?:補助(?:款)?|核定).{0,14}(?:購置|採購|買|購買)|(?:買的|購置).{0,9}(?:器材|設備|冷氣|電腦|機具|音響)/.test(t);
+ if(equipment&&lend&&!closing&&!dispose&&(grants||borrowedSource)){
+  const borrowedAsset=state==='借用'||(borrowedSource&&!isUncertain&&(!grantPurchase||correction));
+  const purchasedAsset=!borrowedAsset&&(state==='補助購置'||(grantPurchase&&!isUncertain&&!correction));
+  const assetStep=borrowedAsset
+   ? ['原來就是借的：先取得出借單位同意','依民法第467條，未經原出借方同意，不得讓第三人使用借用品；再核對公物管理規定和借用單是否有更嚴格條件。協會理事會同意也不能代替原出借方同意。']
+   : ['補助購置：先核對核定用途和設備管理條件','拿原核定函、核定計畫、補助契約和財產登記簿，查是否限制使用團體、地點、保管年限或轉借。如涉及變更核定用途、核定文件要求事前核准，或條件不清楚，先向原補助機關書面確認，不要先交付。結案或有財產編號不等於可外借。'];
+  const authority=['要不要經理事會，另查協會內部授權','查章程、財產管理規範和既有授權。若規定須經理事會，就先提案、依法決議並留存紀錄；若已授權其他人員，按授權範圍辦。不能一律說必須開理事會，也不能由理事長口頭同意便認定足夠。'];
+  const trail=['確認允許後，才書面點交','記下借用團體、設備清單、用途與地點、起迄日期、保管及損壞責任、歸還方式，並在財產管理紀錄備註。'];
+  return {direct:true,category:'人民團體財務｜設備外借',title:'協會設備能否借給其他團體：先分清取得方式，再核對授權',
+   summary:borrowedAsset?'如果是原單位借給協會的器材，沒取得出借方同意前，不要再借給其他團體。':purchasedAsset?'補助購置的器材先不要直接外借。能不能借，跟要不要經理事會，是兩件事。':'先確認是協會買入的設備，還是原單位借給協會。兩種的外借條件不同，未確認前不要先交付。',
+   steps:[...(!borrowedAsset&&!purchasedAsset?[['若原本就是借的','依民法第467條，未經原出借方同意，不得讓第三人使用借用品。']]:[]),assetStep,authority,trail],
+   refs:[...(!purchasedAsset?[law('民法','B0000001',467)]:[]),...(!borrowedAsset?[county,ledger]:[])],questionState:{focus:'compound'},actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+ }
  if(!equipment||(!grants&&!correction)||(!dispose&&!isUncertain&&!state))return null;
  const purchased=!correction&&(grants&&!loan||state==='補助購置');
  const loaned=correction||state==='借用';
