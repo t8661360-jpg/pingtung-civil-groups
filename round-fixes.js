@@ -20584,9 +20584,36 @@ function pairs1212(t){
  }
  return null;
 }
+/* 1213：「連任需要大會同意嗎」原本答不出來。依人民團體法§17、§20（已對照原文）：連任不是另外經大會「同意」，而是改選時再被選上；理事長連任以一次為限。 */
+function renewalApproval(t){
+ const s=String(t||'');
+ if(!/連任|連選/.test(s))return null;
+ if(!/(同意|核准|通過|決議|程序|手續|怎麼連任|如何連任|要經過|要經|要不要.{0,6}(大會|理事會|選)|需不需要.{0,6}(大會|理事會|選)|自動)/.test(s))return null;
+ if(/(合作社|社員|公會|工會|農會|漁會|商業|工業|教育會|社區發展協會的總幹事)/.test(s))return null;
+ if(/(兩次|二次|兩屆|三連任|第三|三任|連任兩|連任二|再連任|再連一|大家都同意|全體同意|都同意|通過可以|修章程|改章程|延長)/.test(s))return null; /* 想做第三任、大家同意可不可以：交給既有「理事長可以做第三任嗎：不可以」 */
+ const LAWU='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=';
+ return{direct:true,guarded:true,category:'人民團體會務說明',title:'連任不用另外經大會同意：任期屆滿改選時再被選上就是連任，理事長連任以一次為限',
+  summary:'不用另外經大會「同意」，連任就是在改選時再被選上，不會自動延續。\n\n• 理事、監事：由會員（會員代表）大會從會員（會員代表）中選舉（人民團體法第17條第1項）。任期不得超過四年，除法律另有規定或章程另有限制外，連選得連任（人民團體法第20條）。所以任期屆滿要辦改選，再被大會選上就是連任。\n\n• 理事長：由理事從常務理事中選舉一人擔任；沒有設常務理事的，由理事互選（人民團體法第17條第2項）。理事長的連任，以一次為限（人民團體法第20條）。\n\n章程如果對連任另有限制，要照章程。',
+  statutes:[{title:'人民團體法第17條',source:LAWU+'D0050091'},{title:'人民團體法第20條',source:LAWU+'D0050091'}],
+  notes:['其他細節請洽縣府總機 08-7320415，請總機轉接社會處承辦人員。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+/* 1213：使用者提醒「至少30個發起人」。整句問題原本由網頁內建知識庫回答（不動它）；這條只給 answer-guard 拆題時用（PART_RULES），讓「三件事」裡的發起人那一件也答得出來。依人民團體法§8（已對照原文）。 */
+function founderCount(t){
+ const s=String(t||'');
+ if(!/發起人/.test(s))return null;
+ if(!/(幾個|幾位|幾人|多少人|多少個|人數|要幾|最少|至少|資格|條件|誰可以|什麼人)/.test(s))return null;
+ if(/(合作社|社員|工會|公會|農會|漁會|社區發展協會|簽名|蓋章|名冊怎麼|會議紀錄|籌備)/.test(s.replace(/發起人(要)?幾/,'')))return null;
+ const LAWU='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=';
+ return{direct:true,guarded:true,category:'業務辦理',title:'成立協會的發起人：要成年，而且至少30人',
+  summary:'發起人要 30 人以上，而且要成年（人民團體法第8條第2項）。\n\n另外，發起人不能有下面這些情形：\n• 因犯罪經判處有期徒刑以上之刑確定，尚未執行或執行未畢（受緩刑宣告的不在此限）。\n• 受保安處分之裁判確定，尚未執行或執行未畢。\n• 受破產宣告，尚未復權。\n• 受監護宣告，尚未撤銷。\n\n申請時由發起人準備申請書、章程草案和發起人名冊，向縣府申請許可（人民團體法第8條第1項）。',
+  statutes:[{title:'人民團體法第8條',source:LAWU+'D0050091'}],
+  notes:['其他細節請洽縣府總機 08-7320415，請總機轉接社會處承辦人員。'],actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+if(typeof window!=='undefined')window.founderCount=founderCount; /* 給 answer-guard 拆題用（PART_RULES 以全域名稱呼叫） */
 function verifiedRoundAnswer(q,ctx){
  let x=null;
  if(!verifiedRoundAnswer._r12)try{x=proGuildFinance1209(norm(q))}catch(e){x=null}
+ if(!x&&!verifiedRoundAnswer._r12)try{x=renewalApproval(norm(q))}catch(e){x=null} /* 1213：「連任要不要大會同意」原被會員大會門檻規則搶答 */
  if(!x&&!verifiedRoundAnswer._r12)try{x=pairs1212(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol326(norm(q))||patrol324(norm(q))||patrol323(norm(q))||cross1207r67(norm(q))||cross1207r66(norm(q))||cross1207r65(norm(q))||cross1207r64(norm(q))||cross1207r63(norm(q))||cross1207r62(norm(q))||cross1207r61(norm(q))||cross1207r60(norm(q))||cross1207r59(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=patrol320(norm(q))||patrol319(norm(q))||patrol318(norm(q))||patrol317(norm(q))||patrol316(norm(q))}catch(e){x=null}

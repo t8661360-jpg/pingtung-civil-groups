@@ -58,7 +58,7 @@
       if (f && f.questionState && f.questionState.domain === 'mixed' && has(f)) return { ...f, direct: true, guarded: true }; } catch (e) {}
     return menu(q, null);
   }
-  const PART_RULES = ['socialRegionalNameAnswer', 'socialNameRestrictionAnswer', 'coopAnnualReportsAnswer', 'communityAnnualPlanAnswer', 'coopSurplusDistributionAnswer', 'socialBoardProxyAnswer', 'socialDissolutionVoteAnswer', 'coopDissolutionVoteAnswer', 'socialMemberExpulsionVoteAnswer', 'coopMemberExpulsionAnswer', 'socialMembershipFeeRefundAnswer', 'coopVoluntaryWithdrawalAnswer', 'socialBoardQuorumAnswer', 'socialQuorumAnswer', 'proxyRatioAnswer', 'socialProxyAnswer', 'coopProxyAnswer', 'accountingBasisAnswer', 'boardSeatAnswer', 'taxRegistrationAnswer'];
+  const PART_RULES = ['founderCount', 'socialRegionalNameAnswer', 'socialNameRestrictionAnswer', 'coopAnnualReportsAnswer', 'communityAnnualPlanAnswer', 'coopSurplusDistributionAnswer', 'socialBoardProxyAnswer', 'socialDissolutionVoteAnswer', 'coopDissolutionVoteAnswer', 'socialMemberExpulsionVoteAnswer', 'coopMemberExpulsionAnswer', 'socialMembershipFeeRefundAnswer', 'coopVoluntaryWithdrawalAnswer', 'socialBoardQuorumAnswer', 'socialQuorumAnswer', 'proxyRatioAnswer', 'socialProxyAnswer', 'coopProxyAnswer', 'accountingBasisAnswer', 'boardSeatAnswer', 'taxRegistrationAnswer'];
   function resolvePart(p) {
     try {
       const nq = typeof normalizeQuestion === 'function' ? normalizeQuestion(p) : p;
@@ -124,11 +124,14 @@
       const g2 = t => { const x = NFK(t).replace(/[^一-鿿0-9a-z]/gi, ''); const o = []; for (let k = 0; k < x.length - 1; k++) o.push(x.slice(k, k + 2)); return o; };
       const STOP3 = /可不可以|可以|能不能|能否|是否|怎麼辦|怎麼|如何|怎樣|什麼|甚麼|要不要|需不需要|有沒有|會不會|幾|多少|多久|嗎|呢|要|需要|一定/g;
       const cov3 = (ans, part) => { const gs = g2(NFK(part).replace(STOP3, '｜')).filter(x => !x.includes('｜')); if (!gs.length) return true; const wt = textOf(ans); const r = gs.filter(x => wt.includes(x)).length / gs.length;
-        const um = NFK(part).match(/幾(天|日|年|個月|人|位|次)/); if (um && r >= 0.3) { const u = { 天: '(?:天|日)', 日: '(?:天|日)', 位: '(?:人|位|名)', 人: '(?:人|位|名)' }[um[1]] || um[1]; if (new RegExp('[0-9一二三四五六七八九十百兩半]+\\s*' + u).test(wt)) return true; }
+        const um = NFK(part).match(/幾(天|日|年|個月|人|位|次)/) || (/幾(個|位|名)?[一-鿿]{0,4}人/.test(NFK(part)) ? [0, '人'] : null); /* 「幾個發起人」也算問人數 */ if (um && r >= 0.3) { const u = { 天: '(?:天|日)', 日: '(?:天|日)', 位: '(?:人|位|名)', 人: '(?:人|位|名)' }[um[1]] || um[1]; if (new RegExp('[0-9一二三四五六七八九十百兩半]+\\s*' + u).test(wt)) return true; }
         return r >= 0.6; };
       const got = ps.map((p0, i) => {
         const tries3 = i === 0 ? [withType(p0)] : [!ROLE3.test(p0) && role3 ? withType(role3 + p0, ps[0]) : '', withType(p0, ps[0]), h3 && !ROLE3.test(p0) ? withType(h3 + p0, ps[0]) : ''];
         for (const c of tries3) { if (!c) continue; const r = resolvePart(c); if (r && cov3(r, p0)) return r; }
+        /* 主要答案鏈給了別題（沒談到這一件）時，再直接試專門給拆題用的規則 */
+        for (const c of tries3) { if (!c) continue; const nq = typeof normalizeQuestion === 'function' ? normalizeQuestion(c) : c;
+          for (const f of PART_RULES) { try { const fn = eval('typeof ' + f + "==='function'?" + f + ':null'); const v = fn && fn(nq); if (v && v.title && v.summary && cov3(v, p0)) return v; } catch (e) {} } }
         return null;
       });
       // 同一則答案已經回答了兩件（例如「理事會多久開一次」的答案也講了出席門檻），重複的那件不另列，也不算沒把握
