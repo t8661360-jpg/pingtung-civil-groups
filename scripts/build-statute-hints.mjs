@@ -22,5 +22,5 @@ for (const r of rows) {
 }
 let old = null; try { old = JSON.parse(fs.readFileSync('data/statute-hints.json', 'utf8')); } catch (e) {}
 const same = old && JSON.stringify(old.items) === JSON.stringify(items);
-fs.writeFileSync('data/statute-hints.json', JSON.stringify({ updatedAt: same ? old.updatedAt : new Date().toISOString().slice(0, 10), items }));
+fs.writeFileSync('data/statute-hints.json', JSON.stringify({ updatedAt: same ? old.updatedAt : new Date().toISOString().slice(0, 16), items }));
 console.log('法條', items.length);

@@ -25,5 +25,5 @@ const list = [...set].sort((a, b) => a.length - b.length);
 /* 題目沒變就保留原本的日期，避免每天重跑都產生沒有內容的變更（雲端與網頁語意索引用日期＋題數判斷要不要重建） */
 let old = null; try { old = JSON.parse(fs.readFileSync('data/keyword-questions.json', 'utf8')); } catch (e) {}
 const same = old && JSON.stringify(old.questions) === JSON.stringify(list);
-fs.writeFileSync('data/keyword-questions.json', JSON.stringify({ updatedAt: same ? old.updatedAt : new Date().toISOString().slice(0, 10), questions: list }));
+fs.writeFileSync('data/keyword-questions.json', JSON.stringify({ updatedAt: same ? old.updatedAt : new Date().toISOString().slice(0, 16), questions: list }));
 console.log('候選問題', list.length);
