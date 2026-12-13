@@ -70,3 +70,7 @@
 
 ## 需要使用者決定／協助
 - 本排程的執行環境連不到 pingtung-semantic.t8661360.workers.dev 與 t8661360-jpg.github.io（被網路白名單擋下）。若要巡檢能看雲端索引、民眾點選學習與正式網站，請在 claude.ai 的設定（Capabilities 允許的網域）加入這兩個網域。
+
+## 上線
+- 上線 commit：94c1fc5（之後 workflow 自動重產語意索引 4eafbf1，Pages 部署成功）。
+- 上線後驗證：本環境連不到正式網站，無法用 Playwright 重問；改由 site-check run 49079260445 檢查（unit 已通過，6 份問答檢查執行中，新加的 6 題在 CHECKS 最前面）。該 run 在 Pages 部署完成前就開始，若新題 FAIL，請先重新觸發一次再判斷。
