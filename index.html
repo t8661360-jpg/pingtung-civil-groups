@@ -2461,6 +2461,8 @@ async function ask(q){
   if(explicitPostponeProxy?.explicitAssociationPostponedProxy){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitPostponeProxy);return;}
   const deceasedProxyPriority=earlyCoopDeathProxy;
   if(deceasedProxyPriority?.heirSharesSafety){financeMeetingPlanner=null;heirSharesContext=deceasedProxyPriority.heirSharesContext;renderAnswer(originalAsk,deceasedProxyPriority);return;}
+  const coopFormerLiability=window.verifiedCoopFormerMemberLiability?.(originalAsk);
+  if(coopFormerLiability){financeMeetingPlanner=null;renderAnswer(originalAsk,coopFormerLiability);return;}
   const ordinaryVoluntaryExit=window.verifiedExplicitOrdinaryVoluntaryExit?.(originalAsk);
   if(ordinaryVoluntaryExit){financeMeetingPlanner=null;renderAnswer(originalAsk,ordinaryVoluntaryExit);return;}
   const coopIndividualProxy=window.verifiedCoopIndividualProxyLimit?.(originalAsk,heldMeetingProxyByOrg);
@@ -3965,7 +3967,7 @@ touch();
 <script src="association-fee-timing.js?v=1"></script>
 <script src="cooperative-address-proof.js?v=1"></script>
 <script src="liquidation-creditor-notice.js?v=20261207-595"></script>
-<script src="cooperative-stock-exit.js?v=20261213-explicit-voluntary-exit"></script>
+<script src="cooperative-stock-exit.js?v=20261213-former-member-liability"></script>
 <script src="cooperative-liquidation-residue.js?v=20261205-ordinary-coop-not-credit"></script>
 <script src="association-meeting-sequence.js?v=1"></script>
 <script src="meeting-kind-notice-review.js?v=20261205-ordinary-board-notice-short"></script>

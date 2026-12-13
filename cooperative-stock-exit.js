@@ -161,6 +161,45 @@ function ordinaryExitRemaining(t,prior){
  if(/過世|身故|死亡/.test(t)||prior?.exitRemainingDeath&&follow)steps.push(['過世不用等年底','社員死亡即出社，不用預告或等到年底；家屬不會自動變成社員，繼承及應退股金另外依法及章程處理。']);
  return {direct:true,category:'一般合作社｜自願退社',title:'先核對今年退社的書面預告期限',summary:text,steps,refs:[{title:'合作社法第20、26、27、30條',source:coop.source}],coopStockContext:{ordinaryVoluntary:true,type:'general',mode:'exit',exitRemainingScope:true,exitRemainingStock:steps.some(x=>x[0].includes('股金')),exitRemainingDeath:steps.some(x=>x[0].includes('過世'))},questionState:{focus:'cooperative-exit-remaining-months'}};
 }
+// Keep the six-month dissolution exception separate from the two-year clock.
+function formerMemberLiability(raw){
+ const t=norm(raw);
+ if(!t||t.length>335||/信用合作社|信合社|保險合作社|協會|公會|農會|漁會|聯合社|減資|降低(?:股額|保證金額)|合併|合作社欠我|退股款.{0,8}(?:還沒給|催款)/.test(t))return null;
+ if(!/合作社/.test(t)||!/出社|退社|退出|出去/.test(t)||!/債權人|債務|舊債|新債|欠.{0,8}(?:款|債)|(?:這|一|兩)筆債/.test(t)||!/責任|不用管|催款|負責|例外/.test(t))return null;
+ if(/(?:沒有|並未|還沒|尚未)正式?(?:出社|退社)|(?:沒有|並未|還沒|尚未)(?:出社|退社)|(?:不是|並非|假如|如果)(?:已|有)?(?:出社|退社)/.test(t))return null;
+ const types=(t.replace(/(?:不是|並非)(?:一般|普通)?(?:保證|無限|有限)責任合作社/g,'').match(/(?:保證|無限|有限)責任合作社/g)||[]);
+ const kinds=[...new Set(types)];
+ if(kinds.length>1)return null;
+ const k=kinds[0];
+ const cleanDebts=t.replace(/(?:不是|並非)(?:這筆)?(?:出社|退社|退出)(?:以|之)?(?:前|後)(?:的|才)?(?:欠的|所欠|欠下|發生|新債|舊債|債務)?/g,'');
+ const old=/(?:出社|退社|退出)(?:以|之)?前|還在.{0,15}(?:欠|借)|舊債|以前.{0,10}欠/.test(cleanDebts);
+ const newer=/新債|(?:出社|退社|退出)(?:[一二兩三四五六七八九半12](?:年|個月))?(?:以|之)?後[^,。;!?？]{0,8}(?:才(?:有|欠|發生|借)|的新債|才新欠)/.test(cleanDebts);
+ const dissolveAbstain=/(?:假如|如果|假設|若|不是|並非|據說|傳聞|聽說|不知道|不清楚|不確定).{0,24}(?:解散|第[0-9一二兩三四五六七八九]個月)/.test(t);
+ const m=!dissolveAbstain?t.match(/(?:出社|退社)(?:之|以)?後第([1-9一二兩三四五六七八九])個月(?:就|即|才)?(?:依法)?解散/):null;
+ const month=m?(Number(m[1])||({一:1,二:2,兩:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9})[m[1]]):0;
+ const notYet=/還沒解散|尚未解散|未解散|仍在營業/.test(t)&&!dissolveAbstain;
+ const lessThanSix=!dissolveAbstain&&/(?:出社|退社)(?:之|以)?後(?:未滿|不到|不滿)(?:半年|六個月|6個月)(?:就|即)?(?:依法)?解散/.test(t);
+ const knownEarly=month>=1&&month<=6||lessThanSix;
+ const elapsed=/(?:超過|逾|已過|已滿)(?:兩|二|2)年/.test(t)&&!/(?:沒有|未|尚未|不到|不滿|未滿)(?:超過|過|滿)?(?:兩|二|2)年/.test(t);
+ const oneYear=/(?:出社|退社|出去)(?:之?後)?(?:已|才|剛|只有)?(?:一|1)年/.test(t);
+ const split=old&&newer?'兩筆分開。出社前已存在的合作社債權才適用第31條；出社後才發生的新債不套這條。':newer?'出社後才發生的新債，不適用第31條的舊債責任。':'第31條只處理出社前已存在的合作社債權。';
+ const clock='兩年從出社決定日起算，不從申請或領回股金當天算；合作社在出社後六個月內解散，視為未出社。';
+ let summary;
+ if(k==='有限責任合作社')summary='不能用第31條把有限責任社員當成保證或無限責任社員。依第4條，有限責任以所認股額為限；個人另行簽署的保證或其他義務要分開核對。';
+ else if(!k)summary='先確認合作社登記的責任類型。第31條只適用無限或保證責任合作社。'+split+'也請核對出社決定日、實際出社日與解散日。';
+ else if(!old&&newer)summary=split;
+ else if(!old)summary='先確認這筆債務是不是在出社前就存在，以及合作社是否在出社後六個月內解散。'+clock;
+ else if(knownEarly)summary='不能單憑已過兩年就主張責任解除。'+(month?'在出社後第 '+month+' 個月解散，':'出社後未滿六個月就解散，')+'依第31條視為未出社。'+(old&&newer?split:'');
+ else if(elapsed&&(month>6||notYet))summary=(month>6?'如果實際在出社後第 '+month+' 個月解散，不適用六個月內解散的例外。':'以題述尚未解散且未發生六個月內解散為前提。')+'若確已從出社決定日起經過二年，原則上解除第31條的出社前債權責任。個人另簽的保證不因此自動解除。'+(old&&newer?split:'');
+ else if(oneYear)summary=split+'出社才一年，仍不能主張第31條所需的兩年已屆滿。'+clock;
+ else summary=split+'不能只看離開多久；請先確認出社決定、實際出社和解散的日期。'+clock;
+ const refs=(k==='有限責任合作社'?[4]:[4,31]).map(n=>({title:'合作社法第'+n+'條',source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=D0050112&flno='+n}));
+ return {direct:true,category:'一般合作社｜出社前債權責任',title:'出社舊債：分責任類型、核對兩個日期門檻',summary,steps:[
+ ['查出社決定、會籍及解散文件',((k==='有限責任合作社'?'不要混用無限或保證責任社的規定。':clock)+'如果只知道「第幾個月」，靠近六個月邊界時用實際日期核對；請以正式文件確認，不必在小屏貼姓名或證號。')],
+ ['分開查舊債、退股及個人承諾','出社前債務是否存在、對債權人應負多少、個人保證與合作社股金結算是不同的事。收到催款或進入清算時，請持文件請承辦或法律專業人員確認。']
+ ],refs,questionState:{focus:'coop-former-member-liability'}};
+}
+
 function ordinaryVoluntaryExit(raw,prior){
  const t=norm(raw);
  if(!t||t.length>330)return null;
@@ -260,8 +299,9 @@ function explicitOrdinaryVoluntaryExit(q){
  steps:[['先確認年度終了日及章程','章程可以把一般社員的提前期間延至六個月；社員是法人時，得延至一年。確認章程、收件日和該社業務年度，不先假定這次會在哪一日生效。'],['退社生效後再按章程計退股金','可依章程請求退還一部或全部股金。原則按營業年度終了的財產狀況計算，章程有規定則依其規定；不是一交申請就原額退還。']],
  refs:[ref(26),ref(27),ref(30)],questionState:{focus:'cross-explicit-answer-gate'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={explicitOrdinaryVoluntaryExit,route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit,coopShareOffset};return;}
+if(typeof module!=='undefined'&&module.exports){module.exports={formerMemberLiability,explicitOrdinaryVoluntaryExit,route,underDiscussion,refundDeadlineRoute,ordinaryVoluntaryExit,coopShareOffset};return;}
 root.verifiedCoopShareOffset=coopShareOffset;
+root.verifiedCoopFormerMemberLiability=formerMemberLiability;
 root.verifiedCooperativeStockExit=route;
 root.verifiedOrdinaryVoluntaryExit=ordinaryVoluntaryExit;
 root.verifiedCooperativeRefundDeadline=refundDeadlineRoute;
