@@ -4,10 +4,40 @@ const link=(title,code,n)=>({title:title+'第'+n+'條',source:'https://law.moj.g
 const c=n=>link('合作社法','D0050112',n), a=n=>link('人民團體會務輔導辦法','D0020094',n);
 const menu={cb:'普通合作社理事會／監事會',cs:'普通合作社社務會',aj:'一般協會理監事聯席'};
 function n(x){if(/^\d+$/.test(x??''))return Number(x);return x==='兩'?2:x==='十'?10:'零一二三四五六七八九'.indexOf(x);}
+// A seat, an office-holder, and a physically present person are separate facts.
+function statedAssociationSeats(raw){
+ const t=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>190||!/協會|社會團體/.test(t)||!/理事/.test(t)||
+ /合作社|公會|工會|農會|漁會|基金會|理事長|監事|會員(?:代表)?大會|聯席|選舉|選理事|改選|罷免|代理|委託|先走|離席|表決|投票|票數|補選|章程(?:修正|修改|變更)|另問|不確定|可能|不是|並非/.test(t)||
+ !/開會|開理事會|成會|能開|可以開|幾人出席/.test(t)||!/只剩|剩下|出缺|請假/.test(t))return null;
+ const d='([0-9]{1,3}|[零〇一二兩三四五六七八九十]{1,3})',u='(?:人|位|名|席)';
+ const val=x=>x==null?null:/^\d+$/.test(x)?+x:x==='〇'?0:x.includes('十')?(x.split('十')[0]?n(x.split('十')[0]):1)*10+(x.split('十')[1]?n(x.split('十')[1]):0):n(x);
+ const one=patterns=>{
+  const values=new Set(patterns.flatMap(p=>[...t.matchAll(new RegExp(p,'g'))].map(m=>val(m[1]))));
+  return values.size===1?[...values][0]:null;
+ };
+ const charter=one(['章程(?:原本|原先|規定|定|訂|載明|所定|有|為|理事|名額|席次){0,6}'+d+u+'(?:理事)?']);
+ const current=one(['(?:只剩|剩下|只剩下|剩|現任|仍在任)'+d+u]);
+ const actual=one(['(?:出席|實到|到場|親到|來了|只來)(?:了|有)?'+d+u,'(?:^|[,，。;；]|而|只有)'+d+u+'(?:理事)?(?:親自)?(?:出席|到場|親到|實到)']);
+ if(!(charter>=1)&&!(current>=1&&actual!==null))return null;
+ if(!Number.isInteger(charter)&&/章程/.test(t))return null;
+ const minimum=charter>=1?Math.floor(charter/2)+1:null;
+ const invalid=(charter!==null&&current!==null&&current>charter)||(current!==null&&actual!==null&&actual>current)||(charter!==null&&actual!==null&&actual>charter);
+ const refs=[link('人民團體法','D0050091',29),link('人民團體法','D0050091',31),{title:'內政部：理監事會過半數以章程所定名額為準',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256686&sms=12360'},link('人民團體選舉罷免辦法','D0050093',17),a(9)];
+ const numText=[current===null?'':'在任 '+current+' 人',actual===null?'':'實到 '+actual+' 人'].filter(Boolean).join('、');
+ const invalidCharter=charter!==null&&(charter<9||charter%2!==1);
+ const summary=invalidCharter?'題述章程席次需先核對。一般協會的理事定額應是至少九人的奇數，不能直接依這組數字判定成會。':invalid?'這幾個數字互相矛盾，先核對章程席次、在任與到場，還不能判定成會。':
+  minimum===null?'已知'+numText+'。還要查章程所定理事名額，不能直接用在任 '+current+' 人當分母。':
+   '依內政部函釋，以章程 '+charter+' 席試算，至少 '+minimum+' 位理事本人出席。'+(numText?'題述'+numText+'。':'')+(actual===null?'尚未提供本人實到數，不能判定本次成會。':actual<minimum?'實到未達章程席次的過半數，不能逕做決議。':'人數達到此基準，仍須確認其他召集、出席和決議程序。');
+ return {direct:true,guarded:true,category:'一般協會｜理事會出席',title:'章程席次、在任理事與實到分開',summary,
+ steps:[['先查章程，再按合格本人出席','因公或因病請假不從章程分母扣除。理事會不能用委託補足人數。若認為有真正出缺的特別例外，先拿書面出缺與遞補紀錄請主管機關核對，不要直接扣掉。'],
+ ['缺額不是缺席','正式出缺先由同職候補依序遞補；遞補後未達章程名額三分之二才依第17條補選足額。不是拿當日實到數來判定要不要補選。']],refs,questionState:{focus:'association-exact-vacant-board-quorum'}};
+}
 function statedCoopBoard(raw,prior){
  const q=String(raw??'').normalize('NFKC').replace(/\s+/g,'');
  if(!q||q.length>340||/信用合作社|信合社|保險合作社|協會|公會|工會|社務會|聯席|社員大會|選舉|除名|解散|合併|補選|改選|辭職|罷免|採購|出席費|借款|處分|財產|預算|決算|條文|章程|解職|利益迴避|代理|委託|(?:旁聽|列席)(?:者|人員)?(?:也|有|另|竟)(?:投了?|算作|計入)(?:贊成|表決)?票/.test(q))return null;
- const body=/理事會/.test(q)&&!/監事會/.test(q)?'理事':/監事會/.test(q)&&!/理事會/.test(q)?'監事':null;
+ const plain=q.match(/^(?:(?:(?:一般|普通))?合作社)(?:的)?(理事|監事)([0-9零〇一二兩三四五六七八九十]{1,3})(?:人|位|名|席)(?:[,，、])?(?:實到|出席|到場|只來|來了?)[0-9零〇一二兩三四五六七八九十]{1,3}(?:人|位|名)/);
+ const body=/理事會/.test(q)&&!/監事會/.test(q)?'理事':/監事會/.test(q)&&!/理事會/.test(q)?'監事':plain?.[1]??null;
  const fresh=/合作社/.test(q)&&!!body;
  const amend=!fresh&&(!body||body===prior?.boardRole)&&prior?.boardRole&&/^(?:更正|改一下|補充)[，,：:]?/.test(q)&&/實際|親自|本人/.test(q)&&!/另問|換題|換個問題/.test(q);
  const role=fresh?body:amend?prior.boardRole:null;
@@ -16,7 +46,7 @@ function statedCoopBoard(raw,prior){
  const value=s=>s==null?null:/^\d+$/.test(s)?+s:s.includes('十')?(s.split('十')[0]?n(s.split('十')[0]):1)*10+(s.split('十')[1]?n(s.split('十')[1]):0):s==='〇'?0:n(s);
  const clean=q.replace(/(?:不是|原本|不是原先)(?:[0-9零〇一二兩三四五六七八九十]{1,3})(?:位|名|人|個)(?:都)?(?:親自)?(?:到場|出席|到|來)/g,'');
  const unique=ps=>{const values=new Set(ps.flatMap(p=>[...clean.matchAll(new RegExp(p,'g'))].map(m=>value(m[1]))));return values.size===1?[...values][0]:null;};
- const total=fresh?unique([role+'(?:總共|共有|共|總數|有|一共)('+digit+')'+unit,'(?:總共|全體|應到|在任)('+digit+')'+unit+role,'('+digit+')'+unit+role+'(?:只|僅|[，,、](?:實際|只|僅))',role+'會('+digit+')'+unit+'(?:只|僅|(?=[，,、。；;]))']):prior.boardTotal;
+ const total=fresh&&plain?value(plain[2]):fresh?unique([role+'(?:總共|共有|共|總數|有|一共)('+digit+')'+unit,'(?:總共|全體|應到|在任)('+digit+')'+unit+role,'('+digit+')'+unit+role+'(?:只|僅|[，,、](?:實際|只|僅))',role+'會('+digit+')'+unit+'(?:只|僅|(?=[，,、。；;]))']):prior.boardTotal;
  const explicit=unique(['(?:來了?|出席(?:了|有)?|到場(?:的有)?|到了?|(?<!共)實際有)('+digit+')'+unit+role+'(?!會|長)','('+digit+')'+unit+'(?:都|全)(?:是|為)'+role]);
  const gross=unique(['(?:實際出席|實際到場|實到|只有來|只來|只到|出席|現場(?:有|來了?)?|房間有|來了|來|到了)(?:了|有)?('+digit+')'+unit,'(?:實際有|親自到場(?:有)?)('+digit+')'+unit+'(?:'+role+')?(?:本人|親自)?(?:到場|出席|來|到)?','(?:只有|僅有)('+digit+')'+unit+'(?:'+role+')?(?:本人|親自)?(?:到場|出席|來|到)']);
  if(!Number.isInteger(total)||total<1||total>200)return null;
@@ -142,6 +172,6 @@ function knownAssemblySplit(q,prior){
  if(/公開|上網|網路|群組/.test(t))steps.push(['只公開必要資料','不用為了證明成會而公開具名簽到或聯絡資料；對外可說明人數及結果，需依法送主管機關的資料另以正式管道處理。']);
  return {direct:true,category:'一般協會｜聯席或分開成會',title:'分開算理事和監事，不合併出席',summary:numbers+conclusion,steps,refs:[a(11),link('人民團體法','D0050091',29),link('人民團體法','D0050091',31)],meetingSeparateQuorumContext:{pairedAssociation:true,mode,D,S},questionState:{focus:'cross-association-paired-quorum'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={route,knownAssemblySplit,statedCoopBoard};return;}
-root.verifiedStatedCoopBoard=statedCoopBoard;root.verifiedSeparateQuorum=route;root.verifiedAssociationPairedQuorum=knownAssemblySplit;
+if(typeof module!=='undefined'&&module.exports){module.exports={statedAssociationSeats,route,knownAssemblySplit,statedCoopBoard};return;}
+root.verifiedStatedAssociationSeats=statedAssociationSeats;root.verifiedStatedCoopBoard=statedCoopBoard;root.verifiedSeparateQuorum=route;root.verifiedAssociationPairedQuorum=knownAssemblySplit;
 })(typeof window!=='undefined'?window:globalThis);
