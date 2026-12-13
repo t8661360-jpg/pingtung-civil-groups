@@ -12,6 +12,12 @@
 (function () {
   'use strict';
   const MIN = 0.93, MENU_MIN = 0.82;
+  /* 第 2 版雲端（2026-12-13）：每題多了精排分數 r（bge-reranker-base，0～1）。
+     精排很會分辨「跟問題無關」（例如問政治活動卻列出投資公司，r 只有 0.19），但同一主題裡分不出細節（問總幹事領錢也給理事長領錢 1.0），
+     所以只拿來：1. 直接回答前多一道關（s 夠高時 r 也要 0.9 以上；s 0.90～0.93 時要 r 0.99 以上，且仍須通過全部把關）；
+     2. 選單只列 r 0.5 以上的題目，並把 s 0.78 以上、r 0.95 以上的題目也列進來。 */
+  const RR_OK = 0.9, RR_HI = 0.99, NEAR = 0.9, RR_MENU = 0.5, MENU_RR_MIN = 0.78, MENU_RR_HI = 0.95;
+  const hasR = t => typeof t.r === 'number';
   const meta = document.querySelector('meta[name="semantic-endpoint"]');
   const qs = new URLSearchParams(location.search);
   let base = (meta && meta.content || '').replace(/\/+$/, '');
@@ -47,8 +53,10 @@
   function pick(q, top) {
     const lu = LU();
     for (const t of top || []) {
-      if (!t || typeof t.q !== 'string' || !(t.s >= MIN)) break; // 依相似度排序，低於門檻後面也不用看
+      if (!t || typeof t.q !== 'string' || !(t.s >= NEAR)) break; // 依相似度排序，低於門檻後面也不用看
       if (t.q === q) return null; // 本來就是題庫原題，原本答案已經是它
+      if (t.s < MIN && !(hasR(t) && t.r >= RR_HI)) continue;
+      if (hasR(t) && t.r < RR_OK) continue;
       if (lu && typeof lu.compatible === 'function' && lu.compatible(q, t.q)) return guard(q, t.q) && !multiPart(q, t.q) ? t : null;
     }
     return null;
@@ -67,19 +75,49 @@
     if (!base) return null;
     if (typeof scrubPII === 'function' && scrubPII(raw) !== raw) return null; // 含電話、身分證等個資的問句不送出
     return search(raw).then(j => {
-      const hit = j && j.ok ? pick(raw, j.top) : null;
+      const lu = LU();
+      const hit = j && j.ok ? (pick(raw, j.top) || (lu ? learnedHit(raw, j, lu) : null)) : null;
       window.__semLast = { q: raw, top: j && j.top, pick: hit ? hit.q : '' };
       return j && j.ok ? { j, hit } : null;
     });
   }
+  function menuOf(raw, j, lu) {
+    return (j.top || []).filter(t => t && t.q !== raw && (!hasR(t) || t.r >= RR_MENU) &&
+      (t.s >= MENU_MIN || (hasR(t) && t.s >= MENU_RR_MIN && t.r >= MENU_RR_HI)) &&
+      (!lu.sameType || lu.sameType(raw, t.q))).map(t => t.q).slice(0, 5);
+  }
+  /* 民眾點選學到的對應：同一個問法有 3 個以上不同民眾點了同一題（雲端已過濾不一致的），團體類型也一致，就直接用那一題 */
+  function learnedHit(raw, j, lu) {
+    const l = j && j.learned;
+    if (!l || typeof l.q !== 'string' || l.q === raw) return null;
+    if (lu.sameType && !lu.sameType(raw, l.q)) return null;
+    return guard(raw, l.q) ? { q: l.q, s: 1, learned: true } : null;
+  }
+  /* 題庫找不到夠接近的題目時，列出雲端找到最相關的法條（只用站內已收錄的逐條白話說明，不自己寫內容），
+     標題明說「找不到直接的答案」，避免被當成正式答覆；走動的小屏可以走過去說明每一條 */
+  const ST_MIN = 0.6;
+  function statuteFallback(raw, j) {
+    const list = (j.statutes || []).filter(x => x && x.k && x.s >= ST_MIN).slice(0, 3);
+    if (!list.length || !stillMenu(raw)) return;
+    const src = k => { try { const r = typeof articleRows === 'function' ? articleRows(k).find(x => x.cat === '逐條法規白話導讀') : null; return r && r.source || ''; } catch (e) { return ''; } };
+    const items = list.map(x => ({ title: x.k, source: src(x.k), t: x.t })).filter(x => x.source);
+    if (!items.length) return;
+    renderAnswer(raw, { direct: true, category: '相關法條', title: '小屏找不到直接的答案，這幾條法規可能和您的問題有關',
+      summary: '小屏的題庫裡沒有和您的問題完全對應的答案，下面是意思最接近的法條，先給您參考：\n\n' + items.map(x => '• ' + x.title + '：' + x.t).join('\n') +
+        '\n\n這些只是輔助說明，不一定適用您的情況。實際怎麼辦理，請電洽承辦人員確認，或換個說法再問小屏一次。',
+      statutes: items.map(x => ({ title: x.title, source: x.source })), steps: [], docs: [], laws: [], notes: [], related: [],
+      actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }], questionState: { focus: 'semantic-statutes' }, guarded: true, semantic: true });
+  }
+  let lastMenu = null;
   function cloud(raw, lu, res) {
     if (!res) return;
     res.then(r => {
       if (!r || lu.busy() || !stillMenu(raw)) return; // 等待期間畫面已經換成別的答案
       const { j, hit } = r;
       if (hit) return lu.rescue(raw, hit.q, undefined, () => stillMenu(raw));
-      const rel = (j.top || []).filter(t => t && t.s >= MENU_MIN && t.q !== raw && (!lu.sameType || lu.sameType(raw, t.q))).map(t => t.q).slice(0, 5);
-      if (rel.length < 2) return; // 只有一題或沒有，維持原本畫面
+      const rel = menuOf(raw, j, lu);
+      if (rel.length < 2) return statuteFallback(raw, j); // 題目不夠列選單：改列最相關的法條
+      lastMenu = { raw, items: rel };
       renderAnswer(raw, { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',
         summary: '小屏不確定有沒有聽懂您的問題，怕直接回答會答錯。下面是意思最接近的幾題，請點選最接近您想問的；都不是的話，請換個說法再問一次，或電洽承辦人員。',
         related: rel, steps: [], docs: [], laws: [], notes: [], actions: [], questionState: { focus: 'semantic-menu' }, guarded: true, semantic: true });
@@ -153,5 +191,15 @@
     warmed = true;
     fetch(base + '/search?q=' + encodeURIComponent('協會')).catch(() => {});
   }, { passive: true });
-  window.SemanticUnderstand = { search, pick, guard, multiPart, MIN, MENU_MIN };
+  /* 民眾在語意選單點了哪一題：匿名送給雲端記錄（含個資的問句不送），累積到 3 個以上不同民眾點同一題，下次同樣問法就直接回答 */
+  document.addEventListener('click', e => {
+    const b = e.target && e.target.closest && e.target.closest('#board .qbtn[data-q]');
+    if (!b || !base || !lastMenu) return;
+    const pickQ = b.getAttribute('data-q');
+    if (!lastMenu.items.includes(pickQ) || !/^您是不是要問以下相關的問題？$/.test(titleNow())) return;
+    if (typeof scrubPII === 'function' && scrubPII(lastMenu.raw) !== lastMenu.raw) return;
+    try { fetch(base + '/click', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ q: lastMenu.raw, pick: pickQ }), keepalive: true }).catch(() => {}); } catch (err) {}
+    lastMenu = null;
+  }, true);
+  window.SemanticUnderstand = { search, pick, guard, multiPart, menuOf, learnedHit, statuteFallback, MIN, MENU_MIN };
 })();
