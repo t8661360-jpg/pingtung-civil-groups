@@ -502,7 +502,7 @@ function associationSpendingAuthorization(q){
  if(!/協會|社會團體/.test(q)||/合作社|社員|公會|工會|農會|漁會|基金會|廟|另(?:外)?問|順便問|不是問|另一(?:件|題)|解散|清算|改選|委託書/.test(q))return null;
  const a={direct:true,guarded:true,actions:[{label:'聯絡承辦',view:'contact',sub:''}]};
  const rules=/(?:理事會|理監事會)(?:先|另|再|事先|一定|要|需|須|比照|來|開會|決議|不|[，,]){0,5}(?:通過|同意|決議|審議|核准|批准)|(?:要不要|是否|需不需要|要|須)(?:先|再)?(?:經|送|提|開)?(?:理事會|理監事會)/;
- if(/尾牙|春酒/.test(q)&&/會費|自籌|活動費|協會(?:的)?錢/.test(q)&&rules.test(q)&&!/政府補助|公款|核銷|股金|個人請客|會費.{0,4}怎麼收|收.{0,3}報名費|誰出席|選舉/.test(q)){
+ if(/尾牙|春酒/.test(q)&&/會費|自籌|活動費|協會(?:的)?錢/.test(q)&&(rules.test(q)||/(?:要不要|是否要|需不需要|是不是要)(?:先)?(?:經過|經由|送到)理事會/.test(q))&&!/政府補助|公款|核銷|股金|個人請客|會費.{0,4}怎麼收|收.{0,3}報名費|誰出席|選舉/.test(q)){
   return {...a,category:'一般協會｜尾牙或春酒經費',title:'會費能不能辦尾牙、要不要提理事會，分兩步看',
    summary:'不是叫「尾牙」就一定能用會費。若是符合章程宗旨的正式會員活動，已列入通過的計畫及預算，才依章程、決議與授權辦理。幹部私人聚餐，不應拿協會會費報帳。',
    steps:[['理事會要不要另外決議','先查章程、年度決議及支出授權。有現成授權的預算內支出，不是每筆都得另開理事會；若章程要求決議、沒有授權、超過預算或需變更計畫，先按規定提有權機關，必要時回會員大會。不能用理事會決議替代依法應由大會通過的預算程序。'],
@@ -547,10 +547,50 @@ function closeoutFilingDistinctions(q){
  }
  return null;
 }
+function existingMixedGovernance(q){
+ const common={direct:true,guarded:true};
+ if(/協會|社會團體/.test(q)&&/理事長/.test(q)&&/連任|兩屆|二屆|2屆|第三屆|第3屆/.test(q)&&/沒報備|未報備|還沒報|沒有報|仍未報|沒核備|未核備|尚未核備|沒送備查|未送備查/.test(q)&&/再選|再當|再連任|續任|選他|繼續當/.test(q)&&!/公會|工會|合作社|基金會|宗教|代理|補選|不是理事長|並非理事長|(?:另|順便|也)(?:想|要)?問|[?？].{2,}|[;；]/.test(q)){
+  return {...common,category:'一般協會｜連任與改選補報',title:'章程沒寫也有連任上限；漏報改選不能當作任期歸零',
+   summary:'一般協會理事長依法只可連任一次。若查明同一人已連續兩屆正式當選，就不能直接再選為下一屆理事長。章程沒有寫，不會排除法定限制；上次改選沒報備，也不能因此把那屆直接當作沒發生。',
+   steps:[['先核對原始選舉紀錄','整理兩屆實際選任日期、會員大會及理事會紀錄和承辦機關的備查紀錄。若上次選舉或屆次有爭議，由原立案主管機關確認補報、補正的文件和處理方式，不倒填日期、不自行認定選舉有效或無效。'],
+   ['補報與能否再任分開','會員大會紀錄原則在閉會後三十日內報備查，其他應核辦的改選文件依規定送件。若曾中斷任期，是否屬同一人的連任要依實際屆次重新核對。']],
+   refs:[people(20),guidance(12)]};
+ }
+ if(/合作社/.test(q)&&/協會|社會團體/.test(q)&&/解散|清算/.test(q)&&/(?:剩|賸)餘財產|財產(?:怎麼|如何)(?:分|處理)|剩下.{0,4}(?:財產|資產)/.test(q)&&/一樣|差別|比較|分別|各自|有何不同|有什麼不同/.test(q)&&!/信用合作社|信合社|基金會|公會|公司|工會|聯合社|[?？].{2,}|[;；]/.test(q)){
+  return {...common,category:'協會與普通合作社｜解散剩餘財產',title:'解散後都先清償，但財產歸屬不適用同一套規則',
+   summary:'不一樣。先清償債務，剩餘財產再按各自的法規、章程、有效決議及資產來源處理，不能只看誰是會員就直接分錢。',
+   steps:[['普通合作社','依合作社法第61條，由清算人了結現務、收取債權、清償債務並處理剩餘財產的分派。第61條寫的是清算人職務，不是說全部平均分、也不是第62條規定分配比例。章程、基金限制及補助條件需另核對。'],
+   ['一般協會','法院已登記的社團法人，除另有規定外，依民法第44條辦理；公益法人不得讓剩餘財產歸屬自然人或營利團體。未辦法院法人登記，依人民團體會務輔導辦法第27條，先按章程或大會決議；章程未規定或大會無法召開時，由理事長或章程所定代理人擔任清算人，無法產生清算人才由主管機關選任並準用民法。沒有可依的法律、章程或大會決議時，再核對地方自治團體的歸屬規則。'],
+   ['有補助或限定用途的資產','另清點核定函及限制，向原補助機關確認返還或移轉方式，不當作一般可分剩餘款。']],
+   refs:[law('合作社法','D0050112',61),law('民法','B0000001',44),guidance(27),{title:'內政部：有關團體解散後之清算人',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=256754'}]};
+ }
+ if(/合作社/.test(q)&&/協會|社會團體/.test(q)&&/社員/.test(q)&&/理事/.test(q)&&/同時|同時是|兼任|也可以|也能/.test(q)&&/股金|社股/.test(q)&&/會費/.test(q)&&/分開|一起|相同|一樣|抵|合併/.test(q)&&!/信用合作社|信合社|公會|工會|股份有限公司|基金會|以協會名義入社/.test(q)){
+  return {...common,category:'協會與普通合作社｜兼任與繳款',title:'能否選任看各自資格；合作社股金和協會會費分開',
+   summary:'分兩件事。僅有普通合作社社員身分，不妨礙你在具備協會會員或會員代表資格後，依程序被選為協會理事。合作社股金是認購社股的款項，協會會費則依協會自己的章程及大會決議，帳務分開，不互相抵繳。',
+   steps:[['先分單純社員和合作社理監事','如果你在合作社也擔任理事或監事，另查合作社法第40條，不能兼任同級同業合作社理監事，或與該合作社有競爭關係的團體或事業職務。'],
+   ['款項各向各的團體繳','普通合作社股金依合作社法與章程；協會的入會費、常年會費等之金額與繳納方式依人民團體法第33條規定辦理，不因在另一團體出資就免繳。']],
+   refs:[people(17),people(33),law('合作社法','D0050112',17),law('合作社法','D0050112',40)]};
+ }
+ if(/協會|社會團體/.test(q)&&/剛成立|新成立|剛立案|成立.{0,5}(?:月|年)|已立案/.test(q)&&/(?:未|沒有|還沒|尚未)(?:辦|做|完成|有)?(?:法院)?法人登記/.test(q)&&/(?:申請|辦理|辦|拿到|取得)(?:扣繳(?:單位)?的?)?(?:統一編號|統編)/.test(q)&&!/公司|公會|合作社|商號|營業登記|免稅|勸募|核銷|(?:順便|另外|另)(?:想|要)?問|[?？].{2,}|[;；]/.test(q)){
+  return {...common,category:'一般協會｜扣繳統編與法人登記',title:'已立案，可用主管機關核准文件向國稅局申請',
+   summary:'若協會已由主管機關核准立案，只是尚未辦法院法人登記，可用主管機關核准文件向國稅局申請非營利事業扣繳單位統一編號，不必把法院法人登記當前置條件。若仍在籌備、連立案都未核准，先別把籌備資料當作已立案證明。',
+   steps:[['依國稅局的表單與附件送件','準備扣繳單位設立登記申請書、主管機關核准文件，以及國稅局要求的負責人、印章與會址資料。先按所在地國稅局的當期清單核對，勿在聊天上傳身分證或印章。'],
+   ['三個程序不要混','縣府立案、法院法人登記、國稅局扣繳統編是不同程序。核配扣繳統編不代表已取得法人資格、已辦營業稅籍，或免辦稅務申報。']],
+   refs:[{title:'財政部南區國稅局：扣繳單位統一編號設立、變更登記',source:'https://www.ntbsa.gov.tw/multiplehtml/29cabe55b8ff469eb0c23ce6a970a074'},people(11)]};
+ }
+ if(/理事長/.test(q)&&/任期.{0,8}(?:只剩|剩|將滿|快到期)|(?:尚未|還沒)卸任/.test(q)&&/銀行.{0,5}印鑑|存款印鑑/.test(q)&&/先.{0,5}(?:換|變更)|(?:換|變更).{0,8}可不可以/.test(q)&&!/公會|工會|合作社|公司|前任已|已卸任|過世|辭職|停權|出缺|已改選|(?:順便|另外|另)(?:想|要)?問|[?？].{2,}|[;；]/.test(q)){
+  return {...common,category:'一般協會｜現任與銀行印鑑',title:'現任換印鑑和提前換成接任者的印鑑，是兩件事',
+   summary:'若是一般協會，理事長任期還剩兩個月，不表示現在一律不能換行庫印鑑。但不能把尚未就任、尚無合法授權的人先當成負責人。先分清是同一現任更換留印，或是想提前變更為新任。',
+   steps:[['仍由現任合法辦理','先按章程及現有授權處理，再向開戶機構核對其印鑑變更文件和程序。不能將「保管印章」當成代表權。'],
+   ['接任者尚未就任','先完成合法選任及交接、確認相關備查文件，按開戶行要求辦理正式變更。提用存款依社會團體財務處理辦法第17條，須由團體負責人、秘書長或總幹事及財務人員共同蓋章，不是只換理事長一顆印章就能動支。']],
+   refs:[finance(17)]};
+ }
+ return null;
+}
 function priorityAnswer(raw){
  const q=String(raw??'').normalize('NFKC').replace(/\s/g,'');
  if(!q||q.length>170)return null;
- const operation=closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
+ const operation=existingMixedGovernance(q)||closeoutFilingDistinctions(q)||associationSpendingAuthorization(q)||ordinaryElectionConduct(q)||unresolvedBudgetAndJointEvents(q)||chairPublicCandidacy(q)||associationGiftAndVisit(q)||closeoutOfficerFiling(q)||membershipClockAndGuildReentry(q)||associationThirdPartyGuarantee(q)||paperElectionSafeguards(q)||closeoutEntityAndAudit(q)||filingAndElectionStages(q)||operationalAnswer(q)||membershipAndProperty(q)||civilRisk(q)||sharedEventFunding(q)||localActivityRouting(q)||chairAndProfessionalMembership(q)||guildTransition(q)||electionAndAttendance(q)||cooperativeSharesAndEventReferral(q)||legacyAdministrativeAnswers(q)||communityActivitiesAndGifts(q)||outstandingFinanceCases(q)||assetAndWithdrawalCases(q);if(operation)return operation;
  const onlyMembership=!/直轄市|全國|聯合會|外縣|會費|罰鍰|裁罰|代表|理事|會員大會|章程|退會|改選|公司|行號|工廠|不是問商業|並非商業|另一|另問/.test(q);
  const chamberChoice=/(?:縣商業會|本縣商業會|縣市商業會|屏東商業會|屏東縣商會)(?:還是|或是?|、|跟|與|和)(?:屏東縣|本縣|縣)?工業會|(?:屏東縣|本縣|縣)?工業會(?:還是|或是?|、|跟|與|和)(?:屏東縣商業會|本縣商業會|縣商業會|屏東商業會)/.test(q);
  if(onlyMembership&&chamberChoice&&/(?:^|是|問|我們的?)(?:屏東縣|本縣|縣內|縣市|縣)?商業同業公會(?:本身|自己|是|要|該|應|到底|依規定|加入|加)/.test(q)&&/加入|入會|加(?:入)?(?:哪|誰|屏東|縣|本縣|工業會)/.test(q)){
