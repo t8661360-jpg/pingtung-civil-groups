@@ -13,3 +13,17 @@ test('frozen #230 does not confuse an association mark, a license plate, and tit
  assert.equal(route('我們協會的車牌號碼可以貼到群組嗎'),null);
  assert.equal(route('協會要不要補助買機車'),null);
 });
+
+test('an association name used for registration is not a visual mark',()=>{
+ for(const q of ['協會不是社團法人，能不能用協會名義買車子登記','我們只有縣府立案，能用協會名義登記汽車嗎','沒有辦法人登記，協會名義可以登記機車嗎']){
+  const a=route(q); const detail=a.steps.flat().join(' ');
+  assert.match(detail,/請洽監理站/);
+  assert.match(detail,/團體正式證明文件及財稅機關編配的統一編號/);
+  assert.match(detail,/不能說一律不准或保證可登記/);
+  assert.ok(a.refs.some(ref=>ref.title.includes('人民團體法第11條')));
+  assert.doesNotMatch(a.title,/貼紙|標誌|車牌/);
+  assert.match(detail,/新車領牌，已領牌中古車辦過戶/);
+  assert.doesNotMatch(detail,/受贈|捐物/);
+ }
+ assert.match(route('私人車只貼協會名稱，這樣車主會變嗎').summary,/不會變更車主/);
+});
