@@ -22,6 +22,19 @@ function route(q,previous){
  const org=selected||(coopTest()? 'coop':guild?'guild':assoc?'assoc':narrow?previous.group:null);
  function coopTest(){return cooperative&&!guild&&!assoc;}
  const state={q:base,group:org};
+ // Narrow ordinary annual-work-plan questions. Do not claim that the §11
+ // preparation deadlines are a single deadline for filing every annual document.
+ const annualPlanCore=t.replace(/[。！？?，、,:：]/g,'').replace(/^(?:請問|想請問|那請問|我們(?:是)?|一般)?/,'')
+   .replace(/^(?:一般協會|協會|社會團體)(?:的)?/,'');
+ const planOnly=/^(?:(?:今年|明年|本年度|每年|協會的?)?年度(?:工作|會務)計[畫劃])(?:跟收支預算表?)?(?:(?:要|需要|用|須)(?:不(?:要|用)|需要)?(?:送|報|交|提送|送交|報請|報送|送給)(?:給)?(?:縣府|縣政府|主管機關|社會處)(?:備查|核備)?(?:嗎|嘛)?|(?:要|得)?(?:報)?備查(?:嗎|嘛)?|(?:什麼時候|何時|幾時)(?:要)?(?:送|報|交)(?:縣府|縣政府|主管機關)?(?:備查)?(?:嗎|嘛)?)$/.test(annualPlanCore);
+ if(!guild&&!cooperative&&!selected&&planOnly){
+   const summary=(assoc?'要。':'如果問的是一般協會或社會團體，要。')+'年度工作計畫不是理事會一編完就送；與收支預算表等文件提經會員（代表）大會通過後，再報主管機關備查。';
+   return make('年度工作計畫經大會通過後報備查',summary,[
+    ['分清編製時間和報送程序','理事會在會計年度開始前編年度工作計畫和收支預算表，並在上個會計年度結束後三個月內編上年度工作報告和會計報告。三個月是編製上年度報告的期限，不是年度工作計畫的統一送件期限。'],
+    ['大會確因故沒能如期召開','可先由理事會與監事會各自通過，或由理監事聯席會通過；仍須事後提大會追認後，再報主管機關備查。不是只憑理事會通過就算備查。'],
+    ...(!assoc?[['其他團體適用不同規定','若問的是商業公會、合作社或其他團體，請告訴我團體類型，不要套用這個流程。']]:[])
+   ],[sf(11)],state);
+ }
  const explicitReset=/^(?:換(?:新)?題|換一題|另問|新題)/.test(raw);
  const correction=!!(previous?.group==='guild'&&!explicitReset&&/^(?:更正|補充|其實|不是|剛剛)/.test(raw)&&!assoc&&!guild&&!cooperative);
  // Do not read an interrogative "能不能當沒開" as a fact about an actual meeting.
