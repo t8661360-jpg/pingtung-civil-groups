@@ -2143,6 +2143,9 @@ async function ask(q){
   if(associationFinancialControls){financeMeetingPlanner=null;associationFinancialControlsContext=associationFinancialControls.financialControlsContext;renderAnswer(originalAsk,associationFinancialControls);return;}
   const publicMemberResidue=window.verifiedPublicCorporateMemberResidue?.(originalAsk);
   if(publicMemberResidue){financeMeetingPlanner=null;renderAnswer(originalAsk,publicMemberResidue);return;}
+  // Death, a past proxy and inherited shares are distinct from ordinary admission.
+  const earlyCoopDeathProxy=window.verifiedCooperativeHeirShares?.(originalAsk,heldHeirShares);
+  if(earlyCoopDeathProxy?.earlyDeathProxy){financeMeetingPlanner=null;heirSharesContext=earlyCoopDeathProxy.heirSharesContext;renderAnswer(originalAsk,earlyCoopDeathProxy);return;}
   const wageAndDissolution=window.verifiedAssociationWageDissolution?.(originalAsk,heldWageAndDissolution);
   if(wageAndDissolution){wageAndDissolutionContext=wageAndDissolution.wageAndDissolutionContext;financeMeetingPlanner=null;renderAnswer(originalAsk.replace(/^櫃檯補充協會欠薪解散:(filed|court)(?::(甲|乙))?$/,(m,k,g)=>(g?g+"：":"")+(k==="court"?"已向法院登記為社團法人":"只有縣府立案，沒有法院法人登記")),wageAndDissolution);return;}
   const accurateFundraisingStage=window.verifiedCharitableFundraisingStageCorrection?.(originalAsk,heldFundCloseout);
@@ -2456,7 +2459,7 @@ async function ask(q){
   if(urgentBoardReceipt){financeMeetingPlanner=null;noticeReviewContext=urgentBoardReceipt.noticeReviewContext;renderAnswer(originalAsk,urgentBoardReceipt);return;}
   const explicitPostponeProxy=window.verifiedAssociationPostponedProxy?.(originalAsk);
   if(explicitPostponeProxy?.explicitAssociationPostponedProxy){financeMeetingPlanner=null;renderAnswer(originalAsk,explicitPostponeProxy);return;}
-  const deceasedProxyPriority=window.verifiedCooperativeHeirShares?.(originalAsk,heldHeirShares);
+  const deceasedProxyPriority=earlyCoopDeathProxy;
   if(deceasedProxyPriority?.heirSharesSafety){financeMeetingPlanner=null;heirSharesContext=deceasedProxyPriority.heirSharesContext;renderAnswer(originalAsk,deceasedProxyPriority);return;}
   const ordinaryVoluntaryExit=window.verifiedExplicitOrdinaryVoluntaryExit?.(originalAsk);
   if(ordinaryVoluntaryExit){financeMeetingPlanner=null;renderAnswer(originalAsk,ordinaryVoluntaryExit);return;}
@@ -4207,7 +4210,7 @@ touch();
 <script src="cooperative-expired-chair-lease.js?v=20261127-contract-kind"></script>
 <script src="international-club-membership.js?v=20261129-club-explicit-dual"></script>
 <script src="dissolution-numeric-tally.js?v=20261205-corporate-total-dissolution"></script>
-<script src="cooperative-heir-shares.js?v=20261208-death-before-proxy"></script>
+<script src="cooperative-heir-shares.js?v=20261213-assembly-heir"></script>
 <script src="credit-cooperative-exit-vote.js?v=1"></script>
 <script src="cooperative-exit-chair-share-timing.js?v=20261205-ordinary-exit-accounting"></script>
 <script src="cooperative-grant-and-dividend.js?v=20261127-no-restricted-dividend"></script>
@@ -4293,7 +4296,7 @@ touch();
 <script src="budget-approval-stages.js?v=20261205-guild-rejected-not-delayed"></script>
 <script src="meeting-data-sharing.js?v=20261202-546-u48-20261204-donor-contact-privacy"></script>
 <script src="joint-calendar-separate-assemblies.js?v=20261207-u54"></script>
-<script src="meeting-proxy-by-organization.js?v=20261213-second-mandate"></script>
+<script src="meeting-proxy-by-organization.js?v=20261213-proxy-conditions"></script>
 <script src="association-liquidation-cash.js?v=20261202-clear-association-funds"></script>
 <script src="employer-wage-liability.js?v=20261202-employer-wages-not-title"></script>
 <script src="term-contract-authority.js?v=20261202-term-and-contract-authority-u42"></script>

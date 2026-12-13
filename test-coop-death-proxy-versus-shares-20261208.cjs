@@ -48,3 +48,24 @@ test('承接健在第二份代理，前題須明確是社員大會或本題說�
  a.match(route(correction,resolved.heirSharesContext)?.summary??'',/不能再代第二位/);
  a.match(route(correction+'不是社員大會，是監事會。',resolved.heirSharesContext)?.summary??'',/不能.*監事會.*代投/);
 });
+
+test('frozen #894: deceased ordinary member, proxy roster and share inheritance before admission',()=>{
+ for(const q of [
+  '普通合作社社員大會，原社員過世，家人拿舊委託想投。舊授權算不算、算不算應到、能不能票、股金家人能繼承嗎、家人自動入社嗎？',
+  '一般合作社的社員大會，我爸已經走了，家裡拿他簽的白紙黑字還能沿用、代他投這一票嗎？他算應到嗎？股金能不能繼承、家屬是不是自動入社？'
+ ]){
+  const ans=route(q);
+  a.equal(ans?.earlyDeathProxy,true);
+  a.match(ans.summary,/不能.*代投或計入出席/);
+  a.match(ans.summary,/不列入.*應出席名額/);
+  a.match(ans.summary,/合法繼承人可承繼社股.*不會因繼承就自動成為社員/);
+  for(const n of [14,20,26,30,50]) a.ok(ans.refs.some(({source})=>source.endsWith('flno='+n)));
+  const corrected=route('更正，前題這一位本人未過世，現在資格有效，委託的是同社另一位社員，書面已簽，可否代投這次社員大會？',ans.heirSharesContext);
+  a.match(corrected?.summary??'',/可依法代投/);
+ }
+ for(const q of [
+  '普通合作社社員先離開會場，家人拿舊委託想投，股金還在，能算出席嗎？',
+  '信用合作社社員大會，原社員過世，家人拿舊委託想投，股金家人能繼承嗎？',
+  '普通合作社新社員要怎麼入社？'
+ ]) a.notEqual(route(q)?.earlyDeathProxy,true,q);
+});
