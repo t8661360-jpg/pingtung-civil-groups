@@ -16,7 +16,7 @@
 // 排程（Settings → Triggers → Cron）：*/5 * * * *
 // 用量：bge-m3 與 bge-reranker-base 都很便宜；每天免費 10,000 Neurons 足夠數萬次查詢。
 //       /check 用對話模型，一次約 4～6 Neurons（qwen3-30b-a3b），每天上限預設 1,200 次（變數 CHECK_CAP 可改），超過就回 ok:false。
-// 選用變數（Settings → Variables）：CHECK_MODEL（預設 @cf/qwen/qwen3-30b-a3b-fp8）、CHECK_CAP（每天把關次數上限，預設 1200）
+// 選用變數（Settings → Variables）：CHECK_MODEL（預設 @cf/meta/llama-3.3-70b-instruct-fp8-fast；原本的 qwen3-30b-a3b-fp8 已於 2026-11-20 下架）、CHECK_CAP（每天把關次數上限，預設 1200）
 
 const EMB = "@cf/baai/bge-m3", RR = "@cf/baai/bge-reranker-base";
 const SITE = "https://t8661360-jpg.github.io/pingtung-civil-groups/";
@@ -187,7 +187,7 @@ async function search(req, env) {
 }
 
 // ===== 答案顯示前的把關（POST /check）=====
-const CHECK_MODEL = "@cf/qwen/qwen3-30b-a3b-fp8";
+const CHECK_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const usage = { day: "", n: 0, base: 0, at: 0 };
 async function useQuota(env) {
   const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10); // 台灣時間換日

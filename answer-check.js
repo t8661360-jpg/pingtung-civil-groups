@@ -103,6 +103,9 @@
         window.__answerCheckLast = { q: raw, title, verdict: r ? r.verdict : 'fallback', pick: r && r.pick };
         release();
         if (!r || r.verdict === 'ok' || !same()) return;
+        // 模型挑回「和民眾問的一字不差（或只差標點空白）」的題庫原題，代表題目本身就在題庫裡，現在的答案就是那一題的答案，照常顯示
+        const nq = s => String(s || '').replace(/[\s，。、？！?!,.「」『』（）()：:；;～~]/g, '');
+        if (r.verdict === 'swap' && nq(r.pick) === nq(raw)) return;
         if (r.verdict === 'swap' && r.pick && r.pick !== raw) return lu.rescue(raw, r.pick, undefined, same);
         menuOrFixed(raw, r.top, lu);
       });
