@@ -30,6 +30,50 @@
     [/農會|漁會/, /農會|漁會/,
       '農會、漁會不是這個櫃檯（人民團體）的業務', '農會依農會法、漁會依漁會法辦理，由農業或漁業主管機關輔導，不適用一般協會的規定，本站沒有整理這部分的答案。', '屏東縣政府農業處（農會、漁會業務）', 'u']
   ];
+  /* ===== 主詞把關（2026-12-14）=====
+     問的是「廟、學生社團、巡守隊、管委會、家長會、基金會」這些不是本櫃檯辦理的組織（放在句首當主詞），
+     答案卻整篇沒提到它，代表答案是被「協會、立案、歸誰管」這些字帶走的（例：問「廟可以登記成協會嗎」卻答協會要不要立案）。
+     1. 站內已有核對過的轉介說明的（寺廟、祭祀公業、基金會、管委會、家長會），改顯示那一則；
+     2. 沒有的（學生社團、巡守隊），說明小屏沒有整理這方面的答案，不套用協會的規定；
+     3. 問題的重點是「法人登記」「縣府會不會來查」而答案沒提到的，答案保留，但在最上面提醒可能沒有回答到。
+     只轉介、提醒，不新增法令內容。實測 5,016 則核對過的答案只有 5 則會被碰到（其中 3 則本來就答錯主詞）。 */
+  const LEAD = '^(?:請問一下|請問|想請問|我想問|想問一下|想問|那麼|那|如果|假如)?(?:我們|我|我家|這裡|本地)?(?:的)?(?:社區|學校|大樓|公寓|村裡|里內|地方上)?(?:的)?';
+  const SUBJECTS = [
+    ['(?:巡守隊|守望相助隊)', /巡守|守望相助/, { title: '巡守隊（守望相助隊）的問題，小屏目前沒有整理答案', summary: '小屏目前沒有整理巡守隊、守望相助隊的答案，不能拿協會的規定來回答這一題。', where: '縣府總機 08-7320415（請說明是巡守隊的問題，由總機轉接承辦單位）' }],
+    ['(?:學生社團|學校社團|校內社團|學生會|學生自治會)', /學生|學校/, { title: '學校裡的社團，不能套用協會的規定', summary: '由會員組成的協會，和學校裡的社團是不同的主體；學校社團依校內的規定辦理，不能套用協會的規定，小屏沒有整理學校社團的答案。\n\n如果是想在校外成立一個協會，可以直接問我「怎麼成立協會」。', where: '就讀的學校' }],
+    ['(?:廟|寺廟|宮廟)', /廟|寺|宮|宗教/, { ask: '廟要怎麼登記' }],
+    ['(?:祭祀公業)', /祭祀公業/, { ask: '祭祀公業要找誰' }],
+    ['(?:基金會)', /基金會|財團法人/, { ask: '基金會要找誰辦' }],
+    ['(?:管委會|管理委員會)', /管委會|管理委員會|公寓大廈/, { ask: '大樓管委會歸你們管嗎' }],
+    ['(?:家長會)', /家長會/, { ask: '家長會歸你們管嗎' }]
+  ].map(([w, a, act]) => [new RegExp(LEAD + '(' + w + ')'), a, act]);
+  const FOCUS = [
+    [/法人登記/, /法人/, '法人登記'],
+    [/(縣府|縣政府|社會處|主管機關)(?:會不會|會|可以|能不能|能|有權|有沒有權)(?:來|派人|派員|主動|直接)?(?:查|罰|處分|處罰|解散|介入|管|干涉|接管|撤銷)/, /縣府|縣政府|主管機關|社會處/, '縣府']
+  ];
+  function subject(raw, text) {
+    const q = NFK(raw), x = NFK(text);
+    for (const s of SUBJECTS) { const m = q.match(s[0]); if (m && !s[1].test(x)) return { word: m[1], need: s[1], act: s[2] }; }
+    return null;
+  }
+  function focus(raw, text) {
+    const q = NFK(raw), x = NFK(text);
+    for (const f of FOCUS) { if (f[0].test(q) && !f[1].test(x)) return f[2]; }
+    return '';
+  }
+  function subjectAnswer(s) {
+    const act = s.act;
+    if (act.ask && typeof verifiedRoundAnswer === 'function') {
+      try { const r = verifiedRoundAnswer(act.ask, {}); if (r && r.title && s.need.test(NFK(r.title + r.summary))) return Object.assign({}, r, { guarded: true, subjectGuard: true }); } catch (e) {}
+    }
+    if (!act.title) return null;
+    return { category: '其他', title: act.title, summary: act.summary, where: ['建議洽詢：' + act.where],
+      notes: ['小屏只回答屏東縣人民團體（協會、公會、社區發展協會、合作社）的會務問題。'],
+      actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }], guarded: true, subjectGuard: true };
+  }
+  function caution(a, word) {
+    return Object.assign({}, a, { subjectGuard: true, summary: '小屏提醒：您的問題提到「' + word + '」，但下面這則說明沒有談到它，可能沒有回答到您要問的事。可以換個說法再問一次，或電洽承辦人員（縣府總機 08-7320415）。\n\n' + String(a.summary || '') });
+  }
   let typed = '', typedAt = 0;
   document.addEventListener('submit', e => { if (!e.target || e.target.id !== 'askform') return;
     const i = document.getElementById('q'); typed = i ? String(i.value || '').trim() : ''; typedAt = Date.now(); }, true);
@@ -54,17 +98,23 @@
   renderAnswer = function (q, a) {
     const out = prev(q, a);
     try {
-      if (!a || a.topicGuard) return out;
+      if (!a || a.topicGuard || a.subjectGuard) return out;
       if (!typed || Date.now() - typedAt > 20000) return out; // 只看民眾自己打字的問題（按鈕、追問不動）
       const board = document.getElementById('board');
       // 選單或「難倒小屏」也一樣：列出的題目都沒提到該主題，就直接轉介
       if (!board) return out;
       const qline = board.querySelector('.qline'); // 「您問」那一行是民眾原句，不算答案內容
       const title = ((board.querySelector('.atitle')) || {}).textContent || '';
-      const t = find(typed, board.innerText.replace(qline ? qline.innerText : '\u0000', ''), MENU.test(title));
+      const text = board.innerText.replace(qline ? qline.innerText : '\u0000', '');
+      const t = find(typed, text, MENU.test(title));
       if (t) return prev(q, referral(t));
+      if (!/查詢結果|查無符合資料|小屏分開回答/.test(title)) {
+        const s = subject(typed, text);
+        if (s) { const alt = subjectAnswer(s); if (alt) return prev(q, alt); }
+        else if (!MENU.test(title) && a.summary) { const w = focus(typed, text); if (w) return prev(q, caution(a, w)); }
+      }
     } catch (e) {}
     return out;
   };
-  window.TopicGuard = { find, TOPICS };
+  window.TopicGuard = { find, TOPICS, subject, focus };
 })();

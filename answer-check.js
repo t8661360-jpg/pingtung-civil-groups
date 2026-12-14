@@ -118,6 +118,8 @@
           window.__answerCheckLast = { q: f.raw, title, verdict: r ? r.verdict : 'fallback', pick: r && r.pick, verify: true, from: f.title };
           release();
           if (!r || r.verdict === 'ok' || titleNow().trim() !== title) return;
+          // 複核時模型又挑回「剛才換過去的那一題」：代表它認定民眾問的就是這一題，畫面上已經是這一題的答案（並註明理解方式），照常顯示
+          if (r.verdict === 'swap' && nq(r.pick) === nq(f.pick)) return;
           menuOrFixed(f.raw, (r.top && r.top.length ? r.top : f.top), lu);
         });
         return out;

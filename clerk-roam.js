@@ -194,6 +194,7 @@ ${HEAD}
     bub.innerHTML = `<button class="rb-x" type="button" aria-label="關閉說明">×</button>${html}` +
       (opts.acts ? `<div class="rb-acts">${opts.acts.map((a, i) => `<button type="button" data-ra="${i}" class="${a.ghost ? 'ghost' : ''}">${esc(a.label)}</button>`).join('')}</div>` : '');
     bub._acts = opts.acts || [];
+    bub._page = !!opts.page; bub._y0 = window.scrollY;
     bub.hidden = false; positionBubble();
     fig.classList.add('talking'); talkTimer = setTimeout(() => fig.classList.remove('talking'), 2200);
     if (opts.ttl !== 0) hideTimer = setTimeout(() => { if (!anchor) { hideBubble(); if (viewName() === 'home') goHome(); } }, opts.ttl || 9000);
@@ -201,6 +202,8 @@ ${HEAD}
 
   /* ===== 法條說明：只用站內已收錄的逐條法規說明 ===== */
   function statuteKey(el) {
+    /* 「相關法令」頁的條文列把法規名稱和條號記在 data-law、data-no（列上只顯示「第 8 條」） */
+    { const d = el.matches('summary') ? el.parentElement : el; if (d && d.dataset && d.dataset.law && d.dataset.no) return { law: d.dataset.law, no: d.dataset.no }; }
     let t = '';
     if (el.matches('.lawrow')) { const ref = el.querySelector('.ref'); if (!ref) return null; const sm = ref.querySelector('small'); t = (ref.firstChild && ref.firstChild.textContent || '') + (sm ? sm.textContent : ''); }
     else { const sum = el.matches('summary') ? el : el.querySelector(':scope > summary'); if (!sum) return null; t = [...sum.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(''); }
@@ -252,7 +255,7 @@ ${HEAD}
     home: { prop: '', tip: '' },
     biz: { prop: 'flag', tip: '這裡是<b>業務辦理</b>：先選團體類型，就能看到辦理流程、要準備的文件和法規依據。' },
     meet: { prop: 'flag', tip: '這裡是<b>會務辦理</b>：開會、改選、財務報告、會員和職員異動，都在這一頁。' },
-    law: { prop: 'book', tip: '這裡是<b>相關法令</b>：輸入關鍵字或條號就能找。滑鼠移到法條上（手機請點開），我會過去說明重點。' },
+    law: { prop: 'book', tip: '這裡是<b>相關法令</b>：先選團體類型，就會列出會用到的法規。點開條文，我會過去說明重點。' },
     search: { prop: 'lens', tip: '這裡是<b>團體查詢</b>：輸入名稱、類別或鄉鎮市，就能查人民團體和合作社。' },
     forms: { prop: 'folder', tip: '這裡是<b>書表下載</b>：先選協會或合作社，再依辦理階段下載需要的書表。' },
     apply: { prop: 'folder', tip: '這裡是<b>線上申辦</b>：填好資料送出後會有案件編號，可以查辦理進度。' },
@@ -275,7 +278,7 @@ ${HEAD}
     const h = home();
     walkTo(h.x, h.y, () => {
       fig.classList.remove('left');
-      if (cfg.tip && !seen.has(v)) { seen.add(v); fig.classList.add('wave'); setTimeout(() => fig.classList.remove('wave'), 1600); say(`<p>${cfg.tip}</p>`, { ttl: 10000 }); }
+      if (cfg.tip && !seen.has(v)) { seen.add(v); fig.classList.add('wave'); setTimeout(() => fig.classList.remove('wave'), 1600); say(`<p>${cfg.tip}</p>`, { ttl: 10000, page: true }); }
       else tuck();
     });
   }
@@ -350,6 +353,9 @@ ${HEAD}
     } else positionBubble();
   }
   const queue = () => { if (!raf) raf = requestAnimationFrame(follow); };
+  /* 各頁的導覽提示不擋操作：民眾開始點畫面或往下捲，提示就自己收起來 */
+  document.addEventListener('pointerdown', e => { if (!bub.hidden && bub._page && !anchor && !bub.contains(e.target) && !fig.contains(e.target)) hideBubble(); }, true);
+  window.addEventListener('scroll', () => { if (!bub.hidden && bub._page && !anchor && Math.abs(window.scrollY - (bub._y0 || 0)) > 80) hideBubble(); }, { passive: true });
   window.addEventListener('scroll', queue, { passive: true });
   window.addEventListener('resize', () => { if (out && !anchor && viewName() !== 'home') { const h = home(bub.hidden); place(h.x, h.y, 0); } queue(); });
   window.addEventListener('hashchange', () => setTimeout(onView, 60));

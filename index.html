@@ -182,6 +182,8 @@ main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
 .skel{height:14px;border-radius:7px;background:var(--soft);margin-top:10px}
 .askbar{border-top:1px solid var(--line);padding:14px 18px 16px;background:var(--soft2);border-radius:0 0 26px 26px}
 .askrow{display:flex;gap:10px}
+/* 2026-12-14 手機：問題輸入框移到對話框最上面，一進站不用往下滑就能打字；回答顯示在輸入框下方 */
+@media (max-width:640px){.board{min-height:0}.board .askbar{order:-1;border-top:0;border-bottom:1px solid var(--line);border-radius:26px 26px 0 0;padding:14px 14px 12px}.askrow .btn{padding-inline:16px}}
 .askrow{position:relative}
 .sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#2a1d14;border:1px solid #e07a3f;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.55);max-height:min(46vh,340px);overflow-y:auto;padding:6px 0}
 .sug-i{padding:12px 16px;cursor:pointer;color:#f3e7d9;font-size:16px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -590,6 +592,7 @@ const KB=[
   notes:["憑證抬頭、正本或影本、免附憑證的門檻等細節，以核定函和最新作業要點為準；網頁舊說明與要點不一致時，先洽承辦人確認。","補助購置的設備要列入財產目錄。"],
   act:[["聯絡承辦","contact",""]]},
  {k:["你好","您好","哈囉","嗨","早安","午安","晚安","在嗎"],cat:"打招呼",title:"您好，我是小屏",summary:"您好！我是人民團體數位櫃檯的小屏。協會的成立、開會、改選、財務報表、法人登記、統編、免稅、解散這些事情都可以問我，也可以直接說團體名稱，我幫您查立案資料和承辦人。請問今天想辦什麼呢？",notes:[],act:[["看常見問題","home",""]]},
+ {k:["你是誰","妳是誰","您是誰","你是真人","妳是真人","您是真人","是真人嗎","是不是真人","真人客服","真人回答","你是機器人","妳是機器人","是機器人嗎","是不是機器人","你是AI","你是ai","是AI嗎","你叫什麼","小屏是誰","小屏是真人"],cat:"打招呼",title:"我是小屏，是數位櫃檯的線上服務員，不是真人",summary:"我是小屏，屏東縣人民團體數位櫃檯的線上服務員，是一套電腦程式，不是真人。\n\n我的回答整理自法規條文、主管機關的函釋和縣府公告的書表；查不到依據的問題，我會直接說不知道，不會亂猜。\n\n想找真人，可以到「聯絡承辦」頁查各類團體的承辦人和分機，或撥縣府總機 08-7320415，請總機轉接社會處。",actions:[{label:"看承辦人名單",view:"contact",sub:""}]},
  {k:["謝謝","感謝","辛苦了","了解","知道了","好的"],cat:"打招呼",title:"不客氣",summary:"不客氣！很高興能幫上忙。如果之後還有問題，隨時回來問我就好。辦理過程中有不確定的地方，也可以直接打給承辦人：羅宇軒（08-7320415 轉 5317）、林祈宏（轉 5316）、周瑜文（轉 5368）。",notes:[],act:[["看常見問題","home",""]]},
  {k:["法人登記","登記法人","辦法人","法院登記","社團法人","地方法院"],cat:"業務辦理",title:"協會怎麼辦法人登記",
   summary:"協會立案以後，可以向法院辦法人登記，辦好就是「社團法人」，法人與未辦法人登記的團體，在財產登記、契約及責任方面並不完全相同。法人登記是向協會主事務所所在地的地方法院登記處申請，屏東縣的協會都是到臺灣屏東地方法院辦理。登記完成後 30 天內，要把法人登記證書影本送縣府社會處備查。",
@@ -956,6 +959,10 @@ function specificName(q){
     if(/(經費|費用|錢|款|預算|收入|支出|開銷)(由|是|給|讓|都由|全由)?$/.test(pre))continue; /* 理解把關第60輪：「…經費協會出，收據要開誰的」的「經費協會」不是團體名稱 */
     if(/了$|^(沒有?|缺乏?|無|不|少)(了)?(錢|經費|資金|預算|收入|人|會員|理事|活動|會址|場地)/.test(pre))continue; /* 第272輪：「沒錢了協會還能繼續嗎」是在問協會沒錢怎麼辦，不是團體名稱 */
     if(/^(社區發展|社會|職業|人民)/.test(cand)&&pre.length<=4)continue;
+    /* 2026-12-14：「學生社團要立案嗎」「某某會可以…嗎」是在問規定：後面接的是是非問句，名冊裡又沒有這個名稱的，不是團體名稱 */
+    if(/^的?(要不要|需不需要|要|需要|可以|可不可以|能不能|能|應該|一定要|必須|算不算|算|是不是|有沒有規定).{0,12}(嗎|呢)[？?]?$/.test(tail)){const cn=norm(cand);if(!(STORE.dir.rows||[]).some(r=>norm(r.n||"").includes(cn)))continue;}
+    /* 2026-12-14：整句話被當成團體名稱（「公司歇業了要退出公會」「老人會是協會」）：名稱前半帶著動詞、語助詞，名冊裡又沒有這個名稱的，不是團體名稱 */
+    if(/(了|嗎|呢|吧|還是|可以|退出|歇業|停業|倒閉|結束營業|屬於|算是|應該|需要|必須|為什麼|如果|已經|會不會|是$|要(退|加入|繳|辦|報|開|選|改|去|找|請|送|交|付|給|做))/.test(pre)){const cn=norm(cand);if(!(STORE.dir.rows||[]).some(r=>norm(r.n||"").includes(cn)))continue;}
     const preN=norm(pre);const town=TOWNS.find(t=>preN.startsWith(norm(t))||(norm(t).slice(0,-1)!=="屏東"&&preN.startsWith(norm(t).slice(0,-1))));
     if(town){let rest=preN.startsWith(norm(town))?preN.slice(norm(town).length):preN.slice(norm(town).length-1);rest=rest.replace(/^[有的在之]+|[有的在之]+$/g,"");
       if(!rest&&(suf[1]==="社區發展協會"||suf[1]==="合作社"||/[有的在之]/.test(preN)))continue;}
@@ -994,9 +1001,11 @@ function intentOf(q){
   if(!sn&&PUBLIC_WORKS_RE.test(q))return{kind:"ai"};
   if(STAFF_RE.test(q))return{kind:"staff"};
   if(!sn&&/(樂團|廠商|講師|老師|攝影師?|司儀|主持人|餐廳|遊覽車|便當|場地|飯店|旅行社|印刷廠|會計師|律師|DJ|音響).{0,12}(推薦|介紹|找誰|找哪)|(推薦|介紹)(一下|幾個|幾家)?(的)?(樂團|廠商|講師|老師|攝影師?|司儀|主持人|餐廳|遊覽車|便當|場地|飯店|旅行社|印刷廠|會計師|律師)/i.test(q))return{kind:"ai"}; /* 理解把關第61輪：「協會辦活動想請樂團，有沒有推薦的」是在找廠商，不是查團體名冊 */
-  if(QUERY_RE.test(q)&&ENTITY_RE.test(q)&&!PROCESS_RE.test(q)&&!(!sn&&/(保險|受傷|出事|意外|跌倒)/.test(q)))return{kind:"dir",name:sn}; /* 理解把關1202-46：「巡守隊員受傷有沒有保險」的「有沒有」不是查名冊 */
+  /* 2026-12-14：問「可不可以、要不要、算不算」的規則題（例：協會可以開幾個銀行戶頭），句子裡剛好有「幾個、資料、地址」也不是查名冊；有鄉鎮、類別或明講要查的才查名冊 */
+  const ruleLike=!sn&&/(可以|可不可以|能不能|能否|要不要|需不需要|應該|必須|一定要|算不算|合不合法|違法)/.test(q)&&!/(查|名冊|清單|列出|有哪些|立案了嗎|有立案|有登記|是誰|還在嗎|解散了嗎)/.test(q)&&!townOf(q)&&!detectCat(q);
+  if(QUERY_RE.test(q)&&ENTITY_RE.test(q)&&!PROCESS_RE.test(q)&&!ruleLike&&!(!sn&&/(保險|受傷|出事|意外|跌倒)/.test(q)))return{kind:"dir",name:sn}; /* 理解把關1202-46：「巡守隊員受傷有沒有保險」的「有沒有」不是查名冊 */
   if(!PROCESS_RE.test(q)&&!/可以有|能有|可不可以有|能不能有/.test(q)&&(/有.{0,10}(合作社|協會|團體|社區|學會|公會|老人會|宗親會)(嗎|呢)?[？?]?$/.test(q)||(townOf(q)&&(detectType(q)||detectCat(q))&&q.length<=16)))return{kind:"dir",name:sn};
-  if(/多少|幾個|幾家|幾間|共有|總共|數量|統計|有哪些|哪些|列出/.test(q)&&!/多少錢|多少費用|要花多少|幾個人|幾個月|幾個發起人|發起人|發起/.test(q)&&!/(?:多少|幾)(?:個|家|間)(?:銀行|郵局|戶頭|帳戶|帳號|存摺|印章|圖記|章)|(?:開|有|用|設)(?:多少|幾)個.{0,2}(?:戶頭|帳戶|帳號)|關懷據點|據點|巡守隊|志工隊/.test(q)/* 1214：「協會可以開幾個銀行戶頭」「有幾個關懷據點」數的不是團體，不查名冊 */&&!PROCESS_RE.test(q)&&(townOf(q)||detectType(q)||detectCat(q)||ENTITY_RE.test(q))&&(detectType(q)||detectCat(q)||ENTITY_RE.test(q)))return{kind:"dir",name:sn};
+  if(/多少|幾個|幾家|幾間|共有|總共|數量|統計|有哪些|哪些|列出/.test(q)&&!/多少錢|多少費用|要花多少|幾個人|幾個月|幾個發起人|發起人|發起/.test(q)&&!/(?:多少|幾)(?:個|家|間)(?:銀行|郵局|戶頭|帳戶|帳號|存摺|印章|圖記|章)|(?:開|有|用|設)(?:多少|幾)個.{0,2}(?:戶頭|帳戶|帳號)|關懷據點|據點|巡守隊|志工隊/.test(q)/* 1214：「協會可以開幾個銀行戶頭」「有幾個關懷據點」數的不是團體，不查名冊 */&&!ruleLike&&!PROCESS_RE.test(q)&&(townOf(q)||detectType(q)||detectCat(q)||ENTITY_RE.test(q))&&(detectType(q)||detectCat(q)||ENTITY_RE.test(q)))return{kind:"dir",name:sn};
   return{kind:"ai"};
 }
 function dirQueryFrom(q,intent){
@@ -1313,7 +1322,7 @@ function topicHTML(){const t=TOPICS[topicIdx];const list=topicMore?t.q:t.q.slice
   <div class="tqs" role="tabpanel" style="--c:${t.c}">${list.map(q=>`<button type="button" class="qbtn" data-q="${esc(q)}">${esc(q)}</button>`).join("")}${t.q.length>4&&!topicMore?`<button type="button" class="qmore" data-topicmore>再看 ${t.q.length-4} 題</button>`:""}</div>`}
 function showGreeting(){
  commercialRepresentativeBankruptcyContext=false;
-  board.innerHTML=`<div class="greet"><h2>${greetWord()}，我是小屏。</h2><p class="sub">想問什麼，直接在下面打字；或先挑一個主題看看。</p><div id="topicbox">${topicHTML()}</div></div>`;
+  board.innerHTML=`<div class="greet"><h2>${greetWord()}，我是小屏。</h2><p class="sub">想問什麼，直接打字問我；或先挑一個主題看看。</p><div id="topicbox">${topicHTML()}</div></div>`;
 }
 board.addEventListener("click",e=>{
   const tp=e.target.closest("[data-topic]");if(tp){topicIdx=+tp.dataset.topic;topicMore=false;$("#topicbox").innerHTML=topicHTML();const cur=board.querySelector('.ttab[aria-selected="true"]');if(cur)cur.focus();return}
@@ -1570,7 +1579,9 @@ function smartFallback(q,kb){
   /* 規則型問句（要不要、可不可以、需要…）沒有查詢名冊的字眼時，不要退回列名冊，改走「難倒小屏」交承辦補答案 */
   if(!kb&&!parts.summary&&!PROCESS_RE.test(q)&&ENTITY_RE.test(q)&&STORE.dir.rows.length&&!(/要不要|需不需要|需要|可不可以|可以|能不能|能否|是否|一定要|必須|必要|會不會|為什麼|為何|怎樣|怎麼|如何|嗎|呢|誰要|誰來|誰負責|誰出|誰付|誰訂|誰定|誰擬|誰寫|誰編|找誰|壞了|壞掉|故障|維修|修理|要做|要辦|要幾|幾件|幾次|做什麼|要什麼|是什麼|什麼意思|是啥|好處|目的|意義|看什麼|評比|評鑑|優點|缺點|用途|遺失|不見了|弄丟|丟掉|掉了|找不到|壞掉|過期|被偷|被搶|檢舉|投訴|陳情|舉報|亂丟|亂倒|很吵|吵鬧|噪音|擾民|停車|亂停|佔用|占用|鞭炮|很亂/.test(q)&&!QUERY_RE.test(q))&&!PUBLIC_WORKS_RE.test(q)&&!NON_GROUP_EDU_RE.test(q)&&!/(保險|受傷|出事|意外|跌倒)/.test(q)){ /* 理解把關1202-46：「巡守隊員受傷有沒有保險」不是查名冊 */ /* 理解把關1201-32：「社區巷口有人亂丟垃圾要檢舉」是公共事務檢舉，不是查社區發展協會名冊 */
     const t=detectType(q),c=detectCat(q),d=townOf(q);
-    if((c||t||d)&&!dirQueryFrom(q,{}).rule){const r=searchDir({kw:"",d,c,t},10);
+    /* 2026-12-14：「社區的會員要住滿多久」這種問規定的句子（有會員、理事、多久、要…），沒有查名冊的字眼就不列名冊 */
+    const rosterLike=QUERY_RE.test(q)||!/(要|會員|理事|監事|多久|多少|幾年|幾天|幾個月|住滿|繳|開會|選|辦理|收費|領|付)/.test(q);
+    if((c||t||d)&&rosterLike&&!dirQueryFrom(q,{}).rule){const r=searchDir({kw:"",d,c,t},10);
       if(r.total&&!parts.groups){parts.groups=r.rows.slice(0,6);parts.dirMeta=dirMetaLine();
         if(!parts.summary){const label=[d,c||t].filter(Boolean).join("");
           const live=r.all.filter(x=>x.s!=="已解散").length;
@@ -3923,7 +3934,7 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261214-deep2"></script>
+<script src="round-fixes.js?v=20261214-audit2"></script>
 <script src="gap-answers.js?v=20261214-gap4"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
@@ -4058,7 +4069,7 @@ touch();
 <script src="meal-safety-triage.js?v=20261201-0140"></script>
 <script src="entertainment-tax.js?v=1"></script>
 <script src="administrative-relief.js?v=20261129-coop-preserve-objection"></script>
-<script src="association-formation-stage.js?v=20261205-court-prerequisite"></script>
+<script src="association-formation-stage.js?v=20261214-awaiting"></script>
 <script src="association-first-board-term.js?v=20261206-association-term-and-minutes"></script>
 <script src="officer-eligibility-and-elections.js?v=20261206-same-election-choice"></script>
 <script src="cooperative-meeting-relocation.js?v=1"></script>
@@ -4246,7 +4257,7 @@ touch();
 <script src="association-expulsion-agenda-guild-collection.js?v=20261129-board-removal"></script>
 <script src="verified-clause-routing.js?v=20261206-audit-staff-voting"></script>
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
-<script src="association-audit-borrowing.js?v=20261207-595-u58"></script>
+<script src="association-audit-borrowing.js?v=20261214-county"></script>
 <script src="association-finance-report-kind.js?v=20261204-monthly-cash-period"></script>
 <script src="association-minutes-filing-kind.js?v=20261130-retention-u41-20261203-selection-letter-20261204-election-omission"></script>
 <script src="association-decision-audit.js?v=1"></script>
@@ -4338,20 +4349,22 @@ touch();
 <script src="question-understanding.js?v=20261207-595"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
 <script src="counter-upgrade.js?v=20261210-1020-copy-cost"></script>
+<script src="law-browse.js?v=20261214-lb1"></script>
+<script src="service-touch.js?v=20261214-st1"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
 <script src="ai-assist.js?v=20261207-595"></script>
 <script src="ai-understand.js?v=1"></script>
 <script src="ai-first.js?v=20261212-lu1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
-<script src="answer-guard.js?v=20261213-tri4-fallback1"></script>
+<script src="answer-guard.js?v=20261214-need1-fallback1"></script>
 <script src="commercial-chamber-join.js?v=20261213-report-envelope"></script>
-<script src="local-understand.js?v=20261214-lu5"></script>
-<script src="browser-semantic.js?v=20261214-bs2"></script>
-<script src="semantic-understand.js?v=20261214-v4"></script>
-<script src="topic-guard.js?v=20261213-tg1"></script>
-<script src="answer-check.js?v=20261214-ac3"></script>
+<script src="local-understand.js?v=20261214-lu6"></script>
+<script src="browser-semantic.js?v=20261214-bs3"></script>
+<script src="semantic-understand.js?v=20261214-v5"></script>
+<script src="topic-guard.js?v=20261214-tg3"></script>
+<script src="answer-check.js?v=20261214-ac4"></script>
 <script src="round-priority.js?v=20261212-rp3"></script>
-<script src="clerk-roam.js?v=20261212-roam1"></script>
+<script src="clerk-roam.js?v=20261214-roam2"></script>
 <script src="festive.js?v=20261207-595" defer></script>
 </body>
 </html>

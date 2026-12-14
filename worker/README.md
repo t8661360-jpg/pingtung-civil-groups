@@ -125,7 +125,7 @@ curl -s -X POST https://pingtung-unanswered.t8661360.workers.dev/draft \
 都不是就列選單或顯示固定用語。模型只回判定和題庫原題，不產生答案文字；不使用 Claude 或其他付費 API。
 
 - 模型：`@cf/meta/llama-3.3-70b-instruct-fp8-fast`（2026-12-14 起；原本的 `@cf/qwen/qwen3-30b-a3b-fp8` 已在 2026-11-20 被 Cloudflare 下架，呼叫會回 5028 錯誤）。線上是用 Cloudflare 變數 `CHECK_MODEL` 指定，程式內的預設值也已同步。
-- 用量：Llama 3.3 70B 一次約 20 Neurons，比原本的模型貴。每天免費 10,000 Neurons 要和 `/search` 共用，所以 `CHECK_CAP` 設在 300 次（約 6,000 Neurons）；超過就回 `ok:false`，網頁照原本答案顯示。
+- 用量：Llama 3.3 70B 一次約 20 Neurons，比原本的模型貴。每天免費 10,000 Neurons 要和 `/search` 共用，所以 `CHECK_CAP` 目前在 Cloudflare 設為 420 次（約 8,400 Neurons；2026-12-14 由 300 調高，自動化瀏覽器已不再呼叫雲端，額度留給民眾）；超過就回 `ok:false`，網頁照原本答案顯示。
 - 每個 IP 每分鐘限 20 次；逾時（網頁等 3.5 秒）、出錯、額度用完都照原本答案顯示。
 
 部署（在自己的電腦，Cloudflare 後台）：

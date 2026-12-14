@@ -1840,8 +1840,22 @@
       if (!a || a.direct || a.questionState || a.unanswered || !a.title) return null;
       if ((typeof exactArticleAnswer === 'function' && exactArticleAnswer(q)) || (typeof focusedQuestionAnswer === 'function' && focusedQuestionAnswer(q))) return null; // 會被其他已核對答案取代
       if (typeof KB === 'undefined' || !KB.some(e => e.title === a.title)) return null; // 只把關內建流程型答案
-      if (!(a.steps && a.steps.length >= 3)) return null;
       const t = NFK(q);
+      /* 2026-12-14 全站深層檢視：這三則內建說明的關鍵字太寬（句子裡有「監事」「成立」「多少人」就會被選中），
+         問句沒有真的在問這件事時（例：「候補監事可以列席嗎」被答成監事的職權），不直接顯示，列出選單讓民眾自己選。 */
+      const NEED = {
+        '監事的職權是什麼': /職權|職責|職務|做什麼|做些什麼|幹嘛|幹什麼|工作|任務|責任|權限|權力|權利|有沒有權|負責|功能|角色|可以做|能做|是什麼|是幹|查帳|查核|可以查|能查|監督|審核|監察/,
+        '怎麼成立社會團體': /(怎麼|如何|怎樣|流程|步驟|程序|手續|想|要|打算|準備|可以|能不能|第一步).{0,10}(成立|籌組|設立|創立|立案|組)|(成立|籌組|設立|立案).{0,10}(怎麼|如何|流程|步驟|程序|手續|要準備|需要什麼|條件|要什麼)/,
+        '發起人要幾個人、有什麼資格': /發起|成立|籌組|設立|創立|組一個|組個|辦一個/,
+        '團體名稱怎麼取': /名稱|名字|取名|命名|叫做|叫什麼|改名|會名|可以叫(?!.{0,3}(員工|志工|會員|理事|監事|總幹事|他|她|人))/
+      };
+      if (NEED[a.title] && t.length >= 6 && !NEED[a.title].test(t)) {
+        const rel0 = [...similar(q, 6).filter(x => x !== a.title), a.title].slice(0, 7);
+        return { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',
+          summary: '小屏不確定有沒有聽懂您的問題，怕直接回答會答錯。請點選下面最接近您想問的問題；都不是的話，請換個說法再問一次，或電洽承辦人員。',
+          related: rel0, steps: [], docs: [], laws: [], notes: [], actions: [], questionState: { focus: 'guard-menu' }, guarded: true };
+      }
+      if (!(a.steps && a.steps.length >= 3)) return null;
       /* 理解把關第62輪：「理事會開會一定要準備茶點嗎」是問要不要準備某樣東西（是非題），不是問怎麼準備；「要準備什麼、哪些文件」仍算流程問題 */
       const yesNoPrep = /(一定要|要不要|需不需要|需要|必須|得要|非要)(先)?準備(?!什麼|甚麼|啥|哪些|那些|哪幾|文件|資料|書表|表單)[\u4e00-\u9fff]{1,6}(嗎|呢|\?|？|$)/.test(t) && !/怎麼|如何|怎樣|流程|步驟|程序|手續/.test(t);
       if (t.length < 8 || !SPECIFIC.test(t) || (HOWTO.test(t) && !yesNoPrep)) return null;

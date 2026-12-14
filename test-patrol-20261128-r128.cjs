@@ -16,7 +16,7 @@ const yes=[
 ];
 const keep=[
 ['社區發展協會要設立社區發展基金嗎','查不到明文'],['魅力社區計畫書怎麼寫','附件2'],['協會辦公室一定要買嗎','不動產'],
-['社區生產建設基金可以拿來發給會員當紅包嗎','不可以'],['會員代表任期跟理事一樣嗎','章程載明'],['會員人數太多可以改成會員代表大會嗎','300'],
+['會員代表任期跟理事一樣嗎','章程載明'],['會員人數太多可以改成會員代表大會嗎','300'],
 ];
 for(const [q,k] of yes){const a=A(q);if(!a||!a.title||!new RegExp(k).test(txt(a))){bad++;console.log('FAIL',q,'=>',a&&a.title)}}
 for(const [q,k] of keep){const a=A(q);if(!a||!a.title||!new RegExp(k).test(txt(a))){bad++;console.log('FAIL(保留)',q,'=>',a&&a.title)}}
@@ -27,3 +27,5 @@ const must=[['D0050097','15','專戶存儲，非經理事會通過，不得動�
 for(const [c,n,k] of must){const t=d.laws[c]&&d.laws[c].articles[n]||'';if(!t||!t.includes(k)){bad++;console.log('FAIL(原文)',c,n,k)}}
 if(bad){console.log('共',bad,'項失敗');process.exit(1)}
 console.log('第128輪測試全數通過：正向',yes.length,'反向',keep.length);
+/* 2026-12-14：「社區生產建設基金可以拿來發給會員當紅包嗎」知識庫有同名條目（不可以，這筆基金不是私人財產），規則鏈不能再用「年終獎金」搶答 */
+{const RF=require('./round-fixes.js');const a=RF.verifiedRoundAnswer(RF.normalizeQuestion('社區生產建設基金可以拿來發給會員當紅包嗎'),{});if(a&&/年終獎金/.test(a.title||'')){console.log('FAIL 社區生產建設基金被年終獎金搶答');process.exit(1)}}

@@ -53,7 +53,7 @@
   const asks = q => parts(q).filter(x => ASK.test(x)).length;
   const multiPart = (q, c) => parts(q).length >= 2 && asks(q) !== asks(c);
   // 問法焦點：問「在哪裡／找誰／哪個單位」的不能配到問「怎麼做／可不可以」的題目（同一主題、不同問點），反過來也一樣
-  const LOCUS = /哪裡|哪兒|何處|在哪|去哪|到哪|放哪|貼哪|寄哪|寄到哪|送到哪|哪個地方|哪個單位|哪個機關|哪一個單位|哪個科|哪一科|哪個處|誰/;
+  const LOCUS = /哪裡|哪兒|何處|在哪|去哪|到哪|放哪|貼哪|寄哪|寄到哪|送到哪|哪個地方|哪個單位|哪個機關|哪一個單位|哪個科|哪一科|哪個處|誰|歸.{0,8}管/;
   const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c)) && LOCUS.test(q) === LOCUS.test(c);
   function pick(q, top) {
     const lu = LU();
