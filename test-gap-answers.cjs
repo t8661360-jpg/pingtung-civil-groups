@@ -36,6 +36,7 @@ assert.equal(alias('會員除名要幾票'),'要把會員除名，需要多少�
 assert.equal(alias('會員大會一般議案要幾票才通過'),'會員大會的決議門檻');
 assert.equal(alias('監交人要幾位'),'監交人由誰擔任');
 assert.equal(alias('罷免理事要幾票'),'');
+assert.equal(alias('選票要保存多久'),'');
 assert.equal(alias('會員大會修改章程要幾票才通過'),'');
 T('屏東縣有幾個社區照顧關懷據點',/本站沒有社區照顧關懷據點的名單或統計/,/08-7320415/);
 /* 不該接的 */

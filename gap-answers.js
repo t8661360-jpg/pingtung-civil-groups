@@ -143,7 +143,18 @@ function crossGroupOfficer(q){
   [P(17)],[],CONTACT,'gap-cross-group');
 }
 
-function gap(q){try{return crossGroupOfficer(q)||gapAnswer(q)}catch(e){return null}}
+/* 有些既有答案的模組讀的是民眾原句（不是換過的標準問句），換句話說接不到；這裡直接向那個模組要標準問句的答案 */
+function redirect(q){
+ const t=norm(q).replace(/[?？。!！]+$/,'');
+ if(t.length<5||t.length>40)return null;
+ if(/選票|選舉票/.test(t)&&/(?:什麼|哪(?:一)?種|哪個|規定).{0,2}顏色|顏色.{0,4}(?:規定|限制|要求)|用.{0,3}色(?:的)?紙/.test(t)&&!/合作社|公會|通訊|作廢|無效|保存|銷毀/.test(t)){
+  const canon='改選的選票要用什麼顏色的紙印';
+  if(t===canon||typeof root.verifiedCloseoutPriorityAnswer!=='function')return null;
+  return root.verifiedCloseoutPriorityAnswer(canon)||null;
+ }
+ return null;
+}
+function gap(q){try{return crossGroupOfficer(q)||gapAnswer(q)||redirect(q)}catch(e){return null}}
 if(typeof module!=='undefined'&&module.exports){module.exports={gap,gapAnswer,crossGroupOfficer,alias};return}
 root.gapAnswer=gap;
 /* 換句話說接到既有的機制：ask() 一開始就會呼叫 paraphraseCanon，畫面仍顯示民眾原句 */
