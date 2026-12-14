@@ -6,7 +6,7 @@
       0.93 以上又通過檢查（團體類型、問的件數、比較句、正反動作）就直接回答；否則列出意思最接近、團體類型相同的幾題（0.82 以上）讓民眾點選。
       雲端查詢和網頁模型同時送出；網頁模型還在第一次下載時，雲端有把握的答案先用。
    3. 原本規則已經直接回答、但問題是民眾自己打的（不是人工核對過的說法）時，也用雲端複查一次：
-      通過同一套檢查就改用那一題的答案（見下方 recheck）。
+      通過同一套檢查就改用那一題的答案（見下方 recheck）；雲端沒開或連不上時改用網頁內建模型複查（門檻更高）。
    雲端端點寫在 index.html 的 <meta name="semantic-endpoint">；留空就只用網頁內建模型。
    測試開關：網址加 ?sem=1 強制啟用雲端、?sem=0 停用雲端；?bsem=0 停用網頁內建模型（只影響這次瀏覽）。 */
 (function () {
@@ -138,20 +138,42 @@
     const i = document.getElementById('q'); typed = i ? String(i.value || '').trim() : '';
   }, true);
   const titleNow = () => ((document.querySelector('#board .atitle') || {}).textContent || '');
+  /* 網頁內建模型的複查（2026-12-14）：雲端沒開、額度用完或連不上時，改用民眾瀏覽器裡的模型複查規則已直接給的答案。
+     門檻比列選單時的救援高（0.90），同樣要通過團體類型、詞語把關，而且要「反過來也對得上」：題庫那題多出來的重點詞，
+     民眾的問句裡也要有意思相近的詞（例如「沒繳會費算不算會員」不能換成「欠會費的會員可以不算進開會人數嗎」）。
+     雲端有回應但沒找到把握的題目時，尊重雲端的判斷，不再用網頁模型改答。
+     實測（雲端關閉、網頁模型開）：換說法 109 題 77→80、90 題 86→87、40 題 40 不變；全站 5,035 題沒有把原本對的改錯。 */
+  const RECHECK_MIN = 0.9;
+  function browserRecheck(raw) {
+    const bs = BSM();
+    if (!bs || bs.failed() || !bs.ready()) return Promise.resolve(null);
+    return bs.decide(raw).then(async r => {
+      window.__bsemLast = { q: raw, top: r.top, pick: r.hit ? r.hit.q : '', recheck: true };
+      const h = r.hit;
+      if (!h || !(h.s >= RECHECK_MIN)) return null;
+      if (typeof bs.embed !== 'function') return null;
+      const w = await bs.wordCheck(h.q, raw, bs.embed);
+      return w.ok ? h : null;
+    }).catch(() => null);
+  }
   function recheck(raw, q, a, title, lu) {
-    if (!base || raw !== typed || /^您問了兩件事/.test(title)) return;
+    if (raw !== typed || /^您問了兩件事/.test(title)) return;
     if (window.__p1Display && window.__p1Display.canon === q) return; // 已換成人工核對過的標準問句
+    const bs = BSM();
+    if (!base && !(bs && bs.ready())) return;
     tried.add(raw);
-    const res = cloudStart(raw);
-    if (!res) return;
     // 民眾還沒問別題、畫面仍是原本答案（換句重問的中途可能短暫出現選單，最後由 settle 決定）
     const same = () => current === raw && (titleNow() === title || MENU.test(titleNow()));
-    res.then(r => {
-      if (!r || !r.hit || lu.busy() || !same()) return;
-      pending = { raw, canon: r.hit.q, q, a, title };
-      lu.rescue(raw, r.hit.q, undefined, same);
+    const apply = canon => {
+      if (lu.busy() || !same()) return;
+      pending = { raw, canon, q, a, title };
+      lu.rescue(raw, canon, undefined, same);
       setTimeout(() => { if (pending && pending.raw === raw) pending = null; }, 9000);
-    });
+    };
+    const local = () => browserRecheck(raw).then(h => { if (h) apply(h.q); });
+    const res = cloudStart(raw);
+    if (!res) return void local();
+    res.then(r => { if (r && r.hit) apply(r.hit.q); else if (!r) local(); });
   }
   function settle(raw, lu) {
     const p = pending;
