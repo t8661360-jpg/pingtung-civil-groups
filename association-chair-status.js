@@ -155,7 +155,7 @@ function suspendedChair(q,prior){
  const pick=t.match(/^理事長停權確認:(office|member|unclear)$/)?.[1];
  if(pick&&!prior?.suspension)return null;
  const follow=!!prior?.suspension&&/^(?:更正|改一下|補充|那|其實|所以)/.test(t)&&!/換.{0,8}(?:題|案|問題)|新題|另外/.test(t);
- const association=/協會|社會團體|社團法人/.test(t);
+ const association=/協會|社會團體|社團法人/.test(t)||/理事長/.test(t)&&/停權/.test(t)&&/理事會|召集/.test(t)&&t.length<=30; /* 1214：短句「理事長被停權，誰召集理事會」沒寫協會，也以一般協會回答（其他團體類型在上一行已排除） */
  const requestWords=/連署|聯署|親簽|本人簽|親自簽|親自簽字|(?:代為?|替.{0,7})簽(?:名|字)?/;
  const deliveryWords=/雙掛號|掛號回執|回執|十五[日天]|15[日天]|送達|實收|郵局收據/;
  const otherMeeting=/(?:不是|改問|換成)?(?:臨時)?(?:社員|會員)(?:代表)?大會/;

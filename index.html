@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="ai-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
 <meta name="unanswered-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
-<meta name="ai-understand-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
+<meta name="ai-understand-endpoint" content=""><!-- 2026-12-14 停用：ai-understand.js 會在「難倒小屏」或把關答案時呼叫舊 Worker 的 /understand（Claude，需付費金鑰）。依使用者「盡量不用 API」改為留空；同樣的「小屏猜您想問的是」已由免費的雲端語意（semantic-endpoint）提供 -->
 <meta name="ai-first-endpoint" content=""><!-- 2026-12-13 依使用者「盡量不用 API」停用 Claude 路線（pingtung-unanswered）；改由免費的雲端語意（semantic-endpoint）處理 -->
 <meta name="semantic-endpoint" content="https://pingtung-semantic.t8661360.workers.dev"><!-- 雲端語意理解（測試版）：填 https://pingtung-semantic.t8661360.workers.dev 即對所有人啟用；留空時只有網址加 ?sem=1 才啟用 -->
 <meta name="answer-check" content="on"><!-- 答案顯示前的雲端把關（answer-check.js，呼叫 semantic-endpoint 的 /check）：2026-12-14 開啟。模型 Llama 3.3 70B、每天 300 次；實測誤擋 0.8%、漏放 4.2%（verify/answer-check-eval-latest.json）。緊急關閉改回 off -->
@@ -836,7 +836,7 @@ async function saveChunked(coll,rows,metaExtra){
 async function loadAll(force){
   if(loadPromise&&!force)return loadPromise;
   loadPromise=(async()=>{
-    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261212-kb1";
+    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261214-kb1";
     const jf=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
     const jgz=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const b=new Uint8Array(await r.arrayBuffer());if(b[0]!==31||b[1]!==139)return JSON.parse(new TextDecoder().decode(b));if(typeof DecompressionStream==="undefined")throw new Error("gzip unsupported");const text=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();return JSON.parse(text)};
     const [d,s,k,f]=await Promise.allSettled([jf(base+"directory.json"+DV),jf(base+"staff.json"+DV),jgz(base+"knowledge.json.gz"+DV).catch(()=>jf(base+"knowledge.json"+DV)),jf(base+"forms-catalog.json?v=20261105-5")]);
@@ -976,6 +976,7 @@ const PUBLIC_WORKS_RE={test:q=>/路燈|水溝|排水溝|道路|馬路|路面|路
 function detectType(q){if(/社區發展協會|社區協會|社區/.test(q))return"社區發展協會";if(/合作社/.test(q))return"合作社";if(/職業團體|公會/.test(q))return"職業團體";if(/社會團體/.test(q))return"社會團體";return""}
 function detectCat(q){for(const [c,re] of CAT_ALIAS){if(re.test(q))return c}return""}
 function intentOf(q){
+  if(/據點|巡守隊|志工隊/.test(q)&&/多少|幾個|幾處|有哪些|哪些|列出|統計|數量/.test(q)&&!/協會|合作社|公會|團體/.test(q))return{kind:"ai"}; /* 1214：「屏東縣有幾個社區照顧關懷據點」數的不是團體，名冊查不到，不要回「查無符合資料」 */
   /* 已有核對過法條的直接回答時，不走名冊查詢（避免「協會每年有哪些會要開」被當成查名冊） */
   /* 問特定團體的屆期／第幾屆：查名冊（名冊有屆別與起訖日），不交給一般改選規定 */
   {const sn0=specificName(q);if(sn0&&/(屆期|任期|屆別|第幾屆)/.test(q)&&/(到|什麼時候|何時|幾月|哪時|幾號|哪一天|第幾屆|屆滿|還有多久)/.test(q)&&!/(怎麼|如何|規定|可以|能不能|延長|延期|起算|開始算|最長|幾年|一般|還能|簽約|有效|代表)/.test(q))return{kind:"dir",name:sn0,term:true}}
@@ -986,7 +987,7 @@ function intentOf(q){
   const kbm=matchKB(q);
   if(STAFF_RE.test(q)&&!sn&&kbm&&!/聯絡承辦|打招呼/.test(kbm.cat)&&!detectCat(q))return{kind:"ai"};
   if(/名稱.*(重複|被用|可以用|能用|有人用|撞名)|(重複|可以用|能用|撞名).*名稱|撞名|取名.*(重複|可以|能用)/.test(q))return{kind:"dir",dup:true,name:sn};
-  if(/理事長是誰|的理事長|的電話|的地址|會址在|立案了嗎|有立案嗎|還在嗎|解散了嗎|立案證號|統一編號/.test(q)&&!(!sn&&/的理事長/.test(q)&&!/理事長是誰|的電話|的地址|會址在|立案了嗎|有立案嗎|還在嗎|解散了嗎|立案證號|統一編號/.test(q)&&/可以|可不可以|能不能|能否|兼|要不要|需不需要|一定要|怎麼|如何|幾|多久|多少|還能|解聘|解任/.test(q))&&!STAFF_RE.test(q)&&!PROCESS_RE.test(q)&&!(!sn&&NON_GROUP_RE.test(q)&&!ENTITY_RE.test(q)))return{kind:"dir",name:sn};
+  if(/理事長是誰|的理事長|的電話|的地址|會址在|立案了嗎|有立案嗎|還在嗎|解散了嗎|立案證號|統一編號/.test(q)&&!(!sn&&/統一編號|統編/.test(q)&&!/理事長是誰|的電話|的地址|會址在|立案了嗎|有立案嗎|還在嗎|解散了嗎|立案證號/.test(q)&&/要不要|需不需要|一定要|可以|可不可以|能不能|怎麼|如何|申請|採購|買東西|發票|收據|報稅|扣繳|是什麼|做什麼|用途/.test(q))/* 1214：「協會採購要不要開統一編號」是問怎麼做，不是查某個團體的統編 */&&!(!sn&&/的理事長/.test(q)&&!/理事長是誰|的電話|的地址|會址在|立案了嗎|有立案嗎|還在嗎|解散了嗎|立案證號|統一編號/.test(q)&&/可以|可不可以|能不能|能否|兼|要不要|需不需要|一定要|怎麼|如何|幾|多久|多少|還能|解聘|解任/.test(q))&&!STAFF_RE.test(q)&&!PROCESS_RE.test(q)&&!(!sn&&NON_GROUP_RE.test(q)&&!ENTITY_RE.test(q)))return{kind:"dir",name:sn};
   if(sn&&STAFF_RE.test(q))return{kind:"staff",name:sn};
   if(sn&&!PROCESS_RE.test(q))return{kind:"dir",name:sn};
   /* 理解把關1201-29：路燈、水溝、道路等公共設施報修問「找誰」，不是團體業務窗口，交給一般判斷（出選單或固定用語） */
@@ -995,7 +996,7 @@ function intentOf(q){
   if(!sn&&/(樂團|廠商|講師|老師|攝影師?|司儀|主持人|餐廳|遊覽車|便當|場地|飯店|旅行社|印刷廠|會計師|律師|DJ|音響).{0,12}(推薦|介紹|找誰|找哪)|(推薦|介紹)(一下|幾個|幾家)?(的)?(樂團|廠商|講師|老師|攝影師?|司儀|主持人|餐廳|遊覽車|便當|場地|飯店|旅行社|印刷廠|會計師|律師)/i.test(q))return{kind:"ai"}; /* 理解把關第61輪：「協會辦活動想請樂團，有沒有推薦的」是在找廠商，不是查團體名冊 */
   if(QUERY_RE.test(q)&&ENTITY_RE.test(q)&&!PROCESS_RE.test(q)&&!(!sn&&/(保險|受傷|出事|意外|跌倒)/.test(q)))return{kind:"dir",name:sn}; /* 理解把關1202-46：「巡守隊員受傷有沒有保險」的「有沒有」不是查名冊 */
   if(!PROCESS_RE.test(q)&&!/可以有|能有|可不可以有|能不能有/.test(q)&&(/有.{0,10}(合作社|協會|團體|社區|學會|公會|老人會|宗親會)(嗎|呢)?[？?]?$/.test(q)||(townOf(q)&&(detectType(q)||detectCat(q))&&q.length<=16)))return{kind:"dir",name:sn};
-  if(/多少|幾個|幾家|幾間|共有|總共|數量|統計|有哪些|哪些|列出/.test(q)&&!/多少錢|多少費用|要花多少|幾個人|幾個月|幾個發起人|發起人|發起/.test(q)&&!PROCESS_RE.test(q)&&(townOf(q)||detectType(q)||detectCat(q)||ENTITY_RE.test(q))&&(detectType(q)||detectCat(q)||ENTITY_RE.test(q)))return{kind:"dir",name:sn};
+  if(/多少|幾個|幾家|幾間|共有|總共|數量|統計|有哪些|哪些|列出/.test(q)&&!/多少錢|多少費用|要花多少|幾個人|幾個月|幾個發起人|發起人|發起/.test(q)&&!/(?:多少|幾)(?:個|家|間)(?:銀行|郵局|戶頭|帳戶|帳號|存摺|印章|圖記|章)|(?:開|有|用|設)(?:多少|幾)個.{0,2}(?:戶頭|帳戶|帳號)|關懷據點|據點|巡守隊|志工隊/.test(q)/* 1214：「協會可以開幾個銀行戶頭」「有幾個關懷據點」數的不是團體，不查名冊 */&&!PROCESS_RE.test(q)&&(townOf(q)||detectType(q)||detectCat(q)||ENTITY_RE.test(q))&&(detectType(q)||detectCat(q)||ENTITY_RE.test(q)))return{kind:"dir",name:sn};
   return{kind:"ai"};
 }
 function dirQueryFrom(q,intent){
@@ -1352,7 +1353,7 @@ function renderAnswer(q,a){
 }
 let KB_LAST_SCORE=0;
 const KB_GENERIC=/^(準備哪些|要準備|需要什麼文件|申請文件|怎麼申請|多久|資格|下載|聯絡|電話|分機|承辦|承辦人|找誰|窗口|開會|大會|通知|出席|決議|期限|名稱|名字|線上|網路|書表|範本|表格|法規|法令|條文|報表|登記|法人|好的|了解)$/;
-function matchKB(q){let best=null,score=0;const qn=norm(q);for(const e of KB){if(e.title==='合作社怎麼設立'&&!/成立|設立|籌組|籌備|發起|創立|立案|申請登記|怎麼開始|如何開始|怎麼辦理|要準備|流程/.test(q))continue;if(e.title==='怎麼成立社區發展協會'&&!/成立|籌組|籌備|設立|立案|發起|怎麼開始|如何開始/.test(q))continue;if(e.title==='職業團體怎麼籌組'&&!/成立|設立|籌組|籌備|發起|創立|立案|怎麼開始|如何開始|怎麼辦理|要準備|流程/.test(q))continue;/* 理解把關1201-43：只提到公會不等於問怎麼籌組 */let s=0;for(const k of e.k){const w=KB_GENERIC.test(k)?1:k.length*2;if(q.includes(k))s+=w;else if(qn.includes(norm(k)))s+=Math.ceil(w/2)}if(s>score){score=s;best=e}}KB_LAST_SCORE=score;return score>=2?best:null}
+function matchKB(q){let best=null,score=0;const qn=norm(q);for(const e of KB){if(e.title==='合作社怎麼設立'&&!/成立|設立|籌組|籌備|發起|創立|立案|申請登記|怎麼開始|如何開始|怎麼辦理|要準備|流程/.test(q))continue;if(e.title==='怎麼成立社區發展協會'&&!/成立|籌組|籌備|設立|立案|發起|怎麼開始|如何開始/.test(q))continue;if(e.title==='職業團體怎麼籌組'&&!/成立|設立|籌組|籌備|發起|創立|立案|怎麼開始|如何開始|怎麼辦理|要準備|流程/.test(q))continue;/* 理解把關1201-43：只提到公會不等於問怎麼籌組 */if(e.title==='發起人要幾個人、有什麼資格'&&!/發起|籌組|籌備|成立|設立|創立|創會|申請|立案|組.{0,3}(?:協會|社團|團體|會)/.test(q)&&!/^(?:請問)?(?:那|所以|這樣)?(?:最少|至少|一定|總共)?(?:要|需要|得|要有)?(?:找)?(?:幾個人|幾人|幾位|多少人|多少個人|30人|三十人)(?:才(?:可以|能|行|夠|算))?(?:以上)?(?:嗎|呢)?[?？]?$/.test(q.replace(/\s/g,'')))continue;/* 1214：「社員大會要多少人出席」「監交人要幾位」的幾人、幾位不是在問發起人；要有成立、籌組等字眼，或整句只問「要幾個人」才用這一則 */let s=0;for(const k of e.k){const w=KB_GENERIC.test(k)?1:k.length*2;if(q.includes(k))s+=w;else if(qn.includes(norm(k)))s+=Math.ceil(w/2)}if(s>score){score=s;best=e}}KB_LAST_SCORE=score;return score>=2?best:null}
 function kbAnswer(e){const it=e.ref?ALLITEMS[e.ref]:null;return{category:e.cat,title:e.title,summary:e.summary,steps:e.steps||(it?it.steps:[]),docs:e.docs||(it?it.docs:[]),laws:e.laws||(it?it.laws:[])||[],notes:e.notes||[],where:e.where||[],guide:e.guide||[],actions:(e.act||[]).filter(x=>x[1]!=="home").map(x=>({label:x[0],view:x[1],sub:x[2]}))}}
 function staffFor(type,c){const s=staffForCat(c||"",type);return s?[s]:[]}
 function contactLine(list){return list.length?`${list[0].unit||""}${list[0].name}（${list[0].tel||"08-7320415"}${list[0].ext?" 轉 "+list[0].ext:""}）`:"縣府總機 08-7320415 轉社會處承辦人"}
@@ -1858,6 +1859,8 @@ async function ask(q){
   const groupFlow=window.verifiedOrganizationGroup?.(groupQuestion,groupContext);
   if(groupFlow){window.verifiedOrganizationGroupContext=true;renderAnswer(groupQuestion,groupFlow);return;}
   {const giving=window.verifiedAssociationPoliticalGiving?.(q);if(giving){renderAnswer(q,giving);return;}} /* 協會捐政治獻金給候選人、政黨：先於收受方向及一般對外捐款 */
+  {let fc=null;try{fc=window.factCalc?.(q)}catch(e){fc=null}if(fc){renderAnswer(q,fc);return;}} /* 1214：問句裡已有人數、票數、日期時，直接照條文算出結論 */
+  {let ga=null;try{ga=window.gapAnswer?.(q)}catch(e){ga=null}if(ga){renderAnswer(q,ga);return;}} /* 1214：民眾問過、原本答不出來或被帶到別題的問法（逐條核對法規） */
 
   const heldRosterDeadlock=associationRosterDeadlockContext;associationRosterDeadlockContext=null;
   const heldCommercialMemberSolicitation=commercialMemberSolicitationContext;commercialMemberSolicitationContext=null;
@@ -3920,7 +3923,8 @@ touch();
 })();
 </script>
 <script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261214-patrol1"></script>
+<script src="round-fixes.js?v=20261214-deep2"></script>
+<script src="gap-answers.js?v=20261214-gap1"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -4188,7 +4192,7 @@ touch();
 <script src="charitable-fundraising-stages.js?v=1"></script>
 <script src="annual-finance-filing.js?v=20261209-annual-decimal-yuan-minutes-r6"></script>
 <script src="industrial-representative-change.js?v=20261201-0120"></script>
-<script src="association-chair-status.js?v=20261214-dated-suspension2"></script>
+<script src="association-chair-status.js?v=20261214-deep1"></script>
 <script src="organization-reserve-fund.js?v=1"></script>
 <script src="fundraising-confirmed-facts.js?v=20261129a"></script>
 <script src="association-resolution-conflict.js?v=20261207-u54"></script>
@@ -4271,6 +4275,7 @@ touch();
 <script src="association-ledger-loss.js?v=1"></script>
 <script src="association-political-donation.js?v=20261213-r2"></script>
 <script src="association-political-giving.js?v=20261213-pg2"></script>
+<script src="fact-calc.js?v=20261214-calc1"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
