@@ -101,3 +101,17 @@ for (const [q, key] of SAME) { const a = ans(q); if (!a || !(a.title || '').incl
 
 if (bad) { console.log('失敗 ' + bad); process.exit(1); }
 console.log('test-20261214-deep-audit 全部通過：路由 ' + ROUTES.length + '、對照 ' + (KEEP.length + SAME.length) + '、直接回答 ' + DIRECT.length + '、不搶答 ' + NOT.length);
+
+/* 六、答不出來時附的「相關法條」：和問題對不上的不顯示（ai-assist.js 的 fitCites） */
+{
+  const vm = require('vm'), fs = require('fs');
+  const ctx = { document: { querySelector: () => ({ content: 'https://x' }) }, renderAnswer: function () {}, AbortController: function () {}, setTimeout, clearTimeout, fetch: () => Promise.resolve(null) };
+  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync('./ai-assist.js', 'utf8'), ctx);
+  const fit = ctx.__aiAssistFit, C = (law, no, text) => ({ law, no, text });
+  const names = (q, c) => fit(q, c).map(x => x.law + x.no).join('、');
+  const a1 = names('合作社可以改成公司嗎', [C('社會團體財務處理辦法', '16', '社會團體財務收入，應存入銀行、農會、漁會、信用合作社或郵局'), C('志願服務法', '4', '本法所稱之主管機關')]);
+  const a2 = names('合作社可以改成公司嗎', [C('合作社法', '55', '合作社因下列各款情事之一而解散')]);
+  const a3 = names('協會的章可以借給別人蓋嗎', [C('人民團體法', '10', '人民團體圖記由其自行製用'), C('合作社法', '9', '合作社')]);
+  if (a1 !== '' || a2 !== '合作社法55' || a3 !== '人民團體法10') { console.log('✗ fitCites', JSON.stringify([a1, a2, a3])); process.exit(1); }
+  console.log('fitCites：無關法條不顯示');
+}
