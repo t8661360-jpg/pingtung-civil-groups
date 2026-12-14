@@ -109,7 +109,7 @@
       const t = find(typed, text, MENU.test(title));
       if (t) return prev(q, referral(t));
       if (!/查詢結果|查無符合資料|小屏分開回答/.test(title)) {
-        const s = subject(typed, text);
+        const s = subject(typed, MENU.test(title) ? '' : text); // 選單、難倒小屏不算回答：選項裡剛好有那個詞（例如題庫收了同一句話）也照樣轉介
         if (s) { const alt = subjectAnswer(s); if (alt) return prev(q, alt); }
         else if (!MENU.test(title) && a.summary) { const w = focus(typed, text); if (w) return prev(q, caution(a, w)); }
       }
