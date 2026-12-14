@@ -268,9 +268,12 @@ function coopIndividualProxyLimit(question,last){
  const nonMember=/(?:不是|並非|非)(?:社員|社內社員)|未入社|沒有社員資格|未具社員資格/.test(t)&&!/不是社員代表大會/.test(t);
  const oral=/只有口頭|只是口頭|沒有書面|沒寫委託|沒寫書面|不用書面/.test(t);
  const limit=/一人.{0,9}(?:代理|委託|代).{0,4}(?:幾個|幾位|幾人|幾名)|代理上限/.test(t);
- if(!(beyond||justOne||nonMember||oral||limit))return null;
- const over=beyond&&!(justOne&&secondDenied);
- let summary=over?'不能同時代理兩位以上。即使有兩份書面委託，同一位受託社員最多代一人。':nonMember?'不是該合作社的社員，不能在社員大會代理。':oral?'不能僅憑口頭委託代理，必須有書面。':justOne?'可以。若受託人是同一合作社的合格社員，且只有一份有效的書面委託，可以代理那一位。':'同一位受託社員最多代理一人，且要有書面委託。';
+ const asksSecond=/(?:已(?:經)?(?:有|接|拿|收|受託|接受).{0,9}(?:一|1)(?:份|張|位)|手上.{0,8}(?:一|1)張|已經幫(?:一|1)個社員).{0,38}(?:(?:再|多|另外|還)(?:接受|接|拿|收|代理|代|要|能).{0,8}(?:第(?:二|2)|(?:一|1)(?:份|張|位)|我的|另一)|(?:同時|一起|替)(?:代|幫)?(?:兩|二|2)(?:個|位|人))/.test(t);
+ const revoked=/(?:第一份|第一張|原本那份|原本那一份|對方那份).{0,8}(?:已(?:正式)?撤回|不成立|並未受託成功|已取消).{0,22}(?:只剩|只接|只有|僅).{0,5}(?:一|1|我)/.test(t);
+ const explicitOral=direct&&oral&&/(?:代|代理|出席)/.test(t)&&!/書面.{0,12}後|一併|同時還要|另問/.test(t);
+ if(!(beyond||asksSecond||explicitOral||follow&&(justOne||revoked)))return null;
+ const over=(beyond||asksSecond)&&!(justOne&&secondDenied)&&!(follow&&revoked);
+ let summary=over?'不能同時代理兩位以上。即使有兩份書面委託，同一位受託社員最多代一人。':nonMember?'不是該合作社的社員，不能在社員大會代理。':oral?'不能僅憑口頭委託代理，必須有書面。':(follow&&revoked)?'可以，但須原先委託已合法撤回或未成立、現在只有一份有效書面委託，且受託人是同一合作社的合格社員。原委託不再計入出席。':justOne?'可以，但只限一份有效書面委託，且受託人須是同一合作社的合格社員。':'同一位受託社員最多代理一人，且要有書面委託。';
  if(over&&nonMember)summary+=' 另一位不是社員的配偶不能代理任何一位，即使有書面也不行。';
  const steps=[['書面委託與受託人資格分開核對','不能出席的社員，可以書面委託同一合作社的其他社員。資格要核對，不能把一人持有的兩份書面都算入出席或表決。']];
  if(over)steps.push(['第二位另找合格社員','請第二位委託人另找可以出席、尚未受託的社員，按規定出具書面；現場如有重複委託，由會務人員核對，本站不指定哪一份優先。']);
@@ -305,6 +308,6 @@ function coopOrdinaryAssemblyProxy(question,last){
  if(/通知|下(?:週|星期)|再開|重開/.test(t))steps.push(['理事會另召社員大會','依法於會前七日，以書面載明召集事由和提議事項通知社員。']);
  return {direct:true,category:'普通合作社｜社員大會出席與委託',title:enough?'先算成會，再算普通議案同意票':'沒有書面代理，不能補足這場出席',summary,steps,refs:[46,48,50,51].map(x=>law('合作社法第'+x+'條','D0050112',x)),meetingProxyByOrgContext:{case:'coop-ordinary-proxy',total,onsite},questionState:{focus:'cross-meeting-proxy-by-org'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialBoardDeparture,commercialDirectorMeeting,coopOrdinaryAssemblyProxy};return;}
-root.verifiedCoopOrdinaryAssemblyProxy=coopOrdinaryAssemblyProxy;root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;root.verifiedCommercialBoardDeparture=commercialBoardDeparture;
+if(typeof module!=='undefined'&&module.exports){module.exports={proxyRoute,quant,commercialBoardDeparture,commercialDirectorMeeting,coopOrdinaryAssemblyProxy,coopIndividualProxyLimit};return;}
+root.verifiedCoopIndividualProxyLimit=coopIndividualProxyLimit;root.verifiedCoopOrdinaryAssemblyProxy=coopOrdinaryAssemblyProxy;root.verifiedMeetingProxyByOrg=proxyRoute;root.verifiedCommercialDirectorMeeting=commercialDirectorMeeting;root.verifiedCommercialBoardDeparture=commercialBoardDeparture;
 })(typeof window!=='undefined'?window:globalThis);

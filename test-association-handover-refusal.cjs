@@ -47,3 +47,31 @@ ex(official(unsureTerm.choices[1].question),/任期中只換/);
 const lawVersion=official('一般協會整屆改選，舊任不給立案證書和圖記，新任理事長還沒就任，舊的督導各級人民團體實施辦法說從選出就算，是嗎？');
 ex(lawVersion,/112年12月1日廢止/,/正式就任起15日/);
 ex(official('不是任期中換人，是一般協會整屆改選理監事，新任還沒就任，舊人不給團體圖記，十五天開始算了嗎？'),/這15日還沒有開始/);
+
+const filingAfter=r.explicitTransfer('屏東社區發展協會這次整屆改選，移交清冊交接後還要送縣府嗎？');
+ex(filingAfter,/沒有規定交接清冊一律送縣府/,/原立案承辦確認/,/閉會後30日/);
+const agencyProxy=r.explicitTransfer('我們協會已經整屆改選，但新理事長不肯收移交清冊，可以請縣府幫忙代收嗎？');
+ex(agencyProxy,/不能把清冊交縣府就視為完成交接/,/拒收本身不等於辭職或出缺/);
+const former=r('我們協會是舊任理事長不交清冊，不是新任不收，能怎麼處理？');
+ex(former,/書面通知前任點交/);
+assert.doesNotMatch(JSON.stringify(former.steps),/新任理事長不肯接/);
+ex(r.explicitTransfer('我們是合作社，不是一般協會，理事主席改選交接也是十五天嗎？'),/不是移交清冊的期限/);
+assert.equal(r.explicitTransfer('我們是信用合作社，不是一般協會，理事主席改選交接也是十五天嗎？'),null);
+
+for(const q of ['理事長交接要不要辦交接典禮','改選後的交接典禮要請縣長來嗎','我們協會換屆一定得辦交接儀式嗎？'])
+ ex(r.explicitTransfer(q),/沒有要求辦交接典禮/,/沒有規定必須邀請縣長/,/15日內/);
+ex(r.explicitTransfer('交接時前任說帳冊被颱風泡爛了，怎麼辦，要報警嗎'),/未規定單純水災一律要報警/,/原立案承辦確認/,/至少保存十年/,/不補造原始憑證/);
+for(const q of ['合作社理事會主席交接典禮一定要辦？','協會交接典禮又要問補助核銷','協會交接時帳冊泡爛，可向保險公司理賠嗎？'])
+ assert.equal(r.explicitTransfer(q),null,q);
+
+for(const q of ['協會跟合作社的圖記可以共用嗎','協會的印章跟合作社的印章可以用同一個嗎'])
+ ex(r.explicitTransfer(q),/正式圖記應分開用/,/第10條/,/第19條/);
+ex(r.explicitTransfer('理事長可以用協會的車接送家人嗎'),/不能只憑理事長身分/,/不能因為是理事長/,/監事會查核/);
+ex(r.explicitTransfer('協會沒有法人登記，理事長可以用協會名義借錢嗎，還不出來誰負責'),/不代表契約當然無效/,/不能一律認定/,/有權機關的決議/);
+for(const q of ['不是要問合作社，只問協會的銀行印鑑可不可以共用','協會有辦法人登記，理事長可以代表借錢嗎','合作社理事長可用車接送家人嗎'])
+ assert.equal(r.explicitTransfer(q),null,q);
+
+ex(r.explicitTransfer('協會跟合作社可以用同一個地址嗎，負責人可以同一個人嗎'),/地址和兼任應各按/,/場所權源/,/競爭關係/,/各自符合章程/);
+ex(r.explicitTransfer('退休公務員可以當協會理事長嗎，要報備嗎'),/不因曾任公務員/,/30日內/,/不是禁止所有退休公務員/);
+for(const q of ['我還沒退休，公務員可以當協會理事長嗎？','退休公務員可否當信用合作社理事長？','不是合作社，只問協會可以用同一個地址嗎，負責人可以同一個人嗎'])
+ assert.equal(r.explicitTransfer(q),null,q);

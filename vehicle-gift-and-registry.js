@@ -45,7 +45,35 @@ function parse(q,prior){
    tax:keep(/抵稅|扣稅|扣除|報稅|節稅/,'tax'),
    grant:!/(?:不問|沒有|不涉及|無).{0,6}(?:政府|縣府)?補助/.test(raw)&&keep(/補助|核銷|核定的經費/,'grant')};
 }
+// Frozen #230: a plate, an association sticker, and a vehicle-title change are different things.
+const plateRef=(title,p,n)=>({title,source:'https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode='+p+'&flno='+n});
+const plateLabels={'plate':'借用／換掛正式車牌','mark':'只貼協會名稱或標誌','owner':'把車輛過戶給協會'};
+function plateRoute(q,prior){
+ const t=norm(q);
+ if(!t||t.length>320||/合作社|商業公會|工業會|工會|公會|車禍|理賠|油錢|捐贈|贈送|受贈|捐物|抵稅|扣稅|罰單申訴|檢舉|考駕照|報牌照稅/.test(t))return null;
+ const pick=t.match(/^協會車輛牌子確認:(plate|mark|owner)$/)?.[1];
+ const follow=!!prior?.plateQuestion&&/^(?:更正|不是|我是說|是指|只是|只想|那|如果)/.test(t);
+ if(pick&&!prior?.plateQuestion)return null;
+ if(!pick&&!follow&&(!org.test(t)||!/(?:車|機車|車上|車身)/.test(t)))return null;
+ const markPattern=/(?:會名(?!義)|協會名稱|識別牌|貼紙|標誌|會徽|logo)/i;
+ const mark=markPattern.test(t)&&!/(?:不是|不要|不問|並非|不是要)(?:貼|掛|放)?(?:協會)?(?:貼紙|標誌|logo|會名)/i.test(t);
+ const pp=t.replace(/(?:不是|不問|不換|不動|不用|不借|並非)(?:汽車|正式|真的|原本的)?(?:車牌|牌照|號牌|掛牌)/g,'');
+ const actualPlate=/(?:借掛|換掛|借用|共用|借|拿|換|掛).{0,12}(?:車牌|牌照|號牌)|(?:車牌|牌照|號牌).{0,12}(?:借掛|換掛|掛到|掛上|借用|借給|交換|互換|共用|共享)/.test(pp);
+ const owner=/(?:過戶|車籍).{0,10}(?:協會|團體|名下)|(?:改登記|改名義|車主換成|登記到|登記在).{0,8}(?:協會|團體)|(?:協會|團體).{0,6}(?:名義|名下).{0,8}(?:過戶|登記)/.test(t);
+ const ambiguous=/掛.{0,14}(?:牌子|牌吧|協會牌)|(?:牌子|協會牌).{0,8}(?:掛|上路)/.test(t);
+ if(!pick&&!(actualPlate||mark||ambiguous||follow&&owner))return null;
+ const mode=pick||(owner&&!actualPlate?'owner':mark&&!actualPlate?'mark':actualPlate&&!mark?'plate':'ask');
+ const plate=['如果是監理機關核發的車牌：不能借掛或換掛','每輛車使用該車依法領用的號牌，不能拿協會另一輛車的號牌掛在理事長私人車上。即使協會同意，也不能使用他車牌照。'];
+ const markStep=['如果只是協會名稱或標誌：標誌不是車牌','先確認協會是否授權使用名稱或標誌。不遮蔽、不黏在正式號牌上，也不把私人車對外說成協會所有。若要做特殊廣告、改裝或專用車標示，先向公路監理所站確認適用規定。'];
+ const ownerStep=['如果是改成協會名下：辦車籍過戶','不是自行換牌。先由有權代表備妥團體正式證明和財稅機關編配的統一編號，並向公路監理所站核對此車的過戶資格、行照及保險文件；不能只用理事長同意或一張標誌代替登記。'];
+ const neutral=mode==='ask';const lead=neutral?'如果是正式車牌，不能掛他車的；如果只是協會貼紙，和車籍是兩件事。您說的是換掛正式車牌、只貼協會標誌，還是要辦過戶？':mode==='plate'?'不可以把協會另一輛車的正式車牌借掛在私人車上。':mode==='mark'?'如果只是貼協會名稱或標誌，先取得協會授權；貼標誌不會變更車主，也不能遮住正式號牌。':'要把車登記在協會名下，請按程序辦理過戶，不是換掛協會另一輛車的號牌。';
+ return {direct:true,category:'協會車輛｜號牌、標誌與過戶',title:neutral?'「掛協會的牌子」先分清車牌、標誌或車籍':mode==='plate'?'不能借掛另一輛車的正式車牌':mode==='mark'?'協會標誌不等於正式車牌或車籍':'車輛登記在協會名下，請辦理監理過戶',summary:lead,
+  steps:neutral?[plate,markStep,ownerStep]:mode==='plate'?[plate]:mode==='mark'?[markStep]:[ownerStep],
+  refs:[...(neutral||mode==='plate'?[plateRef('道路交通管理處罰條例第12條','K0040012',12)]:[]),...(neutral||mode==='mark'?[plateRef('道路交通安全規則第11條','K0040013',11)]:[]),...(neutral||mode==='owner'?[plateRef('道路交通安全規則第16條','K0040013',16)]:[]),motor],
+  vehicleRegistryContext:{plateQuestion:true},questionState:{focus:neutral?'clarify':'compound'},...(neutral?{choiceHeading:'您指的是哪一種？',choices:Object.entries(plateLabels).map(([key,label])=>({label,question:'協會車輛牌子確認:'+key}))}:{})};
+}
 function route(q,prior){
+ const plate=plateRoute(q,prior);if(plate)return plate;
  const s=parse(q,prior);if(!s)return null;
  const steps=[],refs=[registry];
  const add=(h,b)=>steps.push([h,b]);
@@ -57,6 +85,13 @@ function route(q,prior){
  if(!s.mode){
   refs.push(motor);
   return out('先分清個人車籍、租用或協會受贈','如果只是更改車籍資料，先找公路監理所站，不是協會改名。若有團體受贈，再分開確認財產與捐物證明。',Object.values(roles).map(v=>({label:v,question:'確認車輛問題:'+v})));
+ }
+ // Separate purchase/registration from donation, and new plates from used-vehicle title transfer.
+ if(!s.gift&&!s.tax&&!s.grant&&(s.reg||/(?:買車|買汽車|買機車|購車|購買.{0,5}(?:汽車|機車|車輛)|新車領牌)/.test(norm(q)))){
+  refs.push(people,motor);
+  add('先確認團體登記資格與代表文件','道路交通安全規則第16條規定，團體名義登記要備團體正式證明文件及財稅機關編配的統一編號。'+(s.reg==='no'?'人民團體法第11條的立案與法院法人登記是兩件事；只經縣府立案，請洽監理站確認哪些立案及代表文件可以採認，不能說一律不准或保證可登記。':s.reg==='yes'?'已辦法院法人登記，也請洽監理站核對登記證明、團體統編及代表資格。':'如果不確定有沒有法院法人登記，請洽監理站確認可採認的團體證明及代表資格。'));
+  add('新車領牌，已領牌中古車辦過戶','先確認是新車初次登記領牌，還是把已有車籍的車過戶給協會，再依該車種向監理站核對應備文件。理事長依法代表團體送件，不等於把車登到理事長個人名下。');
+  return out('以協會名義登記車輛，先確認文件與車況','先用團體正式證明及統一編號向監理站確認資格；初次領牌和中古車過戶不要混在一起。');
  }
  refs.push(roads,finance,people,moi);
  add('過戶找監理所站，團體名義和代表代辦是兩件事','道路交通安全規則第16條對以團體名義辦理登記，要求團體正式證明文件及財稅機關編配的統一編號。'+(s.reg==='no'?'只在縣府立案而未辦法人登記，請洽監理站確認哪些立案及代表文件可以採認；不能說一律不准或保證可登記。':s.reg==='yes'?'已辦法院登記，先讓監理所站核對登記證明、團體統編與代表資格，不代表所有車都能直接移轉。':'若不清楚有無法院登記，可備正式立案與代表證明詢問；車籍和土地登記不同。')+'理事長可依規定持權限文件代表團體送件，不要以理事長的私人名義取代團體車主。');

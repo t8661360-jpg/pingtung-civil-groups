@@ -99,6 +99,23 @@ function officerWithdrawal(t){
  ];
  return {direct:true,title:'出納拿著章，不能單獨領協會的錢',category:'人民團體財務｜提款與用印',summary:'不能只憑手上的章領款。先確認協會核支、領款憑證共同用印，再問開戶銀行是否需另帶授權書。',steps,refs,questionState:{focus:'compound'}};
 }
+// Registered specimens and authorization on a withdrawal voucher are different.
+function limitedBankSeal(q){
+ const t=String(q??'').normalize('NFKC').replace(/\s+/g,'');
+ if(!t||t.length>170||!/銀行|金融機構/.test(t)||!/留印|印鑑|印章|留.{0,8}(?:一個章|一顆章|一枚章)|蓋章|用印/.test(t)||!/理事長|團體負責人/.test(t))return null;
+ if(/前任|原任|卸任|新任|改選|換銀行|遺失|掛失|止付|個人(?:戶頭|帳戶|名下)|私人戶|變更圖記|合作社|信合社|工會|農會|漁會|基金會|管委會|董事會|股東|印花稅|借款|抵押|志工|另問|誰保管/.test(t))return null;
+ if(!/(?:只|單獨|自己|一個人|一人|唯一).{0,18}(?:留|用|章|提領|提款|領錢)|(?:只|單獨|自己|一個人|一人|唯一).{0,18}(?:理事長|團體負責人)|(?:理事長|團體負責人).{0,12}(?:只蓋|一個人的章|一顆章|一枚章|自己領|的章就好)/.test(t))return null;
+ if(/(?:不要|已經沒有|不是要)單獨(?:提領|提款)|不是(?:僅|只)(?:留|蓋|用)/.test(t))return null;
+ const guild=/商業同業公會|工業同業公會|縣(?:市)?商業會|工商團體/.test(t);
+ const society=/(?:一般)?協會|社會團體/.test(t);
+ if((guild&&society)||(!guild&&/公會|商業會/.test(t)))return null;
+ const source=guild?law('工商團體財務處理辦法','D0050106',26):law('社會團體財務處理辦法','D0050097',17);
+ const pref=guild?'以題述工商團體來說，':society?'以一般協會來說，':'如果是一般協會，';
+ return {direct:true,guarded:true,category:'團體財務｜銀行印鑑與提款',title:'銀行留印與提款憑證分開看',
+ summary:pref+'不能只憑理事長一人的印章提用團體存款。依'+source.title+'，領款憑證須由團體負責人、秘書長或總幹事、財務人員共同蓋章。至於銀行的印鑑卡留幾枚、需不需要團體印鑑，該條未規定統一格式，請向原開戶銀行確認，不能用銀行留印方式取代共同用印。'+(!guild&&!society?'若不是一般協會，請補充是哪類團體。':''),
+ steps:[['把本會的用印規則跟銀行留存資料一起核對','請團體有權人確認現行章程、帳戶約定、哪些人須共同核章及經辦人要帶的文件；不要把帳號、印鑑卡、存摺或證件貼到小屏。']],
+ refs:[source],questionState:{focus:'bank-specimen-not-withdrawal-approval'}};
+}
 function associationAccountSeal(q){
  const t=String(q||'').normalize('NFKC').replace(/\s/g,'');
  if(t.length<=190){const ownership=accountOwnership(t);if(ownership)return ownership;}
@@ -175,6 +192,6 @@ function associationGrossReceipt(q,prev){
  summary:grossOnly?'可以按所述全額入帳，代墊或印刷費另憑證核銷。'+account:'不可以先扣代墊款再把差額存入。'+account+'會費要按實收全額入帳，以隨收隨存為原則。',
  steps:[['收入與報支各自記帳','收到會費開立正式收據並留存根；代墊款依團體程序檢附憑證另行報支，不用收入直接抵銷。'],['提用存款另有程序','領款憑證由團體負責人、秘書長或總幹事、財務人員共同蓋章，不用任何私人戶過帳。']],refs:[law('社會團體財務處理辦法','D0050097',16),law('社會團體財務處理辦法','D0050097',17)],grossReceiptContext:{accountType:credit?'credit':bank?'bank':'unspecified'}};
 }
-if(typeof module!=='undefined'&&module.exports){module.exports={associationAccountSeal,associationGrossReceipt};return;}
-root.verifiedAssociationAccountSeal=associationAccountSeal;root.verifiedAssociationGrossReceipt=associationGrossReceipt;
+if(typeof module!=='undefined'&&module.exports){module.exports={limitedBankSeal,associationAccountSeal,associationGrossReceipt};return;}
+root.verifiedLimitedBankSeal=limitedBankSeal;root.verifiedAssociationAccountSeal=associationAccountSeal;root.verifiedAssociationGrossReceipt=associationGrossReceipt;
 })(typeof window!=='undefined'?window:globalThis);

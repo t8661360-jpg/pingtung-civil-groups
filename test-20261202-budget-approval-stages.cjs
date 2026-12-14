@@ -24,3 +24,12 @@ assert.match(txt(route('那目前已過原先公告日期，備查期限是從�
 assert.match(route('更正，我問的是普通合作社，不是協會。理事會沒過半，能不能先讓社員大會通過它的預算、順便報上去？').summary,/普通合作社不適用/);
 for(const q of ['商業同業公會要申請購買不動產，應該開會員大會還是理監事聯席會？','一般協會今年已在會員大會通過預算，只想問年度表格式、要附幾份？','工會年度預算沒先過大會，是否可以先報備？']) assert.equal(route(q),null,q);
 console.log('預算報送、分團體、追認、選項與反例通過');
+
+for(const question of ['年度工作計畫要送縣府嗎','協會的年度工作計畫跟收支預算表需要報主管機關備查嗎','請問社會團體的年度工作計劃什麼時候送縣政府？']){
+ const result=route(question);
+ assert.match(result.summary,/大會通過後，再報主管機關備查/);
+ assert.match(txt(result),/開始前編.*三個月內編上年度工作報告/);
+ assert.match(txt(result),/追認後，再報/);
+ assert.equal(result.refs[0].source.endsWith('flno=11'),true);
+}
+for(const question of ['商業同業公會的年度工作計畫要送縣府嗎','合作社年度工作計畫要送縣府嗎','協會年度工作計畫要送縣府嗎？另外理事反對可否罷免？','會計年度決算何時報縣府？'])assert.equal(route(question),null,question);

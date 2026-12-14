@@ -48,3 +48,9 @@ test('明示收件日是已收件；保留另一份缺項，支援單獨更正',
  a.deepEqual(r?.dualMeetingRequestsContext?.dates,[true,null]);
  check('更正，只是監事會那封信理事長在12月5日收到，理事連署那封仍是12月1日，兩個分別怎麼算？',[true,true],r.dualMeetingRequestsContext);
 });
+
+test('監事會請臨時會員大會：收到後起算、主管機關得指定，不是監事自召',()=>{
+ const r=f('協會監事會書面請理事長開臨時會員大會，超過三十天了，可以請縣府指定召集人嗎？');
+ a.match(r.summary,/實際哪天收到.*不能從寄信日代算/);
+ a.match(r.steps[0][1],/收到後三十日內仍未開完.*主管機關得指定一名理事召集.*不是由監事自行召集/);
+});

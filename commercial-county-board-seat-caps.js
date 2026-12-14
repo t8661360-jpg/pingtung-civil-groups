@@ -119,7 +119,11 @@ function termAnswer(out,onlyCompany){
 function route(input,prev){
  const term=termCaps(String(input??'').normalize('NFKC').replace(/\s/g,''),prev);if(term)return term;
  if(prev?.termCaps)prev=null;
- const t=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/[,.!?;:]/g,c=>({',':'，','.':'。','!':'！','?':'？',';':'；',':':'：'})[c]);
+ const raw=String(input??'').normalize('NFKC').replace(/\s/g,'').replace(/[,.!?;:]/g,c=>({',':'，','.':'。','!':'！','?':'？',';':'；',':':'：'})[c]);
+ // Remove the explicit negated organization mention before splitting facts by organization.
+ // Otherwise a following delegate count is wrongly attributed to the negated entity.
+ const t=raw.replace(/(?:不是|並非|不是在問|不是問)(?:在問|問)?(?:屏東縣|本縣|縣(?:市)?)(?:的)?(?:商業同業公會|商業會|商會)(?=[，。；！？]|而是|，?是|$)/g,'');
+
  if(!t||t.length>520||/工業同業公會|普通合作社|一般協會|職業公會|工會|聯合會|全國|省商業會|直轄市|高雄市|臺北市|台北市|罷免|辭職|解任|當選無效|候補|常務|監事會召集人|會費|勸募|股金|年資|國籍|表決|怎麼(?:修章|修改章程)|幾天(?:前)?通知|出席門檻|出席(?:夠|不足)|買賣|財產|決算|預算/.test(t))return null;
  const follow=prev&&/^(?:再更正|更正|補充|其實|只改)/.test(t)&&!/另問|換題|換新題|新題/.test(t);
  if((new RegExp(C).test(t)||follow&&prev?.companyChamber)&&!/另有.{0,18}商業同業公會.{0,14}(?:理事|監事)/.test(t)){

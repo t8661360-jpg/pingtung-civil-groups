@@ -600,6 +600,11 @@ function spokenAnnualCashWindow(t){
 
 function reportingPeriodFirst(q,now=new Date(),wasReport=false,wasAccrual=false){
  const t=clean(q);
+ if(/理事會|監事會|理監事聯席/.test(t)&&/會員(?:代表)?大會/.test(t)&&/各要|各自|各是|分別|兩場/.test(t)&&!/補助|核銷|指定|通知|備查|公會|合作社|關於年度決算|已(?:經)?結帳|已(?:經)?結到|還沒結|延後|提前|更正/.test(t)){
+  const pair=start(q);
+  const report=pair&&!pair.noticeOnly?pairedAnswers(pair):null;
+  if(report)return report;
+ }
  const cashWindow=spokenAnnualCashWindow(t);if(cashWindow)return cashWindow;
  const narrow=narrowLedgerYearOrOpen(q);if(narrow)return narrow;
  const closing=statedClosingFacts(q,now,wasReport);if(closing)return closing;
