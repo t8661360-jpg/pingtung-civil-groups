@@ -19,7 +19,7 @@ function signUpRow(title, name) {
 }
 function noticeSignFields(mk) {
   const k = MEET[mk].kind, prep = scenOf(mk) === 'prep';
-  return `<div class="f full subf">署名與受文者</div>` + (batchOn(S.ui.scen).post ? '' : F(`m.${mk}.chair`, '主持人', { w: 'half', hint: '印在通知單的「主持人」；會後填的「主席」是同一欄。' })) + F(`m.${mk}.speed`, '速別（可留空，預設普通件）', { type: 'sel', opts: ['普通件', '速件', '最速件'], w: 'half' }) + F(`m.${mk}.cc`, '副本（可留空）', { w: 'full', ph: prep ? '例：本會籌備委員' : '例：本會理監事' }) +
+  return `<div class="f full subf">署名與受文者</div>` + (batchOn(S.ui.scen).post ? '' : F(`m.${mk}.chair`, '主持人', { w: 'half', hint: '印在通知單的「主持人」；會後填的「主席」是同一欄。' })) + F(`m.${mk}.speed`, '速別（可留空，預設普通）', { type: 'sel', opts: ['普通', '速件', '最速件'], w: 'half' }) + F(`m.${mk}.cc`, '副本（可留空）', { w: 'full', ph: prep ? '例：本會籌備委員' : '例：本會理監事' }) +
     (k === 'pre' || k === 'brd' ? `<div class="f full"><label>會議類別</label><div class="in">${SEG(`m.${mk}.brdType`, [['聯席', '理監事聯席會議'], ['理事會', '理事會（單獨）'], ['監事會', '監事會（單獨）']], { def: '聯席', rr: 1 })}</div></div>` : '') + `<div class="f full"><label>署名</label><div class="in">${SEG(`m.${mk}.signRole`, signRoleOpts(mk).map(r => [r, r]), { def: signRoleDef(mk), rr: 1 })}</div></div>` +
     F(`m.${mk}.signName`, `${signRole(mk)}姓名`, { w: 'half', hint: '預設帶入人員名單；上傳簽名筆跡或印章後，這裡會自動簽章，也可以在預覽裡拖曳位置。' }) + signUpRow(SIGN_ROLES[signRole(mk)], MV(mk, 'signName')) +
     `<div class="f full"><label>受文者與出席者</label><div class="ckrow">${recipOpts(mk).map(k => CK(`m.${mk}.to.${k}`, recipLabel(k), { def: recipDef(mk, k), rr: 1 })).join('')}</div></div>`;
