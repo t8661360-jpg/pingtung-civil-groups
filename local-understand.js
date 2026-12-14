@@ -46,13 +46,16 @@
   const sameSet = (a, b) => a.size === b.size && [...a].every(x => b.has(x));
   // 問法種類：問數量／期限的，候選也要問數量或期限
   const KIND = t => /幾個人|幾次|幾屆|幾年|多少|最少|過半|三分之|比例|門檻/.test(t) ? 'count' : /多久|何時|什麼時候|幾月|期限|前幾天/.test(t) ? 'time' : '';
+  /* 問法焦點（2026-12-14）：問「在哪裡／找誰／哪個單位」的，不能配到問「怎麼做／可不可以」的題目，反過來也一樣。
+     例如「改選的海報要怎麼做」和「改選的海報要貼在哪裡」主題一樣、問的不是同一點，不直接換題。 */
+  const LOCUS = /哪裡|哪兒|何處|在哪|去哪|到哪|放哪|貼哪|寄哪|寄到哪|送到哪|哪個地方|哪個單位|哪個機關|哪一個單位|哪個科|哪一科|哪個處|誰/;
   const grams = s => { const t = norm(s).replace(/[^一-鿿0-9a-z]/gi, ''); const g = new Set(); for (let i = 0; i < t.length - 1; i++) g.add(t.slice(i, i + 2)); return g; };
   const COVER = 0.5;
   let INDEX = null;
   function build(bank) {
     const list = [...new Set((bank || []).filter(x => typeof x === 'string' && x.length >= 4))];
     const df = new Map();
-    const rows = list.map(q => { const n = norm(q), g = grams(q); for (const k of g) df.set(k, (df.get(k) || 0) + 1); return { q, n, g, kind: KIND(n), slots: SLOTS.map(([, l]) => slotOf(n, l)) }; });
+    const rows = list.map(q => { const n = norm(q), g = grams(q); for (const k of g) df.set(k, (df.get(k) || 0) + 1); return { q, n, g, kind: KIND(n), locus: LOCUS.test(n), slots: SLOTS.map(([, l]) => slotOf(n, l)) }; });
     const N = rows.length, idf = k => Math.log((N + 1) / ((df.get(k) || 0) + 1));
     for (const r of rows) { let s = 0; for (const k of r.g) s += idf(k) ** 2; r.w = Math.sqrt(s); }
     INDEX = { rows, idf, size: list.length };
@@ -65,7 +68,7 @@
     let qw = 0; for (const x of g) qw += INDEX.idf(x) ** 2; qw = Math.sqrt(qw);
     const ORG = /協會|公會|工會|團體|社區|合作社|社員|理事|監事|會員|大會|章程|本會|會務|會址|立案|籌組|成立|改選|總幹事|圖記|募款|勸募|補助|志工/;
     if (!ORG.test(n)) return []; // 問句沒有任何團體會務的字眼（例如個人福利、寵物登記），不硬套題庫
-    const qs = SLOTS.map(([, l]) => slotOf(n, l)), qk = KIND(n);
+    const qs = SLOTS.map(([, l]) => slotOf(n, l)), qk = KIND(n), ql = LOCUS.test(n);
     const out = [];
     for (const r of INDEX.rows) {
       let s = 0; for (const x of g) if (r.g.has(x)) s += INDEX.idf(x) ** 2;
@@ -75,6 +78,7 @@
       if (cover < COVER) continue;
       if (!qs.every((v, i) => sameSet(v, r.slots[i]))) continue; // 團體類型、會議種類不一致
       if (qk !== r.kind) continue; // 問數量的只配問數量的，問期限的只配問期限的
+      if (ql !== r.locus) continue; // 問地點／對象的只配問地點／對象的
       out.push({ s, q: r.q });
     }
     out.sort((a, b) => b.s - a.s);
@@ -114,7 +118,7 @@
     const ORG = /協會|公會|工會|團體|社區|合作社|社員|理事|監事|會員|大會|章程|本會|會務|會址|立案|籌組|成立|改選|總幹事|圖記|募款|勸募|補助|志工/;
     if (!ORG.test(n)) return false;
     if (!SLOTS.every(([, l]) => sameSet(slotOf(n, l), slotOf(c, l)))) return false;
-    return KIND(n) === KIND(c);
+    return KIND(n) === KIND(c) && LOCUS.test(n) === LOCUS.test(c);
   }
   const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));
   const api = { norm, rank, understand, build, compatible, sameType, MIN, GAP };

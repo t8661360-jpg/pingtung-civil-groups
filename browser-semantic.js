@@ -98,12 +98,18 @@
   // 否定一致：一句有「沒、不、無、未、非」、另一句沒有，意思多半相反（例如「協會要換理事長」≠「協會沒人要接理事長」）；「能不能、要不要」這類問法不算
   const negOf = s => /[沒不無未非]/.test(String(s || '').replace(/能不能|可不可以|要不要|是不是|會不會|有沒有|行不行|好不好|需不需要|用不用|算不算|可否|是否/g, ''));
   const COMPARE = /一樣|不一樣|不同|差別|差在|差異|分別|區別|比較/;
+  /* 問法焦點（2026-12-14）：問「在哪裡／找誰／哪個單位」的，和問「怎麼做／可不可以」的不是同一件事。
+     語意模型看主題很準，但同一個主題裡分不出問的是哪一點（例如「改選的海報要怎麼做」會被配到「改選的海報要貼在哪裡」），
+     所以兩句要嘛都在問地點或對象，要嘛都不是，否則不直接換題，維持選單讓民眾自己選。 */
+  const LOCUS = /哪裡|哪兒|何處|在哪|去哪|到哪|放哪|貼哪|寄哪|寄到哪|送到哪|哪個地方|哪個單位|哪個機關|哪一個單位|哪個科|哪一科|哪個處|誰/;
+  const sameFocus = (q, cand) => LOCUS.test(String(q || '')) === LOCUS.test(String(cand || ''));
   const multiPart = q => String(q || '').split(/[，,？?；;。\s]/).filter(x => x.trim().length >= 4).length >= 2;
   // embed(text) → 正規化向量（有快取）。回傳 { ok, worst, why }
   async function wordCheck(q, cand, embed) {
     if (COMPARE.test(q) !== COMPARE.test(cand)) return { ok: false, why: 'compare' };
     if (POLAR.some(re => re.test(q) !== re.test(cand))) return { ok: false, why: 'polar' };
     if (negOf(q) !== negOf(cand)) return { ok: false, why: 'negation' };
+    if (!sameFocus(q, cand)) return { ok: false, why: 'focus' };
     const miss = missingWords(q, cand);
     if (!miss.length) return { ok: true, worst: 1 };
     const tc = clean(cand), cw = [...new Set([...bigrams(tc), ...tc])].filter(x => !(x.length === 1 && FN.has(x)));
@@ -131,7 +137,7 @@
     }
     return null;
   }
-  const api = { tokenize, basicTokens, vocabFrom, embedWith, parseIndex, topK, missingWords, wordCheck, choose, MIN, WORD_MIN };
+  const api = { tokenize, basicTokens, vocabFrom, embedWith, parseIndex, topK, missingWords, wordCheck, choose, sameFocus, MIN, WORD_MIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
 

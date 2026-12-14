@@ -23,6 +23,9 @@
   let base = (meta && meta.content || '').replace(/\/+$/, '');
   if (qs.get('sem') === '0') base = '';
   if (!base && qs.get('sem') === '1') base = 'https://pingtung-semantic.t8661360.workers.dev';
+  /* 自動化瀏覽器（全站檢查、巡檢排程）不查雲端，只用網頁內建模型：自動檢查一次幾千題，會把雲端的免費額度用光，
+     也會讓檢查結果跟著雲端狀態變動。網址加 ?sem=1 仍可強制測試。 */
+  if (typeof navigator !== 'undefined' && navigator.webdriver && qs.get('sem') !== '1') base = '';
   const BSM = () => window.BrowserSemantic;
   if ((!base && !BSM()) || typeof renderAnswer !== 'function') return;
   const LU = () => window.LocalUnderstand;
@@ -49,7 +52,9 @@
   const ASK = /嗎|呢|怎麼|怎樣|如何|什麼|甚麼|哪|多少|幾|多久|誰|能不能|可不可以|可以不|要不要|是不是|有沒有|會不會|行不行|算不算|需不需要|是否|可否|不$/;
   const asks = q => parts(q).filter(x => ASK.test(x)).length;
   const multiPart = (q, c) => parts(q).length >= 2 && asks(q) !== asks(c);
-  const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c));
+  // 問法焦點：問「在哪裡／找誰／哪個單位」的不能配到問「怎麼做／可不可以」的題目（同一主題、不同問點），反過來也一樣
+  const LOCUS = /哪裡|哪兒|何處|在哪|去哪|到哪|放哪|貼哪|寄哪|寄到哪|送到哪|哪個地方|哪個單位|哪個機關|哪一個單位|哪個科|哪一科|哪個處|誰/;
+  const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c)) && LOCUS.test(q) === LOCUS.test(c);
   function pick(q, top) {
     const lu = LU();
     for (const t of top || []) {
