@@ -15,6 +15,8 @@ const ACC = [
 const ACC_FLAT = []; (function walk(list, lvl, parent) { list.forEach((a, i) => { a.lvl = lvl; a.idx = i + 1; a.parent = parent; ACC_FLAT.push(a); if (a.kids) walk(a.kids, lvl + 1, a); }); })(ACC, 0, null);
 const ACC_BY = Object.fromEntries(ACC_FLAT.map(a => [a.k, a]));
 const accName = a => (!isBlank(S.fin.names[a.k]) ? S.fin.names[a.k] : a.name);
+/* 科目名稱：留空就是縣府範本的名稱，直接顯示在欄位裡，可以改寫 */
+DER.push([/^fin\.names\.(\w+)$/, m => (ACC_BY[m[1]] || {}).name || '']);
 function accVal(a, col) { if (a.kids) return a.kids.reduce((s, c) => s + accVal(c, col), 0); return num((S.fin.v[a.k] || {})[col]); }
 function accZero(a) { return ['b', 'pb', 'a'].every(c => accVal(a, c) === 0); }
 const finSurplus = col => accVal(ACC_BY.inc, col) - accVal(ACC_BY.exp, col);
@@ -48,6 +50,8 @@ function bsDerived(name) {
   return null;
 }
 function bsVal(name) { const raw = S.fin.bs[name]; if (hasNum(raw)) return num(raw); const d = bsDerived(name); return d == null ? 0 : d; }
+/* 資產負債表自動帶入的科目：留空時把自動算出的數字直接顯示在欄位裡，可以改寫 */
+DER.push([/^fin\.bs\.(.+)$/, m => { const d = bsDerived(m[1]); return d == null ? '' : String(d); }]);
 function bsGroupSum(g) { return g.kids.reduce((s, n) => s + bsVal(n), 0); }
 const bsAssets = () => BS_LEFT.reduce((s, g) => s + bsGroupSum(g), 0);
 const bsLiab = () => BS_RIGHT_L.reduce((s, g) => s + bsGroupSum(g), 0);

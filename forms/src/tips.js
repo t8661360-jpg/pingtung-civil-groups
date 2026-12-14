@@ -22,7 +22,7 @@ function guide(k) {
   const G = {
     home: '先選要辦理的事項。有「第1步、第2步」的請依序辦理，例如先開「選前理監事會」，再開「會員大會－改選」。',
     docs: '① 上方選這次要送的是「會前：開會通知」還是「會後：會議紀錄送件」。② 必備文件已自動勾選，選填的勾了才會出現。③ 財務報表、名冊等資料可以「線上填寫」或「上傳檔案」。',
-    fill: '由上往下逐區填寫，填完的區塊會打勾。同樣的資料只要填一次，會自動帶入每一份文件；標示「自動」的欄位已自動帶入，也可以直接改寫。',
+    fill: '由上往下逐區填寫，填完的區塊會打勾。同樣的資料只要填一次，會自動帶入每一份文件；標示「自動」的欄位已自動帶入（青綠色字），點進去就能直接修改。',
     dl: '先看最上方的「送件前自動檢查」：紅色是錯誤、黃色是提醒。沒問題再下載；Word 可以再修改，PDF 適合直接列印送件。',
   };
   if (!G[k]) return '';
@@ -135,11 +135,11 @@ function fieldTip(f, inp) {
   else if (/^m\.[^.]+\.[^.]+\.el\./.test(p)) d = '選舉結果，會帶入當選證明書與會議紀錄。';
   else { const o = ORG_TIPS.find(([re]) => re.test(p)); if (o) d = o[1]; else if (/\.\d+\./.test(p) && CELL_TIPS[last]) d = CELL_TIPS[last]; }
   if (last === 'idno' || /idno$/i.test(p)) { d = d || CELL_TIPS.idno; w = w.concat(idLines(p)); }
-  if (!d) { const ph = inp ? (inp.dataset.ph || inp.getAttribute('placeholder') || '') : ''; if (ph && !/^例/.test(ph)) d = `例如：${ph}`; else if (ph) d = ph; }
+  if (!d) { const ph = inp ? (inp.dataset.ph || (hasDerive(p) ? '' : inp.getAttribute('placeholder')) || '') : ''; if (ph && !/^例/.test(ph)) d = `例如：${ph}`; else if (ph) d = ph; }
   if (inp && inp.matches('[data-rdate]') && !/民國/.test(d)) d += (d ? ' ' : '') + '日期可以輸入 115/3/12、1150312 或 115年3月12日。';
   if (inp && inp.classList.contains('num')) d += (d ? ' ' : '') + '只填數字（元），不用加逗號；合計會自動計算。';
   if (f.classList && f.classList.contains('req') && inp && isBlank(inp.value) && isBlank(V(p))) w.push(TW('必填欄位，還沒填的話文件上會空著', 'warn'));
-  if (lab && lab.querySelector('.auto')) d += (d ? ' ' : '') + '「自動」：已自動帶入，可以直接改寫。';
+  if (lab && lab.querySelector('.auto')) d += (d ? ' ' : '') + '「自動」：系統已自動帶入（青綠色字），點進去可以直接修改；改過之後按「恢復自動」可以改回來。';
   const sec = f.closest('section.sec'), sk = sec && sec.dataset.sec, sc = S.ui.scen;
   const u = sk && SCEN[sc] ? docsUsing(sc, sk).map(x => x.name) : [];
   return { t, d: esc(d), w, u: u.length > 6 ? u.slice(0, 6).concat(`等 ${u.length} 份`) : u };

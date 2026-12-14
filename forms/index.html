@@ -136,6 +136,9 @@ input,select,textarea{font:inherit;color:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!important;box-shadow:0 0 0 3px rgba(15,118,110,.15)}
 ::placeholder{color:#93a3a0;opacity:1}
 .f:has(.auto) ::placeholder{color:#3a8f83}
+/* 自動帶入、還沒改過的內容：直接顯示在欄位裡（青綠色），點進去就能修改 */
+.f.au .in input,.f.au .in textarea,.f.au .in select,.bsr.au input{color:#1f7468}
+.in textarea{overflow-y:auto}
 .suf{color:var(--mute);font-size:.86rem;white-space:nowrap}
 .hint{font-size:.76rem;color:var(--mute);line-height:1.45}
 .dyn{font-size:.78rem;color:var(--pri-d);min-height:0}
@@ -199,6 +202,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!imp
 .lt2 .ta{width:34px;flex:none}
 .lt2 .ta button{border:0;background:transparent;width:34px;height:40px;color:#8b9996;display:grid;place-items:center}
 .lt2 input,.lt2 select{min-height:42px;padding:8px 10px}
+/* 移交清冊分冊：一冊一個可收合的區塊 */
+details.hol{border:1px solid #e3ebe9;border-radius:12px;margin-bottom:8px;background:#fff}
+details.hol>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;min-height:46px}
+details.hol>summary::-webkit-details-marker{display:none}
+details.hol>summary .ic{width:16px;height:16px;fill:none;stroke:#8b9996;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;transform:rotate(-90deg)}
+details.hol[open]>summary .ic{transform:none}
+details.hol>summary small{margin-left:auto;color:var(--mute);font-size:.78rem}
+details.hol>.lt2{padding:0 12px 12px}
+details.hol .num{text-align:center;padding-left:4px;padding-right:4px}
+/* 手機：備註另起一行，才看得到完整內容 */
+@media (max-width:560px){details.hol .tr{flex-wrap:wrap}details.hol .tr>span:nth-child(3){flex:1 1 100%!important}details.hol .tr.th>span:nth-child(3){display:none}details.hol .tr:not(.th){padding-bottom:8px;margin-bottom:2px;border-bottom:1px dashed #e3ebe9}}
 input.num{text-align:right;font-variant-numeric:tabular-nums}
 /* 按鈕 */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--pri);background:var(--pri);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;font-size:.95rem;min-height:46px}
@@ -226,6 +240,15 @@ input.num{text-align:right;font-variant-numeric:tabular-nums}
 .ar label{display:flex;flex-direction:column;gap:2px}
 .ar label small{font-size:.68rem;color:var(--mute)}
 .ar label input{min-height:40px;padding:7px 9px}
+.anr{display:flex;align-items:center;gap:8px}
+.anr .an{flex:1;min-width:0;width:auto}
+.ar b.an{display:block}
+.nb{flex:none;display:inline-flex;align-items:center;gap:3px;border:1px solid #d5dedb;background:#fff;color:var(--pri-d);border-radius:999px;font:inherit;font-size:.72rem;padding:3px 10px;line-height:1.5;cursor:pointer}
+.nb .ic{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nb.has{background:var(--pri-l);border-color:transparent;font-weight:600}
+.ant{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ant[hidden]{display:none}
+@media (max-width:560px){.ant{grid-template-columns:1fr}}
 .asub{border-top:1px solid #eef2f1}
 .asub>summary{list-style:none;cursor:pointer}
 .asub>summary::-webkit-details-marker{display:none}
@@ -286,7 +309,7 @@ input.num{text-align:right;font-variant-numeric:tabular-nums}
 #pv .pages{flex:1}
 .pvdock{padding:10px 12px calc(10px + var(--safe));background:#fff;border-top:1px solid var(--line)}
 /* 文件頁面 */
-.sheet{width:210mm;min-height:297mm;padding:18mm 16mm;background:#fff;color:#000;font-family:"DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif;text-align:left;text-spacing-trim:space-all;font-kerning:none;font-variant-east-asian:normal;font-feature-settings:"halt" 0,"palt" 0,"chws" 0}
+.sheet{width:210mm;min-height:297mm;padding:14mm;background:#fff;color:#000;font-family:"DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif;text-align:left;text-spacing-trim:space-all;font-kerning:none;font-variant-east-asian:normal;font-feature-settings:"halt" 0,"palt" 0,"chws" 0}
 .sheet.land{width:297mm;min-height:210mm}
 .sheet p{margin:0;white-space:pre-wrap;word-break:break-word}
 .sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -685,7 +708,10 @@ html.tips-on .docrow,html.tips-on .tile,html.tips-on .dock .btn{-webkit-touch-ca
 details.optf{margin-top:14px;border:1px dashed #cfdcd8;border-radius:12px;background:#fbfcfc}
 details.optf>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;font-weight:700;font-size:.9rem;color:var(--pri-d)}
 details.optf>summary::-webkit-details-marker{display:none}
-details.optf>summary small{font-weight:400;color:var(--mute);font-size:.78rem}
+details.optf>summary small{font-weight:400;color:var(--mute);font-size:.78rem;flex:none}
+details.optf>summary span{min-width:0}
+.grid>details.optf{margin-top:0}
+details.optf>summary{flex-wrap:wrap}
 details.optf>summary .ic{width:16px;height:16px}
 details.optf[open]>summary .ic{transform:rotate(45deg)}
 details.optf>.grid{padding:0 14px 12px}
@@ -939,10 +965,16 @@ function checkTwId(id) {
 
 /* ===== 文件模型 =====
  sheet: {name, cols:[相對寬度], size(pt), ls(行距), land(橫式), blocks:[...]}
- p: {t:'p', text, align:'c'|'r'|'j', size, bold, indent(em), hang(em), firstIndent, before, after(pt), sp(字距em)}
+ p: {t:'p', text, align:'c'|'r'|'j', size, bold, indent(em), hang(em), firstIndent, before, after(pt), sp(字距em),
+     kn(與下一段同頁), kp(與上一段同頁)}
  table: {t:'table', size, pad, rows:[{key, hdr, h(最小列高pt), cells:[{v, cs, rs, al, b, n(數字), f(公式樣板), h(底色), sz, va}]}]}
  pb: {t:'pb'} 分頁
 */
+/* 行高下限：Word 裡標楷體的自然行高約為字高的 1.3 倍，設得更小 Word 也會自動撐高。
+   預覽、PDF、Word 都用同一個下限，三種輸出的行數與分頁才會一致。 */
+const LH = v => Math.max(1.3, +v || 1.4);
+/* 紙張邊界（mm）：預覽、PDF、Word 相同，換行位置才會一樣 */
+const PAGE_MM = 14;
 const P = (text, o = {}) => ({ t: 'p', text, ...o });
 const T = (rows, o = {}) => ({ t: 'table', rows, ...o });
 const PB = () => ({ t: 'pb' });
@@ -985,33 +1017,37 @@ const ALC = { c: 'center', r: 'right', j: 'justify', l: 'left' };
 const htmlText = (s, fs) => esc(s).replace(SA_RE, (m, k, cx, cy) => `<span class="sa" data-sa="${k}" data-cx="${cx}" data-cy="${cy}" data-fs="${fs}">\u200b</span>`);
 function sheetHTML(sh) {
   const tot = sh.cols.reduce((a, b) => a + b, 0);
-  let h = `<div class="sheet${sh.land ? ' land' : ''}"${sh.dk ? ` data-dk="${esc(sh.dk)}" data-dsi="${sh.dsi || 0}"` : ''} style="font-size:${sh.size || 12}pt;line-height:${sh.ls || 1.4}">`;
+  let h = `<div class="sheet${sh.land ? ' land' : ''}"${sh.dk ? ` data-dk="${esc(sh.dk)}" data-dsi="${sh.dsi || 0}"` : ''} style="font-size:${sh.size || 12}pt;line-height:${LH(sh.ls)}">`;
+  let glue = false; // 上一個區塊要求「與下一段同頁」
   for (const b of sh.blocks) {
+    const nb = glue || !!b.kp; glue = !!b.kn;
     if (b.t === 'p') {
       const st = [`text-align:${ALC[b.align] || 'left'}`];
       if (b.size) st.push(`font-size:${b.size}pt`);
       if (b.bold) st.push('font-weight:700');
-      const ind = (b.indent || 0) + (b.hang || 0); if (ind) st.push(`padding-left:${ind}em`);
+      const ind = (b.indent || 0) + (b.hang || 0);
       if (b.hang) st.push(`text-indent:-${b.hang}em`);
       if (b.firstIndent) st.push(`text-indent:${b.firstIndent}em`);
       if (b.sp) st.push(`letter-spacing:${b.sp}em`);
-      if (b.lh) st.push(`line-height:${b.lh}`);
-      st.push(`margin:${b.before || 0}pt 0 ${b.after ?? 2}pt`);
-      h += `<p style="${st.join(';')}">${htmlText(b.text, b.size || sh.size || 12) || '&nbsp;'}</p>`;
+      if (b.lh) st.push(`line-height:${LH(b.lh)}`);
+      /* 段前、段後用 padding：和 Word 一樣相加，不像 margin 會互相合併 */
+      st.push(`padding:${b.before || 0}pt 0 ${b.after ?? 2}pt ${ind}em`);
+      h += `<p${nb ? ' data-nb="1"' : ''} style="${st.join(';')}">${htmlText(b.text, b.size || sh.size || 12) || '&nbsp;'}</p>`;
     } else if (b.t === 'pb') {
       h += '<div class="pb" data-pb="1"></div>';
     } else if (b.t === 'table') {
-      const pad = b.pad != null ? b.pad : 2;
-      h += `<table style="font-size:${b.size || sh.size}pt${b.noBorder ? '' : ''}"${b.noBorder ? ' class="nob"' : ''}><colgroup>${sh.cols.map(w => `<col style="width:${(w / tot * 100).toFixed(3)}%">`).join('')}</colgroup>`;
-      for (const L of layoutTable(b.rows)) {
-        h += `<tr${L.cont ? ' data-nb="1"' : ''}${L.row.h ? ` style="height:${L.row.h}pt"` : ''}>`;
+      const pad = b.pad != null ? b.pad : 2, lhT = LH(b.ls || 1.3);
+      h += `<table style="font-size:${b.size || sh.size}pt"${b.noBorder ? ' class="nob"' : ''}><colgroup>${sh.cols.map(w => `<col style="width:${(w / tot * 100).toFixed(3)}%">`).join('')}</colgroup>`;
+      layoutTable(b.rows).forEach((L, ri) => {
+        h += `<tr${L.cont || (nb && !ri) ? ' data-nb="1"' : ''}${L.row.h ? ` style="height:${L.row.h}pt"` : ''}>`;
         for (const p of L.pl) {
           const c = p.cell, st = [`text-align:${ALC[c.al] || 'left'}`, `padding:${pad}pt 3pt`];
+          if (lhT !== 1.3) st.push(`line-height:${lhT}`);
           if (c.b) st.push('font-weight:700'); if (c.sz) st.push(`font-size:${c.sz}pt`); if (c.va === 't') st.push('vertical-align:top'); if (c.va === 'b') st.push('vertical-align:bottom');
           h += `<td${p.cs > 1 ? ` colspan="${p.cs}"` : ''}${p.rs > 1 ? ` rowspan="${p.rs}"` : ''}${c.h ? ' class="h"' : ''} style="${st.join(';')}">${htmlText(cellText(c), c.sz || b.size || sh.size || 12)}</td>`;
         }
         h += '</tr>';
-      }
+      });
       h += '</table>';
     }
   }
@@ -1049,7 +1085,7 @@ async function toDocx(doc) {
   /* 印章：放在文字後方（黑字自然透出，等同色彩相乘），不透明度 90% */
   const imgRun = (it, fs, ls, top) => {
     const g = SP.geo(it), w = g.bw, h = g.bh;
-    const lineC = top ? 0 : fs * 1.25 * ls * PT_MM / 2;
+    const lineC = top ? 0 : fs * LH(ls) * PT_MM / 2;
     const ox = top ? it.ax - w / 2 + top.mx : g.dx - w / 2, oy = top ? it.ay - h / 2 + top.my : lineC + g.dy - h / 2;
     return new ImageRun({ data: SP.png(it.sid, g.rot), transformation: { width: w * PX_MM, height: h * PX_MM },
       floating: { horizontalPosition: { relative: top ? HR.PAGE : HR.CHARACTER, offset: Math.round(ox * 36000) }, verticalPosition: { relative: top ? VR.PAGE : VR.LINE, offset: Math.round(oy * 36000) },
@@ -1075,29 +1111,37 @@ async function toDocx(doc) {
   };
   const B1 = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
   const B0 = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  /* 行距用「最小行高」＝行高倍數 × 字高（pt），不用「多倍行高」：多倍行高會再乘上字型的自然行高，
+     標楷體會比預覽高三成，換了字型（手機、Mac）差更多，公文的署名、紀錄的簽章就會被擠到下一頁。 */
+  const lineOf = (sz, lh) => ({ line: Math.round(LH(lh) * sz * 20), lineRule: LineRuleType.AT_LEAST });
+  /* 關閉「中文與數字之間自動加空白」：每行能放的字數才會和預覽、PDF 相同 */
+  const CJK = { autoSpaceEastAsianText: false };
   const sections = doc.sheets.map(sh => {
-    const PW = sh.land ? 16838 : 11906, MX = 964, MY = 1020, CW = PW - 2 * MX;
+    const PW = sh.land ? 16838 : 11906, MX = Math.round(PAGE_MM * 56.693), MY = MX, CW = PW - 2 * MX;
     CUR = SP.sheet(sh); if (CUR) CUR.mg = { mx: MX / 56.693, my: MY / 56.693 };
     const tot = sh.cols.reduce((a, b) => a + b, 0);
     const colTw = sh.cols.map(w => Math.floor(w / tot * CW));
     const children = []; let pbNext = false;
-    for (const b of sh.blocks) {
-      if (b.t === 'pb') { pbNext = true; continue; }
+    const blocks = sh.blocks.filter(b => b.t === 'p' || b.t === 'table' || b.t === 'pb');
+    blocks.forEach((b, bi) => {
+      if (b.t === 'pb') { pbNext = true; return; }
+      const nx = blocks[bi + 1];
       if (b.t === 'p') {
-        const sz = b.size || sh.size || 12, em = sz * 20;
+        const sz = b.size || sh.size || 12, em = sz * 20, lh = b.lh || sh.ls;
         const ind = {};
         if (b.indent || b.hang) { ind.left = Math.round(((b.indent || 0) + (b.hang || 0)) * em); if (b.hang) ind.hanging = Math.round(b.hang * em); }
         if (b.firstIndent) ind.firstLine = Math.round(b.firstIndent * em);
-        children.push(new Paragraph({ children: runs(b.text, sz, b.bold, b.sp, b.lh || sh.ls || 1.3), alignment: AL[b.align] || AlignmentType.LEFT, indent: ind, pageBreakBefore: pbNext,
-          spacing: { before: Math.round((b.before || 0) * 20), after: Math.round((b.after ?? 2) * 20), line: Math.round(240 * (b.lh || sh.ls || 1.3)), lineRule: LineRuleType.AUTO } }));
+        children.push(new Paragraph({ children: runs(b.text, sz, b.bold, b.sp, lh), alignment: AL[b.align] || AlignmentType.LEFT, indent: ind, pageBreakBefore: pbNext,
+          keepNext: !!(b.kn || (nx && nx.kp)), ...CJK,
+          spacing: { before: Math.round((b.before || 0) * 20), after: Math.round((b.after ?? 2) * 20), ...lineOf(sz, lh) } }));
         pbNext = false;
       } else if (b.t === 'table') {
-        if (pbNext) { children.push(new Paragraph({ children: [], pageBreakBefore: true, spacing: { before: 0, after: 0 } })); pbNext = false; }
-        const tsz = b.size || sh.size || 12, pad = b.pad != null ? b.pad : 2;
+        if (pbNext) { children.push(new Paragraph({ children: [], pageBreakBefore: true, spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } })); pbNext = false; }
+        const tsz = b.size || sh.size || 12, pad = b.pad != null ? b.pad : 2, lhT = b.ls || 1.3;
         const bd = b.noBorder ? { top: B0, bottom: B0, left: B0, right: B0 } : { top: B1, bottom: B1, left: B1, right: B1 };
         const rows = layoutTable(b.rows).map(L => new TableRow({ cantSplit: true, tableHeader: !!L.row.hdr, height: L.row.h ? { value: Math.round(L.row.h * 20), rule: HeightRule.ATLEAST } : undefined, children: L.pl.map(p => {
           const c = p.cell, sz = c.sz || tsz;
-          const paras = cellText(c).split('\n').map(line => new Paragraph({ children: runs(line, sz, c.b, 0, b.ls || 1.1), alignment: AL[c.al] || AlignmentType.LEFT, spacing: { before: 0, after: 0, line: Math.round(240 * (b.ls || 1.1)), lineRule: LineRuleType.AUTO } }));
+          const paras = cellText(c).split('\n').map(line => new Paragraph({ children: runs(line, sz, c.b, 0, lhT), alignment: AL[c.al] || AlignmentType.LEFT, ...CJK, spacing: { before: 0, after: 0, ...lineOf(sz, lhT) } }));
           return new TableCell({ children: paras, columnSpan: p.cs > 1 ? p.cs : undefined, rowSpan: p.rs > 1 ? p.rs : undefined,
             width: { size: colTw.slice(p.col, p.col + p.cs).reduce((a, b) => a + b, 0), type: WidthType.DXA },
             verticalAlign: VA[c.va] || VerticalAlign.CENTER, borders: bd,
@@ -1105,13 +1149,23 @@ async function toDocx(doc) {
             shading: c.h ? { fill: 'F2F2F2', type: ShadingType.CLEAR, color: 'auto' } : undefined });
         }) }));
         children.push(new Table({ rows, width: { size: CW, type: WidthType.DXA }, columnWidths: colTw, layout: TableLayoutType.FIXED }));
+        /* 表格後面 Word 一定會補一個空段落；表格剛好排滿一頁時，那一行會多出一張空白頁，所以自己放一個 1pt 高的 */
+        if (!nx || nx.t !== 'p') children.push(new Paragraph({ children: [new TextRun({ text: '', size: 2 })], spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } }));
       }
-    }
+    });
     if (!children.length || (CUR && CUR.top.length)) children.push(new Paragraph({ children: runs('', sh.size || 12, false) }));
     return { properties: { page: { size: { width: 11906, height: 16838, orientation: sh.land ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT }, margin: { top: MY, bottom: MY, left: MX, right: MX } } }, children };
   });
   const d = new Document({ creator: '屏東縣人民團體會務文件線上填報', title: doc.title, styles: { default: { document: { run: { font: FONT, size: 24 } } } }, sections });
-  return Packer.toBlob(d);
+  /* 讓 Word 每行排的字數和預覽、PDF 一樣：關閉「中文與英文、數字之間自動加空白」和「標點溢出邊界」。
+     函式庫只會把其中一項寫在段落屬性的最後面（不是 Word 規定的順序），所以直接改寫 XML、放到規定的位置；做不到就用原本的輸出。 */
+  try {
+    const zip = Packer.compiler.compile(d), f = zip.file('word/document.xml');
+    const xml = (await f.async('string')).replace(/<w:autoSpaceDN w:val="false"\/>/g, '')
+      .replace(/<w:spacing w:before=/g, '<w:overflowPunct w:val="0"/><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:spacing w:before=');
+    zip.file('word/document.xml', xml);
+    return await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+  } catch (e) { return Packer.toBlob(d); }
 }
 
 /* ===== Excel (.xlsx) ===== */
@@ -1228,7 +1282,7 @@ async function toXlsx(doc) {
 /* ===== PDF ===== */
 async function toPdf(doc, onProgress) {
   const [h2c, jsp] = await Promise.all([loadLib('h2c'), loadLib('jspdf')]);
-  const MARG = 14;
+  const MARG = PAGE_MM;
   const stage = document.createElement('div'); stage.className = 'pdf-stage';
   document.body.appendChild(stage);
   let pdf = null;
@@ -1246,7 +1300,21 @@ async function toPdf(doc, onProgress) {
       const W = el.offsetWidth, H = el.offsetHeight, pageH = CHmm * (W / CWmm);
       const top0 = el.getBoundingClientRect().top;
       const forced = [...el.querySelectorAll('[data-pb]')].map(x => x.getBoundingClientRect().top - top0);
-      const bps = [...el.querySelectorAll('p, tr')].filter(x => !(x.tagName === 'TR' && x.dataset.nb)).map(x => x.getBoundingClientRect().top - top0).filter(y => y > 0);
+      const bps = [];
+      el.querySelectorAll('p, tr').forEach(x => {
+        if (!x.dataset.nb) bps.push(x.getBoundingClientRect().top - top0);
+        if (x.tagName !== 'P') return;
+        /* 長段落可以在行與行之間換頁；和 Word 一樣，頁尾、頁首至少各留兩行 */
+        const rg = document.createRange(); rg.selectNodeContents(x);
+        const ln = []; // 每一行文字的上緣、下緣
+        for (const r of [...rg.getClientRects()].filter(r => r.height > 2).sort((p, q) => p.top - q.top)) {
+          const c = ln[ln.length - 1];
+          if (c && r.top < c.t + (c.b - c.t) * 0.6) { c.t = Math.min(c.t, r.top); c.b = Math.max(c.b, r.bottom); } else ln.push({ t: r.top, b: r.bottom });
+        }
+        /* 切在上一行下緣與這一行上緣的正中間，任何字型都不會切到筆畫 */
+        if (ln.length >= 4) for (let i = 2; i <= ln.length - 2; i++) bps.push((ln[i - 1].b + ln[i].t) / 2 - top0);
+      });
+      bps.sort((p, q) => p - q);
       const slices = []; let a = 0;
       while (true) {
         const f = forced.find(y => y > a + 2 && y <= a + pageH);
@@ -1350,6 +1418,8 @@ const ACC = [
 const ACC_FLAT = []; (function walk(list, lvl, parent) { list.forEach((a, i) => { a.lvl = lvl; a.idx = i + 1; a.parent = parent; ACC_FLAT.push(a); if (a.kids) walk(a.kids, lvl + 1, a); }); })(ACC, 0, null);
 const ACC_BY = Object.fromEntries(ACC_FLAT.map(a => [a.k, a]));
 const accName = a => (!isBlank(S.fin.names[a.k]) ? S.fin.names[a.k] : a.name);
+/* 科目名稱：留空就是縣府範本的名稱，直接顯示在欄位裡，可以改寫 */
+DER.push([/^fin\.names\.(\w+)$/, m => (ACC_BY[m[1]] || {}).name || '']);
 function accVal(a, col) { if (a.kids) return a.kids.reduce((s, c) => s + accVal(c, col), 0); return num((S.fin.v[a.k] || {})[col]); }
 function accZero(a) { return ['b', 'pb', 'a'].every(c => accVal(a, c) === 0); }
 const finSurplus = col => accVal(ACC_BY.inc, col) - accVal(ACC_BY.exp, col);
@@ -1383,6 +1453,8 @@ function bsDerived(name) {
   return null;
 }
 function bsVal(name) { const raw = S.fin.bs[name]; if (hasNum(raw)) return num(raw); const d = bsDerived(name); return d == null ? 0 : d; }
+/* 資產負債表自動帶入的科目：留空時把自動算出的數字直接顯示在欄位裡，可以改寫 */
+DER.push([/^fin\.bs\.(.+)$/, m => { const d = bsDerived(m[1]); return d == null ? '' : String(d); }]);
 function bsGroupSum(g) { return g.kids.reduce((s, n) => s + bsVal(n), 0); }
 const bsAssets = () => BS_LEFT.reduce((s, g) => s + bsGroupSum(g), 0);
 const bsLiab = () => BS_RIGHT_L.reduce((s, g) => s + bsGroupSum(g), 0);
@@ -1596,7 +1668,10 @@ DER.push(
   [/^m\.([\w]+\.[\w]+)\.el\.chair$/, () => chairName()],
   [/^m\.([\w]+\.[\w]+)\.el\.stdSup$/, () => names(['常務監事']).join('、')],
   [/^m\.([\w]+\.[\w]+)\.el\.stdDirs$/, () => names(['常務理事']).join('、')],
-  [/^m\.([\w]+\.[\w]+)\.props\.(\d+)\.(\w+)$/, m => propDefault(m[1], +m[2], m[3])],
+  [/^m\.([\w]+\.[\w]+)\.props\.(\d+)\.(\w+)$/, m => propDefault(m[1], +m[2], m[3]) || (m[3] === 'grp' ? 'b' : '')],   // 自己新增的提案預設屬於「第一次籌備會議」（與會議紀錄的歸類一致）
+  /* 檢送會議紀錄公文右上角的檔號、保存年限（沿用縣府範本的預設值，可以改） */
+  [/^m\.([\w]+\.[\w]+)\.lFile$/, () => '02'],
+  [/^m\.([\w]+\.[\w]+)\.lKeep$/, m => MEET[m[1]].kind === 'pre' ? '5年' : '10年'],
 );
 
 /* ===== 提案範本（依縣府範本；年度、屆次、人名自動帶入） ===== */
@@ -1910,14 +1985,33 @@ function selDocs(sc) { return docsOf(sc).filter(x => isSel(sc, x)); }
 /* ===== 會議相關文件 ===== */
 const SUBL = (B, t, lv = 1, hang = 0, o = {}) => B.push(P(t, { indent: lv * 2, hang, ...o }));
 function heading() { let n = 0; return t => `${cn(++n)}、${t}`; }
+/* ---------- 排版工具：凸排寬度（全形字＝1、半形英數＝0.5） ---------- */
+const emW = s => { let w = 0; for (const ch of saStrip(s)) w += ch.charCodeAt(0) < 0x2000 ? 0.5 : 1; return w; };
+/** 行首編號（一、 （一） 1. ⒈ ① …）的寬度；沒有編號回傳 0。折行時對齊編號後面的文字 */
+const MARK_RE = /^(?:[（(][一二三四五六七八九十百\d]{1,3}[)）]|[一二三四五六七八九十百]{1,3}[、．]|\d{1,2}[、．.]|[０-９]{1,2}[、．.]|[\u2460-\u249B\u3220-\u3229])/;
+const markW = s => { const m = MARK_RE.exec(String(s ?? '')); return m ? emW(m[0]) : 0; };
+/** 多行文字：每行一段；行首有編號就凸排 */
+function LINES(B, text, indent = 0, o = {}) { String(text ?? '').split('\n').forEach(l => B.push(P(l, { indent, hang: markW(l), ...o }))); }
+/** 「標題：內容」：內容只有一行就接在標題後面；有好幾行就另起，每行一段、縮在標題文字底下並依行首編號凸排 */
+function HTXT(B, head, text, o = {}) {
+  const ls = String(text ?? '').split('\n').map(l => l.trimEnd()).filter((l, i, a) => l || a.length === 1);
+  if (ls.length <= 1) { B.push(P(`${head}${ls[0] ?? ''}`, o)); return; }
+  B.push(P(head, o)); const ind = markW(head) || 2; ls.forEach(l => B.push(P(l, { indent: ind, hang: markW(l) })));
+}
+/** 「標籤：內容」一段，折行對齊在標籤之後 */
+const KV = (label, text, o = {}) => P(`${label}${text ?? ''}`, { hang: emW(label), ...o });
+/** 標題：團體全名加上文件名稱排不進一行時分成兩行，不讓最後一兩個字掉到下一行 */
+function TITLE2(org, rest, o = {}) { const size = o.size || 16, max = Math.floor(182 / (size * 0.3528)) - 1; return emW(org + rest) <= max ? [TITLE(org + rest, o)] : [TITLE(org, { ...o, after: 0 }), TITLE(rest.replace(/^　+/, ''), o)]; }
+/** 檔號、保存年限：公文右上角 */
+const fileBox = (no, keep) => [P(`檔　　號：${no || ''}`, { size: 10, indent: 38, after: 0, lh: 1.3 }), P(`保存年限：${keep || ''}`, { size: 10, indent: 38, after: 4, lh: 1.3 })];
 function footSlot([lab, name]) {
   const L = String(lab).replace(/[\s　]/g, ''); let t = L === '理事長' ? '理事長' : '';
   if (!t && name) t = name === chairName() ? '理事長' : name === prepChair() ? '籌備會主任委員' : name === pname('總幹事') ? '總幹事' : '';
   return slotOf(t, name);
 }
-function signFooter(a, b) { return P(`${a[0]}　${a[1] || FW.repeat(4)}${STAMP(footSlot(a))}${FW.repeat(6)}${b[0]}　${b[1] || FW.repeat(4)}${STAMP(footSlot(b))}`, { before: 28 }); }
+/* 會議紀錄最後的簽章列：和前一行（散會）排在同一頁，不單獨掉到下一頁 */
+function signFooter(a, b) { return P(`${a[0]}　${a[1] || FW.repeat(4)}${STAMP(footSlot(a))}${FW.repeat(6)}${b[0]}　${b[1] || FW.repeat(4)}${STAMP(footSlot(b))}`, { before: 28, kp: 1 }); }
 const scenOf = mk => MEET[mk].scen;
-const yesNo = (on, t) => (on ? '■' : '□') + t;
 
 /* ---------- 理監事會：聯席／理事會／監事會（單獨） ---------- */
 const brdType = mk => { const v = (M(mk) || {}).brdType; return v === '理事會' || v === '監事會' ? v : '聯席'; };
@@ -1938,7 +2032,7 @@ const recipLabel = k => k === 'gov' ? `${S.org.county || '屏東縣'}政府` : R
 /** 開會事由：籌備會用勾選，其餘寫出會議名稱 */
 function noticeReason(mk) {
   const k = MEET[mk].kind, sc = scenOf(mk), t = O(cn(mTerm(mk)), '○'), n = O(cn(mNo(mk)), '○');
-  if (k === 'prep1' || k === 'prep2') return `${yesNo(k === 'prep1', '發起人暨第一次籌備會')}　　${yesNo(k === 'prep2', '第二次籌備會')}`;
+  if (k === 'prep1' || k === 'prep2') return k === 'prep1' ? '召開發起人暨第一次籌備會議' : '召開第二次籌備會議';
   if (k === 'foundAsm') return '召開第一屆第一次成立會員大會';
   const kind2 = `（${MV(mk, 'kind2') === '臨時會' ? '臨時會' : '定期會'}）`;
   if (k === 'pre' || k === 'brd') return `召開第${t}屆第${n}次${brdName(mk)}${sc === 'renew' && k === 'pre' ? '（改選前）' : ''}${kind2}`;
@@ -1947,35 +2041,46 @@ function noticeReason(mk) {
 }
 function docNotice(mk) {
   const m = M(mk), date = MV(mk, 'date'), o = S.org, prep = scenOf(mk) === 'prep', cty = o.county || '屏東縣';
-  const row = (lab, v, o2 = {}) => ({ cells: [{ v: lab, va: 't', ...o2.l }, { v: v ?? '', va: 't', ...o2.v }] });
   const att = noticeAtt(mk).map(x => x.name), role = signRole(mk), who = MV(mk, 'signName');
-  const tel = [`辦公　${o.phone || ''}`, ...(prep || o.homeTel ? [`住家　${o.homeTel || ''}`] : []), `手機　${o.mobile || ''}`].join('\n');
-  const out = recipOpts(mk).filter(x => x !== 'gov').map(x => yesNo(recipOn(mk, x), recipLabel(x))).join('　　');
-  const head = T([row('受文者：', recipOn(mk, 'gov') ? `${cty}政府` : '', { l: { sz: 14 }, v: { sz: 14 } }),
-    row('發文日期：', `中華民國${rd(MV(mk, 'noticeDate'))}`), row('發文字號：', docNo(m.noticeNo)), row('速別：', V(`m.${mk}.speed`) || '普通件'),
-    { cells: [{ v: '密等及解密條件或保密期限：', cs: 2 }] }, row('附件：', att.join('、'))], { size: 12, noBorder: true, pad: 0 });
-  const body = T([
-    row('開會事由：', noticeReason(mk)),
-    row('開會時間：', `中華民國${rd(date)}${date ? `（${weekday(date)}）` : '（星期　）'}${tm(MV(mk, 'time'))}`),
-    row('開會地點：', MV(mk, 'place')),
-    row('主持人：', MV(mk, 'chair')),
-    row('聯絡人及電話：', `${V('org.contact') || ''}\n${tel}`),
-    row('聯絡地址：', o.address || ''),
-    row('出席者：', out),
-    row('應出席人數：', `${BL(MV(mk, 'should'))}人`),
-    row('列席者：', recipOn(mk, 'gov') ? `敬請${cty}政府派員列席指導。` : ''),
-    row('副本：', V(`m.${mk}.cc`) || ''),
-    row('議程：', `一、報告事項${MV(mk, 'report') ? '\n' + MV(mk, 'report') : ''}\n二、重要討論事項\n${MV(mk, 'topics') || ''}`),
-    row('備註：', (m.noticeNote || '').trim()),
-  ], { size: 12, noBorder: true, pad: 0 });
+  /* 依公文格式：受文者與本文項目 16 號字，發文資料、出列席者、副本、備註 12 號字；每一項折行時對齊在標籤後面 */
+  const big = (lab, v) => KV(`${lab}：`, v ?? '', { size: 16, after: 1 });
+  const sm = (lab, v, o2 = {}) => KV(`${lab}：`, v ?? '', { size: 12, after: 0, ...o2 });
+  const others = recipOpts(mk).filter(x => x !== 'gov');
+  /* 公文格式不用勾選框：出席者直接列出有勾選的對象 */
+  const out = others.filter(x => recipOn(mk, x)).map(recipLabel).join('、');
+  const to = recipOn(mk, 'gov') ? `${cty}政府` : out;
+  /* 電話：只列有填的；都沒填（列印空白表）才留下空格讓人手寫 */
+  const tels = [['辦公', o.phone], ...(prep || o.homeTel ? [['住家', o.homeTel]] : []), ['手機', o.mobile]], filled = tels.filter(x => !isBlank(x[1]));
+  const tel = (filled.length ? filled : tels).map(([k, v]) => `${k}：${isBlank(v) ? FW.repeat(6) : v}`).join('　');
+  const contact = [V('org.contactTitle'), V('org.contact')].filter(x => !isBlank(x)).join('　');
   const roleName = { 理事長: '理事長', 籌備主委: '籌備主任委員', 發起人代表: '發起人代表' };
-  const sign = prep ? `${yesNo(role === '籌備主委', '籌備主任委員')}　${yesNo(role === '發起人代表', '發起人代表')}` : roleName[role];
-  return { title: '開會通知單', sheets: [{ name: '開會通知單', cols: [22, 78], size: 12, ls: 1.25, blocks: [
-    P('檔　　號：\n保存年限：', { align: 'r', size: 10, after: 4 }),
-    TITLE(`${orgFull()}${prep ? '籌備會' : ''}`, { size: 17, after: 0 }), TITLE('開會通知單', { size: 19, after: 6 }),
-    head, P('', { after: 2 }), body,
-    P(`${sign}　${O(who)}${STAMP(slotOf(SIGN_ROLES[role], who), '（蓋章）')}`, { align: 'c', size: 13, before: 10 }),
-  ] }] };
+  const sign = roleName[role] || '理事長';
+  const B = [
+    ...fileBox(V(`m.${mk}.fileNo`), V(`m.${mk}.keep`)),
+    ...TITLE2(`${orgFull()}${prep ? '籌備會' : ''}`, '　開會通知單', { size: 20, after: 10 }),
+    big('受文者', to),
+    sm('發文日期', `中華民國${rd(MV(mk, 'noticeDate'))}`, { before: 4 }), sm('發文字號', docNo(m.noticeNo)), sm('速別', V(`m.${mk}.speed`) || '普通件'),
+    sm('密等及解密條件或保密期限', ''), sm('附件', att.join('、'), { after: 8 }),
+    big('開會事由', noticeReason(mk)),
+    big('開會時間', `中華民國${rd(date)}${date ? `（${weekday(date)}）` : '（星期　）'}${tm(MV(mk, 'time'))}`),
+    big('開會地點', MV(mk, 'place')),
+    big('主持人', MV(mk, 'chair')),
+    big('聯絡人及電話', `${isBlank(contact) ? FW.repeat(4) : contact}　${tel}`),
+    big('聯絡地址', o.address || ''),
+    sm('出席者', out, { before: 6 }),
+    sm('應出席人數', `${BL(MV(mk, 'should'))}人`),
+    sm('列席者', recipOn(mk, 'gov') ? `敬請${cty}政府派員列席指導。` : ''),
+    sm('副本', V(`m.${mk}.cc`) || ''),
+    sm('議程', ''),
+    P('一、報告事項', { size: 12, indent: 2, after: 0 }),
+  ];
+  if (!isBlank(MV(mk, 'report'))) LINES(B, MV(mk, 'report'), 4, { size: 12, after: 0 });
+  B.push(P('二、重要討論事項', { size: 12, indent: 2, after: 0 }));
+  LINES(B, MV(mk, 'topics') || '', 4, { size: 12, after: 0 });
+  const note = (m.noticeNote || '').trim().split('\n');
+  B.push(sm('備註', note[0])); if (note.length > 1) LINES(B, note.slice(1).join('\n'), 3, { size: 12, after: 0 });
+  B.push(P(`${sign}　${O(who)}${STAMP(slotOf(SIGN_ROLES[role], who), '（蓋章）')}`, { size: 20, before: 22, kp: 1 }));
+  return { title: '開會通知單', sheets: [{ name: '開會通知單', cols: [1], size: 12, ls: 1.4, blocks: B }] };
 }
 
 /* ---------- 檢送會議紀錄公文（函） ---------- */
@@ -2030,38 +2135,41 @@ function letterD2(mk) {
   return `${heldText(mk)}，隨函檢附${attNames(sc).join('、')}呈請備查。`;
 }
 function letterBody(blocks, items) {
-  const CNL = ['一', '二', '三', '四', '五', '六'];
-  items.filter(Boolean).forEach((txt, i) => {
+  const CNL = ['一', '二', '三', '四', '五', '六'], list = items.filter(Boolean), many = list.length > 1;
+  list.forEach((txt, i) => {
     const lines = String(txt).split('\n');
-    blocks.push(P(`${items.filter(Boolean).length > 1 ? CNL[i] + '、' : ''}${lines[0]}`, { size: 16, indent: items.filter(Boolean).length > 1 ? 1 : 0, hang: items.filter(Boolean).length > 1 ? 2 : 0, after: 0 }));
-    lines.slice(1).forEach(l => blocks.push(P(l, { size: 16, indent: 3, hang: 2.5, after: 0 })));
+    blocks.push(P(`${many ? CNL[i] + '、' : ''}${lines[0]}`, { size: 16, indent: many ? 1 : 0, hang: many ? 2 : 0, after: 0 }));
+    /* 第二行起是分項（（一）（二）…）：縮在「一、」的文字底下，折行對齊分項編號後面 */
+    lines.slice(1).forEach(l => blocks.push(P(l, { size: 16, indent: many ? 3 : 2, hang: markW(l), after: 0 })));
   });
 }
-function govLetter({ keep = '10年', no, date, subject, items, signer, signerTitle = '理事長', signerName = chairName(), att = '如說明二' }) {
-  const kv = (k, v) => P(`${k}：${v || ''}`, { size: 12, indent: 15, after: 0 });
+function govLetter({ fileNo = '02', keep = '10年', no, date, subject, items, signer, signerTitle = '理事長', signerName = chairName(), att = '如說明二' }) {
+  const kv = (k, v) => KV(`${k}：`, v || '', { size: 12, indent: 22, after: 0 });
+  const contact = [V('org.contactTitle'), V('org.contact'), S.org.mobile].filter(x => !isBlank(x)).join('　');
+  const org = orgFull(), tsz = emW(org) <= 22 ? 20 : emW(org) <= 25 ? 18 : 16;
   const B = [
-    P(`檔號：02\n保存年限：${keep}`, { align: 'r', size: 10, after: 4 }),
-    TITLE(`${orgFull()}　函`, { size: 20, after: 10 }),
-    kv('機關地址', S.org.address), kv('聯 絡 人', `${V('org.contact')}${S.org.mobile ? '　' + S.org.mobile : ''}`), kv('聯絡電話', S.org.phone),
-    P('', { after: 2 }),
-    P(`受文者：${S.org.county || '屏東縣'}政府`, { size: 14, after: 6 }),
-    P(`發文日期：中華民國${rd(date)}`, { size: 12, after: 0 }),
-    P(`發文字號：${docNo(no)}`, { size: 12, after: 0 }),
-    P('速別：普通', { size: 12, after: 0 }), P('密等及解密條件：普通', { size: 12, after: 0 }),
-    P(`附件：${att}`, { size: 12, after: 10 }),
-    P(`主旨：${subject}`, { size: 16, hang: 3, after: 6 }),
-    P('說明：', { size: 16, after: 0 }),
+    ...fileBox(fileNo, keep),
+    TITLE(`${org}　函`, { size: tsz, after: 10 }),
+    kv('機關地址', S.org.address), kv('聯 絡 人', contact), kv('聯絡電話', S.org.phone),
+    KV('受文者：', `${S.org.county || '屏東縣'}政府`, { size: 16, before: 10, after: 4 }),
+    KV('發文日期：', `中華民國${rd(date)}`, { size: 12, after: 0 }),
+    KV('發文字號：', docNo(no), { size: 12, after: 0 }),
+    P('速別：普通件', { size: 12, after: 0 }), P('密等及解密條件或保密期限：', { size: 12, after: 0 }),
+    KV('附件：', att, { size: 12, after: 10 }),
+    KV('主旨：', subject, { size: 16, after: 6 }),
+    P('說明：', { size: 16, after: 0, kn: 1 }),
   ];
   letterBody(B, items);
-  B.push(P(`${signer}${STAMP(slotOf(signerTitle || '理事長', signerName), '（簽字章或私章）')}`, { size: 16, align: 'r', before: 30, after: 30 }));
-  B.push(P(`正本：${S.org.county || '屏東縣'}政府`, { size: 12, after: 0 }), P('副本：本會', { size: 12 }));
+  /* 依公文格式：正本、副本在說明之後，署名在最後；三行與說明的最後一段不分頁 */
+  B.push(KV('正本：', `${S.org.county || '屏東縣'}政府`, { size: 12, before: 16, after: 0, kp: 1 }), P('副本：本會', { size: 12, after: 0, kp: 1 }));
+  B.push(P(`${signer}${STAMP(slotOf(signerTitle || '理事長', signerName), '（簽字章或私章）')}`, { size: 20, before: 24, kp: 1 }));
   return B;
 }
 function docLetter(mk) {
   const m = M(mk), sc = scenOf(mk);
   const signer = sc === 'prep' ? `籌備會主委　${O(prepChair())}` : `理事長　${O(chairName())}`;
   const items = [MV(mk, 'd1'), MV(mk, 'd2'), m.d3 || ''];
-  const B = govLetter({ keep: MEET[mk].kind === 'pre' ? '5年' : '10年', no: m.letterNo, date: MV(mk, 'letterDate'), subject: MV(mk, 'subject'), items, signer, signerTitle: sc === 'prep' ? '籌備會主任委員' : '理事長', signerName: sc === 'prep' ? prepChair() : chairName(), att: sc === 'prep' ? '如文' : '如說明二' });
+  const B = govLetter({ fileNo: MV(mk, 'lFile'), keep: MV(mk, 'lKeep'), no: m.letterNo, date: MV(mk, 'letterDate'), subject: MV(mk, 'subject'), items, signer, signerTitle: sc === 'prep' ? '籌備會主任委員' : '理事長', signerName: sc === 'prep' ? prepChair() : chairName(), att: sc === 'prep' ? '如文' : '如說明二' });
   return { title: '檢送會議紀錄公文', sheets: [{ name: '檢送會議紀錄公文', cols: [1], size: 14, ls: 1.5, blocks: B }] };
 }
 function docAddrLetter() {
@@ -2074,19 +2182,32 @@ function docAddrLetter() {
 /* ---------- 會議紀錄 ---------- */
 function propBlock(B, mk, i, num, o = {}) {
   const reason = PV(mk, i, 'reason'), proposer = PV(mk, i, 'proposer'), desc = PV(mk, i, 'desc'), method = PV(mk, i, 'method'), res = PV(mk, i, 'res');
-  const head = o.style === 'tian' ? `提案${cn(num)}：` : o.style === 'an' ? `案由（${cn(num)}）：` : `（${cn(num)}）案由：`;
+  const tian = o.style === 'tian', an = o.style === 'an', no = `（${cn(num)}）`;
+  const head = tian ? `提案${cn(num)}：` : an ? `案由（${cn(num)}）：` : `${no}案由：`;
   let line = `${head}${reason || ''}`;
-  if (proposer) line = o.style === 'an' ? `${line}${FW.repeat(2)}提案人：${proposer}。` : `${line.replace(/。$/, '')}（提案人－${proposer}）。`;
-  SUBL(B, line, o.lv ?? 0, o.style === 'tian' ? 4 : 6);
-  const ind = o.style === 'tian' ? 0 : 1;
-  if (desc) desc.split('\n').forEach((l, j) => SUBL(B, j ? l : `說明：${l}`, ind, j ? 0 : 3, j ? { indent: ind * 2 + 3 } : {}));
-  if (method) SUBL(B, `辦法：${method}`, ind, 3);
-  SUBL(B, `${o.style === 'tian' ? '決　議' : '決議'}：${res || ''}`, ind, 3);
+  if (proposer) line = an ? `${line}${FW.repeat(2)}提案人：${proposer}。` : `${line.replace(/。$/, '')}（提案人－${proposer}）。`;
+  const base = (o.lv ?? 0) * 2;
+  B.push(P(line, { indent: base, hang: emW(head) }));
+  /* 說明、辦法、決議：排在「案由」兩個字的正下方（「提案一：」格式則與它同寬、「案由（一）：」格式縮兩格），折行對齊在冒號後面 */
+  const ind = base + (tian ? 0 : an ? 2 : emW(no));
+  const sub = (label, text) => {
+    const L = tian ? `${label[0]}　${label[1]}：` : `${label}：`, w = emW(L);
+    String(text ?? '').split('\n').forEach((l, k) => B.push(k ? P(l, { indent: ind + w, hang: markW(l) }) : P(L + l, { indent: ind, hang: w + markW(l) })));
+  };
+  if (desc) sub('說明', desc);
+  if (method) sub('辦法', method);
+  sub('決議', res || '');
 }
 function motionsBlock(B, mk, o = {}) {
   const ms = (M(mk).motions || []).filter(x => !isBlank(x.prop) || !isBlank(x.res));
   if (!ms.length) { B[B.length - 1].text += '無。'; return; }
-  ms.forEach((x, i) => { SUBL(B, `（${cn(i + 1)}）提案：${x.prop || ''}`, 0, 6); if (x.desc) SUBL(B, `說明：${x.desc}`, 1, 3); SUBL(B, `決議：${x.res || ''}`, 1, 3); });
+  const base = (o.lv ?? 0) * 2;
+  ms.forEach((x, i) => {
+    const no = `（${cn(i + 1)}）`, w = emW(no);
+    B.push(P(`${no}提案：${x.prop || ''}`, { indent: base, hang: w + 3 }));
+    if (x.desc) B.push(P(`說明：${x.desc}`, { indent: base + w, hang: 3 }));
+    B.push(P(`決議：${x.res || ''}`, { indent: base + w, hang: 3 }));
+  });
 }
 function elResult(list, seats, alt) {
   const c = (list || []).filter(r => !isBlank(r.name)).map((r, i) => ({ ...r, name: r.name.trim(), _i: i, v: num(r.votes) })).sort((a, b) => b.v - a.v || a._i - b._i);
@@ -2112,15 +2233,17 @@ function docMinutes(mk) {
   const B = ({ prep1: minPrep1, prep2: minPrep2, foundAsm: minFoundAsm, foundBrd: minFoundBrd, pre: minPre, asm: minAsm, postBrd: minPostBrd, brd: minBrd, dissolve: minDissolve })[k](mk);
   const multiCol = B.some(b => b.t === 'table' && b.cols);
   const cols = multiCol ? [5, 9, 6, 5, 9, 6, 5, 9, 6] : [1];
+  /* 「一、」「十一、」開頭的項目：折行時對齊在編號後面，不退回最左邊 */
+  B.forEach(b => { if (b.t === 'p' && !b.align && !b.hang && !b.firstIndent) { const w = markW(b.text); if (w) b.hang = w; } });
   return { title: '會議紀錄', sheets: [{ name: '會議紀錄', cols, size: 13, ls: 1.5, blocks: B.map(b => { if (b.t === 'table' && !b.cols) b.full = 1; return b; }) }] };
 }
 function infoLines(B, mk, o = {}) {
   const m = M(mk), d = MV(mk, 'date');
-  B.push(P(`時${FW}${FW}間：中華民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`));
-  B.push(P(`地${FW}${FW}點：${MV(mk, 'place')}`));
-  if (o.attend !== false) B.push(P(o.attendText || attendLine(mk)));
+  B.push(P(`時${FW}${FW}間：中華民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`, { hang: 5 }));
+  B.push(P(`地${FW}${FW}點：${MV(mk, 'place')}`, { hang: 5 }));
+  if (o.attend !== false) B.push(P(o.attendText || attendLine(mk), { hang: 5 }));
   if (o.counts) { B.push(P(`缺席人員：${BL(MV(mk, 'absent'))}人`)); B.push(P(`請假人員：${BL(m.leave)}人`)); }
-  if (o.obs) B.push(P(`列席人員：${m.obsNames || '無'}`));
+  if (o.obs) B.push(P(`列席人員：${m.obsNames || '無'}`, { hang: 5 }));
   B.push(P(`主${FW}${FW}席：${MV(mk, 'chair') || FW.repeat(6)}${FW.repeat(8)}紀錄：${MV(mk, 'rec') || ''}`));
 }
 function minPrep1(mk) {
@@ -2131,13 +2254,13 @@ function minPrep1(mk) {
   B.push(P(H(`推選主席：${MV(mk, 'chair') ? '推選' + MV(mk, 'chair') + '為主席。' : ''}`)));
   B.push(P(H(`主席致詞：${m.speech || '（略）'}`)));
   if (m.guest) B.push(P(H(`來賓致詞：${m.guest}`)));
-  B.push(P(H(`報告事項：${m.reportText || '（略）'}`)));
+  HTXT(B, H('報告事項：'), m.reportText || '（略）');
   const ps = propsOf(mk);
   B.push(P(H('發起人會議討論提案：')));
   let a = 0; ps.forEach((p, i) => { if ((p.grp || 'b') === 'a') propBlock(B, mk, i, ++a, { lv: 1 }); });
   B.push(P(H('第一次籌備會議討論提案（由主任委員主持）（非籌備委員屬列席性質，得先行離席）：')));
   let b = 0; ps.forEach((p, i) => { if ((p.grp || 'b') !== 'a') propBlock(B, mk, i, ++b, { lv: 1 }); });
-  B.push(P(H('臨時動議：'))); motionsBlock(B, mk);
+  B.push(P(H('臨時動議：'))); motionsBlock(B, mk, { lv: 1 });
   B.push(P(H(`散會：${tm(m.end)}。`)));
   B.push(signFooter(['主　　席', MV(mk, 'chair')], ['紀　　錄', MV(mk, 'rec')]));
   return B;
@@ -2149,22 +2272,22 @@ function minPrep2(mk) {
   B.push(P(H('會議開始'), { before: 6 }));
   B.push(P(H(`主席致詞：${m.speech || '（略）'}`)));
   if (m.guest) B.push(P(H(`來賓致詞：${m.guest}`)));
-  B.push(P(H(`報告事項：${m.reportText || '（略）'}`)));
+  HTXT(B, H('報告事項：'), m.reportText || '（略）');
   B.push(P(H('討論提案：')));
   propsOf(mk).forEach((p, i) => propBlock(B, mk, i, i + 1, { lv: 1 }));
-  B.push(P(H('臨時動議：'))); motionsBlock(B, mk);
+  B.push(P(H('臨時動議：'))); motionsBlock(B, mk, { lv: 1 });
   B.push(P(H(`散會：${tm(m.end)}。`)));
   B.push(signFooter(['主　　席', MV(mk, 'chair')], ['紀　　錄', MV(mk, 'rec')]));
   return B;
 }
 function minFoundAsm(mk) {
-  const m = M(mk), B = [TITLE(`${orgFull()}第一屆第一次會員大會會議紀錄`)];
+  const m = M(mk), B = [...TITLE2(orgFull(), '第一屆第一次會員大會會議紀錄')];
   infoLines(B, mk, { counts: true, obs: true });
   const H = heading();
   B.push(P(H(`主席致詞：${m.speech || '（略）'}`), { before: 6 }));
   B.push(P(H('主管機關致詞：（略）')));
   B.push(P(H(`來賓致詞：${m.guest || '（略）'}`)));
-  B.push(P(H(`報告事項：${m.reportText || '籌備會經費執行及會務推展情形'}`)));
+  HTXT(B, H('報告事項：'), m.reportText || '籌備會經費執行及會務推展情形');
   B.push(P(H('討論提案：')));
   propsOf(mk).forEach((p, i) => propBlock(B, mk, i, i + 1, { style: 'an' }));
   const { dr, sr } = elOf(mk);
@@ -2186,19 +2309,20 @@ function chairElection(B, mk, H, first) {
   return { t, stdD, ch, ss, chV: v(el.chairVotes), ssV: v(el.stdSupVotes), sdV: el.stdDirVotes ? `（${el.stdDirVotes}）` : '' };
 }
 function minFoundBrd(mk) {
-  const m = M(mk), B = [TITLE(`${orgFull()}第一屆第一次理、監事聯席會議紀錄`)];
+  const m = M(mk), B = [...TITLE2(orgFull(), '第一屆第一次理、監事聯席會議紀錄')];
   infoLines(B, mk, { attendText: `出席人員：${BL(m.attend)}人（理事${BL(m.attendDir)}人，監事${BL(m.attendSup)}人，詳如簽到名冊—需影印附於會議紀錄後）` });
-  B.push(P(`缺席人員：${m.absentNames || '無'}`), P(`請假人員：${m.leaveNames || '無'}`), P(`列席人員：${m.obsNames || '無'}`));
+  B.push(P(`缺席人員：${m.absentNames || '無'}`, { hang: 5 }), P(`請假人員：${m.leaveNames || '無'}`, { hang: 5 }), P(`列席人員：${m.obsNames || '無'}`, { hang: 5 }));
   const H = heading(), c = chairElection(B, mk, H, true);
   B.push(P(H(`主席致詞：${m.speech || '（略）'}`), { before: 6 }));
   B.push(P(H('主管機關致詞：（略）'))); B.push(P(H(`來賓致詞：${m.guest || '（略）'}`)));
-  B.push(P(H(`報告事項：${m.reportText || ''}`)));
+  HTXT(B, H('報告事項：'), m.reportText || '');
   B.push(P(H(`選舉事項：選舉第一屆${c.stdD ? '常務理事、' : ''}理事長及常務監事。`)));
   SUBL(B, staffLine(mk), 1);
   let q = 0;
-  if (c.stdD) { SUBL(B, `（${cn(++q)}）請出席理事選出本會第一屆常務理事。`, 0); SUBL(B, `選舉結果：${c.stdD}${c.sdV}【當選本會第一屆常務理事】。`, 1); }
-  SUBL(B, `（${cn(++q)}）請出席理事選出本會第一屆理事長。`, 0); SUBL(B, `選舉結果：${O(c.ch)}${c.chV || '　○票'}【當選本會第一屆理事長】。`, 1);
-  SUBL(B, `（${cn(++q)}）請出席監事選出本會第一屆常務監事。`, 0); SUBL(B, `選舉結果：${O(c.ss)}${c.ssV || '　○票'}【當選本會第一屆常務監事】。`, 1);
+  const elq = (ask, result) => { B.push(P(`（${cn(++q)}）${ask}`, { hang: 3 }), KV('選舉結果：', result, { indent: 3 })); };
+  if (c.stdD) elq('請出席理事選出本會第一屆常務理事。', `${c.stdD}${c.sdV}【當選本會第一屆常務理事】。`);
+  elq('請出席理事選出本會第一屆理事長。', `${O(c.ch)}${c.chV || '　○票'}【當選本會第一屆理事長】。`);
+  elq('請出席監事選出本會第一屆常務監事。', `${O(c.ss)}${c.ssV || '　○票'}【當選本會第一屆常務監事】。`);
   B.push(P(H('移交：籌備會主任委員將籌備期間之檔案、財產及人事等有關清冊一式四份移交第一屆理事長，由常務監事監交，並於十五日內接收完畢，分別簽章後，籌備會主任委員、理事長及團體各存一份、一份函報主管機關。主任委員與理事長為同一人時仍須辦理移交。'), { hang: 2 }));
   B.push(P(H(`第一屆理事長致詞。${m.chairSpeech ? m.chairSpeech : ''}`)));
   B.push(P(H('討論提案：')));
@@ -2209,14 +2333,14 @@ function minFoundBrd(mk) {
   return B;
 }
 function minPre(mk) {
-  const m = M(mk), d = MV(mk, 'date'), B = [TITLE(`${orgFull()}第${O(cn(mTerm(mk)), '○')}屆第${O(cn(mNo(mk)), '○')}次${brdType(mk) === '聯席' ? '理監事' : brdType(mk).slice(0, 1) + '事'}會議紀錄`)];
-  B.push(P(`時間：民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`), P(`地點：${MV(mk, 'place')}`));
+  const m = M(mk), d = MV(mk, 'date'), B = [...TITLE2(orgFull(), `第${O(cn(mTerm(mk)), '○')}屆第${O(cn(mNo(mk)), '○')}次${brdType(mk) === '聯席' ? '理監事' : brdType(mk).slice(0, 1) + '事'}會議紀錄`)];
+  B.push(P(`時間：民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`, { hang: 3 }), P(`地點：${MV(mk, 'place')}`, { hang: 3 }));
   B.push(P(`主席：理事長　${MV(mk, 'chair')}${FW.repeat(6)}記錄：${MV(mk, 'rec')}`));
-  B.push(P(`出席人員：應到理事${BL(names(DIR_ROLES).length || '')}人，應到監事${BL(names(SUP_ROLES).length || '')}人（附簽到表影本）`));
-  B.push(P(`理事：${MV(mk, 'dirNames')}`, { hang: 3 }), P(`監事：${MV(mk, 'supNames')}`, { hang: 3 }), P(`請假人員：${m.leaveNames || '無'}`));
+  B.push(P(`出席人員：應到理事${BL(names(DIR_ROLES).length || '')}人，應到監事${BL(names(SUP_ROLES).length || '')}人（附簽到表影本）`, { hang: 5 }));
+  B.push(P(`理事：${MV(mk, 'dirNames')}`, { hang: 3 }), P(`監事：${MV(mk, 'supNames')}`, { hang: 3 }), P(`請假人員：${m.leaveNames || '無'}`, { hang: 5 }));
   const H = heading();
   B.push(P(H(`主席致詞${m.speech ? '：' + m.speech : '（略）'}`), { before: 6 }));
-  B.push(P(H(`報告事項${m.reportText ? '：' + m.reportText : '（略）'}`)));
+  if (m.reportText) HTXT(B, H('報告事項：'), m.reportText); else B.push(P(H('報告事項（略）')));
   B.push(P(H('討論提案：')));
   propsOf(mk).forEach((p, i) => propBlock(B, mk, i, i + 1, { style: 'tian' }));
   B.push(P(H('臨時動議：'))); motionsBlock(B, mk);
@@ -2225,7 +2349,7 @@ function minPre(mk) {
   return B;
 }
 function minAsm(mk) {
-  const m = M(mk), sc = scenOf(mk), d = MV(mk, 'date'), B = [TITLE(`${orgFull()}${mTitle(mk)}會議紀錄`)];
+  const m = M(mk), sc = scenOf(mk), d = MV(mk, 'date'), B = [...TITLE2(orgFull(), `${mTitle(mk)}會議紀錄`)];
   const H = heading(), sub = (t, lv = 1, hang = 0) => SUBL(B, t, lv, hang);
   B.push(P(H(`時　　間：中華民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`)));
   B.push(P(H(`地　　點：${MV(mk, 'place')}`)));
@@ -2233,7 +2357,7 @@ function minAsm(mk) {
   B.push(P(H(`缺席人員：${BL(MV(mk, 'absent'))}人。`)), P(H(`請假人員：${BL(m.leave)}人。`)), P(H(`列席人員：${BL(m.obs)}人。`)));
   B.push(P(H(`主　　席：${MV(mk, 'chair') || FW.repeat(6)}${FW.repeat(4)}紀錄：${MV(mk, 'rec') || ''}`)));
   B.push(P(H(`主席致詞：${m.speech || '（略）'}${m.speech ? '' : '。'}`)), P(H('主管機關代表致詞：（略）。')));
-  B.push(P(H(`上年度工作報告${m.reportText ? '：' : '。'}`))); if (m.reportText) sub(m.reportText, 1);
+  B.push(P(H(`上年度工作報告${m.reportText ? '：' : '。'}`))); if (m.reportText) LINES(B, m.reportText, 2);
   B.push(P(H('討論事項：')));
   propsOf(mk).forEach((p, i) => propBlock(B, mk, i, i + 1));
   B.push(P(H('臨時動議：'))); motionsBlock(B, mk);
@@ -2241,16 +2365,18 @@ function minAsm(mk) {
     const el = M(mk).el || {}, { dr, sr } = elOf(mk);
     const vl = l => l.map(c => `${c.name}（${c.votes === '' || c.votes == null ? '　' : c.votes}票）`).join('、');
     B.push(P(H('選舉')));
+    /* 分項排在（一）（二）（三）的文字底下；名單折行時對齊在「理事：」之後 */
+    const it = (label, text) => B.push(KV(label, text, { indent: 3 }));
     sub('（一）推選選務工作人員：', 0);
-    sub(`1.監票員：${O(el.jp)}${FW.repeat(2)}2.發票員：${O(el.fp)}`); sub(`3.唱票員：${O(el.cp)}${FW.repeat(2)}4.記票員：${O(el.jip)}`);
+    B.push(P(`1.監票員：${O(el.jp)}${FW.repeat(2)}2.發票員：${O(el.fp)}`, { indent: 3 }), P(`3.唱票員：${O(el.cp)}${FW.repeat(2)}4.記票員：${O(el.jip)}`, { indent: 3 }));
     sub('（二）選舉得票數：', 0);
-    sub(`1.理事：${dr.all.length ? vl(dr.all) : '（候選人姓名）（得票數）'}`, 1, 2); sub(`2.監事：${sr.all.length ? vl(sr.all) : '（候選人姓名）（得票數）'}`, 1, 2);
+    it('1.理事：', dr.all.length ? vl(dr.all) : '（候選人姓名）（得票數）'); it('2.監事：', sr.all.length ? vl(sr.all) : '（候選人姓名）（得票數）');
     const altL = l => l.length ? l.map((c, i) => `第${cn(i + 1)}候補${c.name}`).join('、') : '無';
     sub('（三）當選人：', 0);
-    sub(`1.理事：${dr.win.length ? vl(dr.win) : (names(DIR_ROLES).join('、') || '（當選人姓名）（得票數）')}`, 1, 2);
-    sub(`2.監事：${sr.win.length ? vl(sr.win) : (names(SUP_ROLES).join('、') || '（當選人姓名）（得票數）')}`, 1, 2);
-    sub(`3.候補理事：${dr.all.length ? altL(dr.alt) : (names(['候補理事']).map((n, i) => `第${cn(i + 1)}候補${n}`).join('、') || '無')}`, 1, 2);
-    sub(`4.候補監事：${sr.all.length ? altL(sr.alt) : (names(['候補監事']).map((n, i) => `第${cn(i + 1)}候補${n}`).join('、') || '無')}`, 1, 2);
+    it('1.理事：', dr.win.length ? vl(dr.win) : (names(DIR_ROLES).join('、') || '（當選人姓名）（得票數）'));
+    it('2.監事：', sr.win.length ? vl(sr.win) : (names(SUP_ROLES).join('、') || '（當選人姓名）（得票數）'));
+    it('3.候補理事：', dr.all.length ? altL(dr.alt) : (names(['候補理事']).map((n, i) => `第${cn(i + 1)}候補${n}`).join('、') || '無'));
+    it('4.候補監事：', sr.all.length ? altL(sr.alt) : (names(['候補監事']).map((n, i) => `第${cn(i + 1)}候補${n}`).join('、') || '無'));
     B.push(P(H('主席當場宣布當選名單，無人異議。')));
   }
   B.push(P(H(`散　　會：${tm(m.end)}。`)));
@@ -2258,7 +2384,7 @@ function minAsm(mk) {
   return B;
 }
 function minPostBrd(mk) {
-  const m = M(mk), d = MV(mk, 'date'), B = [TITLE(`${orgFull()}${mTitle(mk)}紀錄`)];
+  const m = M(mk), d = MV(mk, 'date'), B = [...TITLE2(orgFull(), `${mTitle(mk)}紀錄`)];
   const H = heading(), sub = (t, lv = 1, hang = 0) => SUBL(B, t, lv, hang), c = chairElection(B, mk, H, false);
   B.push(P(H(`時　　間：中華民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`)));
   B.push(P(H(`地　　點：${MV(mk, 'place')}`)));
@@ -2270,9 +2396,9 @@ function minPostBrd(mk) {
   B.push(P(H(`選舉${c.t}${c.stdD ? '常務理事、' : ''}常務監事及理事長：`)));
   sub('當選人：');
   let q = 0;
-  if (c.stdD) sub(`${++q}.常務理事：${c.stdD}${c.sdV}`, 1, 2);
-  sub(`${++q}.常務監事：${c.ss || '（當選人姓名及得票數）'}${c.ssV ? `（${c.ssV.trim()}）` : ''}`, 1, 2);
-  sub(`${++q}.理事長：${c.ch || '（當選人姓名及得票數）'}${c.chV ? `（${c.chV.trim()}）` : ''}`, 1, 2);
+  if (c.stdD) B.push(KV(`${++q}.常務理事：`, `${c.stdD}${c.sdV}`, { indent: 2 }));
+  B.push(KV(`${++q}.常務監事：`, `${c.ss || '（當選人姓名及得票數）'}${c.ssV ? `（${c.ssV.trim()}）` : ''}`, { indent: 2 }));
+  B.push(KV(`${++q}.理事長：`, `${c.ch || '（當選人姓名及得票數）'}${c.chV ? `（${c.chV.trim()}）` : ''}`, { indent: 2 }));
   sub('主席當場宣布當選結果，無人異議。');
   B.push(P(H('討論提案：')));
   propsOf(mk).forEach((p, i) => propBlock(B, mk, i, i + 1));
@@ -2282,20 +2408,20 @@ function minPostBrd(mk) {
   return B;
 }
 function minBrd(mk) {
-  const m = M(mk), d = MV(mk, 'date'), B = [TITLE(`${orgFull()}第${O(cn(mTerm(mk)), '○')}屆第${O(cn(mNo(mk)), '○')}次${brdType(mk) === '聯席' ? '理監事' : brdType(mk).slice(0, 1) + '事'}會議紀錄`)];
-  B.push(P(`時間：民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`), P(`地點：${MV(mk, 'place')}`));
+  const m = M(mk), d = MV(mk, 'date'), B = [...TITLE2(orgFull(), `第${O(cn(mTerm(mk)), '○')}屆第${O(cn(mNo(mk)), '○')}次${brdType(mk) === '聯席' ? '理監事' : brdType(mk).slice(0, 1) + '事'}會議紀錄`)];
+  B.push(P(`時間：民國${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`, { hang: 3 }), P(`地點：${MV(mk, 'place')}`, { hang: 3 }));
   B.push(P(`主席：理事長　${MV(mk, 'chair')}${FW.repeat(6)}記錄：${MV(mk, 'rec')}`));
-  B.push(P(`出席人員：應到理事${BL(names(DIR_ROLES).length || '')}人，應到監事${BL(names(SUP_ROLES).length || '')}人（附簽到表影本）`));
-  B.push(P(`理事：${MV(mk, 'dirNames')}`, { hang: 3 }), P(`監事：${MV(mk, 'supNames')}`, { hang: 3 }), P(`請假人員：${m.leaveNames || '無'}`));
+  B.push(P(`出席人員：應到理事${BL(names(DIR_ROLES).length || '')}人，應到監事${BL(names(SUP_ROLES).length || '')}人（附簽到表影本）`, { hang: 5 }));
+  B.push(P(`理事：${MV(mk, 'dirNames')}`, { hang: 3 }), P(`監事：${MV(mk, 'supNames')}`, { hang: 3 }), P(`請假人員：${m.leaveNames || '無'}`, { hang: 5 }));
   const H = heading(), sub = (t, lv = 1, hang = 0) => SUBL(B, t, lv, hang);
   B.push(P(H(`主席致詞${m.speech ? '：' + m.speech : ''}`), { before: 6 }));
   B.push(P(H('報告事項')));
   sub('（一）會務報告：', 0);
   const p = MV(mk, 'cntPerson'), s = MV(mk, 'cntSuspended'), sp = MV(mk, 'cntSponsor');
   const tot = [p, s, sp].some(hasNum) ? String(num(p) + num(s) + num(sp)) : '';
-  sub(`1.會籍：截至民國${rd(MV(mk, 'asOf'))}止，本會現有會員狀況如下：（1）個人會員：${BL(p)}人（2）停權會員：${BL(s)}人（3）贊助會員：${BL(sp)}人，共計：${BL(tot)}人。`, 1, 2);
-  sub(`2.財務狀況：本季經費收支報表，詳如附件。（附件一）`, 1, 2);
-  sub(`（二）業務報告：${m.reportText || ''}`, 0, 6);
+  B.push(P(`1.會籍：截至民國${rd(MV(mk, 'asOf'))}止，本會現有會員狀況如下：（1）個人會員：${BL(p)}人（2）停權會員：${BL(s)}人（3）贊助會員：${BL(sp)}人，共計：${BL(tot)}人。`, { indent: 3, hang: 1 }));
+  B.push(P('2.財務狀況：本季經費收支報表，詳如附件。（附件一）', { indent: 3, hang: 1 }));
+  { const rt = String(m.reportText || '').split('\n'); B.push(P(`（二）業務報告：${rt[0]}`, { hang: 3 })); if (rt.length > 1) LINES(B, rt.slice(1).join('\n'), 3); }
   B.push(P(H('討論提案：')));
   const ps = propsOf(mk); const style = S.ui.boardAddr ? 'an' : 'tian';
   ps.forEach((x, i) => propBlock(B, mk, i, i + 1, { style }));
@@ -2305,7 +2431,7 @@ function minBrd(mk) {
   return B;
 }
 function minDissolve(mk) {
-  const m = M(mk), d = MV(mk, 'date'), r = S.x.report, B = [TITLE(`${orgFull()}${mTitle(mk)}會議紀錄`)];
+  const m = M(mk), d = MV(mk, 'date'), r = S.x.report, B = [...TITLE2(orgFull(), `${mTitle(mk)}會議紀錄`)];
   const H = heading(), sub = (t, lv = 1, hang = 0) => SUBL(B, t, lv, hang);
   B.push(P(H(`日　　期：${rd(d)}${d ? `（${weekday(d)}）` : ''}${tm(MV(mk, 'time'))}`)));
   B.push(P(H(`地　　點：${MV(mk, 'place')}`)));
@@ -2313,9 +2439,14 @@ function minDissolve(mk) {
   B.push(P(H(`出席人員：應出席：${BL(MV(mk, 'should'))}人、實際出席：${BL(m.attend)}人`)));
   B.push(P(H(`列席人員：${m.obsNames || '無'}`)));
   B.push(P(H(`主席致詞：${m.speech || '略'}`)));
-  B.push(P(H(`報告事項：${m.reportText || `本會因${r.reason || '……'}因素，且會員人數亦縮減至目前的${BL(voterCount() || '')}人，以致會務無法繼續推動，決定今天邀請各位會員召開本次大會，討論本會解散情形。`}`), { hang: 2 }));
+  HTXT(B, H('報告事項：'), m.reportText || `本會因${r.reason || '……'}因素，且會員人數亦縮減至目前的${BL(voterCount() || '')}人，以致會務無法繼續推動，決定今天邀請各位會員召開本次大會，討論本會解散情形。`);
   B.push(P(H('討論提案：')));
-  propsOf(mk).forEach((p, i) => { SUBL(B, `（${cn(i + 1)}）${PV(mk, i, 'reason')}`, 0, 4); const de = PV(mk, i, 'desc'); if (de) sub(`說明：${de}`, 1, 3); sub(`決議：${PV(mk, i, 'res')}`, 1, 3); });
+  propsOf(mk).forEach((p, i) => {
+    const no = `（${cn(i + 1)}）`, w = emW(no), de = PV(mk, i, 'desc');
+    B.push(P(`${no}${PV(mk, i, 'reason')}`, { hang: w }));
+    if (de) String(de).split('\n').forEach((l, k) => B.push(k ? P(l, { indent: w + 3, hang: markW(l) }) : P(`說明：${l}`, { indent: w, hang: 3 + markW(l) })));
+    B.push(P(`決議：${PV(mk, i, 'res')}`, { indent: w, hang: 3 }));
+  });
   B.push(P(H('臨時動議：'))); motionsBlock(B, mk);
   B.push(P(H(`散會${m.end ? '：' + tm(m.end) + '。' : ''}`)));
   B.push(signFooter(['主　　席', MV(mk, 'chair')], ['紀　　錄', MV(mk, 'rec')]));
@@ -2343,9 +2474,9 @@ function docSignAsm(mk) {
   const list = []; const seen = new Set();
   peopleSorted().filter(r => [...DIR_ROLES, ...SUP_ROLES, '候補理事', '候補監事'].includes(r.role) && !isBlank(r.name)).forEach(r => { list.push({ role: r.role, name: r.name.trim() }); seen.add(r.name.trim()); });
   membersNamed().filter(isVoter).forEach(x => { if (!seen.has(x.name.trim())) { list.push({ role: x.type === '團體會員' ? '團體會員' : '會員', name: x.name.trim() }); seen.add(x.name.trim()); } });
-  const blanks = list.length ? 4 : 18;
-  for (let i = 0; i < blanks; i++) list.push({ role: '', name: '' });
-  const per = 16, B = [];
+  /* 空白列補到最後一頁排滿為止（每頁 16 列），不會為了一兩列空白多出一張幾乎全空的頁面 */
+  const per = 16, B = [], total = Math.max(per, Math.ceil(list.length / per) * per);
+  while (list.length < total) list.push({ role: '', name: '' });
   const head = () => [
     { hdr: true, cells: [{ v: `${orgFull()}\n${mTitle(mk)}簽到簿`, cs: 4, al: 'c', b: true, sz: 13 }, { v: signHead(mk), cs: 2, sz: 10 }] },
     { hdr: true, cells: ['序號', '職稱', '姓名', '親自出席簽名欄', '委託出席簽名欄', '備註(委託人)'].map(v => ({ v, ...L })) },
@@ -2381,7 +2512,7 @@ function docSignBrd(mk) {
 function docCover(mk) {
   const sc = scenOf(mk), d = MV(mk, 'date');
   const word = sc === 'found' ? '成立會員大會手冊' : '會員大會手冊';
-  const head = sc === 'found' ? '第1屆第1次' : `第${O(mTerm(mk), '○')}屆第${O(mNo(mk), '○')}次`;
+  const head = sc === 'found' ? '第一屆第一次' : `第${O(cn(mTerm(mk)), '○')}屆第${O(cn(mNo(mk)), '○')}次`;   // 與會議紀錄、議程的寫法一致（國字）
   return { title: '手冊封面', sheets: [{ name: '手冊封面', cols: [1], size: 16, ls: 1.4, blocks: [
     P(orgFull(), { align: 'c', size: 24, bold: true, before: 40, after: 6 }),
     P(head, { align: 'c', size: 20, after: 26 }),
@@ -2678,9 +2809,27 @@ function docApplyG() {
 }
 
 /* ---------- 移交清冊 ---------- */
+/** 移交清冊各分冊的預設內容（[名稱, 數量, 備註]）：填寫頁與文件共用；每一格都可以在填寫頁修改，空白列可以自己補 */
+function handoverLists(sc) {
+  const found = sc === 'found', ms = memberStats().total, cnt = `共${ms ? ms : FW.repeat(3)}員`, o = orgFull();
+  const L = [];
+  if (!found) L.push({ k: 'seal', title: '印信移交清冊', hdr: ['印　　　文', '數量(枚)', '備註'], items: [[o, '1', '長方型章'], [`${o}理事長印`, '1', '理事長職章'], [o, '1', '支票專用章'], [o, '1', '圖記(大印)'], [`${o}收發章`, '1', '橡皮圖章']] });
+  L.push({ k: 'efile', title: '電子檔案移交清冊', hdr: ['類　　別', '數量', '備　　註'], items: [['會務', '', '章程、會議議程、開會通知、會議紀錄'], ['業務', '', '發文範本、活動辦理成果、照片等'], ['財產', '', '決算表、工作計畫、預算表、其他帳冊'], ['人事', '', '會員名冊、理監事簡歷冊、聘僱人員名冊'], [], [], []] });
+  L.push({ k: 'biz', title: '業務移交清冊', hdr: ['類　　別', '數量(本)', '備　　註'], items: found
+    ? [['立案資料', '', '立案公文、立案證書'], ['章程', '', '章程修改備查文'], ['會議資料', '', ''], ['活動辦理資料', '', ''], ['收發文登記簿', '', ''], ['收發文文實體', '', ''], [], []]
+    : [['立案資料', '', '立案公文、立案證書'], ['印信', '', '核准啟用印信文'], ['章程', '', '章程修改備查文'], ['法人登記', '', '法人登記證書、法人登記備查文、法人登記相關資料'], ['稅務資料', '', '國稅局稅籍資料（含統編）、所得利息免扣繳証明'], ['年度會議資料', '', ''], ['活動辦理資料', '', ''], ['收發文登記簿', '', ''], ['收發文文實體', '', ''], []] });
+  L.push({ k: 'prop', title: '財產移交清冊', hdr: ['檔案名稱', '數量(本)', '備　　註'], items: [['預算書表', '', ''], ['決算書表', '', ''], ['銀行存款－一般', '', '附存摺影本及銀行往來對帳單明細表'], ['銀行存款－基金專戶', '', '附存摺影本及銀行往來對帳單明細表'], ['日記簿', '', ''], ['總分類帳', '', ''], ['財產登記簿', '', '附財產之處理文件'], ['明細分類帳', '', ''], ['會計憑簿', '', ''], []] });
+  L.push({ k: 'hr', title: '人事移交清冊', hdr: ['檔案名稱', '數量(本)', '備　　註'], items: found
+    ? [['會員入會申請書', '', cnt], ['會員名冊', '', cnt], ['服務規則', '', ''], [], []]
+    : [['會員入會申請書', '', cnt], ['會員名冊', '', cnt], ['待遇－職稱、薪給', '', ''], ['服務規則', '', ''], ['考勤－平時、年終', '', ''], ['資遣、退職', '', ''], ['退休、撫恤', '', ''], ['選任職員', '', '歷屆理、監事簡歷冊資料']] });
+  return L;
+}
+/* 分冊每一格：留空＝範本的預設內容 */
+DER.push([/^x\.handover\.L\.(found|renew)\.(\w+)\.(\d+)\.([nqr])$/, m => { const l = handoverLists(m[1]).find(x => x.k === m[2]), it = l && l.items[+m[3]]; return (it && it[{ n: 0, q: 1, r: 2 }[m[4]]]) || ''; }]);
 function docHandover(sc) {
   const x = S.x.handover, found = sc === 'found', L = { al: 'c', h: true, b: true };
   const t2 = found ? '一' : O(cn(mTerm('renew.asm')), '○'), t1 = found ? '籌備會' : O(cn(num(mTerm('renew.asm')) - 1), '○');
+  const all = handoverLists(found ? 'found' : 'renew');
   const lists = found ? ['電子檔案移交清冊', '業務移交清冊', '財產移交清冊', '人事移交清冊'] : ['圖記移交清冊', '電子檔案移交清冊', '業務移交清冊', '財產移交清冊', '人事移交清冊'];
   const CAP = ['壹', '貳', '參', '肆', '伍'];
   const head = [
@@ -2690,19 +2839,13 @@ function docHandover(sc) {
     { h: 24, cells: [{ v: '合　　　　　計', al: 'c' }, { v: CAP[lists.length - 1], al: 'c' }, { v: '' }] },
     { h: 150, cells: [{ v: '', cs: 2 }, { v: `移交人　${found ? '卸任籌備會主任委員' : '卸任理事長'}　${V('x.handover.from') || ''}\n${STAMP(slotOf(found ? '籌備會主任委員' : '', V('x.handover.from')))}\n\n接收人　新任理事長　${V('x.handover.to') || ''}\n${STAMP(slotOf('理事長', V('x.handover.to')))}\n\n監交人　監事會代表（或新任常務監事）　${V('x.handover.sup') || ''}\n${STAMP(slotOf('', V('x.handover.sup')))}` }] },
   ];
-  const sub = (title, hdr, items) => [PB(), T([{ cells: [{ v: title, cs: 3, al: 'c', b: true, sz: 14 }] }, { hdr: true, cells: hdr.map(v => ({ v, ...L })) }, ...items.map((it, i) => ({ h: 24, cells: [{ v: `${i + 1}．${it[0] || ''}` }, { v: it[1] || '', al: 'c' }, { v: it[2] || '' }] }))], { size: 12 })];
-  const ms = memberStats().total;
   const B = [T(head, { size: 12 })];
-  if (!found) B.push(...sub('印信移交清冊', ['印　　　文', '數量(枚)', '備註'], [[orgFull(), '1', '長方型章'], [`${orgFull()}理事長印`, '1', '理事長職章'], [orgFull(), '1', '支票專用章'], [orgFull(), '1', '圖記(大印)'], [`${orgFull()}收發章`, '1', '橡皮圖章']]));
-  B.push(...sub('電子檔案移交清冊', ['類　　別', '數量', '備　　註'], [['會務', '', '章程、會議議程、開會通知、會議紀錄'], ['業務', '', '發文範本、活動辦理成果、照片等'], ['財產', '', '決算表、工作計畫、預算表、其他帳冊'], ['人事', '', '會員名冊、理監事簡歷冊、聘僱人員名冊'], [], [], []]));
-  B.push(...sub('業務移交清冊', ['類　　別', '數量(本)', '備　　註'], found
-    ? [['立案資料', '', '立案公文、立案證書'], ['章程', '', '章程修改備查文'], ['會議資料', '', ''], ['活動辦理資料', '', ''], ['收發文登記簿', '', ''], ['收發文文實體', '', ''], [], []]
-    : [['立案資料', '', '立案公文、立案證書'], ['印信', '', '核准啟用印信文'], ['章程', '', '章程修改備查文'], ['法人登記', '', '法人登記證書、法人登記備查文、法人登記相關資料'], ['稅務資料', '', '國稅局稅籍資料（含統編）、所得利息免扣繳証明'], ['年度會議資料', '', ''], ['活動辦理資料', '', ''], ['收發文登記簿', '', ''], ['收發文文實體', '', ''], []]));
-  B.push(...sub('財產移交清冊', ['檔案名稱', '數量(本)', '備　　註'], [['預算書表', '', ''], ['決算書表', '', ''], ['銀行存款－一般', '', '附存摺影本及銀行往來對帳單明細表'], ['銀行存款－基金專戶', '', '附存摺影本及銀行往來對帳單明細表'], ['日記簿', '', ''], ['總分類帳', '', ''], ['財產登記簿', '', '附財產之處理文件'], ['明細分類帳', '', ''], ['會計憑簿', '', ''], []]));
-  B.push(...sub('人事移交清冊', ['檔案名稱', '數量(本)', '備　　註'], found
-    ? [['會員入會申請書', '', `共${ms ? ms : FW.repeat(3)}員`], ['會員名冊', '', `共${ms ? ms : FW.repeat(3)}員`], ['服務規則', '', ''], [], []]
-    : [['會員入會申請書', '', `共${ms ? ms : FW.repeat(3)}員`], ['會員名冊', '', `共${ms ? ms : FW.repeat(3)}員`], ['待遇－職稱、薪給', '', ''], ['服務規則', '', ''], ['考勤－平時、年終', '', ''], ['資遣、退職', '', ''], ['退休、撫恤', '', ''], ['選任職員', '', '歷屆理、監事簡歷冊資料']]));
-  B.push(P('註：一、於新任理事長選出後15日內以移交清冊乙份連同圖記移交新任。', { size: 11, before: 6 }), P('二、理事長當選後十日內辦竣點交手續，備函並檢同移交清冊乙份報主管機關。', { size: 11, indent: 1.5 }));
+  for (const l of all) {
+    const cell = (i, c) => V(`x.handover.L.${found ? 'found' : 'renew'}.${l.k}.${i}.${c}`) || '';
+    B.push(PB(), T([{ cells: [{ v: l.title, cs: 3, al: 'c', b: true, sz: 14 }] }, { hdr: true, cells: l.hdr.map(v => ({ v, ...L })) },
+      ...l.items.map((it, i) => ({ h: 24, cells: [{ v: `${i + 1}．${cell(i, 'n')}` }, { v: cell(i, 'q'), al: 'c' }, { v: cell(i, 'r') }] }))], { size: 12 }));
+  }
+  B.push(P('註：一、於新任理事長選出後15日內以移交清冊乙份連同圖記移交新任。', { size: 11, before: 6, hang: 3.5 }), P('二、理事長當選後十日內辦竣點交手續，備函並檢同移交清冊乙份報主管機關。', { size: 11, indent: 1.5, hang: 2 }));
   return { title: '移交清冊', sheets: [{ name: '移交清冊', cols: [40, 14, 46], size: 12, blocks: B }] };
 }
 
@@ -2965,11 +3108,34 @@ const icon = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-h
 
 /* ===== 欄位元件 =====
  F(path, label, {type:'text'|'num'|'area'|'date'|'time'|'rdate'|'sel'|'tel'|'email', w:'half'|'third'|'full', ph, hint, opts, chips, rows}) */
-function linkedChip(path) { return hasDerive(path) ? `<span class="auto" title="留空會自動帶入其他資料；直接輸入即可改寫">自動</span><button type="button" class="rst" data-reset="${path}" title="清除改寫，恢復自動帶入">恢復自動</button>` : ''; }
+function linkedChip(path) { return hasDerive(path) ? `<span class="auto" title="系統自動帶入的內容，可以直接修改">自動</span><button type="button" class="rst" data-reset="${path}" title="清除自己改寫的內容，恢復自動帶入">恢復自動</button>` : ''; }
+/* ===== 自動帶入 =====
+ 留空的欄位如果有可以自動帶入的內容，直接顯示在欄位裡（青綠色字），點進去就能修改其中幾個字，不必整段重打。
+ 沒有改過的欄位不另外存檔，會繼續跟著來源資料更新；改過以後才存成自己填的內容，「恢復自動」可以改回來。 */
+const fieldKind = el => el.tagName === 'SELECT' ? 'sel' : el.tagName === 'TEXTAREA' ? 'area' : (el.type === 'date' || el.type === 'time') ? el.type : 'text';
+function autoVal(path, kind) {
+  if (!hasDerive(path) || !isBlank(getp(S, path))) return '';
+  const dv = derive(path); if (isBlank(dv)) return '';
+  const s = String(dv);
+  if (kind === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  if (kind === 'time') return /^\d{2}:\d{2}/.test(s) ? s.slice(0, 5) : '';
+  return s;
+}
+/** 把欄位畫面同步成目前的狀態；正在輸入的欄位不動它（輸入法選字、游標位置才不會被打斷） */
+function syncAuto(el) {
+  const p = el.dataset.p, kind = fieldKind(el), blank = isBlank(getp(S, p)), av = blank ? autoVal(p, kind) : '';
+  const focused = document.activeElement === el;
+  if (blank && !focused) { if (kind === 'sel') { if (av && el.value !== av && [...el.options].some(o => o.value === av)) el.value = av; } else if (el.value !== av) { el.value = av; if (kind === 'area') fitArea(el); } }
+  const f = el.closest('.f, .bsr'); if (f) { f.classList.toggle('au', blank && !!av && el.value === av); if (f.classList.contains('f')) f.classList.toggle('ov', !blank); }
+  if (kind !== 'sel' && kind !== 'date' && kind !== 'time') { const ph = av || el.dataset.ph || ''; if (el.placeholder !== ph) el.placeholder = ph; }
+}
+/** 多行欄位依內容長高，手機上不必在小框裡捲動 */
+function fitArea(el) { if (!el || el.tagName !== 'TEXTAREA' || !el.offsetParent) return; if (el.scrollHeight > el.clientHeight + 2) el.style.height = Math.min(el.scrollHeight + 2, 420) + 'px'; } // 只長高、不縮回：打字時畫面不會跳動
 function F(path, label, o = {}) {
-  const t = o.type || 'text', v = raw(path), id = 'f_' + path.replace(/\W/g, '_');
+  const t = o.type || 'text', id = 'f_' + path.replace(/\W/g, '_');
+  const av = autoVal(path, t === 'sel' || t === 'area' || t === 'date' || t === 'time' ? t : 'text'), v = av || raw(path);
   let input;
-  const common = `id="${id}" data-p="${path}"${o.ph ? ` data-ph="${esc(o.ph)}"` : ''}${o.attrs || ''}`;
+  const common = `id="${id}" data-p="${path}"${o.ph ? ` data-ph="${esc(o.ph)}"` : ''}${o.ph && !hasDerive(path) ? ` placeholder="${esc(o.ph)}"` : ''}${o.attrs || ''}`;
   if (t === 'area') input = `<textarea ${common} rows="${o.rows || 3}">${esc(v)}</textarea>`;
   else if (t === 'sel') input = `<select ${common}>${(o.blank === false ? [] : ['']).concat(o.opts).map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(v) === String(val) ? ' selected' : ''}>${esc(lab || (val === '' ? (o.blankLabel || '請選擇') : val))}</option>`; }).join('')}</select>`;
   else if (t === 'date') input = `<input type="date" ${common} value="${esc(v)}">`;
@@ -2980,7 +3146,7 @@ function F(path, label, o = {}) {
   const suf = o.suf ? `<span class="suf">${o.suf}</span>` : '', pre = o.pre ? `<span class="suf">${o.pre}</span>` : '';
   const chips = o.chips ? `<div class="qchips">${o.chips.map(c => `<button type="button" class="qc" data-chip="${esc(c)}" data-target="${path}">${esc(c)}</button>`).join('')}</div>` : '';
   const dyn = (t === 'date' || t === 'rdate' || o.check) ? `<div class="dyn" data-dyn="${path}" data-kind="${o.check || t}"></div>` : '';
-  return `<div class="f ${o.w || ''}${o.req ? ' req' : ''}"><label for="${id}">${label}${o.req ? '<i class="star">*</i>' : ''}${linkedChip(path)}</label><div class="in">${pre}${input}${suf}</div>${dyn}${chips}${o.hint ? `<div class="hint">${o.hint}</div>` : ''}</div>`;
+  return `<div class="f ${o.w || ''}${o.req ? ' req' : ''}${av ? ' au' : ''}"><label for="${id}">${label}${o.req ? '<i class="star">*</i>' : ''}${linkedChip(path)}</label><div class="in">${pre}${input}${suf}</div>${dyn}${chips}${o.hint ? `<div class="hint">${o.hint}</div>` : ''}</div>`;
 }
 function CK(path, label, o = {}) { const v = getp(S, path); const on = o.def ? v !== false : !!v; return `<label class="sw ${o.w || ''}"><input type="checkbox" data-p="${path}"${on ? ' checked' : ''}${o.rr ? ' data-rr="1"' : ''}><span class="swt"></span><span>${label}</span></label>`; }
 function SEG(path, opts, o = {}) { const v = raw(path) || o.def || opts[0][0]; return `<div class="seg ${o.cls || ''}" role="radiogroup">${opts.map(([val, lab]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-setp="${path}" data-val="${esc(val)}"${o.rr ? ' data-rr="1"' : ''}>${lab}</button>`).join('')}</div>`; }
@@ -3043,6 +3209,12 @@ function noticeSignFields(mk) {
     (k === 'pre' || k === 'brd' ? `<div class="f full"><label>會議類別</label><div class="in">${SEG(`m.${mk}.brdType`, [['聯席', '理監事聯席會議'], ['理事會', '理事會（單獨）'], ['監事會', '監事會（單獨）']], { def: '聯席', rr: 1 })}</div></div>` : '') + `<div class="f full"><label>署名</label><div class="in">${SEG(`m.${mk}.signRole`, signRoleOpts(mk).map(r => [r, r]), { def: signRoleDef(mk), rr: 1 })}</div></div>` +
     F(`m.${mk}.signName`, `${signRole(mk)}姓名`, { w: 'half', hint: '預設帶入人員名單；上傳簽名筆跡或印章後，這裡會自動簽章，也可以在預覽裡拖曳位置。' }) + signUpRow(SIGN_ROLES[signRole(mk)], MV(mk, 'signName')) +
     `<div class="f full"><label>受文者與出席者</label><div class="ckrow">${recipOpts(mk).map(k => CK(`m.${mk}.to.${k}`, recipLabel(k), { def: recipDef(mk, k), rr: 1 })).join('')}</div></div>`;
+}
+/** 開會通知單這一組欄位（會前、會後共用） */
+function noticeFields(mk) {
+  return H4('開會通知單') + GRID(F(`m.${mk}.noticeNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.noticeDate`, '發文日期', { type: 'date', w: 'half' }) +
+    F(`m.${mk}.fileNo`, '檔號（可留空）', { w: 'half' }) + F(`m.${mk}.keep`, '保存年限（可留空）', { w: 'half', ph: '例：5年' }) +
+    F(`m.${mk}.report`, '報告事項', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.topics`, '重要討論事項', { type: 'area', rows: 4, w: 'full', hint: '預設依下方「討論提案」自動列出，可以直接修改。提到工作計畫、財務報表、會員名冊等資料時，會自動勾選為「開會通知檢附資料」，通知單的「附件」欄也會列出。' }) + noticeSignFields(mk) + F(`m.${mk}.noticeNote`, '備註', { type: 'area', rows: 2, w: 'full', ph: '例：不克出席者請填具委託書', hint: noticeNoteHint(mk) }));
 }
 /** 附註欄提示：會自動列出哪些附件 */
 function noticeNoteHint(mk) {
@@ -3161,8 +3333,9 @@ function propFields(mk) {
   const k = MEET[mk].kind;
   const f = [{ k: 'reason', label: '案由', type: 'area', rows: 2, w: 'full' }];
   if (['asm', 'foundAsm', 'foundBrd'].includes(k)) f.push({ k: 'proposer', label: '提案人', w: 'half' });
+  else if (['pre', 'brd', 'postBrd'].includes(k)) f.push({ k: 'proposer', label: '提案人（可留空）', w: 'half' });
   if (k === 'prep1') f.push({ k: 'grp', label: '屬於', type: 'sel', opts: [['a', '發起人會議'], ['b', '第一次籌備會議']], w: 'half', blank: false });
-  if (k !== 'pre') f.push({ k: 'desc', label: '說明', type: 'area', rows: 3, w: 'full' });
+  f.push({ k: 'desc', label: k === 'pre' ? '說明（可留空）' : '說明', type: 'area', rows: 3, w: 'full' });
   if (k === 'asm') f.push({ k: 'method', label: '辦法', type: 'area', rows: 2, w: 'full' });
   f.push({ k: 'res', label: '決議', type: 'area', rows: 2, w: 'full', chips: ['照案通過。', '修正通過。', '保留，下次再議。'] });
   return f;
@@ -3179,28 +3352,28 @@ function meetSection(mk) {
   if (d.same) h += NOTE('通常與會員大會同日接續召開；日期、地點未填時會自動沿用大會的資料。');
   h += GRID(
     (['prep', 'found'].includes(sc) ? '' : F(`m.${mk}.term`, '屆次', { type: 'num', w: 'third', pre: '第', suf: '屆' }) + F(`m.${mk}.no`, '會次', { type: 'num', w: 'third', pre: '第', suf: '次', req: !isNewTerm(mk) })) +
-    (sc === 'prep' ? '' : F(`m.${mk}.kind2`, '會議性質', { type: 'sel', opts: ['定期會', '臨時會'], w: 'third', blank: false })) +
+    (hasNotice && ['pre', 'brd', 'asm', 'dissolve'].includes(k) ? F(`m.${mk}.kind2`, '會議性質', { type: 'sel', opts: ['定期會', '臨時會'], w: 'third', blank: false }) : '') +
     F(`m.${mk}.date`, '開會日期', { type: 'date', w: 'half', req: 1 }) + F(`m.${mk}.time`, '開會時間', { type: 'time', w: 'half', req: 1 }) +
     F(`m.${mk}.place`, '開會地點', { w: 'full', req: 1 }) +
     (post ? F(`m.${mk}.chair`, '主席', { w: 'half', req: 1 }) + F(`m.${mk}.rec`, '紀錄', { w: 'half' }) : ''));
   h += calc('deadline:' + mk);
   if (!post) {
-    h += GRID(F(`m.${mk}.should`, d.asm ? '應出席人數' : '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }));
-    if (hasNotice) h += H4('開會通知單') + GRID(F(`m.${mk}.noticeNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.noticeDate`, '發文日期', { type: 'date', w: 'half' }) +
-      F(`m.${mk}.report`, '報告事項', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.topics`, '重要討論事項', { type: 'area', rows: 4, w: 'full', hint: '預設依下方「討論提案」自動列出。提到工作計畫、財務報表、會員名冊等資料時，會自動勾選為「開會通知檢附資料」，通知單的「附件」欄也會列出。' }) + noticeSignFields(mk) + F(`m.${mk}.noticeNote`, '備註', { w: 'full', ph: '例：不克出席者請填具委託書', hint: noticeNoteHint(mk) }));
+    if (d.asm || hasNotice) h += GRID(F(`m.${mk}.should`, d.asm ? '應出席人數' : '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }));
+    if (hasNotice) h += noticeFields(mk);
     h += H4('討論提案（案由）') + NOTE('會前只要列出案由，開會通知單的「重要討論事項」會自動帶入；決議可以會後再填。') +
       LISTC(`m.${mk}.props`, propFields(mk), { summary: (r, i) => PV(mk, i, 'reason').slice(0, 40), numFmt: i => '案' + cn(i + 1), addLabel: '新增提案', emptyLabel: '（新提案）', empty: '目前沒有提案' });
     return h;
   }
   h += H4('出席情形');
-  if (d.asm) h += GRID(F(`m.${mk}.should`, '應出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attend`, '實際出席（含委託）', { type: 'num', w: 'third', suf: '人', req: 1 }) + F(`m.${mk}.leave`, '請假', { type: 'num', w: 'third', suf: '人' }) +
-    F(`m.${mk}.absent`, '缺席', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.obs`, '列席', { type: 'num', w: 'third', suf: '人' }) + (sc === 'found' || sc === 'dissolve' ? F(`m.${mk}.obsNames`, '列席人員姓名', { w: 'full', ph: '例：社會處代表' }) : '') + calc('quorum:' + mk, 'full'));
+  /* 各種會議紀錄範本列的項目不同：成立大會寫列席人員姓名、解散大會只寫應出席與實際出席，用不到的欄位就不列 */
+  if (d.asm) h += GRID(F(`m.${mk}.should`, '應出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attend`, '實際出席（含委託）', { type: 'num', w: 'third', suf: '人', req: 1 }) +
+    (k === 'dissolve' ? '' : F(`m.${mk}.leave`, '請假', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.absent`, '缺席', { type: 'num', w: 'third', suf: '人' })) +
+    (k === 'asm' ? F(`m.${mk}.obs`, '列席', { type: 'num', w: 'third', suf: '人' }) : F(`m.${mk}.obsNames`, '列席人員姓名（留空＝無）', { w: 'full', ph: '例：社會處代表' })) + calc('quorum:' + mk, 'full'));
   else if (sc === 'prep') h += GRID(F(`m.${mk}.attend`, k === 'prep1' ? '出席發起人' : '出席籌備委員', { type: 'num', w: 'half', suf: '人' }) + F(`m.${mk}.should`, '應出席人數', { type: 'num', w: 'half', suf: '人' }));
-  else h += GRID(F(`m.${mk}.dirNames`, '出席理事', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.supNames`, '出席監事', { type: 'area', rows: 2, w: 'full' }) +
-    (k === 'foundBrd' ? F(`m.${mk}.attend`, '出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendDir`, '其中理事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendSup`, '其中監事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.absentNames`, '缺席人員', { w: 'half' }) + F(`m.${mk}.obsNames`, '列席人員', { w: 'half' }) : '') +
-    F(`m.${mk}.leaveNames`, '請假人員', { w: 'half' }) + (k === 'postBrd' ? F(`m.${mk}.obs`, '列席人數', { type: 'num', w: 'half', suf: '人' }) : '') + F(`m.${mk}.should`, '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }));
-  if (hasNotice) h += H4('開會通知單') + GRID(F(`m.${mk}.noticeNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.noticeDate`, '發文日期', { type: 'date', w: 'half' }) +
-    F(`m.${mk}.report`, '報告事項', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.topics`, '重要討論事項', { type: 'area', rows: 4, w: 'full', hint: '預設依下方「討論提案」自動列出。提到工作計畫、財務報表、會員名冊等資料時，會自動勾選為「開會通知檢附資料」，通知單的「附件」欄也會列出。' }) + noticeSignFields(mk) + F(`m.${mk}.noticeNote`, '備註', { w: 'full', ph: '例：不克出席者請填具委託書', hint: noticeNoteHint(mk) }));
+  else h += GRID((k === 'foundBrd' ? '' : F(`m.${mk}.dirNames`, '出席理事', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.supNames`, '出席監事', { type: 'area', rows: 2, w: 'full' })) +
+    (k === 'foundBrd' ? F(`m.${mk}.attend`, '出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendDir`, '其中理事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendSup`, '其中監事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.absentNames`, '缺席人員（留空＝無）', { w: 'half' }) + F(`m.${mk}.obsNames`, '列席人員（留空＝無）', { w: 'half' }) : '') +
+    (k === 'postBrd' ? F(`m.${mk}.obs`, '列席人數', { type: 'num', w: 'half', suf: '人' }) : F(`m.${mk}.leaveNames`, '請假人員（留空＝無）', { w: 'half' })) + (hasNotice ? F(`m.${mk}.should`, '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }) : ''));
+  if (hasNotice) h += noticeFields(mk);
   h += H4('會議內容') + GRID(
     (k === 'prep1' ? F(`m.${mk}.tmpChair`, '臨時主席（發起人代表）', { w: 'half' }) : '') +
     F(`m.${mk}.speech`, '主席致詞（留空＝略）', { type: 'area', rows: 2, w: 'full' }) +
@@ -3220,6 +3393,7 @@ function meetSection(mk) {
     { summary: r => (r.prop || '').slice(0, 40), addLabel: '新增臨時動議', empty: '沒有臨時動議（紀錄會寫「無」）' });
   h += GRID(F(`m.${mk}.end`, '散會時間', { type: 'time', w: 'half' }));
   if (hasLetter) h += H4('檢送會議紀錄公文') + GRID(F(`m.${mk}.letterNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.letterDate`, '發文日期', { type: 'date', w: 'half' }) +
+    F(`m.${mk}.lFile`, '檔號（可留空）', { w: 'half' }) + F(`m.${mk}.lKeep`, '保存年限（可留空）', { w: 'half' }) +
     F(`m.${mk}.subject`, '主旨', { type: 'area', rows: 3, w: 'full' }) + F(`m.${mk}.d1`, '說明一', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.d2`, '說明二', { type: 'area', rows: 4, w: 'full', hint: '隨函檢附的文件會依您勾選的文件自動列出。' }) + F(`m.${mk}.d3`, '說明三（可留空）', { type: 'area', rows: 2, w: 'full' }));
   return h;
 }
@@ -3247,14 +3421,19 @@ SEC.statute = () => NOTE('依縣府「組織章程」範本產生，條文順序
   F('statute.memTypes', '會員類別與資格（每行一種）', { type: 'area', rows: 4, w: 'full' }) +
   F('statute.dirs', '理事', { type: 'num', w: 'third', suf: '人' }) + F('statute.sups', '監事', { type: 'num', w: 'third', suf: '人' }) + F('statute.stdDirs', '常務理事', { type: 'num', w: 'third', suf: '人' }) +
   F('statute.dirAlt', '候補理事', { type: 'num', w: 'third', suf: '人' }) + F('statute.supAlt', '候補監事', { type: 'num', w: 'third', suf: '人' }) + F('statute.stdSups', '常務監事', { type: 'num', w: 'third', suf: '人' }) +
-  F('statute.years', '理監事任期', { type: 'num', w: 'third', suf: '年' }) + F('statute.brdMonths', '理事會每', { w: 'third', suf: '個月開會' }) + F('statute.supMonths', '監事會每', { w: 'third', suf: '個月開會' }) +
+  F('statute.years', '理監事任期', { type: 'num', w: 'third', suf: '年' }) + F('statute.repYears', '會員代表任期', { type: 'num', w: 'third', suf: '年' }) + F('statute.brdMonths', '理事會每', { w: 'third', suf: '個月開會' }) + F('statute.supMonths', '監事會每', { w: 'third', suf: '個月開會' }) +
   F('statute.feeIn', '入會費', { type: 'num', w: 'half', pre: '新台幣', suf: '元' }) + F('statute.feeYear', '常年會費', { type: 'num', w: 'half', pre: '新台幣', suf: '元', hint: '縣府建議每年至少500元。' }) +
   F('statute.passDate', '通過章程的會員大會日期', { type: 'date', w: 'half' }) + F('statute.passTerm', '第', { w: 'third', suf: '屆' }) + F('statute.passNo', '第', { w: 'third', suf: '次會員大會' }) +
   F('statute.approveDate', '縣府核備日期（可留空）', { type: 'date', w: 'half' }) + F('statute.approveNo', '核備文號（可留空）', { w: 'half', pre: '屏府社政字第', suf: '號' })) + calc('seatCheckStatute');
 SEC.amend = () => NOTE('需檢附新舊章程各2份。') + LISTC('amend.rows', [{ k: 'orig', label: '原條文', type: 'area', rows: 4, w: 'full' }, { k: 'rev', label: '修正後條文', type: 'area', rows: 4, w: 'full' }, { k: 'note', label: '說明', type: 'area', rows: 3, w: 'full' }],
   { summary: r => (r.rev || r.orig || '').split('\n')[0].slice(0, 36), addLabel: '新增修正條文' });
 SEC.handover = () => GRID(F('x.handover.date', '移交日期', { type: 'date', w: 'half' }) + F('x.handover.from', S.ui.scen === 'found' ? '移交人（卸任籌備會主任委員）' : '移交人（卸任理事長）', { w: 'half' }) + F('x.handover.to', '接收人（新任理事長）', { w: 'half' }) + F('x.handover.sup', '監交人（常務監事）', { w: 'half' })) +
-  NOTE('於新任理事長選出後15日內，以移交清冊乙份連同圖記移交新任；理事長當選後十日內辦竣點交手續，備函並檢同移交清冊乙份報主管機關。各清冊的數量欄可列印後手寫。');
+  NOTE('於新任理事長選出後15日內，以移交清冊乙份連同圖記移交新任；理事長當選後十日內辦竣點交手續，備函並檢同移交清冊乙份報主管機關。') + handoverEditor();
+/** 移交清冊各分冊：名稱、數量、備註都可以直接修改，空白列可以自己補；不填的數量也可以列印後手寫 */
+function handoverEditor() {
+  const sc = S.ui.scen === 'found' ? 'found' : 'renew', FX = [5, 2, 6];
+  return H4('各分冊內容（點開填寫數量，也可以列印後手寫）') + handoverLists(sc).map(l => `<details class="hol"${OPEN.has('ho.' + l.k) ? ' open' : ''} data-det="ho.${l.k}"><summary>${icon('down')}<b>${l.title}</b><small>${l.items.length} 列</small></summary><div class="lt2"><div class="tr th">${l.hdr.map((h, j) => `<span style="flex:${FX[j]}">${h.replace(/　/g, '')}</span>`).join('')}</div>${l.items.map((it, i) => `<div class="tr">${['n', 'q', 'r'].map((c, j) => { const p = `x.handover.L.${sc}.${l.k}.${i}.${c}`; return `<span style="flex:${FX[j]}"><input data-p="${p}" value="${esc(V(p))}" data-ph="${['名稱', '數量', '備註'][j]}" aria-label="第${i + 1}列 ${l.hdr[j].replace(/　/g, '')}"${c === 'q' ? ' class="num" inputmode="decimal"' : ''}></span>`; }).join('')}</div>`).join('')}</div></details>`).join('');
+}
 SEC.cert = () => GRID(F('x.cert.name', '理事長姓名', { w: 'half', req: 1 }) + F('x.cert.birthplace', '出生地', { w: 'half', req: 1 }) + F('x.cert.birth', '出生日期（民國）', { type: 'rdate', w: 'half', req: 1 }) + F('x.cert.phone', '電話', { type: 'tel', w: 'half' }) + F('x.cert.addr', '戶籍地址', { w: 'full' }) +
   F('x.cert.term', '當選屆次', { type: 'num', w: 'third', pre: '第', suf: '屆' }) + F('x.cert.firstDate', '第一次理事會日期', { type: 'date', w: 'third' }) + F('x.cert.tenure', '任期', { w: 'full', hint: '預設由第一次理事會日期加上任期年數自動推算。' }) + F('x.cert.note', '備註', { w: 'full' })) +
   NOTE('送件時請檢附當選人身分證正反面影本1份、2吋大頭照2張。');
@@ -3287,8 +3466,10 @@ SEC.fin = () => {
   const tabs = [['acc', '收支預算／決算'], ['prop', '財產目錄'], ['bs', '資產負債表'], ['fund', '基金收支'], ['set', '年度設定']];
   let body = '';
   if (tab === 'acc') {
-    const leaf = a => { const v = S.fin.v[a.k] || {}; return `<div class="ar lv${a.lvl}"><input class="an" data-p="fin.names.${a.k}" value="${esc(S.fin.names[a.k] || '')}" placeholder="${esc(a.name)}" aria-label="科目名稱"><div class="av">${['b', 'pb', 'a'].map((c, j) => `<label><small>${['預算', '上年度預算', '決算'][j]}</small><input data-p="fin.v.${a.k}.${c}" value="${esc(v[c] ?? '')}" inputmode="decimal" class="num"></label>`).join('')}</div></div>`; };
-    const parent = a => `<div class="ar par lv${a.lvl}"><input class="an" data-p="fin.names.${a.k}" value="${esc(S.fin.names[a.k] || '')}" placeholder="${esc(a.name)}" aria-label="科目名稱"><div class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="acc:${a.k}:${c}"></span>`).join('')}</div></div>`;
+    /* 每個科目可以另外填「說明」欄（預算表、決算表各一格）；平常收起來，按「說明」才展開 */
+    const noteBox = a => { const v = S.fin.v[a.k] || {}, has = !isBlank(v.n1) || !isBlank(v.n2); return [has, `<div class="ant"${has || OPEN.has('note.' + a.k) ? '' : ' hidden'}><label><small>預算表的說明</small><input data-p="fin.v.${a.k}.n1" value="${esc(v.n1 ?? '')}"></label><label><small>決算表的說明</small><input data-p="fin.v.${a.k}.n2" value="${esc(v.n2 ?? '')}"></label></div>`]; };
+    const leaf = a => { const v = S.fin.v[a.k] || {}, [has, nb] = noteBox(a); return `<div class="ar lv${a.lvl}"><div class="anr"><input class="an" data-p="fin.names.${a.k}" value="${esc(V('fin.names.' + a.k))}" aria-label="科目名稱"><button type="button" class="nb${has ? ' has' : ''}" data-note="${a.k}" aria-label="${esc(accName(a))}的說明欄">${icon('pen')}說明</button></div><div class="av">${['b', 'pb', 'a'].map((c, j) => `<label><small>${['預算', '上年度預算', '決算'][j]}</small><input data-p="fin.v.${a.k}.${c}" value="${esc(v[c] ?? '')}" inputmode="decimal" class="num"></label>`).join('')}</div>${nb}</div>`; };
+    const parent = a => `<div class="ar par lv${a.lvl}"><b class="an">${esc(accName(a))}</b><div class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="acc:${a.k}:${c}"></span>`).join('')}</div></div>`;
     const grp = top => {
       let h = `<div class="ag"><div class="ah"><b>${accName(top)}</b><span class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="acc:${top.k}:${c}"></span>`).join('')}</span></div>`;
       for (const a of top.kids) {
@@ -3297,7 +3478,7 @@ SEC.fin = () => {
       }
       return h + '</div>';
     };
-    body = NOTE(`三欄依序為：<b>${O(BY(), '○')}年度預算</b>、<b>${O(Y(), '○')}年度預算（上年度預算＝決算表的預算數）</b>、<b>${O(Y(), '○')}年度決算</b>。科目名稱可直接修改，預算表與決算表會同步。`) +
+    body = NOTE(`三欄依序為：<b>${O(BY(), '○')}年度預算</b>、<b>${O(Y(), '○')}年度預算（上年度預算＝決算表的預算數）</b>、<b>${O(Y(), '○')}年度決算</b>。科目名稱可以直接點進去修改，預算表與決算表會同步；要填報表最右邊的「說明」欄，請按科目右邊的「說明」。`) +
       `<div class="acc">${ACC.map(grp).join('')}<div class="ah sur"><b>本期餘絀</b><span class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="sur:${c}"></span>`).join('')}</span></div></div>` +
       GRID(F('fin.prev', '上期餘絀（決算用）', { type: 'num', w: 'half', suf: '元' }) + F('fin.cashPrev', '上期現金結存', { type: 'num', w: 'half', suf: '元' })) + calc('finChecks');
   } else if (tab === 'prop') {
@@ -3305,8 +3486,8 @@ SEC.fin = () => {
       LISTC('fin.prop', [{ k: 'cat', label: '財產科目', type: 'sel', opts: PROP_CATS, w: 'half' }, { k: 'name', label: '名稱', w: 'half' }, { k: 'date', label: '購置日期', w: 'third', ph: '例：104年12月' }, { k: 'unit', label: '單位', w: 'third' }, { k: 'qty', label: '數量', type: 'num', w: 'third' }, { k: 'amt', label: '金額', type: 'num', w: 'half', suf: '元' }, { k: 'loc', label: '存放地點', w: 'half' }, { k: 'note', label: '說明', w: 'full' }],
         { summary: r => [r.name, hasNum(r.amt) ? fmt(num(r.amt)) + '元' : ''].filter(Boolean).join('　'), addLabel: '新增財產' }) + calc('propTotal');
   } else if (tab === 'bs') {
-    const grp = (g) => `<div class="bsg"><div class="bsh"><b>${g.name}</b><span data-calc="bsg:${g.k}"></span></div>${g.kids.map(n => `<label class="bsr"><span>${n}${bsDerived(n) != null ? '<span class="auto">自動</span>' : ''}</span><input data-p="fin.bs.${n}" value="${esc(S.fin.bs[n] ?? '')}" inputmode="decimal" class="num"></label>`).join('')}</div>`;
-    body = NOTE('灰色數字是自動帶入的：固定資產與雜項資產來自財產目錄，資產基金＝固定資產＋雜項資產＋存出保證金，基金與提撥基金來自基金收支表，本期／上期餘絀來自決算。') +
+    const grp = (g) => `<div class="bsg"><div class="bsh"><b>${g.name}</b><span data-calc="bsg:${g.k}"></span></div>${g.kids.map(n => { const av = autoVal('fin.bs.' + n, 'text'); return `<label class="bsr${av ? ' au' : ''}"><span>${n}${bsDerived(n) != null ? '<span class="auto">自動</span>' : ''}</span><input data-p="fin.bs.${n}" value="${esc(av || (S.fin.bs[n] ?? ''))}" inputmode="decimal" class="num"></label>`; }).join('')}</div>`;
+    body = NOTE('標示「自動」的科目會自動帶入數字（青綠色），可以直接改寫，清空就恢復自動：固定資產與雜項資產來自財產目錄，資產基金＝固定資產＋雜項資產＋存出保證金，基金與提撥基金來自基金收支表，本期／上期餘絀來自決算。') +
       `<div class="bs"><div><div class="bst">資產 <span data-calc="bsA"></span></div>${BS_LEFT.map(grp).join('')}</div><div><div class="bst">負債 <span data-calc="bsL"></span></div>${BS_RIGHT_L.map(grp).join('')}<div class="bst">權益 <span data-calc="bsE"></span></div>${BS_RIGHT_E.map(grp).join('')}</div></div>` + calc('bsCheck');
   } else if (tab === 'fund') {
     body = H4('收入') + GRID(F('fin.fund.acc', '歷年累存', { type: 'num', w: 'third', suf: '元' }) + F('fin.fund.int', '本年度利息收入', { type: 'num', w: 'third', suf: '元' }) + F('fin.fund.add', '本年度提撥', { type: 'num', w: 'third', suf: '元' })) +
@@ -3555,25 +3736,31 @@ function renderFill() {
   $('#view').innerHTML = h;
   const i = secs.indexOf(S.ui.open), next = secs[i + 1];
   dock(`<button class="btn ghost" data-step="docs">${icon('back')}文件</button><button class="btn ghost pvbtn" data-cmd="pvOpen">${icon('eye')}預覽</button>${next ? `<button class="btn pri" data-open="${next}">下一段 ${icon('back', 'flip')}</button>` : `<button class="btn pri" data-step="dl"><span>下一步<span class="xs-hide">：下載</span></span>${icon('back', 'flip')}</button>`}`);
-  foldOptional($('#view')); refreshLive(); renderSide();
+  foldOptional($('#view')); refreshLive(); fitAreas($('#view')); renderSide();
 }
-/* 簡單填報：還沒填的選填欄位（標示「可留空」）收進每一區最下面的「選填欄位」，需要時再展開 */
+function fitAreas(root) { if (root) root.querySelectorAll('textarea[data-p]').forEach(fitArea); }
+/* 簡單填報：同一組裡還沒填的選填欄位（標示「可留空」）收成一列「選填：○○、○○」，放在那一組的最後面、不搬到別處；
+   標題直接列出裡面有哪些欄位，要填的時候找得到。只有一個選填欄位就不收。 */
 const OPT_OPEN = new Set();
 function foldOptional(root) {
   if (!root) return;
+  const labOf = f => [...((f.querySelector('label') || {}).childNodes || [])].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
   root.querySelectorAll('section.sec .sb').forEach(sb => {
     const key = (sb.closest('section.sec') || {}).dataset?.sec || '';
-    const opt = [...sb.querySelectorAll('.grid > .f')].filter(f => {
-      const lab = (f.querySelector('label') || {}).textContent || '', inp = f.querySelector('input[data-p], textarea[data-p], select[data-p]');
-      return /可留空|選填/.test(lab) && inp && inp.type !== 'checkbox' && isBlank(getp(S, inp.dataset.p)) && !f.closest('.lcard, .listc, details');
+    [...sb.querySelectorAll('.grid')].forEach((grid, gi) => {
+      if (grid.closest('.li, details')) return;
+      const opt = [...grid.children].filter(f => {
+        if (!f.classList.contains('f')) return false;
+        const inp = f.querySelector('input[data-p], textarea[data-p], select[data-p]');
+        return /可留空|選填/.test(labOf(f)) && inp && inp.type !== 'checkbox' && isBlank(getp(S, inp.dataset.p));
+      });
+      if (opt.length < 2) return;
+      const k = key + '#' + gi, d = document.createElement('details'); d.className = 'optf'; if (OPT_OPEN.has(k)) d.open = true;
+      d.innerHTML = `<summary>${icon('plus')}<span>選填：${esc(opt.map(f => labOf(f).replace(/（[^）]*）/g, '').trim()).join('、'))}</span><small>可留空，需要時點開</small></summary><div class="grid"></div>`;
+      const g = d.querySelector('.grid'); opt.forEach(f => g.appendChild(f));
+      d.addEventListener('toggle', () => { if (d.open) { OPT_OPEN.add(k); fitAreas(d); } else OPT_OPEN.delete(k); });
+      grid.appendChild(d);
     });
-    if (opt.length < 2) return;
-    const d = document.createElement('details'); d.className = 'optf'; if (OPT_OPEN.has(key)) d.open = true;
-    d.innerHTML = `<summary>${icon('plus')}選填欄位<small>${opt.length} 項，可留空；需要時再展開</small></summary><div class="grid"></div>`;
-    const g = d.querySelector('.grid'); opt.forEach(f => g.appendChild(f));
-    d.addEventListener('toggle', () => d.open ? OPT_OPEN.add(key) : OPT_OPEN.delete(key));
-    sb.appendChild(d);
-    sb.querySelectorAll('.grid').forEach(gr => { if (gr !== g && !gr.children.length) gr.remove(); });
   });
 }
 function renderDl() {
@@ -3621,13 +3808,10 @@ function dock(html) { const d = $('#dock'); d.hidden = false; d.innerHTML = html
 function refreshLive() {
   $$('#view [data-p]').forEach(el => {
     const p = el.dataset.p;
-    if (el.type === 'checkbox' || el.tagName === 'SELECT') return;
-    if (!hasDerive(p) && el.dataset.ph == null) return;
-    let ph = el.dataset.ph || '';
-    if (hasDerive(p)) { const dv = derive(p); if (!isBlank(dv)) ph = el.type === 'date' ? '' : String(dv); }
-    if (el.placeholder !== ph) el.placeholder = ph;
+    if (el.type === 'checkbox') return;
+    if (hasDerive(p)) { syncAuto(el); return; }
+    if (el.tagName !== 'SELECT' && el.dataset.ph != null && el.placeholder !== el.dataset.ph) el.placeholder = el.dataset.ph;
   });
-  $$('#view [data-reset]').forEach(b => { const f = b.closest('.f'); if (f) f.classList.toggle('ov', !isBlank(getp(S, b.dataset.reset))); });
   $$('#view [data-dyn]').forEach(el => {
     const p = el.dataset.dyn, k = el.dataset.kind, v = getp(S, p);
     if (k === 'date') { const dv = V(p); el.innerHTML = dv ? `民國 ${rd(dv)}（${weekday(dv)}）${isBlank(v) && dv ? '<span class="auto">自動</span>' : ''}` : ''; }
@@ -5364,7 +5548,7 @@ function guide(k) {
   const G = {
     home: '先選要辦理的事項。有「第1步、第2步」的請依序辦理，例如先開「選前理監事會」，再開「會員大會－改選」。',
     docs: '① 上方選這次要送的是「會前：開會通知」還是「會後：會議紀錄送件」。② 必備文件已自動勾選，選填的勾了才會出現。③ 財務報表、名冊等資料可以「線上填寫」或「上傳檔案」。',
-    fill: '由上往下逐區填寫，填完的區塊會打勾。同樣的資料只要填一次，會自動帶入每一份文件；標示「自動」的欄位已自動帶入，也可以直接改寫。',
+    fill: '由上往下逐區填寫，填完的區塊會打勾。同樣的資料只要填一次，會自動帶入每一份文件；標示「自動」的欄位已自動帶入（青綠色字），點進去就能直接修改。',
     dl: '先看最上方的「送件前自動檢查」：紅色是錯誤、黃色是提醒。沒問題再下載；Word 可以再修改，PDF 適合直接列印送件。',
   };
   if (!G[k]) return '';
@@ -5477,11 +5661,11 @@ function fieldTip(f, inp) {
   else if (/^m\.[^.]+\.[^.]+\.el\./.test(p)) d = '選舉結果，會帶入當選證明書與會議紀錄。';
   else { const o = ORG_TIPS.find(([re]) => re.test(p)); if (o) d = o[1]; else if (/\.\d+\./.test(p) && CELL_TIPS[last]) d = CELL_TIPS[last]; }
   if (last === 'idno' || /idno$/i.test(p)) { d = d || CELL_TIPS.idno; w = w.concat(idLines(p)); }
-  if (!d) { const ph = inp ? (inp.dataset.ph || inp.getAttribute('placeholder') || '') : ''; if (ph && !/^例/.test(ph)) d = `例如：${ph}`; else if (ph) d = ph; }
+  if (!d) { const ph = inp ? (inp.dataset.ph || (hasDerive(p) ? '' : inp.getAttribute('placeholder')) || '') : ''; if (ph && !/^例/.test(ph)) d = `例如：${ph}`; else if (ph) d = ph; }
   if (inp && inp.matches('[data-rdate]') && !/民國/.test(d)) d += (d ? ' ' : '') + '日期可以輸入 115/3/12、1150312 或 115年3月12日。';
   if (inp && inp.classList.contains('num')) d += (d ? ' ' : '') + '只填數字（元），不用加逗號；合計會自動計算。';
   if (f.classList && f.classList.contains('req') && inp && isBlank(inp.value) && isBlank(V(p))) w.push(TW('必填欄位，還沒填的話文件上會空著', 'warn'));
-  if (lab && lab.querySelector('.auto')) d += (d ? ' ' : '') + '「自動」：已自動帶入，可以直接改寫。';
+  if (lab && lab.querySelector('.auto')) d += (d ? ' ' : '') + '「自動」：系統已自動帶入（青綠色字），點進去可以直接修改；改過之後按「恢復自動」可以改回來。';
   const sec = f.closest('section.sec'), sk = sec && sec.dataset.sec, sc = S.ui.scen;
   const u = sk && SCEN[sc] ? docsUsing(sc, sk).map(x => x.name) : [];
   return { t, d: esc(d), w, u: u.length > 6 ? u.slice(0, 6).concat(`等 ${u.length} 份`) : u };
@@ -5903,7 +6087,7 @@ function rerenderSection() {
   const sb = sec.querySelector('.sb'); if (!sb) { render(); return; }
   const y = window.scrollY;
   sb.innerHTML = k.startsWith('m:') ? meetSection(k.slice(2)) : SEC[k]();
-  foldOptional(sec); refreshLive(); renderSide(); window.scrollTo({ top: y });
+  foldOptional(sec); refreshLive(); fitAreas(sec); renderSide(); window.scrollTo({ top: y });
 }
 function listOp(act, path, i, tpl) {
   const arr = getp(S, path) || []; i = +i;
@@ -5920,14 +6104,22 @@ function onInput(e) {
   const el = e.target;
   if (el.id === 'pasteBox') { pastePreview($('[data-cmd=pasteDo]').dataset.target); return; }
   const p = el.dataset && el.dataset.p; if (!p) return;
-  const val = el.type === 'checkbox' ? el.checked : el.value;
+  let val = el.type === 'checkbox' ? el.checked : el.value;
+  /* 自動帶入的欄位：內容和自動帶入的一樣就不另外存（繼續跟著來源更新），有改才存成自己填的 */
+  if (el.type !== 'checkbox' && hasDerive(p)) { const had = getp(S, p); setp(S, p, ''); if (String(val) === autoVal(p, fieldKind(el))) val = ''; else if (isBlank(val) && !isBlank(had)) val = ''; }
   setp(S, p, val);
-  if (p.startsWith('ui.')) { save(); render(); return; }
+  if (el.tagName === 'TEXTAREA') fitArea(el);
+  if (p.startsWith('ui.')) { save(); render({ keep: 1 }); return; }
   save();
   if (/^m\./.test(p)) refWatchSoon();
-  if (el.dataset.rr) { render(); return; }
+  /* 會改變其他欄位的選項：只重畫這一區並留在原來的位置（以前會整頁重畫、跳回最上面） */
+  if (el.dataset.rr) { rerenderSection(); refocus(`[data-p="${p}"]`); return; }
   refreshLive(); renderSide();
 }
+/** 重畫後把焦點放回剛才操作的地方（不捲動） */
+function refocus(sel) { const el = document.querySelector('#view ' + sel); if (el) try { el.focus({ preventScroll: true }); } catch (e) { } }
+/* 離開欄位時：清空的自動欄位把自動帶入的內容補回來 */
+document.addEventListener('focusout', e => { const el = e.target; if (el && el.dataset && el.dataset.p && el.type !== 'checkbox' && hasDerive(el.dataset.p)) setTimeout(() => { if (el.isConnected) syncAuto(el); }, 0); });
 document.addEventListener('input', onInput);
 document.addEventListener('change', e => { if (e.target.type === 'checkbox' && e.target.dataset.sel) return; if (e.target.matches('select[data-p], input[type=checkbox][data-p], input[type=date], input[type=time]')) onInput(e); });
 document.addEventListener('change', e => {
@@ -5960,9 +6152,16 @@ document.addEventListener('click', async e => {
   if (ds.toggle) { if (OPEN.has(ds.toggle)) OPEN.delete(ds.toggle); else OPEN.add(ds.toggle); rerenderSection(); return; }
   if (ds.act) { listOp(ds.act, ds.list, ds.i, ds.tpl); return; }
   if (ds.reset) { const v = getp(S, ds.reset); setp(S, ds.reset, ''); save(); rerenderSection(); return; }
-  if (ds.setp) { setp(S, ds.setp, ds.val); save(); if (ds.rr || ds.setp.startsWith('ui.')) render(); else { t.parentElement.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-checked', b === t); }); refreshLive(); renderSide(); } return; }
-  if (ds.chip) { setp(S, ds.target, ds.chip); save(); const inp = document.querySelector(`[data-p="${ds.target}"]`); if (inp) inp.value = ds.chip; refreshLive(); renderSide(); return; }
+  if (ds.setp) {
+    setp(S, ds.setp, ds.val); save();
+    if (ds.setp.startsWith('ui.')) render({ keep: 1 });
+    else if (ds.rr) { rerenderSection(); refocus(`[data-setp="${ds.setp}"][data-val="${ds.val}"]`); }
+    else { t.parentElement.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-checked', b === t); }); refreshLive(); renderSide(); }
+    return;
+  }
+  if (ds.chip) { setp(S, ds.target, ds.chip); save(); const inp = document.querySelector(`[data-p="${ds.target}"]`); if (inp) { inp.value = ds.chip; fitArea(inp); } refreshLive(); renderSide(); return; }
   if (ds.fintab) { S.ui.finTab = ds.fintab; save(); rerenderSection(); return; }
+  if (ds.note) { const box = t.closest('.ar').querySelector('.ant'), show = box.hidden; box.hidden = !show; if (show) { OPEN.add('note.' + ds.note); box.querySelector('input').focus(); } else OPEN.delete('note.' + ds.note); return; }
   if (ds.cmd) { await CMDS[ds.cmd](t); return; }
   if (ds.pv) { openPreview(ds.pv); return; }
   if (ds.dl) {

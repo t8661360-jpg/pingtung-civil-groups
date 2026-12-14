@@ -124,6 +124,9 @@ input,select,textarea{font:inherit;color:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!important;box-shadow:0 0 0 3px rgba(15,118,110,.15)}
 ::placeholder{color:#93a3a0;opacity:1}
 .f:has(.auto) ::placeholder{color:#3a8f83}
+/* 自動帶入、還沒改過的內容：直接顯示在欄位裡（青綠色），點進去就能修改 */
+.f.au .in input,.f.au .in textarea,.f.au .in select,.bsr.au input{color:#1f7468}
+.in textarea{overflow-y:auto}
 .suf{color:var(--mute);font-size:.86rem;white-space:nowrap}
 .hint{font-size:.76rem;color:var(--mute);line-height:1.45}
 .dyn{font-size:.78rem;color:var(--pri-d);min-height:0}
@@ -187,6 +190,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri)!imp
 .lt2 .ta{width:34px;flex:none}
 .lt2 .ta button{border:0;background:transparent;width:34px;height:40px;color:#8b9996;display:grid;place-items:center}
 .lt2 input,.lt2 select{min-height:42px;padding:8px 10px}
+/* 移交清冊分冊：一冊一個可收合的區塊 */
+details.hol{border:1px solid #e3ebe9;border-radius:12px;margin-bottom:8px;background:#fff}
+details.hol>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;min-height:46px}
+details.hol>summary::-webkit-details-marker{display:none}
+details.hol>summary .ic{width:16px;height:16px;fill:none;stroke:#8b9996;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;transform:rotate(-90deg)}
+details.hol[open]>summary .ic{transform:none}
+details.hol>summary small{margin-left:auto;color:var(--mute);font-size:.78rem}
+details.hol>.lt2{padding:0 12px 12px}
+details.hol .num{text-align:center;padding-left:4px;padding-right:4px}
+/* 手機：備註另起一行，才看得到完整內容 */
+@media (max-width:560px){details.hol .tr{flex-wrap:wrap}details.hol .tr>span:nth-child(3){flex:1 1 100%!important}details.hol .tr.th>span:nth-child(3){display:none}details.hol .tr:not(.th){padding-bottom:8px;margin-bottom:2px;border-bottom:1px dashed #e3ebe9}}
 input.num{text-align:right;font-variant-numeric:tabular-nums}
 /* 按鈕 */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid var(--pri);background:var(--pri);color:#fff;border-radius:12px;padding:10px 16px;font-weight:700;font-size:.95rem;min-height:46px}
@@ -214,6 +228,15 @@ input.num{text-align:right;font-variant-numeric:tabular-nums}
 .ar label{display:flex;flex-direction:column;gap:2px}
 .ar label small{font-size:.68rem;color:var(--mute)}
 .ar label input{min-height:40px;padding:7px 9px}
+.anr{display:flex;align-items:center;gap:8px}
+.anr .an{flex:1;min-width:0;width:auto}
+.ar b.an{display:block}
+.nb{flex:none;display:inline-flex;align-items:center;gap:3px;border:1px solid #d5dedb;background:#fff;color:var(--pri-d);border-radius:999px;font:inherit;font-size:.72rem;padding:3px 10px;line-height:1.5;cursor:pointer}
+.nb .ic{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nb.has{background:var(--pri-l);border-color:transparent;font-weight:600}
+.ant{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.ant[hidden]{display:none}
+@media (max-width:560px){.ant{grid-template-columns:1fr}}
 .asub{border-top:1px solid #eef2f1}
 .asub>summary{list-style:none;cursor:pointer}
 .asub>summary::-webkit-details-marker{display:none}
@@ -274,7 +297,7 @@ input.num{text-align:right;font-variant-numeric:tabular-nums}
 #pv .pages{flex:1}
 .pvdock{padding:10px 12px calc(10px + var(--safe));background:#fff;border-top:1px solid var(--line)}
 /* 文件頁面 */
-.sheet{width:210mm;min-height:297mm;padding:18mm 16mm;background:#fff;color:#000;font-family:"DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif;text-align:left;text-spacing-trim:space-all;font-kerning:none;font-variant-east-asian:normal;font-feature-settings:"halt" 0,"palt" 0,"chws" 0}
+.sheet{width:210mm;min-height:297mm;padding:14mm;background:#fff;color:#000;font-family:"DFKai-SB","BiauKai","標楷體","Noto Serif TC",serif;text-align:left;text-spacing-trim:space-all;font-kerning:none;font-variant-east-asian:normal;font-feature-settings:"halt" 0,"palt" 0,"chws" 0}
 .sheet.land{width:297mm;min-height:210mm}
 .sheet p{margin:0;white-space:pre-wrap;word-break:break-word}
 .sheet table{width:100%;border-collapse:collapse;table-layout:fixed}
@@ -673,7 +696,10 @@ html.tips-on .docrow,html.tips-on .tile,html.tips-on .dock .btn{-webkit-touch-ca
 details.optf{margin-top:14px;border:1px dashed #cfdcd8;border-radius:12px;background:#fbfcfc}
 details.optf>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:11px 14px;font-weight:700;font-size:.9rem;color:var(--pri-d)}
 details.optf>summary::-webkit-details-marker{display:none}
-details.optf>summary small{font-weight:400;color:var(--mute);font-size:.78rem}
+details.optf>summary small{font-weight:400;color:var(--mute);font-size:.78rem;flex:none}
+details.optf>summary span{min-width:0}
+.grid>details.optf{margin-top:0}
+details.optf>summary{flex-wrap:wrap}
 details.optf>summary .ic{width:16px;height:16px}
 details.optf[open]>summary .ic{transform:rotate(45deg)}
 details.optf>.grid{padding:0 14px 12px}

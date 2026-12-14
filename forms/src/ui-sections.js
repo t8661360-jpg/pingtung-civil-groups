@@ -24,6 +24,12 @@ function noticeSignFields(mk) {
     F(`m.${mk}.signName`, `${signRole(mk)}姓名`, { w: 'half', hint: '預設帶入人員名單；上傳簽名筆跡或印章後，這裡會自動簽章，也可以在預覽裡拖曳位置。' }) + signUpRow(SIGN_ROLES[signRole(mk)], MV(mk, 'signName')) +
     `<div class="f full"><label>受文者與出席者</label><div class="ckrow">${recipOpts(mk).map(k => CK(`m.${mk}.to.${k}`, recipLabel(k), { def: recipDef(mk, k), rr: 1 })).join('')}</div></div>`;
 }
+/** 開會通知單這一組欄位（會前、會後共用） */
+function noticeFields(mk) {
+  return H4('開會通知單') + GRID(F(`m.${mk}.noticeNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.noticeDate`, '發文日期', { type: 'date', w: 'half' }) +
+    F(`m.${mk}.fileNo`, '檔號（可留空）', { w: 'half' }) + F(`m.${mk}.keep`, '保存年限（可留空）', { w: 'half', ph: '例：5年' }) +
+    F(`m.${mk}.report`, '報告事項', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.topics`, '重要討論事項', { type: 'area', rows: 4, w: 'full', hint: '預設依下方「討論提案」自動列出，可以直接修改。提到工作計畫、財務報表、會員名冊等資料時，會自動勾選為「開會通知檢附資料」，通知單的「附件」欄也會列出。' }) + noticeSignFields(mk) + F(`m.${mk}.noticeNote`, '備註', { type: 'area', rows: 2, w: 'full', ph: '例：不克出席者請填具委託書', hint: noticeNoteHint(mk) }));
+}
 /** 附註欄提示：會自動列出哪些附件 */
 function noticeNoteHint(mk) {
   const att = noticeAtt(mk).map(x => x.name);
@@ -141,8 +147,9 @@ function propFields(mk) {
   const k = MEET[mk].kind;
   const f = [{ k: 'reason', label: '案由', type: 'area', rows: 2, w: 'full' }];
   if (['asm', 'foundAsm', 'foundBrd'].includes(k)) f.push({ k: 'proposer', label: '提案人', w: 'half' });
+  else if (['pre', 'brd', 'postBrd'].includes(k)) f.push({ k: 'proposer', label: '提案人（可留空）', w: 'half' });
   if (k === 'prep1') f.push({ k: 'grp', label: '屬於', type: 'sel', opts: [['a', '發起人會議'], ['b', '第一次籌備會議']], w: 'half', blank: false });
-  if (k !== 'pre') f.push({ k: 'desc', label: '說明', type: 'area', rows: 3, w: 'full' });
+  f.push({ k: 'desc', label: k === 'pre' ? '說明（可留空）' : '說明', type: 'area', rows: 3, w: 'full' });
   if (k === 'asm') f.push({ k: 'method', label: '辦法', type: 'area', rows: 2, w: 'full' });
   f.push({ k: 'res', label: '決議', type: 'area', rows: 2, w: 'full', chips: ['照案通過。', '修正通過。', '保留，下次再議。'] });
   return f;
@@ -159,28 +166,28 @@ function meetSection(mk) {
   if (d.same) h += NOTE('通常與會員大會同日接續召開；日期、地點未填時會自動沿用大會的資料。');
   h += GRID(
     (['prep', 'found'].includes(sc) ? '' : F(`m.${mk}.term`, '屆次', { type: 'num', w: 'third', pre: '第', suf: '屆' }) + F(`m.${mk}.no`, '會次', { type: 'num', w: 'third', pre: '第', suf: '次', req: !isNewTerm(mk) })) +
-    (sc === 'prep' ? '' : F(`m.${mk}.kind2`, '會議性質', { type: 'sel', opts: ['定期會', '臨時會'], w: 'third', blank: false })) +
+    (hasNotice && ['pre', 'brd', 'asm', 'dissolve'].includes(k) ? F(`m.${mk}.kind2`, '會議性質', { type: 'sel', opts: ['定期會', '臨時會'], w: 'third', blank: false }) : '') +
     F(`m.${mk}.date`, '開會日期', { type: 'date', w: 'half', req: 1 }) + F(`m.${mk}.time`, '開會時間', { type: 'time', w: 'half', req: 1 }) +
     F(`m.${mk}.place`, '開會地點', { w: 'full', req: 1 }) +
     (post ? F(`m.${mk}.chair`, '主席', { w: 'half', req: 1 }) + F(`m.${mk}.rec`, '紀錄', { w: 'half' }) : ''));
   h += calc('deadline:' + mk);
   if (!post) {
-    h += GRID(F(`m.${mk}.should`, d.asm ? '應出席人數' : '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }));
-    if (hasNotice) h += H4('開會通知單') + GRID(F(`m.${mk}.noticeNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.noticeDate`, '發文日期', { type: 'date', w: 'half' }) +
-      F(`m.${mk}.report`, '報告事項', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.topics`, '重要討論事項', { type: 'area', rows: 4, w: 'full', hint: '預設依下方「討論提案」自動列出。提到工作計畫、財務報表、會員名冊等資料時，會自動勾選為「開會通知檢附資料」，通知單的「附件」欄也會列出。' }) + noticeSignFields(mk) + F(`m.${mk}.noticeNote`, '備註', { w: 'full', ph: '例：不克出席者請填具委託書', hint: noticeNoteHint(mk) }));
+    if (d.asm || hasNotice) h += GRID(F(`m.${mk}.should`, d.asm ? '應出席人數' : '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }));
+    if (hasNotice) h += noticeFields(mk);
     h += H4('討論提案（案由）') + NOTE('會前只要列出案由，開會通知單的「重要討論事項」會自動帶入；決議可以會後再填。') +
       LISTC(`m.${mk}.props`, propFields(mk), { summary: (r, i) => PV(mk, i, 'reason').slice(0, 40), numFmt: i => '案' + cn(i + 1), addLabel: '新增提案', emptyLabel: '（新提案）', empty: '目前沒有提案' });
     return h;
   }
   h += H4('出席情形');
-  if (d.asm) h += GRID(F(`m.${mk}.should`, '應出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attend`, '實際出席（含委託）', { type: 'num', w: 'third', suf: '人', req: 1 }) + F(`m.${mk}.leave`, '請假', { type: 'num', w: 'third', suf: '人' }) +
-    F(`m.${mk}.absent`, '缺席', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.obs`, '列席', { type: 'num', w: 'third', suf: '人' }) + (sc === 'found' || sc === 'dissolve' ? F(`m.${mk}.obsNames`, '列席人員姓名', { w: 'full', ph: '例：社會處代表' }) : '') + calc('quorum:' + mk, 'full'));
+  /* 各種會議紀錄範本列的項目不同：成立大會寫列席人員姓名、解散大會只寫應出席與實際出席，用不到的欄位就不列 */
+  if (d.asm) h += GRID(F(`m.${mk}.should`, '應出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attend`, '實際出席（含委託）', { type: 'num', w: 'third', suf: '人', req: 1 }) +
+    (k === 'dissolve' ? '' : F(`m.${mk}.leave`, '請假', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.absent`, '缺席', { type: 'num', w: 'third', suf: '人' })) +
+    (k === 'asm' ? F(`m.${mk}.obs`, '列席', { type: 'num', w: 'third', suf: '人' }) : F(`m.${mk}.obsNames`, '列席人員姓名（留空＝無）', { w: 'full', ph: '例：社會處代表' })) + calc('quorum:' + mk, 'full'));
   else if (sc === 'prep') h += GRID(F(`m.${mk}.attend`, k === 'prep1' ? '出席發起人' : '出席籌備委員', { type: 'num', w: 'half', suf: '人' }) + F(`m.${mk}.should`, '應出席人數', { type: 'num', w: 'half', suf: '人' }));
-  else h += GRID(F(`m.${mk}.dirNames`, '出席理事', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.supNames`, '出席監事', { type: 'area', rows: 2, w: 'full' }) +
-    (k === 'foundBrd' ? F(`m.${mk}.attend`, '出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendDir`, '其中理事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendSup`, '其中監事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.absentNames`, '缺席人員', { w: 'half' }) + F(`m.${mk}.obsNames`, '列席人員', { w: 'half' }) : '') +
-    F(`m.${mk}.leaveNames`, '請假人員', { w: 'half' }) + (k === 'postBrd' ? F(`m.${mk}.obs`, '列席人數', { type: 'num', w: 'half', suf: '人' }) : '') + F(`m.${mk}.should`, '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }));
-  if (hasNotice) h += H4('開會通知單') + GRID(F(`m.${mk}.noticeNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.noticeDate`, '發文日期', { type: 'date', w: 'half' }) +
-    F(`m.${mk}.report`, '報告事項', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.topics`, '重要討論事項', { type: 'area', rows: 4, w: 'full', hint: '預設依下方「討論提案」自動列出。提到工作計畫、財務報表、會員名冊等資料時，會自動勾選為「開會通知檢附資料」，通知單的「附件」欄也會列出。' }) + noticeSignFields(mk) + F(`m.${mk}.noticeNote`, '備註', { w: 'full', ph: '例：不克出席者請填具委託書', hint: noticeNoteHint(mk) }));
+  else h += GRID((k === 'foundBrd' ? '' : F(`m.${mk}.dirNames`, '出席理事', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.supNames`, '出席監事', { type: 'area', rows: 2, w: 'full' })) +
+    (k === 'foundBrd' ? F(`m.${mk}.attend`, '出席人數', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendDir`, '其中理事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.attendSup`, '其中監事', { type: 'num', w: 'third', suf: '人' }) + F(`m.${mk}.absentNames`, '缺席人員（留空＝無）', { w: 'half' }) + F(`m.${mk}.obsNames`, '列席人員（留空＝無）', { w: 'half' }) : '') +
+    (k === 'postBrd' ? F(`m.${mk}.obs`, '列席人數', { type: 'num', w: 'half', suf: '人' }) : F(`m.${mk}.leaveNames`, '請假人員（留空＝無）', { w: 'half' })) + (hasNotice ? F(`m.${mk}.should`, '應出席人數（通知單用）', { type: 'num', w: 'half', suf: '人' }) : ''));
+  if (hasNotice) h += noticeFields(mk);
   h += H4('會議內容') + GRID(
     (k === 'prep1' ? F(`m.${mk}.tmpChair`, '臨時主席（發起人代表）', { w: 'half' }) : '') +
     F(`m.${mk}.speech`, '主席致詞（留空＝略）', { type: 'area', rows: 2, w: 'full' }) +
@@ -200,6 +207,7 @@ function meetSection(mk) {
     { summary: r => (r.prop || '').slice(0, 40), addLabel: '新增臨時動議', empty: '沒有臨時動議（紀錄會寫「無」）' });
   h += GRID(F(`m.${mk}.end`, '散會時間', { type: 'time', w: 'half' }));
   if (hasLetter) h += H4('檢送會議紀錄公文') + GRID(F(`m.${mk}.letterNo`, '發文字號（號碼）', { w: 'half', pre: '第', suf: '號' }) + F(`m.${mk}.letterDate`, '發文日期', { type: 'date', w: 'half' }) +
+    F(`m.${mk}.lFile`, '檔號（可留空）', { w: 'half' }) + F(`m.${mk}.lKeep`, '保存年限（可留空）', { w: 'half' }) +
     F(`m.${mk}.subject`, '主旨', { type: 'area', rows: 3, w: 'full' }) + F(`m.${mk}.d1`, '說明一', { type: 'area', rows: 2, w: 'full' }) + F(`m.${mk}.d2`, '說明二', { type: 'area', rows: 4, w: 'full', hint: '隨函檢附的文件會依您勾選的文件自動列出。' }) + F(`m.${mk}.d3`, '說明三（可留空）', { type: 'area', rows: 2, w: 'full' }));
   return h;
 }
@@ -227,14 +235,19 @@ SEC.statute = () => NOTE('依縣府「組織章程」範本產生，條文順序
   F('statute.memTypes', '會員類別與資格（每行一種）', { type: 'area', rows: 4, w: 'full' }) +
   F('statute.dirs', '理事', { type: 'num', w: 'third', suf: '人' }) + F('statute.sups', '監事', { type: 'num', w: 'third', suf: '人' }) + F('statute.stdDirs', '常務理事', { type: 'num', w: 'third', suf: '人' }) +
   F('statute.dirAlt', '候補理事', { type: 'num', w: 'third', suf: '人' }) + F('statute.supAlt', '候補監事', { type: 'num', w: 'third', suf: '人' }) + F('statute.stdSups', '常務監事', { type: 'num', w: 'third', suf: '人' }) +
-  F('statute.years', '理監事任期', { type: 'num', w: 'third', suf: '年' }) + F('statute.brdMonths', '理事會每', { w: 'third', suf: '個月開會' }) + F('statute.supMonths', '監事會每', { w: 'third', suf: '個月開會' }) +
+  F('statute.years', '理監事任期', { type: 'num', w: 'third', suf: '年' }) + F('statute.repYears', '會員代表任期', { type: 'num', w: 'third', suf: '年' }) + F('statute.brdMonths', '理事會每', { w: 'third', suf: '個月開會' }) + F('statute.supMonths', '監事會每', { w: 'third', suf: '個月開會' }) +
   F('statute.feeIn', '入會費', { type: 'num', w: 'half', pre: '新台幣', suf: '元' }) + F('statute.feeYear', '常年會費', { type: 'num', w: 'half', pre: '新台幣', suf: '元', hint: '縣府建議每年至少500元。' }) +
   F('statute.passDate', '通過章程的會員大會日期', { type: 'date', w: 'half' }) + F('statute.passTerm', '第', { w: 'third', suf: '屆' }) + F('statute.passNo', '第', { w: 'third', suf: '次會員大會' }) +
   F('statute.approveDate', '縣府核備日期（可留空）', { type: 'date', w: 'half' }) + F('statute.approveNo', '核備文號（可留空）', { w: 'half', pre: '屏府社政字第', suf: '號' })) + calc('seatCheckStatute');
 SEC.amend = () => NOTE('需檢附新舊章程各2份。') + LISTC('amend.rows', [{ k: 'orig', label: '原條文', type: 'area', rows: 4, w: 'full' }, { k: 'rev', label: '修正後條文', type: 'area', rows: 4, w: 'full' }, { k: 'note', label: '說明', type: 'area', rows: 3, w: 'full' }],
   { summary: r => (r.rev || r.orig || '').split('\n')[0].slice(0, 36), addLabel: '新增修正條文' });
 SEC.handover = () => GRID(F('x.handover.date', '移交日期', { type: 'date', w: 'half' }) + F('x.handover.from', S.ui.scen === 'found' ? '移交人（卸任籌備會主任委員）' : '移交人（卸任理事長）', { w: 'half' }) + F('x.handover.to', '接收人（新任理事長）', { w: 'half' }) + F('x.handover.sup', '監交人（常務監事）', { w: 'half' })) +
-  NOTE('於新任理事長選出後15日內，以移交清冊乙份連同圖記移交新任；理事長當選後十日內辦竣點交手續，備函並檢同移交清冊乙份報主管機關。各清冊的數量欄可列印後手寫。');
+  NOTE('於新任理事長選出後15日內，以移交清冊乙份連同圖記移交新任；理事長當選後十日內辦竣點交手續，備函並檢同移交清冊乙份報主管機關。') + handoverEditor();
+/** 移交清冊各分冊：名稱、數量、備註都可以直接修改，空白列可以自己補；不填的數量也可以列印後手寫 */
+function handoverEditor() {
+  const sc = S.ui.scen === 'found' ? 'found' : 'renew', FX = [5, 2, 6];
+  return H4('各分冊內容（點開填寫數量，也可以列印後手寫）') + handoverLists(sc).map(l => `<details class="hol"${OPEN.has('ho.' + l.k) ? ' open' : ''} data-det="ho.${l.k}"><summary>${icon('down')}<b>${l.title}</b><small>${l.items.length} 列</small></summary><div class="lt2"><div class="tr th">${l.hdr.map((h, j) => `<span style="flex:${FX[j]}">${h.replace(/　/g, '')}</span>`).join('')}</div>${l.items.map((it, i) => `<div class="tr">${['n', 'q', 'r'].map((c, j) => { const p = `x.handover.L.${sc}.${l.k}.${i}.${c}`; return `<span style="flex:${FX[j]}"><input data-p="${p}" value="${esc(V(p))}" data-ph="${['名稱', '數量', '備註'][j]}" aria-label="第${i + 1}列 ${l.hdr[j].replace(/　/g, '')}"${c === 'q' ? ' class="num" inputmode="decimal"' : ''}></span>`; }).join('')}</div>`).join('')}</div></details>`).join('');
+}
 SEC.cert = () => GRID(F('x.cert.name', '理事長姓名', { w: 'half', req: 1 }) + F('x.cert.birthplace', '出生地', { w: 'half', req: 1 }) + F('x.cert.birth', '出生日期（民國）', { type: 'rdate', w: 'half', req: 1 }) + F('x.cert.phone', '電話', { type: 'tel', w: 'half' }) + F('x.cert.addr', '戶籍地址', { w: 'full' }) +
   F('x.cert.term', '當選屆次', { type: 'num', w: 'third', pre: '第', suf: '屆' }) + F('x.cert.firstDate', '第一次理事會日期', { type: 'date', w: 'third' }) + F('x.cert.tenure', '任期', { w: 'full', hint: '預設由第一次理事會日期加上任期年數自動推算。' }) + F('x.cert.note', '備註', { w: 'full' })) +
   NOTE('送件時請檢附當選人身分證正反面影本1份、2吋大頭照2張。');

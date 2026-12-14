@@ -41,11 +41,34 @@ const icon = (k, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-h
 
 /* ===== 欄位元件 =====
  F(path, label, {type:'text'|'num'|'area'|'date'|'time'|'rdate'|'sel'|'tel'|'email', w:'half'|'third'|'full', ph, hint, opts, chips, rows}) */
-function linkedChip(path) { return hasDerive(path) ? `<span class="auto" title="留空會自動帶入其他資料；直接輸入即可改寫">自動</span><button type="button" class="rst" data-reset="${path}" title="清除改寫，恢復自動帶入">恢復自動</button>` : ''; }
+function linkedChip(path) { return hasDerive(path) ? `<span class="auto" title="系統自動帶入的內容，可以直接修改">自動</span><button type="button" class="rst" data-reset="${path}" title="清除自己改寫的內容，恢復自動帶入">恢復自動</button>` : ''; }
+/* ===== 自動帶入 =====
+ 留空的欄位如果有可以自動帶入的內容，直接顯示在欄位裡（青綠色字），點進去就能修改其中幾個字，不必整段重打。
+ 沒有改過的欄位不另外存檔，會繼續跟著來源資料更新；改過以後才存成自己填的內容，「恢復自動」可以改回來。 */
+const fieldKind = el => el.tagName === 'SELECT' ? 'sel' : el.tagName === 'TEXTAREA' ? 'area' : (el.type === 'date' || el.type === 'time') ? el.type : 'text';
+function autoVal(path, kind) {
+  if (!hasDerive(path) || !isBlank(getp(S, path))) return '';
+  const dv = derive(path); if (isBlank(dv)) return '';
+  const s = String(dv);
+  if (kind === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  if (kind === 'time') return /^\d{2}:\d{2}/.test(s) ? s.slice(0, 5) : '';
+  return s;
+}
+/** 把欄位畫面同步成目前的狀態；正在輸入的欄位不動它（輸入法選字、游標位置才不會被打斷） */
+function syncAuto(el) {
+  const p = el.dataset.p, kind = fieldKind(el), blank = isBlank(getp(S, p)), av = blank ? autoVal(p, kind) : '';
+  const focused = document.activeElement === el;
+  if (blank && !focused) { if (kind === 'sel') { if (av && el.value !== av && [...el.options].some(o => o.value === av)) el.value = av; } else if (el.value !== av) { el.value = av; if (kind === 'area') fitArea(el); } }
+  const f = el.closest('.f, .bsr'); if (f) { f.classList.toggle('au', blank && !!av && el.value === av); if (f.classList.contains('f')) f.classList.toggle('ov', !blank); }
+  if (kind !== 'sel' && kind !== 'date' && kind !== 'time') { const ph = av || el.dataset.ph || ''; if (el.placeholder !== ph) el.placeholder = ph; }
+}
+/** 多行欄位依內容長高，手機上不必在小框裡捲動 */
+function fitArea(el) { if (!el || el.tagName !== 'TEXTAREA' || !el.offsetParent) return; if (el.scrollHeight > el.clientHeight + 2) el.style.height = Math.min(el.scrollHeight + 2, 420) + 'px'; } // 只長高、不縮回：打字時畫面不會跳動
 function F(path, label, o = {}) {
-  const t = o.type || 'text', v = raw(path), id = 'f_' + path.replace(/\W/g, '_');
+  const t = o.type || 'text', id = 'f_' + path.replace(/\W/g, '_');
+  const av = autoVal(path, t === 'sel' || t === 'area' || t === 'date' || t === 'time' ? t : 'text'), v = av || raw(path);
   let input;
-  const common = `id="${id}" data-p="${path}"${o.ph ? ` data-ph="${esc(o.ph)}"` : ''}${o.attrs || ''}`;
+  const common = `id="${id}" data-p="${path}"${o.ph ? ` data-ph="${esc(o.ph)}"` : ''}${o.ph && !hasDerive(path) ? ` placeholder="${esc(o.ph)}"` : ''}${o.attrs || ''}`;
   if (t === 'area') input = `<textarea ${common} rows="${o.rows || 3}">${esc(v)}</textarea>`;
   else if (t === 'sel') input = `<select ${common}>${(o.blank === false ? [] : ['']).concat(o.opts).map(x => { const [val, lab] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(val)}"${String(v) === String(val) ? ' selected' : ''}>${esc(lab || (val === '' ? (o.blankLabel || '請選擇') : val))}</option>`; }).join('')}</select>`;
   else if (t === 'date') input = `<input type="date" ${common} value="${esc(v)}">`;
@@ -56,7 +79,7 @@ function F(path, label, o = {}) {
   const suf = o.suf ? `<span class="suf">${o.suf}</span>` : '', pre = o.pre ? `<span class="suf">${o.pre}</span>` : '';
   const chips = o.chips ? `<div class="qchips">${o.chips.map(c => `<button type="button" class="qc" data-chip="${esc(c)}" data-target="${path}">${esc(c)}</button>`).join('')}</div>` : '';
   const dyn = (t === 'date' || t === 'rdate' || o.check) ? `<div class="dyn" data-dyn="${path}" data-kind="${o.check || t}"></div>` : '';
-  return `<div class="f ${o.w || ''}${o.req ? ' req' : ''}"><label for="${id}">${label}${o.req ? '<i class="star">*</i>' : ''}${linkedChip(path)}</label><div class="in">${pre}${input}${suf}</div>${dyn}${chips}${o.hint ? `<div class="hint">${o.hint}</div>` : ''}</div>`;
+  return `<div class="f ${o.w || ''}${o.req ? ' req' : ''}${av ? ' au' : ''}"><label for="${id}">${label}${o.req ? '<i class="star">*</i>' : ''}${linkedChip(path)}</label><div class="in">${pre}${input}${suf}</div>${dyn}${chips}${o.hint ? `<div class="hint">${o.hint}</div>` : ''}</div>`;
 }
 function CK(path, label, o = {}) { const v = getp(S, path); const on = o.def ? v !== false : !!v; return `<label class="sw ${o.w || ''}"><input type="checkbox" data-p="${path}"${on ? ' checked' : ''}${o.rr ? ' data-rr="1"' : ''}><span class="swt"></span><span>${label}</span></label>`; }
 function SEG(path, opts, o = {}) { const v = raw(path) || o.def || opts[0][0]; return `<div class="seg ${o.cls || ''}" role="radiogroup">${opts.map(([val, lab]) => `<button type="button" role="radio" aria-checked="${v === val}" class="${v === val ? 'on' : ''}" data-setp="${path}" data-val="${esc(val)}"${o.rr ? ' data-rr="1"' : ''}>${lab}</button>`).join('')}</div>`; }

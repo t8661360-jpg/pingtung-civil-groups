@@ -1,9 +1,15 @@
 /* ===== 文件模型 =====
  sheet: {name, cols:[相對寬度], size(pt), ls(行距), land(橫式), blocks:[...]}
- p: {t:'p', text, align:'c'|'r'|'j', size, bold, indent(em), hang(em), firstIndent, before, after(pt), sp(字距em)}
+ p: {t:'p', text, align:'c'|'r'|'j', size, bold, indent(em), hang(em), firstIndent, before, after(pt), sp(字距em),
+     kn(與下一段同頁), kp(與上一段同頁)}
  table: {t:'table', size, pad, rows:[{key, hdr, h(最小列高pt), cells:[{v, cs, rs, al, b, n(數字), f(公式樣板), h(底色), sz, va}]}]}
  pb: {t:'pb'} 分頁
 */
+/* 行高下限：Word 裡標楷體的自然行高約為字高的 1.3 倍，設得更小 Word 也會自動撐高。
+   預覽、PDF、Word 都用同一個下限，三種輸出的行數與分頁才會一致。 */
+const LH = v => Math.max(1.3, +v || 1.4);
+/* 紙張邊界（mm）：預覽、PDF、Word 相同，換行位置才會一樣 */
+const PAGE_MM = 14;
 const P = (text, o = {}) => ({ t: 'p', text, ...o });
 const T = (rows, o = {}) => ({ t: 'table', rows, ...o });
 const PB = () => ({ t: 'pb' });
@@ -46,33 +52,37 @@ const ALC = { c: 'center', r: 'right', j: 'justify', l: 'left' };
 const htmlText = (s, fs) => esc(s).replace(SA_RE, (m, k, cx, cy) => `<span class="sa" data-sa="${k}" data-cx="${cx}" data-cy="${cy}" data-fs="${fs}">\u200b</span>`);
 function sheetHTML(sh) {
   const tot = sh.cols.reduce((a, b) => a + b, 0);
-  let h = `<div class="sheet${sh.land ? ' land' : ''}"${sh.dk ? ` data-dk="${esc(sh.dk)}" data-dsi="${sh.dsi || 0}"` : ''} style="font-size:${sh.size || 12}pt;line-height:${sh.ls || 1.4}">`;
+  let h = `<div class="sheet${sh.land ? ' land' : ''}"${sh.dk ? ` data-dk="${esc(sh.dk)}" data-dsi="${sh.dsi || 0}"` : ''} style="font-size:${sh.size || 12}pt;line-height:${LH(sh.ls)}">`;
+  let glue = false; // 上一個區塊要求「與下一段同頁」
   for (const b of sh.blocks) {
+    const nb = glue || !!b.kp; glue = !!b.kn;
     if (b.t === 'p') {
       const st = [`text-align:${ALC[b.align] || 'left'}`];
       if (b.size) st.push(`font-size:${b.size}pt`);
       if (b.bold) st.push('font-weight:700');
-      const ind = (b.indent || 0) + (b.hang || 0); if (ind) st.push(`padding-left:${ind}em`);
+      const ind = (b.indent || 0) + (b.hang || 0);
       if (b.hang) st.push(`text-indent:-${b.hang}em`);
       if (b.firstIndent) st.push(`text-indent:${b.firstIndent}em`);
       if (b.sp) st.push(`letter-spacing:${b.sp}em`);
-      if (b.lh) st.push(`line-height:${b.lh}`);
-      st.push(`margin:${b.before || 0}pt 0 ${b.after ?? 2}pt`);
-      h += `<p style="${st.join(';')}">${htmlText(b.text, b.size || sh.size || 12) || '&nbsp;'}</p>`;
+      if (b.lh) st.push(`line-height:${LH(b.lh)}`);
+      /* 段前、段後用 padding：和 Word 一樣相加，不像 margin 會互相合併 */
+      st.push(`padding:${b.before || 0}pt 0 ${b.after ?? 2}pt ${ind}em`);
+      h += `<p${nb ? ' data-nb="1"' : ''} style="${st.join(';')}">${htmlText(b.text, b.size || sh.size || 12) || '&nbsp;'}</p>`;
     } else if (b.t === 'pb') {
       h += '<div class="pb" data-pb="1"></div>';
     } else if (b.t === 'table') {
-      const pad = b.pad != null ? b.pad : 2;
-      h += `<table style="font-size:${b.size || sh.size}pt${b.noBorder ? '' : ''}"${b.noBorder ? ' class="nob"' : ''}><colgroup>${sh.cols.map(w => `<col style="width:${(w / tot * 100).toFixed(3)}%">`).join('')}</colgroup>`;
-      for (const L of layoutTable(b.rows)) {
-        h += `<tr${L.cont ? ' data-nb="1"' : ''}${L.row.h ? ` style="height:${L.row.h}pt"` : ''}>`;
+      const pad = b.pad != null ? b.pad : 2, lhT = LH(b.ls || 1.3);
+      h += `<table style="font-size:${b.size || sh.size}pt"${b.noBorder ? ' class="nob"' : ''}><colgroup>${sh.cols.map(w => `<col style="width:${(w / tot * 100).toFixed(3)}%">`).join('')}</colgroup>`;
+      layoutTable(b.rows).forEach((L, ri) => {
+        h += `<tr${L.cont || (nb && !ri) ? ' data-nb="1"' : ''}${L.row.h ? ` style="height:${L.row.h}pt"` : ''}>`;
         for (const p of L.pl) {
           const c = p.cell, st = [`text-align:${ALC[c.al] || 'left'}`, `padding:${pad}pt 3pt`];
+          if (lhT !== 1.3) st.push(`line-height:${lhT}`);
           if (c.b) st.push('font-weight:700'); if (c.sz) st.push(`font-size:${c.sz}pt`); if (c.va === 't') st.push('vertical-align:top'); if (c.va === 'b') st.push('vertical-align:bottom');
           h += `<td${p.cs > 1 ? ` colspan="${p.cs}"` : ''}${p.rs > 1 ? ` rowspan="${p.rs}"` : ''}${c.h ? ' class="h"' : ''} style="${st.join(';')}">${htmlText(cellText(c), c.sz || b.size || sh.size || 12)}</td>`;
         }
         h += '</tr>';
-      }
+      });
       h += '</table>';
     }
   }
@@ -110,7 +120,7 @@ async function toDocx(doc) {
   /* 印章：放在文字後方（黑字自然透出，等同色彩相乘），不透明度 90% */
   const imgRun = (it, fs, ls, top) => {
     const g = SP.geo(it), w = g.bw, h = g.bh;
-    const lineC = top ? 0 : fs * 1.25 * ls * PT_MM / 2;
+    const lineC = top ? 0 : fs * LH(ls) * PT_MM / 2;
     const ox = top ? it.ax - w / 2 + top.mx : g.dx - w / 2, oy = top ? it.ay - h / 2 + top.my : lineC + g.dy - h / 2;
     return new ImageRun({ data: SP.png(it.sid, g.rot), transformation: { width: w * PX_MM, height: h * PX_MM },
       floating: { horizontalPosition: { relative: top ? HR.PAGE : HR.CHARACTER, offset: Math.round(ox * 36000) }, verticalPosition: { relative: top ? VR.PAGE : VR.LINE, offset: Math.round(oy * 36000) },
@@ -136,29 +146,37 @@ async function toDocx(doc) {
   };
   const B1 = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
   const B0 = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' };
+  /* 行距用「最小行高」＝行高倍數 × 字高（pt），不用「多倍行高」：多倍行高會再乘上字型的自然行高，
+     標楷體會比預覽高三成，換了字型（手機、Mac）差更多，公文的署名、紀錄的簽章就會被擠到下一頁。 */
+  const lineOf = (sz, lh) => ({ line: Math.round(LH(lh) * sz * 20), lineRule: LineRuleType.AT_LEAST });
+  /* 關閉「中文與數字之間自動加空白」：每行能放的字數才會和預覽、PDF 相同 */
+  const CJK = { autoSpaceEastAsianText: false };
   const sections = doc.sheets.map(sh => {
-    const PW = sh.land ? 16838 : 11906, MX = 964, MY = 1020, CW = PW - 2 * MX;
+    const PW = sh.land ? 16838 : 11906, MX = Math.round(PAGE_MM * 56.693), MY = MX, CW = PW - 2 * MX;
     CUR = SP.sheet(sh); if (CUR) CUR.mg = { mx: MX / 56.693, my: MY / 56.693 };
     const tot = sh.cols.reduce((a, b) => a + b, 0);
     const colTw = sh.cols.map(w => Math.floor(w / tot * CW));
     const children = []; let pbNext = false;
-    for (const b of sh.blocks) {
-      if (b.t === 'pb') { pbNext = true; continue; }
+    const blocks = sh.blocks.filter(b => b.t === 'p' || b.t === 'table' || b.t === 'pb');
+    blocks.forEach((b, bi) => {
+      if (b.t === 'pb') { pbNext = true; return; }
+      const nx = blocks[bi + 1];
       if (b.t === 'p') {
-        const sz = b.size || sh.size || 12, em = sz * 20;
+        const sz = b.size || sh.size || 12, em = sz * 20, lh = b.lh || sh.ls;
         const ind = {};
         if (b.indent || b.hang) { ind.left = Math.round(((b.indent || 0) + (b.hang || 0)) * em); if (b.hang) ind.hanging = Math.round(b.hang * em); }
         if (b.firstIndent) ind.firstLine = Math.round(b.firstIndent * em);
-        children.push(new Paragraph({ children: runs(b.text, sz, b.bold, b.sp, b.lh || sh.ls || 1.3), alignment: AL[b.align] || AlignmentType.LEFT, indent: ind, pageBreakBefore: pbNext,
-          spacing: { before: Math.round((b.before || 0) * 20), after: Math.round((b.after ?? 2) * 20), line: Math.round(240 * (b.lh || sh.ls || 1.3)), lineRule: LineRuleType.AUTO } }));
+        children.push(new Paragraph({ children: runs(b.text, sz, b.bold, b.sp, lh), alignment: AL[b.align] || AlignmentType.LEFT, indent: ind, pageBreakBefore: pbNext,
+          keepNext: !!(b.kn || (nx && nx.kp)), ...CJK,
+          spacing: { before: Math.round((b.before || 0) * 20), after: Math.round((b.after ?? 2) * 20), ...lineOf(sz, lh) } }));
         pbNext = false;
       } else if (b.t === 'table') {
-        if (pbNext) { children.push(new Paragraph({ children: [], pageBreakBefore: true, spacing: { before: 0, after: 0 } })); pbNext = false; }
-        const tsz = b.size || sh.size || 12, pad = b.pad != null ? b.pad : 2;
+        if (pbNext) { children.push(new Paragraph({ children: [], pageBreakBefore: true, spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } })); pbNext = false; }
+        const tsz = b.size || sh.size || 12, pad = b.pad != null ? b.pad : 2, lhT = b.ls || 1.3;
         const bd = b.noBorder ? { top: B0, bottom: B0, left: B0, right: B0 } : { top: B1, bottom: B1, left: B1, right: B1 };
         const rows = layoutTable(b.rows).map(L => new TableRow({ cantSplit: true, tableHeader: !!L.row.hdr, height: L.row.h ? { value: Math.round(L.row.h * 20), rule: HeightRule.ATLEAST } : undefined, children: L.pl.map(p => {
           const c = p.cell, sz = c.sz || tsz;
-          const paras = cellText(c).split('\n').map(line => new Paragraph({ children: runs(line, sz, c.b, 0, b.ls || 1.1), alignment: AL[c.al] || AlignmentType.LEFT, spacing: { before: 0, after: 0, line: Math.round(240 * (b.ls || 1.1)), lineRule: LineRuleType.AUTO } }));
+          const paras = cellText(c).split('\n').map(line => new Paragraph({ children: runs(line, sz, c.b, 0, lhT), alignment: AL[c.al] || AlignmentType.LEFT, ...CJK, spacing: { before: 0, after: 0, ...lineOf(sz, lhT) } }));
           return new TableCell({ children: paras, columnSpan: p.cs > 1 ? p.cs : undefined, rowSpan: p.rs > 1 ? p.rs : undefined,
             width: { size: colTw.slice(p.col, p.col + p.cs).reduce((a, b) => a + b, 0), type: WidthType.DXA },
             verticalAlign: VA[c.va] || VerticalAlign.CENTER, borders: bd,
@@ -166,13 +184,23 @@ async function toDocx(doc) {
             shading: c.h ? { fill: 'F2F2F2', type: ShadingType.CLEAR, color: 'auto' } : undefined });
         }) }));
         children.push(new Table({ rows, width: { size: CW, type: WidthType.DXA }, columnWidths: colTw, layout: TableLayoutType.FIXED }));
+        /* 表格後面 Word 一定會補一個空段落；表格剛好排滿一頁時，那一行會多出一張空白頁，所以自己放一個 1pt 高的 */
+        if (!nx || nx.t !== 'p') children.push(new Paragraph({ children: [new TextRun({ text: '', size: 2 })], spacing: { before: 0, after: 0, line: 20, lineRule: LineRuleType.EXACT } }));
       }
-    }
+    });
     if (!children.length || (CUR && CUR.top.length)) children.push(new Paragraph({ children: runs('', sh.size || 12, false) }));
     return { properties: { page: { size: { width: 11906, height: 16838, orientation: sh.land ? PageOrientation.LANDSCAPE : PageOrientation.PORTRAIT }, margin: { top: MY, bottom: MY, left: MX, right: MX } } }, children };
   });
   const d = new Document({ creator: '屏東縣人民團體會務文件線上填報', title: doc.title, styles: { default: { document: { run: { font: FONT, size: 24 } } } }, sections });
-  return Packer.toBlob(d);
+  /* 讓 Word 每行排的字數和預覽、PDF 一樣：關閉「中文與英文、數字之間自動加空白」和「標點溢出邊界」。
+     函式庫只會把其中一項寫在段落屬性的最後面（不是 Word 規定的順序），所以直接改寫 XML、放到規定的位置；做不到就用原本的輸出。 */
+  try {
+    const zip = Packer.compiler.compile(d), f = zip.file('word/document.xml');
+    const xml = (await f.async('string')).replace(/<w:autoSpaceDN w:val="false"\/>/g, '')
+      .replace(/<w:spacing w:before=/g, '<w:overflowPunct w:val="0"/><w:autoSpaceDE w:val="0"/><w:autoSpaceDN w:val="0"/><w:spacing w:before=');
+    zip.file('word/document.xml', xml);
+    return await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', compression: 'DEFLATE' });
+  } catch (e) { return Packer.toBlob(d); }
 }
 
 /* ===== Excel (.xlsx) ===== */
@@ -289,7 +317,7 @@ async function toXlsx(doc) {
 /* ===== PDF ===== */
 async function toPdf(doc, onProgress) {
   const [h2c, jsp] = await Promise.all([loadLib('h2c'), loadLib('jspdf')]);
-  const MARG = 14;
+  const MARG = PAGE_MM;
   const stage = document.createElement('div'); stage.className = 'pdf-stage';
   document.body.appendChild(stage);
   let pdf = null;
@@ -307,7 +335,21 @@ async function toPdf(doc, onProgress) {
       const W = el.offsetWidth, H = el.offsetHeight, pageH = CHmm * (W / CWmm);
       const top0 = el.getBoundingClientRect().top;
       const forced = [...el.querySelectorAll('[data-pb]')].map(x => x.getBoundingClientRect().top - top0);
-      const bps = [...el.querySelectorAll('p, tr')].filter(x => !(x.tagName === 'TR' && x.dataset.nb)).map(x => x.getBoundingClientRect().top - top0).filter(y => y > 0);
+      const bps = [];
+      el.querySelectorAll('p, tr').forEach(x => {
+        if (!x.dataset.nb) bps.push(x.getBoundingClientRect().top - top0);
+        if (x.tagName !== 'P') return;
+        /* 長段落可以在行與行之間換頁；和 Word 一樣，頁尾、頁首至少各留兩行 */
+        const rg = document.createRange(); rg.selectNodeContents(x);
+        const ln = []; // 每一行文字的上緣、下緣
+        for (const r of [...rg.getClientRects()].filter(r => r.height > 2).sort((p, q) => p.top - q.top)) {
+          const c = ln[ln.length - 1];
+          if (c && r.top < c.t + (c.b - c.t) * 0.6) { c.t = Math.min(c.t, r.top); c.b = Math.max(c.b, r.bottom); } else ln.push({ t: r.top, b: r.bottom });
+        }
+        /* 切在上一行下緣與這一行上緣的正中間，任何字型都不會切到筆畫 */
+        if (ln.length >= 4) for (let i = 2; i <= ln.length - 2; i++) bps.push((ln[i - 1].b + ln[i].t) / 2 - top0);
+      });
+      bps.sort((p, q) => p - q);
       const slices = []; let a = 0;
       while (true) {
         const f = forced.find(y => y > a + 2 && y <= a + pageH);

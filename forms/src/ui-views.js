@@ -4,8 +4,10 @@ SEC.fin = () => {
   const tabs = [['acc', '收支預算／決算'], ['prop', '財產目錄'], ['bs', '資產負債表'], ['fund', '基金收支'], ['set', '年度設定']];
   let body = '';
   if (tab === 'acc') {
-    const leaf = a => { const v = S.fin.v[a.k] || {}; return `<div class="ar lv${a.lvl}"><input class="an" data-p="fin.names.${a.k}" value="${esc(S.fin.names[a.k] || '')}" placeholder="${esc(a.name)}" aria-label="科目名稱"><div class="av">${['b', 'pb', 'a'].map((c, j) => `<label><small>${['預算', '上年度預算', '決算'][j]}</small><input data-p="fin.v.${a.k}.${c}" value="${esc(v[c] ?? '')}" inputmode="decimal" class="num"></label>`).join('')}</div></div>`; };
-    const parent = a => `<div class="ar par lv${a.lvl}"><input class="an" data-p="fin.names.${a.k}" value="${esc(S.fin.names[a.k] || '')}" placeholder="${esc(a.name)}" aria-label="科目名稱"><div class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="acc:${a.k}:${c}"></span>`).join('')}</div></div>`;
+    /* 每個科目可以另外填「說明」欄（預算表、決算表各一格）；平常收起來，按「說明」才展開 */
+    const noteBox = a => { const v = S.fin.v[a.k] || {}, has = !isBlank(v.n1) || !isBlank(v.n2); return [has, `<div class="ant"${has || OPEN.has('note.' + a.k) ? '' : ' hidden'}><label><small>預算表的說明</small><input data-p="fin.v.${a.k}.n1" value="${esc(v.n1 ?? '')}"></label><label><small>決算表的說明</small><input data-p="fin.v.${a.k}.n2" value="${esc(v.n2 ?? '')}"></label></div>`]; };
+    const leaf = a => { const v = S.fin.v[a.k] || {}, [has, nb] = noteBox(a); return `<div class="ar lv${a.lvl}"><div class="anr"><input class="an" data-p="fin.names.${a.k}" value="${esc(V('fin.names.' + a.k))}" aria-label="科目名稱"><button type="button" class="nb${has ? ' has' : ''}" data-note="${a.k}" aria-label="${esc(accName(a))}的說明欄">${icon('pen')}說明</button></div><div class="av">${['b', 'pb', 'a'].map((c, j) => `<label><small>${['預算', '上年度預算', '決算'][j]}</small><input data-p="fin.v.${a.k}.${c}" value="${esc(v[c] ?? '')}" inputmode="decimal" class="num"></label>`).join('')}</div>${nb}</div>`; };
+    const parent = a => `<div class="ar par lv${a.lvl}"><b class="an">${esc(accName(a))}</b><div class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="acc:${a.k}:${c}"></span>`).join('')}</div></div>`;
     const grp = top => {
       let h = `<div class="ag"><div class="ah"><b>${accName(top)}</b><span class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="acc:${top.k}:${c}"></span>`).join('')}</span></div>`;
       for (const a of top.kids) {
@@ -14,7 +16,7 @@ SEC.fin = () => {
       }
       return h + '</div>';
     };
-    body = NOTE(`三欄依序為：<b>${O(BY(), '○')}年度預算</b>、<b>${O(Y(), '○')}年度預算（上年度預算＝決算表的預算數）</b>、<b>${O(Y(), '○')}年度決算</b>。科目名稱可直接修改，預算表與決算表會同步。`) +
+    body = NOTE(`三欄依序為：<b>${O(BY(), '○')}年度預算</b>、<b>${O(Y(), '○')}年度預算（上年度預算＝決算表的預算數）</b>、<b>${O(Y(), '○')}年度決算</b>。科目名稱可以直接點進去修改，預算表與決算表會同步；要填報表最右邊的「說明」欄，請按科目右邊的「說明」。`) +
       `<div class="acc">${ACC.map(grp).join('')}<div class="ah sur"><b>本期餘絀</b><span class="av sum">${['b', 'pb', 'a'].map(c => `<span data-calc="sur:${c}"></span>`).join('')}</span></div></div>` +
       GRID(F('fin.prev', '上期餘絀（決算用）', { type: 'num', w: 'half', suf: '元' }) + F('fin.cashPrev', '上期現金結存', { type: 'num', w: 'half', suf: '元' })) + calc('finChecks');
   } else if (tab === 'prop') {
@@ -22,8 +24,8 @@ SEC.fin = () => {
       LISTC('fin.prop', [{ k: 'cat', label: '財產科目', type: 'sel', opts: PROP_CATS, w: 'half' }, { k: 'name', label: '名稱', w: 'half' }, { k: 'date', label: '購置日期', w: 'third', ph: '例：104年12月' }, { k: 'unit', label: '單位', w: 'third' }, { k: 'qty', label: '數量', type: 'num', w: 'third' }, { k: 'amt', label: '金額', type: 'num', w: 'half', suf: '元' }, { k: 'loc', label: '存放地點', w: 'half' }, { k: 'note', label: '說明', w: 'full' }],
         { summary: r => [r.name, hasNum(r.amt) ? fmt(num(r.amt)) + '元' : ''].filter(Boolean).join('　'), addLabel: '新增財產' }) + calc('propTotal');
   } else if (tab === 'bs') {
-    const grp = (g) => `<div class="bsg"><div class="bsh"><b>${g.name}</b><span data-calc="bsg:${g.k}"></span></div>${g.kids.map(n => `<label class="bsr"><span>${n}${bsDerived(n) != null ? '<span class="auto">自動</span>' : ''}</span><input data-p="fin.bs.${n}" value="${esc(S.fin.bs[n] ?? '')}" inputmode="decimal" class="num"></label>`).join('')}</div>`;
-    body = NOTE('灰色數字是自動帶入的：固定資產與雜項資產來自財產目錄，資產基金＝固定資產＋雜項資產＋存出保證金，基金與提撥基金來自基金收支表，本期／上期餘絀來自決算。') +
+    const grp = (g) => `<div class="bsg"><div class="bsh"><b>${g.name}</b><span data-calc="bsg:${g.k}"></span></div>${g.kids.map(n => { const av = autoVal('fin.bs.' + n, 'text'); return `<label class="bsr${av ? ' au' : ''}"><span>${n}${bsDerived(n) != null ? '<span class="auto">自動</span>' : ''}</span><input data-p="fin.bs.${n}" value="${esc(av || (S.fin.bs[n] ?? ''))}" inputmode="decimal" class="num"></label>`; }).join('')}</div>`;
+    body = NOTE('標示「自動」的科目會自動帶入數字（青綠色），可以直接改寫，清空就恢復自動：固定資產與雜項資產來自財產目錄，資產基金＝固定資產＋雜項資產＋存出保證金，基金與提撥基金來自基金收支表，本期／上期餘絀來自決算。') +
       `<div class="bs"><div><div class="bst">資產 <span data-calc="bsA"></span></div>${BS_LEFT.map(grp).join('')}</div><div><div class="bst">負債 <span data-calc="bsL"></span></div>${BS_RIGHT_L.map(grp).join('')}<div class="bst">權益 <span data-calc="bsE"></span></div>${BS_RIGHT_E.map(grp).join('')}</div></div>` + calc('bsCheck');
   } else if (tab === 'fund') {
     body = H4('收入') + GRID(F('fin.fund.acc', '歷年累存', { type: 'num', w: 'third', suf: '元' }) + F('fin.fund.int', '本年度利息收入', { type: 'num', w: 'third', suf: '元' }) + F('fin.fund.add', '本年度提撥', { type: 'num', w: 'third', suf: '元' })) +
@@ -272,25 +274,31 @@ function renderFill() {
   $('#view').innerHTML = h;
   const i = secs.indexOf(S.ui.open), next = secs[i + 1];
   dock(`<button class="btn ghost" data-step="docs">${icon('back')}文件</button><button class="btn ghost pvbtn" data-cmd="pvOpen">${icon('eye')}預覽</button>${next ? `<button class="btn pri" data-open="${next}">下一段 ${icon('back', 'flip')}</button>` : `<button class="btn pri" data-step="dl"><span>下一步<span class="xs-hide">：下載</span></span>${icon('back', 'flip')}</button>`}`);
-  foldOptional($('#view')); refreshLive(); renderSide();
+  foldOptional($('#view')); refreshLive(); fitAreas($('#view')); renderSide();
 }
-/* 簡單填報：還沒填的選填欄位（標示「可留空」）收進每一區最下面的「選填欄位」，需要時再展開 */
+function fitAreas(root) { if (root) root.querySelectorAll('textarea[data-p]').forEach(fitArea); }
+/* 簡單填報：同一組裡還沒填的選填欄位（標示「可留空」）收成一列「選填：○○、○○」，放在那一組的最後面、不搬到別處；
+   標題直接列出裡面有哪些欄位，要填的時候找得到。只有一個選填欄位就不收。 */
 const OPT_OPEN = new Set();
 function foldOptional(root) {
   if (!root) return;
+  const labOf = f => [...((f.querySelector('label') || {}).childNodes || [])].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim();
   root.querySelectorAll('section.sec .sb').forEach(sb => {
     const key = (sb.closest('section.sec') || {}).dataset?.sec || '';
-    const opt = [...sb.querySelectorAll('.grid > .f')].filter(f => {
-      const lab = (f.querySelector('label') || {}).textContent || '', inp = f.querySelector('input[data-p], textarea[data-p], select[data-p]');
-      return /可留空|選填/.test(lab) && inp && inp.type !== 'checkbox' && isBlank(getp(S, inp.dataset.p)) && !f.closest('.lcard, .listc, details');
+    [...sb.querySelectorAll('.grid')].forEach((grid, gi) => {
+      if (grid.closest('.li, details')) return;
+      const opt = [...grid.children].filter(f => {
+        if (!f.classList.contains('f')) return false;
+        const inp = f.querySelector('input[data-p], textarea[data-p], select[data-p]');
+        return /可留空|選填/.test(labOf(f)) && inp && inp.type !== 'checkbox' && isBlank(getp(S, inp.dataset.p));
+      });
+      if (opt.length < 2) return;
+      const k = key + '#' + gi, d = document.createElement('details'); d.className = 'optf'; if (OPT_OPEN.has(k)) d.open = true;
+      d.innerHTML = `<summary>${icon('plus')}<span>選填：${esc(opt.map(f => labOf(f).replace(/（[^）]*）/g, '').trim()).join('、'))}</span><small>可留空，需要時點開</small></summary><div class="grid"></div>`;
+      const g = d.querySelector('.grid'); opt.forEach(f => g.appendChild(f));
+      d.addEventListener('toggle', () => { if (d.open) { OPT_OPEN.add(k); fitAreas(d); } else OPT_OPEN.delete(k); });
+      grid.appendChild(d);
     });
-    if (opt.length < 2) return;
-    const d = document.createElement('details'); d.className = 'optf'; if (OPT_OPEN.has(key)) d.open = true;
-    d.innerHTML = `<summary>${icon('plus')}選填欄位<small>${opt.length} 項，可留空；需要時再展開</small></summary><div class="grid"></div>`;
-    const g = d.querySelector('.grid'); opt.forEach(f => g.appendChild(f));
-    d.addEventListener('toggle', () => d.open ? OPT_OPEN.add(key) : OPT_OPEN.delete(key));
-    sb.appendChild(d);
-    sb.querySelectorAll('.grid').forEach(gr => { if (gr !== g && !gr.children.length) gr.remove(); });
   });
 }
 function renderDl() {
@@ -338,13 +346,10 @@ function dock(html) { const d = $('#dock'); d.hidden = false; d.innerHTML = html
 function refreshLive() {
   $$('#view [data-p]').forEach(el => {
     const p = el.dataset.p;
-    if (el.type === 'checkbox' || el.tagName === 'SELECT') return;
-    if (!hasDerive(p) && el.dataset.ph == null) return;
-    let ph = el.dataset.ph || '';
-    if (hasDerive(p)) { const dv = derive(p); if (!isBlank(dv)) ph = el.type === 'date' ? '' : String(dv); }
-    if (el.placeholder !== ph) el.placeholder = ph;
+    if (el.type === 'checkbox') return;
+    if (hasDerive(p)) { syncAuto(el); return; }
+    if (el.tagName !== 'SELECT' && el.dataset.ph != null && el.placeholder !== el.dataset.ph) el.placeholder = el.dataset.ph;
   });
-  $$('#view [data-reset]').forEach(b => { const f = b.closest('.f'); if (f) f.classList.toggle('ov', !isBlank(getp(S, b.dataset.reset))); });
   $$('#view [data-dyn]').forEach(el => {
     const p = el.dataset.dyn, k = el.dataset.kind, v = getp(S, p);
     if (k === 'date') { const dv = V(p); el.innerHTML = dv ? `民國 ${rd(dv)}（${weekday(dv)}）${isBlank(v) && dv ? '<span class="auto">自動</span>' : ''}` : ''; }

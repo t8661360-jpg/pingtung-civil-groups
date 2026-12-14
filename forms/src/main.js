@@ -191,7 +191,7 @@ function rerenderSection() {
   const sb = sec.querySelector('.sb'); if (!sb) { render(); return; }
   const y = window.scrollY;
   sb.innerHTML = k.startsWith('m:') ? meetSection(k.slice(2)) : SEC[k]();
-  foldOptional(sec); refreshLive(); renderSide(); window.scrollTo({ top: y });
+  foldOptional(sec); refreshLive(); fitAreas(sec); renderSide(); window.scrollTo({ top: y });
 }
 function listOp(act, path, i, tpl) {
   const arr = getp(S, path) || []; i = +i;
@@ -208,14 +208,22 @@ function onInput(e) {
   const el = e.target;
   if (el.id === 'pasteBox') { pastePreview($('[data-cmd=pasteDo]').dataset.target); return; }
   const p = el.dataset && el.dataset.p; if (!p) return;
-  const val = el.type === 'checkbox' ? el.checked : el.value;
+  let val = el.type === 'checkbox' ? el.checked : el.value;
+  /* 自動帶入的欄位：內容和自動帶入的一樣就不另外存（繼續跟著來源更新），有改才存成自己填的 */
+  if (el.type !== 'checkbox' && hasDerive(p)) { const had = getp(S, p); setp(S, p, ''); if (String(val) === autoVal(p, fieldKind(el))) val = ''; else if (isBlank(val) && !isBlank(had)) val = ''; }
   setp(S, p, val);
-  if (p.startsWith('ui.')) { save(); render(); return; }
+  if (el.tagName === 'TEXTAREA') fitArea(el);
+  if (p.startsWith('ui.')) { save(); render({ keep: 1 }); return; }
   save();
   if (/^m\./.test(p)) refWatchSoon();
-  if (el.dataset.rr) { render(); return; }
+  /* 會改變其他欄位的選項：只重畫這一區並留在原來的位置（以前會整頁重畫、跳回最上面） */
+  if (el.dataset.rr) { rerenderSection(); refocus(`[data-p="${p}"]`); return; }
   refreshLive(); renderSide();
 }
+/** 重畫後把焦點放回剛才操作的地方（不捲動） */
+function refocus(sel) { const el = document.querySelector('#view ' + sel); if (el) try { el.focus({ preventScroll: true }); } catch (e) { } }
+/* 離開欄位時：清空的自動欄位把自動帶入的內容補回來 */
+document.addEventListener('focusout', e => { const el = e.target; if (el && el.dataset && el.dataset.p && el.type !== 'checkbox' && hasDerive(el.dataset.p)) setTimeout(() => { if (el.isConnected) syncAuto(el); }, 0); });
 document.addEventListener('input', onInput);
 document.addEventListener('change', e => { if (e.target.type === 'checkbox' && e.target.dataset.sel) return; if (e.target.matches('select[data-p], input[type=checkbox][data-p], input[type=date], input[type=time]')) onInput(e); });
 document.addEventListener('change', e => {
@@ -248,9 +256,16 @@ document.addEventListener('click', async e => {
   if (ds.toggle) { if (OPEN.has(ds.toggle)) OPEN.delete(ds.toggle); else OPEN.add(ds.toggle); rerenderSection(); return; }
   if (ds.act) { listOp(ds.act, ds.list, ds.i, ds.tpl); return; }
   if (ds.reset) { const v = getp(S, ds.reset); setp(S, ds.reset, ''); save(); rerenderSection(); return; }
-  if (ds.setp) { setp(S, ds.setp, ds.val); save(); if (ds.rr || ds.setp.startsWith('ui.')) render(); else { t.parentElement.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-checked', b === t); }); refreshLive(); renderSide(); } return; }
-  if (ds.chip) { setp(S, ds.target, ds.chip); save(); const inp = document.querySelector(`[data-p="${ds.target}"]`); if (inp) inp.value = ds.chip; refreshLive(); renderSide(); return; }
+  if (ds.setp) {
+    setp(S, ds.setp, ds.val); save();
+    if (ds.setp.startsWith('ui.')) render({ keep: 1 });
+    else if (ds.rr) { rerenderSection(); refocus(`[data-setp="${ds.setp}"][data-val="${ds.val}"]`); }
+    else { t.parentElement.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === t); b.setAttribute('aria-checked', b === t); }); refreshLive(); renderSide(); }
+    return;
+  }
+  if (ds.chip) { setp(S, ds.target, ds.chip); save(); const inp = document.querySelector(`[data-p="${ds.target}"]`); if (inp) { inp.value = ds.chip; fitArea(inp); } refreshLive(); renderSide(); return; }
   if (ds.fintab) { S.ui.finTab = ds.fintab; save(); rerenderSection(); return; }
+  if (ds.note) { const box = t.closest('.ar').querySelector('.ant'), show = box.hidden; box.hidden = !show; if (show) { OPEN.add('note.' + ds.note); box.querySelector('input').focus(); } else OPEN.delete('note.' + ds.note); return; }
   if (ds.cmd) { await CMDS[ds.cmd](t); return; }
   if (ds.pv) { openPreview(ds.pv); return; }
   if (ds.dl) {
