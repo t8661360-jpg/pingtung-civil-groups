@@ -2,6 +2,7 @@
 import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
+  ['請問要立案宮廟一定要先成立社團法人的協會登記土地嗎，還有別的選擇嗎', ['成立宮廟不用先成立協會','臨時寺廟登記證','財團法人制寺廟']],
   // 每日巡檢 2026-12-14：協會買東西要不要比價（原答成打統編）、記帳頻率（原本難倒小屏）
   ['社團買設備需要貨比三家嗎', '協會買東西要不要比價'],
   ['協會要每天記帳嗎', '法規沒有規定每天記'],
