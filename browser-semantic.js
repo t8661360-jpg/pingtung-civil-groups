@@ -200,5 +200,5 @@
   // 民眾第一次點提問框就開始在背景下載，等到真的需要時多半已經好了
   const warm = () => { load().catch(() => {}); };
   document.addEventListener('focusin', e => { if (e.target && e.target.id === 'q') warm(); }, { once: false, passive: true });
-  root.BrowserSemantic = Object.assign(api, { load, search, decide, ready: () => !!state, failed: () => failed });
+  root.BrowserSemantic = Object.assign(api, { load, search, decide, embed: embedText, ready: () => !!state, failed: () => failed });
 })(typeof window !== 'undefined' ? window : globalThis);
