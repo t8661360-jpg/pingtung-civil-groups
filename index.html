@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="ai-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
 <meta name="unanswered-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev">
-<meta name="ai-understand-endpoint" content=""><!-- 2026-12-14 停用：ai-understand.js 會在「難倒小屏」或把關答案時呼叫舊 Worker 的 /understand（Claude，需付費金鑰）。依使用者「盡量不用 API」改為留空；同樣的「小屏猜您想問的是」已由免費的雲端語意（semantic-endpoint）提供 -->
-<meta name="ai-first-endpoint" content=""><!-- 2026-12-13 依使用者「盡量不用 API」停用 Claude 路線（pingtung-unanswered）；改由免費的雲端語意（semantic-endpoint）處理 -->
+<meta name="ai-understand-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev"><!-- 2026-12-15 依使用者「重新打開，仍需要 Claude API 把關」恢復（Worker /understand，每日上限 UNDERSTAND_DAILY） -->
+<meta name="ai-first-endpoint" content="https://pingtung-unanswered.t8661360.workers.dev"><!-- 2026-12-15 依使用者「重新打開，仍需要 Claude API 把關」恢復（Worker /route：先由 Claude 理解問題；站內答不出來時依法條原文擬答，通過查核才顯示） -->
 <meta name="semantic-endpoint" content="https://pingtung-semantic.t8661360.workers.dev"><!-- 雲端語意理解（測試版）：填 https://pingtung-semantic.t8661360.workers.dev 即對所有人啟用；留空時只有網址加 ?sem=1 才啟用 -->
 <meta name="answer-check" content="on"><!-- 答案顯示前的雲端把關（answer-check.js，呼叫 semantic-endpoint 的 /check）：2026-12-14 開啟。模型 Llama 3.3 70B、每天 300 次；實測誤擋 0.8%、漏放 4.2%（verify/answer-check-eval-latest.json）。緊急關閉改回 off -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
