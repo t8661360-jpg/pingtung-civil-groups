@@ -69,3 +69,6 @@
 - 本排程執行環境仍連不到 pingtung-semantic.t8661360.workers.dev 與 t8661360-jpg.github.io。若要巡檢能看雲端索引、民眾點選學習與正式網站，需在 claude.ai 設定的允許網域加入這兩個網域。
 
 ## 上線
+- 上線 commit：fd7ac5b（之後 workflow 自動重產語意索引 2b49f6a，Pages 部署 run 49483617107 success，06:57:58 UTC 完成）。
+- 上線確認：Pages 部署完成後手動觸發 site-check run 49483856305（commit 2b49f6a，含本次修正，06:58:49 開始）。等了 25 分鐘仍「尚未跑完」（unit job 已 success，6 個 check 分片執行中），請之後查看結果。
+- 補充：push 觸發的 run 49483553539（fd7ac5b，06:56:39 開始，比 Pages 部署完成早約 1 分鐘，依規則不算正式確認）已 success；log 中本次新加的 5 筆 CHECKS 全部 PASS｜，回覆內容都是新答案，表示測到時網站已是新版。
