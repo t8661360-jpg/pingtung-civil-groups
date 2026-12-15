@@ -13,6 +13,8 @@ jobs:
         with:
           node-version: '22'
       - name: 實測（只用固定測試題）
+        # 2026-12-15：Claude 優先，Gemini 只當備援（scripts/ai-provider.cjs）。金鑰由使用者自行在 repo Secrets 設定。
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node scripts/judge-eval.mjs

@@ -1,15 +1,38 @@
-name: gemini-verify
-# 手動觸發（巡檢排程用 gh api 觸發）：把 verify/ 底下的待確認題目交給 Gemini 初審，再由 gpt-verify.cjs 自動核對（法條存在、引文逐字、數字一致）。
-# 結果只存在工作記錄與 artifact，不會改網站；是否採用由 Claude 巡檢再逐條對 statutes.json.gz 原文核對。
+name: AI 初審（Claude 優先）
+# 2026-12-15 使用者指示：減少 Gemini API 的呼叫，以 Claude API 為優先。
+# 檔名沿用 gemini-verify.yml：舊的巡檢指示都是用這個檔名觸發，沿用檔名，舊指示一觸發就自動變成「Claude 優先」，不會繞回只問 Gemini。
+# 把 verify/ 底下的待確認題目交給 AI 初審，再由 scripts/gpt-verify.cjs 自動核對（法條存在、引文逐字、數字一致）。
+# 結果只存在工作記錄與 artifact，不會改網站；是否採用仍要逐條對 statutes.json.gz 原文核對。
+#
+# 呼叫順序與上限（scripts/ai-provider.cjs）：
+# - Claude 先問；有回覆就不會呼叫 Gemini。
+# - Gemini 只在「Claude 已設定好，但這一題取不到回覆」時才問，每題最多 3 次、每次執行最多 12 次；回報今日額度用完就不再呼叫。
+# - 還沒設定 ANTHROPIC_API_KEY（或金鑰無效）時，預設不會改用 Gemini，直接停下來提醒。
+# 金鑰請使用者自行到 Settings → Secrets and variables → Actions 設定：ANTHROPIC_API_KEY（必要）、GEMINI_API_KEY（備援，選用）。
 on:
   workflow_dispatch:
     inputs:
       queue:
         description: '題目檔路徑'
         default: 'verify/queue.json'
-      model:
-        description: 'Gemini 模型（留空用 models/gemini-2.5-flash，失敗自動換備用）'
+      fallback:
+        description: 'Claude 取不到回覆時：auto＝已設定好但這題失敗才問 Gemini（預設）／no＝只用 Claude／always＝Claude 沒設定好也用 Gemini'
+        type: choice
+        options:
+          - auto
+          - 'no'
+          - always
+        default: auto
+      claude_model:
+        description: 'Claude 模型（留空用 claude-haiku-5-5）'
         default: ''
+      model:
+        description: '備援的 Gemini 模型（留空自動）'
+        default: ''
+  # 這個檔案有更動時自動試跑一次：只用 Claude 問 verify/queue.json 的 2 題，不會呼叫 Gemini；還沒設定金鑰就只提醒、不算失敗。
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gemini-verify.yml']
 permissions:
   contents: read
 jobs:
@@ -21,18 +44,35 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: 檢查金鑰是否已設定
-        run: test -n "$GEMINI_API_KEY" || { echo "尚未在 repo Secrets 設定 GEMINI_API_KEY"; exit 1; }
+      - name: 檢查金鑰是否已設定（只看有沒有，不會印出內容）
+        id: keys
         env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-      - name: Gemini 初審＋自動核對
-        run: node scripts/gpt-verify.cjs "${{ inputs.queue }}" verify/gemini-report.json
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then echo "claude=yes" >> "$GITHUB_OUTPUT"; echo "Claude 金鑰：已設定"; else echo "claude=no" >> "$GITHUB_OUTPUT"; echo "Claude 金鑰：尚未設定"; fi
+          if [ -n "$GEMINI_API_KEY" ]; then echo "Gemini 金鑰：已設定（只當備援）"; else echo "Gemini 金鑰：未設定"; fi
+      - name: 提醒：尚未設定 Claude 金鑰
+        if: steps.keys.outputs.claude != 'yes'
+        run: |
+          echo "::warning title=尚未設定 Claude 金鑰::請到 Settings → Secrets and variables → Actions 新增 ANTHROPIC_API_KEY（請自行貼上，不要貼到聊天或提交到倉庫）。設定前，AI 初審預設不會改用 Gemini。"
+          echo "## 尚未設定 Claude 金鑰" >> "$GITHUB_STEP_SUMMARY"
+          echo "請到 Settings → Secrets and variables → Actions 新增 \`ANTHROPIC_API_KEY\`。設定前，AI 初審預設不會改用 Gemini。" >> "$GITHUB_STEP_SUMMARY"
+      - name: AI 初審＋自動核對
+        # 檔案更動的自動試跑：沒有 Claude 金鑰就略過（上一步已提醒）；手動或巡檢觸發：照常執行，由程式依 fallback 設定決定
+        if: github.event_name != 'push' || steps.keys.outputs.claude == 'yes'
         env:
-          PROVIDER: gemini
+          QUEUE: ${{ inputs.queue || 'verify/queue.json' }}
+          PROVIDER: ${{ github.event_name == 'push' && 'claude' || '' }}
+          AI_FALLBACK: ${{ inputs.fallback || 'auto' }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ inputs.claude_model }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.model }}
+        run: node scripts/gpt-verify.cjs "$QUEUE" verify/ai-report.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: gemini-verify-report
-          path: verify/gemini-report.json
+          name: ai-verify-report
+          path: verify/ai-report.json
+          if-no-files-found: ignore

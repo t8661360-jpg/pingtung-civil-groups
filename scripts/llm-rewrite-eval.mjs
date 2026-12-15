@@ -1,15 +1,14 @@
-// 離線實測：用 Gemini「改寫民眾問句」後，櫃檯（既有已核對答案）答對率是否提高。
+// 離線實測：用 AI「改寫民眾問句」後，櫃檯（既有已核對答案）答對率是否提高。
 // 不接正式網站、不送民眾真實提問；題目只用 scripts/site-smoke.mjs 內固定、已核實的測試問句。
-// 需要 GitHub Actions secret：GEMINI_API_KEY（由使用者自行設定）。
+// 2026-12-15 起：Claude 優先，Gemini 只當備援（順序與呼叫上限在 scripts/ai-provider.cjs）。
+// 需要 GitHub Actions secret：ANTHROPIC_API_KEY（由使用者自行設定）；GEMINI_API_KEY 只在備援時用到。
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import aiProvider from './ai-provider.cjs';
 
-const KEY = process.env.GEMINI_API_KEY;
-if (!KEY) { console.error('缺少 GEMINI_API_KEY'); process.exit(1); }
 const BASE = (process.env.BASE_URL || 'http://localhost:8765/').replace(/\/?$/, '/');
 const N = Number(process.env.N || 40);
-const GAP = Number(process.env.GAP_MS || 6500); // 控制每分鐘請求數
-const API = 'https://generativelanguage.googleapis.com/v1beta';
+const GAP = Number(process.env.GAP_MS || 6500); // Gemini 備援時，控制每分鐘請求數
 
 // 1. 讀取固定測試題
 const src = fs.readFileSync('scripts/site-smoke.mjs', 'utf8');
@@ -22,43 +21,20 @@ const pool = CHECKS.filter(([q, w]) => q.length >= 5 && w.length >= 2);
 const sample = [];
 while (sample.length < Math.min(N, pool.length)) { const i = Math.floor(rnd() * pool.length); sample.push(pool.splice(i, 1)[0]); }
 
-// 2. 選模型：優先使用環境變數，否則自動挑最新的 Flash（非 lite / image / tts）
-async function pickModel() {
-  if (process.env.MODEL) return process.env.MODEL;
-  const r = await fetch(`${API}/models?pageSize=200`, { headers: { 'x-goog-api-key': KEY } });
-  const j = await r.json();
-  const names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name);
-  console.log('可用模型：', names.join(', '));
-  const flash = names.filter(n => /flash/.test(n) && !/lite|image|tts|audio|live|exp|preview/.test(n));
-  const cand = (flash.length ? flash : names.filter(n => /flash/.test(n))).sort().reverse();
-  if (!cand.length) throw new Error('找不到可用的 Flash 模型');
-  return cand[0];
-}
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const FALLBACK = (process.env.FALLBACK || 'models/gemini-2.5-flash,models/gemini-3-flash-preview').split(',').filter(Boolean);
-let active = null;
-async function gen(model, system, user, temperature) {
-  const models = [active || model, ...FALLBACK.filter(m => m !== (active || model))];
-  for (const m of models) {
-    for (let t = 0; t < 4; t++) {
-      await sleep(GAP);
-      let r, j;
-      try {
-        r = await fetch(`${API}/${m}:generateContent`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': KEY }, signal: AbortSignal.timeout(90000),
-          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature, maxOutputTokens: 2048 } })
-        });
-        j = await r.json();
-      } catch (e) { console.log(`  （${m} 連線逾時，重試）`); continue; }
-      if (r.status === 429 || r.status >= 500) { console.log(`  （${m} ${r.status}，稍候重試）`); await sleep(20000); continue; }
-      if (!r.ok) { console.log(`  （${m} ${r.status}：${JSON.stringify(j).slice(0, 200)}）`); break; }
-      const text = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
-      const line = text.split('\n').map(s => s.trim()).filter(Boolean)[0] || '';
-      if (!line) { console.log(`  （${m} 空白回覆，重試）`); continue; }
-      if (active !== m) { active = m; console.log('  改用模型：', m); }
-      return line;
-    }
-  }
+// 2. 呼叫 AI：Claude 優先；MODEL 是舊參數（Gemini 模型），只在備援時當作要先試的模型
+const aiEnv = { ...process.env };
+if (!aiEnv.GEMINI_MODEL && aiEnv.MODEL) aiEnv.GEMINI_MODEL = aiEnv.MODEL;
+const ai = aiProvider.createAI({ env: aiEnv, geminiGapMs: GAP });
+const used = new Set();
+let stop = '';
+async function gen(system, user, temperature) {
+  if (stop) return null;
+  try {
+    const r = await ai.ask({ system, user, temperature, maxTokens: 2048, geminiMaxTokens: 2048 });
+    const line = r.text.split('\n').map(s => s.trim()).filter(Boolean)[0] || '';
+    if (line) { used.add(r.model); return line; }
+    console.log('  （空白回覆）');
+  } catch (e) { console.log('  （' + e.message + '）'); if (e.fatal) stop = e.message; }
   return null;
 }
 const PARA = '你在幫忙測試一個政府服務櫃檯。請把使用者給的問題，改用一般民眾很口語、跟原句用詞明顯不同的說法再問一次，意思必須完全相同。原句提到的對象（例如協會、合作社、社區發展協會、理事長）要保留同一種對象，但可以換成口語說法。只輸出一句問題，不要回答，不要加任何說明。';
@@ -78,8 +54,7 @@ async function makeAsker(browser) {
   };
 }
 
-const model = await pickModel();
-console.log('使用模型：', model, '｜題數：', sample.length);
+console.log('AI 順序：', ai.order.join(' → '), '｜題數：', sample.length);
 const browser = await chromium.launch();
 const ask = await makeAsker(browser);
 const rows = [];
@@ -87,10 +62,11 @@ const T0 = Date.now(), BUDGET = Number(process.env.TIME_MIN || 45) * 60000;
 let skips = 0;
 for (const [q, want] of sample) {
   if (Date.now() - T0 > BUDGET) { console.log('已達時間上限，先停在這裡'); break; }
-  if (skips >= 3) { console.log('連續 3 題拿不到 AI 回覆，可能今日免費額度已用完，先停在這裡'); break; }
-  const para = await gen(model, PARA, q, 0.9);
-  const rq = await gen(model, REWRITE, q, 0);
-  const rp = para ? await gen(model, REWRITE, para, 0) : null;
+  if (stop) { console.log('已停止：' + stop); break; }
+  if (skips >= 3) { console.log('連續 3 題拿不到 AI 回覆，可能額度已用完，先停在這裡'); break; }
+  const para = await gen(PARA, q, 0.9);
+  const rq = await gen(REWRITE, q, 0);
+  const rp = para ? await gen(REWRITE, para, 0) : null;
   if (!para || !rq || !rp) { skips++; console.log('略過（AI 沒有回覆）：', q); continue; }
   skips = 0;
   const a1 = await ask(q), a2 = await ask(para), a3 = await ask(rq), a4 = await ask(rp);
@@ -99,9 +75,12 @@ for (const [q, want] of sample) {
   console.log(`${row.orig ? '○' : '×'}${row.origRew ? '○' : '×'}｜${row.paraRaw ? '○' : '×'}${row.paraRew ? '○' : '×'}｜${q} → 口語「${para}」→ 改寫「${rp}」`);
 }
 await browser.close();
+const model = [...used].join(', ') || '沒有取得回覆';
 const pct = k => `${rows.filter(r => r[k]).length}/${rows.length}`;
 const summary = [
-  `# Gemini 改寫問句實測（${model}）`,
+  `# AI 改寫問句實測（Claude 優先；${model}）`,
+  '',
+  `- ${ai.summary()}`,
   '',
   '| 情境 | 答對 |', '|---|---|',
   `| 原題直接問 | ${pct('orig')} |`,
@@ -120,3 +99,4 @@ fs.writeFileSync('llm-eval-result.md', summary);
 fs.writeFileSync('llm-eval-result.json', JSON.stringify({ model, rows }, null, 1));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
 console.log(summary);
+if (stop) process.exitCode = 1;
