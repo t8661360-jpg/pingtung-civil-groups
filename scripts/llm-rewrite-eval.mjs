@@ -57,6 +57,8 @@ async function makeAsker(browser) {
 console.log('AI 順序：', ai.order.join(' → '), '｜題數：', sample.length);
 const browser = await chromium.launch();
 const ask = await makeAsker(browser);
+// 期望值可能是多個關鍵字（陣列），要全部出現才算答對（和 site-smoke 的判斷一致）
+const hit = (text, want) => (Array.isArray(want) ? want : [want]).every(w => text.includes(w));
 const rows = [];
 const T0 = Date.now(), BUDGET = Number(process.env.TIME_MIN || 45) * 60000;
 let skips = 0;
@@ -70,7 +72,7 @@ for (const [q, want] of sample) {
   if (!para || !rq || !rp) { skips++; console.log('略過（AI 沒有回覆）：', q); continue; }
   skips = 0;
   const a1 = await ask(q), a2 = await ask(para), a3 = await ask(rq), a4 = await ask(rp);
-  const row = { q, want, para, rq, rp, orig: a1.text.includes(want), paraRaw: a2.text.includes(want), origRew: a3.text.includes(want), paraRew: a4.text.includes(want), tParaRaw: a2.title, tParaRew: a4.title };
+  const row = { q, want, para, rq, rp, orig: hit(a1.text, want), paraRaw: hit(a2.text, want), origRew: hit(a3.text, want), paraRew: hit(a4.text, want), tParaRaw: a2.title, tParaRew: a4.title };
   rows.push(row);
   console.log(`${row.orig ? '○' : '×'}${row.origRew ? '○' : '×'}｜${row.paraRaw ? '○' : '×'}${row.paraRew ? '○' : '×'}｜${q} → 口語「${para}」→ 改寫「${rp}」`);
 }

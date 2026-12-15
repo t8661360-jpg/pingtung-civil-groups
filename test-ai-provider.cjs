@@ -121,6 +121,30 @@ const fails=async(p,re)=>{let e=null;try{await p;}catch(x){e=x;}assert.ok(e,'應
   assert.equal(h.count('claude'),0);
   const g=h.calls[1];assert.equal(g.headers['x-goog-api-key'],GK);assert.equal(g.body.generationConfig.temperature,0.9);}
 
+ // 12b. Gemini 只是一時太頻繁（不是今日額度）→ 照它說的秒數等一次再問同一個模型；再不行就換模型，不一直重試
+ {const perMin=sec=>res(429,{error:{message:'You exceeded your current quota',details:[{quotaId:'GenerateRequestsPerMinutePerProjectPerModel-FreeTier'},{retryDelay:sec+'s'}]}});
+  const h=harness({...both,PROVIDER:'gemini'},c=>c.n===1?perMin(5):geminiOK('G'));
+  assert.equal((await h.ai.ask({user:'U'})).provider,'gemini');assert.equal(h.count('gemini'),2);assert.deepEqual(h.sleeps,[5000]);
+  assert.equal(h.calls[0].model,h.calls[1].model);
+  const h2=harness({...both,PROVIDER:'gemini'},c=>c.model==='models/gemini-flash-latest'?perMin(90):geminiOK('G'));
+  assert.equal((await h2.ai.ask({user:'U'})).model,'models/gemini-3.8-flash');assert.equal(h2.count('gemini'),3);
+  assert.deepEqual(h2.sleeps,[40000],'最多等 40 秒');
+  await h2.ai.ask({user:'U2'});assert.equal(h2.count('gemini'),4,'之後直接用能用的模型');}
+ // 12c. Gemini 金鑰無效 → 停用，不再呼叫
+ {const h=harness({...both,PROVIDER:'gemini'},()=>res(403,{error:{message:'PERMISSION_DENIED'}}));
+  await fails(h.ai.ask({user:'U1'}),/金鑰無效/);await fails(h.ai.ask({user:'U2'}));assert.equal(h.count('gemini'),1);}
+ // 12d. 備援呼叫 Gemini 時，兩次呼叫之間照設定間隔（免費額度每分鐘次數有限）
+ {let t=1000;const h=harness({...both,AI_FALLBACK:'always',ANTHROPIC_API_KEY:''},()=>geminiOK('G'),{geminiGapMs:6500,now:()=>t});
+  await h.ai.ask({user:'U1'});t+=2000;await h.ai.ask({user:'U2'});
+  assert.deepEqual(h.sleeps,[4500]);}
+ // 12e. Claude 模型名稱打錯（404）或沒有回答（refusal）
+ {const h=harness({...both,CLAUDE_MODEL:'claude-typo'},c=>c.provider==='claude'?res(404,{error:{message:'model: claude-typo'}}):geminiOK('G'));
+  const e=await fails(h.ai.ask({user:'U'}),/找不到 Claude 模型「claude-typo」/);assert.equal(e.fatal,true);assert.equal(h.count('gemini'),0);
+  assert.equal(h.calls[0].body.model,'claude-typo');}
+ {const h=harness(both,c=>c.provider==='claude'?claudeOK('',{stop_reason:'refusal'}):geminiOK('G'));
+  const r=await h.ai.ask({user:'U'});assert.equal(r.provider,'gemini');assert.equal(h.count('claude'),1,'refusal 不重試');
+  assert.equal((await h.ai.ask({user:'U2'})).provider,'gemini');assert.equal(h.count('claude'),2,'下一題仍先問 Claude');}
+
  // 13. Claude 不接受指定輸出格式 → 自動改用一般輸出重試一次，之後不再帶
  {const h=harness(both,c=>c.body.output_config?res(400,{error:{message:'output_config.format: json_schema is not supported'}}):claudeOK('```json\n{"ok":true}\n```'));
   const r=await h.ai.ask({user:'U',json:true,schema:{type:'object'}});
@@ -184,5 +208,5 @@ const fails=async(p,re)=>{let e=null;try{await p;}catch(x){e=x;}assert.ok(e,'應
   assert.ok(s.includes('ai-provider.cjs'),f+' 要走共用呼叫層');
   assert.ok(!s.includes('generativelanguage.googleapis.com'),f+' 不可以自己直接呼叫 Gemini');
  }
- console.log('AI 呼叫順序：Claude 優先、Gemini 只當備援且有上限（18 組檢查通過）');
+ console.log('AI 呼叫順序：Claude 優先、Gemini 只當備援且有上限（23 組檢查通過）');
 })().catch(e=>{console.error(e);process.exit(1);});
