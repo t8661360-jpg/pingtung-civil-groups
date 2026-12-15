@@ -8,7 +8,7 @@
 
 - Claude 先問；有回覆就不會呼叫 Gemini。預設模型 `claude-haiku-5-5`。
 - Gemini 只在「Claude 已設定好，但這一題取不到回覆」（過載、逾時、額度或花費上限已到）時才問，每題最多 3 次、每次執行最多 12 次；Gemini 回報今日額度用完，這次執行就不再呼叫它。
-- 還沒設定 `ANTHROPIC_API_KEY`、金鑰無效或模型名稱打錯時，預設**不會**改用 Gemini，直接停下來並說明原因。
+- Claude 還沒設定好（沒有金鑰也沒有中繼、金鑰無效、Worker 還沒更新、模型名稱打錯）時，預設**不會**改用 Gemini，直接停下來並說明原因。
 
 ## 怎麼跑
 
@@ -27,7 +27,8 @@ GitHub → Actions →「AI 初審（Claude 優先）」→ Run workflow（檔�
 
 ## 金鑰
 
-金鑰由使用者自己到 GitHub → Settings → Secrets and variables → Actions 設定，不要貼到聊天、Issue 或提交到倉庫；程式只讀環境變數，不會印出金鑰。
+Claude 金鑰放在 Cloudflare Worker「pingtung-unanswered」（原本小屏理解問題就是用它）。GitHub 不另外放 Claude 金鑰，改呼叫 Worker 的 `/claude` 中繼路由，驗證用 GitHub 已有的 `DRAFT_KEY`。中繼只接受 `claude-*` 模型、`max_tokens` 上限 32000，民眾的瀏覽器呼叫不到。
 
-- `ANTHROPIC_API_KEY`：必要（Claude）。
+- 也可以在 GitHub Secrets 另設 `ANTHROPIC_API_KEY`，有設就直接呼叫、不經 Worker。
 - `GEMINI_API_KEY`：選用（備援）。想完全不用 Gemini，把這個 Secret 刪掉即可。
+- 金鑰由使用者自己設定，不要貼到聊天、Issue 或提交到倉庫；程式只讀環境變數，不會印出金鑰。

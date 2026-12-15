@@ -8,7 +8,8 @@ name: AI 初審（Claude 優先）
 # - Claude 先問；有回覆就不會呼叫 Gemini。
 # - Gemini 只在「Claude 已設定好，但這一題取不到回覆」時才問，每題最多 3 次、每次執行最多 12 次；回報今日額度用完就不再呼叫。
 # - 還沒設定 ANTHROPIC_API_KEY（或金鑰無效）時，預設不會改用 Gemini，直接停下來提醒。
-# 金鑰請使用者自行到 Settings → Secrets and variables → Actions 設定：ANTHROPIC_API_KEY（必要）、GEMINI_API_KEY（備援，選用）。
+# Claude 金鑰放在 Cloudflare Worker「pingtung-unanswered」，GitHub 透過它的 /claude 中繼呼叫（驗證用既有的 DRAFT_KEY）；
+# 也可以另外在 GitHub Secrets 設 ANTHROPIC_API_KEY 直接呼叫。GEMINI_API_KEY 只當備援（選用）。金鑰由使用者自行設定。
 on:
   workflow_dispatch:
     inputs:
@@ -48,9 +49,10 @@ jobs:
         id: keys
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DRAFT_KEY: ${{ secrets.DRAFT_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          if [ -n "$ANTHROPIC_API_KEY" ]; then echo "claude=yes" >> "$GITHUB_OUTPUT"; echo "Claude 金鑰：已設定"; else echo "claude=no" >> "$GITHUB_OUTPUT"; echo "Claude 金鑰：尚未設定"; fi
+          if [ -n "$ANTHROPIC_API_KEY" ]; then echo "claude=yes" >> "$GITHUB_OUTPUT"; echo "Claude：直接用 GitHub 的金鑰"; elif [ -n "$DRAFT_KEY" ]; then echo "claude=yes" >> "$GITHUB_OUTPUT"; echo "Claude：透過 Cloudflare Worker 中繼（金鑰放在 Worker）"; else echo "claude=no" >> "$GITHUB_OUTPUT"; echo "Claude：尚未設定"; fi
           if [ -n "$GEMINI_API_KEY" ]; then echo "Gemini 金鑰：已設定（只當備援）"; else echo "Gemini 金鑰：未設定"; fi
       - name: 提醒：尚未設定 Claude 金鑰
         if: steps.keys.outputs.claude != 'yes'
@@ -66,6 +68,8 @@ jobs:
           PROVIDER: ${{ github.event_name == 'push' && 'claude' || '' }}
           AI_FALLBACK: ${{ inputs.fallback || 'auto' }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_RELAY_URL: https://pingtung-unanswered.t8661360.workers.dev
+          DRAFT_KEY: ${{ secrets.DRAFT_KEY }}
           CLAUDE_MODEL: ${{ inputs.claude_model }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ inputs.model }}

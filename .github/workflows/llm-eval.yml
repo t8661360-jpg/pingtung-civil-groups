@@ -33,6 +33,8 @@ jobs:
         # 2026-12-15：Claude 優先，Gemini 只當備援（scripts/ai-provider.cjs）。金鑰由使用者自行在 repo Secrets 設定。
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_RELAY_URL: https://pingtung-unanswered.t8661360.workers.dev
+          DRAFT_KEY: ${{ secrets.DRAFT_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           BASE_URL: http://localhost:8765/
           N: ${{ inputs.n || '15' }}

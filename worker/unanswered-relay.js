@@ -6,6 +6,7 @@
 // 公開路由 GET /learned：取回已存入知識庫的 AI 整理回答（網頁載入時併入知識庫）
 // 內部路由 POST /learned-admin（X-Draft-Key）：列出、刪除、清空已存入的回答
 // 內部路由 POST /draft ：依提供的法條原文產生草稿答案（需 X-Draft-Key，不對民眾開放）
+// 內部路由 POST /claude：Claude 中繼，給 GitHub Actions 的 AI 初審用（需 X-Draft-Key，不對民眾開放；用本 Worker 的 ANTHROPIC_API_KEY）
 // 環境變數（Settings → Variables）：REPO、PROVIDER（cloudflare|groq，預設 cloudflare）、CF_MODEL、GROQ_MODEL、CLAUDE_MODEL（預設 claude-haiku-5-5）、UNDERSTAND_DAILY（每日上限，預設 300）、UNDERSTAND_TOPK（選用，省費用模式）
 // 綁定（Settings → Bindings）：AI（Workers AI）
 // 密鑰（Settings → Secrets）：GITHUB_TOKEN、ANTHROPIC_API_KEY（/understand 用，未設定時該路由不動作）、GROQ_API_KEY（選用）、DRAFT_KEY（內部路由用，自行設定一組隨機字串）
@@ -388,6 +389,35 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
     if (req.method === "GET" && url.pathname === "/learned") return handleLearned(req, env, cors);
     if (req.method !== "POST") return new Response("POST only", { status: 405, headers: cors });
+
+    // ---- 內部：Claude 中繼（給 GitHub Actions 的 AI 初審用；需 X-Draft-Key，不對民眾開放）----
+    // 2026-12-15 使用者指示 Claude 優先：Claude 金鑰只放在這個 Worker，GitHub 透過這裡呼叫，金鑰不用再複製到 GitHub。
+    // 只轉送 model（限 claude-*）、max_tokens（上限 32000）、system、messages、output_config；回應原樣傳回（含狀態碼）。
+    if (url.pathname === "/claude") {
+      const jh = { "Content-Type": "application/json" };
+      const err = (status, type, message) => new Response(JSON.stringify({ type: "error", error: { type, message } }), { status, headers: jh });
+      if (!env.DRAFT_KEY || req.headers.get("X-Draft-Key") !== env.DRAFT_KEY) return err(403, "permission_error", "relay forbidden");
+      if (!env.ANTHROPIC_API_KEY) return err(503, "relay_not_configured", "relay has no ANTHROPIC_API_KEY");
+      const raw = await req.text();
+      if (raw.length > 120000) return err(413, "request_too_large", "relay body too large");
+      let b; try { b = JSON.parse(raw); } catch { return err(400, "invalid_request_error", "bad json"); }
+      const model = String(b.model || env.CLAUDE_MODEL || "claude-haiku-5-5");
+      if (!/^claude-[a-z0-9.-]+$/.test(model)) return err(400, "invalid_request_error", "relay: model not allowed");
+      if (!Array.isArray(b.messages) || !b.messages.length) return err(400, "invalid_request_error", "relay: messages required");
+      const out = { model, max_tokens: Math.min(Math.max(Number(b.max_tokens) || 4096, 1), 32000), messages: b.messages };
+      if (b.system) out.system = b.system;
+      if (b.output_config) out.output_config = b.output_config;
+      let r;
+      try {
+        r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+          body: JSON.stringify(out), signal: AbortSignal.timeout(110000),
+        });
+      } catch (e) { return err(504, "relay_timeout", "relay: upstream timeout"); }
+      const h = { ...jh }; const ra = r.headers.get("retry-after"); if (ra) h["retry-after"] = ra;
+      return new Response(await r.text(), { status: r.status, headers: h });
+    }
 
     // ---- 內部 AI 草稿（不接受瀏覽器來源；需金鑰）----
     if (url.pathname === "/draft") {

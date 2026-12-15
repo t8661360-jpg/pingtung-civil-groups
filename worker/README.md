@@ -136,3 +136,12 @@ curl -s -X POST https://pingtung-unanswered.t8661360.workers.dev/draft \
    - 模型名稱錯誤時，會看到每題都是 fail（`why:"model"`），換 `CHECK_MODEL` 再試（例如 `@cf/meta/llama-3.1-8b-instruct-fast`）。
 5. 開啟：把 `index.html` 的 `<meta name="answer-check" content="off">` 改成 `on` 後推送。開啟前可以先在網址後面加 `?chk=1` 自己試。
 6. 緊急關閉：把 `answer-check` 改回 `off`，或在 Cloudflare 把 `CHECK_CAP` 設成 `0`（網頁就照原本答案顯示）。
+
+## Claude 中繼（POST /claude，2026-12-15）
+
+GitHub Actions 的 AI 初審（`gemini-verify.yml`，Claude 優先）透過這個路由使用本 Worker 的 `ANTHROPIC_API_KEY`，金鑰不用複製到 GitHub。
+
+- 驗證：標頭 `X-Draft-Key` 要等於 Worker 的 `DRAFT_KEY`（與 `/draft` 相同；GitHub Secrets 已有同一組）。
+- 只轉送 `model`（限 `claude-*`）、`max_tokens`（上限 32000）、`system`、`messages`、`output_config`，回應與狀態碼原樣傳回。
+- 部署：Cloudflare → `pingtung-unanswered` → Edit code，把 `worker/unanswered-relay.js` 全部貼上覆蓋 → Deploy。不需要新增密鑰。
+- 線上版（12/15 查）和倉庫版只差註解與 `/learned-admin` 路由，程式邏輯相同，直接用倉庫版覆蓋即可。

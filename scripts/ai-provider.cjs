@@ -12,6 +12,7 @@
 //
 // 環境變數：
 //   ANTHROPIC_API_KEY、CLAUDE_MODEL（預設 claude-haiku-5-5）
+//   CLAUDE_RELAY_URL＋DRAFT_KEY：沒有 ANTHROPIC_API_KEY 時，改由 Cloudflare Worker 的 /claude 中繼呼叫（金鑰放在 Worker）
 //   GEMINI_API_KEY、GEMINI_MODEL（選用，指定備援要先試的模型）
 //   AI_FALLBACK＝auto（預設，見上）｜always｜no（只用 Claude）
 //   PROVIDER＝明確指定順序時才用，例如 gemini、claude、claude,gemini、openai（指定後不套用上面的預設）
@@ -66,7 +67,7 @@ function createAI(opts = {}) {
     openai: { off: '', setup: false, calls: 0, ok: 0 },
   };
   // 金鑰不可以出現在任何訊息裡（API 的錯誤訊息理論上不會回傳金鑰，這裡再保險一次）
-  const secrets = ['ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'OPENAI_API_KEY'].map(k => env[k]).filter(v => v && String(v).length >= 6).map(String);
+  const secrets = ['ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'OPENAI_API_KEY', 'DRAFT_KEY'].map(k => env[k]).filter(v => v && String(v).length >= 6).map(String);
   const clean = s => secrets.reduce((a, k) => a.split(k).join('***'), String(s == null ? '' : s));
   const signal = () => (typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(timeoutMs) : undefined);
   const header = (r, k) => { try { return r.headers && typeof r.headers.get === 'function' ? r.headers.get(k) : (r.headers || {})[k]; } catch (e) { return null; } };
@@ -74,7 +75,11 @@ function createAI(opts = {}) {
 
   async function callClaude(req) {
     const s = st.claude, key = env.ANTHROPIC_API_KEY;
-    if (!key) throw turnOff('claude', '尚未設定 ANTHROPIC_API_KEY', true);
+    // 沒有直接的金鑰時，改走 Cloudflare Worker 的 /claude 中繼（金鑰放在 Worker，GitHub 只帶 DRAFT_KEY）
+    const relay = !key && env.CLAUDE_RELAY_URL && env.DRAFT_KEY ? String(env.CLAUDE_RELAY_URL).replace(/\/+$/, '') + '/claude' : '';
+    if (!key && !relay) throw turnOff('claude', '尚未設定 Claude（ANTHROPIC_API_KEY，或 CLAUDE_RELAY_URL＋DRAFT_KEY）', true);
+    const endpoint = relay || 'https://api.anthropic.com/v1/messages';
+    const headers = relay ? { 'x-draft-key': env.DRAFT_KEY, 'content-type': 'application/json' } : { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' };
     const model = env.CLAUDE_MODEL || DEFAULTS.claudeModel;
     let maxTokens = req.maxTokens || DEFAULTS.claudeMaxTokens, last = '', bare429 = 0;
     for (let t = 0; t < 3; t++) {
@@ -86,11 +91,7 @@ function createAI(opts = {}) {
       let r, j;
       s.calls++;
       try {
-        r = await fetchFn('https://api.anthropic.com/v1/messages', {
-          method: 'POST', signal: signal(),
-          headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-          body: JSON.stringify(body),
-        });
+        r = await fetchFn(endpoint, { method: 'POST', signal: signal(), headers, body: JSON.stringify(body) });
         j = await r.json().catch(() => ({}));
       } catch (e) { last = 'Claude 連線失敗或逾時'; await sleep(5000); continue; }
       const msg = clean((j && j.error && j.error.message) || '');
@@ -106,6 +107,7 @@ function createAI(opts = {}) {
       if (r.status === 400 && structured && /output_config|output_format|json_schema|schema/i.test(msg)) {
         s.structured = false; last = 'Claude 不接受指定的輸出格式，改用一般輸出重試'; t--; continue; // 只會發生一次：之後不再帶 output_config
       }
+      if (relay && (r.status === 403 || r.status === 404 || r.status === 405 || /relay_not_configured/.test(JSON.stringify(j || {})))) throw turnOff('claude', `Claude 中繼無法使用（${r.status}）：Worker 尚未更新、DRAFT_KEY 不符或 Worker 沒有 ANTHROPIC_API_KEY`, true);
       if (r.status === 401 || r.status === 403) throw turnOff('claude', `Claude 金鑰無效或沒有權限（${r.status}）`, true);
       if (r.status === 404) throw turnOff('claude', `找不到 Claude 模型「${model}」（404）`, true);
       if (r.status === 402 || (r.status === 400 && /credit balance|spend limit|usage limit|billing/i.test(msg))) throw turnOff('claude', `Claude 的額度或花費上限已到（${r.status}）`, false);
@@ -215,7 +217,7 @@ function createAI(opts = {}) {
       } else tried.push({ provider: p, error: s.off });
       // Claude 還沒設定好：預設不改用 Gemini（見檔頭第 3 點）
       if (p === 'claude' && s.off && s.setup && fallback === 'auto' && order[i + 1]) {
-        const err = new Error(`${s.off}。依「Claude 優先」的設定，這次不會改用 ${NAME[order[i + 1]]}；請先把 Claude 設定好再重跑（金鑰請自行到 GitHub 的 Secrets 設定）。`);
+        const err = new Error(`${s.off}。依「Claude 優先」的設定，這次不會改用 ${NAME[order[i + 1]]}；請先把 Claude 設定好再重跑（金鑰請使用者自行設定）。`);
         err.fatal = true; err.tried = tried; throw err;
       }
     }

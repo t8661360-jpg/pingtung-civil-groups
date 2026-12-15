@@ -71,9 +71,9 @@ const fails=async(p,re)=>{let e=null;try{await p;}catch(x){e=x;}assert.ok(e,'應
 
  // 5. 還沒設定 Claude 金鑰（預設 auto）→ 直接停，Gemini 一次都不呼叫
  {const h=harness({GEMINI_API_KEY:GK},()=>geminiOK('G'));
-  const e=await fails(h.ai.ask({user:'U'}),/尚未設定 ANTHROPIC_API_KEY/);
+  const e=await fails(h.ai.ask({user:'U'}),/尚未設定 Claude/);
   assert.equal(e.fatal,true);assert.match(e.message,/不會改用 Gemini/);assert.equal(h.calls.length,0);
-  await fails(h.ai.ask({user:'U'}),/尚未設定 ANTHROPIC_API_KEY/);assert.equal(h.calls.length,0);}
+  await fails(h.ai.ask({user:'U'}),/尚未設定 Claude/);assert.equal(h.calls.length,0);}
 
  // 6. Claude 金鑰無效（401）→ 當成「還沒設定好」：停下來，不改用 Gemini，之後也不再打 Claude
  {const h=harness(both,c=>c.provider==='claude'?res(401,{error:{type:'authentication_error',message:'invalid x-api-key'}}):geminiOK('G'));
@@ -145,6 +145,22 @@ const fails=async(p,re)=>{let e=null;try{await p;}catch(x){e=x;}assert.ok(e,'應
   const r=await h.ai.ask({user:'U'});assert.equal(r.provider,'gemini');assert.equal(h.count('claude'),1,'refusal 不重試');
   assert.equal((await h.ai.ask({user:'U2'})).provider,'gemini');assert.equal(h.count('claude'),2,'下一題仍先問 Claude');}
 
+ // 12f. 沒有 GitHub 金鑰時改走 Cloudflare Worker 中繼（金鑰放在 Worker）
+ {const DK='draft-key-test-778899';const env={CLAUDE_RELAY_URL:'https://relay.example.dev/',DRAFT_KEY:DK,GEMINI_API_KEY:GK};
+  const h=harness(env,c=>c.provider==='openai'?claudeOK('經中繼'):geminiOK('G'));
+  const r=await h.ai.ask({user:'U'});
+  assert.equal(r.text,'經中繼');assert.equal(h.calls[0].url,'https://relay.example.dev/claude');
+  assert.equal(h.calls[0].headers['x-draft-key'],DK);assert.ok(!('x-api-key' in h.calls[0].headers));assert.equal(h.count('gemini'),0);
+  // 舊版 Worker 沒有 /claude（回 403）→ 當成還沒設定好：停下來，不改用 Gemini
+  const h2=harness(env,c=>c.provider==='openai'?res(403,'forbidden'):geminiOK('G'));
+  const e=await fails(h2.ai.ask({user:'U'}),/中繼無法使用（403）/);assert.equal(e.fatal,true);assert.equal(h2.count('gemini'),0);
+  assert.ok(!e.message.includes(DK));
+  const h3=harness(env,c=>c.provider==='openai'?res(503,{type:'error',error:{type:'relay_not_configured',message:'relay has no ANTHROPIC_API_KEY'}}):geminiOK('G'));
+  await fails(h3.ai.ask({user:'U'}),/中繼無法使用/);assert.equal(h3.count('openai'),1,'不重試');
+  // 有直接的金鑰時優先直接呼叫
+  const h4=harness({...env,ANTHROPIC_API_KEY:CK},()=>claudeOK('直接'));await h4.ai.ask({user:'U'});
+  assert.equal(h4.calls[0].url,'https://api.anthropic.com/v1/messages');}
+
  // 13. Claude 不接受指定輸出格式 → 自動改用一般輸出重試一次，之後不再帶
  {const h=harness(both,c=>c.body.output_config?res(400,{error:{message:'output_config.format: json_schema is not supported'}}):claudeOK('```json\n{"ok":true}\n```'));
   const r=await h.ai.ask({user:'U',json:true,schema:{type:'object'}});
@@ -187,7 +203,7 @@ const fails=async(p,re)=>{let e=null;try{await p;}catch(x){e=x;}assert.ok(e,'應
   assert.deepEqual(c.body.output_config.format.schema,V.REPLY_SCHEMA);}
  {const h=harness({GEMINI_API_KEY:GK},()=>geminiOK(good));
   const {report,fatal}=await V.review(items,{ai:h.ai,log:()=>{}});
-  assert.match(fatal,/尚未設定 ANTHROPIC_API_KEY/);assert.equal(h.calls.length,0,'沒有任何 API 呼叫');
+  assert.match(fatal,/尚未設定 Claude/);assert.equal(h.calls.length,0,'沒有任何 API 呼叫');
   assert.ok(report.every(r=>r.status==='待人工'&&r.gpt===null));assert.match(report[1].problems[0],/前面已停止/);}
  {const h=harness(both,c=>c.provider==='claude'?res(500,{error:{message:'x'}}):geminiOK(good));
   const {report}=await V.review(items.slice(0,1),{ai:h.ai,log:()=>{}});
@@ -208,5 +224,5 @@ const fails=async(p,re)=>{let e=null;try{await p;}catch(x){e=x;}assert.ok(e,'應
   assert.ok(s.includes('ai-provider.cjs'),f+' 要走共用呼叫層');
   assert.ok(!s.includes('generativelanguage.googleapis.com'),f+' 不可以自己直接呼叫 Gemini');
  }
- console.log('AI 呼叫順序：Claude 優先、Gemini 只當備援且有上限（23 組檢查通過）');
+ console.log('AI 呼叫順序：Claude 優先、Gemini 只當備援且有上限（24 組檢查通過）');
 })().catch(e=>{console.error(e);process.exit(1);});
