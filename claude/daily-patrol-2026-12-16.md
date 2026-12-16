@@ -71,3 +71,6 @@
 - 無新事項。（本排程環境仍連不到 workers.dev 與 github.io，雲端索引、點選學習、正式網站比對都略過。）
 
 ## 上線
+- 上線 commit：4803058（之後 workflow 自動重產語意索引 6419f8b，Pages 部署 run 49739775469 success，07:01:23 UTC 完成；4803058 自己的 Pages 部署被 6419f8b 取代而 cancelled，屬正常）。
+- 上線確認：Pages 部署完成後手動觸發 site-check run 49740015639（commit 6419f8b，含本次修正，07:01:56 開始）。
+- 結果：run 49740015639 全部 job success（unit＋6 個 check 分片），本次新加的 5 筆 CHECKS 全部 PASS｜（5/5），回覆內容都是新答案。
