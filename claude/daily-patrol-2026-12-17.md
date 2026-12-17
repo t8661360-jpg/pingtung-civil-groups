@@ -87,3 +87,8 @@
 
 ## 需要使用者決定／協助
 - 無新事項。（本排程環境仍連不到 workers.dev 與 github.io，雲端索引、點選學習、正式網站比對都略過。）
+
+## 上線
+- 上線 commit：eb656c6（之後 workflow 自動重產語意索引 adc5891，Pages 部署 run 49996897980 success，07:01:54 UTC 完成；eb656c6 自己的 Pages 部署被取代而 cancelled，屬正常）。
+- 上線確認：Pages 部署完成後手動觸發 site-check run 49997452514（commit adc5891，含本次修正，07:04:47 開始）。push 觸發的 49996828216 在部署完成前就開始，不算數（結果也是 success）。
+- 結果：run 49997452514 全部 job success（unit＋6 個 check 分片），FAIL｜0 筆；本次新加的 5 筆 CHECKS 全部 PASS｜（5/5），先前失敗的 2 筆民國年日期題也 PASS｜。
