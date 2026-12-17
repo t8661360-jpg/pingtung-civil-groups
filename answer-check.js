@@ -43,7 +43,7 @@
   document.head.appendChild(st);
 
   // 同一句問題、同一個答案，3 天內不重問雲端（省額度、也讓同一位民眾再問時不用再等）
-  const KEY = 'answer-check:v1';
+  const KEY = 'answer-check:v2';
   function cacheGet(raw, title) {
     try { const m = JSON.parse(localStorage.getItem(KEY) || '{}'); const e = m[raw + '｜' + title]; return e && Date.now() - e.at < 3 * 864e5 ? e.r : null; } catch (e) { return null; }
   }
@@ -54,20 +54,29 @@
       localStorage.setItem(KEY, JSON.stringify(m));
     } catch (e) {}
   }
+  /* 2026-12-17 使用者：「恢復由 Claude API 先檢視及理解所有問題及把關」→ 先問 Claude（answer-check-endpoint，Worker /check），
+     Claude 沒設定、逾時、額度用完或出錯，才改用語意 Worker 的 /check（Workers AI）。 */
+  const claudeBase = meta('answer-check-endpoint').replace(/\/+$/, '');
+  const CLAUDE_WAIT_MS = 9000;
+  function post(url, body, ms, ct) {
+    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), ms);
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': ct }, body, signal: ctl.signal })
+      .then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(to))
+      .then(j => j && j.ok && /^(ok|swap|none)$/.test(j.verdict) ? { verdict: j.verdict, pick: String(j.pick || ''), top: j.top || [], by: j.by || '' } : null);
+  }
   function ask(raw, title, summary) {
     const hit = cacheGet(raw, title);
     if (hit) return Promise.resolve(hit);
-    const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), WAIT_MS);
-    return fetch(base + '/check', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify({ q: raw, t: title, s: String(summary || '').slice(0, 300) }), signal: ctl.signal })
-      .then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(to))
-      .then(j => { const r = j && j.ok && /^(ok|swap|none)$/.test(j.verdict) ? { verdict: j.verdict, pick: String(j.pick || ''), top: j.top || [] } : null; if (r) cachePut(raw, title, r); return r; });
+    const body = JSON.stringify({ q: raw, t: title, s: String(summary || '').slice(0, 300) });
+    const viaClaude = claudeBase ? post(claudeBase + '/check', body, CLAUDE_WAIT_MS, 'application/json') : Promise.resolve(null);
+    return viaClaude.then(r => r || post(base + '/check', body, WAIT_MS, 'text/plain;charset=UTF-8'))
+      .then(r => { if (r) cachePut(raw, title, r); return r; });
   }
   function release() { const b = board(); if (b) { b.classList.remove('ac-wait'); const n = b.querySelector('.ac-note'); if (n) n.remove(); } waiting = null; }
   function hold(raw, title) {
     const b = board(); if (!b) return false;
     b.classList.add('ac-wait');
-    const n = document.createElement('div'); n.className = 'ac-note'; n.textContent = '小屏正在確認答案有沒有對到您的問題…';
+    const n = document.createElement('div'); n.className = 'ac-note'; n.textContent = '小屏正在請 Claude 確認答案有沒有對到您的問題…';
     const ql = b.querySelector('.qline'); if (ql && ql.nextSibling) b.insertBefore(n, ql.nextSibling); else b.appendChild(n);
     waiting = { raw, title };
     return true;

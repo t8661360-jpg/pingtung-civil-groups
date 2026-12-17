@@ -164,3 +164,15 @@ GitHub Actions 的 AI 初審（`gemini-verify.yml`，Claude 優先）透過這�
 3. 選用變數：`WEB_SEARCH=off` 關閉；`WEB_DAILY` 每日上限（預設 100 次）；`WEB_MAX_USES` 每題最多搜尋幾次（預設 3）；`WEB_MODEL` 指定模型。
 
 沒做第 1、2 步之前，網頁照舊運作，只是不會查網路。
+
+## Claude 把關（POST /check，2026-12-17）
+使用者指示：「恢復由 Claude API 先檢視及理解所有問題及把關，再查詢站內有無答案，如果沒有再由 Claude API 去查詢及整理答案提供給民眾」。
+
+民眾問一題的完整流程：
+1. **理解**：`/route`，Claude 先理解問題、判斷站內題庫有沒有同一題（問句有日期、年度等條件而題目沒有時，不換句）。
+2. **站內回答**：照理解結果用站內已核對的答案。
+3. **把關**：答案顯示前送 `/check`，由 Claude 判斷有沒有對到民眾的問題；不對題就換成題庫同一件事的題目，沒有就列出最接近的題目。Claude 沒回應（未設定、逾時 9 秒、額度用完、出錯）才改用語意 Worker 的 `/check`（Workers AI）。
+4. **站內答不出來**：`/route phase=answer`，Claude 先用法條原文擬答並查核；沒有結果再用 Web search 查 gov.tw 後整理回答。
+
+`/check` 的變數：`CHECK_DAILY`（每日上限，預設 500）、`CHECK_MODEL`（預設同 `CLAUDE_MODEL`）。每 IP 每分鐘 20 次。
+啟用：把 `worker/unanswered-relay.js` 貼上覆蓋 `pingtung-unanswered` 並 Deploy（金鑰沿用 `ANTHROPIC_API_KEY`）。沒更新 Worker 之前，網頁會自動改用語意 Worker 的把關，不會出錯。
