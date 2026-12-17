@@ -45,6 +45,8 @@ function route(q,prev){
  const base=choice?prev?.q:raw;if(!base)return null;
  const t=base.replace(/(?:不是|並非|不問|不涉及)(?:一般|普通)?(?:一般協會|協會|合作社|罷免|公會)(?=[，。,！!?？、；;:：]|$|[，、再而是])/g,'');
  if(/信用合作社|信合社|農會|漁會|工會|勞工公會|商業公會|職業公會|同業公會|工業會|公司股東|社區發展協會|管委會|理事會.{0,5}(?:互選|改選|選出)理事長|理事會主席|監事會主席|(?:罷免|議案).{0,5}(?:投票|票數|同票)/.test(t))return null;
+ /* 每日巡檢 2026-12-17：只問選票寫錯名字、多寫字算不算無效，交給選票無效情形答案 */
+ if(!choice&&!prev&&/(寫錯|錯字|多寫|寫的不對|寫得不對|名字.{0,4}不對|姓名.{0,4}不對)/.test(t)&&/(無效|廢票|有效|算嗎|還算|算不算)/.test(t)&&!/(異議|檢舉|證據|保全|法院|銷毀|保存|已經|開票後|結果|當選|重算|監票.{0,8}反映|主席.{0,6}(認定|說)|唱票)/.test(t)&&!/(圈了|圈選|超圈|上限|應選|連記)/.test(t))return null;
  const hasAssoc=/協會|社會團體/.test(t),hasCoop=/合作社/.test(t);
  if(hasAssoc&&hasCoop)return null;
  const flags=Object.fromEntries(Object.entries(patterns).map(([k,re])=>[k,re.test(t)]));

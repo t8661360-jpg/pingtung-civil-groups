@@ -220,7 +220,7 @@ function answer({kind,date:f,notice=false,budget=false,mixedNotice=false}){
   sources.push(...rule.refs);
  }
  if(budget){
-  steps.push(['明年預算','如果「明年」是指會議當年度的下一年，預算應做'+(f.y?(f.y+1)+'年度':'會議的下一年度')+'，由理事會在該會計年度開始前編造工作計畫與收支預算表。這是未來年度的計畫，不是前一年度的實際決算。']);
+  steps.push(['明年預算','如果「明年」是指會議當年度的下一年，預算應做'+(f.y?showY(f.y+1,f.roc)+'年度':'會議的下一年度')+'，由理事會在該會計年度開始前編造工作計畫與收支預算表。這是未來年度的計畫，不是前一年度的實際決算。']);
  }
  return {direct:true,category:'人民團體財務',title:labelDate(f)+' '+types[kind]+'：年度決算與期中收支要分開',summary:'年度決算做會議的上年度；會議當年度的實際收支另外列期中表。',steps,refs:sources};
 }
