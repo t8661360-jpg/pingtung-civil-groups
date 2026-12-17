@@ -20802,9 +20802,46 @@ function audit1214(t){
   statutes:[F(16),F(15),F(17)]});
  return null;
 }
+/* 2026-12-17 使用者回報：「115年12月15日召開大會，請問收支決算表要怎麼填報」被答成「財務報表怎麼填」，沒有回答大會日期對應哪一年度的決算。依社會團體財務處理辦法第10、11、12條、人民團體法第34條。 */
+function settleByMeetingDate20261217(t){
+ const s=String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+ if(!/(決算|會計報告|財務報表|收支表)/.test(s))return null;
+ if(!/(大會|年會)/.test(s))return null;
+ if(/(理監事|理事會|監事會|聯席|半年)/.test(s))return null;
+ if(/(合作社|社員|公會|商業會|工業會|工會|政黨|勸募|補助|核銷|解散|清算|社區發展協會)/.test(s))return null;
+ const cnM={'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'十一':11,'十二':12};
+ let Y=null,M=null,m;
+ if((m=s.match(/(?:民國)?(\d{2,4})\s*年\s*(\d{1,2})\s*月/))){Y=+m[1];M=+m[2];if(Y>1911)Y-=1911}
+ else if((m=s.match(/(?:^|[^\d年])(\d{1,2})\s*月(?:份|中|底|初)?/)))M=+m[1];
+ else if((m=s.match(/(十一|十二|十|[一二三四五六七八九])月/)))M=cnM[m[1]];
+ else if(/(年底|年終|年末)/.test(s))M=12;
+ else if(/(年初)/.test(s))M=1;
+ if(!M||M<1||M>12)return null;
+ const y=n=>Y?String(Y+n):(n<0?'去':n>0?'明':'今'),yr=n=>Y?`${y(n)}年度`:`${y(n)}年度`;
+ const per=n=>Y?`${y(n)}年1月1日到12月31日`:`${y(n)}年1月1日到12月31日`;
+ const when=Y?`${Y}年${M}月`:`${M}月`;
+ const L='https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=';
+ const Fn=n=>({title:'社會團體財務處理辦法第'+n+'條',source:L+'D0050097'}),Pn=n=>({title:'人民團體法第'+n+'條',source:L+'D0050091'});
+ const how='\n\n收支決算表怎麼填：\n• 期間是整個會計年度（1月1日到12月31日），填該年度實際的收入和支出（第10條）。\n• 依科目和當年度核定的預算對照，差異大的項目加註說明。\n• 會計報告除了收支決算表，還要資產負債表、財產目錄、基金收支表（第12條）；年度決算總收入在300萬元以下的，可以用簡化格式。\n• 決算要先送監事會審核，審核結果一併提大會（人民團體法第34條）。';
+ const tel='\n\n不確定的地方，請洽縣府總機 08-7320415 轉社會處。';
+ let title,head;
+ if(M>=10){
+  title=`${when}開大會：${yr(0)}還沒結束，這次不能提${yr(0)}決算；要審的是${yr(1)}工作計畫和預算`;
+  head=`社會團體的會計年度是1月1日到12月31日（社會團體財務處理辦法第10條），${when}開大會時${yr(0)}還沒結束，所以這次大會沒辦法提${yr(0)}的收支決算表。\n\n這次大會要審的：${yr(1)}的工作計畫和收支預算表（理事會要在會計年度開始前編好，第11條）。\n\n${yr(0)}的決算：\n• 等${per(0)}整年結束後才編。\n• 理事會要在${Y?Y+1+'年':'明年'}3月31日前編好（年度終了後三個月內，第11條），先送監事會審核。\n• 下一次大會如果來不及在這之前開，可以先經理事會及監事會（或理監事聯席會議）通過，報縣府備查，事後再提大會追認（第11條）。\n\n另外，${yr(-1)}的決算如果當初是先經理監事會通過、還沒提大會，這次大會要提請追認。`;
+ }else if(M<=3){
+  title=`${when}開大會：這次提的是${yr(-1)}決算（${per(-1)}），連同${yr(0)}工作計畫和預算`;
+  head=`社會團體的會計年度是1月1日到12月31日（社會團體財務處理辦法第10條）。${when}開大會，要提的是上年度、也就是${yr(-1)}的收支決算表，期間是${per(-1)}。\n\n依第11條，理事會在年度終了後三個月內（${Y?Y+'年':'今年'}3月31日前）編好${yr(-1)}的工作報告和會計報告，連同${yr(0)}的工作計畫、收支預算表，提大會通過後報縣府備查。`;
+ }else{
+  title=`${when}開大會：決算仍是${yr(-1)}（${per(-1)}），${yr(0)}要等年底結束才能編`;
+  head=`社會團體的會計年度是1月1日到12月31日（社會團體財務處理辦法第10條）。${when}開大會時${yr(0)}還沒結束，這次能提的決算是${yr(-1)}的，期間是${per(-1)}。\n\n依第11條，上年度的決算應在年度終了後三個月內（${Y?Y+'年':'今年'}3月31日前）編好並提大會；已經超過這個期限，送件前請先電洽承辦確認怎麼補報。`;
+ }
+ return{direct:true,category:'社會團體財務報表',title,summary:head+how+tel,statutes:[Fn(10),Fn(11),Fn(12),Pn(34)],notes:[],actions:[{label:'看財務報表說明',view:'task',sub:'finance'},{label:'下載財務書表',view:'forms',sub:'財務'}]};
+}
+
 function verifiedRoundAnswer(q,ctx){
  let x=null;
- if(!verifiedRoundAnswer._r12)try{x=audit1214(norm(q))}catch(e){x=null} /* 1214 全站深層檢視 */
+ if(!verifiedRoundAnswer._r12)try{x=settleByMeetingDate20261217(norm(q))}catch(e){x=null} /* 1217 大會日期對應決算年度 */
+ if(!x&&!verifiedRoundAnswer._r12)try{x=audit1214(norm(q))}catch(e){x=null} /* 1214 全站深層檢視 */
  if(!x&&!verifiedRoundAnswer._r12)try{x=proGuildFinance1209(norm(q))}catch(e){x=null}
  if(!x&&!verifiedRoundAnswer._r12)try{x=renewalApproval(norm(q))}catch(e){x=null} /* 1213：「連任要不要大會同意」原被會員大會門檻規則搶答 */
  if(!x&&!verifiedRoundAnswer._r12)try{x=pairs1212(norm(q))}catch(e){x=null}

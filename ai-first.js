@@ -51,6 +51,13 @@
     if(pending&&x===pending.user){const c=pending.canon;pending=null;return c}
     return origCanon?origCanon.apply(this,arguments):'';
   };
+  // 民眾問句有日期、年度、月份、人數或金額，而 API 挑的站內題目沒有，就不換句，避免條件被拿掉（例：「115年12月15日開大會，決算怎麼填」被換成「財務報表怎麼填」）
+  function dropsSpecifics(a,b){
+    const pick=x=>(String(x).normalize('NFKC').match(/\d+\s*(?:年度|年|月|日|人|名|元|萬|天|週|次|屆)|[一二三四五六七八九十]+月|年底|年初|年中/g)||[]);
+    const sb=String(b).normalize('NFKC');
+    return pick(a).some(t=>!sb.includes(t));
+  }
+  window.__aiFirstDropsSpecifics=dropsSpecifics;
   const origAsk=ask;
   window.askWithoutRoute=function(){return origAsk.apply(this,arguments)}; // 網頁內建理解層換成標準問句重問時用，不再重複呼叫雲端
   ask=async function(q){
@@ -68,7 +75,7 @@
       if(stop)stop();
       if(j&&j.ok){
         lastRoute={q:raw,local:!!j.local,rewrite:String(j.rewrite||'')};
-        if(typeof j.same==='string'&&j.same&&j.same!==raw){pending={user:raw,canon:j.same};setTimeout(()=>{if(pending&&pending.user===raw)pending=null},5000)}
+        if(typeof j.same==='string'&&j.same&&j.same!==raw&&!dropsSpecifics(raw,j.same)){pending={user:raw,canon:j.same};setTimeout(()=>{if(pending&&pending.user===raw)pending=null},5000)}
       }
     }catch(e){if(stop)stop()}
     finally{routing=false}
@@ -91,14 +98,23 @@
       box.className='ai-box ai-first';
       box.setAttribute('role','status');
       box.style.cssText='margin:14px 0;padding:12px 14px;border:1px dashed var(--accent,#e0914f);border-radius:12px;line-height:1.8';
-      box.textContent='站內暫時沒有這題，小屏正在請雲端 AI 查法條原文…';
+      box.textContent='站內暫時沒有這題，小屏正在請雲端 AI 查法條原文和政府網站…';
       host.appendChild(box);
-      post('/route',{q:clean,phase:'answer',hint:lastRoute&&lastRoute.q===shown?lastRoute.rewrite:''},35000).then(j=>{
+      post('/route',{q:clean,phase:'answer',hint:lastRoute&&lastRoute.q===shown?lastRoute.rewrite:''},70000).then(j=>{
         if(my!==seq||!box.isConnected)return;
         const ans=j&&j.answer;
         if(!ans||!ans.text){box.remove();return}
         // 原本「難倒小屏」畫面上的 AI 選單／法條檢索框由這份通過查核的回答取代
         host.querySelectorAll('.ai-understand,.ai-box:not(.ai-first)').forEach(el=>el.remove());
+        if(ans.web){
+          const src=(ans.sources||[]).filter(x=>/^https:\/\/([a-z0-9-]+\.)*gov\.tw\//i.test(String(x.url||''))).map(x=>'<li><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title||x.url)+'</a></li>').join('');
+          if(!src){box.remove();return}
+          box.style.borderStyle='solid';
+          box.innerHTML='<strong>小屏在政府網站查到的資料（AI 整理，僅供參考）</strong><div style="white-space:pre-wrap;margin-top:6px">'+esc(ans.text)+'</div>'
+            +'<details open style="margin-top:8px"><summary>資料來源</summary><ul>'+src+'</ul></details>'
+            +'<p style="margin:8px 0 0;font-size:.9em;opacity:.8">這段是 AI 依政府網站資料整理，沒有經過承辦人員確認；辦理前請點來源核對，或電洽縣府總機 08-7320415 轉社會處。</p>';
+          return;
+        }
         const cites=(ans.cites||[]).map(c=>'<li><strong>'+esc(c.law)+'第'+esc(c.no)+'條</strong>：'+esc(c.text)+'</li>').join('');
         box.style.borderStyle='solid';
         box.innerHTML='<strong>AI 整理的回答（已核對法條原文，僅供參考）</strong><div style="white-space:pre-wrap;margin-top:6px">'+esc(ans.text)+'</div>'

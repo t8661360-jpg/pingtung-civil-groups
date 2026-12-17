@@ -43,11 +43,12 @@ function dateOf(q,now=new Date()){
  const useRelative=relative&&(!full||relative.index<full.index);
  const qualified=useRelative?relative:full;
  let y=useRelative?Number(taipeiCalendar.format(now))+relativeYears[relative[1]]:full?Number(full[1]):null;
- if(y!==null&&y<1000)y+=1911;
+ const roc=y!==null&&y<1000;
+ if(roc)y+=1911;
  const m=dateNumber(qualified?qualified[2]:monthOnly[1]);
  const rawDay=qualified?qualified[3]:monthOnly[2],d=rawDay?dateNumber(rawDay):null;
  if(m<1||m>12||(y!==null&&(y<1912||y>2199))||(d!==null&&(d<1||d>days(y??2000,m))))return null;
- return {y,m,d};
+ const o={y,m,d};if(roc)Object.defineProperty(o,"roc",{value:true});return o;
 }
 function days(y,m){return new Date(Date.UTC(y,m,0)).getUTCDate();}
 function linkedDates(q,now=new Date()){
@@ -178,10 +179,11 @@ function start(q,now=new Date()){
  state.date=options.length===1?options[0]:null;
  return state;
 }
-const labelDate=f=>[f.y?f.y+'年':'',f.m+'月',f.d?f.d+'日':''].join('');
-function annualPeriod(y=null){
- const prior=y?(y-1)+'年（上年度）1月1日至12月31日':'上年度1月1日至12月31日';
- return '會議日期不會改變年度決算期間：正式年度收支決算做'+prior+'。一般曆年制協會的理事會應在'+(y?y+'年':'當年度')+'3月底前編好上年度工作報告和會計報告，不是到開會當天才開始做。';
+const showY=(y,roc)=>roc?'民國'+(y-1911):String(y);
+const labelDate=f=>[f.y?showY(f.y,f.roc)+'年':'',f.m+'月',f.d?f.d+'日':''].join('');
+function annualPeriod(y=null,roc=false){
+ const prior=y?showY(y-1,roc)+'年（上年度）1月1日至12月31日':'上年度1月1日至12月31日';
+ return '會議日期不會改變年度決算期間：正式年度收支決算做'+prior+'。一般曆年制協會的理事會應在'+(y?showY(y,roc)+'年':'當年度')+'3月底前編好上年度工作報告和會計報告，不是到開會當天才開始做。';
 }
 function noticeRule(kind){
  if(!types[kind])return null;
@@ -193,10 +195,10 @@ function noticeRule(kind){
 }
 function answer({kind,date:f,notice=false,budget=false,mixedNotice=false}){
  if(!types[kind]||!f)return null;
- const current=f.y?f.y+'年':'當年度';
+ const current=f.y?showY(f.y,f.roc)+'年':'當年度';
  const cut=f.m>1? (f.m===3&&!f.y?'2月底':(f.m-1)+'月'+days(f.y??2000,f.m-1)+'日'):
    (f.d>1?'1月'+(f.d-1)+'日':null);
- const general=annualPeriod(f.y);
+ const general=annualPeriod(f.y,f.roc);
  const process={
   assembly:'先由監事會審核年度決算，再把審核結果和報表提交會員（代表）大會，通過後報主管機關。若因故不能如期開大會，可先由理事會及監事會，或理監事聯席會議通過，之後提大會追認，再報主管機關備查。',
   board:'理事會負責編造上年度會計報告，年度決算還要送監事會審核，再提會員（代表）大會。理事會單獨通過不能代替大會；若大會不能如期開，依規定可由理事會及監事會或理監事聯席會議先通過，再提大會追認。',
@@ -207,6 +209,10 @@ function answer({kind,date:f,notice=false,budget=false,mixedNotice=false}){
  const currentInfo=cut?'若本次要報告會議當年度的實際收支，可另做期中表。例如已結帳至'+cut+'，就可列'+current+'1月1日至'+cut+'。':'若本次要報告會議當年度的實際收支，可另做期中表，列到當年度最近已完成結帳且早於會議的日期；若尚未有已結帳期間，不必假設已有完整月份。';
  const steps=[general,process[kind],currentInfo+' 這是報表範例，不是法定申報截止日，也不取代正式的年度決算。'];
  const sources=[...refs];
+ if(kind==='assembly'&&f.m>=10){
+  const cy=f.y?showY(f.y,f.roc)+'年度':'當年度',ny=f.y?showY(f.y+1,f.roc)+'年':'下一年';
+  steps.splice(1,0,['年底開大會',cy+'要到12月31日才結束，這次大會不能提'+cy+'的正式決算。這次要審的是'+(f.y?showY(f.y+1,f.roc)+'年度':'下一年度')+'的工作計畫和收支預算表（理事會在會計年度開始前編好）。'+cy+'的決算，理事會要在'+ny+'3月31日前編好、送監事會審核；下一次大會若來不及在這之前召開，可先經理事會及監事會或理監事聯席會議通過，報縣府備查，事後再提大會追認。']);
+ }
  if(notice){
   const rule=noticeRule(kind);
   steps.push(['開會通知',rule.text+(mixedNotice?' '+noticePlanDate(kind,f):'')]);

@@ -145,3 +145,22 @@ GitHub Actions 的 AI 初審（`gemini-verify.yml`，Claude 優先）透過這�
 - 只轉送 `model`（限 `claude-*`）、`max_tokens`（上限 32000）、`system`、`messages`、`output_config`，回應與狀態碼原樣傳回。
 - 部署：Cloudflare → `pingtung-unanswered` → Edit code，把 `worker/unanswered-relay.js` 全部貼上覆蓋 → Deploy。不需要新增密鑰。
 - 線上版（12/15 查）和倉庫版只差註解與 `/learned-admin` 路由，程式邏輯相同，直接用倉庫版覆蓋即可。
+
+
+## 政府網站備援（2026-12-17）
+使用者指示：「先讓 API 去理解問題，如果站內沒有答案，去尋找網路答案，再去回復民眾」。
+
+流程：`/route` 先由 Claude 理解 → 站內題庫有同一題就用站內答案 → 站內答不出來時（`phase=answer`）先用法條原文擬答並查核 → **法條這一關沒有結果或沒通過查核，再請 Claude 用 Web search 工具搜尋政府網站**後回答。
+
+- 只搜尋 `gov.tw`（含所有子網域，例如縣府、法務部、衛福部）；回答一定要附上至少一個 gov.tw 來源，否則不顯示。
+- 回答裡的電話只允許縣府總機 08-7320415；稅務問題不搜尋。
+- 網路答案**不存進知識庫**（沒有逐條核對法規原文），畫面標示「小屏在政府網站查到的資料（AI 整理，僅供參考）」並列出來源連結。
+- 都查不到，維持原本「難倒小屏」，問題照舊進待處理佇列。
+- 問句有日期、年度、人數、金額，而 Claude 挑的站內題目沒有這些條件時，網頁不換句（避免「115年12月開大會，決算怎麼填」被換成「財務報表怎麼填」）。
+
+啟用（在自己的電腦）：
+1. Claude Console（platform.claude.com）→ Settings → Privacy／Web search：確認組織已開啟 **Web search**（每 1,000 次搜尋約 10 美元，另計 token）。
+2. Cloudflare → `pingtung-unanswered` → Edit code，把 `worker/unanswered-relay.js` 全部貼上覆蓋 → Deploy。金鑰沿用既有的 `ANTHROPIC_API_KEY`，不用新增。
+3. 選用變數：`WEB_SEARCH=off` 關閉；`WEB_DAILY` 每日上限（預設 100 次）；`WEB_MAX_USES` 每題最多搜尋幾次（預設 3）；`WEB_MODEL` 指定模型。
+
+沒做第 1、2 步之前，網頁照舊運作，只是不會查網路。

@@ -27,7 +27,7 @@ const zlib = require('zlib');
   };
   const mkKV = () => { const m = new Map(); return { m, get: async k => (m.has(k) ? m.get(k) : null), put: async (k, v) => { m.set(k, v); } }; };
   const call = async (body, env = {}, opts = {}) => {
-    const r = await worker.fetch(new Request('https://w.example' + (opts.path || '/route'), { method: opts.method || 'POST', headers: { Origin: opts.origin ?? ORIGIN, 'Content-Type': 'application/json', ...(opts.headers || {}) }, body: opts.method === 'GET' ? undefined : JSON.stringify(body) }), { ANTHROPIC_API_KEY: 'k', ...env });
+    const r = await worker.fetch(new Request('https://w.example' + (opts.path || '/route'), { method: opts.method || 'POST', headers: { Origin: opts.origin ?? ORIGIN, 'Content-Type': 'application/json', ...(opts.headers || {}) }, body: opts.method === 'GET' ? undefined : JSON.stringify(body) }), { ANTHROPIC_API_KEY: 'k', WEB_SEARCH: 'off', ...env });
     return { status: r.status, j: r.headers.get('content-type')?.includes('json') ? await r.json() : null };
   };
   let r;
