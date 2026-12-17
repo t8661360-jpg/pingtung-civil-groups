@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
   throw new Error('unexpected '+url)};
  const call=async(b,env={},origin=ORIGIN)=>{const r=await W.fetch(new Request('https://w.dev/check',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(b)}),{ANTHROPIC_API_KEY:'k',...env});return {status:r.status,j:await r.json().catch(()=>null)}};
  const B={q:'115年12月開大會決算要做哪一年',t:'財務報表怎麼填',s:'社會團體的會計報告包含…'};
- replies=['{"ok":true,"pick":0,"near":[]}'];let r=await call(B);assert.deepEqual([r.j.ok,r.j.verdict,r.j.by],[true,'ok','claude']);
+ replies=['{"ok":true,"pick":0,"near":[]}'];let r=await call({cq:B.q,t:B.t,s:B.s});assert.deepEqual([r.j.ok,r.j.verdict,r.j.by],[true,'ok','claude']);
  const c=calls[0];assert.ok(c.system[1].text.includes('3. 協會的會計年度和決算期間怎麼算？')&&c.system[1].cache_control);assert.match(c.messages[0].content,/^<q>115年12月開大會/);
  replies=['{"ok":false,"pick":3,"near":[3,1,99]}'];r=await call(B);assert.equal(r.j.verdict,'swap');assert.equal(r.j.pick,'協會的會計年度和決算期間怎麼算？');assert.deepEqual(r.j.top.map(x=>x.q),['協會的會計年度和決算期間怎麼算？','會員可以除名嗎']);
  replies=['{"ok":false,"pick":0,"near":[2]}'];r=await call(B);assert.deepEqual([r.j.verdict,r.j.pick],['none','']);

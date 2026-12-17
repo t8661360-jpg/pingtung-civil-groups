@@ -68,7 +68,8 @@
     const hit = cacheGet(raw, title);
     if (hit) return Promise.resolve(hit);
     const body = JSON.stringify({ q: raw, t: title, s: String(summary || '').slice(0, 300) });
-    const viaClaude = claudeBase ? post(claudeBase + '/check', body, CLAUDE_WAIT_MS, 'application/json') : Promise.resolve(null);
+    const cbody = JSON.stringify({ cq: raw, t: title, s: String(summary || '').slice(0, 300) }); // 給 Claude /check（舊版 Worker 不認得 cq，不會誤開 Issue）
+    const viaClaude = claudeBase ? post(claudeBase + '/check', cbody, CLAUDE_WAIT_MS, 'application/json') : Promise.resolve(null);
     return viaClaude.then(r => r || post(base + '/check', body, WAIT_MS, 'text/plain;charset=UTF-8'))
       .then(r => { if (r) cachePut(raw, title, r); return r; });
   }

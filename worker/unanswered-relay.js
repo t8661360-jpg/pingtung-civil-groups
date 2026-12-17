@@ -418,7 +418,8 @@ async function handleCheck(req, env, cors) {
   const J = { ...cors, "Content-Type": "application/json" };
   const res = (o, st = 200) => new Response(JSON.stringify(o), { status: st, headers: J });
   const cl = x => String(x || "").replace(/[\r\n<>]+/g, " ").trim();
-  const q = cl(b.q).slice(0, 200), t = cl(b.t).slice(0, 80), sm = cl(b.s).slice(0, 300);
+  // 欄位用 cq 而不是 q：舊版 Worker 沒有 /check，收到 q 會當成「無法回答」開 Issue；用 cq 舊版只會回 400
+  const q = cl(b.cq || b.q).slice(0, 200), t = cl(b.t).slice(0, 80), sm = cl(b.s).slice(0, 300);
   if (q.length < 4 || !t) return res({ ok: false, why: "empty" }, 400);
   if (!env.ANTHROPIC_API_KEY) return res({ ok: false, why: "off" });
   const ip = req.headers.get("CF-Connecting-IP") || "x";
