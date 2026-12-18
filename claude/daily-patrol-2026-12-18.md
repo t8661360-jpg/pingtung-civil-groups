@@ -76,3 +76,7 @@
 - 第一次上線 commit 6fc2d11（Pages 由 9f52ae2 部署成功）。手動觸發 site-check 50245551013（跑在 9f52ae2，Pages 部署完成後開始）：新加 6 筆 CHECKS 全部 PASS｜，但 check (0) 有 1 筆舊題 FAIL｜「理事會的出席人數門檻怎麼計算」（期望「理事會、監事會的決議門檻」，變成「理事會要全體理事過半數出席才能開會」）。
   - 根本原因：新規則 boardQuorum20261218 放在規則鏈最前面，normalizeQuestion 把這句改寫成「理事會開會要幾個人才算數」後被新規則接走；其他規則轉問的標準問句也會被攔截（離線比對 CHECKS 5,021 題發現 9 題標題改變）。
   - 修正（第二次 commit）：新規則改成只在原本規則鏈答不出來、或被理監事名額規則（含「合作社理事至少3人」）搶答時才補上；一句多問不接手；boardQuorumGeneral 觸發詞還原。離線比對 CHECKS 5,021 題，標題改變的只剩這次新加的 4 題；單元測試 1,626 支全過；本機 40 題與第一次修正後相同；round-fixes.js 版本改為 ?v=20261218-patrol2。
+- 第二次上線 commit b6ccc2a，Pages 部署 50249786416 success（07:39:39）。push 觸發的 site-check 50249788807 在 Pages 完成前開始，不算數；另手動觸發 **site-check 50250080502**（07:40:38 開始，跑在 b6ccc2a）：全部 6 個 check job success，FAIL｜ 0 筆；這次新加 6 筆 CHECKS 全部 PASS｜，上次 FAIL 的「理事會的出席人數門檻怎麼計算」也回到 PASS｜。
+
+## 仍需使用者決定
+- 無。（附帶觀察：自動檢查瀏覽器仍會連 pingtung-unanswered，見上方健康狀況；未更動，供參考。）
