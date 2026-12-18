@@ -73,3 +73,6 @@
 - site-smoke.mjs CHECKS 最前面新增 6 筆；index.html 版本字串：round-fixes.js?v=20261218-patrol1、local-understand.js?v=20261218-lu7。
 
 ## 上線
+- 第一次上線 commit 6fc2d11（Pages 由 9f52ae2 部署成功）。手動觸發 site-check 50245551013（跑在 9f52ae2，Pages 部署完成後開始）：新加 6 筆 CHECKS 全部 PASS｜，但 check (0) 有 1 筆舊題 FAIL｜「理事會的出席人數門檻怎麼計算」（期望「理事會、監事會的決議門檻」，變成「理事會要全體理事過半數出席才能開會」）。
+  - 根本原因：新規則 boardQuorum20261218 放在規則鏈最前面，normalizeQuestion 把這句改寫成「理事會開會要幾個人才算數」後被新規則接走；其他規則轉問的標準問句也會被攔截（離線比對 CHECKS 5,021 題發現 9 題標題改變）。
+  - 修正（第二次 commit）：新規則改成只在原本規則鏈答不出來、或被理監事名額規則（含「合作社理事至少3人」）搶答時才補上；一句多問不接手；boardQuorumGeneral 觸發詞還原。離線比對 CHECKS 5,021 題，標題改變的只剩這次新加的 4 題；單元測試 1,626 支全過；本機 40 題與第一次修正後相同；round-fixes.js 版本改為 ?v=20261218-patrol2。

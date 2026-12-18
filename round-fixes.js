@@ -2408,7 +2408,7 @@ function vacancyQuorum(t){
 }
 
 function boardQuorumGeneral(t){
- if(!/(理事會|監事會)/.test(t)||!/(幾人|幾位|多少人|多少位|幾個(人|理事|監事)|幾名)/.test(t)||!/(出席|開會|成會|才能開|才可以開|到場)/.test(t))return null; /* 巡檢 2026-12-18：「理事會開會要幾個理事到才可以開」原本出選單 */
+ if(!/(理事會|監事會)/.test(t)||!/(幾人|幾位|多少人|多少位)/.test(t)||!/(出席|開會|成會|才能開)/.test(t))return null;
  if(/\d|[一二兩三四五六七八九十]\s*(人|位|名)/.test(t)||/合作社|公會|大會/.test(t))return null;
  const b=/監事會/.test(t)&&!/理事會/.test(t)?'監事':'理事';
  return{category:'人民團體會務說明',title:`${b}會要全體${b}過半數出席才能開會`,summary:`${b}會要有應出席${b}過半數出席才能成會，例如應出席 9 人時至少 5 人、應出席 7 人時至少 4 人；決議再以出席${b}過半數或較多數同意（人民團體法第29條、人民團體會務輔導辦法第16條）。\n${b}應親自出席，不得委託他人代理（人民團體法第31條）。如果有${b}出缺，請告訴我章程名額和現任人數，我幫您算。`,statutes:[P(29),G(16),P(31)],questionState:{focus:'board-quorum',domain:'social'},notes:['合作社理事會依合作社法第53條，同樣是理事過半數出席。'],actions:[{label:'看理監事會辦理',view:'meet',sub:'m-board'}]};
@@ -21491,20 +21491,24 @@ function guildMemberInsurance20261216(t){
 /* 巡檢 2026-12-18：「理事會開會要幾個理事到才可以開」原本出選單，「監事會要幾個監事到才可以開」被理監事名額規則搶答。
    問理事會／監事會要到幾個人才能開會（不是問決議要幾人同意），一般協會交給 boardQuorumGeneral（人民團體法§29），合作社交給 coopBoardQuorum（合作社法§53、§54）。 */
 function boardQuorum20261218(t){
- if(!/(理事會|監事會)/.test(t)||/(理監事會|聯席|大會|社務會|補選|遞補|同意|通過|決議|表決|公會|工會|社區)/.test(t))return null;
- if(!/(幾個(人|理事|監事)|幾名|幾位|多少(人|位|個|理事|監事))/.test(t)||!/(到|出席|才可以開|才能開|開得成|成會|算數)/.test(t))return null;
+ if(!/(理事會|監事會)/.test(t)||/[，,？?；;。]./.test(t)||/(理監事會|聯席|大會|社務會|補選|遞補|同意|通過|決議|表決|公會|工會|社區)/.test(t))return null;
+ if(!/(幾個(人|理事|監事)|幾名|幾位|多少(人|位|個|理事|監事))/.test(t)||!/(到|出席|才可以開|才能開|開得成|成會)/.test(t))return null;
  if(/\d|[一二兩三四五六七八九十](個)?(人|位|名|理事|監事)/.test(t))return null;
  if(/合作社/.test(t)){
   if(/監事會/.test(t)&&!/理事會/.test(t))return{direct:true,category:'合作社會務',title:'合作社監事會：監事過半數出席才能開會',summary:'合作社法第54條規定，理事會的開會規定準用於監事會：監事會應有監事過半數出席，始得開會；出席監事過半數同意，始得決議（合作社法第53條、第54條）。\n例如監事 3 人，至少 2 人出席才能開會。\n\n其他細節請洽縣府社會處承辦人員，縣府總機 08-7320415。',statutes:[{title:'合作社法第53條',source:LAW+'H0060001'},{title:'合作社法第54條',source:LAW+'H0060001'}],questionState:{focus:'coop-board-quorum',domain:'coop'},notes:[],actions:[]};
   const c=coopBoardQuorum(t.replace(/幾個理事|幾名|幾位|多少理事/,'幾個人'));return c?Object.assign({},c,{direct:true}):null;
  }
- const g=boardQuorumGeneral(t.replace(/幾個(理事|監事)|幾名|多少(理事|監事)/,'幾位').replace(/到(?=才|就)/,'出席').replace(/才可以開|算數/,'才能開'));
+ const g=boardQuorumGeneral(t.replace(/幾個(人|理事|監事)|幾名|多少(理事|監事)/,'幾位').replace(/到(?=才|就)/,'出席').replace(/到場/,'出席').replace(/才可以開/,'才能開'));
  return g?Object.assign({},g,{direct:true}):null;
 }
 function verifiedRoundAnswerCore(q,ctx){
+ /* 巡檢 2026-12-18：開會門檻只在原本規則答不出來、或被理監事名額規則搶答時補上，不影響其他規則轉問的標準問句 */
+ const r0=verifiedRoundAnswerCore0(q,ctx);
+ if(r0&&!/^(理事、監事的名額|合作社理事至少)/.test(r0.title||''))return r0;
+ return boardQuorum20261218(norm(q))||r0;
+}
+function verifiedRoundAnswerCore0(q,ctx){
  const t=norm(q);
- const bq1218=boardQuorum20261218(t);
- if(bq1218)return bq1218;
  const landAgent=landAgent195(t);
  if(landAgent)return landAgent;
  const representativeAssembly=coopRepresentativeAssembly(t);
