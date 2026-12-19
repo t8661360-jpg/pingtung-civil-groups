@@ -74,3 +74,8 @@
 - site-smoke.mjs CHECKS 最前面新增 6 筆；index.html 版本字串：round-fixes.js?v=20261219-patrol1。
 
 ## 上線
+- 上線 commit 1fcd8e1；語意索引自動更新 50456917898 success，產生 87eb7a2（題庫重產）。Pages 部署 50456972226 success（87eb7a2，06:56:55 完成；1fcd8e1 的部署被後一個取代而 cancelled）。
+- push 觸發的 site-check 50456917909 在 Pages 完成前開始，不算數；另手動觸發 **site-check 50457263424**（06:59:23 開始，跑在 87eb7a2，含本次修正）：unit 與 6 個 check job 全部 success，FAIL｜ 0 筆；這次新加 6 筆 CHECKS 全部 PASS｜。
+
+## 需要使用者決定的事項
+- 無。（附帶觀察：自動檢查瀏覽器仍會對 pingtung-unanswered 發出連線，與「webdriver 不呼叫」的設計不同，已連續三天記錄；若要處理，請使用者決定是否要查是哪個呼叫點沒排除 webdriver。）
