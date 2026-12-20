@@ -97,6 +97,7 @@
   }
   // 否定一致：一句有「沒、不、無、未、非」、另一句沒有，意思多半相反（例如「協會要換理事長」≠「協會沒人要接理事長」）；「能不能、要不要」這類問法不算
   const negOf = s => /[沒不無未非]/.test(String(s || '').replace(/能不能|可不可以|要不要|是不是|會不會|有沒有|行不行|好不好|需不需要|用不用|算不算|可否|是否/g, ''));
+  const PLACE = /會址|會所|地址|辦公|場地|地點|搬|遷|設在|設於/;
   const COMPARE = /一樣|不一樣|不同|差別|差在|差異|分別|區別|比較/;
   /* 問法焦點（2026-12-14）：問「在哪裡／找誰／哪個單位」的，和問「怎麼做／可不可以」的不是同一件事。
      語意模型看主題很準，但同一個主題裡分不出問的是哪一點（例如「改選的海報要怎麼做」會被配到「改選的海報要貼在哪裡」），
@@ -109,6 +110,7 @@
     if (COMPARE.test(q) !== COMPARE.test(cand)) return { ok: false, why: 'compare' };
     if (POLAR.some(re => re.test(q) !== re.test(cand))) return { ok: false, why: 'polar' };
     if (negOf(q) !== negOf(cand)) return { ok: false, why: 'negation' };
+    if (/會址|會所/.test(q) && !PLACE.test(cand)) return { ok: false, why: 'place' }; // 每日巡檢1220：「協會不用有會所可以嗎」不能換成「協會可以不開會嗎」（會所的「會」不是開會）
     if (!sameFocus(q, cand)) return { ok: false, why: 'focus' };
     const miss = missingWords(q, cand);
     if (!miss.length) return { ok: true, worst: 1 };

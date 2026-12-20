@@ -122,6 +122,8 @@
        問句只問合作社（或公會、工會）時，有沒有提到協會也要一致，不然會把合作社自己的問題換成協會兼任的題目。 */
     const ASSOC = /協會/;
     if ((slotOf(n, SLOTS[0][1]).size || slotOf(c, SLOTS[0][1]).size) && ASSOC.test(n) !== ASSOC.test(c)) return false;
+    /* 巡檢 2026-12-20：問會址、會所的，不能換成沒提到地點的題目（「協會不用有會所可以嗎」≠「協會可以不開會嗎」） */
+    if (/會址|會所/.test(n) && !/會址|會所|地址|辦公|場地|地點|搬|遷|設在|設於/.test(c)) return false;
     return KIND(n) === KIND(c) && LOCUS.test(n) === LOCUS.test(c);
   }
   const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));
