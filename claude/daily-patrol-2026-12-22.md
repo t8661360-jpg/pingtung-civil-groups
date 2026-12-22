@@ -76,3 +76,12 @@
 - 本機 40 題修改前後比對：只有 #16、#29、#31、#34 標題改變，其餘 36 題相同。
 
 ## 上線
+
+## 上線
+- 上線 commit：19bbec6（round-fixes.js、local-understand.js、community-multiple-membership.js；index.html 版本字串三檔皆改為 ?v=20261222-patrol1；scripts/site-smoke.mjs CHECKS 最前面加 5 筆）。
+- semantic-refresh 50996401301 success，產生 ffd3ef6（語意索引自動更新）。
+- Pages 部署：19bbec6 的部署（50996399018）被較新的 ffd3ef6 取代而 cancelled；ffd3ef6 的 pages build and deployment 50996495186 success（07:05:56Z 完成）。
+- site-check：push 觸發的 50996401285 在 Pages 部署完成前就開始，不算數；部署完成後手動觸發 50997205881（workflow_dispatch，ffd3ef6，含本次修正），unit 與 6 個 check job 全部 success，log 中 5,152 筆 PASS｜、0 筆 FAIL｜，本次新加 5 筆 CHECKS 全部 PASS｜（5/5）。
+
+## 仍需使用者決定的事項
+- 無。
