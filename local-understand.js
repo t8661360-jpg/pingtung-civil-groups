@@ -124,6 +124,9 @@
     if ((slotOf(n, SLOTS[0][1]).size || slotOf(c, SLOTS[0][1]).size) && ASSOC.test(n) !== ASSOC.test(c)) return false;
     /* 巡檢 2026-12-20：問會址、會所的，不能換成沒提到地點的題目（「協會不用有會所可以嗎」≠「協會可以不開會嗎」） */
     if (/會址|會所/.test(n) && !/會址|會所|地址|辦公|場地|地點|搬|遷|設在|設於/.test(c)) return false;
+    /* 巡檢 2026-12-22：問社造（社區營造）的，不能換成沒提到社造的題目（「社造跟社區發展協會有什麼不同」≠「社區發展協會和一般協會有什麼不同」） */
+    const SZ = /社造|社區營造/;
+    if (SZ.test(String(q || '')) && !SZ.test(String(cand || ''))) return false;
     return KIND(n) === KIND(c) && LOCUS.test(n) === LOCUS.test(c);
   }
   const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));
