@@ -168,8 +168,10 @@
         if (direct) { const qb = board.querySelector('.qline b'); if (qb) qb.textContent = r.user; }
         const note = document.createElement('div');
         note.className = 'sec local-understand';
-        note.style.cssText = 'margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--soft,#f6f1e8);font-size:.92em;line-height:1.7';
-        note.textContent = '小屏把您的問題理解成：「' + r.canon + '」。如果不是這個意思，請換個說法再問一次，或電洽承辦人員。';
+        note.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:var(--soft,#f6f1e8);font-size:.95em;line-height:1.7';
+        const says = document.createElement('span'), no = document.createElement('button');
+        says.textContent = '小屏把您的問題理解成：「' + r.canon + '」'; no.type = 'button'; no.className = 'dlg-not'; no.dataset.q = '不是這個意思'; no.textContent = '不是這個意思'; // 1222：點一下就列出其他相近的題目（dialogue.js）
+        note.append(says, no);
         const anchor = board.querySelector('.summary');
         if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(note, anchor); else board.prepend(note);
         lastNote = r;

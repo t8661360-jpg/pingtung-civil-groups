@@ -106,7 +106,9 @@
 
   /* ===== 四、接續的省略句 → 完整的問題 ===== */
   const LEAD = /^(?:(?:那麼|那如果是|那如果|那|然後|所以|還有|另外|再來|接著|而且|可是|但是|不過|如果是|如果|假如|要是|若是|換成|改成|至於|順便問一下|順便問|對了|還是說|嗯+|喔+|哦+|欸+|好的|好)[，,、\s]*)+/;
-  const PRON = /他們|她們|它們|他|她|它|這個人|那個人/;
+  const PRON = /(?<!其)(?:他們|她們|它們|他|她|它)(?!人)|這個人|那個人/;
+  // 「請員工要幫他保勞保嗎」：他是誰，這句話前面已經講了，不用看上一題
+  const said = t => { const i = t.search(PRON), h = t.slice(0, i); return i > 0 && (/人|員工|者|志工|廠商|老師|幹部|朋友|鄰居|太太|先生|兒子|女兒|家屬/.test(h) || entsOf(h).some(e => e.cat === 'role')); };
   const THIS = /^(?:這樣|這個|那個|這種情形|這種情況|這種|這|此)/;
   const ASKW = /嗎|呢|怎麼|怎樣|如何|什麼|甚麼|哪|多少|幾|多久|誰|能不能|可不可以|要不要|是不是|有沒有|會不會|行不行|算不算|需不需要|是否|可否|何時/;
   const strip = t => nfk(t).replace(/[，,。；;？?！!、\s]+$/g, '').replace(/(?:的話)?(?:呢|啊|呀|喔|哦|咧|哩|耶|欸|啦)+$/, '');
@@ -148,6 +150,10 @@
     const good = cs.filter(c => hasTopic(c) || entsOf(c).length);
     return (good.length ? good.slice(-2) : cs.slice(-1)).join('').slice(0, 24);
   }
+  /* 拿掉疑問詞、虛詞、泛用的動詞和名詞之後，這句話還剩多少自己的內容。
+     剩得多的（「講師費要扣稅嗎」「縣府要我們補正資料，一直沒補會怎樣」）本身就是完整的問題，先照原句回答，不硬接上一題 */
+  const PLAIN = /怎麼辦|怎麼樣|會怎樣|怎樣|怎麼|如何|什麼時候|甚麼|什麼|多久|多少|幾[個天年次人位份屆歲月日種]|哪[裡些個邊]|哪一[個種]|哪|誰|為什麼|可不可以|能不能|要不要|需不需要|是不是|有沒有|會不會|行不行|算不算|是否|可否|可以|需要|應該|必須|一定|能夠|準備|辦理|處理|申請|決定|負責|通知|同意|通過|知道|文件|資料|東西|手續|流程|程序|步驟|時間|期限|費用|規定|範本|表格|格式|內容|結果|問題|情況|情形|部分|事情|地方|剩下|另外|其他|別人|自己|人家|如果|萬一|假如|的話|以後|之後|之前|以前|然後|接著|一直|已經|現在|到底|最後|最|縣府|縣政府|承辦人員|承辦人|承辦|社會處|正本|影本|之內|以內|內|我們|你們|他們|大家|[嗎呢吧啊喔嘛欸的了就才還也都再先後在跟和或把被對向從由很太又得著過個份張次天年月日種件點這那它他她我你您人錢能會要是有沒不可做弄寫填送寄交給拿帶用開找問說講看去到來走算花等定訂辦報收付]/g;
+  const own = t => bare(t).replace(/[a-z0-9]+/gi, 'x').replace(PLAIN, '').length;
   /* 判斷這一句要不要靠上一題才看得懂。回傳 null（獨立的問題）或 { kind, text }
      kind：swap（換一個對象再問）、slot（只有疑問、沒有主題）、soft（有自己的名詞，但可能是在接著問） */
   function followType(raw, prevQ) {
@@ -156,24 +162,26 @@
     const es = swapTarget(body);
     if (es && (lead || /呢|一樣|這樣|也/.test(t0) || b.length <= 5) && !/^(?:是)?什麼/.test(b)) return { kind: 'swap', ents: es, body };
     const ents = entsOf(body), topic = hasTopic(body);
-    if (PRON.test(body) && !ents.some(e => e.cat === 'role')) return { kind: 'pronoun', body };
+    if (PRON.test(body) && !said(body) && (!ents.some(e => e.cat === 'role') || /^(?:他|她)(?!人)/.test(body))) return { kind: 'pronoun', body };
     if (THIS.test(b)) return { kind: 'this', body };
-    if (!ents.length && !topic) return ASKW.test(b) || lead || b.length <= 8 ? { kind: 'slot', body } : null;
+    // 句子本身已經講清楚一件事（自己的內容夠多，或分成兩句在講前因後果），就是新的問題
+    const o = own(body); if (o >= 5 || (!lead && b.length >= 12 && clausesOf(body).length >= 2)) return null;
+    if (!ents.length && !topic) return ASKW.test(b) || lead || b.length <= 8 ? { kind: 'slot', body, own: o, lead: !!lead } : null;
     // 「要不要開大會」「要報縣府嗎」「需要理事會通過嗎」：在問上一件事要不要經過這道手續
     if (/^(?:還|也|都|又|是不是|到底)*(?:要不要|需不需要|需要|不用|不需要|一定要|必須|要|得)(?:先|再)?(?:開|召開|經過|經|報|送|給|跟|讓)?(?:會員代表大會|會員大會|社員大會|大會|理監事會|理事會|監事會|會議|會|縣府|縣政府|公所|社會處|法院)(?:開會|同意|通過|決議|報備|核准|核備|備查|知道|講|說|派人)*(?:嗎|呢|嘛)?$/.test(b)) return { kind: 'slot', body };
     // 「理事長不給看怎麼辦」「他們不同意呢」：少了「看什麼、同意什麼」，要連上一題一起看
-    if (!topic && ents.length && /(?:不給看?|不肯|不理(?:會|我)?|不同意|不答應|不簽(?:名)?|不蓋(?:章)?|不交(?:出來)?|不讓|拒絕|反對|不配合|不承認|不處理)(?:的話)?(?:怎麼辦|要怎麼辦|怎麼處理|呢|可以嗎|會怎樣)?$/.test(b) && b.length <= 16) return { kind: 'slot', body };
-    const own = ents.some(e => e.cat === 'role' || e.cat === 'meeting' || e.cat === 'group' || e.cat === 'place');
-    if (!own && !topic && b.length <= 14) return { kind: 'soft', body, lead: !!lead };       // 只有文件、費用名稱：「印章怎麼辦」「可以用委託書嗎」
-    if (!own && topic && b.length <= 9 && !(MAIN.test(body) && ASKW.test(b))) return { kind: 'soft', body, lead: !!lead };          // 只有動作：「要多久內補選」「可以連任嗎」
-    if (own && lead && b.length <= 7) return { kind: 'soft', body, lead: true };
+    if (!topic && ents.length && /(?:不給看?|不肯|不理(?:會|我)?|不同意|不答應|不簽(?:名)?|不蓋(?:章)?|不交(?:出來)?|不讓|拒絕|反對|不配合|不承認|不處理)(?:的話)?(?:怎麼辦|要怎麼辦|怎麼處理|呢|可以嗎|會怎樣)?$/.test(b) && b.length <= 16) return { kind: 'slot', body, own: 0 };
+    const named = ents.some(e => e.cat === 'role' || e.cat === 'meeting' || e.cat === 'group' || e.cat === 'place');
+    if (!named && !topic && b.length <= 14) return { kind: 'soft', body, lead: !!lead, own: o };       // 只有文件、費用名稱：「印章怎麼辦」「可以用委託書嗎」
+    if (!named && topic && b.length <= 9 && !(MAIN.test(body) && ASKW.test(b))) return { kind: 'soft', body, lead: !!lead, own: o };          // 只有動作：「要多久內補選」「可以連任嗎」
+    if (named && lead && b.length <= 7) return { kind: 'soft', body, lead: true, own: o };
     return null;
   }
   // 還原成幾種可能的完整問句，交給題庫比對挑最像的
   function compose(raw, prev, f) {
     const pq = nfk(prev.root || prev.q), out = [], add = x => { const y = nfk(x); if (y && y.length <= 60 && !out.includes(y)) out.push(y); };
     const core = coreOf(pq);
-    let body = strip(f.body).replace(/^(?:是|就)/, '');
+    let body = strip(f.body).replace(/^(?:是|就)/, '').replace(/^(什麼|哪些(?:東西|文件)?)(要準備|要注意|要帶|要附)$/, '$2$1');
     if (f.kind === 'slot' && !ASKW.test(body)) body += /^(?:臨時|定期|緊急)/.test(body) ? '' : '怎麼處理'; // 「剩下的錢呢」→「剩下的錢怎麼處理」
     const pe = entsOf(pq), role = [...pe].reverse().find(e => e.cat === 'role');
     if (f.kind === 'swap') {
@@ -181,7 +189,7 @@
       if (prev.title) { const s = prev.title.split(/[：:]/)[0]; if (s.length >= 4 && entsOf(s).some(e => f.ents.some(x => same(x, e)))) add(swapInto(s, f.ents)); }
       return { texts: out, core: coreOf(out[0]), root: out[0] };
     }
-    if (f.kind === 'pronoun') { const who = role ? role.w : (entsOf(prev.title || '').find(e => e.cat === 'role') || {}).w; if (who) add(body.replace(PRON, who)); add(core + body.replace(PRON, '')); return { texts: out, core }; }
+    if (f.kind === 'pronoun') { const who = role ? role.w : (pq.match(/工作人員|員工|志工|會計|出納|講師|顧問|廠商|社員/) || [])[0] || (entsOf(prev.title || '').find(e => e.cat === 'role') || {}).w; if (who) add(body.replace(PRON, who)); add(core + body.replace(PRON, '')); return { texts: out, core }; }
     if (f.kind === 'this') { const r = body.replace(THIS, ''); add(core + (r || body)); return { texts: out, core }; }
     if (f.kind === 'soft') { // 文件、費用這類名詞：先接會議或事件，再試只看這句話
       const mt = [...pe].reverse().find(e => e.cat === 'meeting');
@@ -267,13 +275,18 @@
     if (h.auto) return fix ? { type: 'pass' } : { type: 'pass' };
     const prev = st.prev && now - st.prev.at < FRESH ? st.prev : null, exact = has(text), gs = groupsIn(text);
     const f = prev ? followType(text, prev.q) : null;
-    if (f && !(exact && f.kind === 'soft')) {
+    if (f && !(exact && (f.kind === 'soft' || f.kind === 'slot'))) { // 題庫原題本身就有答案，不當成追問
       if (prev.dir && (f.kind === 'pronoun' || f.kind === 'this')) return { type: 'pass' }; // 查團體名冊的追問，原本就會接
       const c = compose(text, prev, f), grp = gs.length === 1 ? gs[0] : st.group || '';
       if (c.texts.length) {
         const ms = h.LU && bank.length ? match(h.LU, bank, text, prev, f, grp) : [], m = ms[0];
         let target = '', how = '';
         if (m && m.score >= 0.72) { target = m.q; how = 'bank'; }
+        else if (!fix && (f.kind === 'slot' ? (f.own >= 3 && (dry(f.body) || !c.texts.some(x => dry(withGroup(x, grp))))) || (f.own === 2 && !f.lead && h.LU && h.LU.understand && h.LU.understand(text, bank))
+          : f.kind === 'soft' && f.own >= 3 && !c.texts.some(x => dry(withGroup(x, grp))) && dry(f.body))) {
+          // 有自己的內容、接上一題又沒有更合適的答案：照原句回答；雲端也找不到時，再請 Claude 連同上一題看一次（maybe）
+          return Object.assign(f.lead ? { type: 'fixed', text: f.body, raw } : { type: 'pass' }, { maybe: true });
+        }
         else { const cs = c.texts.map(x => withGroup(x, grp)); target = f.kind === 'swap' ? cs[0] : cs.find(x => dry(x)) || cs[0]; how = 'compose'; } // 換對象的問法直接用換好的句子；其他的先挑站內有直接答案的說法
         if (bare(target) === bare(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
         return { type: 'follow', kind: f.kind, text: target, raw, how, cands: ms.slice(0, 4), body: f.body, alts: c.texts.filter(x => x !== target).slice(0, 3), root: f.kind === 'swap' ? target : f.kind === 'soft' || f.kind === 'slot' ? prev.root || prev.q : target };
@@ -288,7 +301,7 @@
     return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
   }
 
-  const core = { plan, groupsIn, withGroup, nthOf, nfk, bare, entsOf, rolesOf, hasTopic, actOf, correction, selfGroup, kindOfGroup, followType, compose, coreOf, swapInto, swapTarget, match, ENT, clausesOf };
+  const core = { plan, own, groupsIn, withGroup, nthOf, nfk, bare, entsOf, rolesOf, hasTopic, actOf, correction, selfGroup, kindOfGroup, followType, compose, coreOf, swapInto, swapTarget, match, ENT, clausesOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   root.DialogueCore = core;
 
@@ -546,6 +559,7 @@
         S.turn = { raw, text: p.text, how: p.type, group: p.group || '', alts: p.alts || [], root: p.root || '', before: S.last ? S.last.title : '', prevQ: S.prev ? S.prev.q : '' };
         return await nextAsk.call(this, p.text);
       }
+      if (p.maybe && S.prev) S.turn = { raw, text: raw, how: 'maybe', alts: [], root: '', before: '', prevQ: S.prev.q };
       return await nextAsk.call(this, raw);
     } finally { running = false; }
   };
@@ -587,7 +601,7 @@
     const T = S.turn, title = String(rec.a.title || ''), mine = T && [T.text, T.raw].some(x => bare(x) === bare(rec.q) || bare(x) === bare(rec.canon || ''));
     if (mine) {
       const ql = b.querySelector('.qline b'); if (ql) ql.textContent = T.raw;
-      if (T.how !== 'nth' && T.how !== 'fixed' && !b.querySelector('.dlg-note')) {
+      if (T.how !== 'nth' && T.how !== 'fixed' && T.how !== 'maybe' && !b.querySelector('.dlg-note')) {
         const lu = b.querySelector('.local-understand'), n = document.createElement('div');
         n.className = 'dlg-note'; n.setAttribute('role', 'note');
         n.innerHTML = T.how === 'follow' ? '小屏接著上一題，把這句話理解成：<b>「' + E(T.text) + '」</b>' : T.how === 'regroup' ? '改用' + E(T.group) + '的規定，重新回答：<b>「' + E(T.text) + '」</b>' : '您問的是' + E(T.group) + '，小屏用' + E(T.group) + '的規定回答。';

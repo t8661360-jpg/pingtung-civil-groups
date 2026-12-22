@@ -51,6 +51,13 @@ follow('屏東市有幾個社區發展協會', '那潮州呢', /^潮州有幾個
 follow('理事任期幾年', '那監事呢', /^合作社監事任期幾年$/, '', { group: '合作社', groupSrc: 'self' });
 // 本身就完整的問題，不套上一題
 for (const q of ['理事長可以兼總幹事嗎', '會員大會要多少人出席才能開', '協會可以買房子嗎', '改選要準備哪些文件']) assert.equal(plan(q, st('協會要解散怎麼辦')).type, 'pass', q);
+// 句子自己已經把事情講清楚：不管上一題問什麼，都當成新的問題（12/22 正式網站實測，曾被接成「補助向屏東縣政府的哪個單位申請縣府要我們補正資料…」）
+for (const [prev, q] of [['補助要向屏東縣政府的哪個單位申請？', '縣府要我們補正資料，如果一直沒補會怎麼樣'], ['理事長任期還沒到，可以提前改選嗎，要報縣府嗎', '縣府說我們的資料要補正，沒補會怎樣'], ['協會要解散怎麼辦', '講師費要扣稅嗎'], ['協會要解散怎麼辦', '辦中秋晚會可以摸彩嗎，獎品要不要扣稅'], ['志工要出具良民證嗎', '員工未滿5人，勞保不強制，就沒有其他投保責任了嗎？'], ['志工做事被罵怎麼辦', '協會請人要幫他保勞健保嗎'], ['舊的帳本可以丟掉嗎', '沒有收入也要報財報嗎'], ['會員大會怎麼開', '開會的時候有人一直錄影可以制止嗎']])
+  assert.equal(plan(q, st(prev, '有答案')).type, 'pass', prev + ' ▶ ' + q + '：' + JSON.stringify(plan(q, st(prev, '有答案'))));
+// 任意兩題題庫原題接連著問，後面那一題都不能被改掉
+{ let seed = 5, n = 0; const rnd = k => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % k; }; for (let i = 0; i < 1500; i++) { const a = bank[rnd(bank.length)], b = bank[rnd(bank.length)], r = plan(b, st(a, '有答案')); if (r.type === 'follow' && !['swap', 'pronoun', 'this'].includes(r.kind)) { n++; console.log(a, '▶', b, '⇒', r.text); } } assert.equal(n, 0); }
+follow('請員工要保勞保嗎', '那他可以兼理事嗎', /^員工可以兼理事嗎$/);
+follow('理事長辭職了怎麼辦', '要多久內補選', /補選/);
 // 隔太久、自動檢查、分流選單的內部字句：照原本流程
 assert.equal(plan('要多久', { prev: { q: '協會要解散怎麼辦', at: now - 40 * 60e3 }, group: '' }).type, 'pass');
 assert.equal(plan('要多久', st('協會要解散怎麼辦'), { auto: true }).type, 'pass');

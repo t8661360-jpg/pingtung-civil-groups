@@ -201,12 +201,12 @@
         }
         // 接著上一題的句子還是沒對到：請 Claude 連同上一題重新理解一次
         const d = DG(), T = d && d.state && d.state.turn, af = AF();
-        if (T && T.how === 'follow' && T.text === raw && !T.routed && af && af.route) {
+        if (T && (T.how === 'follow' || T.how === 'maybe') && T.text === raw && !T.routed && af && af.route) {
           T.routed = true;
           const j = await af.route(T.raw, T.prevQ || '');
           if (waiting !== me) return;
           const say = j && (j.same || j.rewrite) || '';
-          if (say && nq(say) !== nq(raw) && typeOk(raw, say, lu)) { release(); flow = null; T.text = say; if (same()) return (window.askWithoutRoute || ask)(say); return; }
+          if (say && nq(say) !== nq(raw) && typeOk(raw, say, lu)) { release(); flow = null; T.text = say; T.how = 'follow'; if (same()) return (window.askWithoutRoute || ask)(say); return; }
         }
         release(); flow = null;
         if (same()) noAnswer(raw, r.top, lu, kind === 'miss');
