@@ -29,9 +29,11 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   // Claude 報錯題號（完全無關的題目）→ 用它自己列的相近題
   p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '協會買的東西要入財產帳嗎', by: 'claude', top: [{ q: '會員沒有繳會費可以投票嗎', s: 1 }] }) });
   p.say(Q, ANS); await wait(30); assert.equal(p.log.rescues[0][1], '會員沒有繳會費可以投票嗎');
-  // 相近題也沒有關聯 → 不硬換，列選單
+  // 相近題也沒有關聯 → 多半是報錯題號：換個送法再問一次；還是一樣就不硬換，也不列那些不相干的題目
   p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '協會買的東西要入財產帳嗎', by: 'claude', top: [{ q: '協會可以養狗嗎', s: 1 }, { q: '協會可以買車嗎', s: 1 }] }) });
-  p.say(Q, ANS); await wait(30); assert.equal(p.log.rescues.length, 0); assert.equal(p.log.rendered.at(-1).title, '您是不是要問以下相關的問題？');
+  p.say(Q, ANS); await wait(30); assert.equal(p.log.rescues.length, 0); assert.equal(p.log.posts.length, 2); assert.equal(p.log.rendered.at(-1).title, '抱歉，這個問題難倒小屏了');
+  { let n = 0; p = page({ reply: () => (n++ ? { ok: true, verdict: 'swap', pick: '會員沒有繳會費可以投票嗎', by: 'claude', top: [] } : { ok: true, verdict: 'swap', pick: '協會買的東西要入財產帳嗎', by: 'claude', top: [{ q: '協會可以養狗嗎', s: 1 }] }) });
+    p.say(Q, ANS); await wait(40); assert.deepEqual(p.log.rescues[0].slice(0, 2), [Q, '會員沒有繳會費可以投票嗎']); assert.notEqual(p.log.posts[0][1].cq, p.log.posts[1][1].cq); }
   // 團體類型：問合作社的不能換成一般協會的題目；社區發展協會可以
   const ok = (a, b) => p.ctx.window.AnswerCheck.typeOk(a, b, p.ctx.window.LocalUnderstand);
   assert.equal(ok('合作社理事可以連任嗎', '理事可以連任嗎'), false); assert.equal(ok('社區發展協會理事長住院誰代理', '理事長生病住院誰代理'), true); assert.equal(ok('協會理事可以連任嗎', '合作社理事可以連任嗎'), false); assert.equal(ok('公會理事任期', '公會理事任期幾年'), true);
@@ -57,6 +59,13 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會員沒有繳會費可以投票嗎', by: 'claude', top: [] }) });
   p.say(Q, { title: '欠會費能不能停權，要先分清團體', summary: 'x', direct: true, guarded: true, questionState: { focus: 'dues' } }); await wait(30); assert.equal(p.log.posts.length, 1); assert.equal(p.log.rescues.length, 1);
   p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.say(Q, { title: '請問是哪一種團體', category: '請選擇問題', summary: 'x', guarded: true }); await wait(20); assert.equal(p.log.posts.length, 0);
+  // Claude 報錯題號（和民眾的話無關，只是和前面那句有共同的「會員大會可以」）：不換，改用語意查詢找
+  p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會員大會可以抽菸嗎', by: 'claude', top: [{ q: '怎麼成立協會', s: 1 }, { q: '理事要幾個人', s: 1 }, { q: '勸募的錢怎麼管', s: 1 }] }) });
+  p.ctx.window.Dialogue.context = () => ({ before: '會員大會可以跟旅遊一起辦嗎；成立協會要去哪裡申請', say: '協會的理事長可以換人做嗎', as: '', follow: false });
+  p.say('協會的理事長可以換人做嗎', MISS); await wait(40); assert.equal(p.log.rescues.length, 0); assert.equal(p.log.took, '協會的理事長可以換人做嗎');
+  // 刻意請民眾選的選單（一句話有兩種意思）：不送雲端，選單就是回應
+  p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會員大會可以抽菸嗎', by: 'claude', top: [] }) });
+  p.say('協會要換理事長怎麼辦', { title: '您是不是要問以下相關的問題？', category: '請選擇問題', guarded: true, summary: '「換理事長」可能是任期到了要改選，也可能是任期中要換人，兩種做法不一樣。請點選下面最接近您想問的問題。', questionState: { focus: 'guard-menu' } }); await wait(30); assert.equal(p.log.posts.length, 0);
   // 挑到的題目只和兩題前那一句有關，和這一句、上一句都無關：不換
   p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '外縣市的人可以當發起人嗎', by: 'claude', top: [] }) });
   p.ctx.window.Dialogue.context = () => ({ before: '發起人外縣市的可以算嗎；會費可以不要收嗎', say: '那要怎麼寫在章程', as: '會費不要收要怎麼寫在章程', follow: true }); p.ctx.window.Dialogue.typedText = () => '會費不要收要怎麼寫在章程';

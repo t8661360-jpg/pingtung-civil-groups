@@ -82,8 +82,8 @@
     const s = '（前面問過「' + c.before + '」；下面這句可能是接著問，也可能是另一件事）' + c.say, h = c.as ? '（小屏把它理解成「' + c.as + '」）' : '';
     return s.length + h.length <= 195 ? s + h : s;
   };
-  function ask(raw, title, summary, c) {
-    const say = withContext(raw, c), hit = cacheGet(say, title);
+  function ask(raw, title, summary, c, fresh) {
+    const say = withContext(raw, c), hit = fresh ? null : cacheGet(say, title);
     if (hit) return Promise.resolve(hit);
     const body = JSON.stringify({ q: raw, t: title, s: String(summary || '').slice(0, 300) });
     const cbody = JSON.stringify({ cq: say, t: title, s: String(summary || '').slice(0, 300) }); // 給 Claude /check（舊版 Worker 不認得 cq，不會誤開 Issue）
@@ -126,13 +126,18 @@
     return !(su && typeof su.guard === 'function' && !su.guard(raw, pick));
   }
   function choose(raw, r, lu, sem, ctx) {
-    const like = (x, y) => typeof lu.likeness === 'function' ? lu.likeness(x, y) : 1, full = ctx ? ctx.before + ctx.say : '';
+    // 字詞的權重要先建好（常見詞不算數）；開網頁後問的第一題還沒建過，沒建的話「會員、可以」這種字也會被當成有關聯
+    try { if (typeof lu.ensure === 'function' && typeof window.keywordQuestions === 'function') lu.ensure(window.keywordQuestions()); } catch (e) {}
+    const like = (x, y) => typeof lu.likeness === 'function' ? lu.likeness(x, y) : 1;
     const near = (r.top || []).map(t => t && t.q || t).filter(x => typeof x === 'string'), semTop = ((sem && sem.top) || []).filter(t => t && t.s >= 0.72).map(t => t.q);
     // 對話中的短句（「可以叫我兒子去嗎」）和題庫的字面幾乎沒有重疊：連同前文比，門檻放低；或和相近題是同一則答案，也算有關聯
     const d = DG(), title = q => { try { return d && d.dry ? d.dry(q) : ''; } catch (e) { return ''; } }, sameAns = (x, y) => { const t = title(x); return !!t && t === title(y); };
     // 挑到的題目只和更早那一句有關、和這一句還有上一句都無關：是把前面聊過的事又拿出來答（「那要怎麼寫在章程」挑成兩題前的「外縣市的人可以當發起人嗎」）
     const parts = ctx ? ctx.before.split('；') : [], older = parts.length > 1 ? parts[0] : '', recent = ctx ? parts[parts.length - 1] + ctx.say + (ctx.as || '') : '';
     const stale = x => !!older && like(older, x) >= 0.25 && like(recent, x) < 0.1 && like(raw, x) < 0.1;
+    // 只有省略句（「可以叫我兒子去嗎」）才連同上一句比對；完整的句子要和它自己有關，不能因為前面那句也有「會員大會可以」就算數
+    // （2026-12-22 實測：「協會要換理事長怎麼辦」報錯題號成「會員大會可以抽菸嗎」，靠前文矇混過關）
+    const full = ctx && (ctx.follow || nq(ctx.say).length <= 9) ? recent : '';
     const related = x => !stale(x) && (like(raw, x) >= 0.12 || (full && like(full, x) >= 0.05) || semTop.includes(x) || near.includes(x) || near.some(y => like(y, x) >= 0.15 || like(x, y) >= 0.15 || sameAns(x, y)));
     if (r.pick && pickFits(raw, r.pick, lu, r.by) && (r.by !== 'claude' || related(r.pick))) return r.pick;
     if (r.by === 'claude' && r.pick) return near.find(x => !stale(x) && pickFits(raw, x, lu, r.by) && (like(raw, x) >= 0.1 || semTop.includes(x))) || '';
@@ -180,10 +185,12 @@
     const af = AF(); if (af && af.answer) af.answer(raw);
   }
   const prev = renderAnswer;
+  const shownSummary = (a, title) => String(a && a.title || '').trim() === title ? String(a.summary || '') : ((board() && board().querySelector('.summary')) || {}).textContent || '';
   /* 這個畫面要不要先送雲端看過：'answer'＝有答案、'miss'＝站內沒有直接答案、''＝不用 */
   function takes(raw, a, title) {
     if (!a || a.semantic || a.dialogue || a.topicGuard || a.subjectGuard || !raw || raw !== asked()) return '';
     const miss = MISS.test(title);
+    if (miss && /可能是[^。]{2,24}也可能是|兩種(?:做法|情形|情況|意思)/.test(shownSummary(a, title))) return ''; // 刻意請民眾選的（「換理事長」可能是改選，也可能是任期中換人）：選單就是正確的回應
     // guarded 是「不用再經過站內把關層」的意思，八十幾個規則檔的答案都有標；只有選單才不用送。民眾打的問題，規則答案一樣請 Claude 看過
     if (a.guarded && !miss && (a.category === '請選擇問題' || (a.questionState && /menu|clarify|compound/.test(a.questionState.focus || '')))) return '';
     if (a.unanswered && !miss) return '';
@@ -228,7 +235,8 @@
       const same = () => current === raw && titleNow().trim() === title;
       const su = SU(), sem = su && su.search ? su.search(raw).catch(() => null) : Promise.resolve(null); // 免費的語意查詢同時做，用來核對 Claude 報的題號
       const ctx = ctxFor(raw);
-      ask(raw, known ? '本站查得到的相關規定，其他部分請洽承辦' : kind === 'miss' ? NOANS : title, known || (kind === 'miss' ? '櫃檯目前沒有找到這一題的答案。' : a.summary), ctx).then(async r => {
+      const askT = known ? '本站查得到的相關規定，其他部分請洽承辦' : kind === 'miss' ? NOANS : title, askS = known || (kind === 'miss' ? '櫃檯目前沒有找到這一題的答案。' : a.summary);
+      const judge = async (r, again) => {
         if (waiting !== me) return; // 等待期間畫面已經換了
         window.__answerCheckLast = { q: raw, title, verdict: r ? r.verdict : 'fallback', pick: r && r.pick, by: r && r.by };
         if (!r) { release(); flow = null; if (kind === 'miss' || held) report(raw); if (!known && same() && su && su.takeOver) su.takeOver(raw, q, a, title, kind); return; }
@@ -250,6 +258,13 @@
           release();
           return same() ? lu.rescue(raw, pick, true, same) : undefined;
         }
+        // Claude 說題庫有同一件事，報回來的題目卻和民眾的話無關：多半是報錯題號（實測約百分之一），再問一次；還是一樣，就改用免費的語意查詢找
+        if (r.verdict === 'swap' && r.by === 'claude' && r.pick && typeOk(raw, r.pick, lu)) {
+          if (!again) return judge(await ask(ctx ? raw : raw + '？', askT, askS, null, true), true); // 換個送法（不附前文），同樣的送法多半會得到同樣的錯
+          if (window.__answerCheckLast) window.__answerCheckLast.garbled = true;
+          if (kind === 'miss' && !known && su && su.takeOver) { release(); flow = null; report(raw); if (same()) su.takeOver(raw, q, a, title, kind); return; }
+          r = Object.assign({}, r, { top: [] }); // 連它列的相近題也不可信
+        }
         // 接著上一題的句子還是沒對到：請 Claude 連同上一題重新理解一次（核對時已經附上前文的，不用再問第二次）
         const d = DG(), T = d && d.state && d.state.turn, af = AF();
         if (!ctx && T && (T.how === 'follow' || T.how === 'maybe') && T.text === raw && !T.routed && af && af.route) {
@@ -263,7 +278,8 @@
         if (waiting !== me) return;
         release(); flow = null;
         if (same()) noAnswer(raw, r.top, lu, kind === 'miss', near, known ? a : null);
-      }).catch(() => { if (waiting === me) release(); });
+      };
+      ask(raw, askT, askS, ctx).then(r => judge(r, false)).catch(() => { if (waiting === me) release(); });
     } catch (e) { release(); }
     return out;
   };
