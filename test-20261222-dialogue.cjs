@@ -94,6 +94,13 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
   const af2 = (q, prev, title) => D.plan(q, { prev: { q: prev, title: title || t2(prev), at: Date.now() }, group: '' }, h2);
   let r = af2('要不要開大會', '協會要換會址', '變更協會登記會址'); assert.deepEqual([r.type, r.text], ['follow', '協會換會址要不要開大會']);
   assert.equal(af2('桌椅電腦怎麼處理', '協會要解散怎麼辦').type, 'follow');
+  // 這句話自己就有直接的答案、接上一題得到的答案卻沒講到它，或兩邊答案相同：照原句回答
+  const t3 = q => (/發起人/.test(q) ? '外縣市的人可以當發起人嗎：在屏東工作的可以' : /會費.*不要收/.test(q) ? '協會可以不收會費嗎：由會員大會決定' : ''), h3 = { bank: [], has: () => false, dry: t3, dryText: t3 };
+  assert.equal(D.plan('會費可以不要收嗎', { prev: { q: '發起人外縣市的可以算嗎', title: t3('發起人'), at: Date.now() }, group: '' }, h3).type, 'pass');
+  const t4 = q => (/會費.*不要收/.test(q) ? '協會可以不收會費嗎：由會員大會決定' : ''), h4 = { bank: [], has: () => false, dry: t4, dryText: t4 };
+  assert.equal(D.plan('會費可以不要收嗎', { prev: { q: '發起人外縣市的可以算嗎', title: 'x', at: Date.now() }, group: '' }, h4).type, 'pass');
+  const t5 = q => (/會議紀錄/.test(q) ? '會議紀錄必載三項：開會日期、出缺席、決議' : /格式/.test(q) ? '會議紀錄寫錯了怎麼辦' : ''), h5 = { bank: [], has: () => false, dry: t5, dryText: t5 };
+  assert.equal(D.plan('要用什麼格式', { prev: { q: '會議紀錄要寫什麼', title: t5('會議紀錄'), at: Date.now() }, group: '' }, h5).type, 'follow');
   // 「他」：連前因一起問有專門的答案時，用那一則
   r = af2('可以開除他嗎', '有會員欠會費三年了', '會費怎麼訂'); assert.ok(/欠會費/.test(r.text) && /開除會員/.test(r.text), r.text);
   r = D.plan('可以換掉他嗎', { prev: { q: '我們理事長都不開會', title: '理事長一直不開會', at: Date.now() }, group: '' }, { bank: [], has: () => false, dry: q => (/不開會/.test(q) ? '理事長一直不開會' : /換掉理事長/.test(q) ? '罷免理事長' : ''), dryText: () => '' }); assert.equal(r.text, '可以換掉理事長嗎'); }

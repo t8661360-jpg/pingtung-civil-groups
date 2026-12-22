@@ -269,7 +269,7 @@
   const aboutOrg = t => hasTopic(t) || entsOf(t).some(e => e.cat !== 'group' && e.cat !== 'place');
   const NODIR = /名冊|哪些(?:協會|團體|社團|公會|合作社)|幾個(?:協會|團體|社團|公會|合作社)|承辦|電話|分機/;
   /* 接上一題組出來的句子，答案裡有沒有講到民眾這句話自己的字（「有人冒名投票怎麼辦」接在「忘記開收據可以補開嗎」後面，組出來的答案完全沒提到冒名、投票，就是另一件事） */
-  const ASKING = /怎麼辦|怎麼處理|怎麼樣|會怎樣|怎樣|怎麼|如何|什麼時候|什麼|多久|多少|哪些|哪裡|哪|誰|為什麼|可不可以|能不能|要不要|需不需要|是不是|有沒有|會不會|可以|需要|應該|必須|一定|有人|我們|你們|他們|自己|別人|[嗎呢吧啊喔嘛的了要能會有沒不]/g;
+  const ASKING = /怎麼辦|怎麼處理|怎麼樣|會怎樣|怎樣|怎麼|如何|什麼時候|什麼|多久|多少|哪些|哪裡|哪|誰|為什麼|可不可以|能不能|要不要|需不需要|是不是|有沒有|會不會|可以|需要|應該|必須|一定|有人|我們|你們|他們|自己|別人|(?<![大事協學公工開])會(?![員費址議計務籍長])|[嗎呢吧啊喔嘛的了要能有沒不]/g;
   const ownWords = t => bare(t).replace(ASKING, ' ').split(/ +/).filter(x => x.length >= 2);
   const KIN = [[/桌|椅|電腦|冷氣|電視|影印機|器材|車/, /財產|設備|物品/], [/欠|廠商|貨款|借款|貸款/, /債|清算|欠/]]; // 用詞不同、其實是同一類的東西
   const mentions = (answer, body) => KIN.some(([a, b]) => a.test(body) && b.test(answer)) || ownWords(body).some(w => { for (let i = 0; i + 2 <= w.length; i++) if (answer.includes(w.slice(i, i + 2))) return true; return false; });
@@ -298,9 +298,18 @@
           const as = c.texts.map(x => String(h.dryText(withGroup(x, grp)) || '')).filter(Boolean);
           return as.length > 0 && !as.some(a => mentions(a, f.body));
         };
-        const alone = () => !fix && !f.cond && (f.kind === 'slot'
-          ? far() || (f.own >= 3 && (dry(f.body) || !any())) || (f.own === 2 && !f.lead && ((h.LU && h.LU.understand && h.LU.understand(text, bank)) || (dry(f.body) && !any())))
-          : f.kind === 'soft' && (far() || (f.own >= 3 && !any() && dry(f.body))));
+        // 這句話自己就有直接的答案，接上一題得到的答案卻沒講到它：照原句回答（「會費可以不要收嗎」不是在問剛才的發起人）
+        const other = () => {
+          if (f.lead || typeof h.dryText !== 'function' || !(entsOf(f.body).length || hasTopic(f.body)) || !ownWords(f.body).length || !dry(f.body)) return false; // 「要用什麼格式」沒有自己的主題，一定是接著問
+          const as = c.texts.filter(x => bare(x) !== bare(f.body)).map(x => String(h.dryText(withGroup(x, grp)) || '')).filter(Boolean);
+          return as.length > 0 && !as.some(a => mentions(a, f.body));
+        };
+        const alone = () => {
+          if (fix || f.cond || (f.kind !== 'slot' && f.kind !== 'soft')) return false;
+          if (far() || other()) return true;
+          if (f.kind === 'soft') return f.own >= 3 && !any() && !!dry(f.body);
+          return (f.own >= 3 && (!!dry(f.body) || !any())) || (f.own === 2 && !f.lead && (!!(h.LU && h.LU.understand && h.LU.understand(text, bank)) || (!!dry(f.body) && !any())));
+        };
         let target = '', how = '';
         if (m && m.score >= 0.72) { target = m.q; how = 'bank'; }
         else if (alone()) {
@@ -310,7 +319,7 @@
         else { const cs = c.texts.map(x => withGroup(x, grp)); target = f.kind === 'swap' ? cs[0] : cs.find(x => dry(x)) || cs[0]; how = 'compose'; } // 換對象的問法直接用換好的句子；其他的先挑站內有直接答案的說法
         // 「有會員欠會費三年了」→「可以開除他嗎」：連前因一起問有專門的答案（欠會費能不能除名）時，用那一則，不要只問「可以開除會員嗎」
         if (how === 'compose' && f.kind === 'pronoun' && c.full && c.full.length <= 40) { const x = withGroup(c.full, grp), a = dry(x); if (a && a !== prev.title && a !== dry(target)) target = x; }
-        if (how === 'compose' && (f.kind === 'slot' || (f.kind === 'soft' && f.own >= 4)) && !f.cond && !fix && !f.lead && (!grp || grp === '協會')) { const own1 = dry(f.body); if (own1 && own1 === dry(target)) return { type: 'pass', maybe: true }; }
+        if (how === 'compose' && (f.kind === 'slot' || f.kind === 'soft') && !f.cond && !fix && !f.lead && (!grp || grp === '協會')) { const own1 = dry(f.body); if (own1 && own1 === dry(target)) return { type: 'pass', maybe: true }; }
         if (bare(target) === bare(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
         return { type: 'follow', kind: f.kind, text: target, raw, how, cands: ms.slice(0, 4), body: f.body, alts: c.texts.filter(x => x !== target).slice(0, 3), root: f.kind === 'swap' ? target : f.kind === 'soft' || f.kind === 'slot' ? prev.root || prev.q : target };
       }

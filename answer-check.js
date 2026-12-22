@@ -130,9 +130,12 @@
     const near = (r.top || []).map(t => t && t.q || t).filter(x => typeof x === 'string'), semTop = ((sem && sem.top) || []).filter(t => t && t.s >= 0.72).map(t => t.q);
     // 對話中的短句（「可以叫我兒子去嗎」）和題庫的字面幾乎沒有重疊：連同前文比，門檻放低；或和相近題是同一則答案，也算有關聯
     const d = DG(), title = q => { try { return d && d.dry ? d.dry(q) : ''; } catch (e) { return ''; } }, sameAns = (x, y) => { const t = title(x); return !!t && t === title(y); };
-    const related = x => like(raw, x) >= 0.12 || (full && like(full, x) >= 0.05) || semTop.includes(x) || near.includes(x) || near.some(y => like(y, x) >= 0.15 || like(x, y) >= 0.15 || sameAns(x, y));
+    // 挑到的題目只和更早那一句有關、和這一句還有上一句都無關：是把前面聊過的事又拿出來答（「那要怎麼寫在章程」挑成兩題前的「外縣市的人可以當發起人嗎」）
+    const parts = ctx ? ctx.before.split('；') : [], older = parts.length > 1 ? parts[0] : '', recent = ctx ? parts[parts.length - 1] + ctx.say + (ctx.as || '') : '';
+    const stale = x => !!older && like(older, x) >= 0.25 && like(recent, x) < 0.1 && like(raw, x) < 0.1;
+    const related = x => !stale(x) && (like(raw, x) >= 0.12 || (full && like(full, x) >= 0.05) || semTop.includes(x) || near.includes(x) || near.some(y => like(y, x) >= 0.15 || like(x, y) >= 0.15 || sameAns(x, y)));
     if (r.pick && pickFits(raw, r.pick, lu, r.by) && (r.by !== 'claude' || related(r.pick))) return r.pick;
-    if (r.by === 'claude' && r.pick) return near.find(x => pickFits(raw, x, lu, r.by) && (like(raw, x) >= 0.1 || semTop.includes(x))) || '';
+    if (r.by === 'claude' && r.pick) return near.find(x => !stale(x) && pickFits(raw, x, lu, r.by) && (like(raw, x) >= 0.1 || semTop.includes(x))) || '';
     return '';
   }
   /* 民眾問監事會、現在的答案講的也是監事會同一件事，換過去的那一題卻是講會員大會的：不換，照原答案顯示。

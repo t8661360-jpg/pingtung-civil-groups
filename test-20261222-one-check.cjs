@@ -57,6 +57,10 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會員沒有繳會費可以投票嗎', by: 'claude', top: [] }) });
   p.say(Q, { title: '欠會費能不能停權，要先分清團體', summary: 'x', direct: true, guarded: true, questionState: { focus: 'dues' } }); await wait(30); assert.equal(p.log.posts.length, 1); assert.equal(p.log.rescues.length, 1);
   p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.say(Q, { title: '請問是哪一種團體', category: '請選擇問題', summary: 'x', guarded: true }); await wait(20); assert.equal(p.log.posts.length, 0);
+  // 挑到的題目只和兩題前那一句有關，和這一句、上一句都無關：不換
+  p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '外縣市的人可以當發起人嗎', by: 'claude', top: [] }) });
+  p.ctx.window.Dialogue.context = () => ({ before: '發起人外縣市的可以算嗎；會費可以不要收嗎', say: '那要怎麼寫在章程', as: '會費不要收要怎麼寫在章程', follow: true }); p.ctx.window.Dialogue.typedText = () => '會費不要收要怎麼寫在章程';
+  p.say('那要怎麼寫在章程', { title: 'x' }); p.ctx.renderAnswer('會費不要收要怎麼寫在章程', { title: '章程要寫哪些內容', summary: 'x' }); await wait(40); assert.equal(p.log.rescues.length, 0); assert.ok(/會費不要收要怎麼寫在章程/.test(p.log.posts.at(-1)[1].cq));
   // 民眾問監事會，Claude 挑的那一題答案講的是會員大會：留下原本答對的答案
   p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會議記錄要交給縣府嗎', by: 'claude', top: [{ q: '會議記錄要交給縣府嗎', s: 1 }] }) });
   p.ctx.window.Dialogue.dry = q => (q === '會議記錄要交給縣府嗎' ? '會員大會紀錄：閉會後 30 日內報縣府備查' : '');
