@@ -107,7 +107,6 @@
     return out;
   }
   function resolve(raw, h) {
-    if (h.has(raw)) return null;
     const parts = split(raw); if (!parts) return null;
     const whole = h.lookup(raw); if (whole && HAND.test(String(whole.summary || '').trim())) return null;       // 已經人工寫好的兩件事答案
     const C = h.core, topicOf = p => { try { return C && C.coreOf ? C.coreOf(p.ctx || p.full || p.say) : ''; } catch (e) { return ''; } };
@@ -126,7 +125,7 @@
       if (best && p.solo) { const own = p.tried.find(x => x[0] === (p.ctx ? p.ctx + '，' : '') + p.say + (!i && p.tail ? '，' + p.tail : '')); if (own && own[2] < best.f && own[2] >= 0.2 && best.f - own[2] < 0.12) { const a = h.lookup(own[0]); if (a) best = { f: own[2], full: own[0], ans: a }; } }
       if (best && (best.f >= 0.42 || (p.solo && whoOk(best.ans, (p.ctx || '') + p.say)))) { p.full = best.full; p.ans = best.ans; p.f = +best.f.toFixed(2); if (p.full === raw) { p.whole = true; p.full = cs.length > 1 ? cs[0] : p.say; } } else p.full = cs[0] || p.say;
     });
-    return { raw, parts, whole };
+    return { raw, parts, whole, exact: h.has(raw) };
   }
   const api = { split, fit, whoOk, words, isQ, bare, nfk, candidates, resolve, HAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -160,7 +159,7 @@
   const hooks = () => ({ core: window.DialogueCore, bank: bankOf(), LU: LU(), dry: D() ? D().dry : () => '', dryText: D() ? D().dryText : () => '', has: D() ? D().has : () => false, lookup, now: Date.now() });
   const nextAsk = ask, run = q => (window.askWithoutRoute || nextAsk)(q);
   // 一件一件找答案的期間，對其他層來說都是「還在回答」：不會插進來核對、也不會把半成品當成答案
-  let lastTitle = '', working = false; const luBusy = LU() && LU().busy ? LU().busy : () => false; if (LU()) LU().busy = () => working || luBusy();
+  let lastTitle = '', lastSum = '', working = false; const luBusy = LU() && LU().busy ? LU().busy : () => false; if (LU()) LU().busy = () => working || luBusy();
   // 在背後照原本的流程完整回答一次（包括把關），畫面先不顯示；沒有直接答案就回傳 null
   async function quiet(q) {
     window.__quiet = true; window.__lastShown = null; const t0 = Date.now(); let same = 0, last = null;
@@ -172,7 +171,7 @@
         if (L && !bz && L === last) same++; else same = 0; idle = !L && !bz ? idle + 1 : 0; last = L; if (same >= 2) break; await sleep(20);
       }
     } catch (e) { return null; } finally { window.__quiet = false; }
-    const L = window.__lastShown; lastTitle = L && L.a ? String(L.a.title || '') : ''; if (!L || !L.a) return null;
+    const L = window.__lastShown; lastTitle = L && L.a ? String(L.a.title || '') : ''; lastSum = L && L.a ? String(L.a.summary || '') : ''; if (!L || !L.a) return null;
     const a = L.a, title = String(a.title || '');
     if (a.unanswered || BADT.test(title) || (a.questionState && /menu|clarify/.test(a.questionState.focus || '')) || (a.groups || []).length) return null;
     return a;
@@ -192,18 +191,22 @@
   async function verify(raw, parts) {
     const AC = window.AnswerCheck, lu = LU(), su = window.SemanticUnderstand; if (!AC || !AC.on || !AC.on() || !lu) return;
     if (typeof scrubPII === 'function' && scrubPII(raw) !== raw) return;
+    // 兩件找到的是同一則答案，而且那一則講到了兩件：只核對一次，結果一起用
+    parts.forEach((p, i) => { p.twin = p.ans && i ? parts.slice(0, i).find(x => x.ans && !x.twin && x.ans.title === p.ans.title && !p.swap && tells(x.ans, p)) || null : null; });
     await Promise.all(parts.map(async p => {
+      if (p.twin) return;
       if (p.ans && D() && D().has(p.full)) return;                                                            // 題庫一字不差的題目，答案逐題核對過
       const c = { before: raw.replace(/[\s「」<>]+/g, ' ').slice(0, 70), say: p.say, as: p.full && bare(p.full) !== bare(p.say) ? p.full.slice(0, 40) : '' };
       const sem = su && su.search ? su.search(p.full).catch(() => null) : Promise.resolve(null);
       const r = await AC.ask(p.full, p.ans ? p.ans.title : NOANS, p.ans ? p.ans.summary : '櫃檯目前沒有找到這一題的答案。', c); if (!r) return;
       p.by = r.by;
-      if (r.verdict === 'ok') { p.checked = !!p.ans; return; }
+      if (r.verdict === 'ok' || (r.by !== 'claude' && p.ans && p.ans.strict)) { p.checked = !!p.ans; return; }
       if (r.verdict === 'swap') { const pick = AC.choose(p.full, r, lu, await Promise.race([sem, sleep(1200).then(() => null)]), null); if (pick) { p.pick = pick; return; } if (p.ans && p.f >= 0.7) return; }
       p.near = (r.top || []).map(t => t && t.q || t).filter(x => typeof x === 'string').slice(0, 3); p.drop = !!p.ans;
     }));
     for (const p of parts) if (p.pick) { const a = await quiet(p.pick); if (a && !(p.ans && a.title === p.ans.title)) { p.ans = a; p.swapped = p.pick; } }
     for (const p of parts) if (p.drop && !p.pick) { p.old = p.ans; p.ans = null; }
+    for (const p of parts) if (p.twin) { p.ans = p.twin.ans; p.checked = p.twin.checked; p.near = p.twin.near; }
   }
   /* ---------- 合併成一則 ---------- */
   const uniq = (l, k) => { const s = new Set(); return l.filter(x => { const v = k(x); if (!v || s.has(v)) return false; s.add(v); return true; }); };
@@ -241,6 +244,7 @@
     if (!p.ans && fit(a, p.say, '') >= 0.62) return true;
     return (!p.ans || (!p.solo && (p.f || 0) < 0.5)) && share(w, inIt(all)) >= 0.8 && num(all);
   };
+  const TWOKINDS = /您一次問了兩種團體/;                                                                          // 兩種團體的規定不同，原本的流程刻意請民眾選：不拆開硬答
   const GENERIC = /^您(?:一次)?問了(?:兩|三|好幾)件事，小屏(?:分開回答|先回答)/;
   function special(W, parts) {
     const sm = String(W.summary || '').trim(), t = String(W.title || '');
@@ -260,13 +264,15 @@
     let R = null; try { R = resolve(raw, hooks()); } catch (e) { R = null; }
     window.__multiLast = last = R;
     if (!R || !R.parts.some(p => p.ans)) return nextAsk.apply(this, arguments);
+    // 題庫裡一字不差的句子：原本的流程有直接答案就照原本的；只列得出選單的，才拆開回答
+    if (R.exact) { let keep = false; working = true; try { keep = !!(await quiet(raw)) || TWOKINDS.test(lastSum); await quiet(PLAIN); } catch (e) {} working = false; if (keep) return nextAsk.apply(this, arguments); }
     const parts = R.parts, done = waiting(raw, parts); let single = null; working = true;
     try {
       // 原本的流程對整句就有專門核對過的答案（不是把關層臨時拼起來的，也不只是其中一件的答案），而且每一件都講到：用那一則
       const W = await quiet(raw); R.w = W ? W.title : '';
       // 開會日期未定、同時問財報和通知：原本就有一起問日期的表單，直接用它
       if (!W && board() && board().querySelector('[data-finance-kind],#finance-meeting-date') && parts.every(p => /通知|幾天|財報|報表|決算|收支|報告|財務/.test(p.say))) { working = false; done(); return nextAsk.apply(this, arguments); }
-      if (!W && /^難倒小屏了[：:]/.test(lastTitle)) { working = false; return nextAsk.apply(this, arguments); }              // 專門寫好的「查不到，但可以確定的是…」
+      if (!W && (/^難倒小屏了[：:]/.test(lastTitle) || TWOKINDS.test(lastSum))) { working = false; return nextAsk.apply(this, arguments); }              // 專門寫好的「查不到，但可以確定的是…」
       for (const p of parts) {
         if (p.whole) continue; const a = await quiet(p.full), s = (p.ctx ? p.ctx + ' ' : '') + p.say, x = p.ans; if (!a || !a.title || !kindOk(a, p.full)) continue;
         // 完整流程的答案優先；和規則直接找到的不同時，看哪一則真的講到民眾問的這一件

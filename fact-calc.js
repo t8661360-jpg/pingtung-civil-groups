@@ -401,10 +401,20 @@ const upcoming=(b,T)=>{if(b.style==='none'&&(T-b.dt)/864e5>45){b.dt=new Date(Dat
 const DATEQ=/最晚|最慢|最遲|最快|最早|哪一?天|何時|什麼時候|幾號|期限|多久|幾天|以前|之前|前要|來得及|趕得及|來不及|到期|屆滿|可以嗎|行嗎/;
 function noticeAnswer(t,today){
  if(!/通知|來得及|趕得及|來不及/.test(t)||/臨時|緊急|紀錄|記錄|改期|取消|補助|報名|成立大會|籌備/.test(t))return null;
+ /* 「下禮拜五要開理事會，今天通知來得及嗎」：兩個日期，一個是開會那天、一個是寄通知那天 */
+ let send=null;{const m=t.match(/(?:\d{2,4}年)?\d{1,2}月\d{1,2}[日號](?:才|再|就|馬上|去|要)*(?:寄|發|通知|送)/);if(m){const d=findDates(m[0],today),r=t.replace(m[0],'通知'),e=findDates(r,today);if(d.length===1&&e.length===1){send=d[0];t=r}}}
  const ds=findDates(t,today);if(ds.length!==1)return null;
  const T=dayOf(today),b=upcoming(ds[0],T),D=b.dt,f=x=>fmt(x,b),asm=/大會/.test(t),brd=/理事會|監事會|理監事會/.test(t);
  if(asm===brd||!/訂在|定在|排在|要開|召開|開會|舉行|日開|號開|是在|開大會|開理|開監|大會|理事會|監事會/.test(t))return null;
  const n=asm?15:7,L=addDays(D,-n),left=Math.round((L-T)/864e5),who=asm?'會員大會':/監事會/.test(t)&&!/理/.test(t)?'監事會':'理事會',past=left<0,fast=addDays(T,n);
+ if(send){ /* 沒講年份的寄件日：取開會日以前最近的那一天 */ if(send.style==='none'){let s=new Date(Date.UTC(D.getUTCFullYear(),send.dt.getUTCMonth(),send.dt.getUTCDate()));if(s>D)s=new Date(Date.UTC(D.getUTCFullYear()-1,send.dt.getUTCMonth(),send.dt.getUTCDate()));send=s}else send=send.dt}
+ if(send&&D>=T){
+  const okS=send<=L,day=x=>(+x===+T?'今天（'+f(x)+'）':f(x));
+  return ans('會議與選舉',who+'訂在 '+f(D)+'，'+day(send)+'寄通知：'+(okS?'來得及，最晚 '+f(L)+' 前寄出就可以':'太晚了，最晚要在 '+f(L)+' 前寄出'),
+   (okS?'來得及。\n':'照一般期限來不及。\n')+(asm?'會員大會要在15日前通知各會員，並報請主管機關派員列席（人民團體法第26條、人民團體會務輔導辦法第10條）。':'理事會、監事會要在7日前通知各應出席人員（人民團體會務輔導辦法第11條）。')+'從 '+f(D)+' 往前推'+n+'天是 '+f(L)+'，那一天或更早就要寄出。\n'
+   +(okS?'通知上要寫會議種類、時間、地點和議程。'+(asm?'\n理事會也要在同一天以前審定會員名冊（同辦法第10條）。':''):day(send)+'才寄的話，開會最快要排到 '+f(addDays(send,n))+'。\n只有因為緊急事故召集臨時會議，才可以在開會前一日把通知送達。'),
+   asm?[P(26),G(10)]:[G(11)],['期間怎麼起算如果有疑義，提早寄最保險。'],[{label:'算每一步的期限',view:'meet',sub:'m-dates'},...CONTACT],'calc-notice');
+ }
  if(D<T)return ans('會議與選舉',who+' '+f(D)+'：通知要在 '+f(L)+' 前寄出',
   (asm?'會員大會要在15日前通知各會員，並報請主管機關派員列席（人民團體法第26條、人民團體會務輔導辦法第10條）。':'理事會、監事會要在7日前通知各應出席人員（人民團體會務輔導辦法第11條）。')+'\n從 '+f(D)+' 往前推'+n+'天是 '+f(L)+'，那一天或更早就要寄出。這個日期已經過了；如果是要補辦或改期，請告訴小屏新的開會日期，小屏再幫您算。',asm?[P(26),G(10)]:[G(11)],[],[{label:'算每一步的期限',view:'meet',sub:'m-dates'},...CONTACT],'calc-notice');
  return ans('會議與選舉',who+'訂在 '+f(D)+'：'+(past?'照一般期限已經來不及，最快要改到 '+f(fast):'通知最晚 '+f(L)+'（'+week(L)+'）前寄出'),
@@ -566,7 +576,7 @@ function factCalc(q,opts){
  if(/通訊選舉|視訊/.test(t))return null;
  if((t.match(/[?？]/g)||[]).length>1||/另外|順便|還有.{0,3}問/.test(t))return null; /* 一次問好幾件事：交給原本的分題處理 */
  const today=opts&&opts.today?opts.today:new Date();
- const more=calc1223(raw,t,today);if(more)return more;
+ const more=calc1223(raw,t,today);if(more){more.strict=true;return more}
  if(/聯席/.test(t))return null;
  if(/\d月\d|\d\/\d|20\d{2}/.test(t)){const d=dateAnswer(t,today);if(d)return d;if(/\d{1,2}月\d{1,2}[日號]?/.test(t))return null} /* 有日期但不是這裡會算的題型：不搶答 */
  const seat=seatAnswer(t);if(seat)return seat;

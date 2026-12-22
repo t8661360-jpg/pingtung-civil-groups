@@ -253,6 +253,8 @@
         window.__answerCheckLast = { q: raw, title, verdict: r ? r.verdict : 'fallback', pick: r && r.pick, by: r && r.by };
         if (!r) { release(); flow = null; if (kind === 'miss' || held) report(raw); if (!known && same() && su && su.takeOver) su.takeOver(raw, q, a, title, kind); return; }
         if (r.verdict === 'ok' && (kind === 'answer' || known)) { held = ''; return release(); }
+        // Claude 連不上、由備援模型核對時：句型寫得很窄、逐條對過法規的答案（strict），不讓備援模型換掉或拿掉
+        if (r.by !== 'claude' && kind === 'answer' && a && a.strict) { held = ''; return release(); }
         // 模型挑回「和民眾問的一字不差（或只差標點空白）」的題庫原題，代表現在的答案就是那一題的答案，照常顯示
         if (r.verdict === 'swap' && nq(r.pick) === nq(raw)) return release();
         const s = r.verdict === 'swap' ? await Promise.race([sem, new Promise(z => setTimeout(() => z(null), 1200))]) : null;

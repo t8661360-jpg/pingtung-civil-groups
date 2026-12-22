@@ -14,5 +14,5 @@ assert.ok(!M.whoOk(A('協會理事、監事是無給職'), '總幹事可以領�
 const bank = { '理事長可以連任幾次': A('理事長連任以一次為限', '連任以一次為限（人民團體法第20條）。'), '理事可以連任幾次': A('理事、監事可以連選連任，沒有次數限制', '連選得連任。'), '會員大會多久開一次': A('會員大會每年一次', '每年召開一次。') };
 const h = { core: { plan: (t, st) => /^那?理事[咧呢]/.test(t) ? { type: 'follow', kind: 'swap', text: '理事可以連任幾次' } : { type: 'pass' }, coreOf: t => t.replace(/可以|幾次|多久|嗎|怎麼/g, ''), entsOf: () => [], hasTopic: () => true, own: t => t.length, groupsIn: () => [] }, bank: [], LU: {}, dry: () => '', dryText: () => '', has: () => false, lookup: q => bank[q.replace(/[？?]/g, '')] || null, now: 0 };
 const r = M.resolve('理事長可以連任幾次，那理事咧', h); assert.equal(r.parts[0].ans.title, '理事長連任以一次為限'); assert.equal(r.parts[1].ans.title, '理事、監事可以連選連任，沒有次數限制'); assert.equal(r.parts[1].full, '理事可以連任幾次');
-assert.equal(M.resolve('理事長可以連任幾次', h), null); assert.equal(M.resolve('理事長可以連任幾次，那理事咧', Object.assign({}, h, { has: () => true })), null);
+assert.equal(M.resolve('理事長可以連任幾次', h), null); { const x = M.resolve('理事長可以連任幾次，那理事咧', Object.assign({}, h, { has: () => true })); assert.ok(x.exact && x.parts.length === 2); } // 題庫裡一字不差：先試原本的流程，只列得出選單時才拆開
 console.log('multi-ask: split, restore and fit work');
