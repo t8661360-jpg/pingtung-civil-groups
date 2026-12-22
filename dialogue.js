@@ -302,8 +302,8 @@
     const g = st.group;
     if (!gs.length && g && g !== '協會' && (st.groupSrc === 'self' || !exact) && aboutOrg(text) && !NODIR.test(text)) {
       const t2 = withGroup(text, g);
-      // 只是前面某一題提到的團體（不是民眾說「我們是…」）：有那種團體專屬的答案才套用；沒有就照原句回答，不要把後面每一題都硬扣到那種團體
-      if (st.groupSrc !== 'self') { const own2 = dry(t2), W2 = { 合作社: /合作社|社員|社股|股金/, 公會: /公會|商業團體|工業團體|職業團體|同業/, 工會: /工會/, 社區發展協會: /社區/ }[g]; if (!own2 || (W2 && !W2.test(own2))) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' }; }
+      // 只是前面某一題提到的團體（不是民眾說「我們是…」）：只有很短的問法（「理事任期幾年」）、而且有那種團體專屬的答案才套用；完整的句子照原句回答，不要把後面每一題都硬扣到那種團體
+      if (st.groupSrc !== 'self') { const own2 = dry(t2), W2 = { 合作社: /合作社|社員|社股|股金/, 公會: /公會|商業團體|工業團體|職業團體|同業/, 工會: /工會/, 社區發展協會: /社區/ }[g]; if (!own2 || (W2 && !W2.test(own2)) || bare(text).length > 9) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' }; }
       if (g === '社區發展協會' && !dry(t2) && dry(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' }; // 社區發展協會的會務適用人民團體法，沒有專屬答案時用一般協會的答案
       return { type: 'group', text: t2, raw, group: g };
     }
