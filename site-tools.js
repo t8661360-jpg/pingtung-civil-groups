@@ -152,11 +152,46 @@
     })();
   })();
 
+  /* ---------- 首頁：這個月的會務提醒（一般協會）。內容依社會團體財務處理辦法第10、11條、人民團體法第25、26、43條、所得稅法第71、92條 ---------- */
+  const BOOK = ['上年度的決算', '理事會要在3月底前編好上年度的工作報告和會計報告，並先送監事會審核。', '決算怎麼辦理', 'm-finance'];
+  const MEETING = ['今年的會員大會', '每年至少要開一次，15日前通知會員，並報請縣府派員列席。', '會員大會怎麼開', 'm-assembly'];
+  const HALF = n => ['理事會、監事會', '每6個月至少各開一次，' + n + '的還沒開，記得在7日前寄出通知。', '理事會多久要開一次', 'm-board'];
+  const PLAN = ['明年的工作計畫和預算', '理事會要在年底以前編好，再提會員大會通過、報縣府備查。', '工作計畫和預算什麼時候要編', 'm-finance'];
+  const MONTHS = { 1: [BOOK, ['扣繳憑單', '去年付過薪水、講師費並扣了稅的，1月底前要申報扣繳憑單。', '講師費要扣稅嗎']], 2: [BOOK, MEETING], 3: [BOOK, MEETING], 4: [MEETING, HALF('上半年')], 5: [['所得稅申報', '5月1日到31日申報上一年度的所得；符合免稅條件的協會也要申報。', '協會每年要申報所得稅嗎'], MEETING], 6: [HALF('上半年'), MEETING], 7: [MEETING, HALF('下半年')], 8: [MEETING, HALF('下半年')], 9: [HALF('下半年'), MEETING], 10: [PLAN, MEETING], 11: [PLAN, MEETING], 12: [PLAN, MEETING] };
+  const mt = document.getElementById('monthtip');
+  if (mt) {
+    const m = new Date().getMonth() + 1;
+    mt.innerHTML = '<h2>' + m + '月的會務提醒</h2><div class="mtips">' + MONTHS[m].map(x => '<div class="mtip"><b>' + E(x[0]) + '</b><p>' + E(x[1]) + '</p><div><button type="button" data-mt-ask="' + E(x[2]) + '">怎麼做</button>' + (x[3] ? '<button type="button" data-mt-go="' + x[3] + '">要準備的文件</button>' : '') + '</div></div>').join('') + '</div><p class="meta">以一般協會為準；合作社、公會的規定不同，可以直接問小屏。</p>'; mt.hidden = false;
+    mt.addEventListener('click', e => { const a = e.target.closest('[data-mt-ask]'), g = e.target.closest('[data-mt-go]'); if (a) { const q = a.dataset.mtAsk; if (typeof siteReady !== 'undefined' && !siteReady) holdAsk(q, () => ask(q)); else ask(q); } else if (g) goTo('apply', g.dataset.mtGo); });
+  }
+
   /* ---------- 會務辦理頁：期限試算 ---------- */
-  const mb = document.getElementById('meetbody');
+  const mb = document.getElementById('meetbody'); let dates = null;
   if (mb && window.DeadlineCalc) {
     const p = document.createElement('section'); p.className = 'panel'; p.id = 'm-dates';
-    p.innerHTML = '<h2>期限試算</h2><p class="lead">選一件事、填一個日期，就會列出每一步最晚哪一天要做，還可以加進手機行事曆。</p><div></div>'; mb.before(p); window.DeadlineCalc.mount(p.querySelector('div'));
+    p.innerHTML = '<h2>期限試算</h2><p class="lead">選一件事、填一個日期，就會列出每一步最晚哪一天要做，還可以加進手機行事曆。</p><div></div>'; mb.before(p); dates = window.DeadlineCalc.mount(p.querySelector('div'));
+  }
+
+  /* ---------- 團體卡片：這一屆什麼時候要改選（人民團體選舉罷免辦法第21條：任期屆滿前一個月內辦理，確有困難可申請延長，最多三個月） ---------- */
+  if (typeof groupCard === 'function' && window.DeadlineCalc) {
+    const card = groupCard, ymd = d => d.getUTCFullYear() + '年' + (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日', btn = (attr, v, t) => '<button type="button" ' + attr + '="' + E(v) + '">' + t + '</button>';
+    groupCard = function (r, hit) {
+      const html = card(r, hit);
+      try {
+        if (!r || r.s === '已解散' || r.t === '合作社' || !/^\d{4}-\d\d-\d\d$/.test(r.te || '')) return html;
+        const w = window.DeadlineCalc.calc('term', r.te).find(x => x.from), left = Math.round((w.when - Date.now()) / 864e5), span = ymd(w.from) + '到' + ymd(w.when);
+        const box = left > 120 ? '<p>下次改選：' + span + '之間。</p>'
+          : left >= 0 ? '<p><b>這一屆任期到' + ymd(w.when) + '。</b>要在' + span + '之間改選，會員大會15日前通知會員。</p><div>' + btn('data-gt-calc', r.te, '算每一步的日期') + btn('data-gt-go', 'm-elect', '要準備的文件') + '</div>'
+          : '<p>名冊登記的任期到' + ymd(w.when) + '為止。已經改選完成的，請確認改選資料有沒有報縣府；還沒改選的，請儘快洽承辦人員。</p><div>' + btn('data-gt-ask', '超過任期沒改選怎麼辦', '過了任期還沒改選怎麼辦') + '</div>';
+        return html.replace(/<\/div>\s*$/, '<div class="gterm' + (left <= 120 ? ' is-soon' : '') + '">' + box + '</div></div>');
+      } catch (e) { return html; }
+    };
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-gt-calc],[data-gt-go],[data-gt-ask]'); if (!b) return;
+      if (b.dataset.gtAsk) { try { if (location.hash && location.hash !== '#home') goTo('home'); } catch (x) {} ask(b.dataset.gtAsk); }
+      else if (b.dataset.gtGo) goTo('apply', b.dataset.gtGo);
+      else { goTo('meet', 'm-dates'); if (dates) dates.set('term', b.dataset.gtCalc); }
+    });
   }
 
   /* ---------- 離線快取（sw.js）：第二次打開不用再等四百多個檔案 ---------- */
@@ -174,6 +209,8 @@
     + '.atools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:10px 0 0 -10px}.atools button{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.93rem;color:var(--muted);background:none;border:0;border-radius:10px;padding:8px 10px;min-height:42px;cursor:pointer}.atools button:hover,.atools button[aria-pressed=true]{background:var(--soft2);color:var(--primary)}.atools button:focus-visible,.askmic:focus-visible,.askpop-b:focus-visible{outline:3px solid var(--sun);outline-offset:2px}.at-msg{font-size:.9rem;color:var(--muted);padding-left:6px}#board.ac-wait .atools{display:none}@media (max-width:640px){.atools{gap:0;margin-left:-6px}.atools button{gap:4px;padding:8px 6px}}.fb-bar .fb-yes,.fb-bar .fb-no{border-color:var(--line)!important;border-width:1.5px!important;min-height:42px}.fb-bar .fb-yes:hover,.fb-bar .fb-no:hover{border-color:var(--primary)!important}'
     + '.fb-more{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--soft2)}.fb-more h3{margin:0 0 8px;font-size:1rem}.fb-more p{margin:8px 0;color:var(--muted);font-size:.95rem}'
     + '.askpop{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:26;display:flex;flex-direction:column;align-items:flex-end;gap:10px}.askpop[hidden]{display:none}.askpop-b{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;color:var(--primary-ink);background:var(--primary);border:2px solid var(--surface);border-radius:999px;padding:11px 18px;min-height:48px;cursor:pointer;box-shadow:0 8px 20px -8px rgba(40,20,8,.55)}.askpop form{width:min(380px,calc(100vw - 32px));box-sizing:border-box;background:var(--surface);border:2px solid var(--primary);border-radius:18px;padding:14px 16px;box-shadow:0 14px 34px -12px rgba(40,20,8,.5)}.askpop form[hidden]{display:none}.askpop label{display:block;font-weight:700;margin-bottom:8px}.askpop form div{display:flex;gap:8px}.askpop input{flex:1;min-width:0;font:inherit;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);color:var(--ink)}.askpop input:focus{border-color:var(--primary);outline:none}@media print{.askpop{display:none!important}}'
+    + '.mtips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.mtip{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--sun);border-radius:16px;padding:14px 18px}.mtip b{font-size:1.08rem}.mtip p{margin:4px 0 8px;color:var(--muted)}.mtip div{display:flex;flex-wrap:wrap;gap:4px 18px}.mtip button{font:inherit;font-weight:700;color:var(--primary);background:none;border:0;padding:8px 0;min-height:42px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}@media (max-width:640px){.mtips{grid-template-columns:1fr}}'
+    + '.gterm{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);color:var(--muted)}.gterm p{margin:0}.gterm.is-soon{color:var(--ink)}.gterm div{display:flex;flex-wrap:wrap;gap:4px 18px}.gterm button{font:inherit;font-weight:700;color:var(--primary);background:none;border:0;padding:8px 0;min-height:42px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}'
     + '.askmic{flex:none;width:50px;display:grid;place-items:center;border:2px solid var(--line);background:var(--surface);color:var(--primary);border-radius:14px;cursor:pointer}.askmic[aria-pressed=true]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}@media (max-width:640px){.askmic{width:46px}}@media (max-width:640px){.askpop-b{padding:9px 15px;min-height:44px}}';
   document.head.append(css);
   window.SiteTools = { shareLink, plainOf, tuck };

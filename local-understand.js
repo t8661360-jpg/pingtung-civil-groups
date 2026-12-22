@@ -177,7 +177,10 @@
         lastNote = r;
         return out;
       }
+      // 用原句重問時，站內對原句已經有專門的答案（沒有走到換句話說那一步）：照那個答案，不用再等
+      if (rescuing && !rescuing.direct && !rescuing.used && shown === rescuing.user) { rescuing = null; return out; }
       if (rescuing) return out;
+      if (a && a.questionState && a.questionState.focus === 'own-entry') return out; // 題庫原題自己的答案
       const raw = String(shown || '').trim();
       if (raw.length < 6 || raw.length > 120 || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return out;
       if (!MENU.test(title) && !aliasOf(raw)) return out; // 人工核對過的說法即使原本答偏也換成正確題目；其他只救選單和難倒

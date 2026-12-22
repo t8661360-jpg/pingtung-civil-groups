@@ -53,6 +53,18 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   p.say('錢要怎麼用', { title: 'x' }); p.ctx.renderAnswer('協會辦義賣錢要怎麼用', ANS); await wait(40);
   assert.deepEqual(p.log.routes, [['錢要怎麼用', '協會可以辦義賣嗎']]); assert.equal(p.log.asked, '協會義賣所得款項應如何運用');
 
+  // 對話中的句子：連同前面問過的話一起送給 Claude，不用再問第二次 /route；挑到的題目只要和前文有關聯就採用
+  p = page({ route: { same: '', rewrite: 'x' }, reply: () => ({ ok: true, verdict: 'swap', pick: '公益勸募許可要多久才會下來', by: 'claude', top: [{ q: '勸募許可要等多久', s: 1 }] }) });
+  p.ctx.window.Dialogue.context = t => t === '多久會下來' ? { before: '協會可以辦募款嗎；要跟誰申請', say: '多久會下來', follow: false } : null;
+  p.say('多久會下來', { title: '勸募結束後要報兩次', summary: 'x' }); await wait(30);
+  assert.ok(/前面問過「協會可以辦募款嗎；要跟誰申請」/.test(p.log.posts[0][1].cq) && /多久會下來$/.test(p.log.posts[0][1].cq)); assert.equal(p.log.rescues[0][1], '公益勸募許可要多久才會下來'); assert.equal(p.log.routes.length, 0);
+  p = page({ route: { same: '', rewrite: 'x' }, reply: () => ({ ok: true, verdict: 'none', by: 'claude', top: [{ q: '罷免書要寫什麼', s: 1 }, { q: '罷免理事長要多少人連署', s: 1 }] }) });
+  p.ctx.window.Dialogue.context = () => ({ before: '理事長不開會；可以換掉他嗎', say: '寄給誰', follow: true }); p.ctx.window.Dialogue.typedText = () => '換掉理事長寄給誰';
+  p.say('寄給誰', { title: 'x' }); p.ctx.renderAnswer('換掉理事長寄給誰', ANS); await wait(30); assert.equal(p.log.routes.length, 0); assert.equal(p.log.rendered.at(-1).title, '您是不是要問以下相關的問題？');
+  // 前面在談合作社：接著問的句子不會換成一般協會的題目
+  p.ctx.window.Dialogue.context = () => ({ before: '合作社社員大會要多少人', say: '沒到怎麼辦', follow: true });
+  assert.equal(p.ctx.window.AnswerCheck.typeOk('沒到怎麼辦', '開會人數不夠怎麼辦', p.ctx.window.LocalUnderstand), false); assert.equal(p.ctx.window.AnswerCheck.typeOk('沒到怎麼辦', '合作社社員大會出席不夠怎麼辦', p.ctx.window.LocalUnderstand), true);
+
   // 政府網站資料：引用的條號、歲數、人數、期限要和現行條文相符
   const statuteData = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(__dirname, 'data/statutes.json.gz'))).toString());
   const c2 = { console, setTimeout, clearTimeout, AbortController, JSON, Date, Promise, Set, navigator: {}, statuteData, STORE: {}, ask: async () => {}, renderAnswer() {}, document: { querySelector: s => /ai-first-endpoint/.test(s) ? { content: 'https://w.invalid' } : null }, fetch: async () => ({ ok: false }) }; c2.window = c2;

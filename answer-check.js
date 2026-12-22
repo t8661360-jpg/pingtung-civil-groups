@@ -72,14 +72,17 @@
       .then(r => r.ok ? r.json() : null).catch(() => null).finally(() => clearTimeout(to))
       .then(j => j && j.ok && /^(ok|swap|none)$/.test(j.verdict) ? { verdict: j.verdict, pick: String(j.pick || ''), top: j.top || [], by: j.by || '' } : null);
   }
-  function ask(raw, title, summary) {
-    const hit = cacheGet(raw, title);
+  // 對話中的句子連同前面問過的話一起送：Claude 才看得懂「多久會下來」「可以叫我兒子去嗎」。Worker 的 cq 上限 200 字
+  const ctxFor = raw => { const d = DG(), c = d && d.context ? d.context(raw) : null; return c && c.before ? c : null; };
+  const withContext = (raw, c) => c ? '（前面問過「' + c.before + '」；下面這句可能是接著問，也可能是另一件事）' + c.say : raw;
+  function ask(raw, title, summary, c) {
+    const say = withContext(raw, c), hit = cacheGet(say, title);
     if (hit) return Promise.resolve(hit);
     const body = JSON.stringify({ q: raw, t: title, s: String(summary || '').slice(0, 300) });
-    const cbody = JSON.stringify({ cq: raw, t: title, s: String(summary || '').slice(0, 300) }); // 給 Claude /check（舊版 Worker 不認得 cq，不會誤開 Issue）
+    const cbody = JSON.stringify({ cq: say, t: title, s: String(summary || '').slice(0, 300) }); // 給 Claude /check（舊版 Worker 不認得 cq，不會誤開 Issue）
     const viaClaude = claudeBase ? post(claudeBase + '/check', cbody, CLAUDE_WAIT_MS, 'application/json') : Promise.resolve(null);
     return viaClaude.then(r => r || post(base + '/check', body, WAIT_MS, 'text/plain;charset=UTF-8'))
-      .then(r => { if (r) cachePut(raw, title, r); return r; });
+      .then(r => { if (r) cachePut(say, title, r); return r; });
   }
   function release() { const b = board(); if (b) { b.classList.remove('ac-wait'); const n = b.querySelector('.ac-note'); if (n) n.remove(); } waiting = null; }
   function hold(raw, title, miss) {
@@ -98,7 +101,9 @@
   function typeOk(raw, pick, lu) {
     const C = window.DialogueCore;
     if (!C || !C.groupsIn) return typeof lu.sameType !== 'function' || lu.sameType(raw, pick);
-    const a = C.groupsIn(raw), b = C.groupsIn(pick), sp = ['合作社', '公會', '工會', '社區發展協會'];
+    let a = C.groupsIn(raw); const b = C.groupsIn(pick);
+    if (!a.length) { const c = ctxFor(raw); if (c && c.follow) a = C.groupsIn(c.before); } // 接著問的句子沒講團體類型時，看前面在講哪一種
+    const sp = ['合作社', '公會', '工會', '社區發展協會'];
     if (b.some(x => sp.includes(x) && !a.includes(x))) return false;
     return !a.some(x => sp.includes(x) && x !== '社區發展協會' && !b.includes(x));
   }
@@ -113,10 +118,12 @@
     if (typeof lu.sameType === 'function' && !lu.sameType(raw, pick)) return false;
     return !(su && typeof su.guard === 'function' && !su.guard(raw, pick));
   }
-  function choose(raw, r, lu, sem) {
-    const like = (x, y) => typeof lu.likeness === 'function' ? lu.likeness(x, y) : 1;
+  function choose(raw, r, lu, sem, ctx) {
+    const like = (x, y) => typeof lu.likeness === 'function' ? lu.likeness(x, y) : 1, full = ctx ? ctx.before + ctx.say : '';
     const near = (r.top || []).map(t => t && t.q || t).filter(x => typeof x === 'string'), semTop = ((sem && sem.top) || []).filter(t => t && t.s >= 0.72).map(t => t.q);
-    const related = x => like(raw, x) >= 0.12 || semTop.includes(x) || near.includes(x) || near.some(y => like(y, x) >= 0.15 || like(x, y) >= 0.15);
+    // 對話中的短句（「可以叫我兒子去嗎」）和題庫的字面幾乎沒有重疊：連同前文比，門檻放低；或和相近題是同一則答案，也算有關聯
+    const d = DG(), title = q => { try { return d && d.dry ? d.dry(q) : ''; } catch (e) { return ''; } }, sameAns = (x, y) => { const t = title(x); return !!t && t === title(y); };
+    const related = x => like(raw, x) >= 0.12 || (full && like(full, x) >= 0.05) || semTop.includes(x) || near.includes(x) || near.some(y => like(y, x) >= 0.15 || like(x, y) >= 0.15 || sameAns(x, y));
     if (r.pick && pickFits(raw, r.pick, lu, r.by) && (r.by !== 'claude' || related(r.pick))) return r.pick;
     if (r.by === 'claude' && r.pick) return near.find(x => pickFits(raw, x, lu, r.by) && (like(raw, x) >= 0.1 || semTop.includes(x))) || '';
     return '';
@@ -129,8 +136,13 @@
   const defer = q => { if (!claudeBase || !typed || Date.now() - typedAt > 15000) return false; held = q; return true; };
   const report = q => { held = ''; try { if (typeof reportUnanswered === 'function') reportUnanswered(q, true); } catch (e) {} };
   // 題庫沒有同一件事：先列最接近的題目，再請 Claude 依法條原文擬答（通過查核才會出現）
-  function noAnswer(raw, top, lu, already) {
+  /* 沒有同一件事的題目時，至少列出相近的題目，不要只說「難倒小屏」：
+     Claude 自己列的相近題優先；不到三題時，用語意查詢補上（相似度 0.72 以上、重排分數 0.98 以上，團體類型一致）。
+     問句完全沒提到團體會務的（機車被偷、報所得稅）不補，避免列出不相干的題目 */
+  const ORG = /協會|公會|工會|團體|社團|社區|合作社|社員|理事|監事|會員|大會|章程|會費|志工|補助|縣府|立案|總幹事|圖記|勸募|募款|改選|會址/;
+  function noAnswer(raw, top, lu, already, sem) {
     const rel = menuList(raw, top, lu);
+    if (rel.length < 3 && ORG.test(raw)) for (const t of (sem && sem.top) || []) { if (rel.length >= 4) break; if (t && t.q && t.q !== raw && t.s >= 0.72 && t.r >= 0.98 && !rel.includes(t.q) && typeOk(raw, t.q, lu)) rel.push(t.q); }
     if (rel.length >= 2) {
       renderAnswer(raw, { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',
         summary: '站內還沒有和您的問題完全一樣的題目，怕答錯所以先不直接回答。下面是意思最接近的幾題，請點選最接近您想問的；都不是的話，可以把情況講具體一點再問一次，或電洽承辦人員。',
@@ -152,7 +164,7 @@
     if (a.unanswered && !miss) return '';
     if (!title || SKIP.test(title) || (a.questionState && a.questionState.focus === 'keyword-menu')) return '';
     if (miss && (!claudeBase || !LU() || typeof LU().likeness !== 'function')) return ''; // 站內沒答案時才需要 Claude；備援的語意查詢由 semantic-understand.js 處理
-    if (raw.length < 6 || raw.length > 200 || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return '';
+    if ((raw.length < 6 && !(raw.length >= 2 && ctxFor(raw))) || raw.length > 200 || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return '';
     if (typeof scrubPII === 'function' && scrubPII(raw) !== raw) return ''; // 含個資的問句不送出
     if (window.__p1Display && window.__p1Display.user === raw && window.__p1Display.canon !== raw) return ''; // 人工核對過的說法
     const d = DG(); if (d && d.has && d.has(raw)) return ''; // 題庫裡一字不差的題目，答案逐題核對過
@@ -183,7 +195,8 @@
       const me = waiting, f = flow = { raw, title, stage: 'check', at: Date.now(), pick: '', top: [] };
       const same = () => current === raw && titleNow().trim() === title;
       const su = SU(), sem = su && su.search ? su.search(raw).catch(() => null) : Promise.resolve(null); // 免費的語意查詢同時做，用來核對 Claude 報的題號
-      ask(raw, kind === 'miss' ? NOANS : title, kind === 'miss' ? '櫃檯目前沒有找到這一題的答案。' : a.summary).then(async r => {
+      const ctx = ctxFor(raw);
+      ask(raw, kind === 'miss' ? NOANS : title, kind === 'miss' ? '櫃檯目前沒有找到這一題的答案。' : a.summary, ctx).then(async r => {
         if (waiting !== me) return; // 等待期間畫面已經換了
         window.__answerCheckLast = { q: raw, title, verdict: r ? r.verdict : 'fallback', pick: r && r.pick, by: r && r.by };
         if (!r) { release(); flow = null; if (kind === 'miss' || held) report(raw); if (same() && su && su.takeOver) su.takeOver(raw, q, a, title, kind); return; }
@@ -192,24 +205,26 @@
         if (r.verdict === 'swap' && nq(r.pick) === nq(raw)) return release();
         const s = r.verdict === 'swap' ? await Promise.race([sem, new Promise(z => setTimeout(() => z(null), 1200))]) : null;
         if (waiting !== me) return;
-        const pick = r.verdict === 'swap' ? choose(raw, r, lu, s) : '';
+        const pick = r.verdict === 'swap' ? choose(raw, r, lu, s, ctx) : '';
         if (window.__answerCheckLast) window.__answerCheckLast.used = pick;
         if (pick) {
           held = ''; f.stage = 'rescue'; f.pick = pick; f.top = (r.top || []).filter(x => (x.q || x) !== pick); f.at = Date.now();
           release();
           return same() ? lu.rescue(raw, pick, true, same) : undefined;
         }
-        // 接著上一題的句子還是沒對到：請 Claude 連同上一題重新理解一次
+        // 接著上一題的句子還是沒對到：請 Claude 連同上一題重新理解一次（核對時已經附上前文的，不用再問第二次）
         const d = DG(), T = d && d.state && d.state.turn, af = AF();
-        if (T && (T.how === 'follow' || T.how === 'maybe') && T.text === raw && !T.routed && af && af.route) {
+        if (!ctx && T && (T.how === 'follow' || T.how === 'maybe') && T.text === raw && !T.routed && af && af.route) {
           T.routed = true;
           const j = await af.route(T.raw, T.prevQ || '');
           if (waiting !== me) return;
           const say = j && (j.same || j.rewrite) || '';
           if (say && nq(say) !== nq(raw) && typeOk(raw, say, lu)) { release(); flow = null; T.text = say; T.how = 'follow'; if (same()) return (window.askWithoutRoute || ask)(say); return; }
         }
+        const near = await Promise.race([sem, new Promise(z => setTimeout(() => z(null), 900))]);
+        if (waiting !== me) return;
         release(); flow = null;
-        if (same()) noAnswer(raw, r.top, lu, kind === 'miss');
+        if (same()) noAnswer(raw, r.top, lu, kind === 'miss', near);
       }).catch(() => { if (waiting === me) release(); });
     } catch (e) { release(); }
     return out;

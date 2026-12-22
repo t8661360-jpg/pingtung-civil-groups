@@ -70,4 +70,11 @@ assert.equal(plan('協會理事長可以連任嗎', { prev: null, group: '合作
 // 社區發展協會沒有專屬答案時，用一般協會的答案，不硬加
 p = plan('收據弄丟了可以補開嗎', { prev: null, group: '社區發展協會', groupSrc: 'self' }, { dry: q => (/社區/.test(q) ? '' : '有答案') }); assert.equal(p.type, 'pass');
 assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('二手設備可以捐嗎')], [2, 2, 3, 0]);
+// 2026-12-22 第三批：加條件的反問、問縣府自己的事、道謝加稱讚、自我介紹
+{ const D2 = require('./dialogue.js');
+  assert.deepEqual(['kind', 'cond'].map(k => D2.followType('理事會通過也不行嗎', '協會的錢可以借給會員嗎')[k]), ['slot', true]);
+  for (const q of ['你們地址在哪', '你們幾點上班', '縣府在哪裡']) assert.equal(D2.followType(q, '立案證書不見了'), null, q);
+  for (const q of ['謝謝，你好厲害', '小屏真棒', '你好聰明喔謝謝']) assert.equal(D2.actOf(q), 'thanks', q);
+  for (const q of ['你好', '您好']) assert.equal(D2.actOf(q), 'greet', q);
+  assert.ok(/年度報表/.test(D2.coreOf('我是會計，要做年度報表')) && !/是會計/.test(D2.coreOf('我是會計，要做年度報表'))); }
 console.log('test-20261222-dialogue: ok');

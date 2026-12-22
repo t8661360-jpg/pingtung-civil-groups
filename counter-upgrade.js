@@ -319,7 +319,8 @@ smartFallback=function(q,kb){
     return {category:'合作社成立登記',title:'合作社成立登記要準備哪些文件？',summary:'依本縣承辦人提供的清單，成立登記應準備下列13項文件。會議紀錄請附簽到資料，並留意正本、影本及份數。',docs:item.docs,steps:item.steps,laws:item.laws,notes:[],actions:[{label:'看合作社辦理流程',view:'biz',sub:'coop'},{label:'下載合作社書表',view:'forms',sub:'合作社'}]};
   }
   if(/協會|社會團體/.test(q)&&!/合作社|社區發展|法人|統編|統一編號|稅|開戶|銀行|改選|變更|解散/.test(q)&&/成立|籌組|設立/.test(q)&&/文件|準備|應備|怎麼|如何|流程/.test(q)){
-    const entry=KB.find(e=>e.ref==='s-new'&&/成立|籌組/.test(e.title));
+    /* 2026-12-22：問「怎麼成立協會、流程」的先講完整流程；問「要準備什麼、哪些文件」的才講文件（原本一律抓到排在前面的文件那一則） */
+    const entry=KB.find(e=>e.title===(/文件|準備|應備|資料|表格/.test(q)?'籌組申請要準備什麼':'怎麼成立社會團體'));
     if(entry)return kbAnswer(entry);
   }
   return scopedFallback(q,kb);

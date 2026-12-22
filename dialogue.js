@@ -22,7 +22,7 @@
     role: ['監事會召集人', '副理事長', '常務理事', '常務監事', '候補理事', '候補監事', '理事主席', '理事長', '理監事', '會員代表', '社員代表', '贊助會員', '名譽會員', '榮譽會員', '團體會員', '個人會員', '預備會員', '非會員', '籌備委員', '發起人', '總幹事', '秘書長', '工作人員', '理事', '監事', '社員', '會員', '顧問', '志工', '會計', '出納', '經理'],
     meeting: ['會員代表大會', '社員代表大會', '理監事聯席會議', '發起人會議', '聯席會議', '會員大會', '社員大會', '成立大會', '籌備會議', '理監事會', '臨時大會', '定期大會', '籌備會', '理事會', '監事會', '社務會', '臨時會', '定期會', '大會'],
     group: ['社區發展協會', '商業同業公會', '工業同業公會', '社團法人', '財團法人', '人民團體', '社會團體', '職業團體', '職業工會', '產業工會', '社區協會', '合作社', '商業會', '工業會', '基金會', '聯誼會', '促進會', '公會', '工會', '協會', '學會', '社團'],
-    doc: ['收支決算表', '資產負債表', '會議紀錄', '開會通知', '會員名冊', '工作計畫', '工作報告', '財產目錄', '立案證書', '當選證書', '財務報表', '委託書', '簽到簿', '辭職書', '選票', '章程', '名冊', '決算', '預算', '圖記', '印章', '收據', '存摺', '帳冊', '手冊'],
+    doc: ['年度報表', '財務報告', '報表', '收支決算表', '資產負債表', '會議紀錄', '開會通知', '會員名冊', '工作計畫', '工作報告', '財產目錄', '立案證書', '當選證書', '財務報表', '委託書', '簽到簿', '辭職書', '選票', '章程', '名冊', '決算', '預算', '圖記', '印章', '收據', '存摺', '帳冊', '手冊'],
     place: ['屏東市', '潮州鎮', '東港鎮', '恆春鎮', '萬丹鄉', '長治鄉', '麟洛鄉', '九如鄉', '里港鄉', '鹽埔鄉', '高樹鄉', '萬巒鄉', '內埔鄉', '竹田鄉', '新埤鄉', '枋寮鄉', '新園鄉', '崁頂鄉', '林邊鄉', '南州鄉', '佳冬鄉', '琉球鄉', '車城鄉', '滿州鄉', '枋山鄉', '三地門鄉', '霧台鄉', '瑪家鄉', '泰武鄉', '來義鄉', '春日鄉', '獅子鄉', '牡丹鄉', '潮州', '東港', '恆春', '萬丹', '長治', '麟洛', '九如', '里港', '鹽埔', '高樹', '萬巒', '內埔', '竹田', '新埤', '枋寮', '新園', '崁頂', '林邊', '南州', '佳冬', '小琉球', '琉球', '車城', '滿州', '枋山', '三地門', '霧台', '瑪家', '泰武', '來義', '春日', '獅子', '牡丹'],
     money: ['常年會費', '入會費', '補助款', '出席費', '交通費', '清潔費', '會費', '捐款', '獎金', '基金', '股金'],
   };
@@ -56,7 +56,7 @@
     ['bye', W('掰+|拜拜|再見|bye|byebye|下次見|下次再.{1,4}|先走|先忙|先去忙')],
     ['wrong', W('不對|錯|(?:你|您)?(?:答|講|說|搞|弄|回)錯|答非所問|牛頭不對馬嘴|雞同鴨講|文不對題|都不是|以上皆非|不是|不是(?:這個|這題|這樣|這意思|這個意思|那個|那個意思|我要的|我要的答案|我問的|我要問的|我想問的|我想要的)(?:答案|問題|東西|啦|耶)?|(?:你|您|妳)(?:說|講|答|回答|回)的?(?:都)?(?:不是|不對|錯|跟我(?:問|想問|要問)的).{0,12}|(?:這|那)(?:個|題)?(?:不是|並不是)我(?:要|想)?(?:要)?(?:問|找|知道)的.{0,4}|(?:我)?不是(?:要|在|想)?問(?:這個|這題|這|那個)|跟我(?:問|想問|要問)的(?:不一樣|不同|無關|沒關係|沒有關係|差很多).{0,3}|(?:還是|根本|都|你)*(?:沒有?|未)(?:回答|答|回)(?:到)?(?:我的?)?(?:問題|重點)?')],
     ['complain', W('(?:你|您|妳|小屏|這個|網站|系統|櫃檯|這)*(?:也|好|真|很|超級|超|有夠|真的|實在|太|怎麼這麼|怎麼那麼|根本|就是)*(?:笨|爛|蠢|廢|差勁|難用|雷|糟糕|糟|兩光|不聰明|沒用|沒幫助|沒有幫助|智障|白痴|白癡|低能|不好用|弱)(?:死|透|爆|了)*|(?:都)?聽不懂人話|亂(?:講|回|答|說)|胡說八道|(?:都)?(?:講|說)廢話|廢話|傻眼|無言|氣死(?:人|我)?|浪費(?:我的?)?時間')],
-    ['thanks', W('(?:(?:非常|很|真的|真是|十分|太)*(?:謝謝|感謝|感恩|多謝|謝啦|謝|3q|thanks|thank|thx|辛苦)|ok+|okay|okok|好+|好喔|好滴|了解|瞭解|知道|懂|明白|清楚|原來如此|原來是這樣|原來|收到|沒問題|沒事|沒有問題|不用|先這樣|這樣就好|這樣就可以|沒有其他問題|沒有別的問題|沒有|太好|讚|棒|好棒|很棒|厲害|很有幫助|有幫助|對|是|是的|沒錯|嗯)+')],
+    ['thanks', W('(?:(?:非常|很|真的|真是|十分|太)*(?:謝謝|感謝|感恩|多謝|謝啦|謝|3q|thanks|thank|thx|辛苦)|ok+|okay|okok|好+|好喔|好滴|了解|瞭解|知道|懂|明白|清楚|原來如此|原來是這樣|原來|收到|沒問題|沒事|沒有問題|不用|先這樣|這樣就好|這樣就可以|沒有其他問題|沒有別的問題|沒有|太好|讚|棒|好棒|很棒|厲害|很有幫助|有幫助|對|是|是的|沒錯|嗯|(?:你|您|妳|小屏|這個|這)?(?:真的是|真的|真是|好|真|很|太|超級|超|非常)(?:厲害|棒|讚|貼心|聰明|專業|快|強|親切|可愛|方便|有用|好用|清楚|詳細|感謝|優秀|仔細|細心)(?:了)?)+')],
     ['ability', W('(?:你|您|妳|小屏|這裡|這邊|櫃檯)?(?:到底)?(?:會|能|可以|可)(?:做|幫忙|幫我|幫|回答|處理|服務|查)(?:我|忙|我們)?(?:做|查|處理|回答)?(?:什麼|甚麼|哪些|啥)(?:事情|事|問題|忙|東西|業務)?|(?:我)?(?:可以|能)問(?:你|您|妳)?(?:什麼|甚麼|哪些|啥)(?:問題|事情|事)?|(?:這個|這)?(?:網站|系統|櫃檯|頁面|東西)?(?:要)?(?:怎麼|如何)(?:用|使用|操作)|有(?:什麼|哪些)(?:功能|服務)|(?:使用|操作)說明|功能介紹')],
     ['intro', /^(?:不好意思|請問|你好|您好|嗨|哈囉|小屏|安安|那)*(?:我)?(?:有(?:個|一個|一些|幾個|點)?(?:問題|事情|事)(?:想|要)?(?:問|請教|詢問)?|(?:想|要|可以|能|可不可以)?(?:請教|請問|詢問|諮詢|問)(?:一下|你|您|看看|個|一個|一些|幾個)*(?:問題|事情|事|(?:有關|關於)?(?:人民團體|社團|團體|協會)(?:的)?(?:事情|事|問題|業務)?|會務(?:的)?(?:問題|事)?)?)(?:可以|方便)?(?:嗎|呢|一下|喔|啊|的)*$/],
   ];
@@ -111,6 +111,7 @@
   const said = t => { const i = t.search(PRON), h = t.slice(0, i); return i > 0 && (/人|員工|者|志工|廠商|老師|幹部|朋友|鄰居|太太|先生|兒子|女兒|家屬/.test(h) || entsOf(h).some(e => e.cat === 'role')); };
   const THIS = /^(?:這樣|這個|那個|這種情形|這種情況|這種|這|此)/;
   const ASKW = /嗎|呢|怎麼|怎樣|如何|什麼|甚麼|哪|多少|幾|多久|誰|能不能|可不可以|要不要|是不是|有沒有|會不會|行不行|算不算|需不需要|是否|可否|何時/;
+  const OFFICE = /^(?:請問|那|所以)*(?:(?:你們|妳們|您們|縣府|縣政府|社會處|承辦|櫃檯|辦公室|你|您)(?:的|那邊|那裡)?(?:辦公|上班|服務|受理|營業)?(?:地址|地點|位置|在哪|在什麼地方|怎麼去|怎麼走|幾點|時間|電話|停車|有停車)|(?:辦公|上班|服務|受理|營業)時間|幾點(?:上班|下班|開門|關門|休息|開始上班)|中午(?:有沒有|有|會|要)?(?:休息|上班|開)|(?:週|星期|禮拜)[六日天].{0,3}(?:上班|有開|有人|辦公))/;
   const strip = t => nfk(t).replace(/[，,。；;？?！!、\s]+$/g, '').replace(/(?:的話)?(?:呢|啊|呀|喔|哦|咧|哩|耶|欸|啦)+$/, '');
   // 「X呢」「X也一樣嗎」「如果是X呢」→ X（只剩一個名詞）
   function swapTarget(body) {
@@ -147,7 +148,8 @@
       const y = x.replace(/(?:寫|填|做|辦理?|送|繳|開|報|附|帶|收|花|處理|用|找)+$/, '');
       return y.length >= 2 ? y : x;
     }).filter(c => c.length >= 2);
-    const good = cs.filter(c => hasTopic(c) || entsOf(c).length);
+    const intro = /^是[^，]{0,8}(?:理事長|總幹事|秘書長?|會計|出納|監事|理事|會員|社員|志工|幹部|新手)$/, body = cs.filter(c => !intro.test(c)); // 「我是會計，要做年度報表」：前半只是自我介紹
+    const good = (body.length ? body : cs).filter(c => hasTopic(c) || entsOf(c).length);
     return (good.length ? good.slice(-2) : cs.slice(-1)).join('').slice(0, 24);
   }
   /* 拿掉疑問詞、虛詞、泛用的動詞和名詞之後，這句話還剩多少自己的內容。
@@ -164,6 +166,10 @@
     const ents = entsOf(body), topic = hasTopic(body);
     if (PRON.test(body) && !said(body) && (!ents.some(e => e.cat === 'role') || /^(?:他|她)(?!人)/.test(body))) return { kind: 'pronoun', body };
     if (THIS.test(b)) return { kind: 'this', body };
+    // 「理事會通過也不行嗎」「監事同意就可以嗎」：在問上一件事加上這個條件行不行
+    if (b.length <= 14 && !MAIN.test(body) && /(?:也|還是|都|就)(?:不行|不可以|不能|不用|不需要|可以|行|需要)(?:了)?(?:嗎|喔|呢|吧|是嗎|對嗎)+$/.test(b)) return { kind: 'slot', body, own: 0, cond: true };
+    // 問縣府自己的事（地址、上班時間），和前面在聊什麼無關
+    if (OFFICE.test(b)) return null;
     // 句子本身已經講清楚一件事（自己的內容夠多，或分成兩句在講前因後果），就是新的問題
     const o = own(body); if (o >= 5 || (!lead && b.length >= 12 && clausesOf(body).length >= 2)) return null;
     if (!ents.length && !topic) return ASKW.test(b) || lead || b.length <= 8 ? { kind: 'slot', body, own: o, lead: !!lead } : null;
@@ -282,12 +288,13 @@
         const ms = h.LU && bank.length ? match(h.LU, bank, text, prev, f, grp) : [], m = ms[0];
         let target = '', how = '';
         if (m && m.score >= 0.72) { target = m.q; how = 'bank'; }
-        else if (!fix && (f.kind === 'slot' ? (f.own >= 3 && (dry(f.body) || !c.texts.some(x => dry(withGroup(x, grp))))) || (f.own === 2 && !f.lead && h.LU && h.LU.understand && h.LU.understand(text, bank))
+        else if (!fix && !f.cond && (f.kind === 'slot' ? (f.own >= 3 && (dry(f.body) || !c.texts.some(x => dry(withGroup(x, grp))))) || (f.own === 2 && !f.lead && ((h.LU && h.LU.understand && h.LU.understand(text, bank)) || (dry(f.body) && !c.texts.some(x => dry(withGroup(x, grp))))))
           : f.kind === 'soft' && f.own >= 3 && !c.texts.some(x => dry(withGroup(x, grp))) && dry(f.body))) {
           // 有自己的內容、接上一題又沒有更合適的答案：照原句回答；雲端也找不到時，再請 Claude 連同上一題看一次（maybe）
           return Object.assign(f.lead ? { type: 'fixed', text: f.body, raw } : { type: 'pass' }, { maybe: true });
         }
         else { const cs = c.texts.map(x => withGroup(x, grp)); target = f.kind === 'swap' ? cs[0] : cs.find(x => dry(x)) || cs[0]; how = 'compose'; } // 換對象的問法直接用換好的句子；其他的先挑站內有直接答案的說法
+        if (how === 'compose' && f.kind === 'slot' && !f.cond && !fix && !f.lead && (!grp || grp === '協會')) { const own1 = dry(f.body); if (own1 && own1 === dry(target)) return { type: 'pass', maybe: true }; }
         if (bare(target) === bare(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
         return { type: 'follow', kind: f.kind, text: target, raw, how, cands: ms.slice(0, 4), body: f.body, alts: c.texts.filter(x => x !== target).slice(0, 3), root: f.kind === 'swap' ? target : f.kind === 'soft' || f.kind === 'slot' ? prev.root || prev.q : target };
       }
@@ -319,11 +326,13 @@
   function has(q) { const b = bankOf(); if (!b.length) return false; if (!bankSet || bankN !== b.length) { bankSet = new Set(b.map(bare)); bankN = b.length; } return bankSet.has(bare(q)); }
   const BADT = /難倒小屏|是不是要問|請選擇|查無符合|想先確認|小屏分開回答/;
   // 不顯示畫面，先看站內規則對這句話有沒有直接的答案（回傳答案標題）
-  function dry(q) {
+  function dry(q, again) {
     try {
       for (const n of ['factCalc', 'gapAnswer']) { const r = typeof window[n] === 'function' ? window[n](q) : null; if (r && r.title) return r.title; }
       const r = typeof verifiedRoundAnswer === 'function' ? verifiedRoundAnswer(q, {}) : null;
-      return r && typeof r === 'object' && r.title && !BADT.test(r.title) ? String(r.title) : '';
+      if (r && typeof r === 'object' && r.title && !BADT.test(r.title)) return String(r.title);
+      const c = !again && typeof window.paraphraseCanon === 'function' ? window.paraphraseCanon(q) : ''; // 換句話說：對得到已核對的標準問句，也算有答案
+      return c && bare(c) !== bare(q) ? dry(c, true) || (has(c) ? c : '') : '';
     } catch (e) { return ''; }
   }
   const isMenu = t => /是不是要問|請選擇|想先確認|小屏分開回答|想了解|哪一項|哪一種|先確認|先選/.test(t);
@@ -433,7 +442,8 @@
       plain(q, { title: '結論：' + say, summary: (hit || t2) + (why ? '\n\n' + (/^(?:但|不過|除非|如果)/.test(why) ? '' : '原因：') + cut(why, 110) : ''), choices: [ch('法條在哪裡'), ch('看完整的說明', '再說一次')], choiceHeading: '接下來', mood: ['talk point', '結論在這裡'] });
     },
     next(q) {
-      const L = S.last; if (!L) return NOLAST(q);
+      let L = S.last; if (!L) return NOLAST(q);
+      if (!(L.a.steps || []).length && S.flow && S.flow !== L && Date.now() - S.flow.at < FRESH && !/^\s*(?:\d+[.、．)）]|第[一二三四五六]步)/m.test(String(L.a.summary || ''))) L = S.flow;
       const a = L.a, st = (a.steps || []).map(x => Array.isArray(x) ? [x[0], lite(x[1] || '')] : ['', lite(x)]).filter(x => x[0] || x[1]);
       const items = st.length ? [] : sentences(a.summary).map(x => x.trim()).filter(x => /^(?:\d+[.、．)）]|第[一二三四五六]步)/.test(x)).map(x => cut(x, 80));
       if (st.length) return plain(q, { title: '先做這一步：' + (st[0][0] || cut(st[0][1], 26)), summary: (st[0][0] ? st[0][0] + '：' : '') + st[0][1] + (st.length > 1 ? '\n\n接著依序是：\n' + st.slice(1, 6).map((x, i) => (i + 2) + '. ' + (x[0] || cut(x[1], 40)) + (x[0] && x[1] ? '（' + cut(x[1], 40) + '）' : '')).join('\n') : ''), docs: a.docs || [], choices: [ch('有範本嗎'), ch('要多久'), ch('看完整的說明', '再說一次')], choiceHeading: '接下來', mood: ['talk point', '一步一步來'] });
@@ -536,6 +546,18 @@
     }, 120);
   }
   if (typeof window.askWithoutRoute !== 'function') window.askWithoutRoute = nextAsk; // 理解層換成標準問句重問時用，不再當成民眾新的一句話
+  /* 前面問過的話（最多兩句）：請 Claude 核對答案時一併附上，它才知道「多久會下來」「可以叫我兒子去嗎」是在問哪一件事。
+     實測（2026-12-22）：附上前文後，這類句子多半能找到題庫裡的那一題；和前文無關的新問題也不會被帶偏 */
+  const HIST = [];
+  let ctxOf = null;
+  function remember(raw) {
+    const now = Date.now(), pii = x => typeof scrubPII === 'function' && scrubPII(x) !== x;
+    const old = HIST.filter(x => now - x.at < 10 * 60e3 && bare(x.q) !== bare(raw) && !pii(x.q)).slice(-2).map(x => x.q.replace(/[\s「」<>]+/g, ' ').trim().slice(0, 42));
+    ctxOf = old.length && raw.length <= 60 && !pii(raw) ? { raw, before: old.join('；'), say: raw } : null;
+    HIST.push({ q: raw, at: now }); if (HIST.length > 6) HIST.shift();
+  }
+  // 這一題（還原後的句子）送雲端核對時要附的前文；民眾已經換題就不附
+  const context = text => { if (!ctxOf) return null; const T = S.turn, b = bare(text); return b === bare(ctxOf.raw) || (T && bare(T.raw) === bare(ctxOf.raw) && bare(T.text) === b) ? { before: ctxOf.before, say: ctxOf.say, follow: !!(T && T.how === 'follow') } : null; };
   let running = false;
   ask = async function (q) {
     const raw = String(q == null ? '' : q).trim();
@@ -553,6 +575,7 @@
       if (S.act === 'sample' && /^(?:那|是|要)*(?:在|去)?哪(?:裡|邊|兒)?(?:呢|啊)?$/.test(bare(raw))) return await reply.sample(raw);
       S.act = p.type === 'act' ? p.act : '';
       if (p.type === 'act') return await reply[p.act](raw);
+      remember(raw);
       if (p.type === 'self') return await tellGroup(raw, p.group);
       if (p.type === 'follow') p.text = await refine(p);
       if (p.type === 'follow' || p.type === 'group' || p.type === 'fixed') {
@@ -622,6 +645,7 @@
     if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: mine && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
     if (!isMenu(title) && !isMiss(title, rec.a)) {
       S.last = { q: text, a: rec.a, title, turn: mine ? T : null, at: Date.now() }; S.wrongs = 0;
+      if ((rec.a.steps || []).length >= 3) S.flow = S.last;
       later(rec, title, text);
     }
   }
@@ -650,5 +674,5 @@
   const css = document.createElement('style');
   css.textContent = '.dlg-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--soft,#f6f1e8);font-size:.95em;line-height:1.7}.dlg-note b{font-weight:700}.dlg-not{font:inherit;font-size:.95em;color:var(--primary);background:none;border:0;border-bottom:1px solid currentColor;padding:4px 0;cursor:pointer;min-height:32px}.dlg-point{margin:0 0 14px;padding:14px 18px;border:1.5px solid var(--sun);border-radius:14px;background:var(--surface);line-height:1.85}.dlg-point strong{display:block;color:var(--primary);font-size:.92rem;margin-bottom:4px}.dlg-next{margin:22px 0 4px}.dlg-next h3{font-size:1rem;margin:0 0 8px}.dlg-quick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px}.dlg-quick button{font:inherit;font-size:.95rem;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;min-height:42px;cursor:pointer}.dlg-quick button:hover{border-color:var(--primary);color:var(--primary)}.dlg-quick button:focus-visible,.dlg-not:focus-visible{outline:3px solid var(--sun);outline-offset:2px}#board.ac-wait .dlg-next,#board.ac-wait .dlg-quick{display:none}@media print{.dlg-quick,.dlg-next,.dlg-not{display:none}}';
   document.head.append(css);
-  window.Dialogue = { state: S, dry, near, localNear, formsFor, has, typedText: t => (S.turn && bare(S.turn.raw) === bare(t) ? S.turn.text : t) };
+  window.Dialogue = { state: S, context, dry, near, localNear, formsFor, has, typedText: t => (S.turn && bare(S.turn.raw) === bare(t) ? S.turn.text : t) };
 })(typeof window !== 'undefined' ? window : globalThis);
