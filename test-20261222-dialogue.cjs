@@ -110,4 +110,7 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
   // 「他」：連前因一起問有專門的答案時，用那一則
   r = af2('可以開除他嗎', '有會員欠會費三年了', '會費怎麼訂'); assert.ok(/欠會費/.test(r.text) && /開除會員/.test(r.text), r.text);
   r = D.plan('可以換掉他嗎', { prev: { q: '我們理事長都不開會', title: '理事長一直不開會', at: Date.now() }, group: '' }, { bank: [], has: () => false, dry: q => (/不開會/.test(q) ? '理事長一直不開會' : /換掉理事長/.test(q) ? '罷免理事長' : ''), dryText: () => '' }); assert.equal(r.text, '可以換掉理事長嗎'); }
+// 「小屏講的可以當依據嗎」問的是可不可信，不是要看法條；抱怨之後才講真正的問題，取後半句
+assert.equal(D.actOf('可以當依據嗎'), ''); assert.equal(D.actOf('依據是什麼'), 'source');
+assert.equal(D.correction('你剛剛講的我聽不懂，我只是想知道要不要重新立案'), '要不要重新立案'); assert.equal(D.correction('我只是想知道會費要繳多少'), '會費要繳多少'); assert.equal(D.correction('我想知道會費要繳多少'), '');
 console.log('test-20261222-dialogue: ok');

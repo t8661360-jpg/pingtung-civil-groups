@@ -425,7 +425,7 @@ function noticeAnswer(t,today){
 }
 /* 「最快哪天可以開」「月底前來得及開大會嗎」 */
 function earliestAnswer(t,today){
- if(!/最快|最早|來得及|趕得及|趕得上|來不及/.test(t)||/過期|已經過|過了|超過|通知|紀錄|記錄|報|送|補助|成立大會|臨時|預算|決算|撤銷|罰|如果|沒開|沒有開|先通過|勸募|募款|捐款|救災|申請/.test(t)||/\d月\d/.test(t))return null;
+ if(!/最快|最早|來得及|趕得及|趕得上|來不及/.test(t)||/過期|已經過|過了|超過|通知|紀錄|記錄|報|送|補助|成立大會|臨時|預算|決算|撤銷|罰|如果|沒開|沒有開|先通過|勸募|募款|捐款|救災|申請|到期|屆滿|任期|任滿/.test(t)||/\d月\d/.test(t))return null;
  const asm=/大會|改選/.test(t),brd=!asm&&/理事會|監事會|理監事會/.test(t);if(!asm&&!brd)return null;
  const T=dayOf(today),n=asm?15:7,E1=addDays(T,n),f=d=>short(d,T);
  return ans('會議與選舉','今天就發通知的話，'+(asm?'會員大會':'理事會、監事會')+'最快 '+f(E1)+'（'+week(E1)+'）才能開',
@@ -441,7 +441,7 @@ function termEndAnswer(t,today){
  let m=t.match(/(?:民國)?(\d{2,3}|20\d{2})年(\d{1,2})月(?:(\d{1,2})[日號]?)?/);if(!m)return null;
  let y=+m[1];if(y<200)y+=1911;const mo=+m[2],d=m[3]?+m[3]:0;if(!(mo>=1&&mo<=12)||d>31)return null;
  const pre=t.slice(0,m.index),post=t.slice(m.index+m[0].length);
- if(/(?:到|至|屆滿日?|到期日?|期滿|為止)(?:是|在|為)?$/.test(pre)||/^(?:就|才|會|要)?(?:到期|屆滿|期滿|為止)/.test(post)||!/^.{0,12}(?:改選|選出|選的|選上|當選|就任|上任|接任|理事會|成立|選)/.test(post))return null; /* 「任期到3月15日」說的是期滿那天，不是改選那天 */
+ if(/(?:到|至|屆滿日?|到期日?|期滿|為止)(?:是|在|為)?$/.test(pre)||/^(?:就|才|會|要|是)?(?:這一?屆|本屆|理監事|理事長|理事|監事|我們)?(?:的)?(?:任期)?(?:就|才|會|要)?(?:到期|屆滿|期滿|滿期|任滿|為止|結束)/.test(post)||!/^.{0,12}(?:改選|選出|選的|選上|當選|就任|上任|接任|理事會|成立|選)/.test(post))return null; /* 「任期到3月15日」說的是期滿那天，不是改選那天 */
  const S0=new Date(Date.UTC(y,mo-1,d||1));if(d&&S0.getUTCMonth()!==mo-1)return null;
  const T=dayOf(today),rest=t.slice(0,m.index)+t.slice(m.index+m[0].length),yy=rest.match(/(?:任期|1任|一任|1屆|一屆|做|當|任)(?:是|有|為)?(\d)年|(\d)年1?一?(?:任|屆)|(\d)年任期/),n=yy?+(yy[1]||yy[2]||yy[3]):0;
  if(n&&(n<1||n>4))return null;
