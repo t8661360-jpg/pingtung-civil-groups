@@ -138,7 +138,7 @@
   // 上一題的主題（拿掉疑問的部分）：「協會要解散，要怎麼辦」→「協會解散」、「要怎麼申請補助」→「申請補助」、「會議紀錄要寫什麼」→「會議紀錄」
   const LEADIN = /^(?:請問一下|想請問一下|想請問|請問|想問一下|想問|我想問|我要問|我想要|我想|我們想要|我們想|我們要|我們|我|那麼|那|如果|還有|所以)+/;
   const MODAL = '(?:要|該|需要|應該|可以|可不可以|能不能|能|是不是|有沒有|會不會|到底|必須|得|還|才|一定)*';
-  const QTAIL = new RegExp(MODAL + '(?:寫|填|做|辦|送|繳|開|報|附|帶|準備|收|花|找|跟|用|注意|處理|申請|等)*(?:到)?(?:怎麼辦理?|怎麼處理|怎麼做|怎麼弄|怎麼寫|怎麼填|怎麼樣|怎樣|多久(?:時間|一次|之?內|之?前)?|多少錢|多少(?:個)?人?|幾次|幾年|幾屆|幾天(?:之?前|之?內)?|幾個(?:人|月)?|幾人|幾位|幾份|什麼時候|何時|哪些(?:東西|文件|資料)?|什麼(?:東西|文件|資料)?|誰|哪裡|哪一?個)(?:出席|同意|通過|到場?|來)?(?:申請|辦理?|開|送|才(?:會|可以|能|行|夠|算)+[一-鿿]{0,3})?$');
+  const QTAIL = new RegExp(MODAL + '(?:寫|填|做|辦|送|繳|開|報|附|帶|準備|收|花|找|跟|用|注意|處理|申請|等)*(?:(?<!不)到)?(?:怎麼辦理?|怎麼處理|怎麼做|怎麼弄|怎麼寫|怎麼填|怎麼樣|怎樣|多久(?:時間|一次|之?內|之?前)?|多少錢|多少(?:個)?人?|幾次|幾年|幾屆|幾天(?:之?前|之?內)?|幾個(?:人|月)?|幾人|幾位|幾份|什麼時候|何時|哪些(?:東西|文件|資料)?|什麼(?:東西|文件|資料)?|誰|哪裡|哪一?個)(?:出席|同意|通過|到場?|來)?(?:申請|辦理?|開|送|才(?:會|可以|能|行|夠|算)+[一-鿿]{0,3})?$');
   function coreOf(prevQ) {
     const cs = clausesOf(prevQ).map(c => {
       let x = c.replace(LEADIN, '').replace(/(?:嗎|呢|啊|喔|吧)+$/, '');
@@ -277,6 +277,7 @@
   const NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   const nthOf = raw => { const m = bare(raw).match(NTH); return m ? NUM[m[1]] || Number(m[1]) : 0; };
   const FRESH = 30 * 60e3; // 隔太久就不當成接著問
+  const saying = t => { const b = bare(t); return b.length >= 5 && b.length <= 24 && !/[嗎呢?？]|怎|如何|什麼|甚麼|哪|誰|幾|多少|多久|可以|能不能|要不要|需不需要|是否|是不是|有沒有|會不會|為何|想|我要|我們要|請|查|規定|流程|(?<!沒)辦法|範本|名冊|電話|地址/.test(nfk(t)) && /了$|不|沒|無法|被|一直|忘|錯|壞|吵|告|出國|有事|過世|住院/.test(nfk(t)) && aboutOrg(t); };
   function plan(raw, st, h) {
     const bank = h.bank || [], dry = h.dry || (() => ''), has = h.has || (() => false), now = h.now || Date.now();
     if (INTERNAL.test(raw)) return { type: 'pass' };
@@ -332,10 +333,12 @@
       if (g === '社區發展協會' && !dry(t2) && dry(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' }; // 社區發展協會的會務適用人民團體法，沒有專屬答案時用一般協會的答案
       return { type: 'group', text: t2, raw, group: g };
     }
+    // 只講了情況、沒有問句（「會員大會我沒辦法參加」「會費收不到」）：當成在問怎麼辦；原句本來就有直接答案的不動
+    if (!exact && saying(text) && !dry(text)) { const t = text.replace(/[。！!～~，,\s]+$/, '') + '怎麼辦'; if (dry(t)) return { type: 'fixed', text: t, raw }; }
     return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
   }
 
-  const core = { plan, own, groupsIn, withGroup, nthOf, nfk, bare, entsOf, rolesOf, hasTopic, actOf, correction, selfGroup, kindOfGroup, followType, compose, coreOf, swapInto, swapTarget, match, ENT, clausesOf };
+  const core = { plan, saying, own, groupsIn, withGroup, nthOf, nfk, bare, entsOf, rolesOf, hasTopic, actOf, correction, selfGroup, kindOfGroup, followType, compose, coreOf, swapInto, swapTarget, match, ENT, clausesOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   root.DialogueCore = core;
 

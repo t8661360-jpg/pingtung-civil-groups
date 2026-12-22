@@ -101,6 +101,10 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
   assert.equal(D.plan('會費可以不要收嗎', { prev: { q: '發起人外縣市的可以算嗎', title: 'x', at: Date.now() }, group: '' }, h4).type, 'pass');
   const t5 = q => (/會議紀錄/.test(q) ? '會議紀錄必載三項：開會日期、出缺席、決議' : /格式/.test(q) ? '會議紀錄寫錯了怎麼辦' : ''), h5 = { bank: [], has: () => false, dry: t5, dryText: t5 };
   assert.equal(D.plan('要用什麼格式', { prev: { q: '會議紀錄要寫什麼', title: t5('會議紀錄'), at: Date.now() }, group: '' }, h5).type, 'follow');
+  // 只講情況、沒有問句：當成在問怎麼辦；原句就有直接答案的、團體名稱、已經是問句的都不動
+  const h6 = { bank: [], has: () => false, dry: q => (/收不到怎麼辦|不能到怎麼辦/.test(q) ? '有答案' : /證書不見/.test(q) ? '申請補發' : ''), dryText: () => '' }, none = { prev: null, group: '' };
+  assert.equal(D.plan('會費收不到', none, h6).text, '會費收不到怎麼辦'); assert.equal(D.plan('會費收不到', none, h6).type, 'fixed'); assert.equal(D.plan('立案證書不見了', none, h6).type, 'pass');
+  for (const q of ['屏東縣登山協會', '協會要改選', '想成立協會', '會費收不到可以停權嗎', '會員名冊']) assert.equal(D.plan(q, none, h6).type, 'pass', q);
   // 「他」：連前因一起問有專門的答案時，用那一則
   r = af2('可以開除他嗎', '有會員欠會費三年了', '會費怎麼訂'); assert.ok(/欠會費/.test(r.text) && /開除會員/.test(r.text), r.text);
   r = D.plan('可以換掉他嗎', { prev: { q: '我們理事長都不開會', title: '理事長一直不開會', at: Date.now() }, group: '' }, { bank: [], has: () => false, dry: q => (/不開會/.test(q) ? '理事長一直不開會' : /換掉理事長/.test(q) ? '罷免理事長' : ''), dryText: () => '' }); assert.equal(r.text, '可以換掉理事長嗎'); }
