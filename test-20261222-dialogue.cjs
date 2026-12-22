@@ -83,4 +83,10 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
   assert.equal(D.plan('我被選上理事可是我不想做', st('question'), H('當選了不想當：可以放棄')).type, 'pass');
   assert.equal(D.plan('理事任期幾年', st('question'), H('合作社理監事任期：最長三年')).type, 'group');
   assert.equal(D.plan('我被選上理事可是我不想做', st('self'), H('')).type, 'group'); }
+// 自己的內容夠多、接上一題的答案卻完全沒講到：是另一件事，不硬接
+{ const T = m => Object.entries(m), text = q => (/開收據/.test(q) ? '收了錢沒開收據：盡快向承辦確認補救方式' : /搬家/.test(q) ? '會址變更的公文和同意書怎麼寫' : /臨時提案/.test(q) ? '大會的臨時動議：能不能提要看章程' : ''), h = { bank: [], has: () => false, dry: q => text(q), dryText: q => text(q) };
+  const after = (q, prev) => D.plan(q, { prev: { q: prev, title: text(prev), at: Date.now() }, group: '' }, h);
+  assert.equal(after('有人冒名投票怎麼辦', '收了會費忘記開收據可以補開嗎').type, 'pass');
+  assert.equal(after('投影設備一定要有嗎', '臨時提案可以嗎').type, 'pass');
+  assert.equal(after('房東同意書要附嗎', '協會想搬家').type, 'follow'); }
 console.log('test-20261222-dialogue: ok');

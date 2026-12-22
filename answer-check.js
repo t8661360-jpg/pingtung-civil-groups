@@ -34,6 +34,8 @@
   const MISS = /^您是不是要問以下相關的問題？$|難倒小屏|^小屏找不到直接的答案/;
   const NOANS = '（站內還沒有找到答案）';
   const FIXED = '抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～';
+  // 標題雖然是「難倒小屏」，內文卻寫明「法規查得到什麼、查不到什麼」的答案（逐題人工寫的）：取出那段說明
+  const explained = a => { const t = String(a && a.summary || ''); if (!t.startsWith(FIXED)) return ''; const x = t.slice(FIXED.length).trim(); return x.replace(/(?:請洽|請電洽|可電洽)?[^。]{0,16}縣府總機[^。]*。?$/, '').length >= 30 ? x : ''; };
   const board = () => document.querySelector('#board');
   const titleNow = () => ((board() && board().querySelector('.atitle')) || {}).textContent || '';
   /* flow：這一題目前走到哪一步。check＝正在問雲端；rescue＝已改用題庫另一題重新回答，等新答案出來。
@@ -128,6 +130,19 @@
     if (r.by === 'claude' && r.pick) return near.find(x => pickFits(raw, x, lu, r.by) && (like(raw, x) >= 0.1 || semTop.includes(x))) || '';
     return '';
   }
+  /* 民眾問監事會、現在的答案講的也是監事會同一件事，換過去的那一題卻是講會員大會的：不換，照原答案顯示。
+     （2026-12-22 實測：「監事會的紀錄要給縣府嗎」原本答對，Claude 挑了沒寫哪一種會議的「會議記錄要交給縣府嗎」，答案變成會員大會紀錄 30 日內報備查） */
+  const BODY = /會員代表大會|社員代表大會|會員大會|社員大會|大會|理監事(?:聯席)?會議?|理事會議?|監事會議?/g;
+  const bodiesOf = t => { const o = new Set(); for (const m of String(t || '').match(BODY) || []) { if (/大會/.test(m)) o.add('大會'); else { if (/理/.test(m)) o.add('理事會'); if (/監/.test(m)) o.add('監事會'); } } return o; };
+  const meets = (a, b) => [...a].some(x => b.has(x));
+  const answerOf = pick => { const d = DG(); let t = ''; try { t = d && d.dry ? d.dry(pick) : ''; } catch (e) {} return t || pick; };
+  function otherBody(raw, title, title2) {
+    const r = bodiesOf(raw), t = bodiesOf(title), p = bodiesOf(title2);
+    if (!r.size || !p.size || !meets(r, t) || meets(r, p)) return false;
+    const w = nq(raw.replace(BODY, '')), y = nq(title.replace(BODY, '')); // 會議以外的字也要對得上（紀錄、通知、人數…），才算現在的答案講的是同一件事
+    for (let i = 0; i + 2 <= w.length; i++) if (/[一-鿿]{2}/.test(w.slice(i, i + 2)) && y.includes(w.slice(i, i + 2))) return true;
+    return false;
+  }
   function menuList(raw, top, lu) {
     const su = SU(), t = (top || []).map(x => typeof x === 'string' ? { q: x, s: 1 } : x);
     return (su && typeof su.menuOf === 'function' ? su.menuOf(raw, { top: t }, { ...lu, sameType: (a, b) => typeOk(a, b, lu) }) : t.map(x => x.q)).slice(0, 5);
@@ -140,10 +155,11 @@
      Claude 自己列的相近題優先；不到三題時，用語意查詢補上（相似度 0.72 以上、重排分數 0.98 以上，團體類型一致）。
      問句完全沒提到團體會務的（機車被偷、報所得稅）不補，避免列出不相干的題目 */
   const ORG = /協會|公會|工會|團體|社團|社區|合作社|社員|理事|監事|會員|大會|章程|會費|志工|補助|縣府|立案|總幹事|圖記|勸募|募款|改選|會址/;
-  function noAnswer(raw, top, lu, already, sem) {
+  function noAnswer(raw, top, lu, already, sem, keep) {
     const rel = menuList(raw, top, lu);
     if (rel.length < 3 && ORG.test(raw)) for (const t of (sem && sem.top) || []) { if (rel.length >= 4) break; if (t && t.q && t.q !== raw && t.s >= 0.72 && t.r >= 0.98 && !rel.includes(t.q) && typeOk(raw, t.q, lu)) rel.push(t.q); }
-    if (rel.length >= 2) {
+    if (keep) renderAnswer(raw, Object.assign({}, keep, { related: rel, guarded: true, semantic: true })); // 說明留著，相近的題目列在下面
+    else if (rel.length >= 2) {
       renderAnswer(raw, { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',
         summary: '站內還沒有和您的問題完全一樣的題目，怕答錯所以先不直接回答。下面是意思最接近的幾題，請點選最接近您想問的；都不是的話，可以把情況講具體一點再問一次，或電洽承辦人員。',
         related: rel, steps: [], docs: [], laws: [], notes: [], actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }], questionState: { focus: 'answer-check-menu' }, guarded: true, semantic: true });
@@ -186,27 +202,34 @@
         if (lu.busy() || !a || !title) return out;
         const f = flow; flow = null;
         if (MISS.test(title) && !a.semantic) noAnswer(f.raw, f.top, lu, true);
+        else if (f.a && otherBody(f.raw, f.title, title)) { // 換過去才知道那一則講的是另一種會議：還原原本的答案
+          flow = { raw: f.raw, stage: 'done', at: Date.now() }; if (window.__answerCheckLast) window.__answerCheckLast.kept = f.pick;
+          if (f.canon) window.__p1Display = f.canon;
+          renderAnswer(f.q, f.a);
+        }
         return out;
       }
       if (lu.busy()) return out;
       if (flow && flow.raw === raw && Date.now() - flow.at < 12000) return out; // 這一題還在檢查（或剛做完）
       const kind = takes(raw, a, title);
       if (!kind) { if (held) report(held); return out; }
-      if (!hold(raw, title, kind === 'miss')) return out;
-      const me = waiting, f = flow = { raw, title, stage: 'check', at: Date.now(), pick: '', top: [] };
+      const known = kind === 'miss' ? explained(a) : ''; // 難倒小屏，但有寫明查得到哪些規定
+      if (!hold(raw, title, kind === 'miss' && !known)) return out;
+      const me = waiting, f = flow = { raw, title, stage: 'check', at: Date.now(), pick: '', top: [], q, a: kind === 'answer' ? a : null, canon: window.__p1Display && window.__p1Display.canon === q ? window.__p1Display : null };
       const same = () => current === raw && titleNow().trim() === title;
       const su = SU(), sem = su && su.search ? su.search(raw).catch(() => null) : Promise.resolve(null); // 免費的語意查詢同時做，用來核對 Claude 報的題號
       const ctx = ctxFor(raw);
-      ask(raw, kind === 'miss' ? NOANS : title, kind === 'miss' ? '櫃檯目前沒有找到這一題的答案。' : a.summary, ctx).then(async r => {
+      ask(raw, known ? '本站查得到的相關規定，其他部分請洽承辦' : kind === 'miss' ? NOANS : title, known || (kind === 'miss' ? '櫃檯目前沒有找到這一題的答案。' : a.summary), ctx).then(async r => {
         if (waiting !== me) return; // 等待期間畫面已經換了
         window.__answerCheckLast = { q: raw, title, verdict: r ? r.verdict : 'fallback', pick: r && r.pick, by: r && r.by };
-        if (!r) { release(); flow = null; if (kind === 'miss' || held) report(raw); if (same() && su && su.takeOver) su.takeOver(raw, q, a, title, kind); return; }
-        if (r.verdict === 'ok' && kind === 'answer') { held = ''; return release(); }
+        if (!r) { release(); flow = null; if (kind === 'miss' || held) report(raw); if (!known && same() && su && su.takeOver) su.takeOver(raw, q, a, title, kind); return; }
+        if (r.verdict === 'ok' && (kind === 'answer' || known)) { held = ''; return release(); }
         // 模型挑回「和民眾問的一字不差（或只差標點空白）」的題庫原題，代表現在的答案就是那一題的答案，照常顯示
         if (r.verdict === 'swap' && nq(r.pick) === nq(raw)) return release();
         const s = r.verdict === 'swap' ? await Promise.race([sem, new Promise(z => setTimeout(() => z(null), 1200))]) : null;
         if (waiting !== me) return;
         const pick = r.verdict === 'swap' ? choose(raw, r, lu, s, ctx) : '';
+        if (pick && kind === 'answer' && otherBody(raw, title, answerOf(pick))) { held = ''; if (window.__answerCheckLast) window.__answerCheckLast.kept = pick; flow = null; return release(); }
         if (window.__answerCheckLast) window.__answerCheckLast.used = pick;
         if (pick) {
           held = ''; f.stage = 'rescue'; f.pick = pick; f.top = (r.top || []).filter(x => (x.q || x) !== pick); f.at = Date.now();
@@ -225,10 +248,10 @@
         const near = await Promise.race([sem, new Promise(z => setTimeout(() => z(null), 900))]);
         if (waiting !== me) return;
         release(); flow = null;
-        if (same()) noAnswer(raw, r.top, lu, kind === 'miss', near);
+        if (same()) noAnswer(raw, r.top, lu, kind === 'miss', near, known ? a : null);
       }).catch(() => { if (waiting === me) release(); });
     } catch (e) { release(); }
     return out;
   };
-  window.AnswerCheck = { defer, ask, release, on: () => on, takes, choose, typeOk };
+  window.AnswerCheck = { defer, ask, release, on: () => on, takes, choose, typeOk, otherBody, explained };
 })();

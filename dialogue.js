@@ -267,6 +267,10 @@
   }
   const aboutOrg = t => hasTopic(t) || entsOf(t).some(e => e.cat !== 'group' && e.cat !== 'place');
   const NODIR = /名冊|哪些(?:協會|團體|社團|公會|合作社)|幾個(?:協會|團體|社團|公會|合作社)|承辦|電話|分機/;
+  /* 接上一題組出來的句子，答案裡有沒有講到民眾這句話自己的字（「有人冒名投票怎麼辦」接在「忘記開收據可以補開嗎」後面，組出來的答案完全沒提到冒名、投票，就是另一件事） */
+  const ASKING = /怎麼辦|怎麼處理|怎麼樣|會怎樣|怎樣|怎麼|如何|什麼時候|什麼|多久|多少|哪些|哪裡|哪|誰|為什麼|可不可以|能不能|要不要|需不需要|是不是|有沒有|會不會|可以|需要|應該|必須|一定|有人|我們|你們|他們|自己|別人|[嗎呢吧啊喔嘛的了要能會有沒不]/g;
+  const ownWords = t => bare(t).replace(ASKING, ' ').split(/ +/).filter(x => x.length >= 2);
+  const mentions = (answer, body) => ownWords(body).some(w => { for (let i = 0; i + 2 <= w.length; i++) if (answer.includes(w.slice(i, i + 2))) return true; return false; });
   const NTH = /^(?:我)?(?:要|選|想問|點)?(?:第)?([一二三四五六七八九十1-9]|10)(?:個|題|項|則|號|點)?(?:問題)?(?:好了|吧|謝謝)?$/;
   const NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   const nthOf = raw => { const m = bare(raw).match(NTH); return m ? NUM[m[1]] || Number(m[1]) : 0; };
@@ -286,15 +290,23 @@
       const c = compose(text, prev, f), grp = gs.length === 1 ? gs[0] : st.group || '';
       if (c.texts.length) {
         const ms = h.LU && bank.length ? match(h.LU, bank, text, prev, f, grp) : [], m = ms[0];
+        const any = () => c.texts.some(x => dry(withGroup(x, grp)));
+        const far = () => { // 接上一題得到的答案，完全沒講到這句話自己的字：是另一件事
+          if (f.own < 4 || f.lead || typeof h.dryText !== 'function') return false;
+          const as = c.texts.map(x => String(h.dryText(withGroup(x, grp)) || '')).filter(Boolean);
+          return as.length > 0 && !as.some(a => mentions(a, f.body));
+        };
+        const alone = () => !fix && !f.cond && (f.kind === 'slot'
+          ? far() || (f.own >= 3 && (dry(f.body) || !any())) || (f.own === 2 && !f.lead && ((h.LU && h.LU.understand && h.LU.understand(text, bank)) || (dry(f.body) && !any())))
+          : f.kind === 'soft' && (far() || (f.own >= 3 && !any() && dry(f.body))));
         let target = '', how = '';
         if (m && m.score >= 0.72) { target = m.q; how = 'bank'; }
-        else if (!fix && !f.cond && (f.kind === 'slot' ? (f.own >= 3 && (dry(f.body) || !c.texts.some(x => dry(withGroup(x, grp))))) || (f.own === 2 && !f.lead && ((h.LU && h.LU.understand && h.LU.understand(text, bank)) || (dry(f.body) && !c.texts.some(x => dry(withGroup(x, grp))))))
-          : f.kind === 'soft' && f.own >= 3 && !c.texts.some(x => dry(withGroup(x, grp))) && dry(f.body))) {
+        else if (alone()) {
           // 有自己的內容、接上一題又沒有更合適的答案：照原句回答；雲端也找不到時，再請 Claude 連同上一題看一次（maybe）
           return Object.assign(f.lead ? { type: 'fixed', text: f.body, raw } : { type: 'pass' }, { maybe: true });
         }
         else { const cs = c.texts.map(x => withGroup(x, grp)); target = f.kind === 'swap' ? cs[0] : cs.find(x => dry(x)) || cs[0]; how = 'compose'; } // 換對象的問法直接用換好的句子；其他的先挑站內有直接答案的說法
-        if (how === 'compose' && f.kind === 'slot' && !f.cond && !fix && !f.lead && (!grp || grp === '協會')) { const own1 = dry(f.body); if (own1 && own1 === dry(target)) return { type: 'pass', maybe: true }; }
+        if (how === 'compose' && (f.kind === 'slot' || (f.kind === 'soft' && f.own >= 4)) && !f.cond && !fix && !f.lead && (!grp || grp === '協會')) { const own1 = dry(f.body); if (own1 && own1 === dry(target)) return { type: 'pass', maybe: true }; }
         if (bare(target) === bare(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
         return { type: 'follow', kind: f.kind, text: target, raw, how, cands: ms.slice(0, 4), body: f.body, alts: c.texts.filter(x => x !== target).slice(0, 3), root: f.kind === 'swap' ? target : f.kind === 'soft' || f.kind === 'slot' ? prev.root || prev.q : target };
       }
@@ -335,6 +347,16 @@
       if (r && typeof r === 'object' && r.title && !BADT.test(r.title)) return String(r.title);
       const c = !again && typeof window.paraphraseCanon === 'function' ? window.paraphraseCanon(q) : ''; // 換句話說：對得到已核對的標準問句，也算有答案
       return c && bare(c) !== bare(q) ? dry(c, true) || (has(c) ? c : '') : '';
+    } catch (e) { return ''; }
+  }
+  // 同上，回傳標題和內文，用來看答案有沒有真的講到民眾說的那件事
+  function dryText(q, again) {
+    try {
+      for (const n of ['factCalc', 'gapAnswer']) { const r = typeof window[n] === 'function' ? window[n](q) : null; if (r && r.title) return r.title + '\n' + (r.summary || ''); }
+      const r = typeof verifiedRoundAnswer === 'function' ? verifiedRoundAnswer(q, {}) : null;
+      if (r && typeof r === 'object' && r.title && !BADT.test(r.title)) return r.title + '\n' + (r.summary || '');
+      const c = !again && typeof window.paraphraseCanon === 'function' ? window.paraphraseCanon(q) : '';
+      return c && bare(c) !== bare(q) ? dryText(c, true) || (has(c) ? c : '') : '';
     } catch (e) { return ''; }
   }
   const isMenu = t => /是不是要問|請選擇|想先確認|小屏分開回答|想了解|哪一項|哪一種|先確認|先選/.test(t);
@@ -572,7 +594,7 @@
       // 選單列了好幾題時，回「第二個」「2」就是選那一題
       const n = nthOf(raw), btns = n ? [...document.querySelectorAll('#board .qbtn[data-q]')] : [];
       if (n && btns[n - 1] && !AUTO) { S.turn = { raw, text: btns[n - 1].dataset.q, how: 'nth' }; return await nextAsk.call(this, btns[n - 1].dataset.q); }
-      const p = plan(raw, S, { bank: bankOf(), LU: LU(), dry, has, auto: AUTO });
+      const p = plan(raw, S, { bank: bankOf(), LU: LU(), dry, dryText, has, auto: AUTO });
       window.__dialogueLast = p;
       // 換成另一件沒提團體類型的完整問題，就不再記著前面某一題提到的團體（民眾自己說「我們是…」的才繼續記）
       if (S.groupSrc === 'question' && (p.type === 'pass' || p.type === 'fixed') && !groupsIn(raw).length) { S.group = ''; S.groupSrc = ''; }
@@ -631,7 +653,7 @@
       if (T.how !== 'nth' && T.how !== 'fixed' && T.how !== 'maybe' && !b.querySelector('.dlg-note')) {
         const lu = b.querySelector('.local-understand'), n = document.createElement('div');
         n.className = 'dlg-note'; n.setAttribute('role', 'note');
-        n.innerHTML = T.how === 'follow' ? '小屏接著上一題，把這句話理解成：<b>「' + E(T.text) + '」</b>' : T.how === 'regroup' ? '改用' + E(T.group) + '的規定，重新回答：<b>「' + E(T.text) + '」</b>' : '您問的是' + E(T.group) + '，小屏用' + E(T.group) + '的規定回答。';
+        n.innerHTML = T.how === 'follow' ? (/是不是要問/.test(title) || isMiss(title, rec.a) ? '小屏以為您是接著上一題在問，但沒有找到直接的答案。如果是另一件事，請把事情說完整一點。' : '小屏接著上一題，把這句話理解成：<b>「' + E(T.text) + '」</b>') : T.how === 'regroup' ? '改用' + E(T.group) + '的規定，重新回答：<b>「' + E(T.text) + '」</b>' : '您問的是' + E(T.group) + '，小屏用' + E(T.group) + '的規定回答。';
         const x = document.createElement('button'); x.type = 'button'; x.className = 'dlg-not'; x.textContent = T.how === 'group' ? '改用一般協會的規定' : '不是這個意思';
         x.onclick = () => { if (T.how === 'group') { S.group = '協會'; S.groupSrc = 'self'; ask('一般協會' + T.raw.replace(/^(?:請問|那)/, '')); } else ask('不是這個意思'); };
         n.appendChild(x); if (lu) lu.remove();
@@ -678,5 +700,5 @@
   const css = document.createElement('style');
   css.textContent = '.dlg-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--soft,#f6f1e8);font-size:.95em;line-height:1.7}.dlg-note b{font-weight:700}.dlg-not{font:inherit;font-size:.95em;color:var(--primary);background:none;border:0;border-bottom:1px solid currentColor;padding:4px 0;cursor:pointer;min-height:32px}.dlg-point{margin:0 0 14px;padding:14px 18px;border:1.5px solid var(--sun);border-radius:14px;background:var(--surface);line-height:1.85}.dlg-point strong{display:block;color:var(--primary);font-size:.92rem;margin-bottom:4px}.dlg-next{margin:22px 0 4px}.dlg-next h3{font-size:1rem;margin:0 0 8px}.dlg-quick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px}.dlg-quick button{font:inherit;font-size:.95rem;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;min-height:42px;cursor:pointer}.dlg-quick button:hover{border-color:var(--primary);color:var(--primary)}.dlg-quick button:focus-visible,.dlg-not:focus-visible{outline:3px solid var(--sun);outline-offset:2px}#board.ac-wait .dlg-next,#board.ac-wait .dlg-quick{display:none}@media print{.dlg-quick,.dlg-next,.dlg-not{display:none}}';
   document.head.append(css);
-  window.Dialogue = { state: S, context, dry, near, localNear, formsFor, has, typedText: t => (S.turn && bare(S.turn.raw) === bare(t) ? S.turn.text : t) };
+  window.Dialogue = { state: S, context, dry, dryText, near, localNear, formsFor, has, typedText: t => (S.turn && bare(S.turn.raw) === bare(t) ? S.turn.text : t) };
 })(typeof window !== 'undefined' ? window : globalThis);

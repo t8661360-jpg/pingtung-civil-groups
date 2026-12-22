@@ -169,8 +169,12 @@
        「理事長可以連任幾次」的答案本來是對的，換成「理事長任期幾年可以連任幾次」反而先講任期四年 */
     const ASKS = /幾年|幾歲|幾天|幾日|幾個月|多久|何時|什麼時候|幾次|幾屆|幾人|幾個人|幾位|多少錢|多少|哪裡|誰|怎麼|如何|什麼|為什麼/g;
     const more = canon => { const own = new Set(raw.match(ASKS) || []); return new Set((canon.match(ASKS) || []).filter(x => !own.has(x))).size > 0 && (canon.match(ASKS) || []).length > (raw.match(ASKS) || []).length; };
+    /* 1222：題庫那題多說了「忘了、漏了、逾期、被…」這種情況，或民眾問「怎麼」、題庫那題只問「可不可以」，都不是同一件事：
+       「志工保險要怎麼辦」不能換成「忘了幫志工辦保險怎麼辦」，「章程要怎麼修改」不能換成「章程可以修改嗎」 */
+    const STATE = /忘|漏|逾期|過期|超過|遲|來不及|弄丟|遺失|不見|被/, HOW = /怎麼|如何|怎樣|流程|步驟|程序/;
+    const other = canon => (STATE.test(canon) && !STATE.test(raw)) || (HOW.test(raw) && !HOW.test(canon) && /可以|能不能|能|行/.test(canon) && !/可以|能不能|行不行/.test(raw));
     const apply = canon => {
-      if (lu.busy() || !same() || more(canon)) return;
+      if (lu.busy() || !same() || more(canon) || other(canon)) return;
       pending = { raw, canon, q, a, title };
       lu.rescue(raw, canon, undefined, same);
       setTimeout(() => { if (pending && pending.raw === raw) pending = null; }, 9000);

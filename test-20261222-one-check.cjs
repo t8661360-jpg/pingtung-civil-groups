@@ -57,6 +57,19 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會員沒有繳會費可以投票嗎', by: 'claude', top: [] }) });
   p.say(Q, { title: '欠會費能不能停權，要先分清團體', summary: 'x', direct: true, guarded: true, questionState: { focus: 'dues' } }); await wait(30); assert.equal(p.log.posts.length, 1); assert.equal(p.log.rescues.length, 1);
   p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.say(Q, { title: '請問是哪一種團體', category: '請選擇問題', summary: 'x', guarded: true }); await wait(20); assert.equal(p.log.posts.length, 0);
+  // 民眾問監事會，Claude 挑的那一題答案講的是會員大會：留下原本答對的答案
+  p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會議記錄要交給縣府嗎', by: 'claude', top: [{ q: '會議記錄要交給縣府嗎', s: 1 }] }) });
+  p.ctx.window.Dialogue.dry = q => (q === '會議記錄要交給縣府嗎' ? '會員大會紀錄：閉會後 30 日內報縣府備查' : '');
+  p.say('監事會的紀錄要給縣府嗎', { title: '理監事會議紀錄：自行留存供會員查閱，須核辦事項另報', summary: '不用每次都報縣府。' }); await wait(30);
+  assert.equal(p.log.rescues.length, 0); assert.ok(!p.board.cls.has('ac-wait')); assert.equal(p.log.rendered.length, 1);
+  { const X = p.ctx.window.AnswerCheck.otherBody;
+    assert.equal(X('理事會可以決定解散嗎', '理事會多久開一次', '協會解散：要經會員大會決議'), false); // 現在的答案不是同一件事，照樣可以換
+    assert.equal(X('會員大會要幾天前通知', '會員大會：開會 15 日前通知', '理事會：開會 7 日前通知'), true); assert.equal(X('監事可以查帳嗎', '監事會查帳', '會員大會查帳'), false); }
+  // 「難倒小屏」但寫明查得到什麼：說明送給 Claude 核對；它說沒有同一題時，說明留著、下面列相近題
+  { const K = { title: '抱歉，這個問題難倒小屏了', direct: true, summary: '抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～\n\n法規原文只規定理事、監事因執行職務的需要可以酌發出席費或交通費（社會團體財務處理辦法第19條）；會員能不能領，本站查不到規定，請洽縣府社會處承辦人員：縣府總機 08-7320415。' };
+    p = page({ reply: () => ({ ok: true, verdict: 'none', by: 'claude', top: [{ q: '理事監事可以領出席費嗎', s: 1 }, { q: '會員大會的紀念品要怎麼選', s: 1 }] }) });
+    p.say('會員大會的紀念品可以發現金嗎', K); await wait(30); assert.ok(/第19條/.test(p.log.posts[0][1].s)); const last = p.log.rendered.at(-1); assert.equal(last.summary, K.summary); assert.equal(last.related.length, 2);
+    p = page({ reply: () => ({ ok: true, verdict: 'ok', by: 'claude', top: [] }) }); p.say('會員大會的紀念品可以發現金嗎', K); await wait(30); assert.equal(p.log.rendered.length, 1); assert.ok(!p.board.cls.has('ac-wait')); }
   // 用句型比對換過的說法照樣送；人工逐句核對過的說法不送
   p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.ctx.window.__p1Display = { canon: '會員欠會費可以開除嗎', user: Q }; p.ctx.window.__looseAlias = new Set([Q]); p.say(Q, ANS); await wait(20); assert.equal(p.log.posts.length, 1);
   p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.ctx.window.__p1Display = { canon: '會員欠會費可以開除嗎', user: Q }; p.say(Q, ANS); await wait(20); assert.equal(p.log.posts.length, 0);
