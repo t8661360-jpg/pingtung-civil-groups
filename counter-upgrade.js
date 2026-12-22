@@ -13,7 +13,7 @@ function readable(text){
 function sourceLinks(source){return publicReferenceLinks(source)}
 let statuteData={laws:{}},statutePromise=null;
 async function loadStatutes(){
- if(!statutePromise)statutePromise=(async()=>{const response=await fetch('data/statutes.json.gz?v=20261223-1');if(!response.ok)throw Error('法條原文讀取失敗');const bytes=new Uint8Array(await response.arrayBuffer());let text;if(bytes[0]===31&&bytes[1]===139){text=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}else text=new TextDecoder().decode(bytes);statuteData=JSON.parse(text)})().catch(error=>{console.warn(error);statutePromise=null});
+ if(!statutePromise)statutePromise=(async()=>{const response=await fetch('data/statutes.json.gz?v=20261223-3');if(!response.ok)throw Error('法條原文讀取失敗');const bytes=new Uint8Array(await response.arrayBuffer());let text;if(bytes[0]===31&&bytes[1]===139){text=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}else text=new TextDecoder().decode(bytes);statuteData=JSON.parse(text)})().catch(error=>{console.warn(error);statutePromise=null});
  return statutePromise;
 }
 const PDPA_CURRENT_COMPARE='https://www.pdpc.gov.tw/News_Html/100/';

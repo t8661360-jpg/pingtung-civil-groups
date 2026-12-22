@@ -31,6 +31,8 @@ function route(q,prev){
  if(pick&&!prev?.ask)return null;
  const t=(pick?prev.q:raw).replace(/(?:不是|並非)(?:普通|一般)?(?:協會|合作社|社會團體|發起人|全國性團體)(?=[，、；。！？!?,:]|$|而是|是)/g,'');
  if(!t||/信用合作社|信合社|農會|漁會|工會|同業公會|職業團體|工業會|財團法人設立|定期改選|資遣|辭職|總辭|解散|退會會費/.test(t))return null;
+ /* 只問發起人夠不夠三十人（2026-12-23）：直接回答人數，不用先分成立或入會 */
+ if(!pick&&!prev?.ask&&raw.length<=26&&/發起人/.test(t)&&/少於|不到|不足|低於|湊不到|找不到/.test(t)&&!/歲|成年|學生|外|居留|戶籍|公司|法人|社員|合作社/.test(t))return null;
  const co=/合作社|準社員/.test(t),as=/協會|社會團體|人民團體/.test(t);
  if(co&&as)return null;
  if(co&&!pick){const representation=cooperativeRepresentatives(t);if(representation)return representation;}
