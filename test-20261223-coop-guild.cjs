@@ -45,6 +45,7 @@ const POS = {
   'guild-loan': ['公會的錢可以借給會員嗎', '公會可以借錢給理事嗎'],
   'guild-remove-director': ['公會要怎麼開除理事', '公會可以把理事換掉嗎', '同業公會怎麼罷免監事'],
   'guild-service-fee': ['公會可以收會員的服務費嗎', '公會幫會員代辦可以收代辦費嗎'],
+  'which-guild-trade': ['我是做水電的要加入哪個公會', '做美髮的要參加哪個公會'],
   'guild-expel': ['公會除名之後怎麼重新入會', '公會可以除名會員嗎'],
 };
 { const bad = []; for (const [k, qs] of Object.entries(POS)) for (const q of qs) if (f(q) !== k) bad.push(q + ' 要 ' + k + ' 得到 ' + f(q)); assert.deepEqual(bad, []); }
