@@ -53,6 +53,14 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   p.say('錢要怎麼用', { title: 'x' }); p.ctx.renderAnswer('協會辦義賣錢要怎麼用', ANS); await wait(40);
   assert.deepEqual(p.log.routes, [['錢要怎麼用', '協會可以辦義賣嗎']]); assert.equal(p.log.asked, '協會義賣所得款項應如何運用');
 
+  // 規則檔的答案（標了 guarded）一樣送 Claude 看過；選單才不送
+  p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會員沒有繳會費可以投票嗎', by: 'claude', top: [] }) });
+  p.say(Q, { title: '欠會費能不能停權，要先分清團體', summary: 'x', direct: true, guarded: true, questionState: { focus: 'dues' } }); await wait(30); assert.equal(p.log.posts.length, 1); assert.equal(p.log.rescues.length, 1);
+  p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.say(Q, { title: '請問是哪一種團體', category: '請選擇問題', summary: 'x', guarded: true }); await wait(20); assert.equal(p.log.posts.length, 0);
+  // 用句型比對換過的說法照樣送；人工逐句核對過的說法不送
+  p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.ctx.window.__p1Display = { canon: '會員欠會費可以開除嗎', user: Q }; p.ctx.window.__looseAlias = new Set([Q]); p.say(Q, ANS); await wait(20); assert.equal(p.log.posts.length, 1);
+  p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.ctx.window.__p1Display = { canon: '會員欠會費可以開除嗎', user: Q }; p.say(Q, ANS); await wait(20); assert.equal(p.log.posts.length, 0);
+
   // 對話中的句子：連同前面問過的話一起送給 Claude，不用再問第二次 /route；挑到的題目只要和前文有關聯就採用
   p = page({ route: { same: '', rewrite: 'x' }, reply: () => ({ ok: true, verdict: 'swap', pick: '公益勸募許可要多久才會下來', by: 'claude', top: [{ q: '勸募許可要等多久', s: 1 }] }) });
   p.ctx.window.Dialogue.context = t => t === '多久會下來' ? { before: '協會可以辦募款嗎；要跟誰申請', say: '多久會下來', follow: false } : null;

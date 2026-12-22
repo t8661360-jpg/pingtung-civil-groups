@@ -13,7 +13,8 @@
     const out=prev(q,a);
     const my=++seq;
     try{
-      if(!a||!(a.unanswered||a.guarded)||a.dialogue)return out;
+      // guarded 也標在很多「已經有答案」的規則上，只有選單和難倒小屏才需要請 Claude 猜題（1222：原本連答對的題目也多問一次）
+      if(!a||a.dialogue||!(a.unanswered||(a.guarded&&(a.category==='請選擇問題'||/是不是要問|請選擇|難倒小屏/.test(a.title||'')))))return out;
       {const ac=window.AnswerCheck,s=window.__p1Display&&window.__p1Display.canon===q?window.__p1Display.user:q;if(ac&&ac.on&&ac.on()&&(a.semantic||(ac.takes&&ac.takes(String(s||'').trim(),a,String(a.title||'')))))return out} // 1222：民眾自己打的題目由 answer-check.js 一次問完，不重複呼叫
       const host=document.querySelector('#board');
       const bank=(typeof window.keywordQuestions==='function'&&window.keywordQuestions())||[];

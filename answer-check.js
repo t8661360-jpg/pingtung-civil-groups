@@ -160,13 +160,14 @@
   function takes(raw, a, title) {
     if (!a || a.semantic || a.dialogue || a.topicGuard || a.subjectGuard || !raw || raw !== asked()) return '';
     const miss = MISS.test(title);
-    if (a.guarded && !miss) return '';
+    // guarded 是「不用再經過站內把關層」的意思，八十幾個規則檔的答案都有標；只有選單才不用送。民眾打的問題，規則答案一樣請 Claude 看過
+    if (a.guarded && !miss && (a.category === '請選擇問題' || (a.questionState && /menu|clarify|compound/.test(a.questionState.focus || '')))) return '';
     if (a.unanswered && !miss) return '';
     if (!title || SKIP.test(title) || (a.questionState && a.questionState.focus === 'keyword-menu')) return '';
     if (miss && (!claudeBase || !LU() || typeof LU().likeness !== 'function')) return ''; // 站內沒答案時才需要 Claude；備援的語意查詢由 semantic-understand.js 處理
     if ((raw.length < 6 && !(raw.length >= 2 && ctxFor(raw))) || raw.length > 200 || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return '';
     if (typeof scrubPII === 'function' && scrubPII(raw) !== raw) return ''; // 含個資的問句不送出
-    if (window.__p1Display && window.__p1Display.user === raw && window.__p1Display.canon !== raw) return ''; // 人工核對過的說法
+    if (window.__p1Display && window.__p1Display.user === raw && window.__p1Display.canon !== raw && !(window.__looseAlias && window.__looseAlias.has(raw))) return ''; // 人工核對過的說法（用句型比對的不算，照樣請 Claude 看過）
     const d = DG(); if (d && d.has && d.has(raw)) return ''; // 題庫裡一字不差的題目，答案逐題核對過
     return miss ? 'miss' : 'answer';
   }

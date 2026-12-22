@@ -393,5 +393,6 @@ if(typeof module!=='undefined'&&module.exports){module.exports={gap,gapAnswer,ga
 root.gapAnswer=gap;
 /* 換句話說接到既有的機制：ask() 一開始就會呼叫 paraphraseCanon，畫面仍顯示民眾原句 */
 const prev=root.paraphraseCanon;
-root.paraphraseCanon=function(q){let a='';try{a=alias(q)}catch(e){a=''}if(a&&a.replace(/[?？]+$/,'')!==String(q||'').trim().replace(/[?？]+$/,''))return a;return typeof prev==='function'?prev(q):''};
+const loose=root.__looseAlias=new Set(); // 用句型比對接到的說法：答案照樣請 Claude 核對（answer-check.js）
+root.paraphraseCanon=function(q){let a='';try{a=alias(q);if(a&&a===alias1222(q)){if(loose.size>200)loose.clear();loose.add(String(q||'').trim())}}catch(e){a=''}if(a&&a.replace(/[?？]+$/,'')!==String(q||'').trim().replace(/[?？]+$/,''))return a;return typeof prev==='function'?prev(q):''};
 })(typeof window!=='undefined'?window:globalThis);
