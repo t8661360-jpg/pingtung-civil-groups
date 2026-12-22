@@ -1,9 +1,11 @@
-/* API 優先：民眾的每一個問題，先交給雲端 Claude 理解，再決定怎麼回答。
-   一、先呼叫 Worker 的 /route：
-       - 站內題庫有「同一件事」的題目 → 換成那一題的標準問句，照原本流程用站內已核對的答案回答（畫面仍顯示民眾原本的問法）。
-       - 沒有同一題、或是查名冊／承辦人／補充上一題這類 → 照原本流程回答。
-   二、站內答不出來（難倒小屏）時，請 Worker 用法條原文擬答；通過自動查核（逐字引文、條號、審稿）才顯示，
-       並由 Worker 存進知識庫，之後所有人問到類似問題，站內就有答案。沒通過查核就維持原本的畫面。
+/* 雲端 Claude 的理解與擬答（2026-12 起；2026-12-22 調整呼叫順序）
+   一、民眾自己打的每一題：小屏先用站內規則找好答案，連同問題一次送給 Claude 核對（answer-check.js），這裡不再另外先問一次。
+       答案核對沒有開啟時，才照原本的做法先呼叫 /route 理解問題、再到站內題庫找同一題。
+   二、接著上一題的句子，本機還原後仍沒對到：由 answer-check.js 呼叫這裡的 route()，請 Claude 連同上一題重新理解。
+   三、站內沒有這一題：answer() 請 Worker 用法條原文擬答；通過自動查核（逐字引文、條號、審稿）才顯示，
+       並由 Worker 存進知識庫，之後所有人問到類似問題，站內就有答案。
+       法條也擬不出來時，Worker 會查政府網站（gov.tw）；網頁顯示前，先拿內文引用的條號、歲數、人數、期限和站內的現行條文核對，
+       對不起來（例如引用到修法前的舊規定）就不顯示。
    未設定端點、Worker 還沒更新、逾時或任何失敗時，一律維持原本的回覆。 */
 (function(){
   const meta=document.querySelector('meta[name="ai-first-endpoint"]');
@@ -58,10 +60,12 @@
     return pick(a).some(t=>!sb.includes(t));
   }
   window.__aiFirstDropsSpecifics=dropsSpecifics;
+  const checking=()=>!!(window.AnswerCheck&&window.AnswerCheck.on&&window.AnswerCheck.on());
   const origAsk=ask;
   window.askWithoutRoute=function(){return origAsk.apply(this,arguments)}; // 網頁內建理解層換成標準問句重問時用，不再重複呼叫雲端
   ask=async function(q){
     const raw=String(q==null?'':q).trim();
+    if(checking())return origAsk.apply(this,arguments); // 答案核對開啟時，問題和答案一起送出，一題只問 Claude 一次
     if(routing)return;
     if(!raw||(typeof busy!=='undefined'&&busy))return origAsk.apply(this,arguments);
     lastRoute=null;
@@ -81,48 +85,100 @@
     finally{routing=false}
     return origAsk.call(this,raw);
   };
+  // 接著上一題的句子：請 Claude 連同上一題理解，回傳 { same：題庫原題或空, rewrite：改寫後的完整問句 }
+  async function route(q,prev){
+    if(!enabled)return null;
+    let t=scrub(String(q||'').trim());if(t.length<4)t='接著問：'+t;
+    const j=await post('/route',{q:t.slice(0,200),prev:scrub(String(prev||'')).slice(0,120)},12000);
+    if(!j||!j.ok)return null;
+    const same=typeof j.same==='string'&&j.same&&!dropsSpecifics(q,j.same)?j.same:'';
+    return {same,rewrite:String(j.rewrite||''),local:!!j.local};
+  }
+  /* 政府網站查到的資料，顯示前先和站內收錄的現行條文核對：
+     內文說「○○法第N條」時，同一句裡的歲數、人數、期限、比例，必須真的出現在那一條；條號不存在、數字對不起來就不採用。
+     實測曾查到舊資料寫「發起人需年滿20歲（人民團體法第8條）」，現行條文是「須為成年」，成年已改為18歲。 */
+  const CN={'零':0,'〇':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  const cnNum=w=>{let n=0,d=0;for(const c of w){if(c==='十'){n+=(d||1)*10;d=0}else if(c==='百'){n+=(d||1)*100;d=0}else d=CN[c]||0}return n+d};
+  const arab=t=>String(t||'').normalize('NFKC').replace(/[零〇一二兩三四五六七八九十百]+(?=\s*(?:分之|歲|人|名|位|日|天|個月|月|年|週|次|屆|公分|倍|以上|以下))/g,cnNum).replace(/分之\s*([一二三四五六七八九])/g,(m,c)=>'分之'+CN[c]).replace(/天/g,'日').replace(/[名位]/g,'人').replace(/個月/g,'月').replace(/\s+/g,'');
+  function lawCheck(text){
+    let laws=[];try{laws=Object.values(statuteData.laws||{})}catch(e){}
+    const t=String(text||'');
+    if(/(?:20|二十)\s*歲/.test(t)&&/成年|發起人|年滿/.test(t))return {ok:false,why:'成年已是18歲'};
+    if(!laws.length)return {ok:true,why:'no-data'};
+    let last=null;
+    for(const line of t.split(/(?<=[。！？\n])/)){
+      const cites=[];
+      for(const m of line.matchAll(/(?:《?([一-鿿]{2,26}(?:法|辦法|條例|細則|準則|標準))》?|(同法|同辦法|該法|本法))第\s*([0-9零〇一二三四五六七八九十百]+)\s*條(?:之\s*([0-9一二三四五六七八九十]+))?/g)){
+        const law=m[1]?laws.filter(l=>m[1].endsWith(l.name)).sort((x,y)=>y.name.length-x.name.length)[0]:last;
+        if(m[1])last=law||null;
+        if(!law)continue; // 站內沒有收錄的法規，沒辦法核對
+        const num=w=>/^\d+$/.test(w)?w:String(cnNum(w)),no=num(m[3])+(m[4]?'-'+num(m[4]):'');
+        const body=law.articles&&law.articles[no];
+        if(!body)return {ok:false,why:law.name+'沒有第'+no+'條'};
+        cites.push(arab(body));
+      }
+      if(!cites.length)continue;
+      const all=cites.join('');
+      for(const n of arab(line).matchAll(/\d+(?:分之\d+|歲|人|日|月|年|次|屆|公分)/g)){
+        if(/^第/.test(arab(line).slice(Math.max(0,n.index-1),n.index)))continue;
+        if(!all.includes(n[0]))return {ok:false,why:'「'+n[0]+'」不在引用的條文裡'};
+      }
+    }
+    return {ok:true,why:''};
+  }
   // 站內答不出來 → 請 API 用法條原文擬答，通過查核才顯示並存入知識庫
-  const prevRender=renderAnswer;
   let seq=0;
+  function answer(shown,hint){
+    if(!enabled)return;
+    const my=++seq,clean=scrub(shown),host=document.querySelector('#board');
+    if(!host||!clean||clean.length<4)return;
+    host.querySelectorAll('.ai-first').forEach(el=>el.remove());
+    const box=document.createElement('div');
+    box.className='ai-box ai-first';
+    box.setAttribute('role','status');
+    box.style.cssText='margin:14px 0;padding:12px 14px;border:1px dashed var(--accent,#e0914f);border-radius:12px;line-height:1.8';
+    box.textContent='站內暫時沒有這題，小屏正在請雲端 AI 查法條原文和政府網站…（約 15 秒，您也可以先看上面的題目）';
+    const tail=typeof host.querySelector==='function'&&host.querySelector('.actions');
+    if(tail&&tail.parentNode&&tail.parentNode.insertBefore)tail.parentNode.insertBefore(box,tail);else host.appendChild(box);
+    const none=()=>{box.remove();if(window.AiAssist&&my===seq)window.AiAssist.run(clean)}; // 都沒有結果：最後才列出檢索到的相關法條
+    post('/route',{q:clean,phase:'answer',hint:hint||''},70000).then(j=>{
+      if(my!==seq||!box.isConnected)return;
+      const ans=j&&j.answer;
+      if(!ans||!ans.text)return none();
+      if(ans.web){
+        const src=(ans.sources||[]).filter(x=>/^https:\/\/([a-z0-9-]+\.)*gov\.tw\//i.test(String(x.url||''))).map(x=>'<li><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title||x.url)+'</a></li>').join('');
+        const chk=lawCheck(ans.text);window.__webAnswerCheck=chk;
+        if(!src||!chk.ok)return none();
+        host.querySelectorAll('.ai-understand,.ai-box:not(.ai-first)').forEach(el=>el.remove());
+        box.style.borderStyle='solid';
+        box.innerHTML='<strong>小屏在政府網站查到的資料（AI 整理，僅供參考）</strong><div style="white-space:pre-wrap;margin-top:6px">'+esc(ans.text)+'</div>'
+          +'<details open style="margin-top:8px"><summary>資料來源</summary><ul>'+src+'</ul></details>'
+          +'<p style="margin:8px 0 0;font-size:.9em;opacity:.8">這段是 AI 依政府網站資料整理，沒有經過承辦人員確認；辦理前請點來源核對，或電洽縣府總機 08-7320415 轉社會處。</p>';
+        return;
+      }
+      // 原本「難倒小屏」畫面上的 AI 選單／法條檢索框由這份通過查核的回答取代
+      host.querySelectorAll('.ai-understand,.ai-box:not(.ai-first)').forEach(el=>el.remove());
+      const cites=(ans.cites||[]).map(c=>'<li><strong>'+esc(c.law)+'第'+esc(c.no)+'條</strong>：'+esc(c.text)+'</li>').join('');
+      box.style.borderStyle='solid';
+      box.innerHTML='<strong>AI 整理的回答（已核對法條原文，僅供參考）</strong><div style="white-space:pre-wrap;margin-top:6px">'+esc(ans.text)+'</div>'
+        +(cites?'<details open style="margin-top:8px"><summary>引用的法條原文</summary><ul>'+cites+'</ul></details>':'')
+        +'<p style="margin:8px 0 0;font-size:.9em;opacity:.8">這是 AI 依法規原文整理、並通過自動查核的回答'+(ans.saved?'，已收進小屏的知識庫':'')+'；個案是否適用，請以縣府承辦人員的說明為準。</p>';
+      if(ans.saved&&!ans.cached)mergeLearned([{title:ans.title,cat:'AI 整理（已查核）',text:ans.text,source:(ans.cites||[]).map(c=>c.law+'第'+c.no+'條').join('、'),date:new Date().toISOString().slice(0,10),alias:shown}]);
+    });
+  }
+  const prevRender=renderAnswer;
   renderAnswer=function(q,a){
     const out=prevRender(q,a);
-    const my=++seq;
+    ++seq;
     try{
       if(!enabled||!a||!a.unanswered)return out;
       const shown=window.__p1Display&&window.__p1Display.canon===q?window.__p1Display.user:q;
+      const ac=window.AnswerCheck;
+      if(ac&&ac.takes&&(a.semantic||ac.takes(String(shown||'').trim(),a,String(a.title||''))))return out; // 先由 Claude 到題庫找同一題，真的沒有才會呼叫 answer()
       if(lastRoute&&lastRoute.q===shown&&lastRoute.local)return out; // 查名冊、承辦人、補充上一題：不是法規問答
-      const clean=scrub(shown);
-      const host=document.querySelector('#board');
-      if(!host||!clean||clean.length<4)return out;
-      const box=document.createElement('div');
-      box.className='ai-box ai-first';
-      box.setAttribute('role','status');
-      box.style.cssText='margin:14px 0;padding:12px 14px;border:1px dashed var(--accent,#e0914f);border-radius:12px;line-height:1.8';
-      box.textContent='站內暫時沒有這題，小屏正在請雲端 AI 查法條原文和政府網站…';
-      host.appendChild(box);
-      post('/route',{q:clean,phase:'answer',hint:lastRoute&&lastRoute.q===shown?lastRoute.rewrite:''},70000).then(j=>{
-        if(my!==seq||!box.isConnected)return;
-        const ans=j&&j.answer;
-        if(!ans||!ans.text){box.remove();return}
-        // 原本「難倒小屏」畫面上的 AI 選單／法條檢索框由這份通過查核的回答取代
-        host.querySelectorAll('.ai-understand,.ai-box:not(.ai-first)').forEach(el=>el.remove());
-        if(ans.web){
-          const src=(ans.sources||[]).filter(x=>/^https:\/\/([a-z0-9-]+\.)*gov\.tw\//i.test(String(x.url||''))).map(x=>'<li><a href="'+esc(x.url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.title||x.url)+'</a></li>').join('');
-          if(!src){box.remove();return}
-          box.style.borderStyle='solid';
-          box.innerHTML='<strong>小屏在政府網站查到的資料（AI 整理，僅供參考）</strong><div style="white-space:pre-wrap;margin-top:6px">'+esc(ans.text)+'</div>'
-            +'<details open style="margin-top:8px"><summary>資料來源</summary><ul>'+src+'</ul></details>'
-            +'<p style="margin:8px 0 0;font-size:.9em;opacity:.8">這段是 AI 依政府網站資料整理，沒有經過承辦人員確認；辦理前請點來源核對，或電洽縣府總機 08-7320415 轉社會處。</p>';
-          return;
-        }
-        const cites=(ans.cites||[]).map(c=>'<li><strong>'+esc(c.law)+'第'+esc(c.no)+'條</strong>：'+esc(c.text)+'</li>').join('');
-        box.style.borderStyle='solid';
-        box.innerHTML='<strong>AI 整理的回答（已核對法條原文，僅供參考）</strong><div style="white-space:pre-wrap;margin-top:6px">'+esc(ans.text)+'</div>'
-          +(cites?'<details open style="margin-top:8px"><summary>引用的法條原文</summary><ul>'+cites+'</ul></details>':'')
-          +'<p style="margin:8px 0 0;font-size:.9em;opacity:.8">這是 AI 依法規原文整理、並通過自動查核的回答'+(ans.saved?'，已收進小屏的知識庫':'')+'；個案是否適用，請以縣府承辦人員的說明為準。</p>';
-        if(ans.saved&&!ans.cached)mergeLearned([{title:ans.title,cat:'AI 整理（已查核）',text:ans.text,source:(ans.cites||[]).map(c=>c.law+'第'+c.no+'條').join('、'),date:new Date().toISOString().slice(0,10),alias:shown}]);
-      });
+      answer(shown,lastRoute&&lastRoute.q===shown?lastRoute.rewrite:'');
     }catch(e){}
     return out;
   };
+  window.AiFirst={on:()=>enabled,route,answer,lawCheck};
 })();

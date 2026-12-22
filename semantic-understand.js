@@ -133,6 +133,7 @@
      不介入：人工核對過的常見說法（paraphraseCanon）、「您問了兩件事」分開回答、按鈕或後續追問。
      換過去的答案和原本一樣時不加「小屏把您的問題理解成…」；換過去變成選單時還原原本答案。 */
   let typed = '', pending = null;
+  const asked = () => window.Dialogue && window.Dialogue.typedText ? window.Dialogue.typedText(typed) : typed; // 接著上一題的句子，用還原後的完整問句比對
   document.addEventListener('submit', e => {
     if (!e.target || e.target.id !== 'askform') return;
     const i = document.getElementById('q'); typed = i ? String(i.value || '').trim() : '';
@@ -157,15 +158,19 @@
     }).catch(() => null);
   }
   function recheck(raw, q, a, title, lu) {
-    if (raw !== typed || /^您問了兩件事/.test(title)) return;
+    if (raw !== asked() || /^您問了兩件事/.test(title)) return;
     if (window.__p1Display && window.__p1Display.canon === q) return; // 已換成人工核對過的標準問句
     const bs = BSM();
     if (!base && !(bs && bs.ready())) return;
     tried.add(raw);
     // 民眾還沒問別題、畫面仍是原本答案（換句重問的中途可能短暫出現選單，最後由 settle 決定）
     const same = () => current === raw && (titleNow() === title || MENU.test(titleNow()));
+    /* 1222：原本已經有直接答案時，題庫那題不能多問別件事。
+       「理事長可以連任幾次」的答案本來是對的，換成「理事長任期幾年可以連任幾次」反而先講任期四年 */
+    const ASKS = /幾年|幾歲|幾天|幾日|幾個月|多久|何時|什麼時候|幾次|幾屆|幾人|幾個人|幾位|多少錢|多少|哪裡|誰|怎麼|如何|什麼|為什麼/g;
+    const more = canon => { const own = new Set(raw.match(ASKS) || []); return new Set((canon.match(ASKS) || []).filter(x => !own.has(x))).size > 0 && (canon.match(ASKS) || []).length > (raw.match(ASKS) || []).length; };
     const apply = canon => {
-      if (lu.busy() || !same()) return;
+      if (lu.busy() || !same() || more(canon)) return;
       pending = { raw, canon, q, a, title };
       lu.rescue(raw, canon, undefined, same);
       setTimeout(() => { if (pending && pending.raw === raw) pending = null; }, 9000);
@@ -197,19 +202,25 @@
       if (lu.busy()) return out;
       const title = titleNow();
       if (raw.length < 6 || raw.length > 120 || tried.has(raw) || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return out;
-      if (!MENU.test(title)) { if (!(a && a.semantic)) recheck(raw, q, a, title, lu); return out; }
-      tried.add(raw);
-      const res = cloudStart(raw);
-      const bs = BSM();
-      // 網頁模型還在第一次下載時，雲端若先有把握的答案就先用，不讓民眾多等
-      if (res && !(bs && bs.ready())) res.then(r => { if (r && r.hit && !lu.busy() && stillMenu(raw)) lu.rescue(raw, r.hit.q, undefined, () => stillMenu(raw)); });
-      browserHit(raw).then(hit => {
-        if (hit) { if (!lu.busy() && stillMenu(raw)) lu.rescue(raw, hit.q, undefined, () => stillMenu(raw)); return; }
-        if (stillMenu(raw)) cloud(raw, lu, res);
-      });
+      // 2026-12-22：民眾自己打的題目由 Claude 統一看過（answer-check.js）；Claude 沒回應時會呼叫 takeOver 交回這裡
+      const ac = window.AnswerCheck; if (ac && ac.takes && ac.takes(raw, a, title.trim())) return out;
+      start(raw, q, a, title, lu);
     } catch (e) {}
     return out;
   };
+  function start(raw, q, a, title, lu) {
+    if (!MENU.test(title)) { if (!(a && a.semantic)) recheck(raw, q, a, title, lu); return; }
+    tried.add(raw);
+    const res = cloudStart(raw);
+    const bs = BSM();
+    // 網頁模型還在第一次下載時，雲端若先有把握的答案就先用，不讓民眾多等
+    if (res && !(bs && bs.ready())) res.then(r => { if (r && r.hit && !lu.busy() && stillMenu(raw)) lu.rescue(raw, r.hit.q, undefined, () => stillMenu(raw)); });
+    browserHit(raw).then(hit => {
+      if (hit) { if (!lu.busy() && stillMenu(raw)) lu.rescue(raw, hit.q, undefined, () => stillMenu(raw)); return; }
+      if (stillMenu(raw)) cloud(raw, lu, res);
+    });
+  }
+  function takeOver(raw, q, a, title) { const lu = LU(); if (lu && !lu.busy() && !tried.has(raw)) start(raw, q, a, title, lu); }
   /* 暖機：民眾第一次點提問框時，先用固定字詞（不含民眾輸入）查一次，讓雲端先把題庫索引載入記憶體，
      真正提問時不用再等索引載入（冷啟動約 1 秒）。每次開網頁最多一次。 */
   let warmed = false;
@@ -228,5 +239,5 @@
     try { fetch(base + '/click', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ q: lastMenu.raw, pick: pickQ }), keepalive: true }).catch(() => {}); } catch (err) {}
     lastMenu = null;
   }, true);
-  window.SemanticUnderstand = { search, pick, guard, multiPart, menuOf, learnedHit, statuteFallback, MIN, MENU_MIN };
+  window.SemanticUnderstand = { takeOver, search, pick, guard, multiPart, menuOf, learnedHit, statuteFallback, MIN, MENU_MIN };
 })();

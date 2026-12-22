@@ -28,8 +28,14 @@
   try{window.__aiAssistFit=fitCites}catch(e){}
   renderAnswer=function(q,a){
     prev(q,a);
-    const my=++seq;
+    ++seq;
     if(!a||!a.unanswered)return;
+    if(typeof navigator!=='undefined'&&navigator.webdriver)return; // 1222：自動檢查不呼叫（每小時幾千題會耗用額度，也會留下假的查詢紀錄）
+    if(window.AiFirst&&window.AiFirst.on&&window.AiFirst.on())return; // 1222：由 ai-first.js 先請 Claude 依法條擬答，沒有結果才回來用這裡
+    run(q);
+  };
+  function run(q){
+    const my=seq;
     const host=document.querySelector('#board');
     if(!host)return;
     const clean=typeof scrubPII==='function'?scrubPII(q):String(q||'');
@@ -56,5 +62,6 @@
           +'<p style="margin:8px 0 0;font-size:.9em;opacity:.8">以上是自動檢索的條文原文，不代表結論，正式辦理請以縣府承辦人員的說明為準。</p>';
       })
       .catch(()=>{clearTimeout(to);if(box.isConnected)box.remove()});
-  };
+  }
+  window.AiAssist={run};
 })();

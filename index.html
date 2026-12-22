@@ -119,6 +119,7 @@ main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
 .atitle{font-size:clamp(1.45rem,2.6vw,1.9rem);font-weight:900;line-height:1.3}
 .acat{display:inline-block;font-size:.8rem;font-weight:700;color:var(--primary);background:var(--soft);border-radius:6px;padding:1px 10px;margin-bottom:8px}
 .summary{margin:14px 0 0;font-size:1.12rem;line-height:1.8;padding:14px 18px;background:var(--soft2);border-radius:16px;border-left:5px solid var(--sun)}
+.summary:has(>.answer-first){background:none;border:0;padding:0;border-radius:0}
 .sec{margin-top:22px}
 .sec h3{font-size:1rem;display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--ink)}
 .sec h3 svg{flex-shrink:0;color:var(--primary)}
@@ -180,14 +181,14 @@ main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
 .thinking .tline.now i{border-color:var(--primary);border-top-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .skel{height:14px;border-radius:7px;background:var(--soft);margin-top:10px}
-.askbar{border-top:1px solid var(--line);padding:14px 18px 16px;background:var(--soft2);border-radius:0 0 26px 26px}
+/* 2026-12-22 問題輸入框固定在對話框的下緣：答案再長，往上看的時候隨時都能接著問，不用捲回去找輸入框 */
+.askbar{position:sticky;bottom:0;z-index:6;border-top:1px solid var(--line);padding:14px 18px 16px;background:var(--soft2);border-radius:0 0 26px 26px;box-shadow:0 -12px 24px -20px rgba(40,20,8,.45)}
 .askrow{display:flex;gap:10px}
-/* 2026-12-14 手機：問題輸入框移到對話框最上面，一進站不用往下滑就能打字；回答顯示在輸入框下方 */
-@media (max-width:640px){.board{min-height:0}.board .askbar{order:-1;border-top:0;border-bottom:1px solid var(--line);border-radius:26px 26px 0 0;padding:14px 14px 12px}.askrow .btn{padding-inline:16px}}
+@media (max-width:640px){.board{min-height:0}.board .askbar{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-radius:0 0 24px 24px}.askrow{gap:8px}.askrow .btn{padding-inline:16px}.askbar .recent{display:none}}
 .askrow{position:relative}
-.sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:#2a1d14;border:1px solid #e07a3f;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.55);max-height:min(46vh,340px);overflow-y:auto;padding:6px 0}
-.sug-i{padding:12px 16px;cursor:pointer;color:#f3e7d9;font-size:16px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sug-i:hover,.sug-i.on{background:#e07a3f;color:#1b120c}
+.sug{position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:60;background:var(--surface);border:2px solid var(--primary);border-radius:14px;box-shadow:0 -10px 30px -8px rgba(40,20,8,.35);max-height:min(46vh,340px);overflow-y:auto;padding:6px 0}
+.sug-i{padding:12px 16px;cursor:pointer;color:var(--ink);font-size:16px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sug-i:hover,.sug-i.on{background:var(--soft)}
 @media (max-width:640px){.sug{max-height:38vh;border-radius:10px}.sug-i{white-space:normal}}
 
 .askrow input{flex:1;min-width:0;border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:13px 16px;font-size:1.02rem}
@@ -208,7 +209,7 @@ main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
 .tqs .qbtn{padding:11px 14px;font-size:1rem;border-radius:12px;margin-top:8px}
 .qmore{margin-top:10px;background:none;border:0;color:var(--primary);font-weight:700;cursor:pointer;font-size:.95rem;font-family:inherit;padding:4px 2px}
 .qmore:hover{text-decoration:underline}
-.taskgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.taskgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .task{display:flex;align-items:center;gap:12px;background:var(--primary);color:#fff;text-decoration:none;border-radius:18px;padding:18px 20px;font-size:1.1rem}
 .task span{font-size:1.7rem;line-height:1}
 .task:hover{filter:brightness(1.08);box-shadow:var(--shadow)}
@@ -290,7 +291,7 @@ footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
     <span><b>屏東縣人民團體數位櫃檯</b><small>屏東縣政府社會處</small></span>
   </a>
   <nav class="nav" aria-label="主選單">
-    <a href="#home">服務櫃檯</a><a href="#biz">業務辦理</a><a href="#meet">會務辦理</a><a href="#law">相關法令</a><a href="#search">團體查詢</a><a href="#forms">書表下載</a><a href="#apply">線上申辦</a><a href="#contact">聯絡承辦</a><a href="#admin" id="navadmin" hidden>資料管理</a>
+    <a href="#home">服務櫃檯</a><a href="#biz">業務辦理</a><a href="#meet">會務辦理</a><a href="#law">相關法令</a><a href="#search">團體查詢</a><a href="#forms">書表下載</a><a href="#apply">送件準備</a><a href="#contact">聯絡承辦</a><a href="#admin" id="navadmin" hidden>資料管理</a>
   </nav>
 </div></header>
 
@@ -353,7 +354,9 @@ footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
     <div class="taskgrid">
       <a class="task" href="#search"><span aria-hidden="true">🔎</span><b>查團體資料</b></a>
       <a class="task" href="#forms"><span aria-hidden="true">📄</span><b>下載書表</b></a>
-      <a class="task" href="#apply"><span aria-hidden="true">📝</span><b>線上申辦</b></a>
+      <a class="task" href="#apply"><span aria-hidden="true">✅</span><b>準備送件</b></a>
+      <a class="task" href="forms/" target="_blank" rel="noopener"><span aria-hidden="true">📝</span><b>線上填寫文件</b></a>
+      <a class="task" href="#meet" data-go="meet" data-sub="m-dates"><span aria-hidden="true">📅</span><b>算期限</b></a>
       <a class="task" href="#contact"><span aria-hidden="true">☎️</span><b>找承辦人</b></a>
     </div>
   </div>
@@ -369,7 +372,7 @@ footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
 </section>
 
 <section class="view" id="v-biz">
-  <div class="pagehead"><h1>業務辦理</h1><p>選擇團體類型，查看辦理流程、應備文件與法規依據，並可直接線上申辦。</p></div>
+  <div class="pagehead"><h1>業務辦理</h1><p>選擇團體類型，查看辦理流程、應備文件與法規依據。</p></div>
   <div class="tabs" role="tablist" id="biztabs"></div>
   <div id="bizbody"></div>
 </section>
@@ -406,29 +409,7 @@ footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
 </section>
 
 <section class="view" id="v-apply">
-  <div class="pagehead"><h1>線上申辦</h1><p>填寫申辦資料並確認應備文件，送出後取得案件編號，可在右側查看辦理進度。</p></div>
-  <div class="two">
-    <div class="panel">
-      <h2>填寫申辦資料</h2>
-      <form id="applyform">
-        <div class="field" style="margin-top:12px"><label for="a-item">申辦項目</label><select id="a-item" required></select></div>
-        <div class="field" style="margin-top:10px"><label for="a-org">團體名稱（籌組中請填預定名稱）</label><input id="a-org" required maxlength="80"></div>
-        <div class="field" style="margin-top:10px"><label for="a-dist">所在鄉鎮市</label><select id="a-dist" required></select></div>
-        <div class="field" style="margin-top:10px"><label for="a-name">聯絡人</label><input id="a-name" required maxlength="40" autocomplete="name"></div>
-        <div class="field" style="margin-top:10px"><label for="a-tel">聯絡電話</label><input id="a-tel" required maxlength="30" inputmode="tel" autocomplete="tel"></div>
-        <div class="field" style="margin-top:10px"><label for="a-mail">電子郵件</label><input id="a-mail" type="email" maxlength="80" autocomplete="email"></div>
-        <div class="field" style="margin-top:10px"><label for="a-note">補充說明</label><textarea id="a-note" rows="3" maxlength="500"></textarea></div>
-        <h3>應備文件確認</h3>
-        <div id="a-docs"></div>
-        <div class="row"><button class="btn" type="submit" id="a-submit">送出申辦</button><button class="btn ghost" type="button" id="a-dl">下載申請摘要</button></div>
-        <p class="msgline" id="a-status" role="status"></p>
-      </form>
-    </div>
-    <div>
-      <div class="panel"><h2>我的申辦紀錄</h2><div id="myapps"><div class="empty">登入後送出的申辦案件會顯示在這裡。</div></div></div>
-      <div class="note">送出後，請依承辦人通知將簽名、用印之紙本正本送達或郵寄至屏東縣政府社會處，紙本文件到齊後正式收件。</div>
-    </div>
-  </div>
+  <div class="pagehead"><h1>送件準備</h1><p>選好要辦的事，這裡會列出要帶的文件、要做的步驟、最晚的日期，還有送去哪裡。</p></div>
 </section>
 
 <section class="view" id="v-contact">
@@ -765,9 +746,9 @@ const KB=[
  {k:["書表","下載","範本","申請書","表格"],cat:"書表下載",title:"書表在哪裡下載",
   summary:"社會處公告的書表都在書表下載頁，依辦理階段分類：申請表、籌備會、成立大會、常年會、理監事會、改選、解散，另有合作社書表。可以單檔下載，也可以整包下載，都是 Word 或 Excel 格式。",
   notes:[],act:[["前往書表下載","forms",""]]},
- {k:["線上","申辦","網路"],cat:"線上申辦",title:"可以線上申辦嗎",
-  summary:"線上申辦頁可以先填好申辦資料、確認應備文件，並下載申請摘要。簽名、用印的紙本正本，還是要送到縣府社會處才算正式收件。",
-  notes:[],act:[["前往線上申辦","apply",""]]},
+ {k:["線上","申辦","網路"],cat:"送件方式",title:"可以線上申辦嗎",
+  summary:"這個網站不能代收文件。簽名、用印的紙本要親自送或寄到屏東縣政府社會處（屏東市自由路527號），才算正式收件。\n\n在家可以先做的準備：\n1. 到「送件準備」選要辦的事，看要帶哪些文件、最晚哪一天要做。\n2. 到「會務文件線上填報」把表格填好，團體名稱、日期、名單只要填一次，再下載 Word 或 PDF 印出來簽名用印。",
+  notes:[],act:[["前往送件準備","apply",""]]},
  {k:["承辦","承辦人","電話","分機","聯絡","找誰","窗口"],cat:"聯絡承辦",title:"承辦人怎麼聯絡",
   summary:"社會處人民團體業務承辦人：羅宇軒（08-7320415 轉 5317），辦理商業公會、自由職業公會、國際團體及其他社會團體；林祈宏（轉 5316），辦理社會服務團體；陳佳恩（轉 5421），辦理學術文化、體育運動、宗教及慈善團體；周瑜文（轉 5368），辦理老人會。已立案的團體各有指定承辦人，告訴我團體名稱就能查到。社區發展協會和合作社業務，請撥總機轉社會處詢問。",
   notes:[],act:[["查看承辦人","contact",""]]}
@@ -1043,7 +1024,7 @@ function route(){
   if(v==="forms")renderForms();
   if(v==="search"){if(STORE.dir.rows.length)fillCatSelect();if(pendingSearch){$("#sq").value=pendingSearch.kw||"";$("#st").value=pendingSearch.c?"c:"+pendingSearch.c:pendingSearch.t?"t:"+pendingSearch.t:"";$("#sd").value=pendingSearch.d||"";$("#sx").checked=false;pendingSearch=null}renderSearch()}
   if(v==="contact")renderContacts();
-  if(v==="apply")renderMyApps();
+  if(v==="apply"&&window.Prepare)window.Prepare.render();
   if(v==="admin")renderAdmin();
   if(pendingFocus){const id=pendingFocus;pendingFocus="";setTimeout(()=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},60);return}
   window.scrollTo(0,0);
@@ -1054,7 +1035,7 @@ function goTo(view,sub){
   if(view==="meet"&&sub)pendingFocus=sub;
   if(view==="law"&&sub)lawCat=sub;
   if(view==="forms"&&sub)formCat=sub;
-  if(view==="apply"&&sub&&ALLITEMS[sub]){$("#a-item").value=sub;renderDocs()}
+  if(view==="apply"&&sub&&window.Prepare)window.Prepare.open(sub);
   if(view==="search"&&sub){try{pendingSearch=JSON.parse(sub)}catch(e){pendingSearch={kw:sub}}}
   if(location.hash==="#"+view)route();else location.hash=view;
 }
@@ -1095,12 +1076,14 @@ function dirMetaLine(){const m=STORE.dir.meta;if(!m)return"";const act=STORE.dir
 
 /* ================= 業務／會務／法令 ================= */
 function folderLabel(id){const c=STORE.forms.catalog;const f=c&&c.folders.find(x=>x.id===id);return f?f.label:id}
+/* 1222：會務文件線上填報（forms/）的對應選單 */
+const FORM_FLOW={'s-new':'prep','p-new':'prep','m-assembly':'annual','m-finance':'annualPre','m-elect':'renew','m-board':'board','m-roster':'other','s-change':'board','s-dissolve':'dissolve'};
 function itemPanel(it){
   return `<div class="panel" id="${it.id}"><h2>${esc(it.title)}</h2>
    <div class="sec"><h3>${ICON.step}辦理步驟</h3>${stepsList(it.steps)}</div>
    <div class="sec"><h3>${ICON.doc}應備文件</h3>${docsList(it.docs)}</div>
    ${it.laws&&it.laws.length?`<div class="sec"><h3>${ICON.law}法規依據</h3>${lawBox(it.laws)}</div>`:""}
-   <div class="row">${(it.forms||[]).map(f=>`<button class="btn ghost" data-goforms="${esc(f)}">下載${esc(folderLabel(f))}書表</button>`).join("")}<button class="btn" data-apply="${it.id}">線上申辦這一項</button><button class="btn ghost" data-ask="${esc(it.title)}">問小屏</button></div></div>`;
+   <div class="row">${(it.forms||[]).map(f=>`<button class="btn ghost" data-goforms="${esc(f)}">下載${esc(folderLabel(f))}書表</button>`).join("")}${FORM_FLOW[it.id]?`<a class="btn ghost" href="forms/#${FORM_FLOW[it.id]}" target="_blank" rel="noopener">線上填寫</a>`:""}<button class="btn" data-apply="${it.id}">準備這一項的文件</button><button class="btn ghost" data-ask="${esc(it.title)}">問小屏</button></div></div>`;
 }
 function renderBiz(){
   $("#biztabs").innerHTML=Object.entries(BIZ).map(([k,v])=>`<button class="tab" role="tab" aria-selected="${k===bizType}" data-k="${k}">${v.name}</button>`).join("");
@@ -1214,48 +1197,6 @@ $("#formhead").addEventListener("click",async e=>{
 });
 document.addEventListener("click",e=>{const g=e.target.closest("[data-goforms]");if(g){e.preventDefault();goTo("forms",g.dataset.goforms)}});
 
-/* ================= 線上申辦 ================= */
-const ITEMS=[];
-Object.values(BIZ).forEach(b=>b.items.forEach(it=>ITEMS.push({id:it.id,label:`${b.name}｜${it.title}`,docs:it.docs})));
-MEET.forEach(m=>ITEMS.push({id:m.id,label:`會務｜${m.title}`,docs:m.docs}));
-$("#a-item").innerHTML=ITEMS.map(i=>`<option value="${i.id}">${esc(i.label)}</option>`).join("");
-$("#a-dist").innerHTML=`<option value="">請選擇</option>`+TOWNS.map(t=>`<option>${t}</option>`).join("");
-function renderDocs(){const it=ITEMS.find(i=>i.id===$("#a-item").value);$("#a-docs").innerHTML=it.docs.map(d=>`<label class="check"><input type="checkbox" data-doc="${esc(d)}"><span>${esc(d)}</span></label>`).join("")}
-$("#a-item").addEventListener("change",renderDocs);renderDocs();
-function collect(){
-  const it=ITEMS.find(i=>i.id===$("#a-item").value);
-  return{item:it.id,itemLabel:it.label,org:$("#a-org").value.trim(),district:$("#a-dist").value,contact:$("#a-name").value.trim(),tel:$("#a-tel").value.trim(),email:$("#a-mail").value.trim(),note:$("#a-note").value.trim(),docs:[...document.querySelectorAll("#a-docs input")].map(c=>({name:c.dataset.doc,ready:c.checked}))};
-}
-function summaryText(d,no){return `屏東縣人民團體數位櫃檯 申辦摘要\n${no?`案件編號：${no}\n`:""}申辦項目：${d.itemLabel}\n團體名稱：${d.org}\n鄉鎮市：${d.district}\n聯絡人：${d.contact}\n聯絡電話：${d.tel}\n電子郵件：${d.email||"（未填）"}\n補充說明：${d.note||"（無）"}\n\n應備文件：\n${d.docs.map(x=>`${x.ready?"■":"□"} ${x.name}`).join("\n")}\n\n請將簽名、用印之紙本文件送達屏東縣政府社會處（屏東市自由路527號）。\n`}
-$("#a-dl").addEventListener("click",()=>{const d=collect();saveFile(`申辦摘要_${d.org||"未命名"}.txt`,summaryText(d),$("#a-status"))});
-$("#applyform").addEventListener("submit",async e=>{
-  e.preventDefault();const st=$("#a-status");const d=collect();
-  if(!d.org||!d.district||!d.contact||!d.tel){st.className="msgline err";st.textContent="請填寫團體名稱、鄉鎮市、聯絡人與電話。";return}
-  if(!caps.db||!caps.user){st.className="msgline err";st.textContent="線上申辦功能需在 claude.ai 開啟本站使用；您可以先下載申請摘要，列印填寫後送達縣府。";return}
-  const missing=d.docs.filter(x=>!x.ready).length;const btn=$("#a-submit");btn.disabled=true;st.className="msgline";st.textContent="送出中…";
-  try{
-    const uid=await caps.user.id();const now=new Date();
-    const no="PT"+now.getFullYear()+String(now.getMonth()+1).padStart(2,"0")+String(now.getDate()).padStart(2,"0")+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
-    const ref=caps.db.doc("applications/"+uid);const snap=await ref.get();
-    const items=(snap.exists&&snap.data().items)||[];
-    items.unshift({...d,no,status:"已送出",staffNote:"",createdAt:now.toISOString()});
-    await ref.set({items:items.slice(0,100)});
-    st.className="msgline ok";st.innerHTML=`已送出申辦，案件編號 <b>${no}</b>。${missing?`尚有 ${missing} 項文件未備齊，請補齊後一併送達。`:"應備文件已全部確認。"}`;
-    renderMyApps();
-  }catch(err){st.className="msgline err";st.textContent="送出未完成："+((err&&err.message)||"請稍後再試。")}
-  finally{btn.disabled=false}
-});
-async function renderMyApps(){
-  const box=$("#myapps");
-  if(!caps.db||!caps.user){box.innerHTML=`<div class="empty">線上申辦紀錄需在 claude.ai 開啟本站才能使用。您可以先下載申請摘要，列印填寫後直接送達縣府社會處。</div>`;return}
-  try{
-    const uid=await caps.user.id();const snap=await caps.db.doc("applications/"+uid).get();
-    const rows=(snap.exists&&snap.data().items)||[];
-    if(!rows.length){box.innerHTML=`<div class="empty">還沒有申辦紀錄，填寫左側表單即可送出第一件申辦。</div>`;return}
-    box.innerHTML=rows.map(r=>`<div class="ticket"><b>${esc(r.no)}</b>　<span class="acat" style="margin:0">${esc(r.status)}</span><div>${esc(r.itemLabel)}</div><div>${esc(r.org)}（${esc(r.district)}）</div>${r.staffNote?`<div>承辦人說明：${esc(r.staffNote)}</div>`:""}<div class="lead" style="margin:0">送出日期 ${esc(fmtDate(r.createdAt))}</div></div>`).join("");
-  }catch(e){box.innerHTML=`<div class="empty">紀錄暫時無法載入，請重新整理頁面。</div>`}
-}
-
 /* ================= 聯絡承辦頁 ================= */
 async function renderContacts(){
   const box=$("#clist");
@@ -1291,7 +1232,7 @@ const qin=$("#q");
     if(!items.length){ box.hidden=true; box.innerHTML=""; return; }
     box.innerHTML=items.map((q,i)=>`<div class="sug-i" role="option" data-i="${i}">${esc(q)}</div>`).join(""); box.hidden=false; }
   function update(){ const v=inp.value.trim();
-    render(v? QUESTION_SUGGESTIONS.filter(q=>q.includes(v)&&q!==v) : QUESTION_SUGGESTIONS); }
+    render(v? QUESTION_SUGGESTIONS.filter(q=>q.includes(v)&&q!==v) : window.__lastShown? [] : QUESTION_SUGGESTIONS); } /* 1222：已經有答案時，點輸入框不再跳出整排題目蓋住答案 */
   function pick(i){ if(i<0||i>=items.length) return; inp.value=items[i]; box.hidden=true; $("#askform").requestSubmit(); }
   inp.addEventListener("focus",update); inp.addEventListener("input",update);
   inp.addEventListener("keydown",e=>{ if(box.hidden) return;
@@ -1359,6 +1300,7 @@ function renderAnswer(q,a){
    ${(a.choices||[]).length?`<div class="sec"><h3>${ICON.note}${esc(a.choiceHeading||"請選擇會議種類")}</h3>${a.choices.map(x=>`<button type="button" class="qbtn" data-q="${esc(x.question)}">${esc(x.label)}</button>`).join("")}</div>`:""}
    ${(a.related||[]).length?`<div class="sec"><h3>${ICON.note}您可能也想問</h3>${a.related.map(r=>`<button type="button" class="qbtn" data-q="${esc(r)}">${esc(r)}</button>`).join("")}</div>`:""}
    <div class="actions">${acts.map((x,i)=>`<button type="button" class="btn${i?" ghost":""}" data-go="${esc(x.view)}" data-sub="${esc(x.sub||"")}">${esc(x.label)}</button>`).join("")}<button type="button" class="btn ghost" data-home>回到常見問題</button></div>`;
+  try{const d=window.__p1Display&&window.__p1Display.canon===q?window.__p1Display:null;window.__lastShown={q:d?d.user:q,canon:q,a,at:Date.now()}}catch(e){} /* 1222：對話層（dialogue.js）用來知道畫面上最後是哪一則答案 */
   board.scrollIntoView({behavior:"smooth",block:"start"});
 }
 let KB_LAST_SCORE=0;
@@ -1544,8 +1486,10 @@ ${knowledgeText()}
 // 無法回答的問題 → 送到中繼端點開 GitHub Issue（每日排程會讀取、查法條、補答案）；未設定端點時只存本機
 const UNANSWERED_ENDPOINT=(document.querySelector('meta[name="unanswered-endpoint"]')||{}).content||"";
 function scrubPII(t){return String(t||"").replace(/\b09\d{2}[- ]?\d{3}[- ]?\d{3}\b/g,"[電話]").replace(/\b0\d{1,2}[- ]?\d{6,8}(?:\s*(?:轉|#)\s*\d+)?\b/g,"[電話]").replace(/\b[A-Z][12]\d{8}\b/g,"[身分證]").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,"[email]").slice(0,300)}
-function reportUnanswered(q){
+function reportUnanswered(q,now){
   try{
+    if(!now&&window.AnswerCheck&&window.AnswerCheck.defer&&window.AnswerCheck.defer(q))return; /* 1222：先請 Claude 到題庫找，真的沒有同一題才回報 */
+    if(navigator.webdriver)return; /* 1222：自動檢查、巡檢用的瀏覽器不回報，避免開出一堆假的「無法回答」 */
     const clean=scrubPII(q); if(!clean||clean.length<2) return;
     const key="unanswered-sent", sent=JSON.parse(localStorage.getItem(key)||"[]");
     if(sent.includes(clean)) return; sent.push(clean); localStorage.setItem(key,JSON.stringify(sent.slice(-200)));
@@ -3715,7 +3659,15 @@ async function ask(q){
   pose("talk point",2600,"為您說明");busy=false;
   setTimeout(()=>{if(!busy)say("還有其他問題嗎？可以接著問我喔。")},3200);
 }
-$("#askform").addEventListener("submit",e=>{e.preventDefault();const q=qin.value.trim();if(!q)return;qin.value="";qin.blur();ask(q)});
+/* 1222：規則分成四百多個檔案，手機網路慢時要幾秒才載完。這段時間送出的問題先記下來，載完再回答，不用還不完整的規則亂答 */
+let siteReady=false,heldAsk=null;
+function holdAsk(q,run){heldAsk=run;$("#sug").hidden=true;thinkingView(q,["小屏正在準備法規和書表資料…","準備好就馬上回答您"])}
+function openSite(){if(siteReady)return;siteReady=true;const run=heldAsk;heldAsk=null;if(run)run()}
+document.addEventListener("submit",e=>{if(siteReady||!e.target||e.target.id!=="askform")return;e.preventDefault();e.stopImmediatePropagation();const q=qin.value.trim();if(!q)return;qin.value="";qin.blur();holdAsk(q,()=>{qin.value=q;$("#askform").requestSubmit()})},true);
+document.addEventListener("click",e=>{if(siteReady)return;const b=e.target.closest&&e.target.closest("[data-q],[data-nq],[data-ask]");if(!b)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,q=d.q||d.nq||d.ask+"怎麼辦理？";if(d.ask)location.hash="home";holdAsk(q,()=>ask(q))},true);
+window.addEventListener("load",async()=>{try{await loadAll()}catch(e){}const t0=Date.now();while(Date.now()-t0<2500&&!(window.keywordQuestions&&window.keywordQuestions().length))await new Promise(r=>setTimeout(r,50));openSite()});
+setTimeout(openSite,20000);
+$("#askform").addEventListener("submit",e=>{e.preventDefault();$("#sug").hidden=true;const q=qin.value.trim();if(!q)return;qin.value="";qin.blur();ask(q)});
 
 /* ================= 資料管理（管理者） ================= */
 let XLSXP=null;
@@ -3934,9 +3886,8 @@ touch();
   route();
 })();
 </script>
-<script src="feedback-collector.js?v=20261127-local-draft1"></script>
-<script src="round-fixes.js?v=20261221-patrol1"></script>
-<script src="gap-answers.js?v=20261214-gap7"></script>
+<script src="round-fixes.js?v=20261222-dlg1"></script>
+<script src="gap-answers.js?v=20261222-gap8"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
@@ -4347,26 +4298,30 @@ touch();
 <script src="stalled-board-meeting.js?v=20261210-monitor-remedies"></script>
 <script src="used-assistive-equipment.js?v=20261129a"></script>
 <script src="answer-arbiter.js?v=20261213-topicgate1"></script>
-<script src="question-understanding.js?v=20261207-595"></script>
+<script src="question-understanding.js?v=20261222-term1"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261210-1020-copy-cost"></script>
+<script src="counter-upgrade.js?v=20261222-plain1"></script>
 <script src="law-browse.js?v=20261214-lb1"></script>
 <script src="service-touch.js?v=20261214-st1"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
-<script src="ai-assist.js?v=20261214-fit1"></script>
-<script src="ai-understand.js?v=1"></script>
-<script src="ai-first.js?v=20261217-web1"></script>
+<script src="ai-assist.js?v=20261222-one1"></script>
+<script src="ai-understand.js?v=20261222-one1"></script>
+<script src="ai-first.js?v=20261222-one1"></script>
 <script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261214-need1-fallback1"></script>
 <script src="commercial-chamber-join.js?v=20261213-report-envelope"></script>
-<script src="local-understand.js?v=20261220-lu8"></script>
+<script src="local-understand.js?v=20261222-lu9"></script>
 <script src="browser-semantic.js?v=20261220-bs5"></script>
-<script src="semantic-understand.js?v=20261214-v6"></script>
-<script src="topic-guard.js?v=20261214-tg4"></script>
-<script src="answer-check.js?v=20261217-claude2"></script>
+<script src="semantic-understand.js?v=20261222-v7"></script>
+<script src="topic-guard.js?v=20261222-tg5"></script>
+<script src="answer-check.js?v=20261222-one1"></script>
 <script src="round-priority.js?v=20261212-rp3"></script>
-<script src="clerk-roam.js?v=20261214-roam2"></script>
-<script src="festive.js?v=20261207-595" defer></script>
+<script src="dialogue.js?v=20261222-dlg2"></script>
+<script src="deadline-calc.js?v=20261222-dc1"></script>
+<script src="prepare.js?v=20261222-pp1"></script>
+<script src="site-tools.js?v=20261222-st1"></script>
+<script src="clerk-roam.js?v=20261222-roam3"></script>
+<script src="festive.js?v=20261222-seat1" defer></script>
 </body>
 </html>
 

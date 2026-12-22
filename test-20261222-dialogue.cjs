@@ -1,0 +1,66 @@
+// 對話層（dialogue.js）：口語反應、接著上一題的省略句、團體類型記憶。不開瀏覽器、不連網。
+const assert = require('node:assert/strict');
+const D = require('./dialogue.js'), L = require('./local-understand.js');
+const bank = require('./data/keyword-questions.json').questions;
+const has = q => bank.some(x => D.bare(x) === D.bare(q));
+
+// 一、口語反應：整句都只是在反應，才算
+const ACT = {
+  greet: ['你好', '安安', '在嗎', '早安'], bye: ['再見', '掰掰', '拜拜囉'], thanks: ['謝謝你', 'OK 謝啦', '好的，謝謝', '了解了', '沒有了'],
+  wrong: ['你說的不是我要問的', '答非所問', '不是這個意思', '都不是', '沒有回答到我的問題'], complain: ['好笨喔', '這個網站真難用'],
+  ability: ['你會做什麼', '可以問你什麼', '這個要怎麼用'], intro: ['我想問協會的事', '請問一下', '我有問題想問'],
+  yesno: ['所以到底可以還是不可以', '到底行不行'], next: ['所以我現在要先做什麼', '然後呢', '接下來呢'], more: ['還有什麼要注意的嗎', '還有嗎'], repeat: ['再說一次', '上一題的答案'],
+  human: ['我要找真人', '電話幾號', '有沒有人可以直接問', '要打給誰'], sample: ['有範本嗎', '有沒有現成的可以抄', '去哪裡下載'],
+  simplify: ['看不懂，可以講簡單一點嗎', '蛤 什麼意思', '可以用白話講嗎', '重點是什麼'], source: ['法條在哪裡', '依據是哪一條', '哪一條規定的'], certain: ['你確定嗎', '真的假的', '這樣對嗎'],
+};
+for (const [k, a] of Object.entries(ACT)) for (const q of a) assert.equal(D.actOf(q), k, q);
+// 題庫和全站檢查的題目，一題都不能被當成「只是在反應」
+const src = require('fs').readFileSync(__dirname + '/scripts/site-smoke.mjs', 'utf8'), a0 = src.indexOf('const CHECKS = [');
+const CHECKS = Function(src.slice(a0, src.indexOf('\n];', a0) + 3).replace('const CHECKS =', 'return'))().map(c => c[0]);
+const wrongly = [...new Set([...bank, ...CHECKS])].filter(q => !has(q) || true).filter(q => (D.actOf(q) || D.correction(q) || D.selfGroup(q)) && !/^(?:謝謝|你好|再見|哈囉)/.test(q));
+assert.deepEqual(wrongly, [], '題目被誤認成口語反應');
+
+// 二、先否定再講清楚：取後面真正的問題
+assert.equal(D.correction('不是啦我是要問租辦公室'), '租辦公室');
+assert.equal(D.correction('我的意思是理事可不可以請假'), '理事可不可以請假');
+assert.equal(D.correction('不是說協會成立第一年都不用開會員大會嗎'), '');
+
+// 三、說明自己是哪一種團體
+assert.equal(D.selfGroup('我們是合作社'), '合作社'); assert.equal(D.selfGroup('我是社區發展協會的總幹事'), '社區發展協會');
+assert.equal(D.selfGroup('不是協會，是合作社'), '合作社'); assert.equal(D.selfGroup('我是理事長'), '');
+
+// 四、上一題的主題
+for (const [q, w] of [['協會要解散怎麼辦', '協會解散'], ['要怎麼申請補助', '申請補助'], ['會議記錄要寫什麼', '會議紀錄'], ['財務報表要送幾份', '財務報表'], ['理事長要辭職', '理事長辭職'], ['合作社多久要開一次社員大會', '合作社開社員大會']]) assert.equal(D.coreOf(q), w, q);
+
+// 五、接著上一題的句子要還原成完整問句（dry：站內規則有沒有直接答案；這裡用題庫有沒有相近題代替）
+const now = 1e12, st = (q, title, more) => Object.assign({ prev: { q, title: title || '', root: q, at: now - 1000 }, group: '', groupSrc: '' }, more);
+const plan = (raw, s, o) => D.plan(raw, s, Object.assign({ bank, LU: L, has, now }, o));
+const follow = (prev, raw, re, title, more) => { const p = plan(raw, st(prev, title, more)); assert.equal(p.type, 'follow', prev + ' → ' + raw + '：' + p.type); assert.match(p.text, re, raw + ' → ' + p.text); };
+follow('理事長可以連任嗎', '那理事呢', /^理事可以連任嗎$/, '理事長連任以一次為限：連續做滿兩任');
+follow('理事長可以連任嗎', '監事也一樣嗎', /^監事可以連任嗎$/, '一般協會理事、監事：原則上連選得連任');
+follow('會員大會要幾天前通知', '那理事會呢', /^理事會要幾天前通知$/);
+follow('協會要解散怎麼辦', '要多久', /^協會解散要多久$/);
+follow('協會要解散怎麼辦', '剩下的錢呢', /解散.*剩下的(?:錢|財產)/);
+follow('我想成立協會', '要幾個人', /成立協會要幾個人/);
+follow('協會要換會址', '要準備哪些東西', /換會址要準備哪些東西|會址變更/);
+follow('協會要換會址', '要不要開大會', /會址.*大會/);
+follow('監事可以做什麼', '那他可以查帳嗎', /^監事可以查帳嗎$/);
+follow('監事可以查帳嗎', '理事長不給看怎麼辦', /查帳/);
+follow('合作社多久要開一次社員大會', '那理事會呢', /^合作社.*理事會/);
+follow('屏東市有幾個社區發展協會', '那潮州呢', /^潮州有幾個社區發展協會$/);
+follow('理事任期幾年', '那監事呢', /^合作社監事任期幾年$/, '', { group: '合作社', groupSrc: 'self' });
+// 本身就完整的問題，不套上一題
+for (const q of ['理事長可以兼總幹事嗎', '會員大會要多少人出席才能開', '協會可以買房子嗎', '改選要準備哪些文件']) assert.equal(plan(q, st('協會要解散怎麼辦')).type, 'pass', q);
+// 隔太久、自動檢查、分流選單的內部字句：照原本流程
+assert.equal(plan('要多久', { prev: { q: '協會要解散怎麼辦', at: now - 40 * 60e3 }, group: '' }).type, 'pass');
+assert.equal(plan('要多久', st('協會要解散怎麼辦'), { auto: true }).type, 'pass');
+assert.equal(plan('櫃檯確認協會會址:same', st('協會要換會址')).type, 'pass');
+
+// 六、說過是合作社，後面沒講清楚的題目就用合作社的規定；講清楚的不動
+let p = plan('理事任期幾年', { prev: null, group: '合作社', groupSrc: 'self' }); assert.deepEqual([p.type, p.text], ['group', '合作社理事任期幾年']);
+p = plan('會員大會要多少人到', { prev: null, group: '合作社', groupSrc: 'self' }); assert.equal(p.text, '合作社社員大會要多少人到');
+assert.equal(plan('協會理事長可以連任嗎', { prev: null, group: '合作社', groupSrc: 'self' }).type, 'pass');
+// 社區發展協會沒有專屬答案時，用一般協會的答案，不硬加
+p = plan('收據弄丟了可以補開嗎', { prev: null, group: '社區發展協會', groupSrc: 'self' }, { dry: q => (/社區/.test(q) ? '' : '有答案') }); assert.equal(p.type, 'pass');
+assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('二手設備可以捐嗎')], [2, 2, 3, 0]);
+console.log('test-20261222-dialogue: ok');

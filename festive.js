@@ -236,9 +236,13 @@ function apply(){
 /* ---------- 設定面板 ---------- */
 let panel,fab;
 function build(){
- fab=document.createElement('button');fab.type='button';fab.id='themefab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');fab.title='佈景';fab.innerHTML='<span aria-hidden="true">🎨</span><span class="sr">佈景</span>';
+ fab=document.createElement('button');fab.type='button';fab.id='themefab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');fab.title='佈景';fab.innerHTML='<span aria-hidden="true">🎨</span><span class="tf-l">換佈景</span>';
  panel=document.createElement('div');panel.id='themepanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','佈景');panel.hidden=true;
  document.body.append(fab,panel);
+ /* 1222：手機畫面窄，佈景按鈕固定在角落會蓋到輸入框，改放到頁尾 */
+ const mq=window.matchMedia&&matchMedia('(max-width:900px)'),foot=document.querySelector('footer');
+ const seat=()=>{const on=!!(mq&&mq.matches&&foot);(on?foot:document.body).append(fab);fab.classList.toggle('infoot',on)};
+ seat();if(mq&&mq.addEventListener)mq.addEventListener('change',seat);
  fab.addEventListener('click',()=>{panel.hidden=!panel.hidden;fab.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)paint()});
  document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!fab.contains(e.target)){panel.hidden=true;fab.setAttribute('aria-expanded','false')}});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){panel.hidden=true;fab.setAttribute('aria-expanded','false');fab.focus()}});
@@ -272,6 +276,9 @@ footer{margin-bottom:0}
 @media (max-width:700px){#ptscene{height:104px;background-size:auto 104px,auto 104px;opacity:.5}#ptgarland{margin-bottom:-10px}}
 #themefab{position:fixed;left:16px;bottom:16px;z-index:25;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow);cursor:pointer;font-size:22px;line-height:1;display:grid;place-items:center}
 #themefab:hover{border-color:var(--primary)}
+#themefab .tf-l{position:absolute;left:-9999px}
+#themefab.infoot{position:static;display:inline-flex;align-items:center;gap:8px;width:auto;height:auto;min-height:44px;border-radius:999px;padding:6px 16px;margin:0 24px 20px;font:inherit;font-size:.95rem;color:var(--ink);box-shadow:none}
+#themefab.infoot .tf-l{position:static}
 #themepanel{position:fixed;left:16px;bottom:74px;z-index:25;width:min(320px,calc(100vw - 32px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px}
 #themepanel h2{font-size:1rem;margin:0 0 10px}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}

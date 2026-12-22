@@ -88,7 +88,7 @@
   const ALIAS = [
     [/理事會.{0,8}(過半數?|一半).{0,4}(出席|到場|到)(?!.*決議)/, '開理事會幾個人到才算數'],
     [/旅遊.{0,3}(收費|收錢|跟會員收)(?!.*(報備|縣府|補助|賠|保險))/, '協會想辦旅遊，費用可以從會費出嗎，非會員可以參加嗎'],
-    [/理事長.{0,6}(最多|最長|最久).{0,6}(幾年|多久|幾屆|幾任)/, '理事長任期幾年可以連任幾次'],
+    [/理事長.{0,6}(最多|最長|最久).{0,6}(幾年|多久)/, '理事長任期幾年可以連任幾次'],
     [/(好幾|多|兩|三|四|五)年(都)?沒(有)?開.{0,4}大會.{0,8}(縣府|政府).{0,4}(會怎|怎麼處理|處罰|撤銷|罰)(?!.*(檢舉|恢復|新幹部))/, '協會三年沒開大會，縣府會撤銷立案嗎，現在補開來得及嗎'],
   ];
   const MIN = 0.5, GAP = 0.05;
@@ -127,7 +127,12 @@
     return KIND(n) === KIND(c) && LOCUS.test(n) === LOCUS.test(c);
   }
   const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));
-  const api = { norm, rank, understand, build, compatible, sameType, MIN, GAP };
+  /* 給對話層（dialogue.js）用：把題庫的比對資料開放出去，讓追問的句子能連同上一題一起比對 */
+  const ensure = bank => { if (bank && bank.length && (!INDEX || INDEX.size !== bank.length)) build(bank); return INDEX; };
+  // 題庫題目的用詞有多少出現在民眾的問句裡（0～1），用來檢查雲端回報的題號有沒有報錯
+  const likeness = (q, cand) => { const a = grams(q), b = grams(cand); let hit = 0, all = 0; for (const x of b) { const w = INDEX ? INDEX.idf(x) ** 2 : 1; all += w; if (a.has(x)) hit += w; } return all ? hit / all : 0; };
+  const slots = t => { const n = norm(t), o = {}; for (const [name, l] of SLOTS) o[name] = [...slotOf(n, l)]; return o; };
+  const api = { norm, rank, understand, build, compatible, sameType, MIN, GAP, ensure, likeness, slots, slotNames: SLOTS.map(x => x[0]), kind: t => KIND(norm(t)), locus: t => LOCUS.test(norm(t)), grams };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof window === 'undefined') return;
   root.LocalUnderstand = api;
@@ -152,7 +157,7 @@
       const board = document.querySelector('#board');
       const title = (board && board.querySelector('.atitle') || {}).textContent || '';
       const shown = window.__p1Display && window.__p1Display.canon === q ? window.__p1Display.user : q;
-      const direct = rescuing && rescuing.direct && q === rescuing.canon;
+      const direct = rescuing && rescuing.direct && (q === rescuing.canon || shown === rescuing.canon);
       if (direct || (rescuing && !rescuing.direct && rescuing.used && rescuing.user === shown)) { // 換成標準問句後的答案：加註理解方式
         const r = rescuing; rescuing = null;
         if (MENU.test(title)) {
@@ -190,7 +195,7 @@
         if (typeof busy !== 'undefined' && busy && Date.now() - t0 < 4000) return setTimeout(go, 40);
         if (rescuing !== me) return;
         if (typeof still === 'function' && !still()) { rescuing = null; return; } // 等待期間民眾已經問了別題，不再補答前一題
-        try { (runAsk || ask)(direct ? canon : raw); } catch (e) { rescuing = null; }
+        try { (window.askWithoutRoute || runAsk || ask)(direct ? canon : raw); } catch (e) { rescuing = null; }
         setTimeout(() => { if (rescuing === me) rescuing = null; }, 8000);
       })();
     } catch (e) { rescuing = null; }

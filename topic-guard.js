@@ -100,18 +100,19 @@
     try {
       if (!a || a.topicGuard || a.subjectGuard) return out;
       if (!typed || Date.now() - typedAt > 20000) return out; // 只看民眾自己打字的問題（按鈕、追問不動）
+      const asked = window.Dialogue && window.Dialogue.typedText ? window.Dialogue.typedText(typed) : typed; // 接著上一題的句子，用還原後的完整問句
       const board = document.getElementById('board');
       // 選單或「難倒小屏」也一樣：列出的題目都沒提到該主題，就直接轉介
       if (!board) return out;
       const qline = board.querySelector('.qline'); // 「您問」那一行是民眾原句，不算答案內容
       const title = ((board.querySelector('.atitle')) || {}).textContent || '';
       const text = board.innerText.replace(qline ? qline.innerText : '\u0000', '');
-      const t = find(typed, text, MENU.test(title));
+      const t = find(asked, text, MENU.test(title));
       if (t) return prev(q, referral(t));
       if (!/查詢結果|查無符合資料|小屏分開回答/.test(title)) {
-        const s = subject(typed, MENU.test(title) ? '' : text); // 選單、難倒小屏不算回答：選項裡剛好有那個詞（例如題庫收了同一句話）也照樣轉介
+        const s = subject(asked, MENU.test(title) ? '' : text); // 選單、難倒小屏不算回答：選項裡剛好有那個詞（例如題庫收了同一句話）也照樣轉介
         if (s) { const alt = subjectAnswer(s); if (alt) return prev(q, alt); }
-        else if (!MENU.test(title) && a.summary) { const w = focus(typed, text); if (w) return prev(q, caution(a, w)); }
+        else if (!MENU.test(title) && a.summary) { const w = focus(asked, text); if (w) return prev(q, caution(a, w)); }
       }
     } catch (e) {}
     return out;

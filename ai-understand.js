@@ -13,7 +13,8 @@
     const out=prev(q,a);
     const my=++seq;
     try{
-      if(!a||!(a.unanswered||a.guarded))return out;
+      if(!a||!(a.unanswered||a.guarded)||a.dialogue)return out;
+      {const ac=window.AnswerCheck,s=window.__p1Display&&window.__p1Display.canon===q?window.__p1Display.user:q;if(ac&&ac.on&&ac.on()&&(a.semantic||(ac.takes&&ac.takes(String(s||'').trim(),a,String(a.title||'')))))return out} // 1222：民眾自己打的題目由 answer-check.js 一次問完，不重複呼叫
       const host=document.querySelector('#board');
       const bank=(typeof window.keywordQuestions==='function'&&window.keywordQuestions())||[];
       const clean=typeof scrubPII==='function'?scrubPII(q):'';

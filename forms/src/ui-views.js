@@ -178,6 +178,7 @@ function renderHome() {
       <li>不熟悉操作？按右上角的 <b>?</b> 開啟<b>操作提示</b>，滑鼠移到欄位或按鈕上（手機：點欄位）就會顯示說明與提醒。</li>
       <li>本網頁是協助填報的輔助工具，並非政府機關官方網站；送件格式以主管機關規定為準。</li>
     </ul>
+    <p class="small"><a href="../#home">不確定規定怎麼寫？回數位櫃檯問小屏</a></p>
   </section>`;
   $('#view').innerHTML = D
     ? `${guide('home')}<div class="homegrid"><div class="hmain">${hero}${groups}</div><aside class="haside">${resume}${side}${tips}</aside></div>`

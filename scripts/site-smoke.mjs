@@ -2,6 +2,28 @@
 import { chromium } from 'playwright';
 const BASE = (process.env.BASE_URL || 'https://t8661360-jpg.github.io/pingtung-civil-groups/').replace(/\/?$/, '/');
 const CHECKS = [
+  // 2026-12-22 深層優化：民眾問過、原本答不出來或沒先講結論的題目（逐條核對法規原文）
+  ['合作社可以改成公司嗎', ['合作社不能直接改成公司', '四分之三以上出席']],
+  ['協會可以改成公司嗎', ['協會不能直接改成公司', '以營利為目的']],
+  ['理事長向會員收取活動辦理手續費，這合理嗎', ['收費標準要經會員大會通過', '正式收據']],
+  ['協會的章可以借給別人蓋嗎', ['不要借給別人蓋', '民法第169條']],
+  ['理事長過世印章怎麼辦', ['請家屬交還', '一個月內補選']],
+  ['新的理事長不肯接要怎麼辦', ['書面放棄當選', '書面辭職']],
+  ['協會可以參加政治活動嗎', ['沒有禁止', '投票日當天整天都不能']],
+  ['協會可以支持特定候選人嗎', ['經過會內決議', '政治獻金法']],
+  ['開會的便當錢可以報帳嗎', ['可以用協會的錢付', '發票或收據']],
+  ['單據弄丟了怎麼辦', ['請店家補一份', '10年']],
+  ['會議紀錄可以用電子郵件寄給縣府嗎', ['紙本送達', '自由路527號']],
+  ['發起人名冊要填哪些欄位', ['出生年月日', '簽名或蓋章']],
+  ['理事可以把票投給自己嗎', '沒有禁止'],
+  ['協會的老會員一直不繳錢又在外面亂講話，可以把他踢出去嗎', '三分之二'],
+  ['協會的會員全部都退光了怎麼辦', '不會自動解散'],
+  ['協會採購要不要開統一編號', '要不要打統編'],
+  ['會員大會決算表怎麼填', '6項財務報表'],
+  ['115年12月15日召開大會，請問財務報填報哪個年度', '115年度還沒結束'],
+  ['社會團體最低法律限制可以多少會員', '發起人要三十人以上'],
+  ['理事長可以連任幾次', ['連任以一次為限', '最多連續當兩屆']],
+  ['理事可以連任幾次', ['連選連任', '沒有限制次數']],
   // 每日巡檢 2026-12-21：贊助會員投票選理事（原答成理監事怎麼產生）、負責清算的人要做什麼（原答成解散流程）、沒人當理事長只好解散嗎（原答成沒錢不想辦）、工會解散（原叫民眾洽社會處，改提醒洽工會主管機關）
   ['贊助會員可以投票選理事嗎', '有沒有投票權、選舉權'],
   ['負責清算的人要處理哪些事情', '收取債權'],
@@ -103,7 +125,7 @@ const CHECKS = [
   ['會員身分還有爭議，能先讓他投票嗎', '理事會審定的名冊'],
   ['年度預算要給誰看', '要提會員大會通過'],
   ['一個人可以加入幾個合作社', '無限責任'],
-  ['發起人名冊要寫什麼', '申請組織（許可）'],
+  ['發起人名冊要寫什麼', ['申請組織（許可）', '出生年月日']],
   ['公文要寄到哪個地址', '屏東市自由路527號'],
   ['會員除名要幾票', '出席三分之二以上同意'],
   ['要把會員除名，需要多少人同意？', '出席三分之二以上同意'],
@@ -3708,7 +3730,7 @@ const CHECKS = [
   ['不想繼續當會員要怎樣', ['可以退會', '第12條']],
   ['永久會員想退出怎麼辦', ['可以退會', '第12條']],
   ['入會要不要試用期', ['沒有規定入會要有試用期', '第12條第7款']],
-  ['入會可以線上申請嗎', ['沒有規定入會一定要用書面', '線上申辦']],
+  ['入會可以線上申請嗎', ['沒有規定入會一定要用書面', '送件準備']],
   ['會員資格可以被撤銷嗎', ['第14條', '第15條', '第27條']],
   ['退會通知理事會要備查嗎', ['沒有規定退會必須經理事會同意']],
   ['會員權利有哪些', ['表決權', '選舉權']],
@@ -5343,6 +5365,30 @@ try {
     if(!['8月15日 會員','7月31日','不是法定申報截止日'].every(x=>cn.includes(x))||cn.includes('這次預計哪一天開會'))fails.push('選擇會議類別後，不應重問已提供的中文日期');
 
   } catch(e) { fails.push('財務報告索引無法完成：'+e.message); }
+  // 1a-2. 接著問（2026-12-22）：省略句要接得住上一題，口語反應要根據上一則答案回應。
+  // 自動瀏覽器預設把每一題當成獨立的問題，網址加 ?dlg=1 才會當成連續對話。
+  if (shardK === 0) try {
+    const TALKS = [
+      [['協會要解散怎麼辦', '解散'], ['要多久', '解散要花多久'], ['剩下的錢呢', '剩餘財產'], ['要準備什麼文件', '解散報告表'], ['法條在哪裡', '依據是']],
+      [['理事長可以連任嗎', '連任以一次為限'], ['那理事呢', '連選得連任'], ['看不懂，可以講簡單一點嗎', '簡單說'], ['謝謝你', '不客氣']],
+      [['我們是合作社', '您這邊是合作社'], ['理事任期幾年', '最長三年'], ['可以連任嗎', '連選連任']],
+      [['會員大會要幾天前通知', '十五日前'], ['那理事會呢', '7 日前'], ['我要找真人', '08-7320415']],
+      [['開會通知單怎麼寫', '書表下載'], ['有沒有現成的可以抄', '開會通知書格式']],
+    ];
+    const d = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    d.on('pageerror', e => errs.push(String(e)));
+    for (const talk of TALKS) {
+      await d.goto(BASE + 'index.html' + bust + '&dlg=1&t=' + TALKS.indexOf(talk), { waitUntil: 'load', timeout: 60000 });
+      await d.waitForTimeout(3000);
+      for (const [say, want] of talk) {
+        await d.fill('#q', say); await d.click('#askform button[type=submit]');
+        const ok = await d.waitForFunction(w => document.querySelector('#board').innerText.includes(w), want, { timeout: 8000 }).then(() => true).catch(() => false);
+        log(`${ok ? 'PASS' : 'FAIL'}｜接著問：${talk[0][0]} → ${say}`);
+        if (!ok) { fails.push(`接著問：「${talk[0][0]}」之後說「${say}」，畫面沒有「${want}」，實際標題「${await d.$eval('#board .atitle', e => e.innerText).catch(() => '')}」`); break; }
+      }
+    }
+    await d.close();
+  } catch (e) { fails.push('接著問的檢查無法完成：' + e.message); }
   if (shardK === 0) {
   // 1b. 函釋目錄與佈景（沒有音樂開關）
   await page.goto(BASE + '#law'); await page.waitForTimeout(2500);
@@ -5362,6 +5408,24 @@ try {
   await page.waitForTimeout(800);
   const n = await page.$$eval('#formlist [data-dl]', a => a.length).catch(() => 0);
   log(`書表「改選」檔案按鈕：${n}`); if (n < 10) fails.push(`書表「改選」分類只有 ${n} 個檔案按鈕`);
+  // 2b. 送件準備、期限試算、分享連結（2026-12-22）：原本的線上申辦頁送不出去，改成對照文件、期限和送件地點
+  try {
+    await page.goto(BASE + '#apply'); await page.waitForTimeout(1500);
+    await page.click('[data-pp="m-elect"]'); await page.waitForTimeout(600);
+    const pp = await page.innerText('#v-apply');
+    for (const w of ['要準備的文件', '選舉票', '照這個順序做', '送去哪裡', '自由路527號', '不能代收文件']) if (!pp.includes(w)) fails.push('送件準備頁少了「' + w + '」');
+    if (/案件編號|查.{0,3}進度|送出申辦/.test(pp)) fails.push('送件準備頁還寫著可以線上送出或查進度');
+    if ((await page.$$('#pp-docs [data-tpl]')).length < 10) fails.push('送件準備頁的範本按鈕不到 10 個');
+    await page.goto(BASE + '#meet'); await page.waitForTimeout(1200);
+    await page.fill('#m-dates input[type=date]', '2027-06-20'); await page.waitForTimeout(300);
+    const dc = await page.innerText('#m-dates .dc-out');
+    for (const w of ['116年6月5日', '116年7月20日', '人民團體法第26條']) if (!dc.includes(w)) fails.push('期限試算少了「' + w + '」：' + dc.slice(0, 80));
+    await page.goto(BASE + 'index.html' + bust + '&s=1#ask=' + encodeURIComponent('會員可以除名嗎'), { waitUntil: 'load' });
+    const shared = await page.waitForFunction(() => /除名/.test((document.querySelector('#board .atitle') || {}).innerText || ''), null, { timeout: 15000 }).then(() => true).catch(() => false);
+    if (!shared) fails.push('分享連結打開後沒有直接回答');
+    else if ((await page.$$('#board .atools button')).length < 3) fails.push('答案下方沒有複製、列印等工具');
+    log('送件準備、期限試算、分享連結：檢查完成');
+  } catch (e) { fails.push('送件準備或期限試算無法完成：' + e.message.slice(0, 160)); }
   // 3. 手機版面
   const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
   await m.goto(BASE + bust); await m.waitForTimeout(3000);

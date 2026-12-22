@@ -310,6 +310,16 @@ addEventListener('load', () => setTimeout(refitWide, 60));
 addEventListener('pageshow', e => { if (e.persisted) refitWide(); });
 if (!['home', 'scen', 'help'].includes(S.ui.view)) S.ui.view = 'home';
 if (S.ui.view === 'scen' && !SCEN[S.ui.scen]) S.ui.view = 'home';
+/* 從數位櫃檯帶著要辦的事過來（例如 forms/#renew），直接打開那一個選單；已經填過的資料不動 */
+function openFromHash() {
+  const k = location.hash.slice(1); if (!Object.prototype.hasOwnProperty.call(SCEN, k)) return false;
+  if (S.ui.scen !== k) { S.ui.step = 'docs'; S.ui.open = ''; }
+  S.ui.scen = k; S.ui.view = 'scen'; save();
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  return true;
+}
+openFromHash();
+addEventListener('hashchange', () => { if (openFromHash()) render(); });
 render();
 dlNS();
 sealsLoad();
