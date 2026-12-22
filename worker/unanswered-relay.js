@@ -12,6 +12,33 @@
 // 密鑰（Settings → Secrets）：GITHUB_TOKEN、ANTHROPIC_API_KEY（/understand 用，未設定時該路由不動作）、GROQ_API_KEY（選用）、DRAFT_KEY（內部路由用，自行設定一組隨機字串）
 const DRAFT_SYSTEM = "你是屏東縣人民團體數位櫃檯的草稿助理。只能根據使用者提供的法條原文作答，每一點都要標註條號。民眾用語與法條用語可能不同，請對應理解：理事長＝理事長；總幹事、秘書長、幹事＝工作人員（人民團體法第24條）；協會、社團、團體＝人民團體（社會團體）。若法條原文中有相關規定，即使只能部分回答，也請直接作答並說明條號與不確定之處；只有在法條原文完全沒有相關規定時，才只回覆 NO_BASIS。不得推測或引用未提供的條文。";
 
+// ===== 次數限制（2026-12-23 改）=====
+// Cloudflare KV 免費版整個帳號一天只能寫 1,000 次（語意 Worker 也算在內）。以前每核對一題要寫兩次，大約 400 多題就用完；
+// 用完以後 put() 會丟出錯誤，整個請求跟著失敗，網頁就收不到 Claude 的結果，直到隔天早上 8 點才恢復。
+// 改成：每分鐘的次數只記在記憶體；每天的次數先記在記憶體，每 10 次才寫一次；KV 讀寫失敗都照常服務。
+// 多台機器同時跑時，次數是大約的數字；要更保守就把每日上限（*_DAILY）調低。
+const MIN_HITS = new WeakMap(), DAY_USE = new WeakMap(), STEP = 10;
+const bucket = (w, k) => { let m = w.get(k); if (!m) w.set(k, m = new Map()); return m; };
+function underMinute(env, tag, ip, max) {
+  if (!env.RATE) return true;
+  const m = bucket(MIN_HITS, env.RATE), k = `${tag}:${ip}:${Math.floor(Date.now() / 60000)}`;
+  if (m.size > 5000) m.clear();
+  const n = (m.get(k) || 0) + 1; m.set(k, n); return n <= max;
+}
+async function underDay(env, tag, max) {
+  if (!env.RATE) return true;
+  const m = bucket(DAY_USE, env.RATE), k = `${tag}:day:${new Date().toISOString().slice(0, 10)}`;
+  let u = m.get(k);
+  if (!u) { u = { base: 0, n: 0 }; try { u.base = parseInt(await env.RATE.get(k) || "0") || 0; } catch { } if (m.size > 50) m.clear(); m.set(k, u); }
+  if (u.base + u.n >= max) return false;
+  u.n++;
+  if (u.n >= STEP) {
+    const add = u.n; u.n = 0; u.base += add;
+    try { const kv = parseInt(await env.RATE.get(k) || "0") || 0; u.base = Math.max(u.base, kv + add); await env.RATE.put(k, String(u.base), { expirationTtl: 2 * 86400 }); } catch { }
+  }
+  return true;
+}
+
 function pickText(out) {
   if (!out) return "";
   if (typeof out === "string") return out;
@@ -109,11 +136,7 @@ async function handleAsk(req, env, ctx, cors, gh) {
   const none = (why) => new Response(JSON.stringify({ ok: true, answer: null, why }), { headers: J });
   if (q.length < 4) return none("short");
   if (/稅|報稅|扣繳|免稅|抵稅/.test(q)) return none("tax");
-  if (env.RATE) {
-    const ip = req.headers.get("CF-Connecting-IP") || "x", k = `a:${ip}:${Math.floor(Date.now() / 60000)}`;
-    const n = parseInt(await env.RATE.get(k) || "0") + 1; await env.RATE.put(k, String(n), { expirationTtl: 120 });
-    if (n > 3) return new Response("slow down", { status: 429, headers: cors });
-  }
+  if (!underMinute(env, "a", req.headers.get("CF-Connecting-IP") || "x", 3)) return new Response("slow down", { status: 429, headers: cors });
   try {
     const rows = await loadStatutes(env);
     const used = retrieve(rows, q, 8);
@@ -178,15 +201,9 @@ async function handleUnderstand(req, env, cors) {
   const none = (why) => new Response(JSON.stringify({ ok: true, picks: [], why }), { headers: J });
   if (!env.ANTHROPIC_API_KEY) return none("off");
   if (q.length < 4) return none("short");
-  if (env.RATE) {
-    const ip = req.headers.get("CF-Connecting-IP") || "x", k = `u:${ip}:${Math.floor(Date.now() / 60000)}`;
-    const n = parseInt(await env.RATE.get(k) || "0") + 1; await env.RATE.put(k, String(n), { expirationTtl: 120 });
-    if (n > 5) return new Response("slow down", { status: 429, headers: cors });
-    // 每日總量上限：超過就不再呼叫模型，網頁維持原本的回覆（保護 API 費用）
-    const dk = `u:day:${new Date().toISOString().slice(0, 10)}`;
-    const dn = parseInt(await env.RATE.get(dk) || "0") + 1; await env.RATE.put(dk, String(dn), { expirationTtl: 2 * 86400 });
-    if (dn > (parseInt(env.UNDERSTAND_DAILY) || 300)) return none("cap");
-  }
+  if (!underMinute(env, "u", req.headers.get("CF-Connecting-IP") || "x", 5)) return new Response("slow down", { status: 429, headers: cors });
+  // 每日總量上限：超過就不再呼叫模型，網頁維持原本的回覆（保護 API 費用）
+  if (!(await underDay(env, "u", parseInt(env.UNDERSTAND_DAILY) || 300))) return none("cap");
   try {
     const all = await loadQuestions(env);
     const topk = parseInt(env.UNDERSTAND_TOPK) || 0;
@@ -268,14 +285,8 @@ async function handleRoute(req, env, cors) {
   const ip = req.headers.get("CF-Connecting-IP") || "x";
   if (b.phase === "answer") return handleLearn(env, out, q, String(b.hint || "").replace(/[\r\n<>]+/g, " ").slice(0, 120), ip, cors);
   const none = why => out({ same: null, local: false, rewrite: "", why });
-  if (env.RATE) {
-    const k = `u:${ip}:${Math.floor(Date.now() / 60000)}`;
-    const n = parseInt(await env.RATE.get(k) || "0") + 1; await env.RATE.put(k, String(n), { expirationTtl: 120 });
-    if (n > 5) return new Response("slow down", { status: 429, headers: cors });
-    const dk = `u:day:${new Date().toISOString().slice(0, 10)}`;
-    const dn = parseInt(await env.RATE.get(dk) || "0") + 1; await env.RATE.put(dk, String(dn), { expirationTtl: 2 * 86400 });
-    if (dn > (parseInt(env.UNDERSTAND_DAILY) || 300)) return none("cap");
-  }
+  if (!underMinute(env, "u", ip, 5)) return new Response("slow down", { status: 429, headers: cors });
+  if (!(await underDay(env, "u", parseInt(env.UNDERSTAND_DAILY) || 300))) return none("cap");
   try {
     const bank = await loadQuestions(env);
     const learnedTitles = (await readLearned(env)).map(r => r.title);
@@ -313,14 +324,8 @@ async function handleLearn(env, out, q, hint, ip, cors) {
   const learned = await readLearned(env);
   const hit = learned.find(r => normKey(r.title) === k || normKey(r.alias) === k);
   if (hit) return out({ answer: { title: hit.title, text: hit.text, cites: hit.cites || [], saved: true, cached: true } });
-  if (env.RATE) {
-    const mk = `l:${ip}:${Math.floor(Date.now() / 60000)}`;
-    const n = parseInt(await env.RATE.get(mk) || "0") + 1; await env.RATE.put(mk, String(n), { expirationTtl: 120 });
-    if (n > 3) return new Response("slow down", { status: 429, headers: cors });
-    const dk = `l:day:${new Date().toISOString().slice(0, 10)}`;
-    const dn = parseInt(await env.RATE.get(dk) || "0") + 1; await env.RATE.put(dk, String(dn), { expirationTtl: 2 * 86400 });
-    if (dn > (parseInt(env.LEARN_DAILY) || 100)) return none("cap");
-  }
+  if (!underMinute(env, "l", ip, 3)) return new Response("slow down", { status: 429, headers: cors });
+  if (!(await underDay(env, "l", parseInt(env.LEARN_DAILY) || 100))) return none("cap");
   try {
     const rows = await loadStatutes(env);
     const used = retrieve(rows, hint ? q + " " + hint : q, 8);
@@ -367,11 +372,7 @@ const WEB_SYSTEM = "你是屏東縣人民團體數位櫃檯的小屏助理。站
 async function webAnswer(env, out, q, hint, ip, why0) {
   if (String(env.WEB_SEARCH || "").toLowerCase() === "off" || !env.ANTHROPIC_API_KEY) return null;
   if (/稅|報稅|扣繳|免稅|抵稅/.test(q)) return null;
-  if (env.RATE) {
-    const dk = `w:day:${new Date().toISOString().slice(0, 10)}`;
-    const dn = parseInt(await env.RATE.get(dk) || "0") + 1; await env.RATE.put(dk, String(dn), { expirationTtl: 2 * 86400 });
-    if (dn > (parseInt(env.WEB_DAILY) || 100)) return null;
-  }
+  if (!(await underDay(env, "w", parseInt(env.WEB_DAILY) || 100))) return null;
   try {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -406,6 +407,25 @@ async function webAnswer(env, out, q, hint, ip, why0) {
   }
 }
 
+// ===== 核對時只給 Claude 看最像的幾百題（CHECK_TOPK，預設 500；設成 0＝整份題庫）=====
+// 整份題庫五千多題、約八萬字，每次都送很慢也很花錢。兩種字面比對各取前 K 題合起來（約六百題、九千字），
+// 2026-12-23 用 208 題沒看過的問法測，正確的題目有 99% 在名單裡；不在名單裡時 Claude 會回「都不是」，不會因此答錯。
+let SHORT_IDX = null;
+function shortList(list, q, k) {
+  if (!k || list.length <= k) return list;
+  const sig = list.length + ":" + list.reduce((a, c) => a + c.length, 0);
+  if (!SHORT_IDX || SHORT_IDX.sig !== sig) {
+    const df = new Map(), uf = new Map(), rows = list.map(c => { const g = new Set(bigrams(c)), u = new Set(c); for (const b of g) df.set(b, (df.get(b) || 0) + 1); for (const x of u) uf.set(x, (uf.get(x) || 0) + 1); return { c, g, u }; });
+    SHORT_IDX = { sig, rows, df, uf };
+  }
+  const { rows, df, uf } = SHORT_IDX, N = rows.length, w = (m, b) => Math.log((N + 1) / ((m.get(b) || 0) + 1));
+  const add = SYN.filter(([re]) => re.test(q)).flatMap(([, x]) => bigrams(x)), g = [...new Set(bigrams(q))], u = [...new Set(q)].filter(x => /[一-鿿]/.test(x)), plain = [...g, ...add].filter(b => !GENERIC.has(b));
+  const top = f => rows.map((r, i) => [f(r), i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, k).map(x => x[1]);
+  const A = top(r => plain.reduce((n, b) => n + (r.c.includes(b) ? 1 : 0), 0));
+  const B = top(r => (g.reduce((n, b) => n + (r.g.has(b) ? w(df, b) : 0), 0) + 0.35 * add.reduce((n, b) => n + (r.g.has(b) ? w(df, b) : 0), 0) + 0.25 * u.reduce((n, x) => n + (r.u.has(x) ? w(uf, x) : 0), 0)) / Math.pow(r.c.length + 6, 0.35));
+  return [...new Set([...A, ...B])].sort((a, b) => a - b).map(i => rows[i].c);
+}
+
 // ===== 答案顯示前的 Claude 把關（POST /check）=====
 // 網頁準備顯示答案時，把「民眾問題＋答案標題＋摘要開頭」送來，由 Claude 判斷有沒有回答到民眾問的那件事；
 // 沒有的話，從題庫挑同一件事的題目（swap），或列出最接近的幾題（none＋top）。回傳格式和語意 Worker 的 /check 相同。
@@ -423,24 +443,20 @@ async function handleCheck(req, env, cors) {
   if (q.length < 4 || !t) return res({ ok: false, why: "empty" }, 400);
   if (!env.ANTHROPIC_API_KEY) return res({ ok: false, why: "off" });
   const ip = req.headers.get("CF-Connecting-IP") || "x";
-  if (env.RATE) {
-    const k = `c:${ip}:${Math.floor(Date.now() / 60000)}`;
-    const n = parseInt(await env.RATE.get(k) || "0") + 1; await env.RATE.put(k, String(n), { expirationTtl: 120 });
-    if (n > 20) return res({ ok: false, why: "slow" }, 429);
-    const dk = `c:day:${new Date().toISOString().slice(0, 10)}`;
-    const dn = parseInt(await env.RATE.get(dk) || "0") + 1; await env.RATE.put(dk, String(dn), { expirationTtl: 2 * 86400 });
-    if (dn > (parseInt(env.CHECK_DAILY) || 500)) return res({ ok: false, why: "cap" });
-  }
+  if (!underMinute(env, "c", ip, 20)) return res({ ok: false, why: "slow" }, 429);
+  if (!(await underDay(env, "c", parseInt(env.CHECK_DAILY) || 500))) return res({ ok: false, why: "cap" });
   try {
     const bank = await loadQuestions(env);
     const learnedTitles = (await readLearned(env)).map(r => r.title);
-    const all = [...new Set([...bank, ...learnedTitles])];
+    const topk = env.CHECK_TOPK === undefined || env.CHECK_TOPK === "" ? 500 : parseInt(env.CHECK_TOPK) || 0;
+    const whole = [...new Set([...bank, ...learnedTitles])], ask = q.replace(/^（前面問過「([^」]*)」[^）]*）/, "$1 ").replace(/（小屏把它理解成「([^」]*)」）/, " $1"); // 對話中的句子：前一題、這一句、小屏還原後的句子都拿來找
+    const all = shortList(whole, ask, topk);
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: env.CHECK_MODEL || env.CLAUDE_MODEL || "claude-haiku-5-5", max_tokens: 4096,
-        system: [{ type: "text", text: CHECK_SYSTEM }, { type: "text", text: "題庫：\n" + all.map((c, i) => `${i + 1}. ${c}`).join("\n"), cache_control: { type: "ephemeral" } }],
+        system: [{ type: "text", text: CHECK_SYSTEM }, { type: "text", text: "題庫：\n" + all.map((c, i) => `${i + 1}. ${c}`).join("\n"), ...(all.length === whole.length ? { cache_control: { type: "ephemeral" } } : {}) }],
         messages: [{ role: "user", content: `<q>${q}</q>\n<a>標題：${t}\n內容開頭：${sm || "（無）"}</a>` }],
       }),
       signal: AbortSignal.timeout(20000),
@@ -557,11 +573,7 @@ export default {
     let body; try { body = await req.json(); } catch { return new Response("bad json", { status: 400, headers: cors }); }
     const q = String(body.q || "").replace(/[\r\n]+/g, " ").trim().slice(0, 300);
     if (q.length < 2) return new Response("empty", { status: 400, headers: cors });
-    if (env.RATE) {
-      const ip = req.headers.get("CF-Connecting-IP") || "x"; const k = `r:${ip}:${Math.floor(Date.now() / 60000)}`;
-      const n = parseInt(await env.RATE.get(k) || "0") + 1; await env.RATE.put(k, String(n), { expirationTtl: 120 });
-      if (n > 5) return new Response("slow down", { status: 429, headers: cors });
-    }
+    if (!underMinute(env, "r", req.headers.get("CF-Connecting-IP") || "x", 5)) return new Response("slow down", { status: 429, headers: cors });
     const search = await gh(`/search/issues?q=${encodeURIComponent(`repo:${env.REPO} is:issue is:open label:反饋 in:title "${q.slice(0, 60)}"`)}`).then(r => r.json()).catch(() => ({}));
     const dup = (search.items || []).find(i => i.title.includes(q.slice(0, 40)));
     if (dup) { await gh(`/repos/${env.REPO}/issues/${dup.number}/comments`, { method: "POST", body: JSON.stringify({ body: `又有民眾問了同樣的問題（${body.at || new Date().toISOString()}）。` }) }); return new Response(JSON.stringify({ ok: true, issue: dup.number, dup: true }), { headers: { ...cors, "Content-Type": "application/json" } }); }

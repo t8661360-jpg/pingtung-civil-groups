@@ -126,8 +126,11 @@
     const r = digits(raw), p = digits(pick), n = [...new Set(p.match(NUM) || [])], d = p.match(DAY) || [];
     return d.some(x => !r.includes(x)) || (n.length >= 2 && n.some(x => !(r.match(NUM) || []).includes(x)));
   }
+  // 題庫裡問的是某一種人（村長、議員、公務員…），民眾沒提到這種人：不是同一題（「理事長一定要住在那個村嗎」≠「村長可以當理事長嗎」）
+  const WHO = ['村長|里長|鄰長', '議員|民代|立委|代表會', '公務員|公務人員', '老師|教師|校長', '外國人|外籍|新住民', '未成年|未滿', '太太|先生|配偶|夫妻|老婆|老公', '兒子|女兒|小孩|子女', '律師|會計師|代書', '醫師|護理師|藥師'].map(x => new RegExp(x));
+  const otherWho = (raw, pick) => WHO.some(r => r.test(pick) && !r.test(raw));
   function pickFits(raw, pick, lu, by) {
-    if (!typeOk(raw, pick, lu) || otherCase(raw, pick)) return false;
+    if (!typeOk(raw, pick, lu) || otherCase(raw, pick) || (by !== 'claude' && otherWho(raw, pick))) return false;
     if (by === 'claude') return true;
     const su = SU();
     if (typeof lu.sameType === 'function' && !lu.sameType(raw, pick)) return false;

@@ -198,9 +198,11 @@ async function useQuota(env) {
   // KV 每天免費寫入 1,000 次，所以每 10 次才記一次（多台機器同時跑時只是大約的數字）
   if (usage.n - usage.at >= 10) {
     usage.at = usage.n;
-    const kv = Number(await env.SEM.get("chk:" + day)) || 0;
-    usage.base = Math.max(kv, usage.base + 10) - usage.n;
-    await env.SEM.put("chk:" + day, String(usage.base + usage.n), { expirationTtl: 3 * 86400 });
+    try { // KV 當天寫滿時 put 會丟出錯誤：只是少記一次，核對照常進行（2026-12-23）
+      const kv = Number(await env.SEM.get("chk:" + day)) || 0;
+      usage.base = Math.max(kv, usage.base + 10) - usage.n;
+      await env.SEM.put("chk:" + day, String(usage.base + usage.n), { expirationTtl: 3 * 86400 });
+    } catch (e) {}
   }
   return true;
 }
