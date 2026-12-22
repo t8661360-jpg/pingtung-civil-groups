@@ -302,6 +302,8 @@
     const g = st.group;
     if (!gs.length && g && g !== '協會' && (st.groupSrc === 'self' || !exact) && aboutOrg(text) && !NODIR.test(text)) {
       const t2 = withGroup(text, g);
+      // 只是前面某一題提到的團體（不是民眾說「我們是…」）：有那種團體專屬的答案才套用；沒有就照原句回答，不要把後面每一題都硬扣到那種團體
+      if (st.groupSrc !== 'self') { const own2 = dry(t2), W2 = { 合作社: /合作社|社員|社股|股金/, 公會: /公會|商業團體|工業團體|職業團體|同業/, 工會: /工會/, 社區發展協會: /社區/ }[g]; if (!own2 || (W2 && !W2.test(own2))) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' }; }
       if (g === '社區發展協會' && !dry(t2) && dry(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' }; // 社區發展協會的會務適用人民團體法，沒有專屬答案時用一般協會的答案
       return { type: 'group', text: t2, raw, group: g };
     }
@@ -641,7 +643,7 @@
       }
     }
     const text = mine ? T.text : rec.canon && !rec.q ? rec.canon : rec.q, gs = groupsIn(text);
-    if (gs.length === 1 && !again) { S.group = gs[0]; if (S.groupSrc !== 'self' || gs[0] !== S.group) S.groupSrc = 'question'; }
+    if (gs.length === 1 && !again) { if (S.groupSrc !== 'self' || gs[0] !== S.group) S.groupSrc = 'question'; S.group = gs[0]; }
     if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: mine && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
     if (!isMenu(title) && !isMiss(title, rec.a)) {
       S.last = { q: text, a: rec.a, title, turn: mine ? T : null, at: Date.now() }; S.wrongs = 0;

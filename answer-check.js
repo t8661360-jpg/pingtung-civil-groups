@@ -101,11 +101,11 @@
   function typeOk(raw, pick, lu) {
     const C = window.DialogueCore;
     if (!C || !C.groupsIn) return typeof lu.sameType !== 'function' || lu.sameType(raw, pick);
-    let a = C.groupsIn(raw); const b = C.groupsIn(pick);
-    if (!a.length) { const c = ctxFor(raw); if (c && c.follow) a = C.groupsIn(c.before); } // 接著問的句子沒講團體類型時，看前面在講哪一種
+    let a = C.groupsIn(raw), loose = false; const b = C.groupsIn(pick);
+    if (!a.length) { const c = ctxFor(raw); if (c) { a = C.groupsIn(c.before); loose = !c.follow; } } // 沒講團體類型時，看前面在講哪一種；不是接著問的句子，一般協會或前面那種團體的題目都可以
     const sp = ['合作社', '公會', '工會', '社區發展協會'];
     if (b.some(x => sp.includes(x) && !a.includes(x))) return false;
-    return !a.some(x => sp.includes(x) && x !== '社區發展協會' && !b.includes(x));
+    return loose || !a.some(x => sp.includes(x) && x !== '社區發展協會' && !b.includes(x));
   }
   /* 雲端挑的題目：
      - Workers AI（備援）挑的，團體類型、比較句、正反方向的動作（聘／解聘、買／賣…）都要一致，否則改列選單。

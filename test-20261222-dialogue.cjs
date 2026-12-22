@@ -77,4 +77,10 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
   for (const q of ['謝謝，你好厲害', '小屏真棒', '你好聰明喔謝謝']) assert.equal(D2.actOf(q), 'thanks', q);
   for (const q of ['你好', '您好']) assert.equal(D2.actOf(q), 'greet', q);
   assert.ok(/年度報表/.test(D2.coreOf('我是會計，要做年度報表')) && !/是會計/.test(D2.coreOf('我是會計，要做年度報表'))); }
+// 團體類型：民眾自己說「我們是合作社」才一直套用；只是前面某一題提到的，有專屬答案才套用
+{ const st = src => ({ prev: null, last: null, group: '合作社', groupSrc: src }), H = title => ({ bank: [], dry: q => /合作社/.test(q) ? title : '當選了不想當：可以放棄', has: () => false });
+  assert.equal(D.plan('我被選上理事可是我不想做', st('question'), H('')).type, 'pass');
+  assert.equal(D.plan('我被選上理事可是我不想做', st('question'), H('當選了不想當：可以放棄')).type, 'pass');
+  assert.equal(D.plan('理事任期幾年', st('question'), H('合作社理監事任期：最長三年')).type, 'group');
+  assert.equal(D.plan('我被選上理事可是我不想做', st('self'), H('')).type, 'group'); }
 console.log('test-20261222-dialogue: ok');

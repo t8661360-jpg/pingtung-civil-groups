@@ -71,6 +71,9 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   p.say('寄給誰', { title: 'x' }); p.ctx.renderAnswer('換掉理事長寄給誰', ANS); await wait(30); assert.equal(p.log.routes.length, 0); assert.equal(p.log.rendered.at(-1).title, '您是不是要問以下相關的問題？');
   // 前面在談合作社：接著問的句子不會換成一般協會的題目
   p.ctx.window.Dialogue.context = () => ({ before: '合作社社員大會要多少人', say: '沒到怎麼辦', follow: true });
+  p.ctx.window.Dialogue.context = () => ({ before: '合作社社員大會要多少人', say: '我被選上理事可是我不想做', follow: false });
+  assert.equal(p.ctx.window.AnswerCheck.typeOk('我被選上理事可是我不想做', '當選理事不想做怎麼辦', p.ctx.window.LocalUnderstand), true); assert.equal(p.ctx.window.AnswerCheck.typeOk('我被選上理事可是我不想做', '合作社當選理事可以不接受嗎', p.ctx.window.LocalUnderstand), true); assert.equal(p.ctx.window.AnswerCheck.typeOk('我被選上理事可是我不想做', '公會當選理事可以不接受嗎', p.ctx.window.LocalUnderstand), false);
+  p.ctx.window.Dialogue.context = () => ({ before: '合作社社員大會要多少人', say: '沒到怎麼辦', follow: true });
   assert.equal(p.ctx.window.AnswerCheck.typeOk('沒到怎麼辦', '開會人數不夠怎麼辦', p.ctx.window.LocalUnderstand), false); assert.equal(p.ctx.window.AnswerCheck.typeOk('沒到怎麼辦', '合作社社員大會出席不夠怎麼辦', p.ctx.window.LocalUnderstand), true);
 
   // 政府網站資料：引用的條號、歲數、人數、期限要和現行條文相符
