@@ -574,6 +574,8 @@
       if (n && btns[n - 1] && !AUTO) { S.turn = { raw, text: btns[n - 1].dataset.q, how: 'nth' }; return await nextAsk.call(this, btns[n - 1].dataset.q); }
       const p = plan(raw, S, { bank: bankOf(), LU: LU(), dry, has, auto: AUTO });
       window.__dialogueLast = p;
+      // 換成另一件沒提團體類型的完整問題，就不再記著前面某一題提到的團體（民眾自己說「我們是…」的才繼續記）
+      if (S.groupSrc === 'question' && (p.type === 'pass' || p.type === 'fixed') && !groupsIn(raw).length) { S.group = ''; S.groupSrc = ''; }
       if (S.act === 'sample' && /^(?:那|是|要)*(?:在|去)?哪(?:裡|邊|兒)?(?:呢|啊)?$/.test(bare(raw))) return await reply.sample(raw);
       S.act = p.type === 'act' ? p.act : '';
       if (p.type === 'act') return await reply[p.act](raw);
