@@ -55,9 +55,9 @@
     ['greet', W('你好|您好|妳好|大家好|哈囉|哈嘍|哈摟|嗨+|hi+|hello|hey|安安|早安|早|午安|晚安|早上好|下午好|晚上好|在不在|在|有人在|有人')],
     ['bye', W('掰+|拜拜|再見|bye|byebye|下次見|下次再.{1,4}|先走|先忙|先去忙')],
     ['wrong', W('不對|錯|(?:你|您)?(?:答|講|說|搞|弄|回)錯|答非所問|牛頭不對馬嘴|雞同鴨講|文不對題|都不是|以上皆非|不是|不是(?:這個|這題|這樣|這意思|這個意思|那個|那個意思|我要的|我要的答案|我問的|我要問的|我想問的|我想要的)(?:答案|問題|東西|啦|耶)?|(?:你|您|妳)(?:說|講|答|回答|回)的?(?:都)?(?:不是|不對|錯|跟我(?:問|想問|要問)的).{0,12}|(?:這|那)(?:個|題)?(?:不是|並不是)我(?:要|想)?(?:要)?(?:問|找|知道)的.{0,4}|(?:我)?不是(?:要|在|想)?問(?:這個|這題|這|那個)|跟我(?:問|想問|要問)的(?:不一樣|不同|無關|沒關係|沒有關係|差很多).{0,3}|(?:還是|根本|都|你)*(?:沒有?|未)(?:回答|答|回)(?:到)?(?:我的?)?(?:問題|重點)?')],
-    ['complain', W('(?:你|您|妳|小屏|這個|網站|系統|櫃檯|這)*(?:也|好|真|很|超級|超|有夠|真的|實在|太|怎麼這麼|怎麼那麼|根本|就是)*(?:笨|爛|蠢|廢|差勁|難用|雷|糟糕|糟|兩光|不聰明|沒用|沒幫助|沒有幫助|智障|白痴|白癡|低能|不好用|弱)(?:死|透|爆|了)*|(?:都)?聽不懂人話|亂(?:講|回|答|說)|胡說八道|(?:都)?(?:講|說)廢話|廢話|傻眼|無言|氣死(?:人|我)?|浪費(?:我的?)?時間')],
+    ['complain', W('(?:你|您|妳|小屏|這個|網站|系統|櫃檯|這)*(?:也|好|真|很|超級|超|有夠|真的|實在|太|怎麼這麼|怎麼那麼|根本|就是)*(?:笨|爛|蠢|廢|差勁|難用|雷|糟糕|糟|兩光|不聰明|沒用|沒有用|沒幫助|沒有幫助|智障|白痴|白癡|低能|不好用|弱)(?:死|透|爆|了)*|(?:都)?聽不懂人話|亂(?:講|回|答|說)|胡說八道|(?:都)?(?:講|說)廢話|廢話|傻眼|無言|氣死(?:人|我)?|浪費(?:我的?)?時間|(?:你|您|妳|小屏)?(?:怎麼|為什麼|都|一直|每次|老是|什麼|每題|一題)*(?:都)?(?:答不出來|回答不出來|答不了|不會(?:回答|答)|說不知道|難倒(?:你|小屏)?)')],
     ['thanks', W('(?:(?:非常|很|真的|真是|十分|太)*(?:謝謝|感謝|感恩|多謝|謝啦|謝|3q|thanks|thank|thx|辛苦)|ok+|okay|okok|好+|好喔|好滴|了解|瞭解|知道|懂|明白|清楚|原來如此|原來是這樣|原來|收到|沒問題|沒事|沒有問題|不用|先這樣|這樣就好|這樣就可以|沒有其他問題|沒有別的問題|沒有|太好|讚|棒|好棒|很棒|厲害|很有幫助|有幫助|對|是|是的|沒錯|嗯|(?:你|您|妳|小屏|這個|這)?(?:真的是|真的|真是|好|真|很|太|超級|超|非常)(?:厲害|棒|讚|貼心|聰明|專業|快|強|親切|可愛|方便|有用|好用|清楚|詳細|感謝|優秀|仔細|細心)(?:了)?)+')],
-    ['ability', W('(?:你|您|妳|小屏|這裡|這邊|櫃檯)?(?:到底)?(?:會|能|可以|可)(?:做|幫忙|幫我|幫|回答|處理|服務|查)(?:我|忙|我們)?(?:做|查|處理|回答)?(?:什麼|甚麼|哪些|啥)(?:事情|事|問題|忙|東西|業務)?|(?:我)?(?:可以|能)問(?:你|您|妳)?(?:什麼|甚麼|哪些|啥)(?:問題|事情|事)?|(?:這個|這)?(?:網站|系統|櫃檯|頁面|東西)?(?:要)?(?:怎麼|如何)(?:用|使用|操作)|有(?:什麼|哪些)(?:功能|服務)|(?:使用|操作)說明|功能介紹')],
+    ['ability', W('(?:你|您|妳|小屏|這裡|這邊|櫃檯)?(?:到底)?(?:會|能|可以|可)(?:做|幫忙|幫我|幫|回答|處理|服務|查)(?:我|忙|我們)?(?:做|查|處理|回答)?(?:什麼|甚麼|哪些|啥)(?:事情|事|問題|忙|東西|業務)?|(?:你|您|妳|小屏)(?:還|都|到底)*(?:會|懂)(?:些|點)?(?:什麼|甚麼|啥|哪些)(?:東西|事情|事)?|(?:我)?(?:可以|能)問(?:你|您|妳)?(?:什麼|甚麼|哪些|啥)(?:問題|事情|事)?|(?:這個|這)?(?:網站|系統|櫃檯|頁面|東西)?(?:要)?(?:怎麼|如何)(?:用|使用|操作)|有(?:什麼|哪些)(?:功能|服務)|(?:使用|操作)說明|功能介紹')],
     ['intro', /^(?:不好意思|請問|你好|您好|嗨|哈囉|小屏|安安|那)*(?:我)?(?:有(?:個|一個|一些|幾個|點)?(?:問題|事情|事)(?:想|要)?(?:問|請教|詢問)?|(?:想|要|可以|能|可不可以)?(?:請教|請問|詢問|諮詢|問)(?:一下|你|您|看看|個|一個|一些|幾個)*(?:問題|事情|事|(?:有關|關於)?(?:人民團體|社團|團體|協會)(?:的)?(?:事情|事|問題|業務)?|會務(?:的)?(?:問題|事)?)?)(?:可以|方便)?(?:嗎|呢|一下|喔|啊|的)*$/],
   ];
   const YESNO = /^(?:所以說|所以|那|到底|結論|簡單說|蛤|意思)*(?:是|就是)?(?:說)?(?:我們|我|這樣)?(?:是)?(?:(?:可以|行|能|要|需要|有|會|算|對)(?:還是)?(?:不可以|不行|不能|不要|不用|不需要|沒有|不會|不算|不對)|行不行|可不可以|能不能|要不要|需不需要|算不算|會不會|(?:不可以|不行|可以|要|不用|不能|不需要|需要)(?:就)?(?:對吧|對嗎|是嗎|是吧|囉|嘍))(?:呢|啊|呀|嗎|啦|喔)*$/;
@@ -231,11 +231,12 @@
     const cov = (a, b) => { let hit = 0, all = 0; for (const x of a) { const w = I.idf(x) ** 2 * (STOPG.has(x) ? 0.25 : 1); all += w; if (b.has(x)) hit += w; } return all ? hit / all : 0; };
     const wantRole = rolesOf(f.kind === 'swap' || f.kind === 'pronoun' ? c.texts[0] || '' : prev.q + f.body), titleRole = f.kind === 'swap' ? new Set() : rolesOf(String(prev.title || '').split(/[：:]/)[0]);
     const soft = f.kind === 'swap' ? { role: [], body: [], topic: [] } : sTitle;
+    const ONE = /醫師|護理|藥師|律師|會計師|建築師|記帳士?|地政士|社工師|心理師|營養師|信用合作社|保險合作社|信合社|獅子會|扶輪|教育會|教師會|農會|漁會|商業會|工業會/, told = ONE.test(nfk(raw) + nfk(prev.q)); // 民眾只說「那公會呢」，不能接成「醫師公會」
     const U = gr(f.kind === 'swap' ? f.ents.map(e => e.w).join('') : strip(f.body)), T = gr(c.core), Cs = c.texts.map(gr);
     const out = [];
     for (const r of I.rows) {
       const rs = {}; names.forEach((n, i) => { rs[n] = r.slots[i]; });
-      if (!eq(rs.type, want.type)) continue;
+      if (!eq(rs.type, want.type) || (!told && ONE.test(r.q))) continue;
       const rr = r.roles || (r.roles = rolesOf(r.q));
       if (![...rr].every(x => wantRole.has(x) || titleRole.has(x) || (x === '理事' || x === '監事') && (wantRole.has('理事') || wantRole.has('監事')) && rr.has('理事') && rr.has('監事'))) continue;
       if (wantRole.size && ![...wantRole].some(x => rr.has(x)) && (f.kind === 'swap' || f.kind === 'pronoun')) continue;
@@ -339,7 +340,7 @@
     return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
   }
 
-  const core = { plan, saying, own, groupsIn, withGroup, nthOf, nfk, bare, entsOf, rolesOf, hasTopic, actOf, correction, selfGroup, kindOfGroup, followType, compose, coreOf, swapInto, swapTarget, match, ENT, clausesOf };
+  const core = { plan, saying, own, hasTopic, groupsIn, withGroup, nthOf, nfk, bare, entsOf, rolesOf, hasTopic, actOf, correction, selfGroup, kindOfGroup, followType, compose, coreOf, swapInto, swapTarget, match, ENT, clausesOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   root.DialogueCore = core;
 
@@ -454,6 +455,7 @@
     bye(q) { plain(q, { title: '再見，祝您會務順利', summary: '謝謝您來問小屏，祝您會務順利！之後有問題，隨時再回來問我。', mood: ['wave', '再見'] }); },
     simplify(q) {
       const L = S.last; if (!L) return NOLAST(q);
+      if (L.a.multi) { const g0 = glossIn(L.a.multi.map(m => m.title).join('')); return plain(q, { title: '簡單說，' + ['', '', '兩', '三', '四'][L.a.multi.length] + '件事的結論是', summary: L.a.multi.map((m, i) => (i + 1) + '. ' + m.say + '\n' + (m.title ? cut(m.title.split(/[：:]/).slice(1).join('：') || sentences(m.body)[0] || m.title, 60) : '這一件要請承辦人員說明。')).join('\n') + (g0.length ? '\n\n這幾個字的意思：\n' + g0.map(([w, d]) => '• ' + w + '：' + d + '。').join('\n') : ''), choices: [ch('看原本完整的說明', '再說一次'), ch('還是看不懂，我要找承辦人', '我要找承辦人')], choiceHeading: '接下來', mood: ['talk point', '換個說法'] }); }
       const a = L.a, t = String(L.title), body = lite(a.summary), concl = /[：:]/.test(t) && t.split(/[：:]/).slice(1).join('：').length >= 6 ? t.split(/[：:]/).slice(1).join('：') : '';
       const ss = sentences(a.summary).map(x => lite(x)).filter(x => x.length >= 2 && !/^(?:依據的法條|其他細節請洽|實際個案請洽)/.test(x));
       const items = ss.filter(x => /^(?:[•・●]|\d+[.、．)）])/.test(x)), lead = ss.filter(x => !/^(?:[•・●]|\d+[.、．)）])/.test(x));
@@ -611,10 +613,12 @@
       // 選單列了好幾題時，回「第二個」「2」就是選那一題
       const n = nthOf(raw), btns = n ? [...document.querySelectorAll('#board .qbtn[data-q]')] : [];
       if (n && btns[n - 1] && !AUTO) { S.turn = { raw, text: btns[n - 1].dataset.q, how: 'nth' }; return await nextAsk.call(this, btns[n - 1].dataset.q); }
-      const p = plan(raw, S, { bank: bankOf(), LU: LU(), dry, dryText, has, auto: AUTO });
+      const rd = readIt(raw), said = rd.text;
+      let p = plan(said, S, { bank: bankOf(), LU: LU(), dry, dryText, has, auto: AUTO });
+      if (p.type === 'pass' && said !== raw) p = { type: 'fixed', text: said, raw, maybe: p.maybe };
       window.__dialogueLast = p;
       // 換成另一件沒提團體類型的完整問題，就不再記著前面某一題提到的團體（民眾自己說「我們是…」的才繼續記）
-      if (S.groupSrc === 'question' && (p.type === 'pass' || p.type === 'fixed') && !groupsIn(raw).length) { S.group = ''; S.groupSrc = ''; }
+      if (S.groupSrc === 'question' && (p.type === 'pass' || p.type === 'fixed') && !groupsIn(said).length) { S.group = ''; S.groupSrc = ''; }
       if (S.act === 'sample' && /^(?:那|是|要)*(?:在|去)?哪(?:裡|邊|兒)?(?:呢|啊)?$/.test(bare(raw))) return await reply.sample(raw);
       S.act = p.type === 'act' ? p.act : '';
       if (p.type === 'act') return await reply[p.act](raw);
@@ -623,13 +627,22 @@
       if (p.type === 'follow') p.text = await refine(p);
       if (p.type === 'follow' || p.type === 'group' || p.type === 'fixed') {
         if (HIST.length) HIST[HIST.length - 1].as = p.text; // 下一句要附前文時，用還原後的句子（「要開會嗎」→「協會搬家要開會嗎」），Claude 才看得懂在談什麼
-        S.turn = { raw, text: p.text, how: p.type, group: p.group || '', alts: p.alts || [], root: p.root || '', before: S.last ? S.last.title : '', prevQ: S.prev ? S.prev.q : '' };
+        S.turn = { raw, text: p.text, how: p.type, group: p.group || '', alts: p.alts || [], root: p.root || '', before: S.last ? S.last.title : '', prevQ: S.prev ? S.prev.q : '', fixes: rd.fixes };
         return await nextAsk.call(this, p.text);
       }
       if (p.maybe && S.prev) S.turn = { raw, text: raw, how: 'maybe', alts: [], root: '', before: '', prevQ: S.prev.q };
       return await nextAsk.call(this, raw);
     } finally { running = false; }
   };
+  /* 先整理民眾打的字（read-question.js）：有同音錯字的一定用改過的；只是口頭語多的，原句本來就有直接答案就不動 */
+  function readIt(raw) {
+    const R = window.ReadQuestion, no = { text: raw, fixes: [] }; if (!R || has(raw) || INTERNAL.test(raw) || raw.length > 200 || actOf(raw)) return no;   // 「我想問協會的事」「謝謝」這類反應的話不用整理
+    let r = null; try { r = R.read(raw); } catch (e) { return no; }
+    if (!r || !r.text) return no;
+    if (r.fixes.length) return { text: r.text, fixes: r.fixes };
+    if (bare(r.text) === bare(raw) || (dry(raw) && !dry(r.text))) return no;
+    return { text: has(r.text) || dry(r.text) || !dry(raw) ? r.text : raw, fixes: [] };
+  }
   /* 還原後的問句如果只會得到「和剛才同一則」、而且那一則沒寫到這一點，改找題庫裡專門講這一點的題目 */
   async function refine(p) {
     if (p.how === 'bank') return p.text;
@@ -677,6 +690,11 @@
         n.appendChild(x); if (lu) lu.remove();
         const at = b.querySelector('.acat') || b.querySelector('.atitle'); if (at) at.parentNode.insertBefore(n, at); else b.prepend(n);
       }
+      if ((T.fixes || []).length && !b.querySelector('.dlg-fix')) {
+        const n = document.createElement('div'); n.className = 'dlg-note dlg-fix'; n.setAttribute('role', 'note');
+        n.innerHTML = '<span>小屏把' + T.fixes.slice(0, 3).map(([x, y]) => '「' + E(x) + '」看成<b>「' + E(y) + '」</b>').join('、') + '來回答。</span>';
+        const at = b.querySelector('.dlg-note') || b.querySelector('.acat') || b.querySelector('.atitle'); if (at) at.parentNode.insertBefore(n, at);
+      }
       // 追問的答案和剛才同一則：直接指出這一點寫在哪裡，不要讓民眾把同一段再讀一次
       if (T.how === 'follow' && T.before && T.before === title && !b.querySelector('.dlg-point')) {
         const pt = pointOf(T.raw, rec.a), d = document.createElement('div'); d.className = 'dlg-point';
@@ -688,8 +706,10 @@
     // 雲端換成題庫另一題回答：主題相同（或看不出主題）才繼續記著原本在談的事；換過去的那一題講的是別的主題，就從那一題接下去
     const tp = x => { try { return LU().slots(x).topic; } catch (e) { return []; } }, kept = T && !mine && T.how === 'follow' && T.root && (!tp(text).length || tp(text).some(x => tp(T.root).includes(x)));
     if (gs.length === 1 && !again) { if (S.groupSrc !== 'self' || gs[0] !== S.group) S.groupSrc = 'question'; S.group = gs[0]; }
-    if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: (mine || kept) && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
-    if (!isMenu(title) && !isMiss(title, rec.a)) {
+    const M = rec.a.multi && rec.a.multi.length ? rec.a.multi[rec.a.multi.length - 1] : null; // 一次問好幾件事：下一句多半接著最後一件
+    if (!again && M) S.prev = { q: M.full || text, raw: mine ? T.raw : text, title: M.title || '', root: rec.a.multi[0].full || text, at: Date.now(), dir: false, how: '' };
+    else if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: (mine || kept) && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
+    if (M || (!isMenu(title) && !isMiss(title, rec.a))) {
       S.last = { q: text, a: rec.a, title, turn: mine ? T : null, at: Date.now() }; S.wrongs = 0;
       if ((rec.a.steps || []).length >= 3) S.flow = S.last;
       later(rec, title, text);

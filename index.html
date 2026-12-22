@@ -38,6 +38,7 @@
   --line:#47352A; --danger:#F29483; color-scheme:dark;}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px)}
+html.fz1{font-size:18px}html.fz1 body{font-size:18.6px}html.fz2{font-size:20px}html.fz2 body{font-size:20.6px}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16.5px;line-height:1.75;-webkit-font-smoothing:antialiased}
 h1,h2,h3{margin:0;line-height:1.35;font-weight:700;letter-spacing:.01em}
 .hu{font-family:"Huninn","Noto Sans TC",sans-serif;font-weight:400}
@@ -289,6 +290,7 @@ th{font-weight:700;color:var(--muted);font-size:.86rem;white-space:nowrap}
 footer{border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;background:var(--surface)}
 footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
 </style>
+<script>try{var fz=localStorage.getItem('pcg-font');if(fz==='1'||fz==='2')document.documentElement.classList.add('fz'+fz)}catch(e){}</script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -363,7 +365,7 @@ footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
       <a class="task" href="#forms"><span aria-hidden="true">📄</span><b>下載書表</b></a>
       <a class="task" href="#apply"><span aria-hidden="true">✅</span><b>準備送件</b></a>
       <a class="task" href="forms/" target="_blank" rel="noopener"><span aria-hidden="true">📝</span><b>線上填寫文件</b></a>
-      <a class="task" href="#meet" data-go="meet" data-sub="m-dates"><span aria-hidden="true">📅</span><b>算期限</b></a>
+      <a class="task" href="#meet" data-go="meet" data-sub="m-dates"><span aria-hidden="true">📅</span><b>算期限和人數</b></a>
       <a class="task" href="#contact"><span aria-hidden="true">☎️</span><b>找承辦人</b></a>
     </div>
   </div>
@@ -1149,7 +1151,7 @@ async function renderSearch(more){
   const r=searchDir({kw:$("#sq").value.trim(),d:$("#sd").value,x:$("#sx").checked,...selToQuery($("#st").value)},100000);
   if(!r.total){box.innerHTML=`<div class="empty">找不到符合條件的團體，請減少關鍵字、改選其他鄉鎮市，或勾選「包含已解散團體」。</div><p class="meta">${dirMetaLine()}</p>`;return}
   const list=r.all.slice(0,shown);
-  box.innerHTML=`<p class="lead" style="margin-top:14px">共 ${r.total} 筆${r.fuzzy?"（相近名稱）":""}</p><div class="tablewrap"><table><thead><tr><th>團體名稱</th><th>類別</th><th>鄉鎮市</th><th>會址</th><th>負責人</th><th>電話</th><th>會務承辦</th></tr></thead><tbody>${list.map(g=>{const dead=g.s==="已解散";const st=dead?null:staffForGroup(g);return `<tr><td><b>${esc(g.n)}</b>${dead?`<br><small style="color:var(--danger)">已解散　${esc(g.sd||"")}</small>`:g.term?`<br><small class="lead">${esc(g.term)}</small>`:""}</td><td>${esc(g.c||g.t)}</td><td>${esc(g.d)}</td><td>${esc(g.a||"")}</td><td>${esc(g.p||"")}</td><td>${telHref(g.tel)?`<a href="${telHref(g.tel)}">${esc(g.tel)}</a>`:esc(g.tel||"")}</td><td>${st?`${esc(st.name)}<br><a href="${telHref(st.tel,st.ext)}">轉 ${esc(st.ext)}</a>`:""}</td></tr>`}).join("")}</tbody></table></div>${r.total>shown?`<div class="row"><button class="btn ghost" id="more">再顯示 50 筆</button></div>`:""}<p class="meta">${dirMetaLine()}</p>`;
+  box.innerHTML=`<p class="lead" style="margin-top:14px">共 ${r.total} 筆${r.fuzzy?"（相近名稱）":""}</p><div class="tablewrap"><table><thead><tr><th>團體名稱</th><th>類別</th><th>鄉鎮市</th><th>會址</th><th>負責人</th><th>電話</th><th>會務承辦</th></tr></thead><tbody>${list.map(g=>{const dead=g.s==="已解散";const st=dead?null:staffForGroup(g);return `<tr><td><b>${esc(g.n)}</b>${dead?`<br><small style="color:var(--danger)">已解散　${esc(g.sd||"")}</small>`:g.term?`<br><small class="lead">${esc(g.term)}</small>`:""}</td><td data-l="類別">${esc(g.c||g.t)}</td><td${g.d?' data-l="鄉鎮市"':""}>${esc(g.d)}</td><td${g.a?' data-l="會址"':""}>${esc(g.a||"")}</td><td${g.p?' data-l="負責人"':""}>${esc(g.p||"")}</td><td${g.tel?' data-l="電話"':""}>${telHref(g.tel)?`<a href="${telHref(g.tel)}">${esc(g.tel)}</a>`:esc(g.tel||"")}</td><td${st?' data-l="承辦"':""}>${st?`<span>${esc(st.name)}<br><a href="${telHref(st.tel,st.ext)}">轉 ${esc(st.ext)}</a></span>`:""}</td></tr>`}).join("")}</tbody></table></div>${r.total>shown?`<div class="row"><button class="btn ghost" id="more">再顯示 50 筆</button></div>`:""}<p class="meta">${dirMetaLine()}</p>`;
   const m=$("#more");if(m)m.addEventListener("click",()=>{shown+=50;renderSearch(true)});
 }
 let st=null;["#sq","#st","#sd","#sx"].forEach(s=>$(s).addEventListener("input",()=>{clearTimeout(st);st=setTimeout(()=>renderSearch(),200)}));
@@ -1317,7 +1319,7 @@ function renderAnswer(q,a){
    ${(a.related||[]).length?`<div class="sec"><h3>${ICON.note}您可能也想問</h3>${a.related.map(r=>`<button type="button" class="qbtn" data-q="${esc(r)}">${esc(r)}</button>`).join("")}</div>`:""}
    <div class="actions">${acts.map((x,i)=>`<button type="button" class="btn${i?" ghost":""}" data-go="${esc(x.view)}" data-sub="${esc(x.sub||"")}">${esc(x.label)}</button>`).join("")}<button type="button" class="btn ghost" data-home>回到常見問題</button></div>`;
   try{const d=window.__p1Display&&window.__p1Display.canon===q?window.__p1Display:null;window.__lastShown={q:d?d.user:q,canon:q,a,at:Date.now()}}catch(e){} /* 1222：對話層（dialogue.js）用來知道畫面上最後是哪一則答案 */
-  board.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!window.__quiet)board.scrollIntoView({behavior:"smooth",block:"start"});
 }
 let KB_LAST_SCORE=0;
 const KB_GENERIC=/^(準備哪些|要準備|需要什麼文件|申請文件|怎麼申請|多久|資格|下載|聯絡|電話|分機|承辦|承辦人|找誰|窗口|開會|大會|通知|出席|決議|期限|名稱|名字|線上|網路|書表|範本|表格|法規|法令|條文|報表|登記|法人|好的|了解)$/;
@@ -1504,6 +1506,7 @@ const UNANSWERED_ENDPOINT=(document.querySelector('meta[name="unanswered-endpoin
 function scrubPII(t){return String(t||"").replace(/\b09\d{2}[- ]?\d{3}[- ]?\d{3}\b/g,"[電話]").replace(/\b0\d{1,2}[- ]?\d{6,8}(?:\s*(?:轉|#)\s*\d+)?\b/g,"[電話]").replace(/\b[A-Z][12]\d{8}\b/g,"[身分證]").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,"[email]").slice(0,300)}
 function reportUnanswered(q,now){
   try{
+    if(window.__quiet)return;
     if(!now&&window.AnswerCheck&&window.AnswerCheck.defer&&window.AnswerCheck.defer(q))return; /* 1222：先請 Claude 到題庫找，真的沒有同一題才回報 */
     if(navigator.webdriver)return; /* 1222：自動檢查、巡檢用的瀏覽器不回報，避免開出一堆假的「無法回答」 */
     const clean=scrubPII(q); if(!clean||clean.length<2) return;
@@ -3540,8 +3543,7 @@ async function ask(q){
   }
   busy=true;touch();nudge.classList.remove("show");clerkPrompt.classList.remove("show");
   if(!$("#v-home").classList.contains("on"))location.hash="home";
-  $("#qno").textContent=String(++qcount).padStart(4,"0");
-  pose("think",0,"查詢中");
+  if(!window.__quiet){$("#qno").textContent=String(++qcount).padStart(4,"0");pose("think",0,"查詢中")}
   const intent=intentOf(q);
   const lines=intent.kind==="dir"?["理解您的問題","比對團體名冊","整理查詢結果"]:intent.kind==="staff"?["理解您的問題","查詢承辦人資料"]:["理解您的問題","查閱法規、函釋與名冊","整理辦理步驟與應備文件"];
   const stop=thinkingView(shownQ,lines);
@@ -3667,8 +3669,9 @@ async function ask(q){
   if(ans&&/成立合作社至少/.test(q)&&!/^至少需要7位社員/.test(ans.summary||'')){
     ans={...ans,summary:"至少需要7位社員。\n"+(ans.summary||'')};
   }
-  const wait=Math.max(0,900-(Date.now()-t0));await new Promise(r=>setTimeout(r,wait));
+  const wait=window.__quiet?0:Math.max(0,900-(Date.now()-t0));if(wait)await new Promise(r=>setTimeout(r,wait));
   stop();renderAnswer(shownQ,ans);
+  if(window.__quiet){busy=false;return} /* 1222：一次問好幾件事時，先在背後一件一件找答案（multi-ask.js），不記進「剛才問過」、不說話 */
   pose("happy nod",1700,"希望有幫上忙");
   recent.unshift({q:shownQ,a:ans});if(recent.length>4)recent.pop();renderRecent();
   convo.push({q,s:ans.summary});
@@ -3903,7 +3906,7 @@ touch();
 })();
 </script>
 <script src="round-fixes.js?v=20261222-coop3"></script>
-<script src="gap-answers.js?v=20261222-gap20"></script>
+<script src="gap-answers.js?v=20261223-gap21"></script>
 <script src="own-entry.js?v=20261222-own1"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
@@ -4255,7 +4258,7 @@ touch();
 <script src="association-ledger-loss.js?v=1"></script>
 <script src="association-political-donation.js?v=20261213-r2"></script>
 <script src="association-political-giving.js?v=20261213-pg2"></script>
-<script src="fact-calc.js?v=20261214-calc1"></script>
+<script src="fact-calc.js?v=20261223-calc2"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
@@ -4331,12 +4334,16 @@ touch();
 <script src="browser-semantic.js?v=20261220-bs5"></script>
 <script src="semantic-understand.js?v=20261222-v8"></script>
 <script src="topic-guard.js?v=20261222-tg5"></script>
-<script src="answer-check.js?v=20261222-one9"></script>
+<script src="answer-check.js?v=20261223-one10"></script>
 <script src="round-priority.js?v=20261212-rp3"></script>
-<script src="dialogue.js?v=20261222-dlg13"></script>
+<script src="read-question.js?v=20261223-rq2"></script>
+<script src="multi-ask.js?v=20261223-mq2"></script>
+<script src="dialogue.js?v=20261223-dlg14"></script>
 <script src="deadline-calc.js?v=20261222-dc1"></script>
 <script src="prepare.js?v=20261222-pp1"></script>
-<script src="site-tools.js?v=20261222-st2"></script>
+<script src="site-tools.js?v=20261223-st4"></script>
+<script src="count-calc.js?v=20261223-cc2"></script>
+<script src="group-service.js?v=20261223-gs2"></script>
 <script src="clerk-roam.js?v=20261222-roam3"></script>
 <script src="festive.js?v=20261222-seat1" defer></script>
 </body>

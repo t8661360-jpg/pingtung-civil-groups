@@ -1,0 +1,18 @@
+'use strict';
+/* 一次問好幾件事（multi-ask.js）：拆題和「有沒有講到這一件」的判斷 */
+const assert = require('node:assert/strict'), M = require('./multi-ask.js'), n = q => { const p = M.split(q); return p ? p.map(x => x.say) : null; };
+const TWO = [['會員大會要多少人到才能開，然後改章程要多少人同意', 2], ['理事長可以連任幾次，那理事咧', 2], ['我們快要改選了，通知要幾天前寄，還要準備什麼資料', 2], ['協會會員大會多久開一次？公會呢？', 2], ['會費想漲價，要誰決定，要不要跟縣府講', 2], ['想成立協會要找幾個人，大概要花多少錢', 2], ['社區發展協會跟農會合辦活動 經費可以由協會出嗎 要開理事會嗎', 2], ['總幹事是誰聘的，可以由理事長的太太當嗎', 2], ['成立協會要幾個人，要花多少錢，要多久', 3]];
+for (const [q, k] of TWO) assert.equal((n(q) || []).length, k, q + ' ' + JSON.stringify(n(q)));
+/* 只有一個問題的不拆：前因後果、是非附問、兩個選項 */
+for (const q of ['協會多久要改選一次', '理事長生病住院三個月，會務要怎麼辦', '開會通知要寄掛號，還是平信就好', '會員大會用視訊開，這樣可以嗎', '我們協會好幾年沒改選了，現在要怎麼辦', '前任理事長什麼都沒交接，我要怎麼辦', '合作社理事會人沒到齊怎麼辦', '會員大會流會了，怎麼辦', '剛接理事長完全不懂，我要先做什麼']) assert.equal(n(q), null, q + ' ' + JSON.stringify(n(q)));
+/* 答案有沒有講到這一件 */
+const A = (title, summary) => ({ title, summary: summary || '' }), F = (a, q) => M.fit(a, q, '');
+assert.ok(F(A('理事長連任以一次為限，最多連續當兩屆'), '理事長可以連任幾次') > 0.6);
+assert.ok(F(A('可以：協會的錢可以存在農會，要用協會的名義開戶'), '巡守隊隊長可以兼嗎') < 0.45);
+assert.ok(!M.whoOk(A('協會理事、監事是無給職'), '總幹事可以領薪水嗎')); assert.ok(M.whoOk(A('協會的幹事（工作人員）可以領薪水'), '總幹事可以領薪水嗎'));
+/* 整句還原與挑選：用假的題庫驗證流程 */
+const bank = { '理事長可以連任幾次': A('理事長連任以一次為限', '連任以一次為限（人民團體法第20條）。'), '理事可以連任幾次': A('理事、監事可以連選連任，沒有次數限制', '連選得連任。'), '會員大會多久開一次': A('會員大會每年一次', '每年召開一次。') };
+const h = { core: { plan: (t, st) => /^那?理事[咧呢]/.test(t) ? { type: 'follow', kind: 'swap', text: '理事可以連任幾次' } : { type: 'pass' }, coreOf: t => t.replace(/可以|幾次|多久|嗎|怎麼/g, ''), entsOf: () => [], hasTopic: () => true, own: t => t.length, groupsIn: () => [] }, bank: [], LU: {}, dry: () => '', dryText: () => '', has: () => false, lookup: q => bank[q.replace(/[？?]/g, '')] || null, now: 0 };
+const r = M.resolve('理事長可以連任幾次，那理事咧', h); assert.equal(r.parts[0].ans.title, '理事長連任以一次為限'); assert.equal(r.parts[1].ans.title, '理事、監事可以連選連任，沒有次數限制'); assert.equal(r.parts[1].full, '理事可以連任幾次');
+assert.equal(M.resolve('理事長可以連任幾次', h), null); assert.equal(M.resolve('理事長可以連任幾次，那理事咧', Object.assign({}, h, { has: () => true })), null);
+console.log('multi-ask: split, restore and fit work');

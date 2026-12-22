@@ -5,6 +5,7 @@
    4. 其他頁面右下角的「問小屏」：不用先回首頁就能問。
    5. 說話輸入：瀏覽器有支援才出現。
    6. 會務辦理頁的「期限試算」。
+   7. 字的大小：右上角「字放大」，標準、大、特大三段，記在這台裝置。
    只增加操作方式，不改動任何答案內容。 */
 (function () {
   'use strict';
@@ -122,6 +123,15 @@
   const showPop = () => { const h = (location.hash || '#home').slice(1); pop.hidden = !/^(biz|meet|law|search|forms|apply|contact)$/.test(h); if (pop.hidden) pf.hidden = true; };
   window.addEventListener('hashchange', showPop); showPop();
 
+  /* ---------- 字的大小（2026-12-23）：不少協會幹部年紀大、用手機看；網頁一打開就先套用（index.html 開頭），不會先小再變大 ---------- */
+  (function () {
+    const bar = $s('.top-in'), nav = $s('.top-in .nav'); if (!bar || !nav) return;
+    const NAMES = ['標準', '大', '特大'], b = document.createElement('button'); let n = root.classList.contains('fz2') ? 2 : root.classList.contains('fz1') ? 1 : 0;
+    const draw = () => { b.innerHTML = '<span aria-hidden="true">字</span>' + (n === 2 ? '還原' : n === 1 ? '再大' : '放大'); b.setAttribute('aria-label', '字的大小，現在是' + NAMES[n] + '，按一下改成' + NAMES[(n + 1) % 3]); };
+    b.type = 'button'; b.id = 'fontbtn'; draw();
+    b.addEventListener('click', () => { n = (n + 1) % 3; root.classList.toggle('fz1', n === 1); root.classList.toggle('fz2', n === 2); try { if (n) localStorage.setItem('pcg-font', String(n)); else localStorage.removeItem('pcg-font'); } catch (e) {} draw(); });
+    bar.insertBefore(b, nav);
+  })();
   /* ---------- 說話輸入 ---------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, row = $s('#askform .askrow'), qi = $s('#q');
   if (SR && row && qi) {
@@ -204,7 +214,7 @@
   } catch (e) {}
 
   const css = document.createElement('style');
-  css.textContent = '#print-sheet{display:none}@media print{html.print-one body>*:not(#print-sheet){display:none!important}html.print-one #print-sheet{display:block;color:#000;background:#fff;font-size:12pt;line-height:1.75}#print-sheet *{color:#000!important;background:none!important;box-shadow:none!important}#print-sheet h1{font-size:17pt;margin:0 0 10pt}.ps-a{white-space:pre-wrap}.ps-foot{margin-top:18pt;border-top:1px solid #999;padding-top:6pt;font-size:9.5pt}#print-sheet .dc-list li{break-inside:avoid;opacity:1;padding-bottom:7pt}#print-sheet .dc-what p{margin:0 0 2pt}#print-sheet .dc-list{border-left:0;margin-top:8pt}#print-sheet .dc-list li::before{display:none}}'
+  css.textContent = '#fontbtn{flex:none;font:inherit;font-size:.95rem;font-weight:700;min-height:44px;padding:6px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;white-space:nowrap}#fontbtn span{font-size:1.2em;margin-right:3px;color:var(--primary)}#fontbtn:hover{border-color:var(--primary)}@media (min-width:901px){html.fz2 .top .brand b{font-size:20px}html.fz2 .top .nav a{font-size:17px;padding:8px 9px}html.fz1 .top .nav a{padding:8px 10px}}@media (min-width:901px) and (max-width:1180px){.top .top-in{gap:12px;padding:12px 16px}.top .nav a{padding:8px 7px;font-size:.9rem}html.fz1 .top .top-in,html.fz2 .top .top-in{flex-wrap:wrap}html.fz1 #fontbtn,html.fz2 #fontbtn{margin-left:auto}html.fz1 .top .nav,html.fz2 .top .nav{width:100%;margin-left:0}}@media (min-width:901px) and (max-width:1000px){.top .top-in{flex-wrap:wrap}.top .nav{width:100%;margin-left:0}#fontbtn{margin-left:auto}}@media (max-width:900px){#fontbtn{margin-left:auto}}@media (max-width:520px){#fontbtn{padding:4px 10px}html .top .brand{gap:10px;min-width:0}html .top .brand b{font-size:17.5px}html .top .brand small{font-size:13px}}@media (max-width:384px){html .top .brand{gap:8px}html .top .brand b{font-size:15.5px}html .top .brand svg{width:36px;height:36px}}#print-sheet{display:none}@media print{html.print-one body>*:not(#print-sheet){display:none!important}html.print-one #print-sheet{display:block;color:#000;background:#fff;font-size:12pt;line-height:1.75}#print-sheet *{color:#000!important;background:none!important;box-shadow:none!important}#print-sheet h1{font-size:17pt;margin:0 0 10pt}.ps-a{white-space:pre-wrap}.ps-foot{margin-top:18pt;border-top:1px solid #999;padding-top:6pt;font-size:9.5pt}#print-sheet .dc-list li{break-inside:avoid;opacity:1;padding-bottom:7pt}#print-sheet .dc-what p{margin:0 0 2pt}#print-sheet .dc-list{border-left:0;margin-top:8pt}#print-sheet .dc-list li::before{display:none}}'
     + '@media (max-width:900px){.top{transition:transform .22s ease}.hdr-up .top{transform:translateY(-101%)}html.hdr-up{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 14px)}}@media (prefers-reduced-motion:reduce){.top{transition:none!important}}'
     + '.atools{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:10px 0 0 -10px}.atools button{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:.93rem;color:var(--muted);background:none;border:0;border-radius:10px;padding:8px 10px;min-height:42px;cursor:pointer}.atools button:hover,.atools button[aria-pressed=true]{background:var(--soft2);color:var(--primary)}.atools button:focus-visible,.askmic:focus-visible,.askpop-b:focus-visible{outline:3px solid var(--sun);outline-offset:2px}.at-msg{font-size:.9rem;color:var(--muted);padding-left:6px}#board.ac-wait .atools{display:none}@media (max-width:640px){.atools{gap:0;margin-left:-6px}.atools button{gap:4px;padding:8px 6px}}.fb-bar .fb-yes,.fb-bar .fb-no{border-color:var(--line)!important;border-width:1.5px!important;min-height:42px}.fb-bar .fb-yes:hover,.fb-bar .fb-no:hover{border-color:var(--primary)!important}'
     + '.fb-more{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--soft2)}.fb-more h3{margin:0 0 8px;font-size:1rem}.fb-more p{margin:8px 0;color:var(--muted);font-size:.95rem}'
@@ -213,5 +223,5 @@
     + '.gterm{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);color:var(--muted)}.gterm p{margin:0}.gterm.is-soon{color:var(--ink)}.gterm div{display:flex;flex-wrap:wrap;gap:4px 18px}.gterm button{font:inherit;font-weight:700;color:var(--primary);background:none;border:0;padding:8px 0;min-height:42px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}'
     + '.askmic{flex:none;width:50px;display:grid;place-items:center;border:2px solid var(--line);background:var(--surface);color:var(--primary);border-radius:14px;cursor:pointer}.askmic[aria-pressed=true]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}@media (max-width:640px){.askmic{width:46px}}@media (max-width:640px){.askpop-b{padding:9px 15px;min-height:44px}}';
   document.head.append(css);
-  window.SiteTools = { shareLink, plainOf, tuck };
+  window.SiteTools = { shareLink, plainOf, tuck, dates: (kind, day) => dates && dates.set(kind, day) };
 })();

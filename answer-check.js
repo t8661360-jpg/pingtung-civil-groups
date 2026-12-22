@@ -118,8 +118,16 @@
      - Workers AI（備援）挑的，團體類型、比較句、正反方向的動作（聘／解聘、買／賣…）都要一致，否則改列選單。
      - Claude 挑的，只看團體類型；但它是從五千多題裡回報編號，實測偶爾會報錯號（問「沒繳會費能不能投票」卻報成「買東西要不要入財產帳」），
        所以還要和民眾的問句、或它自己挑的相近題有關聯，或語意查詢也找到它；不然就看它挑的相近題第一名。 */
+  /* 題庫裡有些題目寫著別人的人數和日期（「會員80人出席45人，算不算過半」「3月20日開大會…」）。
+     民眾講的數字不一樣，換過去就會看到別人的算式，不能換。（2026-12-22 實測：「大會到了40個人，其中25張是委託書」被換成「會員80人…」） */
+  const NUM = /\d+(?=\s*(?:個人|人|位|名|票|張|份|萬|元|個會員|個理事|個監事))/g, DAY = /\d{1,2}月\d{1,2}[日號]/g;
+  const digits = t => { const z = String(t || '').normalize('NFKC'), F = window.DialogueCore && window.DialogueCore.cn; return typeof F === 'function' ? F(z) : z.replace(/[一二兩三四五六七八九]?十[一二三四五六七八九]?(?=(?:個人|人|位|名|票|張|份|萬|元|月|日|號))/g, m => { const c = '零一二三四五六七八九', v = x => x === '兩' ? 2 : c.indexOf(x), i = m.indexOf('十'); return String((i ? v(m[0]) : 1) * 10 + (i < m.length - 1 ? v(m[m.length - 1]) : 0)); }).replace(/[一二兩三四五六七八九](?=(?:個人|人|位|名|票|張|份|萬|元|月|日|號))/g, m => String(m === '兩' ? 2 : '零一二三四五六七八九'.indexOf(m))); };
+  function otherCase(raw, pick) {
+    const r = digits(raw), p = digits(pick), n = [...new Set(p.match(NUM) || [])], d = p.match(DAY) || [];
+    return d.some(x => !r.includes(x)) || (n.length >= 2 && n.some(x => !(r.match(NUM) || []).includes(x)));
+  }
   function pickFits(raw, pick, lu, by) {
-    if (!typeOk(raw, pick, lu)) return false;
+    if (!typeOk(raw, pick, lu) || otherCase(raw, pick)) return false;
     if (by === 'claude') return true;
     const su = SU();
     if (typeof lu.sameType === 'function' && !lu.sameType(raw, pick)) return false;
@@ -194,6 +202,7 @@
     // guarded 是「不用再經過站內把關層」的意思，八十幾個規則檔的答案都有標；只有選單才不用送。民眾打的問題，規則答案一樣請 Claude 看過
     if (a.guarded && !miss && (a.category === '請選擇問題' || (a.questionState && /menu|clarify|compound/.test(a.questionState.focus || '')))) return '';
     if (a.unanswered && !miss) return '';
+    if (/^(?:group-service|me-|not-our-business)/.test((a.questionState && a.questionState.focus) || '')) return ''; // 查名冊、問小屏自己的事、不是本櫃檯業務：句型很明確，不用再等雲端
     if (!title || SKIP.test(title) || (a.questionState && a.questionState.focus === 'keyword-menu')) return '';
     if (miss && (!claudeBase || !LU() || typeof LU().likeness !== 'function')) return ''; // 站內沒答案時才需要 Claude；備援的語意查詢由 semantic-understand.js 處理
     if ((raw.length < 6 && !(raw.length >= 2 && ctxFor(raw))) || raw.length > 200 || /櫃檯(確認|補充)|名冊查詢確認|^補充[:：]/.test(raw)) return '';
@@ -283,5 +292,5 @@
     } catch (e) { release(); }
     return out;
   };
-  window.AnswerCheck = { defer, ask, release, on: () => on, takes, choose, typeOk, otherBody, explained };
+  window.AnswerCheck = { defer, ask, release, on: () => on, takes, choose, typeOk, otherBody, otherCase, explained };
 })();
