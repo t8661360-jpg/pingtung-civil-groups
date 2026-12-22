@@ -195,7 +195,7 @@
       if (prev.title) { const s = prev.title.split(/[：:]/)[0]; if (s.length >= 4 && entsOf(s).some(e => f.ents.some(x => same(x, e)))) add(swapInto(s, f.ents)); }
       return { texts: out, core: coreOf(out[0]), root: out[0] };
     }
-    if (f.kind === 'pronoun') { const who = role ? role.w : (pq.match(/工作人員|員工|志工|會計|出納|講師|顧問|廠商|社員/) || [])[0] || (entsOf(prev.title || '').find(e => e.cat === 'role') || {}).w; if (who) add(body.replace(PRON, who)); add(core + body.replace(PRON, '')); return { texts: out, core }; }
+    if (f.kind === 'pronoun') { const who = role ? role.w : (pq.match(/工作人員|員工|志工|會計|出納|講師|顧問|廠商|社員/) || [])[0] || (entsOf(prev.title || '').find(e => e.cat === 'role') || {}).w; if (who) add(body.replace(PRON, who)); add(core + body.replace(PRON, '')); return { texts: out, core, full: who ? nfk(core + body.replace(PRON, who)) : '' }; }
     if (f.kind === 'this') { const r = body.replace(THIS, ''); add(core + (r || body)); return { texts: out, core }; }
     if (f.kind === 'soft') { // 文件、費用這類名詞：先接會議或事件，再試只看這句話
       const mt = [...pe].reverse().find(e => e.cat === 'meeting');
@@ -208,6 +208,7 @@
     for (const e of pe) if (e.cat !== 'group') add(e.w + body);
     const tp = (pq.match(TOPIC) || [])[0]; if (tp) add(tp + body);
     if (prev.title) { const s = prev.title.split(/[：:，,]/)[0].replace(/怎麼.*$/, ''); if (s.length >= 3 && s.length <= 16 && !/[「」]|頁$/.test(s) && (hasTopic(s) || entsOf(s).length)) add(s + body); }
+    if (prev.root && bare(prev.root) !== bare(prev.q)) add(coreOf(prev.q) + body); // 話題已經往下一層走：「可以委託嗎」之後問「一個人可以帶幾張」
     return { texts: out, core };
   }
 
@@ -270,7 +271,8 @@
   /* 接上一題組出來的句子，答案裡有沒有講到民眾這句話自己的字（「有人冒名投票怎麼辦」接在「忘記開收據可以補開嗎」後面，組出來的答案完全沒提到冒名、投票，就是另一件事） */
   const ASKING = /怎麼辦|怎麼處理|怎麼樣|會怎樣|怎樣|怎麼|如何|什麼時候|什麼|多久|多少|哪些|哪裡|哪|誰|為什麼|可不可以|能不能|要不要|需不需要|是不是|有沒有|會不會|可以|需要|應該|必須|一定|有人|我們|你們|他們|自己|別人|[嗎呢吧啊喔嘛的了要能會有沒不]/g;
   const ownWords = t => bare(t).replace(ASKING, ' ').split(/ +/).filter(x => x.length >= 2);
-  const mentions = (answer, body) => ownWords(body).some(w => { for (let i = 0; i + 2 <= w.length; i++) if (answer.includes(w.slice(i, i + 2))) return true; return false; });
+  const KIN = [[/桌|椅|電腦|冷氣|電視|影印機|器材|車/, /財產|設備|物品/], [/欠|廠商|貨款|借款|貸款/, /債|清算|欠/]]; // 用詞不同、其實是同一類的東西
+  const mentions = (answer, body) => KIN.some(([a, b]) => a.test(body) && b.test(answer)) || ownWords(body).some(w => { for (let i = 0; i + 2 <= w.length; i++) if (answer.includes(w.slice(i, i + 2))) return true; return false; });
   const NTH = /^(?:我)?(?:要|選|想問|點)?(?:第)?([一二三四五六七八九十1-9]|10)(?:個|題|項|則|號|點)?(?:問題)?(?:好了|吧|謝謝)?$/;
   const NUM = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
   const nthOf = raw => { const m = bare(raw).match(NTH); return m ? NUM[m[1]] || Number(m[1]) : 0; };
@@ -292,7 +294,7 @@
         const ms = h.LU && bank.length ? match(h.LU, bank, text, prev, f, grp) : [], m = ms[0];
         const any = () => c.texts.some(x => dry(withGroup(x, grp)));
         const far = () => { // 接上一題得到的答案，完全沒講到這句話自己的字：是另一件事
-          if (f.own < 4 || f.lead || typeof h.dryText !== 'function') return false;
+          if (!(f.own >= 4) || f.lead || typeof h.dryText !== 'function') return false;
           const as = c.texts.map(x => String(h.dryText(withGroup(x, grp)) || '')).filter(Boolean);
           return as.length > 0 && !as.some(a => mentions(a, f.body));
         };
@@ -306,6 +308,8 @@
           return Object.assign(f.lead ? { type: 'fixed', text: f.body, raw } : { type: 'pass' }, { maybe: true });
         }
         else { const cs = c.texts.map(x => withGroup(x, grp)); target = f.kind === 'swap' ? cs[0] : cs.find(x => dry(x)) || cs[0]; how = 'compose'; } // 換對象的問法直接用換好的句子；其他的先挑站內有直接答案的說法
+        // 「有會員欠會費三年了」→「可以開除他嗎」：連前因一起問有專門的答案（欠會費能不能除名）時，用那一則，不要只問「可以開除會員嗎」
+        if (how === 'compose' && f.kind === 'pronoun' && c.full && c.full.length <= 40) { const x = withGroup(c.full, grp), a = dry(x); if (a && a !== prev.title && a !== dry(target)) target = x; }
         if (how === 'compose' && (f.kind === 'slot' || (f.kind === 'soft' && f.own >= 4)) && !f.cond && !fix && !f.lead && (!grp || grp === '協會')) { const own1 = dry(f.body); if (own1 && own1 === dry(target)) return { type: 'pass', maybe: true }; }
         if (bare(target) === bare(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
         return { type: 'follow', kind: f.kind, text: target, raw, how, cands: ms.slice(0, 4), body: f.body, alts: c.texts.filter(x => x !== target).slice(0, 3), root: f.kind === 'swap' ? target : f.kind === 'soft' || f.kind === 'slot' ? prev.root || prev.q : target };
@@ -576,7 +580,7 @@
   let ctxOf = null;
   function remember(raw) {
     const now = Date.now(), pii = x => typeof scrubPII === 'function' && scrubPII(x) !== x;
-    const old = HIST.filter(x => now - x.at < 10 * 60e3 && bare(x.q) !== bare(raw) && !pii(x.q)).slice(-2).map(x => x.q.replace(/[\s「」<>]+/g, ' ').trim().slice(0, 42));
+    const old = HIST.filter(x => now - x.at < 10 * 60e3 && bare(x.q) !== bare(raw) && !pii(x.q)).slice(-2).map(x => (x.as || x.q).replace(/[\s「」<>]+/g, ' ').trim().slice(0, 42));
     ctxOf = old.length && raw.length <= 60 && !pii(raw) ? { raw, before: old.join('；'), say: raw } : null;
     HIST.push({ q: raw, at: now }); if (HIST.length > 6) HIST.shift();
   }
@@ -605,6 +609,7 @@
       if (p.type === 'self') return await tellGroup(raw, p.group);
       if (p.type === 'follow') p.text = await refine(p);
       if (p.type === 'follow' || p.type === 'group' || p.type === 'fixed') {
+        if (HIST.length) HIST[HIST.length - 1].as = p.text; // 下一句要附前文時，用還原後的句子（「要開會嗎」→「協會搬家要開會嗎」），Claude 才看得懂在談什麼
         S.turn = { raw, text: p.text, how: p.type, group: p.group || '', alts: p.alts || [], root: p.root || '', before: S.last ? S.last.title : '', prevQ: S.prev ? S.prev.q : '' };
         return await nextAsk.call(this, p.text);
       }
@@ -668,7 +673,7 @@
     }
     const text = mine ? T.text : rec.canon && !rec.q ? rec.canon : rec.q, gs = groupsIn(text);
     if (gs.length === 1 && !again) { if (S.groupSrc !== 'self' || gs[0] !== S.group) S.groupSrc = 'question'; S.group = gs[0]; }
-    if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: mine && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
+    if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: (mine || (T && T.how === 'follow')) && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
     if (!isMenu(title) && !isMiss(title, rec.a)) {
       S.last = { q: text, a: rec.a, title, turn: mine ? T : null, at: Date.now() }; S.wrongs = 0;
       if ((rec.a.steps || []).length >= 3) S.flow = S.last;

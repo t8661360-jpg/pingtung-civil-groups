@@ -88,5 +88,13 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
   const after = (q, prev) => D.plan(q, { prev: { q: prev, title: text(prev), at: Date.now() }, group: '' }, h);
   assert.equal(after('有人冒名投票怎麼辦', '收了會費忘記開收據可以補開嗎').type, 'pass');
   assert.equal(after('投影設備一定要有嗎', '臨時提案可以嗎').type, 'pass');
-  assert.equal(after('房東同意書要附嗎', '協會想搬家').type, 'follow'); }
+  assert.equal(after('房東同意書要附嗎', '協會想搬家').type, 'follow');
+  // 「要不要開大會」沒有算自己的字數，不能被當成另一件事；用詞不同但同一類的東西（桌椅＝財產）也算有講到
+  const t2 = q => (/換會址/.test(q) ? '會址搬家要不要開會員大會：一般不用' : /剩餘財產|解散/.test(q) ? '協會解散後的剩餘財產：依章程或大會決議歸屬' : /欠會費/.test(q) ? '會員欠會費會被除名嗎：不會自動' : /開除會員/.test(q) ? '會員除名：三分之二以上同意' : ''), h2 = { bank: [], has: () => false, dry: t2, dryText: t2 };
+  const af2 = (q, prev, title) => D.plan(q, { prev: { q: prev, title: title || t2(prev), at: Date.now() }, group: '' }, h2);
+  let r = af2('要不要開大會', '協會要換會址', '變更協會登記會址'); assert.deepEqual([r.type, r.text], ['follow', '協會換會址要不要開大會']);
+  assert.equal(af2('桌椅電腦怎麼處理', '協會要解散怎麼辦').type, 'follow');
+  // 「他」：連前因一起問有專門的答案時，用那一則
+  r = af2('可以開除他嗎', '有會員欠會費三年了', '會費怎麼訂'); assert.ok(/欠會費/.test(r.text) && /開除會員/.test(r.text), r.text);
+  r = D.plan('可以換掉他嗎', { prev: { q: '我們理事長都不開會', title: '理事長一直不開會', at: Date.now() }, group: '' }, { bank: [], has: () => false, dry: q => (/不開會/.test(q) ? '理事長一直不開會' : /換掉理事長/.test(q) ? '罷免理事長' : ''), dryText: () => '' }); assert.equal(r.text, '可以換掉理事長嗎'); }
 console.log('test-20261222-dialogue: ok');
