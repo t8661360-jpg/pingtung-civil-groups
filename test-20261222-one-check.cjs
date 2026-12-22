@@ -69,6 +69,8 @@ const ANS = { title: '會址搬家要不要開會員大會：一般不用', summ
   { const K = { title: '抱歉，這個問題難倒小屏了', direct: true, summary: '抱歉，這個問題難倒小屏了，小屏暫時無法回答喔！建議您先電洽承辦人員詢問～\n\n法規原文只規定理事、監事因執行職務的需要可以酌發出席費或交通費（社會團體財務處理辦法第19條）；會員能不能領，本站查不到規定，請洽縣府社會處承辦人員：縣府總機 08-7320415。' };
     p = page({ reply: () => ({ ok: true, verdict: 'none', by: 'claude', top: [{ q: '理事監事可以領出席費嗎', s: 1 }, { q: '會員大會的紀念品要怎麼選', s: 1 }] }) });
     p.say('會員大會的紀念品可以發現金嗎', K); await wait(30); assert.ok(/第19條/.test(p.log.posts[0][1].s)); const last = p.log.rendered.at(-1); assert.equal(last.summary, K.summary); assert.equal(last.related.length, 2);
+    p = page({ reply: () => ({ ok: true, verdict: 'swap', pick: '會員大會的紀念品要怎麼選', by: 'claude', top: [] }) }); p.say('會員大會的紀念品可以發現金嗎', K); await wait(30);
+    assert.equal(p.log.rescues.length, 0); assert.equal(p.log.rendered.at(-1).summary, K.summary); assert.equal(p.log.rendered.at(-1).related[0], '會員大會的紀念品要怎麼選'); assert.equal(p.log.reports.length, 0);
     p = page({ reply: () => ({ ok: true, verdict: 'ok', by: 'claude', top: [] }) }); p.say('會員大會的紀念品可以發現金嗎', K); await wait(30); assert.equal(p.log.rendered.length, 1); assert.ok(!p.board.cls.has('ac-wait')); }
   // 用句型比對換過的說法照樣送；人工逐句核對過的說法不送
   p = page({ reply: () => ({ ok: true, verdict: 'ok', top: [] }) }); p.ctx.window.__p1Display = { canon: '會員欠會費可以開除嗎', user: Q }; p.ctx.window.__looseAlias = new Set([Q]); p.say(Q, ANS); await wait(20); assert.equal(p.log.posts.length, 1);

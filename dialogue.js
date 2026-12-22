@@ -581,7 +581,7 @@
     HIST.push({ q: raw, at: now }); if (HIST.length > 6) HIST.shift();
   }
   // 這一題（還原後的句子）送雲端核對時要附的前文；民眾已經換題就不附
-  const context = text => { if (!ctxOf) return null; const T = S.turn, b = bare(text); return b === bare(ctxOf.raw) || (T && bare(T.raw) === bare(ctxOf.raw) && bare(T.text) === b) ? { before: ctxOf.before, say: ctxOf.say, follow: !!(T && T.how === 'follow') } : null; };
+  const context = text => { if (!ctxOf) return null; const T = S.turn, b = bare(text); return b === bare(ctxOf.raw) || (T && bare(T.raw) === bare(ctxOf.raw) && bare(T.text) === b) ? { before: ctxOf.before, say: ctxOf.say, as: T && T.how === 'follow' && bare(T.text) !== bare(ctxOf.say) ? T.text : '', follow: !!(T && T.how === 'follow') } : null; };
   let running = false;
   ask = async function (q) {
     const raw = String(q == null ? '' : q).trim();

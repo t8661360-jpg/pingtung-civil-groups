@@ -76,7 +76,12 @@
   }
   // 對話中的句子連同前面問過的話一起送：Claude 才看得懂「多久會下來」「可以叫我兒子去嗎」。Worker 的 cq 上限 200 字
   const ctxFor = raw => { const d = DG(), c = d && d.context ? d.context(raw) : null; return c && c.before ? c : null; };
-  const withContext = (raw, c) => c ? '（前面問過「' + c.before + '」；下面這句可能是接著問，也可能是另一件事）' + c.say : raw;
+  // 省略句（「哪幾張」）另外附上小屏還原後的句子，Claude 才知道這個答案是在回答什麼
+  const withContext = (raw, c) => {
+    if (!c) return raw;
+    const s = '（前面問過「' + c.before + '」；下面這句可能是接著問，也可能是另一件事）' + c.say, h = c.as ? '（小屏把它理解成「' + c.as + '」）' : '';
+    return s.length + h.length <= 195 ? s + h : s;
+  };
   function ask(raw, title, summary, c) {
     const say = withContext(raw, c), hit = cacheGet(say, title);
     if (hit) return Promise.resolve(hit);
@@ -201,6 +206,7 @@
       if (flow && flow.stage === 'rescue' && (raw === flow.raw || raw === flow.pick) && Date.now() - flow.at < 12000) {
         if (lu.busy() || !a || !title) return out;
         const f = flow; flow = null;
+        if (title === f.title) { const n = board().querySelector('.local-understand'); if (n) n.remove(); } // 換過去是同一則答案，不用再說「理解成」
         if (MISS.test(title) && !a.semantic) noAnswer(f.raw, f.top, lu, true);
         else if (f.a && otherBody(f.raw, f.title, title)) { // 換過去才知道那一則講的是另一種會議：還原原本的答案
           flow = { raw: f.raw, stage: 'done', at: Date.now() }; if (window.__answerCheckLast) window.__answerCheckLast.kept = f.pick;
@@ -231,6 +237,11 @@
         const pick = r.verdict === 'swap' ? choose(raw, r, lu, s, ctx) : '';
         if (pick && kind === 'answer' && otherBody(raw, title, answerOf(pick))) { held = ''; if (window.__answerCheckLast) window.__answerCheckLast.kept = pick; flow = null; return release(); }
         if (window.__answerCheckLast) window.__answerCheckLast.used = pick;
+        if (pick && known) { // 這一句原本就有寫明「查得到什麼」的說明：說明留著，Claude 挑的題目列在下面第一個
+          held = ''; release(); flow = { raw, stage: 'done', at: Date.now() };
+          if (same()) renderAnswer(raw, Object.assign({}, a, { related: [pick].concat(menuList(raw, r.top, lu)).filter((x, i, l) => l.indexOf(x) === i).slice(0, 4), guarded: true, semantic: true }));
+          return;
+        }
         if (pick) {
           held = ''; f.stage = 'rescue'; f.pick = pick; f.top = (r.top || []).filter(x => (x.q || x) !== pick); f.at = Date.now();
           release();
