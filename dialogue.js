@@ -287,6 +287,9 @@
     if (act && !has(raw)) return { type: 'act', act };
     if (h.auto) return fix ? { type: 'pass' } : { type: 'pass' };
     const prev = st.prev && now - st.prev.at < FRESH ? st.prev : null, exact = has(text), gs = groupsIn(text);
+    // 只講了情況、沒有問句（「會員大會我沒辦法參加」「會費收不到」）：當成在問怎麼辦；自己就說得清楚，不接上一題。原句本來就有直接答案的不動
+    const special = (st.groupSrc === 'self' && st.group && st.group !== '協會') || (prev && groupsIn(prev.q).some(x => x !== '協會'));
+    if (!fix && !exact && !special && saying(text) && !PRON.test(text) && !dry(text)) { const t = text.replace(/[。！!～~，,\s]+$/, '') + '怎麼辦'; if (dry(t)) return { type: 'fixed', text: t, raw }; }
     const f = prev ? followType(text, prev.q) : null;
     if (f && !(exact && (f.kind === 'soft' || f.kind === 'slot'))) { // 題庫原題本身就有答案，不當成追問
       if (prev.dir && (f.kind === 'pronoun' || f.kind === 'this')) return { type: 'pass' }; // 查團體名冊的追問，原本就會接
@@ -333,8 +336,6 @@
       if (g === '社區發展協會' && !dry(t2) && dry(text)) return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' }; // 社區發展協會的會務適用人民團體法，沒有專屬答案時用一般協會的答案
       return { type: 'group', text: t2, raw, group: g };
     }
-    // 只講了情況、沒有問句（「會員大會我沒辦法參加」「會費收不到」）：當成在問怎麼辦；原句本來就有直接答案的不動
-    if (!exact && saying(text) && !dry(text)) { const t = text.replace(/[。！!～~，,\s]+$/, '') + '怎麼辦'; if (dry(t)) return { type: 'fixed', text: t, raw }; }
     return fix ? { type: 'fixed', text: fix, raw } : { type: 'pass' };
   }
 
@@ -684,8 +685,10 @@
       }
     }
     const text = mine ? T.text : rec.canon && !rec.q ? rec.canon : rec.q, gs = groupsIn(text);
+    // 雲端換成題庫另一題回答：主題相同（或看不出主題）才繼續記著原本在談的事；換過去的那一題講的是別的主題，就從那一題接下去
+    const tp = x => { try { return LU().slots(x).topic; } catch (e) { return []; } }, kept = T && !mine && T.how === 'follow' && T.root && (!tp(text).length || tp(text).some(x => tp(T.root).includes(x)));
     if (gs.length === 1 && !again) { if (S.groupSrc !== 'self' || gs[0] !== S.group) S.groupSrc = 'question'; S.group = gs[0]; }
-    if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: (mine || (T && T.how === 'follow')) && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
+    if (!again) S.prev = { q: text, raw: mine ? T.raw : text, title: isMenu(title) || isMiss(title, rec.a) ? '' : title, root: (mine || kept) && T.root ? T.root : text, at: Date.now(), dir: /團體查詢/.test(String(rec.a.category || '')), how: mine ? T.how : '' };
     if (!isMenu(title) && !isMiss(title, rec.a)) {
       S.last = { q: text, a: rec.a, title, turn: mine ? T : null, at: Date.now() }; S.wrongs = 0;
       if ((rec.a.steps || []).length >= 3) S.flow = S.last;

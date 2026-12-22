@@ -104,6 +104,8 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
   // 只講情況、沒有問句：當成在問怎麼辦；原句就有直接答案的、團體名稱、已經是問句的都不動
   const h6 = { bank: [], has: () => false, dry: q => (/收不到怎麼辦|不能到怎麼辦/.test(q) ? '有答案' : /證書不見/.test(q) ? '申請補發' : ''), dryText: () => '' }, none = { prev: null, group: '' };
   assert.equal(D.plan('會費收不到', none, h6).text, '會費收不到怎麼辦'); assert.equal(D.plan('會費收不到', none, h6).type, 'fixed'); assert.equal(D.plan('立案證書不見了', none, h6).type, 'pass');
+  assert.equal(D.plan('會費收不到', { prev: { q: '理監事名單有換多久要報', title: '名單有異動', at: Date.now() }, group: '' }, h6).text, '會費收不到怎麼辦'); // 自己就說得清楚，不接上一題
+  assert.notEqual(D.plan('他不肯交印章', { prev: { q: '理事長要辭職', title: 'x', at: Date.now() }, group: '' }, { bank: [], has: () => false, dry: q => (/印章/.test(q) ? '有答案' : ''), dryText: () => '' }).text, '他不肯交印章怎麼辦'); // 有「他」的要看上一題
   for (const q of ['屏東縣登山協會', '協會要改選', '想成立協會', '會費收不到可以停權嗎', '會員名冊']) assert.equal(D.plan(q, none, h6).type, 'pass', q);
   // 「他」：連前因一起問有專門的答案時，用那一則
   r = af2('可以開除他嗎', '有會員欠會費三年了', '會費怎麼訂'); assert.ok(/欠會費/.test(r.text) && /開除會員/.test(r.text), r.text);
