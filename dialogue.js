@@ -501,7 +501,7 @@
     if (me && /我(?!們)/.test(body0)) bodies = bodies.map(x => x.replace(/(?<!自)我(?!們)/g, me));
     bodies = bodies.map(x => x.replace(/^(?:所以|那|就)?(?:我們|協會)(?=.{3,})/, '')); if (!ask0) bodies = bodies.concat(bodies.map(x => x + '怎麼辦'));
     // 剛才在談的事：民眾上一句、還原後的問句、最早那一題、答案標題、那一類事情的名稱
-    const hs = [], cost = {}, add = (x, c) => { x = nfk(x || '').replace(/[？?！!。，,\s]+$/, ''); if (x.length >= 2 && x.length <= 20 && !hs.includes(x)) { hs.push(x); cost[x] = c || 0; } };
+    const hs = [], cost = {}, add = (x, c) => { x = nfk(x || '').replace(/[？?！!。，,\s]+$/, ''); if (x.length >= 2 && x.length <= 20 && !hs.includes(x) && !/^(?:他|她|它|這樣|那樣|這個|那個)/.test(x)) { hs.push(x); cost[x] = c || 0; } };
     add(gist(prev.raw || '', me)); add(coreOf(prev.raw || prev.q)); add(coreOf(prev.q)); if (prev.root) { add(gist(prev.root, me)); add(coreOf(prev.root)); } if (prev.ctx) { add(gist(prev.ctx, me), 0.12); add(coreOf(prev.ctx), 0.12); }
     if (prev.title) { const s = prev.title.split(/[：:，,]/)[0].replace(/怎麼.*$/, ''); if (s.length >= 3 && s.length <= 16 && !/[「」]|頁$/.test(s)) add(s, 0.25); }
     const said0 = [prev.raw, prev.q, prev.root, prev.ctx].join('，'), th = THING.filter(x => x[0].test(said0)).map(x => x[1]).slice(0, 2);
@@ -530,7 +530,7 @@
       return { q, s, tt, ct, ca, ig, men: men || kin, top: tp };
     };
     const seen = new Set(), list = [];
-    for (const hd of heads) for (const bd of bodies) { if (hd && bd.startsWith(hd)) continue; for (const q of grp === '社區發展協會' ? [withGroup(hd + bd, grp), hd + bd] : [withGroup(hd + bd, grp)]) { if (q.length > 34 || seen.has(q)) continue; seen.add(q); const x = score(q, hd); if (x) { list.push(Object.assign(x, { hd })); break; } } }
+    for (const hd of heads) for (const bd of bodies) { if (hd && (bd.startsWith(hd) || (ROLEW[hd] && bd.includes(hd)))) continue; /* 「薪水還沒給總幹事」前面不用再加一次「總幹事」 */ for (const q of grp === '社區發展協會' ? [withGroup(hd + bd, grp), hd + bd] : [withGroup(hd + bd, grp)]) { if (q.length > 34 || seen.has(q)) continue; seen.add(q); const x = score(q, hd); if (x) { list.push(Object.assign(x, { hd })); break; } } }
     if (f && I) for (const m of match(h.LU, h.bank, text, prev, f, grp).slice(0, 3)) if (m.score >= 0.42 && !seen.has(m.q) && !(ownG.size && cover(ownG, G(m.q)) < 0.5)) { seen.add(m.q); const x = score(m.q, ''); if (x) { let more = 0, all = 0; for (const k of G(m.q)) { const w = W(k); all += w; if (!ownG.has(k) && !topicG.has(k)) more += w; } list.push(Object.assign(x, { hd: '〔題庫〕', s: x.s + 0.4 * (m.score - 0.4) - 1.2 * (all ? more / all : 0) })); } } // 題庫那題多講了別的條件（「企業捐款」），就不是同一題
     if (!list.length) return r;
     list.sort((x, y) => y.s - x.s);
