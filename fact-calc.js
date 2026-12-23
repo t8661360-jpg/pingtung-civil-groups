@@ -59,12 +59,15 @@ function facts(t){
  const proxy=k.take([/(\d{1,4})(?:張|份|個|人|位)?委託(?:書|出席)?/,/委託(?:書|出席)(?:有|共)?(\d{1,4})(?:張|份|人|位|個)?/]);
  const remain=k.take([new RegExp('(?:只剩|剩下|還剩|現在剩|剩)(?:下)?(\\d{1,3})'+U)]);
  const reserve=/沒有?候補|無候補|候補(?:理事|監事)?(?:都)?(?:沒有|沒了|用完|0)/.test(k.text)?0:k.take([new RegExp('候補(?:理事|監事)?(?:還)?(?:有|只有|剩)?(\\d{1,2})'+U),new RegExp('(\\d{1,2})'+U+'候補')]);
- const present=k.take([new RegExp('(?:親自出席|親自到場|出席|到場|簽到|報到|實到)(?:的)?(?:人數)?(?:了|有|是|只有|僅有|才|共)?(\\d{1,4})'+U+'?'),new RegExp('(?:只來|才來|來了|只到|才到|到了|來)(?:了)?(\\d{1,4})'+U),new RegExp('(\\d{1,4})'+U+'(?:理事|監事|會員)?(?:有|都)?(?:親自)?(?:出席|到場|簽到|報到|來開會|有來|到會|有到)'),/到(\d{1,4})(?:人|位)(?![月日號年])/]);
+ /* 「九個人有四個請假」：沒來的人數；到場人數＝總數減掉沒來的 */
+ const absent=k.take([new RegExp('(\\d{1,4})'+U+'(?:理事|監事|會員)?(?:說|都|會|要|臨時|有事)?(?:請假|缺席|沒(?:有)?(?:來|到|出席)|不(?:能|會|克)?(?:來|到|出席))'),new RegExp('(?:請假|缺席|沒(?:有)?來|不能來)(?:的)?(?:有|了)?(\\d{1,4})'+U)]);
+ const present=k.take([new RegExp('(?:親自出席|親自到場|出席|到場|簽到|報到|實到)(?:的)?(?:人數)?(?:了|有|是|只有|僅有|才|共)?(\\d{1,4})'+U+'?'),new RegExp('(?:只來|才來|來了|只到|才到|到了|來)(?:了)?(\\d{1,4})'+U),new RegExp('(\\d{1,4})'+U+'(?:理事|監事|會員)?(?:有|都)?(?:親自)?(?:出席|到場|簽到|報到|來開會|有來|到會|有到)'),new RegExp('(?:只有|才|僅有|剛好)(\\d{1,4})'+U+'(?:理事|監事|會員)?(?:有)?(?:來|到)(?=$|[，,。?？!！]|可以|能|行|算|怎|會|是|那)'),/到(\d{1,4})(?:人|位)(?![月日號年])/]);
  const gone=gone0;
  const dir=k.take([new RegExp('理事(?:會)?(?:總共|一共|共有|共|有|是|定額|名額|應到|全部|總數|人數)?(?:是|有|為)?(\\d{1,3})'+U),/(\d{1,3})(?:位|個|名|席)理事(?!長)/]);
  const sup=k.take([new RegExp('監事(?:會)?(?:總共|一共|共有|共|有|是|定額|名額|應到|全部|總數|人數)?(?:是|有|為)?(\\d{1,3})'+U),/(\d{1,3})(?:位|個|名|席)監事/]);
  const mem=k.take([new RegExp('會員(?:代表)?(?:總共|一共|共有|共|有|是|總數|人數|應到)?(?:是|有|為)?(\\d{1,4})'+U),/(\d{1,4})(?:位|個|名)會員/,new RegExp('(?:全體|總共|應到)(\\d{1,4})'+U)]);
- return {left,no,yes,proxy,remain,reserve,present,gone,dir,sup,mem,rest:k.text};
+ const whole=dir!==null?dir:sup!==null?sup:mem;
+ return {left,no,yes,proxy,remain,reserve,present:present===null&&absent!==null&&whole!==null&&whole>=absent?whole-absent:present,gone,dir,sup,mem,rest:k.text};
 }
 const ans=(category,title,summary,statutes,notes,actions,focus)=>({direct:true,guarded:true,category,title,summary,statutes,notes:notes||[],actions:actions||CONTACT,questionState:{focus:focus||'fact-calc',domain:'social'}});
 const SCOPE='這是一般協會、社區發展協會等社會團體（適用人民團體法）的算法；合作社、商業或工業同業公會的規定不同。';
@@ -474,6 +477,54 @@ function termEndAnswer(t,today){
   +law+(over?'\n這一天已經過了：還沒有改選的話，請儘快辦理，並先打電話向縣府承辦人員說明。':soon?'\n今天是 '+roc(T)+'，已經在改選期間內。會員大會要15日前通知，今天寄出最快 '+roc(addDays(T,15))+' 才能開'+(addDays(T,15)>e?'，已經超過屆滿日，請馬上向縣府申請延長':'')+'。':'')+(over?'':'\n確實有困難，可以在屆滿前向縣府申請延長，最多3個月。'),
   [E(21),E(28),P(20)],[],[{label:'算改選的日期',view:'meet',sub:'m-dates'},...CONTACT],'calc-term-end');
 }
+/* 2026-12-23：「任期到今年底，現在要做什麼」：算出任期最後一天，再看今天走到哪一步 */
+function termNowAnswer(t,today){
+ if(!/任期|這[一1]?屆|本屆/.test(t)||!/到|滿|結束/.test(t)||/補選|延長|延後|拖|連任|幾年|幾次|幾屆|預算|決算|證書|過了|已經(?:到|滿)|沒(?:有)?改選|會員代表/.test(t))return null;
+ if(!/做什麼|怎麼辦|辦什麼|準備|接下來|要開始|來得及|要注意|該做|要怎麼/.test(t))return null;
+ const T=dayOf(today),Y=T.getUTCFullYear(),M=T.getUTCMonth(),eom=(y,k)=>new Date(Date.UTC(y,k+1,0)),x=relDates(t,today);let D=null,rough=false,m;
+ if((m=t.match(/(今|明|後)?年(?:年)?底/)))D=eom(Y+({'明':1,'後':2}[m[1]]||0),11);
+ else if(!/\d月底/.test(t)&&(m=t.match(/(下下|下|這|本)?個?月底/)))D=eom(Y,M+({'下下':2,'下':1}[m[1]]||0));
+ else if(/\d月\d{1,2}[日號]?/.test(x)){const ds=findDates(x,today);if(ds.length!==1)return null;D=upcoming(ds[0],T).dt}
+ else if((m=x.match(/(?:(\d{2,3})年)?(\d{1,2})月(?:底|到|就|會|要|滿|屆滿|結束|任滿)/))){const mo=+m[2];if(mo<1||mo>12)return null;let y=m[1]?+m[1]+1911:Y;if(!m[1]&&!/今年/.test(t)&&mo-1<M)y++;D=eom(y,mo-1);rough=!/底/.test(m[0])}
+ else if((m=t.match(/(下下|下|這|本)個?月/))){D=eom(Y,M+({'下下':2,'下':1}[m[1]]||0));rough=true}
+ if(!D)return null;
+ const f=d=>short(d,T),isLast=D.getUTCDate()===eom(D.getUTCFullYear(),D.getUTCMonth()).getUTCDate(),start=isLast?new Date(Date.UTC(D.getUTCFullYear(),D.getUTCMonth(),1)):addDays(addMonths(D,-1),1);
+ const left=Math.round((D-T)/864e5);if(left<-400||left>400)return null;
+ const fast=addDays(T,15),ext=isLast?eom(D.getUTCFullYear(),D.getUTCMonth()+3):addMonths(D,3),day=f(D)+(rough?'（先用月底來算）':'');
+ const late=left>=0&&fast>D,inside=left>=0&&T>=start,past=left<0;
+ const title='任期到 '+f(D)+'：'+(past?'已經過了，請馬上排改選，並先打電話向縣府說明':late?'今天寄通知，最快 '+f(fast)+' 才能開會員大會，來不及在屆滿前改選，請馬上向縣府申請延長':inside?'現在就要改選，會員大會請排在 '+f(fast)+' 到 '+f(D)+' 之間':'改選要在 '+f(start)+' 到 '+f(D)+' 之間辦，現在先準備');
+ const steps=[late?'申請延長：在屆滿前寫公文向縣府說明原因，最多延長3個月，也就是到 '+f(ext)+'（人民團體選舉罷免辦法第21條）。':past?'先打縣府總機 08-7320415 找承辦人員，說明還沒改選的原因和預計的日期。':null,
+  '開理事會（7日前通知）：審定會員名冊、決定選票的格式、排好選務人員（人民團體會務輔導辦法第11條、人民團體選舉罷免辦法第5條、第6條）。',
+  '寄會員大會的通知：15日前寄給每一位會員，並報請縣府派員列席（人民團體法第26條）。'+(left>=0&&T<start?'大會排在 '+f(start)+' 到 '+f(D)+' 之間，通知最晚 '+f(addDays(D,-15))+' 前寄出。':'今天寄，最快 '+f(fast)+' 開會；理事會還沒開的，前後大約要22天，也就是 '+f(addDays(T,22))+' 左右。'),
+  '會員大會選出理事、監事；閉會後第7日起到第15日內開理事會，選出理事長（人民團體選舉罷免辦法第12條）。',
+  '選完30日內把名冊和紀錄報縣府（人民團體法第54條）；新任理事長就任後15日內完成交接（人民團體會務輔導辦法第18條）。'].filter(Boolean);
+ return ans('會議與選舉',title,'理事、監事要在任期屆滿前一個月內改選（人民團體選舉罷免辦法第21條）。任期到 '+day+'，改選的期間是 '+f(start)+' 到 '+f(D)+'。今天是 '+f(T)+(left>=0?'，還有 '+left+' 天':'')+'。\n\n接下來照順序做：\n'+steps.map((v,i)=>(i+1)+'. '+v).join('\n')
+  +(late||past?'':'\n\n確實有困難，可以在屆滿前申請延長，最多3個月。')+(rough?'\n任期正確的日期，看上次的當選證明書，或問縣府承辦人員。':''),
+  [E(21),P(26),E(5),E(6),E(12),G(11),P(54),G(18)],[],[{label:'算改選每一步的日期',view:'meet',sub:'m-dates'},...CONTACT],'calc-term-now');
+}
+/* 「章程寫理事15人，只找得到9個，可以先選9個嗎」 */
+function seatShortAnswer(t){
+ if(!/理事/.test(t)||!/只(?:找得?到|湊得?到|有)|找不到|湊不(?:到|齊)/.test(t)||!/願意|當|選|章程|名額/.test(t)||/出席|到場|開會|剩|辭|來了|出缺/.test(t))return null;
+ const a=t.match(new RegExp('理事(?!長)(?:要|是|有|設|為)?(\\d{1,2})'+U)),b=t.match(/只(?:找得?到|湊得?到|有)(\d{1,2})/);if(!a||!b)return null;
+ const N=+a[1],K=+b[1];if(N<9||N>15||K>=N||K<1)return null;
+ const best=K>=9?(K%2?K:K-1):9,cap=Math.floor(best/3)%2?Math.floor(best/3):Math.floor(best/3)-1;
+ return ans('組織與名額','先改章程再選：章程寫理事 '+N+' 人，就要選出 '+N+' 人，不能先選 '+K+' 個',
+  '• 名額是章程的內容。要改少，得先開會員大會修改章程：過半數出席，出席的人三分之二以上同意（人民團體法第27條），30日內報縣府核備（人民團體法第54條）。\n• 可以改成幾人：理事至少9人，而且要是奇數（人民團體會務輔導辦法第9條）。'+(K>=9?'您現在找得到 '+K+' 位，最多可以改成 '+best+' 人。':'您現在只有 '+K+' 位，還不到最低的9人，要再找 '+(9-K)+' 位以上。')+'\n• 監事要一起改：監事不能超過理事的三分之一（人民團體法第17條），理事 '+best+' 人時，監事最多 '+cap+' 人。\n• 能不能在同一次大會先通過修章、再照新名額選，法規沒有寫，請先問承辦人員：縣府總機 08-7320415。\n\n另外，理事不用自己報名：選票可以印全體會員的名字讓大家圈選（人民團體選舉罷免辦法第6條）；選上不想當的，可以當場或在就任前用書面放棄（同辦法第15條）。',
+  [P(27),P(54),G(9),P(17),E(6),E(15)],[],CONTACT,'calc-seat-short');
+}
+/* 「9個理事來了4個，2個用視訊，可以開嗎」：視訊算不算，要看章程有沒有寫 */
+function videoQuorum(t){
+ if(!/視訊|線上|遠端/.test(t)||!/理事|監事/.test(t)||/大會|選/.test(t))return null;
+ const who=/監事/.test(t)&&!/理事(?!長)/.test(t)?'監事':'理事',W=who==='理事'?'理事(?!長)':'監事';
+ const n=t.match(new RegExp('(\\d{1,2})(?:個|位|名|席)?'+W))||t.match(new RegExp(W+'(?:會)?(?:有|共|是|總共)?(\\d{1,2})')),v=t.match(/(\d{1,2})(?:個人|個|位|人|名)?(?:是|用|在|走|從)?(?:視訊|線上|遠端)/)||t.match(/(?:視訊|線上|遠端)(?:的)?(?:有|來)?(\d{1,2})/);
+ if(!n||!v)return null;const a=t.replace(n[0],'#').replace(v[0],'#').match(/(?:來了?|到了?|現場(?:有|來|到)?|出席)(?:的)?(?:有)?(\d{1,2})/)||t.replace(n[0],'#').replace(v[0],'#').match(/(\d{1,2})(?:個|位|人|名)?(?:到場|到現場|來現場|在現場|現場)/);if(!a)return null;
+ const N=+n[1],V=+v[1],A=+a[1],need=half(N),all=A+V;if(N<3||N>35||A>N||all>N)return null;
+ const law='人民團體的章程，可以寫明理事會、監事會用視訊會議召開（人民團體法第29條）。',r=A>=need?'ok':all>=need?'charter':'no';
+ return ans('會議與選舉',who+' '+N+' 人、現場 '+A+' 人、視訊 '+V+' 人：'+(r==='ok'?'現場已經過半數，可以開會':r==='charter'?'章程有寫可以用視訊開會，算 '+all+' 人，可以開；沒有寫，只算現場 '+A+' 人，不到過半數，不能開':'就算加上視訊也只有 '+all+' 人，不到過半數，不能開'),
+  who+' '+N+' 人，要過半數出席，也就是至少 '+need+' 人（人民團體法第29條）。\n• '+law+'\n• 章程有寫：用視訊參加的 '+V+' 人也算出席，一共 '+all+' 人'+(all>=need?'，可以開會；決議要出席的人過半數或較多數同意。':'，還是不夠。')+'\n• 章程沒有寫：只能算到場的 '+A+' 人'+(A>=need?'，已經夠了。':'，不夠開會，通過的案子不能算數。')
+  +(r==='ok'?'':'\n\n請先翻章程看有沒有寫。沒有寫或人數不夠的，另外訂日期、7日前重新通知（人民團體會務輔導辦法第11條），把案子再提出來表決一次；以後想用視訊開會，要先修改章程。'),
+  [P(29),...(r==='ok'?[]:[G(11)])],[],BOARD_ACT,'calc-video-quorum');
+}
 /* 「115年6月任期到，什麼時候要改選」：只講到月份 */
 function expiryMonthAnswer(t,today){
  if(!/改選|選舉/.test(t)||/補選|延長|延後|拖|合作社|公會/.test(t))return null;
@@ -533,7 +584,7 @@ function countAnswer(t,today){
    [P(17),...(dirN&&!okD(dirN)?[G(9)]:[])],[],CONTACT,'calc-reserve');
  }
  /* 理事 11 人、監事 5 人可以嗎 */
- if(dirN&&supN&&/可以|行|合|對嗎|能|夠|太多|太少/.test(t)&&!/出席|到場|來|開會|票|候補|出缺|辭|剩|常務|投|決議/.test(t)){
+ if(dirN&&supN&&/可以|行|合|對嗎|能|夠|太多|太少/.test(t)&&!/出席|到場|來|開會|票|候補|出缺|辭|剩|常務|投|決議|找不到|找得到|找到|湊|願意/.test(t)){
   const cap=Math.floor(dirN/3),capOdd=cap%2?cap:cap-1,bad=[];
   if(dirN<9)bad.push('理事至少要9人');else if(dirN>15)bad.push('縣（市）以下的團體，理事最多15人');else if(dirN%2===0)bad.push('理事人數要是奇數');
   if(supN<3)bad.push('監事至少要3人');else{if(supN>cap)bad.push('監事不能超過理事的三分之一，理事 '+dirN+' 人時監事最多 '+(capOdd>=3?capOdd:cap)+' 人');if(supN%2===0)bad.push('監事人數要是奇數')}
@@ -563,8 +614,8 @@ function countAnswer(t,today){
    [P(8)],[],[{label:'下載發起人名冊',view:'forms',sub:'申請表'},...CONTACT],'calc-founders-left');
  }
  /* N 個人可以成立協會嗎 */
- const tf=t.replace(/[一1]個(?=協會|社團|團體|組織)/g,'');
- if(/成立|籌組|發起|立案|創立|組(?:協會|社團)|辦協會/.test(tf)&&/可以|能|夠|行|嗎|想(?:要)?(?:組|成立|辦|籌組)|總共|一共/.test(t)&&!/成立大會|大會|理事|監事|出席|公尺|元|萬|歲|年|月|成立(?:了|以後|後|到現在)|已經成立|剛成立|只剩|剩下|家|社區發展|分會|不夠|不到|不足|未滿|少於|統編|統一編號/.test(t)&&(m=tf.match(/(\d{1,4})(?:個人|人|位|名|個(?:會員|發起人|朋友|同好))/))){
+ const tf=t.replace(/(?<!\d)[一1]個(?!人|位|會員|朋友)(?=[^，,。、\d]{0,8}(?:協會|社團|團體|組織))/g,'');
+ if(/成立|籌組|發起|立案|創立|組(?:協會|社團)|辦協會/.test(tf)&&/可以|能|夠|行|嗎|想(?:要)?(?:組|成立|辦|籌組)|總共|一共/.test(t)&&!/成立大會|大會|理事|監事|出席|公尺|元|萬|歲|年|月|成立(?:了|以後|後|到現在)|已經成立|剛成立|只剩|剩下|(?<!大)家|社區發展|分會|不夠|不到|不足|未滿|少於|統編|統一編號/.test(t)&&(m=tf.match(/(\d{1,4})(?:個人|人|位|名|個(?:會員|發起人|朋友|同好))/))){
   const n=+m[1];if(n<1||n>999||(tf.match(/\d+/g)||[]).length>1)return null;const ok=n>=30;
   return ans('申請組織',n+' 個人'+(ok?'可以發起成立協會：至少30人就夠了':'還不能申請成立協會：發起人要30人以上，還差 '+(30-n)+' 人'),
    (ok?'人數夠了。':'還不行。')+'成立人民團體，發起人要30人以上，而且都要成年（人民團體法第8條）。'+(ok?'\n每一位發起人還要沒有這些情形：判處有期徒刑確定還沒執行完（緩刑的除外）、受保安處分還沒執行完、破產還沒復權、受監護宣告還沒撤銷。\n所以建議多找幾位，有人資格不符時才不會不夠。\n接下來：準備申請書、章程草案和發起人名冊，向縣府申請許可；許可後組成籌備會，再開成立大會。':'\n您現在有 '+n+' 人，請再找 '+(30-n)+' 位以上成年的發起人，就可以準備申請書、章程草案和發起人名冊，向縣府申請許可。'),
@@ -621,7 +672,7 @@ const manyAsked=q=>{try{const M=root&&root.MultiAskCore;return !!(M&&M.split(Str
 function calc1223(raw,t,today){
  if(manyAsked(raw))return null;
  const fy=fiscalAnswer(t,today);if(fy)return fy;
- const c=countAnswer(t,today);if(c)return c;
+ const c=seatShortAnswer(t)||termNowAnswer(t,today)||countAnswer(t,today);if(c)return c;
  const r=relDates(t,today),dl=delayAnswer(r,today)||minutesStatus(r,today)||expiryMonthAnswer(r,today)||subsidyAge(r,today);if(dl)return dl;
  if(!DATEQ.test(t))return null;
  return termEndAnswer(r,today)||(/\d月\d/.test(r)?noticeAnswer(r,today):null)||earliestAnswer(t,today)||(r!==t&&/大會|理事會|監事會|立案|就任|移交/.test(t)?dateAnswer(r,today):null);
@@ -633,6 +684,7 @@ function factCalc(q,opts){
  if(/櫃檯|^補充[:：]/.test(raw))return null;
  const t=prep(raw);
  if(OTHER.test(t))return null;
+ if(!/通訊選舉/.test(t)){const v=videoQuorum(t);if(v){v.strict=true;return v}}
  if(/通訊選舉|視訊/.test(t))return null;
  if((t.match(/[?？]/g)||[]).length>1||/另外|順便|還有.{0,3}問/.test(t))return null; /* 一次問好幾件事：交給原本的分題處理 */
  const today=opts&&opts.today?opts.today:new Date();

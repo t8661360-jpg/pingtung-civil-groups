@@ -186,6 +186,9 @@
   function noAnswer(raw, top, lu, already, sem, keep) {
     const rel = menuList(raw, top, lu);
     if (rel.length < 3 && ORG.test(raw)) for (const t of (sem && sem.top) || []) { if (rel.length >= 4) break; if (t && t.q && t.q !== raw && t.s >= 0.72 && t.r >= 0.98 && !rel.includes(t.q) && typeOk(raw, t.q, lu)) rel.push(t.q); }
+    /* 「協會可以○○嗎」：題庫沒有、法規也沒有特別寫的，照會務輔導辦法第20條說明怎麼判斷，相近的題目列在下面；不用再請 Claude 另外擬答 */
+    const g = !keep && window.GapAnswers2 && window.GapAnswers2.generic ? window.GapAnswers2.generic(raw) : null;
+    if (g) { held = ''; renderAnswer(raw, Object.assign({}, g, { related: rel, guarded: true, semantic: true })); return; }
     if (keep) renderAnswer(raw, Object.assign({}, keep, { related: rel, guarded: true, semantic: true })); // 說明留著，相近的題目列在下面
     else if (rel.length >= 2) {
       renderAnswer(raw, { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',

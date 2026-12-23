@@ -96,6 +96,7 @@
   function understand(q, bank) {
     const raw = String(q || '').normalize('NFKC').replace(/臺/g, '台').replace(/阮/g, '我們').replace(/會員代表大會|會員大會/g, '大會');
     if (bank && bank.includes(String(q || '').trim())) return null; // 本來就是題庫原題，照原本答案
+    if (/^(?:屏東縣?|我們|社區發展協會|社區協會|人民團體|社會團體|職業團體|商業同業公會|工業同業公會|合作社|協會|公會|團體|社區|理監事|理事|監事|大會|理事會|監事會|的|跟|和|、)+$/.test(raw.replace(/[?？。!！\s]/g, ''))) return null; // 2026-12-23：只打了團體或會議的名稱、沒說要問什麼，維持選單，不猜（「社區發展協會」原本變成理監事名額）
     for (const [re, canon, anyType] of ALIAS) {
       if (!re.test(raw)) continue;
       if (bank && !bank.includes(canon)) break; // 題庫改版拿掉這題就不用
@@ -132,6 +133,9 @@
        「改選可以用通訊投票嗎」不能換成「改選可以用視訊投票嗎」 */
     const MAIL = /通訊|郵寄|寄回|紙本投票/, ONLINE = /視訊|線上|網路|遠端|電子投票|電子選票/;
     if (/投票|選舉|選票|改選|表決/.test(n + c) && (MAIL.test(n) !== MAIL.test(c) || ONLINE.test(n) !== ONLINE.test(c))) return false;
+    /* 2026-12-23：問自己協會裡的事，不能換成跨到別的團體的題目（「監事可以兼總幹事嗎」不可以；兼別的協會的總幹事可以） */
+    const ELSEWHERE = /(?:別的?|其他的?|其它的?|另(?:外)?(?:一|的)?(?:個|家|間)?|兩(?:個|家|間)|隔壁的?|不同的?|別人的?)(?:的)?(?:協會|團體|公會|合作社|社區|單位|縣市|鄉鎮)/;
+    if (ELSEWHERE.test(n) !== ELSEWHERE.test(c)) return false;
     return KIND(n) === KIND(c) && LOCUS.test(n) === LOCUS.test(c);
   }
   const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));

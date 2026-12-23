@@ -29,6 +29,17 @@
     [/書法|畫畫|美術|書畫/, ['書法', '書畫', '美術', '畫']],
     [/音樂|樂器|樂團|國樂/, ['音樂', '國樂', '樂團', '薩克斯', '二胡', '口琴', '烏克麗麗', '管樂']],
     [/攝影|拍照/, ['攝影']],
+    [/做菜|煮菜|料理|烹飪|廚藝|廚師|烘焙|美食/, ['烹飪', '美食']],
+    [/下棋|象棋|圍棋/, ['象棋', '圍棋', '棋']],
+    [/手工|編織|工藝|陶藝|做陶/, ['工藝', '編織', '陶']],
+    [/插花|花藝/, ['花藝']],
+    [/讀書|讀經|國學|詩詞|漢詩|吟詩/, ['讀書', '讀經', '國學', '詩']],
+    [/命理|易經|風水|算命/, ['命理', '易經']],
+    [/養生|保健/, ['養生', '保健']],
+    [/單親/, ['單親']],
+    [/帶小孩|托育|保母|幼教/, ['托育', '教保', '幼兒']],
+    [/陣頭|廟會|民俗技藝|官將|八家將/, ['民俗', '官將']],
+    [/划船|龍舟/, ['龍舟']],
     [/太極|武術|國術|氣功|功夫/, ['太極', '武術', '國術', '氣功', '元極', '外丹功']],
     [/腳踏車|自行車|單車|鐵馬/, ['自行車', '單車', '鐵馬']],
     [/機車|重機/, ['機車', '重機']],
@@ -56,7 +67,8 @@
     let t = tidy(q); if (t.length < 5 || t.length > 34 || RULE.test(t) || /社區發展/.test(t)) return '';
     if (town) { t = t.split(nfk(town)).join(''); const b = nfk(town).slice(0, -1); if (b.length > 1) t = t.split(b).join(''); }
     const m = t.match(F3) || t.match(F1) || t.match(F2); if (!m) return '';
-    const x = m[1].replace(/^(?:有沒有|有無|是否有|哪裡有|有哪些|有)(?=.{2,})/, '').replace(/(?:相關|有關|方面|性質|類型|之類|類)的?$/, '').replace(/^(?:專門|專|是|有|跟|和|與|從事|在|做|辦|教|學|照顧|關懷|關心|幫助|服務|保護|推廣|喜歡|愛|關於|的)+(?=.{2,})/, '').replace(/(?:的|相關|有關|是|有|在|呀|方面|活動)+$/, '');
+    let x = m[1].replace(/^(?:有沒有|有無|是否有|哪裡有|有哪些|有)(?=.{2,})/, '').replace(/(?:相關|有關|方面|性質|類型|之類|類)的?$/, '').replace(/^(?:專門|專|是|有|跟|和|與|從事|在|做|辦|教|學|照顧|關懷|關心|幫助|服務|保護|推廣|喜歡|愛|關於|人家|別人|大家|的)+(?=.{2,})/, '').replace(/(?:的|相關|有關|是|有|在|呀|方面|活動)+$/, '');
+    { const e = TOPIC.find(([re]) => re.test(m[1])); if (e && !e[0].test(x)) x = m[1].match(e[0])[0]; }   // 「教人家做菜」拿掉前面的字以後只剩「菜」：改用整個詞
     return x.length >= 1 && x.length <= 8 && !/^(?:新|老|大|小|好|多|其他|別的?|類似|同樣|一般|什麼|這個|那個|我們?|你們?|他們?|兩|幾|個|家|哪些|哪個|所有|任何)$/.test(x) && !/一定|所有|每個|幾個|怎|嗎|誰|哪|想|捐|給|把|被|^人(?!工|文|權|力|類)/.test(x) ? x : '';
   }
   const wordsFor = x => { const e = TOPIC.find(([re]) => re.test(x)); return e ? e[1] : [x]; };
@@ -144,10 +156,17 @@
       { groups: [r], dirMeta: meta(), statutes: [{ title: '人民團體選舉罷免辦法第21條', source: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050093' }, { title: '人民團體法第26條', source: 'https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=D0050091' }], actions: [{ label: '算改選每一步的日期', view: 'meet', sub: 'm-dates' }, { label: '改選要準備的文件', view: 'apply', sub: 'm-elect' }] });
     return base('「' + r.n + '」的名冊資料', '這是縣府名冊上登記的資料；有變動還沒更新的，請洽承辦人員。', { groups: [r], dirMeta: meta() });
   }
+  /* 「東港有什麼協會」「潮州的公會有幾個」：說了鄉鎮和團體的種類，直接列那個鄉鎮的名單 */
+  const KINDOF = [[/社區發展協會|社區協會|社區/, '社區發展協會'], [/合作社/, '合作社'], [/公會|職業團體/, '職業團體'], [/協會|學會|社會團體/, '社會團體'], [/團體|社團|組織/, '']];
+  function townList(q) {
+    const town = townsOf(q); if (!town || typeof dirRender !== 'function') return null; const t = tidy(q); if (t.length > 22 || RULE.test(t)) return null;
+    const base2 = nfk(town).slice(0, -1), m = t.match(new RegExp('^(?:請問|想問|我想知道)?(?:屏東縣?)?(?:' + nfk(town) + '|' + base2 + ')(?:那邊|這邊|那裡|這裡)?(?:的)?(?:有|總共有|一共有)?(?:什麼|甚麼|幾個|多少(?:個)?)(?:樣的)?(社區發展協會|社區協會|社區|合作社|公會|職業團體|社會團體|協會|學會|團體|社團|組織)(?:呢|啊|嗎)?$')); if (!m) return null;
+    const k = KINDOF.find(([re]) => re.test(m[1])), o = { kw: '', t: k ? k[1] : '', c: '', d: town }, res = searchDir(o, 50); return res && res.total ? dirRender(q, o, res, { kind: 'dir' }) : null;
+  }
   function dirAsk(q) {
     if (!STORE.dir.rows.length) return null; const raw = String(q || ''); if (raw.length > 40) return null;
     try { const M = window.MultiAskCore; if (M && M.split(raw)) return null; } catch (e) {}                       // 一句問了好幾件事：拆開以後再各自查
-    const m = mineAnswer(raw); if (m) return m; const s = statsOf(raw); if (s && !townsOf(raw)) return statsAnswer(s); return topicAnswer(raw);
+    const m = mineAnswer(raw); if (m) return m; const s = statsOf(raw); if (s && !townsOf(raw)) return statsAnswer(s); return townList(raw) || topicAnswer(raw);
   }
   const prevGap = root.gapAnswer;
   root.gapAnswer = function (q) { let r = null; try { r = dirAsk(q); } catch (e) { r = null; } return r || (typeof prevGap === 'function' ? prevGap(q) : null); };

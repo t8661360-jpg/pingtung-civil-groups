@@ -1206,19 +1206,22 @@ $("#clerkwrap").addEventListener("click",e=>{if(e.target.closest(".nudge"))retur
 const qin=$("#q");
 (function(){ // 自製建議清單：取代 datalist（手機 Chrome 會把 datalist 畫成半透明疊在輸入框上）
   const inp=$("#q"), box=$("#sug"); if(!inp||!box) return; let items=[], idx=-1;
+  /* 1223：題目清單改由 suggest.js 提供（全部核對過的題目、團體名稱、書表）；還沒載入時照舊用首頁的題目 */
+  const S=()=>window.Suggest, plain=l=>l.map(q=>({q,h:esc(q)}));
   function render(list){ items=list.slice(0,8); idx=-1;
-    if(!items.length){ box.hidden=true; box.innerHTML=""; return; }
-    box.innerHTML=items.map((q,i)=>`<div class="sug-i" role="option" data-i="${i}">${esc(q)}</div>`).join(""); box.hidden=false; }
+    if(!items.length){ box.hidden=true; box.innerHTML=""; inp.setAttribute("aria-expanded","false"); return; }
+    box.innerHTML=items.map((x,i)=>`<div class="sug-i" role="option" id="sug-${i}" data-i="${i}">${x.h}</div>`).join(""); box.hidden=false; inp.setAttribute("aria-expanded","true"); }
   function update(){ const v=inp.value.trim();
-    render(v? QUESTION_SUGGESTIONS.filter(q=>q.includes(v)&&q!==v) : window.__lastShown? [] : QUESTION_SUGGESTIONS); } /* 1222：已經有答案時，點輸入框不再跳出整排題目蓋住答案 */
-  function pick(i){ if(i<0||i>=items.length) return; inp.value=items[i]; box.hidden=true; $("#askform").requestSubmit(); }
-  inp.addEventListener("focus",update); inp.addEventListener("input",update);
+    render(v? S()&&S().items(v)||plain(QUESTION_SUGGESTIONS.filter(q=>q.includes(v)&&q!==v)) : window.__lastShown? [] : S()?S().starters():plain(QUESTION_SUGGESTIONS)); } /* 1222：已經有答案時，點輸入框不再跳出整排題目蓋住答案 */
+  function pick(i){ if(i<0||i>=items.length) return; const x=items[i]; box.hidden=true; if(x.go){inp.value="";inp.blur();goTo(x.go[0],x.go[1]);return} inp.value=x.q; $("#askform").requestSubmit(); }
+  inp.setAttribute("role","combobox");inp.setAttribute("aria-autocomplete","list");inp.setAttribute("aria-controls","sug");inp.setAttribute("aria-expanded","false");
+  inp.addEventListener("focus",()=>{ update(); if(S()&&!S().ready())S().load().then(ok=>{ if(ok&&document.activeElement===inp)update(); }); }); inp.addEventListener("input",update);
   inp.addEventListener("keydown",e=>{ if(box.hidden) return;
     if(e.key==="ArrowDown"){ e.preventDefault(); idx=Math.min(idx+1,items.length-1); }
     else if(e.key==="ArrowUp"){ e.preventDefault(); idx=Math.max(idx-1,0); }
     else if(e.key==="Enter"&&idx>=0){ e.preventDefault(); pick(idx); return; }
     else if(e.key==="Escape"){ box.hidden=true; return; } else return;
-    [...box.children].forEach((el,i)=>el.classList.toggle("on",i===idx)); });
+    [...box.children].forEach((el,i)=>{el.classList.toggle("on",i===idx);el.setAttribute("aria-selected",String(i===idx))}); if(idx>=0)inp.setAttribute("aria-activedescendant","sug-"+idx);else inp.removeAttribute("aria-activedescendant"); });
   box.addEventListener("pointerdown",e=>{ const el=e.target.closest(".sug-i"); if(el){ e.preventDefault(); pick(+el.dataset.i); } });
   document.addEventListener("pointerdown",e=>{ if(!e.target.closest(".askrow")) box.hidden=true; });
 })();
@@ -1504,7 +1507,9 @@ function smartFallback(q,kb){
   if(!kb&&!parts.summary&&!PROCESS_RE.test(q)&&ENTITY_RE.test(q)&&STORE.dir.rows.length&&!(/要不要|需不需要|需要|可不可以|可以|能不能|能否|是否|一定要|必須|必要|會不會|為什麼|為何|怎樣|怎麼|如何|嗎|呢|誰要|誰來|誰負責|誰出|誰付|誰訂|誰定|誰擬|誰寫|誰編|找誰|壞了|壞掉|故障|維修|修理|要做|要辦|要幾|幾件|幾次|做什麼|要什麼|是什麼|什麼意思|是啥|好處|目的|意義|看什麼|評比|評鑑|優點|缺點|用途|遺失|不見了|弄丟|丟掉|掉了|找不到|壞掉|過期|被偷|被搶|檢舉|投訴|陳情|舉報|亂丟|亂倒|很吵|吵鬧|噪音|擾民|停車|亂停|佔用|占用|鞭炮|很亂/.test(q)&&!QUERY_RE.test(q))&&!PUBLIC_WORKS_RE.test(q)&&!NON_GROUP_EDU_RE.test(q)&&!/(保險|受傷|出事|意外|跌倒)/.test(q)){ /* 理解把關1202-46：「巡守隊員受傷有沒有保險」不是查名冊 */ /* 理解把關1201-32：「社區巷口有人亂丟垃圾要檢舉」是公共事務檢舉，不是查社區發展協會名冊 */
     const t=detectType(q),c=detectCat(q),d=townOf(q);
     /* 2026-12-14：「社區的會員要住滿多久」這種問規定的句子（有會員、理事、多久、要…），沒有查名冊的字眼就不列名冊 */
-    const rosterLike=QUERY_RE.test(q)||!/(要|會員|理事|監事|多久|多少|幾年|幾天|幾個月|住滿|繳|開會|選|辦理|收費|領|付)/.test(q);
+    /* 2026-12-23：拿掉團體種類、鄉鎮和口頭語以後還剩一大段話的，是在說一件事，不是要看名冊（「我只是想幫忙社區，結果被人家告」原本列出社區發展協會名冊） */
+    const told=q.replace(/社區發展協會|社區協會|社會團體|人民團體|職業團體|促進會|聯誼會|獅子會|扶輪社|同濟會|老人會|宗親會|同鄉會|校友會|教師會|教育會|商業會|工業會|佛教會|道教會|功德會|婦女會|體育會|青年會|合作社|公會|學會|協會|團體|社區|屏東縣?|[一-鿿]{2}[鄉鎮市]|我們|我|你們|請問|想要|想|找|看|這邊|那邊|這裡|那裡|附近|所有|全部|的|有|是|在|裡|這|那|嗎|呢|啊|吧|[?？。，,!！、\s]/g,'').length>6;
+    const rosterLike=QUERY_RE.test(q)&&!(told&&!/查|名冊|名單|清單|列出|有哪些|有沒有|幾個|多少個|多少家|共有/.test(q))||!told&&!/(要|會員|理事|監事|多久|多少|幾年|幾天|幾個月|住滿|繳|開會|選|辦理|收費|領|付)/.test(q);
     if((c||t||d)&&rosterLike&&!dirQueryFrom(q,{}).rule){const r=searchDir({kw:"",d,c,t},10);
       if(r.total&&!parts.groups){parts.groups=r.rows.slice(0,6);parts.dirMeta=dirMetaLine();
         if(!parts.summary){const label=[d,c||t].filter(Boolean).join("");
@@ -3865,9 +3870,10 @@ touch();
   route();
 })();
 </script>
-<script src="round-fixes.js?v=20261223-patrol1"></script>
+<script src="round-fixes.js?v=20261223-rf8"></script>
 <script src="coop-guild.js?v=20261223-cg4"></script>
-<script src="gap-answers.js?v=20261223-patrol1"></script>
+<script src="gap-answers.js?v=20261223-gap31"></script>
+<script src="gap-answers-2.js?v=20261223-g2a"></script>
 <script src="own-entry.js?v=20261222-own1"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
@@ -4090,7 +4096,7 @@ touch();
 <script src="association-roster-election-exceptions.js?v=20261210-departure-deadlock"></script>
 <script src="association-finance-meeting-month.js?v=20261217-patrol1"></script>
 <script src="closeout-priority-answers.js?v=20261214-official-referrals"></script>
-<script src="association-minutes-finance.js?v=20261207-595"></script>
+<script src="association-minutes-finance.js?v=20261223-title"></script>
 <script src="catchup-final-legal.js?v=20261206-final"></script>
 <script src="catchup-followup-legal.js?v=20261206-fourth"></script>
 <script src="catchup-plain-legal.js?v=20261206-third"></script>
@@ -4190,9 +4196,9 @@ touch();
 <script src="association-expulsion-agenda-guild-collection.js?v=20261129-board-removal"></script>
 <script src="verified-clause-routing.js?v=20261206-audit-staff-voting"></script>
 <script src="association-budget-prior-balance.js?v=20261127-prior-balance"></script>
-<script src="association-audit-borrowing.js?v=20261214-county"></script>
+<script src="association-audit-borrowing.js?v=20261223-member"></script>
 <script src="association-finance-report-kind.js?v=20261204-monthly-cash-period"></script>
-<script src="association-minutes-filing-kind.js?v=20261130-retention-u41-20261203-selection-letter-20261204-election-omission"></script>
+<script src="association-minutes-filing-kind.js?v=20261223-report"></script>
 <script src="association-decision-audit.js?v=1"></script>
 <script src="meeting-counted-votes.js?v=20261129a"></script>
 <script src="association-chair-vote.js?v=20261201-chair-election-negation"></script>
@@ -4219,7 +4225,7 @@ touch();
 <script src="association-ledger-loss.js?v=1"></script>
 <script src="association-political-donation.js?v=20261213-r2"></script>
 <script src="association-political-giving.js?v=20261213-pg2"></script>
-<script src="fact-calc.js?v=20261223-calc5"></script>
+<script src="fact-calc.js?v=20261223-calc6"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
@@ -4281,7 +4287,7 @@ touch();
 <script src="answer-arbiter.js?v=20261213-topicgate1"></script>
 <script src="question-understanding.js?v=20261222-term1"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261223-cu4"></script>
+<script src="counter-upgrade.js?v=20261223-cu5"></script>
 <script src="law-browse.js?v=20261214-lb1"></script>
 <script src="service-touch.js?v=20261214-st1"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
@@ -4291,20 +4297,25 @@ touch();
 <script src="explicit-answer-gate.js?v=2"></script>
 <script src="answer-guard.js?v=20261223-patrol1-fallback1"></script>
 <script src="commercial-chamber-join.js?v=20261213-report-envelope"></script>
-<script src="local-understand.js?v=20261223-patrol1"></script>
+<script src="local-understand.js?v=20261223-lu3"></script>
 <script src="browser-semantic.js?v=20261220-bs5"></script>
-<script src="semantic-understand.js?v=20261222-v8"></script>
-<script src="topic-guard.js?v=20261222-tg5"></script>
-<script src="answer-check.js?v=20261223-one13"></script>
+<script src="semantic-understand.js?v=20261223-v9"></script>
+<script src="topic-guard.js?v=20261223-tg6"></script>
+<script src="answer-check.js?v=20261223-one14"></script>
 <script src="round-priority.js?v=20261212-rp3"></script>
-<script src="read-question.js?v=20261223-rq2"></script>
-<script src="multi-ask.js?v=20261223-mq8"></script>
-<script src="dialogue.js?v=20261223-dlg16"></script>
-<script src="deadline-calc.js?v=20261222-dc1"></script>
-<script src="prepare.js?v=20261222-pp1"></script>
-<script src="site-tools.js?v=20261223-st5"></script>
+<script src="read-question.js?v=20261223-rq3"></script>
+<script src="multi-ask.js?v=20261223-mq9"></script>
+<script src="which-matter.js?v=20261223-wm1"></script>
+<script src="topic-word.js?v=20261223-tw1"></script>
+<script src="dialogue.js?v=20261223-dlg18"></script>
+<script src="deadline-calc.js?v=20261223-dc2"></script>
+<script src="prepare.js?v=20261223-pp2"></script>
+<script src="site-tools.js?v=20261223-st6"></script>
+<script src="my-notes.js?v=20261223-mn1"></script>
+<script src="suggest.js?v=20261223-sg1"></script>
+<script src="forms-find.js?v=20261223-ff1"></script>
 <script src="count-calc.js?v=20261223-cc2"></script>
-<script src="group-service.js?v=20261223-gs6"></script>
+<script src="group-service.js?v=20261223-gs7"></script>
 <script src="cast.js?v=20261223-ct1"></script>
 <script src="stage-art.js?v=20261223-sa1"></script>
 <script src="clerk-roam.js?v=20261223-roam4"></script>

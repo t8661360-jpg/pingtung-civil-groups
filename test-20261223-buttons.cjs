@@ -14,7 +14,7 @@ function check(view, sub) {
   if (view === 'ask') return sub ? '' : '要問的問題是空的';
   if (!VIEWS.includes(view)) return '沒有這個頁面';
   if (!sub) return '';
-  if (view === 'forms') return FOLD.includes(sub) ? '' : '沒有這個書表分類';
+  if (view === 'forms') return FOLD.includes(sub) || (/^找:/.test(sub) && /找:/.test(read('forms-find.js'))) ? '' : '沒有這個書表分類'; // 「找:會議紀錄」：到書表頁直接搜尋（forms-find.js）
   if (view === 'biz') return BIZ.includes(sub) ? '' : '沒有這種團體';
   if (view === 'meet') return new RegExp('id\\s*[=:]\\s*\\\\?["\'`]' + sub + '|["\']' + sub + '["\']\\s*\\)').test(all) ? '' : '沒有這個段落';
   if (view === 'apply') return PREP.has(sub) ? '' : '送件準備沒有這一項';

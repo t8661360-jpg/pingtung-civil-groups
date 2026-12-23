@@ -89,10 +89,10 @@ function route(q,dateOf){
      &&!/只問.{0,16}期中|只想知道.{0,15}期中/.test(t);
  const date=financing&&typeof dateOf==='function'?dateOf(raw):null;
  const steps=[...(financing?[period(k,date)]:[]),...(record?(k?[k==='assembly'?assembly:boards]:[assembly,boards]):[]),...(includeAnnual?[annual]:[])];
- const status=record?(k==='assembly'?'會員大會的紀錄要在閉會後30日內報備。':k?'如果是一般協會，'+labels[k]+'紀錄原則自己留，不適用大會閉會後30日報備的通則。':'會員大會有30日報備通則，理事會或監事會通常自行留；先選這一次的會議。'):'期中收支按實際結帳日；年度決算另外辦。';
+ const status=record?(k==='assembly'?'會員大會的紀錄要在閉會後30日內報縣府備查。':k?'如果是一般協會，'+labels[k]+'紀錄原則自己留，不適用大會閉會後30日報備的通則。':'會員大會有30日報備通則，理事會或監事會通常自行留；先選這一次的會議。'):'期中收支按實際結帳日；年度決算另外辦。';
  const summary=financing?'這次的期中收支按實際結帳日，不是年度決算。'+(record?' '+status:''):status;
  const choices=!k&&raw.length<250?Object.entries({assembly:'會員大會',board:'理事會',monitor:'監事會',joint:'理監事聯席會議'}).map(([,label])=>({label,question:raw+'；已確認要問的是'+label+'。'})):[];
- return {direct:true,category:'協會會務｜期中報表與會議紀錄',title:financing?'這次的期中收支，和年度決算分開處理':k&&k!=='assembly'?'理監事會議紀錄，不套大會的30日報備':'大會與理監事會的紀錄，報備規則不同',summary,steps,refs:[...(record?[refs.filing]:[]),...(financing?[refs.oversight,refs.year]:[]),...(includeAnnual?[refs.reports,refs.audit]:[])],questionState:{focus:'compound'},...(choices.length?{choiceHeading:'這一次要問哪一種會議？',choices}:{})};
+ return {direct:true,category:'協會會務｜期中報表與會議紀錄',title:financing?'這次的期中收支，和年度決算分開處理':k&&k!=='assembly'?'理監事會議紀錄，不套大會的30日報備':k==='assembly'?'會員大會紀錄：閉會後30日內報縣府備查':'大會與理監事會的紀錄，報備規則不同',summary,steps,refs:[...(record?[refs.filing]:[]),...(financing?[refs.oversight,refs.year]:[]),...(includeAnnual?[refs.reports,refs.audit]:[])],questionState:{focus:'compound'},...(choices.length?{choiceHeading:'這一次要問哪一種會議？',choices}:{})};
 }
 if(typeof module!=='undefined'&&module.exports){module.exports={plainFiling,route:(q)=>route(q,require('./association-finance-meeting-month.js').dateOf),kind};return;}
 root.verifiedPlainAssociationMinutesFiling=plainFiling;

@@ -38,7 +38,7 @@ const plan = (raw, s, o) => D.plan(raw, s, Object.assign({ bank, LU: L, has, now
 const follow = (prev, raw, re, title, more) => { const p = plan(raw, st(prev, title, more)); assert.equal(p.type, 'follow', prev + ' → ' + raw + '：' + p.type); assert.match(p.text, re, raw + ' → ' + p.text); };
 follow('理事長可以連任嗎', '那理事呢', /^理事可以連任嗎$/, '理事長連任以一次為限：連續做滿兩任');
 follow('理事長可以連任嗎', '監事也一樣嗎', /^監事可以連任嗎$/, '一般協會理事、監事：原則上連選得連任');
-follow('會員大會要幾天前通知', '那理事會呢', /^理事會要幾天前通知$/);
+follow('會員大會要幾天前通知', '那理事會呢', /^理事會(?:要幾天前通知|通知要幾天前)$/);
 follow('協會要解散怎麼辦', '要多久', /^協會解散要多久$/);
 follow('協會要解散怎麼辦', '剩下的錢呢', /解散.*剩下的(?:錢|財產)/);
 follow('我想成立協會', '要幾個人', /成立協會要幾個人/);

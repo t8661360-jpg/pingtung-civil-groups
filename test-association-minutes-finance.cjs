@@ -11,7 +11,7 @@ a.match(route('理事會紀錄閉會後也要30天報嗎？我問理事會，不
 a.match(route('我們協會只問理事會紀錄和監事會紀錄，不是會員大會。都要閉會後三十天報，還是只有大會？').summary,/理事會、監事會紀錄原則自己留/);
 const unknown=route('我們協會會議紀錄要送縣府嗎？當場還沒說是哪一種。');
 a.equal(unknown.choices.length,4);
-a.match(route(unknown.choices[0].question).summary,/30日內報備/);
+a.match(route(unknown.choices[0].question).summary,/30日內報縣府備查/);
 a.match(route(unknown.choices[2].question).summary,/監事會紀錄原則自己留/);
 for(const q of [
  '合作社監事會紀錄是否要30日內備查？','我們協會收到縣府來文補件，監事會紀錄怎麼報備？',

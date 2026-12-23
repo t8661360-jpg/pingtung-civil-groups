@@ -54,7 +54,9 @@
   const multiPart = (q, c) => parts(q).length >= 2 && asks(q) !== asks(c);
   // 問法焦點：問「在哪裡／找誰／哪個單位」的不能配到問「怎麼做／可不可以」的題目（同一主題、不同問點），反過來也一樣
   const LOCUS = /哪裡|哪兒|何處|在哪|去哪|到哪|放哪|貼哪|寄哪|寄到哪|送到哪|哪個地方|哪個單位|哪個機關|哪一個單位|哪個科|哪一科|哪個處|誰|歸.{0,8}管/;
-  const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c)) && LOCUS.test(q) === LOCUS.test(c);
+  // 問的是自己協會裡的事，還是跨到別的團體：「監事可以兼總幹事嗎」（不可以）不能換成「監事可以同時兼別的協會的總幹事嗎」（可以）
+  const ELSEWHERE = /(?:別的?|其他的?|其它的?|另(?:外)?(?:一|的)?(?:個|家|間)?|兩(?:個|家|間)|隔壁的?|不同的?|別人的?)(?:的)?(?:協會|團體|社團|公會|合作社|社區|單位|縣市|鄉鎮)/;
+  const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c)) && LOCUS.test(q) === LOCUS.test(c) && ELSEWHERE.test(q) === ELSEWHERE.test(c);
   function pick(q, top) {
     const lu = LU();
     for (const t of top || []) {
@@ -114,14 +116,36 @@
       actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }], questionState: { focus: 'semantic-statutes' }, guarded: true, semantic: true });
   }
   let lastMenu = null;
+  /* 2026-12-23：雲端連不上（或額度用完）時，網頁內建模型已經算過一次相似度，至少把意思最接近的幾題列出來，
+     不要只剩一句「難倒小屏」。只處理有提到團體會務的問句；自動檢查時不啟用，檢查結果才不會因為模型有沒有載入而變動 */
+  const L_MIN = 0.72, L_ORG = /協會|公會|工會|團體|社團|社區|合作社|社員|理事|監事|會員|大會|章程|會費|志工|補助|縣府|立案|總幹事|圖記|勸募|募款|改選|會址/;
+  const localOn = !(typeof navigator !== 'undefined' && navigator.webdriver && qs.get('lmenu') !== '1');
+  /* 每一種找法都沒有結果、畫面還是「難倒小屏」時的最後一步：「協會可以○○嗎」照會務輔導辦法第20條說明怎麼判斷（gap-answers-2.js 的 generic） */
+  function lastResort(raw) {
+    const g = window.GapAnswers2 && window.GapAnswers2.generic ? window.GapAnswers2.generic(raw) : null;
+    if (!g || current !== raw || !/難倒小屏/.test(titleNow())) return false;
+    renderAnswer(raw, Object.assign({}, g, { semantic: true }));
+    return true;
+  }
+  function localMenu(raw, lu) {
+    const last = window.__bsemLast;
+    if (lastResort(raw)) return;
+    if (!localOn || !last || last.q !== raw || !L_ORG.test(raw) || !/難倒小屏/.test(titleNow())) return;
+    const rel = (last.top || []).filter(t => t && t.q !== raw && t.s >= L_MIN && (!lu.sameType || lu.sameType(raw, t.q))).map(t => t.q).slice(0, 4);
+    if (rel.length < 2) return;
+    renderAnswer(raw, { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',
+      summary: '小屏沒有把握聽懂您的問題，怕直接回答會答錯。下面是意思最接近的幾題，請點選最像的；都不是的話，請換個說法再問一次，或打縣府總機 08-7320415 問承辦人員。',
+      related: rel, steps: [], docs: [], laws: [], notes: [], actions: [{ label: '聯絡承辦', view: 'contact', sub: '' }], questionState: { focus: 'semantic-menu' }, guarded: true, semantic: true });
+  }
   function cloud(raw, lu, res) {
-    if (!res) return;
+    if (!res) return localMenu(raw, lu);
     res.then(r => {
-      if (!r || lu.busy() || !stillMenu(raw)) return; // 等待期間畫面已經換成別的答案
+      if (lu.busy() || !stillMenu(raw)) return; // 等待期間畫面已經換成別的答案
+      if (!r) return localMenu(raw, lu);          // 雲端沒有回應
       const { j, hit } = r;
       if (hit) return lu.rescue(raw, hit.q, undefined, () => stillMenu(raw));
       const rel = menuOf(raw, j, lu);
-      if (rel.length < 2) return statuteFallback(raw, j); // 題目不夠列選單：改列最相關的法條
+      if (rel.length < 2) return lastResort(raw) || statuteFallback(raw, j); // 題目不夠列選單：改列最相關的法條
       lastMenu = { raw, items: rel };
       renderAnswer(raw, { direct: true, category: '請選擇問題', title: '您是不是要問以下相關的問題？',
         summary: '小屏不確定有沒有聽懂您的問題，怕直接回答會答錯。下面是意思最接近的幾題，請點選最接近您想問的；都不是的話，請換個說法再問一次，或電洽承辦人員。',
@@ -213,6 +237,7 @@
     return out;
   };
   function start(raw, q, a, title, lu) {
+    if (a && a.questionState && a.questionState.focus === 'keyword-menu') return; // 只打了一個詞（「社區發展協會」「改選」）：選單就是對的回應，不要自己挑一題
     if (!MENU.test(title)) { if (!(a && a.semantic)) recheck(raw, q, a, title, lu); return; }
     tried.add(raw);
     const res = cloudStart(raw);
