@@ -15,7 +15,7 @@
 // 綁定（Settings → Bindings）：AI＝Workers AI，SEM＝KV Namespace
 // 排程（Settings → Triggers → Cron）：*/5 * * * *
 // 用量：bge-m3 與 bge-reranker-base 都很便宜；每天免費 10,000 Neurons 足夠數萬次查詢。
-//       /check 用對話模型，一次約 4～6 Neurons（qwen3-30b-a3b），每天上限預設 1,200 次（變數 CHECK_CAP 可改），超過就回 ok:false。
+//       /check 用對話模型，一次約 20 Neurons（Llama 3.3 70B），每天上限預設 1,200 次（變數 CHECK_CAP 可改，線上設 420），超過就回 ok:false。
 // 選用變數（Settings → Variables）：CHECK_MODEL（預設 @cf/meta/llama-3.3-70b-instruct-fp8-fast；原本的 qwen3-30b-a3b-fp8 已於 2026-11-20 下架）、CHECK_CAP（每天把關次數上限，預設 1200）
 
 const EMB = "@cf/baai/bge-m3", RR = "@cf/baai/bge-reranker-base";
@@ -192,15 +192,16 @@ const usage = { day: "", n: 0, base: 0, at: 0 };
 async function useQuota(env) {
   const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10); // 台灣時間換日
   const c = Number(env.CHECK_CAP), cap = env.CHECK_CAP !== undefined && env.CHECK_CAP !== "" && Number.isFinite(c) ? c : 1200; // 設成 0＝暫停把關
-  if (usage.day !== day) { usage.day = day; usage.n = 0; usage.at = 0; usage.base = Number(await env.SEM.get("chk:" + day)) || 0; }
+  if (usage.day !== day) { usage.day = day; usage.n = 0; usage.at = 0; usage.base = 0; try { usage.base = Number(await env.SEM.get("chk:" + day)) || 0; } catch (e) {} }
   if (usage.base + usage.n >= cap) return false;
   usage.n++;
   // KV 每天免費寫入 1,000 次，所以每 10 次才記一次（多台機器同時跑時只是大約的數字）
   if (usage.n - usage.at >= 10) {
-    usage.at = usage.n;
+    const add = usage.n - usage.at; usage.at = usage.n;
     try { // KV 當天寫滿時 put 會丟出錯誤：只是少記一次，核對照常進行（2026-12-23）
       const kv = Number(await env.SEM.get("chk:" + day)) || 0;
-      usage.base = Math.max(kv, usage.base + 10) - usage.n;
+      // 今天的總數＝「別台機器記的＋這次新增」和「自己記得的」取大的（2026-12-24 改；原本算錯，總數停在 10，每日上限沒有作用）
+      usage.base = Math.max(kv + add, usage.base + usage.n) - usage.n;
       await env.SEM.put("chk:" + day, String(usage.base + usage.n), { expirationTtl: 3 * 86400 });
     } catch (e) {}
   }
