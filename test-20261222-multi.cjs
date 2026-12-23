@@ -30,6 +30,7 @@ assert.ok(F(A('協會可以登記為社團法人：先經縣府核准立案，�
 /* 前面問的是合作社：後面那一件不能拿協會的規定來答 */
 { const b3 = { '合作社監事可以解除職權嗎': A('合作社監事解除職權：依全體社員算', '合作社法。'), '可以把另一個監事一起換掉嗎': A('協會理事長可以同時擔任其他團體的理監事', '人民團體法。合作社另有規定。') }, h3 = Object.assign({}, h, { core: Object.assign({}, h.core, { plan: () => ({ type: 'pass' }) }), lookup: q => b3[q.replace(/[？?]/g, '')] || null }), x = M.resolve('合作社監事可以解除職權嗎，可以把另一個監事一起換掉嗎', h3); assert.equal(x.parts[1].ans, undefined); }
 assert.ok(F(A('補助可以付人事費嗎：工作津貼不補助；研習活動的講師鐘點費可以申請', '屏東縣政府補助要點規定，工作津貼不予補助。'), '協會要請專職會計 薪水可以用政府補助來付嗎') >= 0.42);
+assert.equal(M.split('想跟幾個朋友組一個愛狗的社團，要去哪裡辦'), null); assert.equal(M.split('要找幾個朋友才可以成立協會，要多久')?.length, 2);
 /* 2026-12-23：「第一次改選」的「第一次」不是開場白；「我想知道財報…」接著問的那一件，主詞是財報，不是「我想知道財報」 */
 assert.equal(M.split('第一次改選要準備什麼，候補理事一定要選嗎')[0].say, '第一次改選要準備什麼'); assert.equal(M.split('請問第一，會費要繳多少，第二，不繳會怎樣')[0].say, '會費要繳多少'); assert.equal(M.split('第一個問題是會費要繳多少，第二個問題是不繳會怎樣')[1].say, '不繳會怎樣');
 { const ps = M.split('我想知道財報什麼時候要送，要送哪幾張'); assert.equal(ps.length, 2); assert.ok(M.candidates(ps[1], 1, ps, h).includes('財報要送哪幾張'), JSON.stringify(M.candidates(ps[1], 1, ps, h))); }

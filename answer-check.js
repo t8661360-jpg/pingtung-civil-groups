@@ -167,6 +167,10 @@
     for (let i = 0; i + 2 <= w.length; i++) if (/[一-鿿]{2}/.test(w.slice(i, i + 2)) && y.includes(w.slice(i, i + 2))) return true;
     return false;
   }
+  /* 2026-12-23：Claude 說題庫裡沒有一模一樣的題目，可是它列出來最相近的那幾題，小屏的答案就是畫面上這一則——那就是站內最接近的規定。
+     以前會整則拿掉、只剩選單（實測「社區發展協會的理事長可以領車馬費嗎」原本答對，卻變成選單）；改成留著，開頭說清楚沒有十足把握，相近的題目列在下面。 */
+  const NEAREST = '小屏沒有十足把握這就是您要問的，先給您最接近的規定；不是的話，請點下面相近的問題，或換個說法再問一次。';
+  const closest = (a, title, r) => !!(a && r && r.verdict === 'none' && r.by === 'claude' && !a.unanswered) && (r.top || []).slice(0, 4).some(t => { const q = t && t.q || t; return typeof q === 'string' && nq(answerOf(q)) === nq(title); });
   function menuList(raw, top, lu) {
     const su = SU(), t = (top || []).map(x => typeof x === 'string' ? { q: x, s: 1 } : x);
     return (su && typeof su.menuOf === 'function' ? su.menuOf(raw, { top: t }, { ...lu, sameType: (a, b) => typeOk(a, b, lu) }) : t.map(x => x.q)).slice(0, 5);
@@ -291,7 +295,7 @@
         const near = await Promise.race([sem, new Promise(z => setTimeout(() => z(null), 900))]);
         if (waiting !== me) return;
         release(); flow = null;
-        if (same()) noAnswer(raw, r.top, lu, kind === 'miss', near, known ? a : null);
+        if (same()) noAnswer(raw, r.top, lu, kind === 'miss', near, known ? a : kind === 'answer' && closest(a, title, r) ? Object.assign({}, a, { summary: NEAREST + '\n\n' + String(a.summary || '') }) : null);
       };
       ask(raw, askT, askS, ctx).then(r => judge(r, false)).catch(() => { if (waiting === me) release(); });
     } catch (e) { release(); }
