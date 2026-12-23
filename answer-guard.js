@@ -754,7 +754,18 @@
     /* E：用「另外／還有／順便／以及／同時／一起」連起兩件事，前半常沒有問號（想增加名額，另外也想調高會費，可以嗎） */
     if (/另外|還有|順便|以及|同時|一起|，也想|,也想/.test(raw) && !a.unanswered) {
       const at = answerText(a);
-      const parts = splitParts(q).map(p => ({ p, ts: topicsIn(p) })).filter(x => x.ts.length);
+      /* 巡檢 2026-12-23：「協會改選完順便問勸募許可要去哪裡申請」的「協會改選完」是背景（已經辦完的事），不是要問的另一件事 */
+      const done23 = p => !QMARK.test(p) && /(完|好了|結束|結束了|之後|以後|完了|過了)$/.test(p);
+      const parts = splitParts(q).filter(p => !done23(p)).map(p => ({ p, ts: topicsIn(p) })).filter(x => x.ts.length);
+      /* 去掉背景後只剩一個問題，但原答案沒談到它（「大會開完了，順便問決算要多久內報縣府」原本答成大會紀錄）：改用那一句單獨問的答案 */
+      if (parts.length === 1 && splitParts(q).some(done23)) {
+        const x = parts[0];
+        if (x.ts.filter(g => g.re.test(at)).length / x.ts.length < 0.6) {
+          const r = resolvePart(x.p.replace(/^問/, ''));
+          if (r && x.ts.every(g => g.re.test(answerText(r)))) return { ...r, direct: true, guarded: true };
+          return menu2(q, similar(x.p, 8), '小屏怕沒有答到您真正想問的那一件事。');
+        }
+      }
       if (parts.length >= 2) {
         /* 理解把關第58輪：這一半在問「要報縣府」，答案完全沒談到縣府、備查 → 不算答到（「協會改選完要報縣府，另外銀行印鑑也要換嗎」原本只答銀行） */
         /* 理解把關第59輪：這一半問的是「理監事名冊」，答案談到選任職員簡歷冊或負責人名冊就算答到（「大會紀錄要報縣府，還有新的理監事名冊也要嗎」） */

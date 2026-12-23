@@ -128,6 +128,10 @@
     /* 巡檢 2026-12-22：問社造（社區營造）的，不能換成沒提到社造的題目（「社造跟社區發展協會有什麼不同」≠「社區發展協會和一般協會有什麼不同」） */
     const SZ = /社造|社區營造/;
     if (SZ.test(String(q || '')) && !SZ.test(String(cand || ''))) return false;
+    /* 巡檢 2026-12-23：通訊（郵寄紙本）投票和視訊（線上）投票是兩件事，答案相反（選罷辦法第23條可依章程通訊選舉；第3條選舉要實體集會），
+       「改選可以用通訊投票嗎」不能換成「改選可以用視訊投票嗎」 */
+    const MAIL = /通訊|郵寄|寄回|紙本投票/, ONLINE = /視訊|線上|網路|遠端|電子投票|電子選票/;
+    if (/投票|選舉|選票|改選|表決/.test(n + c) && (MAIL.test(n) !== MAIL.test(c) || ONLINE.test(n) !== ONLINE.test(c))) return false;
     return KIND(n) === KIND(c) && LOCUS.test(n) === LOCUS.test(c);
   }
   const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));
