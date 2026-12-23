@@ -5938,6 +5938,10 @@ try {
   log(`佈景面板：${pt.replace(/\s+/g, ' ').slice(0, 60)}`);
   if (/音樂|音效/.test(pt)) fails.push('佈景面板仍有音樂開關'); if (!/佈置/.test(pt)) fails.push('佈景面板沒有佈置開關');
   if (!(await page.$('#ptgarland svg'))) fails.push('頁面上方沒有吊飾佈置');
+  /* 2026-12-23 櫃檯小舞台：小屏、搭檔、桌上的小驚喜、換搭檔選單 */
+  const stg = await page.evaluate(() => ({ lead: !!document.querySelector('#clerk .head'), mate: !!document.querySelector('#stmate .pup'), desk: !!document.querySelector('#stdesk svg'), view: (document.querySelector('#stview') || { children: [] }).children.length, side: document.documentElement.scrollWidth - innerWidth }));
+  log(`櫃檯小舞台：${JSON.stringify(stg)}`);
+  if (!stg.lead || !stg.mate || !stg.desk || stg.view < 4) fails.push('櫃檯小舞台沒有畫出來'); if (stg.side > 1) fails.push('首頁會左右捲動'); if (!/今天的搭檔/.test(pt)) fails.push('佈景面板沒有搭檔選單');
   // 2. 書表下載頁
   await page.goto(BASE + '#forms'); await page.waitForTimeout(3000);
   await page.click('#formtabs [data-f="改選"]').catch(() => fails.push('書表下載頁找不到「改選」分類'));

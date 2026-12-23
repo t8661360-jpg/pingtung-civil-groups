@@ -163,12 +163,13 @@
   })();
 
   /* ---------- 首頁：這個月的會務提醒（一般協會）。內容依社會團體財務處理辦法第10、11條、人民團體法第25、26、43條、所得稅法第71、92條 ---------- */
-  const BOOK = ['上年度的決算', '理事會要在3月底前編好上年度的工作報告和會計報告，並先送監事會審核。', '決算怎麼辦理', 'm-finance'];
-  const MEETING = ['今年的會員大會', '每年至少要開一次，15日前通知會員，並報請縣府派員列席。', '會員大會怎麼開', 'm-assembly'];
-  const HALF = n => ['理事會、監事會', '每6個月至少各開一次，' + n + '的還沒開，記得在7日前寄出通知。', '理事會多久要開一次', 'm-board'];
-  const PLAN = ['明年的工作計畫和預算', '理事會要在年底以前編好，再提會員大會通過、報縣府備查。', '工作計畫和預算什麼時候要編', 'm-finance'];
-  const MONTHS = { 1: [BOOK, ['扣繳憑單', '去年付過薪水、講師費並扣了稅的，1月底前要申報扣繳憑單。', '講師費要扣稅嗎']], 2: [BOOK, MEETING], 3: [BOOK, MEETING], 4: [MEETING, HALF('上半年')], 5: [['所得稅申報', '5月1日到31日申報上一年度的所得；符合免稅條件的協會也要申報。', '協會每年要申報所得稅嗎'], MEETING], 6: [HALF('上半年'), MEETING], 7: [MEETING, HALF('下半年')], 8: [MEETING, HALF('下半年')], 9: [HALF('下半年'), MEETING], 10: [PLAN, MEETING], 11: [PLAN, MEETING], 12: [PLAN, MEETING] };
+  const BOOK = ['上年度的決算', '理事會要在3月底前編好上年度的工作報告和會計報告，並先送監事會審核。', '決算怎麼辦理', 'm-finance', '上年度的決算，3月底前要編好，並先送監事會審核。'];
+  const MEETING = ['今年的會員大會', '每年至少要開一次，15日前通知會員，並報請縣府派員列席。', '會員大會怎麼開', 'm-assembly', '會員大會每年至少要開一次，今年開過了嗎？'];
+  const HALF = n => ['理事會、監事會', '每6個月至少各開一次，' + n + '的還沒開，記得在7日前寄出通知。', '理事會多久要開一次', 'm-board', '理事會、監事會每6個月至少各開一次。'];
+  const PLAN = ['明年的工作計畫和預算', '理事會要在年底以前編好，再提會員大會通過、報縣府備查。', '工作計畫和預算什麼時候要編', 'm-finance', '明年的工作計畫和預算，理事會要在年底以前編好。'];
+  const MONTHS = { 1: [BOOK, ['扣繳憑單', '去年付過薪水、講師費並扣了稅的，1月底前要申報扣繳憑單。', '講師費要扣稅嗎', '', '去年付過薪水、講師費並扣了稅的，1月底前要申報扣繳憑單。']], 2: [BOOK, MEETING], 3: [BOOK, MEETING], 4: [MEETING, HALF('上半年')], 5: [['所得稅申報', '5月1日到31日申報上一年度的所得；符合免稅條件的協會也要申報。', '協會每年要申報所得稅嗎', '', '5月1日到31日申報所得稅，符合免稅條件的協會也要申報。'], MEETING], 6: [HALF('上半年'), MEETING], 7: [MEETING, HALF('下半年')], 8: [MEETING, HALF('下半年')], 9: [HALF('下半年'), MEETING], 10: [PLAN, MEETING], 11: [PLAN, MEETING], 12: [PLAN, MEETING] };
   const mt = document.getElementById('monthtip');
+  window.PTMonth = MONTHS[new Date().getMonth() + 1]; /* 櫃檯小舞台桌上的小驚喜也說這幾則 */
   if (mt) {
     const m = new Date().getMonth() + 1;
     mt.innerHTML = '<h2>' + m + '月的會務提醒</h2><div class="mtips">' + MONTHS[m].map(x => '<div class="mtip"><b>' + E(x[0]) + '</b><p>' + E(x[1]) + '</p><div><button type="button" data-mt-ask="' + E(x[2]) + '">怎麼做</button>' + (x[3] ? '<button type="button" data-mt-go="' + x[3] + '">要準備的文件</button>' : '') + '</div></div>').join('') + '</div><p class="meta">以一般協會為準；合作社、公會的規定不同，可以直接問小屏。</p>'; mt.hidden = false;

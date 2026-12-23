@@ -1,12 +1,14 @@
-/* 佈景主題、節日裝扮與佈置（2026-11-12 改版：取消音樂與飄動的圖案，改成靜態佈置）
-   - 佈景與節日只改外觀，不影響問答內容。
-   - 佈置＝上方的吊飾、底部的風景、淡淡的底紋，全部是程式畫的原創圖形。
-   - 只有吊飾會輕輕擺動；系統設定「減少動態效果」時預設不擺動。 */
+/* 佈景主題、四季與節日（2026-12-23 改版：四季自動更換、首頁有會動的櫃檯小舞台、全身人物和搭檔）
+   - 佈景與節日只改外觀，不影響問答內容；設定存在使用者自己的瀏覽器。
+   - 這個檔案決定「今天是什麼佈景」和整頁的顏色、吊飾、底部風景、背景飄落的小東西，還有「換佈景」面板；
+     櫃檯小舞台在 stage.js，風景的圖在 stage-art.js，人物在 cast.js。
+   - 沒有音樂和音效。系統設定「減少動態效果」或在面板關掉「動態效果」，畫面就停下來。
+   - 網址加 ?look=佈景或節日代號 可以先看，不會改到設定。 */
 (function(){
 'use strict';
 const root=document.documentElement;
 const store={get(k,d){try{const v=localStorage.getItem('pt_'+k);return v===null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem('pt_'+k,v)}catch(e){}}};
-const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),AUTO=navigator.webdriver===true;
 
 /* ---------- 佈景主題 ---------- */
 const THEMES={
@@ -16,33 +18,51 @@ const THEMES={
  sakura:{name:'櫻花粉',icon:'🌸',vars:{bg:'#FFF4F6',surface:'#FFFFFF',soft:'#FFE0E7',soft2:'#FFECF0',ink:'#40222B',muted:'#80606A',primary:'#C8456B','primary-ink':'#FFFFFF',sun:'#F4B23A',line:'#F6D3DB'}},
  night:{name:'星空夜',icon:'🌙',dark:true,vars:{bg:'#12162B',surface:'#1C2140',soft:'#2A3160',soft2:'#232A52',ink:'#EEF0FF',muted:'#B3B9DD',primary:'#9DA8FF','primary-ink':'#12162B',sun:'#FFD66B',line:'#353D70'}}
 };
+/* ---------- 四季：平常日「跟著時節」時使用 ---------- */
+const SEASON={
+ spring:{name:'春天',note:'木棉和蝴蝶',icon:'🦋',vars:{bg:'#F5FAF1',surface:'#FFFFFF',soft:'#E2F0DA',soft2:'#EEF7E9',ink:'#24331F',muted:'#586B51',primary:'#3B773C','primary-ink':'#FFFFFF',sun:'#F2A64B',line:'#D2E4C8'}},
+ summer:{name:'夏天',note:'小琉球的海',icon:'🌊',vars:THEMES.ocean.vars},
+ autumn:{name:'秋天',note:'芒草和灰面鵟鷹',icon:'🍂',vars:{bg:'#FFF8EA',surface:'#FFFFFF',soft:'#FBE8C4',soft2:'#FDF1DA',ink:'#3A2A16',muted:'#75603F',primary:'#9C520D','primary-ink':'#FFFFFF',sun:'#E9A93A',line:'#F0DDB6'}},
+ winter:{name:'冬天',note:'紅豆田和落山風',icon:'🫘',vars:{bg:'#FBF5F2',surface:'#FFFFFF',soft:'#F5E2DC',soft2:'#FAEDE8',ink:'#3A2422',muted:'#775C57',primary:'#97323F','primary-ink':'#FFFFFF',sun:'#E9B949',line:'#ECD4CB'}}
+};
+const seasonOf=m=>m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';
+/* 自己選佈景時，小屏穿哪一套 */
+const THEME_FIT={warm:'uniform',ocean:'summer',forest:'spring',sakura:'spring',night:'winter'};
 /* ---------- 節日 ---------- */
 const FEST={
- newyear:{name:'新年',greet:'新年快樂',costume:'party',vars:{bg:'#FFF8E6',soft:'#FFEBB8',soft2:'#FFF3D1',primary:'#B8480F',sun:'#F4B23A',line:'#F3DFAE'}},
- lunarny:{name:'農曆春節',greet:'新春愉快，恭喜發財',costume:'cny',vars:{bg:'#FFF3EC',soft:'#FFD9CC',soft2:'#FFE8DF',primary:'#C8102E',sun:'#F2B544',line:'#F5CBBB'}},
- lantern:{name:'元宵節',greet:'元宵節快樂',costume:'lantern',vars:{bg:'#FFF5E8',soft:'#FFE2BF',soft2:'#FFEED6',primary:'#C2410C',sun:'#F4B23A',line:'#F5D9B5'}},
- valentine:{name:'情人節',greet:'情人節快樂',costume:'hearts',vars:{bg:'#FFF2F5',soft:'#FFDCE5',soft2:'#FFE9EE',primary:'#C8325E',sun:'#F4B23A',line:'#F6CDD8'}},
- women:{name:'婦女節',greet:'婦女節快樂',costume:'flower',vars:{bg:'#FBF3FB',soft:'#F0DCF2',soft2:'#F6E9F7',primary:'#9B3FA6',sun:'#F4B23A',line:'#E6CDE9'}},
- children:{name:'兒童節',greet:'兒童節快樂',costume:'kids',vars:{bg:'#F1FAFF',soft:'#D6EFFB',soft2:'#E6F6FD',primary:'#0F7C99',sun:'#FFC83D',line:'#C5E5F2'}},
- mother:{name:'母親節',greet:'母親節快樂',costume:'flower',vars:{bg:'#FFF4F4',soft:'#FFDDE0',soft2:'#FFEAEC',primary:'#C4455A',sun:'#F4B23A',line:'#F5CFD4'}},
- dragonboat:{name:'端午節',greet:'端午節安康',costume:'dragonboat',vars:{bg:'#F1F8EE',soft:'#D9EDD2',soft2:'#E7F4E2',primary:'#2F7D4F',sun:'#E9A93A',line:'#CBE3C3'}},
- father:{name:'父親節',greet:'父親節快樂',costume:'bowtie',vars:{bg:'#F0F6FA',soft:'#D8E8F2',soft2:'#E6F0F7',primary:'#27668C',sun:'#F4B23A',line:'#C8DCE9'}},
- qixi:{name:'七夕',greet:'七夕快樂',costume:'hearts',dark:true,vars:{bg:'#161A33',surface:'#20264A',soft:'#303866',soft2:'#293058',ink:'#F1F0FF',muted:'#B9BCE0',primary:'#F3A0C2','primary-ink':'#1B1630',sun:'#FFD66B',line:'#3A4275'}},
- midautumn:{name:'中秋節',greet:'中秋節快樂',costume:'bunny',dark:true,vars:{bg:'#151A35',surface:'#1F2548',soft:'#2E3663',soft2:'#272E57',ink:'#F4F1E4',muted:'#C0BFA9',primary:'#F2C14E','primary-ink':'#1F1A08',sun:'#FFE08A',line:'#39416F'}},
- teacher:{name:'教師節',greet:'教師節快樂',costume:'gradcap',vars:{bg:'#F5F7EF',soft:'#E3EAD0',soft2:'#EDF2E0',primary:'#5C7A1F',sun:'#E9A93A',line:'#D5DFBC'}},
- doubleten:{name:'國慶日',greet:'國慶日快樂',costume:'party',vars:{bg:'#F4F6FC',soft:'#DCE3F6',soft2:'#E9EDF9',primary:'#1F3F99',sun:'#E0312B',line:'#CBD4EE'}},
- halloween:{name:'萬聖節',greet:'萬聖節快樂，不給糖就搗蛋',costume:'witch',dark:true,vars:{bg:'#1B1424',surface:'#281D35',soft:'#3A2A4D',soft2:'#312341',ink:'#F7ECDD',muted:'#C8B6CF',primary:'#FF8A2B','primary-ink':'#24120A',sun:'#FFC94D',line:'#46345A'}},
- christmas:{name:'聖誕節',greet:'聖誕快樂',costume:'santa',vars:{bg:'#F3F8F4',soft:'#DCEBDD',soft2:'#E8F2E9',primary:'#B3202C',sun:'#E9B949',line:'#CCE0CE'}}
+ newyear:{name:'新年',greet:'新年快樂',vars:{bg:'#FFF8E6',soft:'#FFEBB8',soft2:'#FFF3D1',primary:'#B8480F',sun:'#F4B23A',line:'#F3DFAE'}},
+ lunarny:{name:'農曆春節',greet:'新春愉快，恭喜發財',vars:{bg:'#FFF3EC',soft:'#FFD9CC',soft2:'#FFE8DF',primary:'#C8102E',sun:'#F2B544',line:'#F5CBBB'}},
+ lantern:{name:'元宵節',greet:'元宵節快樂',vars:{bg:'#FFF5E8',soft:'#FFE2BF',soft2:'#FFEED6',primary:'#C2410C',sun:'#F4B23A',line:'#F5D9B5'}},
+ valentine:{name:'情人節',greet:'情人節快樂',vars:{bg:'#FFF2F5',soft:'#FFDCE5',soft2:'#FFE9EE',primary:'#C8325E',sun:'#F4B23A',line:'#F6CDD8'}},
+ women:{name:'婦女節',greet:'婦女節快樂',vars:{bg:'#FBF3FB',soft:'#F0DCF2',soft2:'#F6E9F7',primary:'#9B3FA6',sun:'#F4B23A',line:'#E6CDE9'}},
+ children:{name:'兒童節',greet:'兒童節快樂',vars:{bg:'#F1FAFF',soft:'#D6EFFB',soft2:'#E6F6FD',primary:'#0F7C99',sun:'#FFC83D',line:'#C5E5F2'}},
+ mother:{name:'母親節',greet:'母親節快樂',vars:{bg:'#FFF4F4',soft:'#FFDDE0',soft2:'#FFEAEC',primary:'#C4455A',sun:'#F4B23A',line:'#F5CFD4'}},
+ dragonboat:{name:'端午節',greet:'端午節安康',vars:{bg:'#F1F8EE',soft:'#D9EDD2',soft2:'#E7F4E2',primary:'#2F7D4F',sun:'#E9A93A',line:'#CBE3C3'}},
+ father:{name:'父親節',greet:'父親節快樂',vars:{bg:'#F0F6FA',soft:'#D8E8F2',soft2:'#E6F0F7',primary:'#27668C',sun:'#F4B23A',line:'#C8DCE9'}},
+ qixi:{name:'七夕',greet:'七夕快樂',dark:true,vars:{bg:'#161A33',surface:'#20264A',soft:'#303866',soft2:'#293058',ink:'#F1F0FF',muted:'#B9BCE0',primary:'#F3A0C2','primary-ink':'#1B1630',sun:'#FFD66B',line:'#3A4275'}},
+ midautumn:{name:'中秋節',greet:'中秋節快樂',dark:true,vars:{bg:'#151A35',surface:'#1F2548',soft:'#2E3663',soft2:'#272E57',ink:'#F4F1E4',muted:'#C0BFA9',primary:'#F2C14E','primary-ink':'#1F1A08',sun:'#FFE08A',line:'#39416F'}},
+ teacher:{name:'教師節',greet:'教師節快樂',vars:{bg:'#F5F7EF',soft:'#E3EAD0',soft2:'#EDF2E0',primary:'#5C7A1F',sun:'#E9A93A',line:'#D5DFBC'}},
+ doubleten:{name:'國慶日',greet:'國慶日快樂',vars:{bg:'#F4F6FC',soft:'#DCE3F6',soft2:'#E9EDF9',primary:'#1F3F99',sun:'#E0312B',line:'#CBD4EE'}},
+ halloween:{name:'萬聖節',greet:'萬聖節快樂，不給糖就搗蛋',dark:true,vars:{bg:'#1B1424',surface:'#281D35',soft:'#3A2A4D',soft2:'#312341',ink:'#F7ECDD',muted:'#C8B6CF',primary:'#FF8A2B','primary-ink':'#24120A',sun:'#FFC94D',line:'#46345A'}},
+ christmas:{name:'聖誕節',greet:'聖誕快樂',vars:{bg:'#F3F8F4',soft:'#DCEBDD',soft2:'#E8F2E9',primary:'#B3202C',sun:'#E9B949',line:'#CCE0CE'}}
 };
 const lunarFmt=(()=>{try{return new Intl.DateTimeFormat('en-u-ca-chinese',{month:'numeric',day:'numeric',timeZone:'Asia/Taipei'})}catch(e){return null}})();
 function lunar(d){if(!lunarFmt)return null;try{const p=lunarFmt.formatToParts(d);const m=p.find(x=>x.type==='month').value,day=+p.find(x=>x.type==='day').value;if(/bis/.test(m))return null;return{m:parseInt(m,10),d:day}}catch(e){return null}}
 function solar(d){const s=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric',weekday:'short'}).formatToParts(d);const g=t=>s.find(x=>x.type===t).value;return{y:+g('year'),m:+g('month'),d:+g('day'),w:g('weekday')}}
+/* 春節（正月初一）的國曆日期。瀏覽器內建的農曆換算在 2027、2030 年的正月會差一天，所以春節和元宵改查這張表
+   （2026-12-23 用 lunardate、sxtwl 兩套曆書核對一致；端午、七夕、中秋 2026–2040 年和瀏覽器換算結果相同）。 */
+const CNY={2026:'02-17',2027:'02-06',2028:'01-26',2029:'02-13',2030:'02-03',2031:'01-23',2032:'02-11',2033:'01-31',2034:'02-19',2035:'02-08',2036:'01-28',2037:'02-15',2038:'02-04',2039:'01-24',2040:'02-12'};
 function festivalOn(date){
  const s=solar(date),l=lunar(date),nx=lunar(new Date(date.getTime()+864e5));
  const md=s.m*100+s.d;
- if(l){
+ if(CNY[s.y]){const n=Math.round((Date.UTC(s.y,s.m-1,s.d)-Date.parse(s.y+'-'+CNY[s.y]+'T00:00:00Z'))/864e5);
+  if(n>=-1&&n<=4)return'lunarny';  /* 除夕到初五 */
+  if(n>=12&&n<=14)return'lantern'; /* 正月十三到十五 */
+ }else if(l){
   if((l.m===1&&l.d<=5)||(nx&&nx.m===1&&nx.d===1))return'lunarny';
   if(l.m===1&&l.d>=13&&l.d<=15)return'lantern';
+ }
+ if(l){
   if(l.m===5&&l.d>=3&&l.d<=5)return'dragonboat';
   if(l.m===7&&l.d>=6&&l.d<=7)return'qixi';
   if(l.m===8&&l.d>=13&&l.d<=15)return'midautumn';
@@ -61,30 +81,6 @@ function festivalOn(date){
  if(md>=1025&&md<=1031)return'halloween';
  if(md>=1215&&md<=1225)return'christmas';
  return null;
-}
-
-/* ---------- 櫃檯人員節日造型（加在頭部群組，會跟著點頭、歪頭） ---------- */
-const COSTUME={
- santa:['head','<path d="M102 84 C112 22 196 8 220 80 Z" fill="#D7263D"/><path d="M186 26 Q226 14 236 44" stroke="#D7263D" stroke-width="16" fill="none" stroke-linecap="round"/><rect x="96" y="72" width="130" height="18" rx="9" fill="#fff"/><circle cx="238" cy="50" r="11" fill="#fff"/>'],
- witch:['head','<path d="M158 -8 L204 72 L112 72 Z" fill="#3B2A55"/><ellipse cx="158" cy="74" rx="80" ry="12" fill="#3B2A55"/><rect x="121" y="56" width="74" height="10" fill="#FF8A2B"/><rect x="150" y="54" width="16" height="14" rx="2" fill="none" stroke="#FFC94D" stroke-width="3"/>'],
- party:['head','<path d="M160 -2 L194 66 L126 66 Z" fill="#6B64A8"/><path d="M146 30 L176 34 M138 48 L184 54" stroke="#F4B23A" stroke-width="5"/><circle cx="160" cy="-2" r="9" fill="#F4B23A"/>'],
- bunny:['head','<ellipse cx="130" cy="26" rx="13" ry="36" fill="#fff" stroke="#E9C9B5" stroke-width="2"/><ellipse cx="130" cy="30" rx="5.5" ry="24" fill="#F7B6C2"/><ellipse cx="190" cy="26" rx="13" ry="36" fill="#fff" stroke="#E9C9B5" stroke-width="2"/><ellipse cx="190" cy="30" rx="5.5" ry="24" fill="#F7B6C2"/><path d="M106 76 Q160 48 214 76" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>'],
- cny:['head','<path d="M104 86 C106 28 214 28 216 86 Z" fill="#C8102E"/><rect x="100" y="76" width="120" height="13" rx="6.5" fill="#F2B544"/><circle cx="160" cy="34" r="9" fill="#F2B544"/><path d="M160 34 q14 14 6 30" stroke="#F2B544" stroke-width="3" fill="none"/>'],
- hearts:['head','<path d="M106 76 Q160 46 214 76" stroke="#DE5F72" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M132 52c-9-9-23 6 0 22 23-16 9-31 0-22z" fill="#DE5F72"/><path d="M190 52c-9-9-23 6 0 22 23-16 9-31 0-22z" fill="#F08394"/>'],
- flower:['head','<g transform="translate(206 84)"><circle cx="0" cy="-11" r="9" fill="#F7A8B8"/><circle cx="10" cy="-3" r="9" fill="#F7A8B8"/><circle cx="6" cy="9" r="9" fill="#F7A8B8"/><circle cx="-6" cy="9" r="9" fill="#F7A8B8"/><circle cx="-10" cy="-3" r="9" fill="#F7A8B8"/><circle cx="0" cy="0" r="6" fill="#F4B23A"/></g>'],
- dragonboat:['head','<path d="M104 80 Q160 52 216 80" stroke="#2F7D4F" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M160 34 L182 66 L138 66 Z" fill="#5E9C3F" stroke="#2F7D4F" stroke-width="2"/><path d="M144 58 L176 58 M150 48 L170 48" stroke="#F4E3B0" stroke-width="2.5"/>'],
- lantern:['head','<path d="M214 60 v14" stroke="#8A5A1C" stroke-width="3"/><ellipse cx="214" cy="92" rx="15" ry="18" fill="#D7263D"/><rect x="204" y="72" width="20" height="5" rx="2" fill="#F2B544"/><rect x="204" y="107" width="20" height="5" rx="2" fill="#F2B544"/><path d="M214 112 v12" stroke="#F2B544" stroke-width="3"/>'],
- kids:['head','<path d="M108 82 C110 34 210 34 212 82 Z" fill="#2D9CDB"/><path d="M160 36 C150 54 150 70 160 82 C170 70 170 54 160 36" fill="#FFC83D"/><rect x="104" y="76" width="112" height="9" rx="4.5" fill="#EB5757"/><path d="M160 34 v-12 M140 20 h40" stroke="#EB5757" stroke-width="5" stroke-linecap="round"/>'],
- gradcap:['head','<path d="M160 28 L238 56 L160 84 L82 56 Z" fill="#2D2A32"/><path d="M114 70 v10 Q160 100 206 80 v-10 Q160 90 114 70" fill="#3B3842"/><path d="M228 58 v26" stroke="#F4B23A" stroke-width="3"/><circle cx="228" cy="88" r="5" fill="#F4B23A"/>'],
- bowtie:['body','<path d="M160 206 l-22 -12 v24 z M160 206 l22 -12 v24 z" fill="#27668C"/><circle cx="160" cy="206" r="6" fill="#1D4F6E"/>']
-};
-function dress(name){
- const svg=document.getElementById('clerk');if(!svg)return;
- svg.querySelectorAll('.costume').forEach(n=>n.remove());
- const c=COSTUME[name];if(!c)return;
- const host=svg.querySelector(c[0]==='head'?'.head':'.body');if(!host)return;
- const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','costume');g.setAttribute('aria-hidden','true');g.innerHTML=c[1];
- if(c[0]==='head')host.appendChild(g);else host.insertBefore(g,svg.querySelector('.head'));
 }
 
 /* ---------- 佈置：掛在頁面上方的吊飾、底部的風景、淡淡的底紋（全部是靜態圖，只有吊飾輕輕擺動） ---------- */
@@ -122,6 +118,10 @@ const DECOR={
  forest:{orn:['leaf','leaf','flag','flower'],col:['#2F7D4F','#7DB86A','#E9A93A','#B5651D'],scene:'forest',pat:'leaf'},
  sakura:{orn:['flower','flower','lantern','flag'],col:['#F28BA8','#F7B7C8','#C8456B','#F4B23A'],scene:'sakura',pat:'petal'},
  night:{orn:['star','moon','star','ball'],col:['#FFD66B','#9DA8FF','#F3A0C2','#7FD1C7'],scene:'night',pat:'stars',lights:true},
+ spring:{orn:['flower','leaf','flag','flower'],col:['#F28BA8','#7DB86A','#F2A64B','#5BC0DE'],scene:'forest',pat:'leaf'},
+ summer:{orn:['shell','drop','flag','star'],col:['#0F7C99','#5BC0DE','#F4B23A','#F28B6B'],scene:'waves',pat:'wave'},
+ autumn:{orn:['leaf','flag','leaf','star'],col:['#D98A2B','#B5651D','#E9A93A','#8FAE4B'],scene:'hills',pat:'leaf'},
+ winter:{orn:['flag','heart','flag','star'],col:['#97323F','#E9B949','#C98A52','#3F7F8C'],scene:'hills',pat:'dots'},
  newyear:{orn:['balloon','flag','star','gift'],col:['#E8743B','#F4B23A','#3D8FB6','#C8456B','#5FA777'],scene:'hills',pat:'dots',lights:true},
  lunarny:{orn:['lantern','packet','cracker','lantern'],col:['#C8102E','#E23D3D','#D7262B'],acc:'#F2B544',scene:'street',pat:'cloud',lights:true},
  lantern:{orn:['lantern','lantern','star','lantern'],col:['#E0531F','#F4B23A','#D7262B','#F28B6B'],acc:'#F9D774',scene:'street',pat:'cloud',lights:true},
@@ -156,32 +156,23 @@ function drawGarland(){
  garland.style.height=H+'px';
  garland.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><path d="${d}" fill="none" stroke="${rope}" stroke-width="1.6" stroke-linecap="round"/>${bulbs}${orn}${pins}</svg>`;
 }
-/* 底部風景：一張可以橫向重複的地景，加上一個只出現一次的主角（太陽、月亮、帆船、小屋） */
-function sceneArt(kind,D){
- const a=cssv('soft','#FFE9D2'),b=cssv('line','#E8D9C7'),p=cssv('primary','#C2531A'),sun=cssv('sun','#F4B23A');
- const hills=`<path d="M0 150V96Q70 52 150 92T300 84T450 96T600 96V150z" fill="${b}"/><path d="M0 150V118Q90 86 190 116T380 110T600 118V150z" fill="${a}"/>`;
- const palm=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0Q4-26 0-50" stroke="${p}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"/><path d="M0-50Q-20-58-30-44M0-50Q-16-70-34-64M0-50Q0-74-10-80M0-50Q16-70 34-64M0-50Q20-58 30-44" stroke="${p}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"/></g>`;
- const tree=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="-14" width="6" height="16" fill="${p}" opacity=".45"/><circle cx="0" cy="-30" r="20" fill="${c}"/><circle cx="-14" cy="-20" r="13" fill="${c}"/><circle cx="14" cy="-20" r="13" fill="${c}"/></g>`;
- const pine=(x,y,s,c,snow)=>`<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="-6" width="6" height="10" fill="${p}" opacity=".45"/><path d="M0-62L18-34H9L24-12H-24L-9-34H-18z" fill="${c}"/>${snow?`<path d="M0-62L9-48Q0-42-9-48zM-14-22Q0-14 14-22L9-30H-9z" fill="#fff" opacity=".9"/>`:''}</g>`;
- let tile='',feat='';
- if(kind==='waves'){tile=`<path d="M0 150V96Q37 76 75 96T150 96T225 96T300 96T375 96T450 96T525 96T600 96V150z" fill="${b}"/><path d="M0 150V114Q50 96 100 114T200 114T300 114T400 114T500 114T600 114V150z" fill="${a}"/><path d="M0 150V134Q37 122 75 134T150 134T225 134T300 134T375 134T450 134T525 134T600 134V150z" fill="${b}" opacity=".7"/>`;
-  feat=S(200,150,`<path d="M96 96V36l44 54z" fill="${p}" opacity=".55"/><path d="M92 96V48L62 90z" fill="${sun}" opacity=".8"/><path d="M52 98h100l-14 16H66z" fill="${p}" opacity=".7"/>`)}
- else if(kind==='forest'){tile=hills+pine(60,124,.9,p+'55')+tree(170,128,.8,b)+pine(250,118,1.1,p+'66')+tree(360,126,.9,p+'44')+pine(450,122,.8,p+'55')+tree(540,130,.75,b);
-  feat=S(200,150,`<circle cx="130" cy="44" r="22" fill="${sun}" opacity=".75"/>`)}
- else if(kind==='sakura'){const pk='#F7B7C8',pk2='#F28BA8';tile=hills+tree(70,126,.95,pk)+tree(210,120,1.1,pk2+'cc')+tree(330,128,.8,pk)+tree(470,122,1,pk2+'cc')+`<g fill="${pk2}" opacity=".8"><circle cx="120" cy="134" r="2.5"/><circle cx="270" cy="140" r="2.5"/><circle cx="400" cy="136" r="2.5"/><circle cx="550" cy="141" r="2.5"/></g>`;
-  feat=S(200,150,`<circle cx="130" cy="44" r="20" fill="${sun}" opacity=".6"/>`)}
- else if(kind==='night'){tile=`<path d="M0 150V100Q80 60 160 96T320 90T470 100T600 100V150z" fill="${b}"/><path d="M0 150V122Q100 96 200 120T400 114T600 122V150z" fill="${a}"/>`+palm(110,122,.7)+palm(430,118,.8);
-  feat=S(220,170,D.moon?`<circle cx="140" cy="60" r="38" fill="${sun}"/><circle cx="128" cy="50" r="7" fill="#fff" opacity=".25"/><circle cx="152" cy="72" r="5" fill="#fff" opacity=".2"/>`:`<path d="M120 24a34 34 0 1 0 34 52A28 28 0 0 1 120 24z" fill="${sun}"/>`)}
- else if(kind==='street'){const roof=(x,w)=>`<g transform="translate(${x} 0)"><rect x="6" y="104" width="${w-12}" height="46" fill="${a}"/><path d="M-6 106Q${w/2} 84 ${w+6} 106L${w-4} 96Q${w/2} 78 4 96z" fill="${p}" opacity=".55"/><rect x="${w/2-9}" y="120" width="18" height="30" rx="9" fill="${b}"/></g>`;
-  tile=`<path d="M0 150V110H600V150z" fill="${b}"/>`+roof(20,120)+roof(170,90)+roof(290,140)+roof(460,110);
-  feat=S(200,150,`<path d="M150 150V40" stroke="${p}" stroke-width="4" opacity=".6"/><path d="M150 44H110" stroke="${p}" stroke-width="4" opacity=".6"/><g transform="translate(110 46)">${ORN.lantern('#D7262B','#F2B544')}</g>`)}
- else if(kind==='snow'){tile=`<path d="M0 150V100Q80 70 170 98T330 92T480 100T600 100V150z" fill="#fff" opacity=".9"/><path d="M0 150V124Q100 104 210 122T420 118T600 124V150z" fill="${a}"/>`+pine(70,120,.9,'#2F7D4F99',1)+pine(230,112,1.15,'#2F7D4Fbb',1)+pine(380,122,.8,'#2F7D4F99',1)+pine(520,116,1,'#2F7D4Fbb',1);
-  feat=S(200,150,`<rect x="80" y="92" width="60" height="40" fill="${p}" opacity=".75"/><path d="M70 94L110 62l40 32z" fill="#fff"/><rect x="102" y="108" width="16" height="24" fill="${sun}"/><rect x="126" y="66" width="9" height="18" fill="${p}" opacity=".75"/>`)}
- else if(kind==='spooky'){tile=`<path d="M0 150V104Q90 76 180 102T360 96T600 104V150z" fill="${b}"/><path d="M0 150V126Q100 108 220 124T600 126V150z" fill="${a}"/>`+[40,150,300,410,540].map((x,i)=>`<g transform="translate(${x} ${118+(i%2)*6}) scale(.8)">${ORN.pumpkin('#FF8A2B','#3A2A4D')}</g>`).join('')+`<path d="M230 126V70M230 92l-22-18M230 84l20-20M230 100l16-8" stroke="${p}" stroke-width="5" stroke-linecap="round" fill="none" opacity=".45"/>`;
-  feat=S(200,150,`<circle cx="130" cy="50" r="30" fill="${sun}" opacity=".85"/><g transform="translate(118 40) scale(.7)">${ORN.bat('#3A2A4D')}</g>`)}
- else{tile=hills+palm(90,120,.8)+palm(118,126,.6)+palm(420,118,.9)+palm(520,128,.6);
-  feat=S(200,150,`<circle cx="130" cy="92" r="34" fill="${sun}" opacity=".7"/>`)}
- return{tile:S(600,150,tile),feat};
+/* 底部風景：和櫃檯小舞台同一套地景，橫向重複；電腦版再加一個慢慢經過的東西 */
+const ART=()=>window.PTArt;
+function sceneOf(key){const A=ART();if(!A)return null;const x=A.SCENE[key]||A.SCENE.warm;return x.ref?A.SCENE[x.ref]:x}
+/* 舞台是夜景、但整頁是淺色時，頁面底部改用淺色的地景 */
+const GROUND={christmas:[['mtn',['#C6DCE2','#BBD6C8']],['hills',['#CFE5D2','#AFD3B7','#92C3A1']]],newyear:[['mtn',['#EFDDB4','#EAD0A0']],['field',['#F2DCA6','#E5C988','#FAECC6']]],lunarny:[['mtn',['#F0C9BC','#EDBFA8']],['street']],lantern:[['mtn',['#F3D9B6','#EFCDA2']],['street']],doubleten:[['mtn',['#C6D1EC','#D6D8C2']],['grass']]};
+function groundArt(key){const A=ART(),x=sceneOf(key);if(!x)return'none';return(GROUND[key]||x.tiles).filter(t=>!/^wave/.test(t[0])).map(t=>uri(A.S(400,200,A.TILE[t[0]](t[1])))).reverse().join(',')}
+function passerArt(key){
+ const A=ART(),x=sceneOf(key);if(!x)return null;const m=x.movers.find(v=>v[1]<90&&!/turtle/.test(v[0]))||x.movers.find(v=>!/cloud/.test(v[0]));if(!m)return null;
+ const a=A.MOVER[m[0]](m[5]||{});return{svg:A.S(a[0],a[1],a[2]),w:a[0]/a[1],high:m[1]>=90,back:!!(m[5]&&m[5].back)};
+}
+/* 整頁背景飄落的小東西：數量少、在文字後面，不擋閱讀 */
+const LIGHT={snow:'snowT',snow2:'snowT',bubble:'',firefly:'',grain:'leaf2'};
+function dropsHTML(key,dark){
+ const A=ART(),x=sceneOf(key);if(!A||!x)return'';let ks=(x.fall||x.up||[]).map(k=>dark?k:(k in LIGHT?LIGHT[k]:k)).filter(Boolean);if(!ks.length)return'';
+ const up=!x.fall,n=innerWidth<900?7:15;let h='';
+ for(let i=0;i<n;i++){const k=ks[i%ks.length],t=(up?18:15)+Math.random()*12;h+=`<i class="${up?'up':''}" style="left:${((i+Math.random())*100/n).toFixed(1)}%;--s:${(.7+Math.random()*.6).toFixed(2)};--sx:${(Math.random()*70-30).toFixed(0)}px;animation-duration:${t.toFixed(1)}s;animation-delay:-${(Math.random()*t).toFixed(1)}s;background-image:${uri(A.FALL[k]).replace(/"/g,"'")}"></i>`}
+ return h;
 }
 function patternArt(kind){
  const p=cssv('primary','#C2531A');const o='opacity=".06"';
@@ -195,76 +186,101 @@ function patternArt(kind){
   flake:S(80,80,`<g stroke="${p}" stroke-width="1.6" ${o}><path d="M20 8v24M9.600 14l20.800 12M9.600 26l20.800-12"/><path d="M60 48v24M49.600 54l20.800 12M49.600 66l20.800-12"/></g>`)};
  return P[kind]||P.dots;
 }
-function decorate(key){
+let fall,passer;
+function decorate(key,dark){
  decorKey=DECOR[key]?key:'warm';const D=DECOR[decorKey];
  if(!garland){
-  wall=document.createElement('div');wall.id='ptwall';scene=document.createElement('div');scene.id='ptscene';
-  [wall,scene].forEach(e=>{e.setAttribute('aria-hidden','true');document.body.prepend(e)});
-  garland=document.createElement('div');garland.id='ptgarland';garland.setAttribute('aria-hidden','true');
+  const mk=id=>{const e=document.createElement('div');e.id=id;e.setAttribute('aria-hidden','true');return e};
+  wall=mk('ptwall');scene=mk('ptscene');fall=mk('ptfall');passer=mk('ptpass');[fall,passer,scene,wall].forEach(e=>document.body.prepend(e));
+  garland=mk('ptgarland');
   const main=document.querySelector('main');if(main)main.prepend(garland);else document.body.prepend(garland);
   let t=0;addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{if(Math.abs((garland.clientWidth||innerWidth)-lastW)>24&&decorOn())drawGarland()},180)});
  }
- const on=decorOn();garland.hidden=scene.hidden=wall.hidden=!on;if(!on)return;
- drawGarland();const art=sceneArt(D.scene,D);
- scene.style.backgroundImage=uri(art.feat)+','+uri(art.tile);
+ const on=decorOn();[garland,scene,wall,fall,passer].forEach(e=>{e.hidden=!on});if(!on)return;
+ drawGarland();
+ scene.style.backgroundImage=groundArt(decorKey);
  wall.style.backgroundImage=uri(patternArt(D.pat));
+ const mv=swayOn()&&!AUTO;fall.innerHTML=mv?dropsHTML(decorKey,dark):'';
+ const ps=mv&&innerWidth>=1000?passerArt(decorKey):null;passer.className=ps?(ps.high?'high':'')+(ps.back?' back':''):'';passer.innerHTML=ps?`<div style="width:${(ps.w*(ps.high?46:54)).toFixed(0)}px">${ps.svg}</div>`:'';
 }
 
 /* ---------- 套用 ---------- */
 const VARS=['bg','surface','soft','soft2','ink','muted','primary','primary-ink','sun','line'];
-let current={theme:'warm',fest:null};
+const ses={get(k){try{return sessionStorage.getItem('pt_'+k)||''}catch(e){return''}},set(k,v){try{v?sessionStorage.setItem('pt_'+k,v):sessionStorage.removeItem('pt_'+k)}catch(e){}}};
+let urlLook=(()=>{try{return new URLSearchParams(location.search).get('look')||''}catch(e){return''}})();
+const known=k=>FEST[k]||SEASON[k]||THEMES[k];
+/* 今天要用哪一個佈景、小屏穿哪一套。先後順序：正在試看的 > 自己選的 > 今天的節日 > 現在的季節 */
+function decide(d){
+ const now=d||new Date(),pref=store.get('theme','auto'),pv=ses.get('preview')||urlLook,fest=store.get('festauto','on')==='on'?festivalOn(now):null;
+ const key=pv&&known(pv)?pv:pref!=='auto'&&THEMES[pref]?pref:fest||seasonOf(solar(now).m);
+ let fit=FEST[key]||SEASON[key]?key:fest||THEME_FIT[key]||'uniform';const own=store.get('fit','auto');if(own!=='auto'&&window.PTCast&&PTCast.FIT[own])fit=own;
+ return{key,fit,fest:FEST[key]?key:null,auto:!pv&&pref==='auto',today:fest,season:seasonOf(solar(now).m)};
+}
+let current={theme:'auto',fest:null,key:'warm',fit:'uniform'};
+/* 主色文字放在淡色底上時，自動加深（深色佈景則調亮）到看得清楚的對比 4.6:1 */
+const lum=h=>{const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4));return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+function readable(c,bg){const to=lum(bg)>.4?0:255;for(let k=0;k<=.7;k+=.04){const h='#'+[1,3,5].map(i=>Math.round(parseInt(c.slice(i,i+2),16)*(1-k)+to*k).toString(16).padStart(2,'0')).join('');const a=lum(h),b=lum(bg);if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.6)return h}return c}
 function apply(){
- const pref=store.get('theme','auto');            // auto＝有節日用節日，沒有用暖陽橘
- const preview=store.get('preview','');
- const today=preview&&FEST[preview]?preview:(store.get('festauto','on')==='on'?festivalOn(new Date()):null);
- let conf,fest=null;
- if(pref==='auto'&&today){fest=today;conf=FEST[today]}
- else conf=THEMES[pref==='auto'?'warm':pref]||THEMES.warm;
- VARS.forEach(v=>root.style.removeProperty('--'+v));
- if(conf.vars){Object.entries(conf.vars).forEach(([k,v])=>root.style.setProperty('--'+k,v));
-  if(conf.dark){root.dataset.theme='dark'}else{root.dataset.theme='light';if(!conf.vars.surface){root.style.setProperty('--surface','#FFFFFF');root.style.setProperty('--ink','#3A281D');root.style.setProperty('--muted','#7B6355');root.style.setProperty('--primary-ink','#FFFFFF')}}
+ const D=decide(),osDark=!!(window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches);
+ let conf=known(D.key);if(D.auto&&!D.fest&&osDark)conf={vars:null}; /* 平常日尊重手機的深色模式，只換風景 */
+ VARS.forEach(v=>root.style.removeProperty('--'+v));root.style.removeProperty('--primary-t');
+ if(conf.vars){root.style.setProperty('--primary-t',readable(conf.vars.primary,conf.vars.soft));Object.entries(conf.vars).forEach(([k,v])=>root.style.setProperty('--'+k,v));
+  if(conf.dark){root.dataset.theme='dark'}else{root.dataset.theme='light';if(!conf.vars.surface){root.style.setProperty('--surface','#FFFFFF');root.style.setProperty('--ink','#3A281D');root.style.setProperty('--muted','#6E5648');root.style.setProperty('--primary-ink','#FFFFFF')}}
  }else delete root.dataset.theme;
- /* 節日造型與小角色：手動選佈景時，如果今天是節日，小屏還是會換裝 */
- const wear=today?FEST[today]:null;
- dress(wear?wear.costume:null);
- decorate(fest||(pref==='auto'?'warm':(THEMES[pref]?pref:'warm')));
- const changed=current.fest!==today;current={theme:pref,fest:today};
- if(today&&changed&&typeof window.say==='function'){setTimeout(()=>{try{window.say(FEST[today].greet+'！有問題直接問我就可以囉。')}catch(e){}},1300)}
+ const dark=root.dataset.theme==='dark'||(!conf.vars&&osDark);
+ decorate(D.key,dark);
+ if(window.PTStage)window.PTStage.apply({scene:D.key,fit:D.fit});
+ const changed=current.fest!==D.fest;current={theme:store.get('theme','auto'),fest:D.fest,key:D.key,fit:D.fit};
+ if(D.fest&&changed&&typeof window.say==='function'){setTimeout(()=>{try{window.say(FEST[D.fest].greet+'！有問題直接問我就可以囉。')}catch(e){}},1300)}
  paint();
 }
 
-/* ---------- 設定面板 ---------- */
+/* ---------- 換佈景面板 ---------- */
+const ICON={newyear:'🎆',lunarny:'🧧',lantern:'🏮',valentine:'💝',women:'💜',children:'🎈',mother:'🌷',dragonboat:'🚣',father:'👔',qixi:'🌌',midautumn:'🥮',teacher:'📖',doubleten:'🎇',halloween:'🎃',christmas:'🎄'};
 let panel,fab;
 function build(){
- fab=document.createElement('button');fab.type='button';fab.id='themefab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');fab.title='佈景';fab.innerHTML='<span aria-hidden="true">🎨</span><span class="tf-l">換佈景</span>';
- panel=document.createElement('div');panel.id='themepanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','佈景');panel.hidden=true;
+ fab=document.createElement('button');fab.type='button';fab.id='themefab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');fab.title='換佈景、換搭檔';fab.innerHTML='<span aria-hidden="true">🎨</span><span class="tf-l">換佈景</span>';
+ panel=document.createElement('div');panel.id='themepanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','換佈景');panel.hidden=true;
  document.body.append(fab,panel);
- /* 1222：手機畫面窄，佈景按鈕固定在角落會蓋到輸入框，改放到頁尾 */
- const mq=window.matchMedia&&matchMedia('(max-width:900px)'),foot=document.querySelector('footer');
- const seat=()=>{const on=!!(mq&&mq.matches&&foot);(on?foot:document.body).append(fab);fab.classList.toggle('infoot',on)};
- seat();if(mq&&mq.addEventListener)mq.addEventListener('change',seat);
- fab.addEventListener('click',()=>{panel.hidden=!panel.hidden;fab.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)paint()});
- document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!fab.contains(e.target)){panel.hidden=true;fab.setAttribute('aria-expanded','false')}});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){panel.hidden=true;fab.setAttribute('aria-expanded','false');fab.focus()}});
+ /* 首頁的按鈕放在櫃檯的說話框裡；其他頁面，手機放頁尾、電腦放左下角，都不會蓋到內容 */
+ const mq=window.matchMedia&&matchMedia('(max-width:900px)'),foot=document.querySelector('footer'),talk=document.querySelector('.talkbox');
+ const seat=()=>{const h=document.getElementById('v-home'),home=!!(talk&&h&&h.classList.contains('on')),ft=!home&&!!(mq&&mq.matches&&foot);(home?talk:ft?foot:document.body).append(fab);fab.className=home?'intalk':ft?'infoot':''};
+ seat();if(mq&&mq.addEventListener)mq.addEventListener('change',seat);addEventListener('hashchange',()=>setTimeout(()=>{seat();shut()},70));
+ const shut=back=>{if(panel.hidden)return;panel.hidden=true;fab.setAttribute('aria-expanded','false');if(back)fab.focus()};
+ fab.addEventListener('click',e=>{e.stopPropagation();if(!panel.hidden)return shut();panel.hidden=false;fab.setAttribute('aria-expanded','true');paint();panel.scrollTop=0;const f=panel.querySelector('.tclose');if(f)f.focus({preventScroll:true})});
+ document.addEventListener('click',e=>{if(!panel.hidden&&e.target.isConnected&&!panel.contains(e.target)&&!fab.contains(e.target))shut()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')shut(true)});
  panel.addEventListener('click',e=>{
-  const t=e.target.closest('[data-theme-pick]');if(t){store.set('theme',t.dataset.themePick);store.set('preview','');apply();return}
-  const s=e.target.closest('[data-toggle]');if(s){const k=s.dataset.toggle;const def=k==='fx'?(reduce?'off':'on'):'on';const now=store.get(k,def)==='on'?'off':'on';store.set(k,now);apply();return}
+  const on=q=>e.target.closest(q);let t;
+  if(on('.tclose'))return shut(true);
+  if(t=on('[data-theme-pick]')){store.set('theme',t.dataset.themePick);ses.set('preview','');urlLook='';apply();return}
+  if(t=on('[data-look]')){ses.set('preview',t.dataset.look);urlLook='';apply();return}
+  if(t=on('[data-mate]')){store.set('mate',t.dataset.mate);if(window.PTStage){PTStage.forget();if(t.dataset.mate==='random')PTStage.nextMate();else apply()}paint();return}
+  if(t=on('[data-fit]')){let v=t.dataset.fit;if(v==='next'){const all=Object.keys(PTCast.FIT),i=all.indexOf(current.fit);v=all[(i+1)%all.length]}store.set('fit',v);apply();return}
+  if(t=on('[data-toggle]')){const k=t.dataset.toggle,def=k==='fx'?(reduce?'off':'on'):'on',now=store.get(k,def)==='on'?'off':'on';store.set(k,now);if(window.PTStage)PTStage.syncMotion();apply()}
  });
- panel.addEventListener('change',e=>{if(e.target.id==='festpreview'){store.set('preview',e.target.value);if(e.target.value)store.set('theme','auto');apply()}});
 }
 function paint(){
  if(!panel||panel.hidden)return;
- const pref=store.get('theme','auto'),on=k=>store.get(k,k==='fx'?(reduce?'off':'on'):'on')==='on';
- const chip=(id,icon,name)=>`<button type="button" class="tchip" data-theme-pick="${id}" aria-pressed="${pref===id}"><span aria-hidden="true">${icon}</span>${name}</button>`;
+ const D=decide(),pref=store.get('theme','auto'),mate=store.get('mate','random'),fit=store.get('fit','auto'),pv=!D.auto&&(ses.get('preview')||urlLook),on=k=>store.get(k,k==='fx'?(reduce?'off':'on'):'on')==='on';
+ const chip=(attr,id,icon,name,p)=>`<button type="button" class="tchip" data-${attr}="${id}" aria-pressed="${!!p}"><span aria-hidden="true">${icon}</span>${name}</button>`;
  const sw=(k,label)=>`<button type="button" class="tswitch" data-toggle="${k}" role="switch" aria-checked="${on(k)}"><span>${label}</span><i></i></button>`;
- const fest=current.fest;
- panel.innerHTML=`<h2>佈景</h2><div class="tchips">${chip('auto','🎉','跟著節日')}${Object.entries(THEMES).map(([id,t])=>chip(id,t.icon,t.name)).join('')}</div>
- ${sw('decor','佈置裝飾（吊飾、風景）')}${sw('fx','吊飾輕輕擺動')}${sw('festauto','節日佈景和造型')}
- <label class="tprev">先看看節日佈景<select id="festpreview"><option value="">今天${fest&&!store.get('preview','')?'（'+FEST[fest].name+'）':''}</option>${Object.entries(FEST).map(([id,f])=>`<option value="${id}"${store.get('preview','')===id?' selected':''}>${f.name}</option>`).join('')}</select></label>`;
+ const C=window.PTCast,autoName=(D.today?FEST[D.today]:SEASON[D.season]).name,top=panel.scrollTop;
+ const face=id=>`<button type="button" class="tmate" data-mate="${id}" aria-pressed="${mate===id}"><span aria-hidden="true">${C.face(id)}</span><b>${C.WHO[id].name}</b></button>`;
+ panel.innerHTML=`<div class="thead"><h2>換佈景</h2><button type="button" class="tclose" aria-label="關閉">×</button></div>
+ <div class="tchips">${chip('theme-pick','auto','🎉','跟著時節（'+autoName+'）',D.auto)}${Object.entries(THEMES).map(([id,t])=>chip('theme-pick',id,t.icon,t.name,!pv&&pref===id)).join('')}</div>
+ <h3>四季和節日先看看</h3><div class="tchips">${Object.entries(SEASON).map(([id,t])=>chip('look',id,t.icon,t.name,pv===id)).join('')}${Object.entries(FEST).map(([id,f])=>chip('look',id,ICON[id]||'🎉',f.name,pv===id)).join('')}</div>
+ ${C?`<h3>今天的搭檔</h3><div class="tmates"><button type="button" class="tmate" data-mate="random" aria-pressed="${mate==='random'}"><span class="tdice" aria-hidden="true">🎲</span><b>隨機</b></button>${C.MATES.map(face).join('')}<button type="button" class="tmate" data-mate="none" aria-pressed="${mate==='none'}"><span aria-hidden="true">${C.face('ping')}</span><b>只要小屏</b></button></div>
+ <h3>小屏的衣服</h3><div class="tchips">${chip('fit','auto','🗓️','跟著佈景',fit==='auto')}${chip('fit','uniform','🧥','制服',fit==='uniform')}${chip('fit','next','👗','換下一套',fit!=='auto'&&fit!=='uniform')}</div>`:''}
+ <div class="tsw">${sw('fx','動態效果')}${sw('decor','佈置裝飾（吊飾、風景）')}${sw('festauto','節日時自動換佈景')}</div>`;panel.scrollTop=top;
 }
 const css=document.createElement('style');css.textContent=`
 #ptwall{position:fixed;inset:0;z-index:0;pointer-events:none;background-repeat:repeat}
-#ptscene{position:fixed;left:0;right:0;bottom:0;height:150px;z-index:0;pointer-events:none;background-repeat:no-repeat,repeat-x;background-position:right 16% bottom,left bottom;background-size:auto 150px,auto 150px;opacity:.6}
+#ptscene{position:fixed;left:0;right:0;bottom:0;height:150px;z-index:0;pointer-events:none;background-repeat:repeat-x;background-position:50% 100%;background-size:auto 210px;opacity:.42;-webkit-mask-image:linear-gradient(transparent,#000 46%);mask-image:linear-gradient(transparent,#000 46%)}
+#ptpass{position:fixed;left:0;width:100%;bottom:10px;height:54px;z-index:0;pointer-events:none;opacity:.8;transform:translate3d(-30%,0,0)}
+#ptpass.high{bottom:128px;height:46px}#ptpass svg{display:block;width:100%;height:auto}
+#ptfall{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#ptfall i{position:absolute;top:-24px;width:calc(16px*var(--s));height:calc(16px*var(--s));background-size:contain;background-repeat:no-repeat;opacity:0}
 #ptgarland{position:relative;z-index:1;width:100%;overflow:hidden;pointer-events:none;margin-bottom:-18px;line-height:0}
 #ptgarland svg{display:block;width:100%}
 #ptgarland .orn.sway{animation:ptsway 6s ease-in-out infinite alternate}
@@ -273,28 +289,44 @@ const css=document.createElement('style');css.textContent=`
 @keyframes ptglow{from{opacity:.55}to{opacity:1}}
 main,footer{position:relative;z-index:1}
 footer{margin-bottom:0}
-@media (max-width:700px){#ptscene{height:104px;background-size:auto 104px,auto 104px;opacity:.5}#ptgarland{margin-bottom:-10px}}
+@media (prefers-reduced-motion:no-preference){
+.fx-on #ptfall i{animation:ptfall 20s linear infinite}.fx-on #ptfall i.up{animation-name:ptrise}
+.fx-on #ptpass{animation:ptpass 84s 5s linear infinite both}.fx-on #ptpass.back{animation-name:ptpassb}
+}
+@keyframes ptfall{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}6%,88%{opacity:.85}100%{transform:translate3d(var(--sx),104vh,0) rotate(360deg);opacity:0}}
+@keyframes ptrise{0%{transform:translate3d(0,102vh,0);opacity:0}12%,80%{opacity:.8}100%{transform:translate3d(var(--sx),4vh,0);opacity:0}}
+@keyframes ptpass{0%{transform:translate3d(-22%,0,0)}62%,100%{transform:translate3d(104%,0,0)}}
+@keyframes ptpassb{0%{transform:translate3d(104%,0,0)}62%,100%{transform:translate3d(-22%,0,0)}}
+@media (max-width:700px){#ptscene{height:104px;background-size:auto 146px;opacity:.36}#ptgarland{margin-bottom:-10px}main:has(#v-home.on)>#ptgarland{display:none}}
 #themefab{position:fixed;left:16px;bottom:16px;z-index:25;width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow);cursor:pointer;font-size:22px;line-height:1;display:grid;place-items:center}
 #themefab:hover{border-color:var(--primary)}
 #themefab .tf-l{position:absolute;left:-9999px}
 #themefab.infoot{position:static;display:inline-flex;align-items:center;gap:8px;width:auto;height:auto;min-height:44px;border-radius:999px;padding:6px 16px;margin:0 24px 20px;font:inherit;font-size:.95rem;color:var(--ink);box-shadow:none}
 #themefab.infoot .tf-l{position:static}
-#themepanel{position:fixed;left:16px;bottom:74px;z-index:25;width:min(320px,calc(100vw - 32px));background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px}
-#themepanel h2{font-size:1rem;margin:0 0 10px}
+#themefab.intalk{position:static;flex:none;width:auto;min-width:52px;height:auto;min-height:48px;border-radius:14px;box-shadow:none;background:var(--soft2);padding:3px 8px;font-size:19px;gap:0;font-family:inherit;color:var(--ink)}
+#themefab.intalk .tf-l{position:static;font-size:.72rem;line-height:1.3}
+#themepanel{position:fixed;left:16px;bottom:74px;z-index:60;width:min(440px,calc(100vw - 32px));max-height:min(640px,calc(100vh - 110px));overflow:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 50px -12px rgba(30,16,8,.45);padding:0 16px 14px}
+.thead{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;background:var(--surface);margin:0 -16px 10px;padding:10px 8px 8px 16px;border-bottom:1px solid var(--line)}
+#themepanel h2{font-size:1.08rem;margin:0}#themepanel h3{font-size:.92rem;margin:14px 0 8px;color:var(--muted)}
+.tclose{width:44px;height:44px;border:0;border-radius:50%;background:none;color:inherit;font-size:24px;line-height:1;cursor:pointer}
+.tmates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.tmate{display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:var(--soft2);color:var(--ink);border-radius:14px;padding:6px 4px;cursor:pointer;font-family:inherit;min-width:0}
+.tmate span{width:46px;height:46px;border-radius:50%;overflow:hidden;background:var(--surface);display:grid;place-items:center}.tmate svg{width:46px;height:46px}.tmate .tdice{font-size:26px}
+.tmate b{font-size:.84rem;font-weight:500}.tmate[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 1.5px var(--primary)}
+.tsw{margin-top:6px}
+@media (max-width:640px){#themepanel{left:0;right:0;bottom:0;width:auto;max-height:78vh;border-radius:22px 22px 0 0;border-width:1px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tchip{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:var(--soft2);color:var(--ink);border-radius:999px;padding:5px 11px;font-size:.9rem;cursor:pointer;font-family:inherit}
+.tchip{display:inline-flex;align-items:center;gap:5px;min-height:40px;border:1.5px solid var(--line);background:var(--soft2);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.9rem;cursor:pointer;font-family:inherit}
 .tchip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
 .tswitch{display:flex;width:100%;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;cursor:pointer;font-family:inherit;font-size:.95rem;color:var(--ink)}
 .tswitch i{width:40px;height:22px;border-radius:999px;background:var(--line);position:relative;flex:none;transition:background .15s}
 .tswitch i::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
 .tswitch[aria-checked="true"] i{background:var(--primary)}
 .tswitch[aria-checked="true"] i::after{left:20px}
-.tprev{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:10px;font-size:.9rem;color:var(--muted)}
-.tprev select{border:1px solid var(--line);border-radius:8px;padding:4px 6px;background:var(--surface);color:var(--ink);max-width:150px}
 @media (prefers-reduced-motion:reduce){.tswitch i,.tswitch i::after{transition:none}}
-@media print{#ptwall,#ptscene,#ptgarland,#themefab,#themepanel{display:none!important}}
+@media print{#ptwall,#ptscene,#ptfall,#ptpass,#ptgarland,#themefab,#themepanel{display:none!important}}
 `;document.head.appendChild(css);
 function init(){build();apply()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-window.PTFestive={festivalOn,apply,FEST,THEMES};
+window.PTFestive={festivalOn,seasonOf,decide,apply,FEST,THEMES,SEASON,DECOR};
 })();

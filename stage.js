@@ -1,0 +1,310 @@
+/* 櫃檯小舞台（stage.js，2026-12-23）
+   首頁的櫃檯卡片變成一個小舞台：窗外是屏東的風景，小屏全身站在櫃檯旁，每次進站隨機來一位搭檔。
+   - 風景由 festive.js 決定（四季、節日、自己選的佈景），這裡只負責擺出來；天色跟著台北時間變。
+   - 點小屏、點搭檔、點桌上的小驚喜都有反應；話裡附的按鈕都是站內已經有的問題或功能，不另外寫答案。
+   - 桌上的小驚喜說的是「這個月的會務提醒」（site-tools.js 已核對的內容）。
+   - 舞台捲出畫面、分頁切到背景、系統設定「減少動態效果」或關掉「動態效果」時，全部停下來。
+   網址加 ?look=christmas（節日或佈景）、&mate=turtle（搭檔）、&tod=night（天色）可以先看，不會改到設定。 */
+(function () {
+'use strict';
+const C = window.PTCast, A = window.PTArt, root = document.documentElement, $ = s => document.querySelector(s);
+const stage = $('#stage'), wrap = $('#clerkwrap'), lead = $('#clerk'), view = $('#stview'), desk = $('#stdesk'), mateBtn = $('#stmate'), tbName = $('#tbname'), prompt = $('#clerkprompt');
+if (!C || !A || !stage || !lead || window.PTStage) return;
+let urlMate = new URLSearchParams(location.search).get('mate') || '';
+const qs = new URLSearchParams(location.search), AUTO = navigator.webdriver === true;
+const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const store = { get(k, d) { try { const v = localStorage.getItem('pt_' + k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('pt_' + k, v); } catch (e) {} } };
+const uri = svg => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const motion = () => !AUTO && !reduce && store.get('fx', 'on') === 'on';
+
+/* ---------- 天色：台北時間 ---------- */
+function tod(d) {
+  const q = qs.get('tod'); if (/^(dawn|day|dusk|night)$/.test(q || '')) return q;
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d || new Date()), n = t => +p.find(x => x.type === t).value;
+  const m = (n('hour') % 24) * 60 + n('minute'); return m < 300 ? 'night' : m < 450 ? 'dawn' : m < 1005 ? 'day' : m < 1110 ? 'dusk' : 'night';
+}
+
+/* ---------- 擺場景 ---------- */
+const box = (cls, st, body) => `<div class="${cls}" style="${st}">${body || ''}</div>`;
+function propHTML([name, x, y, h, o], i) {
+  o = o || {}; const fn = A.PROP[name] || A.MOVER[name], art = fn(name === 'numbers' ? { t: newYear() } : o), w = (art[0] / art[1] * h).toFixed(1);
+  const sway = /palm|plume|bamboo|cotton/.test(name) ? (o.wind ? ' sway wind' : ' sway') : o.float ? ' float' : '';
+  const beam = o.beam ? '<i class="st-beam"></i>' : '';
+  return box('st-prop' + (o.flip ? ' flip' : ''), `--x:${x};--y:${y};--h:${h};--w:${w}`, `<div class="in${sway}" style="animation-delay:-${(i * 1.7 % 5).toFixed(1)}s">${beam}${A.S(art[0], art[1], art[2])}</div>`);
+}
+function moverHTML([name, y, h, t, dl, o]) {
+  o = o || {}; const art = A.MOVER[name](o), w = (art[0] / art[1] * h).toFixed(1), kind = o.fly ? 'fly' : o.bob ? 'bob' : o.hop ? 'hopp' : o.glide ? 'glide' : '';
+  return box('st-mv' + (o.back ? ' back' : ''), `--y:${y};--h:${h};--w:${w};--t:${t}s;--dl:${dl || 0}s`, `<div class="in ${kind}">${A.S(art[0], art[1], art[2])}</div>`);
+}
+function newYear() { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: 'numeric' }).formatToParts(new Date()), g = t => +p.find(x => x.type === t).value; return g('year') + (g('month') >= 6 ? 1 : 0); }
+function drops(kinds, n, up, cls) {
+  let h = ''; for (let i = 0; i < n; i++) { const k = kinds[i % kinds.length], s = rnd(.7, 1.25), t = rnd(up ? 9 : 8, up ? 17 : 15); h += `<i class="${up ? 'st-up' : 'st-fl'}" style="left:${((i + rnd(.1, .9)) * 100 / n).toFixed(1)}%;--s:${s.toFixed(2)};--sx:${rnd(-14, 26).toFixed(0)};--t:${t.toFixed(1)}s;--dl:-${rnd(0, t).toFixed(1)}s;background-image:${uri(A.FALL[k]).replace(/"/g, "'")}"></i>`; }
+  return `<div class="${cls || 'st-drops'}">${h}</div>`;
+}
+const BURST = (k1, k2) => A.S(100, 100, [...Array(12)].map((_, i) => `<path d="M50 ${i % 2 ? 24 : 12}V${i % 2 ? 34 : 28}" stroke="${i % 2 ? k2 : k1}" stroke-width="3.400" stroke-linecap="round" transform="rotate(${i * 30} 50 50)"/><circle cx="50" cy="${i % 2 ? 18 : 5}" r="2.400" fill="${i % 2 ? k1 : k2}" transform="rotate(${i * 30} 50 50)"/>`).join(''));
+let cur = { scene: '', fit: 'uniform', mate: '' };
+function drawScene(key) {
+  const s0 = A.SCENE[key] || A.SCENE.warm, s = s0.ref ? A.SCENE[s0.ref] : s0, t = s.sky || tod(), night = t === 'night', T = s.tiles;
+  stage.dataset.tod = t; stage.dataset.scene = key;
+  const tile = ([name, k, cls]) => /^wave/.test(name) ? box(`st-wave ${cls || ''}`, `background-image:${uri(A.S(200, 40, A.TILE[name](k))).replace(/"/g, "'")}`) : box('st-tile', `background-image:${uri(A.S(400, 200, A.TILE[name](k))).replace(/"/g, "'")}`);
+  const zOf = m => m[5] && m[5].z != null ? m[5].z : m[1] >= 90 ? -1 : m[1] >= 50 ? 0 : T.length - 1;
+  let h = '';
+  if (night) h += '<div class="st-stars"></div>'; if (s.milky) h += '<div class="st-milky"></div>';
+  if (!s.noorb) h += `<div class="st-orb${night ? ' moon' : ''}${s.moon ? ' big' + s.moon : ''}"></div>`;
+  if (s.shoot) h += '<i class="st-shoot"></i>';
+  if (s.works) h += [[36, 34, '#FFD66B', '#FF8A75', 0], [52, 50, '#8FE0C8', '#FFFFFF', 1.3], [64, 28, '#F3A0C2', '#FFD66B', 2.5]].map(([x, y, a, b, d]) => `<i class="st-work" style="left:${x}%;top:calc(var(--u)*${y});animation-delay:${d}s;background-image:${uri(BURST(a, b)).replace(/"/g, "'")}"></i>`).join('');
+  s.movers.filter(m => zOf(m) < 0).forEach(m => { h += moverHTML(m); });
+  T.forEach((x, i) => { h += tile(x); s.movers.filter(m => zOf(m) === i).forEach(m => { h += moverHTML(m); }); });
+  h += '<div class="st-tint"></div>' + s.props.map(propHTML).join('');
+  if (s.n && s.fall) h += drops(s.fall, s.n, false); if (s.n && s.up) h += drops(s.up, s.n, true);
+  view.innerHTML = h;
+  const tr = A.TREAT[s.treat] || C.HOLD[s.treat]; desk.innerHTML = A.S(120, 116, deskArt() + `<g class="st-treat" transform="translate(60 30)">${tr ? tr() : ''}</g>`) + '<span class="st-spark" aria-hidden="true"></span>'; desk.hidden = false;
+}
+function deskArt() {
+  return `<ellipse cx="60" cy="110" rx="54" ry="6" fill="rgba(35,22,14,.2)"/><path d="M12 58H108L104 108H16Z" fill="var(--primary,#C2531A)"/><path d="M12 58H108L107 70H13Z" fill="rgba(0,0,0,.14)"/><rect x="4" y="47" width="112" height="12" rx="5" fill="#E9C79A"/><rect x="4" y="54" width="112" height="5" rx="2.500" fill="#C99D66"/><rect x="26" y="74" width="68" height="24" rx="7" fill="var(--surface,#fff)"/><text x="60" y="91" text-anchor="middle" font-size="14.500" font-weight="700" fill="var(--primary,#C2531A)" font-family="Huninn,'Noto Sans TC',sans-serif">服務櫃檯</text>`;
+}
+
+/* ---------- 人物 ---------- */
+function setLead(fit) {
+  const x = document.createElement('div'); x.innerHTML = C.svg('ping', { fit }); const s = x.firstChild;
+  lead.innerHTML = s.innerHTML; lead.dataset.fit = fit; lead.classList.toggle('has-hold', s.classList.contains('has-hold'));
+}
+const mateSvg = () => mateBtn.querySelector('.pup');
+function todaysMate() {
+  if (urlMate === 'none' || C.MATES.includes(urlMate)) return urlMate;
+  const v = store.get('mate', 'random'); if (v === 'none' || (v !== 'random' && C.MATES.includes(v))) return v;
+  if (AUTO) return 'turtle'; if (cur.mate && cur.random) return cur.mate;
+  const last = store.get('lastmate', ''); const m = pick(C.MATES.filter(x => x !== last)); store.set('lastmate', m); return m;
+}
+function setMate(who, fit) {
+  cur.random = store.get('mate', 'random') === 'random';
+  if (!C.WHO[who] || who === 'ping') { mateBtn.hidden = true; mateBtn.innerHTML = ''; cur.mate = ''; stage.classList.add('solo'); return; }
+  stage.classList.remove('solo'); cur.mate = who; const w = C.WHO[who];
+  mateBtn.innerHTML = C.svg(who, { fit }) + `<span class="st-tag" style="background:${w.color}">${w.name}</span>`;
+  mateBtn.setAttribute('aria-label', `今天的搭檔${w.name}，${w.role}。點一下打招呼`); mateBtn.title = '點我打招呼'; mateBtn.hidden = false;
+}
+const ACTS = ['wave', 'think', 'talk', 'listen', 'point', 'nod', 'happy', 'bow', 'clap', 'oops', 'laugh', 'spin', 'hop', 'peek', 'walk'];
+let mt = 0;
+function mateAct(cls, ms) { const s = mateSvg(); if (!s) return; clearTimeout(mt); s.classList.remove(...ACTS); if (cls) { void s.getBoundingClientRect(); s.classList.add(...cls.split(' ')); } if (ms) mt = setTimeout(() => s.classList.remove(...ACTS), ms); }
+let lt = 0;
+function leadAct(cls, ms) { clearTimeout(lt); lead.classList.remove(...ACTS); void lead.getBoundingClientRect(); lead.classList.add(...cls.split(' ')); lt = setTimeout(() => lead.classList.remove(...ACTS), ms || 1500); }
+
+/* ---------- 說話：名牌會換成正在說話的人 ---------- */
+let voice = 'ping';
+function speaker(who) { voice = who; const w = C.WHO[who] || C.WHO.ping; if (tbName) { tbName.textContent = w.name; tbName.parentElement.style.background = who === 'ping' ? '' : w.color; tbName.parentElement.style.color = who === 'ping' ? '' : '#fff'; tbName.parentElement.classList.toggle('is-mate', who !== 'ping'); stage.classList.toggle('mate-talk', who !== 'ping'); } }
+if (typeof window.say === 'function') {
+  const say0 = window.say; let back = 0;
+  window.say = function (text, btn, who) { speaker(who || 'ping'); const r = say0.call(this, text, btn); clearTimeout(back); back = setTimeout(() => speaker('ping'), 7000); return r; };
+}
+if (typeof window.pose === 'function') {
+  const pose0 = window.pose;
+  window.pose = function (name, ms, label) {
+    clearTimeout(lt); lead.classList.remove('bow', 'clap', 'oops', 'laugh', 'spin', 'hop', 'peek', 'walk');
+    let n = name || '';
+    if (/point/.test(n) && /難倒小屏/.test(($('#board') || {}).textContent || '')) { n = 'bow'; pose0.call(this, '', ms, '真不好意思'); leadAct('bow', ms || 2400); mateAct('oops', 2400); return; }
+    pose0.call(this, name, ms, label);
+    if (/think/.test(n)) mateAct(cur.mate === 'hawk' ? 'think' : 'think', 0); else if (/listen/.test(n)) mateAct('nod', 900);
+    else if (/happy/.test(n)) mateAct('happy', 1700); else if (/point|talk/.test(n)) mateAct('clap', 1500); else if (/wave/.test(n)) mateAct('wave', 1700); else mateAct('', 0);
+  };
+}
+const goTo2 = (v, sub) => { if (typeof window.goTo === 'function') window.goTo(v, sub); else location.hash = '#' + v; };
+function speak(who, text, o) { /* o.q＝站內問題，o.go＝[頁面, 位置, 按鈕文字] */
+  o = o || {}; if (typeof window.say !== 'function') return; window.say(text, o.q || '', who);
+  if (o.go && prompt) { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.go[2]; b.addEventListener('click', e => { e.stopPropagation(); prompt.classList.remove('show'); goTo2(o.go[0], o.go[1]); }); prompt.appendChild(b); }
+  if (typeof window.touch === 'function') window.touch();
+}
+/* 每位搭檔各有專長，點了會帶到對應的功能；問題都是站內已經答得出來的 */
+const LINES = {
+  hai: [['成立協會要先找齊發起人，步驟我都排好了。', { q: '怎麼成立社會團體' }], ['改選有先後順序，一步一步來就不會亂。', { q: '理監事改選怎麼辦？' }], ['第一次開會員大會嗎？要準備的我列給您看。', { q: '會員大會怎麼開' }]],
+  auntie: [['想找人一起來幫忙嗎？志工隊可以這樣成立。', { q: '協會可以成立志工隊嗎' }], ['社區的事我最熟，社區發展協會怎麼成立可以問我。', { q: '社區發展協會怎麼成立' }], ['請志工來服務，保險別忘了喔。', { q: '志工要保險嗎' }]],
+  turtle: [['我走得慢，期限倒是記得很牢。要不要算算最晚哪一天？', { go: ['meet', 'm-dates', '算期限'] }], ['開會通知要提早寄，千萬別像我一樣慢慢來。', { q: '會員大會幾天前要通知' }], ['送件之前先把文件對一遍，少跑一趟。', { go: ['apply', '', '準備送件'] }]],
+  deer: [['申請書、名冊、會議紀錄，書表都放在這裡。', { go: ['forms', '', '下載書表'] }], ['圖記不見了先別慌，可以這樣處理。', { q: '圖記遺失怎麼辦' }], ['會議紀錄要寫哪些，我說給您聽。', { q: '會議紀錄要寫什麼' }]],
+  hawk: [['我眼力好，把團體名稱告訴我，我幫您找。', { go: ['search', '', '查團體'] }], ['每年十月我會飛過恆春半島，今天留下來幫忙看櫃檯。', {}], ['想知道附近有哪些社區發展協會嗎？', { q: '長治鄉有哪些社區發展協會？' }]]
+};
+const MATE_MOVE = { hai: ['clap', 'point', 'happy'], auntie: ['laugh', 'wave', 'clap'], turtle: ['peek', 'wave', 'happy'], deer: ['hop happy', 'wave', 'laugh'], hawk: ['happy', 'point', 'wave'] };
+const turn = {};
+function tapMate() {
+  const w = cur.mate; if (!w) return; const i = turn[w] = (turn[w] || 0) + 1, line = LINES[w][(i - 1) % LINES[w].length];
+  mateAct(MATE_MOVE[w][(i - 1) % 3], 1600); setTimeout(() => { if (voice === w) mateAct('talk', 1800); }, 1650);
+  lead.style.setProperty('--ex', '4px'); setTimeout(() => lead.style.removeProperty('--ex'), 1800);
+  speak(w, line[0], line[1]); if (i % 4 === 0) shower(14);
+}
+mateBtn.addEventListener('click', tapMate);
+let taps = 0;
+wrap.addEventListener('click', e => {
+  if (e.target.closest('.nudge')) return; taps++; speaker('ping');
+  const r = lead.getBoundingClientRect(), y = (e.clientY - r.top) / r.height, x = (e.clientX - r.left) / r.width;
+  if (taps === 1) return; /* 第一次點：照原本的揮手和小提醒 */
+  leadAct(y < .45 ? 'laugh' : x > .62 ? 'happy' : pick(['spin', 'hop laugh', 'bow', 'clap']), 1500); mateAct(pick(['laugh', 'clap', 'hop']), 1200);
+  if (taps % 5 === 0) shower(16);
+});
+/* 桌上的小驚喜：這個月的會務提醒 */
+let gi = 0;
+desk.addEventListener('click', () => {
+  const list = window.PTMonth || []; desk.classList.remove('open'); void desk.offsetWidth; desk.classList.add('open');
+  leadAct('happy', 1700); mateAct('clap', 1700); shower(18);
+  if (list.length) { const m = list[gi++ % list.length]; speak('ping', '小提醒：' + (m[4] || m[0] + '，' + m[1]), { q: m[2] }); }
+  else speak('ping', '有問題直接打字問我，我馬上幫您查。');
+});
+
+/* ---------- 眼睛跟著游標或手指 ---------- */
+let look = 0;
+document.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || look || !motion() || stage.classList.contains('st-paused')) return;
+  look = requestAnimationFrame(() => { look = 0; [lead, mateSvg()].forEach((s, i) => { if (!s) return; const r = s.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height * .32), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 180) * 5; s.style.setProperty('--ex', ((i ? -1 : 1) * dx / d * k).toFixed(1) + 'px'); s.style.setProperty('--ey', (dy / d * k).toFixed(1) + 'px'); }); });
+}, { passive: true });
+/* 打字時小屏邊聽邊記 */
+const qin = $('#q'); if (qin) qin.addEventListener('focus', () => { const s = $('.st-show'); if (s) s.remove(); });
+
+/* ---------- 灑花：短短幾秒，灑完就收掉 ---------- */
+const SHOW = { snow: ['snowT', 'star', 'conf1', 'conf4'], none: ['conf1', 'conf2', 'conf3', 'conf4'] };
+function kindsNow() { const s0 = A.SCENE[cur.scene] || {}, s = s0.ref ? A.SCENE[s0.ref] : s0, f = (s.fall || s.up || []).filter(k => !/firefly|bubble|snow2|grain/.test(k)); return f.includes('snow') ? SHOW.snow : f.length ? f : SHOW.none; }
+function shower(n, wide) {
+  if (!motion() || document.hidden) return; const old = $('.st-show'); if (old) old.remove();
+  const b = document.createElement('div'); b.className = 'st-show' + (wide ? ' wide' : ''); b.setAttribute('aria-hidden', 'true');
+  const ks = kindsNow(), r = card.getBoundingClientRect(); if (!wide) { b.style.left = r.left + 'px'; b.style.width = r.width + 'px'; b.style.top = Math.max(0, r.top) + 'px'; b.style.height = r.height + 'px'; }
+  b.innerHTML = [...Array(n)].map((_, i) => `<i style="left:${((i + Math.random()) * 100 / n).toFixed(1)}%;--s:${rnd(.8, 1.4).toFixed(2)};--sx:${rnd(-30, 40).toFixed(0)};--t:${(wide ? rnd(3.2, 5.6) : rnd(1.5, 2.8)).toFixed(2)}s;--dl:${rnd(0, wide ? 1.6 : .5).toFixed(2)}s;background-image:${uri(A.FALL[ks[i % ks.length]]).replace(/"/g, "'")}"></i>`).join('');
+  document.body.appendChild(b); setTimeout(() => b.remove(), wide ? 7400 : 3500);
+}
+const card = $('.clerkcard');
+
+/* ---------- 閒著的時候自己動一動 ---------- */
+let idle = 0;
+const homeOn = () => { const v = $('#v-home'); return !!(v && v.classList.contains('on')); };
+function idleTick() {
+  clearTimeout(idle); idle = setTimeout(() => {
+    const busy2 = lead.classList.contains('think') || lead.classList.contains('listen') || lead.classList.contains('talk');
+    if (motion() && !root.classList.contains('fx-rest') && !document.hidden && homeOn() && !stage.classList.contains('st-paused') && !busy2) {
+      if (cur.mate && Math.random() < .55) mateAct(pick({ hai: ['nod', 'clap', 'hop'], auntie: ['laugh', 'nod', 'wave'], turtle: ['peek', 'nod', 'hop'], deer: ['hop', 'nod', 'laugh'], hawk: ['happy', 'nod', 'hop'] }[cur.mate]), 1400);
+      else leadAct(pick(['nod', 'hop', 'wave', 'laugh']), 1500);
+    }
+    idleTick();
+  }, rnd(9000, 15000));
+}
+
+/* 舞台本身不捲動（有些瀏覽器點到邊邊的按鈕會把裡面的內容推走） */
+stage.addEventListener('scroll', () => { stage.scrollLeft = stage.scrollTop = 0; });
+/* ---------- 停與開 ---------- */
+function syncMotion() { root.classList.toggle('fx-on', motion()); }
+/* 放著一分鐘沒動就休息，省手機的電；一碰就醒 */
+let lastUse = Date.now(); ['pointerdown', 'pointermove', 'scroll', 'keydown', 'touchstart'].forEach(k => addEventListener(k, () => { lastUse = Date.now(); if (root.classList.contains('fx-rest')) root.classList.remove('fx-rest'); }, { passive: true, capture: true }));
+setInterval(() => { if (Date.now() - lastUse > 6e4) root.classList.add('fx-rest'); }, 5000);
+let seen = true;
+if ('IntersectionObserver' in window) new IntersectionObserver(x => { seen = x[x.length - 1].isIntersecting; stage.classList.toggle('st-paused', !seen); }, { rootMargin: '40px' }).observe(stage);
+
+/* ---------- 對外 ---------- */
+let first = true;
+function apply(o) { /* {scene, fit} 由 festive.js 決定 */
+  syncMotion(); const who = todaysMate(), chg = cur.scene !== o.scene || cur.tod !== tod();
+  if (chg) { drawScene(o.scene); cur.scene = o.scene; cur.tod = tod(); }
+  if (cur.fit !== o.fit || first) setLead(o.fit);
+  if (cur.fit !== o.fit || cur.mate !== who || first) setMate(who, o.fit);
+  cur.fit = o.fit; stage.classList.add('ready');
+  if (first) { first = false; if (motion() && homeOn()) enter(); idleTick(); }
+  else if (motion() && homeOn()) { leadAct('spin', 900); mateAct('hop', 900); shower(16); }
+  document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, scene: cur.scene } }));
+}
+function enter() { /* 進場：小屏和搭檔走到櫃檯旁 */
+  stage.classList.add('entering'); lead.classList.add('walk'); const m = mateSvg(); if (m) m.classList.add('walk');
+  setTimeout(() => { stage.classList.remove('entering'); lead.classList.remove('walk'); if (m) m.classList.remove('walk'); if (!lead.classList.contains('think')) { leadAct('wave', 1900); mateAct('wave', 1900); } }, 1150);
+  let done = false; try { done = sessionStorage.getItem('pt_open') === cur.scene; sessionStorage.setItem('pt_open', cur.scene); } catch (e) {}
+  if (!done) setTimeout(() => { if (document.activeElement !== qin) shower(innerWidth < 700 ? 16 : 34, true); }, 900);
+}
+setInterval(() => { if (cur.scene && cur.tod !== tod() && !document.hidden) { drawScene(cur.scene); cur.tod = tod(); } }, 6e4);
+window.PTStage = { apply, tod, motion, syncMotion, shower, get state() { return Object.assign({}, cur); }, forget() { urlMate = ''; }, nextMate() { urlMate = ''; store.set('mate', 'random'); cur.random = false; cur.mate = ''; setMate(todaysMate(), cur.fit); mateAct('wave', 1700); document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, scene: cur.scene } })); return cur.mate; } };
+
+/* ---------- 樣式 ---------- */
+const css = document.createElement('style'); css.textContent = C.CSS + `
+.stage[data-tod=dawn]{background:linear-gradient(#9CC9E8,#FAD9C0 55%,#FFE9C9 78%)}
+.stage[data-tod=day]{background:linear-gradient(#83C6EC,#BFE3F5 45%,#EAF6F7 75%)}
+.stage[data-tod=dusk]{background:linear-gradient(#5E70B2,#D88C8C 48%,#FFC985 74%)}
+.stage[data-tod=night]{background:linear-gradient(#141D47,#2B3B78 55%,#55669F 80%)}
+#stview{opacity:0;transition:opacity .5s}.stage.ready #stview{opacity:1}
+#stview>div,#stview>i{position:absolute;pointer-events:none}
+.st-tile{inset:0;background-repeat:repeat-x;background-position:50% 100%;background-size:calc(var(--u)*400) calc(var(--u)*200)}
+.st-wave{left:0;width:calc(100% + var(--u)*200);height:calc(var(--u)*40);background-repeat:repeat-x;background-size:calc(var(--u)*200) calc(var(--u)*40)}
+.st-wave.slow{bottom:calc(var(--u)*36)}.st-wave.fast{bottom:calc(var(--u)*18)}
+.st-stars{inset:0 0 45% 0;background-image:radial-gradient(1.4px 1.4px at 12% 30%,#fff,transparent),radial-gradient(1.2px 1.2px at 28% 62%,#fff,transparent),radial-gradient(1.7px 1.7px at 44% 18%,#FFE9B8,transparent),radial-gradient(1.2px 1.2px at 58% 52%,#fff,transparent),radial-gradient(1.6px 1.6px at 71% 26%,#fff,transparent),radial-gradient(1.2px 1.2px at 86% 58%,#FFE9B8,transparent),radial-gradient(1.4px 1.4px at 94% 16%,#fff,transparent),radial-gradient(1.2px 1.2px at 5% 72%,#fff,transparent),radial-gradient(1.3px 1.3px at 36% 84%,#fff,transparent)}
+.st-milky{inset:-10% -20% 40% -20%;background:linear-gradient(104deg,transparent 38%,rgba(214,206,255,.26) 47%,rgba(255,255,255,.34) 50%,rgba(214,206,255,.26) 53%,transparent 62%)}
+.st-orb{left:50%;top:calc(var(--u)*34);width:calc(var(--u)*34);height:calc(var(--u)*34);margin-left:calc(var(--u)*2);border-radius:50%;background:#FFE08A;box-shadow:0 0 0 calc(var(--u)*7) rgba(255,232,150,.35),0 0 0 calc(var(--u)*15) rgba(255,232,150,.18)}
+.stage[data-tod=dusk] .st-orb,.stage[data-tod=dawn] .st-orb{top:calc(var(--u)*58);background:#FFD08A}
+.st-orb.moon{background:radial-gradient(circle at 34% 34%,#FFFBE8 0 12%,transparent 13%),radial-gradient(circle at 66% 62%,#E9DDAE 0 11%,transparent 12%),radial-gradient(circle at 40% 72%,#EDE2B8 0 7%,transparent 8%),#F7EFCB;box-shadow:0 0 0 calc(var(--u)*6) rgba(247,239,203,.16),0 0 0 calc(var(--u)*13) rgba(247,239,203,.08)}
+.st-orb.big1{width:calc(var(--u)*44);height:calc(var(--u)*44);margin-left:calc(var(--u)*-22);top:calc(var(--u)*26)}
+.st-orb.big2{z-index:1;width:calc(var(--u)*86);height:calc(var(--u)*86);margin-left:calc(var(--u)*-43);top:calc(var(--u)*24)}
+.st-tint{inset:0;background:none}.stage[data-tod=dusk] .st-tint{background:linear-gradient(rgba(255,150,90,.12),rgba(130,70,110,.2))}.stage[data-tod=dawn] .st-tint{background:rgba(255,214,170,.16)}
+.stage[data-tod=night] .st-tint{background:linear-gradient(rgba(16,24,70,.18),rgba(16,24,70,.4))}
+.stage[data-scene=christmas] .st-tint,.stage[data-scene=lunarny] .st-tint,.stage[data-scene=lantern] .st-tint,.stage[data-scene=halloween] .st-tint,.stage[data-scene=night] .st-tint,.stage[data-scene=newyear] .st-tint,.stage[data-scene=qixi] .st-tint{background:none}
+.st-prop{left:calc(50% + var(--u)*var(--x));bottom:calc(var(--u)*var(--y));width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--h));margin-left:calc(var(--u)*var(--w)/-2)}
+.st-prop.flip{transform:scaleX(-1)}.st-prop .in,.st-prop svg,.st-mv svg{display:block;width:100%;height:100%;overflow:visible}
+.st-beam{position:absolute;left:50%;top:16%;width:calc(var(--u)*120);height:calc(var(--u)*34);margin-top:calc(var(--u)*-17);transform-origin:0 50%;background:linear-gradient(90deg,rgba(255,240,170,.62),rgba(255,240,170,0));clip-path:polygon(0 46%,100% 0,100% 100%,0 54%);transform:rotate(-170deg)}
+.st-mv{left:0;width:100%;height:calc(var(--u)*var(--h));bottom:calc(var(--u)*var(--y));transform:translate3d(58%,0,0)}
+.st-mv .in{width:calc(var(--u)*var(--w));height:100%}.st-mv.back .in>svg{transform:none}
+.st-fl,.st-up{position:absolute;width:calc(13px*var(--s));height:calc(13px*var(--s));background-size:contain;background-repeat:no-repeat;opacity:0}
+.st-drops{inset:0}
+.st-shoot{width:calc(var(--u)*46);height:2px;left:64%;top:calc(var(--u)*26);background:linear-gradient(90deg,#fff,transparent);transform:rotate(-24deg);opacity:0}
+.st-work{width:calc(var(--u)*56);height:calc(var(--u)*56);margin-left:calc(var(--u)*-28);background-size:contain;background-repeat:no-repeat;opacity:.9}
+.st-desk{position:absolute;z-index:2;left:50%;bottom:calc(var(--u)*7);width:var(--desk);height:calc(var(--desk)*.967);margin-left:calc(var(--desk)*-.46);padding:0;border:0;background:none;cursor:pointer}
+.st-desk svg{display:block;width:100%;height:100%;overflow:visible}.st-treat{transition:transform .3s}
+.st-mate{position:absolute;z-index:3;right:var(--mx);bottom:calc(var(--u)*5);height:var(--mate);width:calc(var(--mate)*.706);padding:0;border:0;background:none;cursor:pointer}
+.clerkwrap::before,.st-mate::before{content:"";position:absolute;inset:2% -8% 14%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.62),rgba(255,255,255,.34) 55%,rgba(255,255,255,0));pointer-events:none}
+.stage[data-tod=night] .clerkwrap::before,.stage[data-tod=night] .st-mate::before{background:radial-gradient(closest-side,rgba(255,226,160,.42),rgba(255,226,160,.2) 55%,rgba(255,226,160,0))}
+.clerkwrap .pup,.st-mate .pup{position:relative}
+/* 只有人物本身能點，旁邊透明的地方讓給桌上的小驚喜 */
+.clerkwrap,.clerkwrap .pup,.st-mate,.st-mate .pup{pointer-events:none}.clerkwrap .hit,.st-mate .hit{pointer-events:all}.st-tag{pointer-events:auto}
+.st-mate .pup{width:100%;height:100%;transform:scaleX(-1)}
+.st-tag{position:absolute;left:50%;bottom:calc(var(--u)*-3);transform:translateX(-50%);color:#fff;border-radius:999px;padding:0 10px;font-size:.8rem;line-height:1.75;white-space:nowrap;font-family:"Huninn","Noto Sans TC",sans-serif}
+.mate-talk .st-tag{opacity:0}
+.stage.solo .st-desk{margin-left:calc(var(--desk)*.1)}
+.st-show{position:fixed;z-index:24;pointer-events:none;overflow:hidden;border-radius:28px}.st-show.wide{inset:0;border-radius:0}
+.st-show i{position:absolute;top:-24px;width:calc(15px*var(--s));height:calc(15px*var(--s));background-size:contain;background-repeat:no-repeat;animation:stShow var(--t) var(--dl) cubic-bezier(.3,.2,.6,1) both}
+.st-show.wide i{--dist:104vh}
+@media (prefers-reduced-motion:no-preference){
+.fx-on .st-mv{animation:stGo var(--t) var(--dl) linear infinite}.fx-on .st-mv.back{animation-name:stBack}
+.fx-on .st-mv .bob{animation:stBob 2.6s ease-in-out infinite alternate}.fx-on .st-mv .glide{animation:stGlide 7s ease-in-out infinite alternate}
+.fx-on .st-mv .fly{animation:stFly 5s ease-in-out infinite alternate}.fx-on .st-mv .hopp{animation:stHop .62s cubic-bezier(.3,.1,.5,1) infinite}
+.fx-on .st-prop .sway{animation:stSway 5.4s ease-in-out infinite alternate;transform-origin:50% 100%}.fx-on .st-prop .wind{animation:stWind 1.9s ease-in-out infinite alternate}
+.fx-on .st-prop .float{animation:stFloat 5s ease-in-out infinite alternate}
+.fx-on .st-wave.slow{animation:stWave 15s linear infinite}.fx-on .st-wave.fast{animation:stWave 9s linear infinite reverse}
+.fx-on .st-fl{animation:stFall var(--t) var(--dl) linear infinite}.fx-on .st-up{animation:stRise var(--t) var(--dl) ease-in-out infinite}
+.fx-on .st-shoot{animation:stShoot 9s 2s ease-in infinite}.fx-on .st-work{animation:stWork 3.9s ease-out infinite both}
+.fx-on .st-beam{animation:stBeam 9s ease-in-out infinite alternate}
+.fx-on .st-bulb{animation:pupBulb 1.5s steps(2,jump-none) infinite alternate}.fx-on .st-twinkle{animation:pupBulb 1.9s steps(2,jump-none) infinite alternate}.fx-on .st-glowy{animation:pupBulb 1.7s steps(3,jump-none) infinite alternate}
+.fx-on .st-sway{animation:pupSwing 3.4s ease-in-out infinite alternate}.fx-on .st-bobby{animation:stBob 2.4s ease-in-out infinite alternate}
+.fx-on .st-flap{animation:stFlap .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 40%}.fx-on .st-flutter{animation:stFlut .24s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 50%}
+.fx-on .st-row{animation:stRow .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:30% 0}.fx-on .st-step{animation:stStep .22s ease-in-out infinite alternate}.fx-on .st-nodhead{animation:stNod .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:80% 80%}
+.fx-on .st-desk .st-treat{animation:stTreat 4.8s ease-in-out infinite}.fx-on .st-desk.open .st-treat{animation:stOpen .7s ease-out 1}
+.fx-on .st-desk .steam{animation:pupSteam 2.8s ease-in-out infinite}
+.fx-on .st-desk .spinny{animation:pupTurn 2.4s linear infinite}.fx-on .st-desk .swingy{animation:pupSwing 2.6s ease-in-out infinite alternate}
+.fx-on .stage.entering .clerkwrap{animation:stInL 1.15s cubic-bezier(.3,.5,.4,1) both}.fx-on .stage.entering .st-mate{animation:stInR 1.15s cubic-bezier(.3,.5,.4,1) both}
+}
+.stage.st-paused #stview *,.stage.st-paused .st-desk *,.stage.st-paused .pup *,.fx-rest #stview *,.fx-rest .st-desk *,.fx-rest .pup *,.fx-rest #ptfall i,.fx-rest #ptpass,.fx-rest #ptgarland *{animation-play-state:paused!important}
+.st-desk:focus-visible,.st-mate:focus-visible{outline:3px solid var(--sun);outline-offset:-2px;border-radius:14px}
+@keyframes stGo{from{transform:translate3d(calc(var(--u)*var(--w)*-1.05),0,0)}to{transform:translate3d(102%,0,0)}}
+@keyframes stBack{from{transform:translate3d(102%,0,0)}to{transform:translate3d(calc(var(--u)*var(--w)*-1.05),0,0)}}
+@keyframes stBob{from{transform:translateY(2%) rotate(-1.2deg)}to{transform:translateY(-6%) rotate(1.6deg)}}
+@keyframes stGlide{from{transform:translateY(10%)}to{transform:translateY(-22%) rotate(-3deg)}}
+@keyframes stFly{0%{transform:translate(0,0)}30%{transform:translate(30%,-90%) rotate(10deg)}60%{transform:translate(-20%,-20%) rotate(-8deg)}100%{transform:translate(20%,-150%)}}
+@keyframes stHop{0%,100%{transform:translateY(0)}45%{transform:translateY(-42%)}}
+@keyframes stSway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.7deg)}}
+@keyframes stWind{from{transform:rotate(2deg) skewX(-1deg)}to{transform:rotate(6deg) skewX(-4deg)}}
+@keyframes stFloat{from{transform:translateY(4%)}to{transform:translateY(-9%) rotate(2deg)}}
+@keyframes stWave{to{transform:translate3d(calc(var(--u)*-200),0,0)}}
+@keyframes stFall{0%{transform:translate3d(0,-20px,0) rotate(0);opacity:0}8%{opacity:.95}85%{opacity:.95}100%{transform:translate3d(calc(var(--sx)*1px),calc(var(--sh)*.9),0) rotate(320deg);opacity:0}}
+@keyframes stRise{0%{transform:translate3d(0,calc(var(--sh)*.82),0);opacity:0}15%{opacity:.95}60%{opacity:.75}100%{transform:translate3d(calc(var(--sx)*1px),calc(var(--sh)*.08),0);opacity:0}}
+@keyframes stShoot{0%,88%{opacity:0;transform:rotate(-24deg) translateX(0)}90%{opacity:1}97%,100%{opacity:0;transform:rotate(-24deg) translateX(calc(var(--u)*-110))}}
+@keyframes stWork{0%{transform:scale(.1);opacity:0}14%{opacity:1}55%{transform:scale(1);opacity:.9}80%,100%{transform:scale(1.12);opacity:0}}
+@keyframes stBeam{from{transform:rotate(-184deg)}to{transform:rotate(-150deg)}}
+@keyframes stFlap{from{transform:scaleY(1)}to{transform:scaleY(.62)}}
+@keyframes stFlut{from{transform:scaleX(1)}to{transform:scaleX(.35)}}
+@keyframes stRow{from{transform:rotate(-16deg)}to{transform:rotate(20deg)}}
+@keyframes stStep{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+@keyframes stNod{from{transform:rotate(-5deg)}to{transform:rotate(6deg) translateY(-3px)}}
+@keyframes stTreat{0%,86%,100%{transform:translate(60px,30px)}90%{transform:translate(60px,22px) rotate(-5deg)}94%{transform:translate(60px,30px) rotate(4deg)}}
+@keyframes stOpen{30%{transform:translate(60px,4px) scale(1.25) rotate(-10deg)}60%{transform:translate(60px,10px) scale(1.2) rotate(9deg)}}
+@keyframes stInL{from{transform:translateX(-120%)}}
+@keyframes stInR{from{transform:translateX(120%)}}
+@keyframes stShow{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}10%{opacity:1}75%{opacity:1}100%{transform:translate3d(calc(var(--sx)*1px),var(--dist,320px),0) rotate(420deg);opacity:0}}
+@media print{.stage,.st-show{display:none!important}}
+`; document.head.appendChild(css);
+})();

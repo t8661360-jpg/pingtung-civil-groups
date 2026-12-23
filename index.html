@@ -58,7 +58,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nav::-webkit-scrollbar{display:none}
 .nav a{white-space:nowrap;text-decoration:none;color:var(--muted);padding:8px 13px;border-radius:10px;font-size:.95rem;font-weight:500}
 .nav a:hover{color:var(--ink);background:var(--soft2)}
-.nav a[aria-current="page"]{color:var(--primary);background:var(--soft)}
+.nav a[aria-current="page"]{color:var(--primary-t,var(--primary));background:var(--soft)}
 @media (max-width:900px){.top-in{flex-wrap:wrap;gap:6px;padding:10px 16px}.nav{margin-left:0;width:100%}html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 128px)}}
 
 main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
@@ -66,65 +66,41 @@ main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
 .view{display:none}.view.on{display:block}
 
 .hero{display:grid;grid-template-columns:330px 1fr;gap:28px;align-items:start}
-.clerkcard{position:sticky;top:96px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding:20px 20px 0;box-shadow:var(--shadow);overflow:hidden}
-.status{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:var(--muted)}
-.live{display:inline-flex;align-items:center;gap:6px}
-.live i{width:8px;height:8px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 4px color-mix(in srgb,var(--leaf) 25%,transparent)}
-.qno{background:var(--soft);border-radius:8px;padding:2px 10px;color:var(--ink)}
+.clerkcard{--sh:372px;--lead:276px;--mate:226px;--desk:118px;--tb:84px;--lx:-14px;--mx:-12px;position:sticky;top:96px;background:var(--surface);border:1px solid var(--line);border-radius:28px;padding-bottom:var(--tb);box-shadow:var(--shadow);overflow:hidden;overflow:clip}
+/* 櫃檯小舞台：先畫出地板和小屏，風景、搭檔、動作由 stage.js 補上 */
+.stage{--u:calc(var(--sh)/200);position:relative;height:var(--sh);overflow:hidden;overflow:clip;background:linear-gradient(#83C6EC,#BFE3F5 45%,#EAF6F7 75%)}
+#stview{position:absolute;inset:0}
+.st-floor{position:absolute;z-index:1;left:0;right:0;bottom:0;height:calc(var(--u)*19);background:repeating-linear-gradient(90deg,transparent 0 45px,rgba(120,72,30,.16) 45px 47px),linear-gradient(#EBCB9F,#D6A973);border-top:calc(var(--u)*1.6) solid #C4925A}
+.clerkwrap{position:absolute;z-index:3;left:var(--lx);bottom:calc(var(--u)*4);height:var(--lead);width:calc(var(--lead)*.706);cursor:pointer}
+.clerkwrap svg{display:block;width:100%;height:100%;overflow:visible}
+.clerk .mTalk,.clerk .mO,.clerk .eyesHappy,.clerk .note,.clerk .pen,.clerk .dots,.clerk .fxheart,.clerk .palm{opacity:0}
+.clerk .foreL{transform-origin:75px 214px;transform:rotate(-72deg);transform-box:view-box}.clerk .hold{transform:rotate(63deg);transform-box:view-box}
+.status{position:absolute;z-index:6;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.82rem;pointer-events:none}
+.live,.qno{background:color-mix(in srgb,var(--surface) 90%,transparent);color:var(--ink);border-radius:999px;padding:3px 11px}
+.live{display:inline-flex;align-items:center;gap:7px}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 25%,transparent)}
 .qno b{font-variant-numeric:tabular-nums;color:var(--primary)}
-.clerkwrap{position:relative;cursor:pointer;margin-top:6px}
-.clerkwrap svg{display:block;width:100%;height:auto}
-.nudge{position:absolute;left:8px;right:8px;bottom:10px;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 14px;font-size:.92rem;line-height:1.5;opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .3s,transform .3s}
-.nudge::after{content:"";position:absolute;left:50%;top:-8px;border:8px solid transparent;border-bottom-color:var(--ink);border-top:0;transform:translateX(-50%)}
-.nudge.show{opacity:1;transform:none;pointer-events:auto}
-.nudge button{background:var(--sun);color:#3A2400;border:0;border-radius:999px;padding:3px 12px;margin-top:6px;cursor:pointer;font-size:.88rem;font-weight:700}
-.clerkprompt{display:none}
-.nameplate{margin:0 -20px;background:var(--primary);color:var(--primary-ink);padding:14px 20px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
-.nameplate .n{font-size:1.35rem;line-height:1.2}
-.nameplate small{display:block;opacity:.85;font-size:.82rem}
-.mood{font-size:.85rem;background:rgba(255,255,255,.18);border-radius:999px;padding:3px 10px;white-space:nowrap}
-.clerk .armUp,.clerk .armChin,.clerk .dots,.clerk .mTalk,.clerk .hearts{opacity:0}
-.clerk .body{transform-origin:160px 300px}
-.clerk .pupils{transition:transform .35s ease}
-.clerk .lid{transform-origin:center;transform-box:fill-box;transform:scaleY(0)}
-.clerk.wave .armUp{opacity:1}.clerk.wave .armDown{opacity:0}
-.clerk.think .armChin,.clerk.think .dots{opacity:1}.clerk.think .armDown{opacity:0}
-.clerk.think .pupils{transform:translate(4px,-5px)}
-.clerk.listen .pupils{transform:translate(3px,5px)}
-.clerk.talk .mTalk{opacity:1}.clerk.talk .mSmile{opacity:0}
-.clerk.point .pupils{transform:translate(6px,0)}
-.clerk.happy .hearts{opacity:1}
-.clerk.happy .mSmile{stroke-width:5}
-@media (prefers-reduced-motion:no-preference){
-  .clerk .body{animation:breathe 4.2s ease-in-out infinite}
-  @keyframes breathe{50%{transform:translateY(-2px) scale(1.004)}}
-  .clerk .lid{animation:blink 5.5s infinite}
-  @keyframes blink{0%,95%,100%{transform:scaleY(0)}97%{transform:scaleY(1)}}
-  .clerk.wave .armUp{animation:wave .55s ease-in-out 4 alternate;transform-origin:212px 208px;transform-box:view-box}
-  @keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
-  .clerk.talk .mTalk{animation:talk .28s ease-in-out infinite alternate;transform-origin:160px 146px;transform-box:view-box}
-  @keyframes talk{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-  .clerk.think .dots circle{animation:dot 1.2s infinite}
-  .clerk.think .dots circle:nth-child(2){animation-delay:.2s}.clerk.think .dots circle:nth-child(3){animation-delay:.4s}
-  @keyframes dot{0%,100%{opacity:.25}50%{opacity:1}}
-  .clerk.nod .head{animation:nod .5s ease-in-out 2;transform-origin:160px 160px;transform-box:view-box}
-  @keyframes nod{50%{transform:rotate(-4deg) translateY(3px)}}
-  .clerk.happy .body{animation:happyBounce .55s ease-in-out 2}
-  .clerk.happy .hearts{animation:heartFloat 1.4s ease-out both}
-  @keyframes happyBounce{50%{transform:translateY(-7px) scale(1.015)}}
-  @keyframes heartFloat{0%{transform:translateY(12px);opacity:0}35%{opacity:1}100%{transform:translateY(-14px);opacity:0}}
-}
+.nudge{display:none}
+/* 說話框：固定留兩行高，話多的時候往上長，不會把下面的內容推來推去 */
+.talkbox{position:absolute;z-index:7;left:0;right:0;bottom:0;min-height:var(--tb);display:flex;align-items:center;gap:10px;background:var(--surface);border-top:3px solid var(--primary);padding:17px 12px 11px 16px}
+.tb-name{position:absolute;left:12px;top:-17px;display:flex;align-items:center;gap:8px;background:var(--primary);color:var(--primary-ink);border-radius:999px;padding:2px 6px 2px 15px;font-size:1.06rem;line-height:1.7}
+.tb-name .mood{font-size:.76rem;line-height:1.7;background:rgba(255,255,255,.2);border-radius:999px;padding:0 9px;white-space:nowrap}
+.tb-name.is-mate .mood{display:none}.tb-name.is-mate{left:auto;right:14px;padding-right:15px}
+.tb-text{flex:1;min-width:0;font-size:.95rem;line-height:1.5}
+.clerkprompt{display:none}.clerkprompt.show{display:block}.clerkprompt.show+.tb-idle{display:none}.tb-idle{margin:0;color:var(--muted)}
+.clerkprompt button{display:inline-block;margin:6px 0 0;border:0;border-radius:999px;background:var(--primary);color:var(--primary-ink);padding:6px 14px;min-height:36px;font-weight:700;font-size:.92rem;text-align:left;cursor:pointer}.clerkprompt br{display:none}.clerkprompt span+button{display:block}
 
 .board{background:var(--surface);border:2px solid var(--primary);border-radius:28px;box-shadow:var(--shadow);position:relative;min-height:460px;display:flex;flex-direction:column}
 .board::before{content:"";position:absolute;left:-14px;top:120px;width:24px;height:24px;background:var(--surface);border-left:2px solid var(--primary);border-bottom:2px solid var(--primary);transform:rotate(45deg);border-radius:0 0 0 6px}
-@media (max-width:960px){.hero{grid-template-columns:minmax(0,1fr);gap:14px}.hero>*{min-width:0}.clerkcard{position:relative;top:0;display:grid;grid-template-columns:120px 1fr;gap:0 14px;padding:14px 14px 0;align-items:end}.clerkcard .status{grid-column:1/-1}.clerkwrap{grid-row:2}.nameplate{grid-column:2;grid-row:2;margin:0 -14px 0 0;border-radius:18px 0 0 0;align-self:end}.nudge{display:none}.mood{display:none}.clerkprompt.show{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;gap:10px;background:var(--soft2);border-top:1px solid var(--line);margin:0 -14px;padding:10px 14px;font-size:.92rem;line-height:1.45}.clerkprompt button{flex-shrink:0;border:0;border-radius:999px;background:var(--primary);color:var(--primary-ink);padding:7px 12px;font-weight:700}.board::before{left:60px;top:-14px;border-left:2px solid var(--primary);border-top:2px solid var(--primary);border-bottom:0;border-radius:6px 0 0 0}}
+@media (max-width:960px){.hero{grid-template-columns:minmax(0,1fr);gap:16px}.hero>*{min-width:0}.clerkcard{--sh:206px;--lead:162px;--mate:142px;--desk:90px;--tb:78px;--lx:2px;--mx:6px;position:relative;top:0}.board::before{left:60px;top:-14px;border-left:2px solid var(--primary);border-top:2px solid var(--primary);border-bottom:0;border-radius:6px 0 0 0}}
+@media (min-width:641px) and (max-width:960px){.clerkcard{--sh:250px;--lead:208px;--mate:178px;--desk:112px;--lx:10%;--mx:10%}}
 .boardbody{padding:28px 32px 24px;flex:1}
 @media (max-width:640px){.boardbody{padding:20px 18px}}
 .qline{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:.95rem;margin-bottom:10px}
 .qline b{color:var(--ink);font-weight:500}
-.qline .who{flex-shrink:0;background:var(--soft);color:var(--primary);border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:700;line-height:1.9}
+.qline .who{flex-shrink:0;background:var(--soft);color:var(--primary-t,var(--primary));border-radius:6px;padding:0 8px;font-size:.8rem;font-weight:700;line-height:1.9}
 .atitle{font-size:clamp(1.45rem,2.6vw,1.9rem);font-weight:900;line-height:1.3}
-.acat{display:inline-block;font-size:.8rem;font-weight:700;color:var(--primary);background:var(--soft);border-radius:6px;padding:1px 10px;margin-bottom:8px}
+.acat{display:inline-block;font-size:.8rem;font-weight:700;color:var(--primary-t,var(--primary));background:var(--soft);border-radius:6px;padding:1px 10px;margin-bottom:8px}
 .summary{margin:14px 0 0;font-size:1.12rem;line-height:1.8;padding:14px 18px;background:var(--soft2);border-radius:16px;border-left:5px solid var(--sun)}
 .summary:has(>.answer-first){background:none;border:0;padding:0;border-radius:0}
 .sec{margin-top:22px}
@@ -152,7 +128,7 @@ main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
 .gcard.hit{border:2px solid var(--primary);background:var(--surface)}
 .gname{font-weight:900;font-size:1.06rem;line-height:1.45}
 .gtags{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
-.gtags span{font-size:.78rem;font-weight:700;background:var(--soft);color:var(--primary);border-radius:6px;padding:0 8px}
+.gtags span{font-size:.78rem;font-weight:700;background:var(--soft);color:var(--primary-t,var(--primary));border-radius:6px;padding:0 8px}
 .gtags span.dead{background:transparent;border:1px solid var(--danger);color:var(--danger)}
 #formhead{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
 #formhead:empty{display:none}
@@ -307,42 +283,22 @@ footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
 <section class="view on" id="v-home">
   <div class="hero">
     <aside class="clerkcard" aria-label="櫃檯服務員小屏">
-      <div class="status"><span class="live"><i></i>線上服務中</span><span class="qno">服務號碼 <b id="qno">0001</b></span></div>
-      <div class="clerkwrap" id="clerkwrap" title="點我打招呼">
-        <div class="nudge" id="nudge" role="status"></div>
-        <svg class="clerk" id="clerk" viewBox="0 0 320 300" role="img" aria-label="櫃檯服務員小屏">
-          <circle cx="160" cy="150" r="120" fill="var(--soft)"/>
-          <g class="dots" fill="var(--primary)"><circle cx="232" cy="62" r="6"/><circle cx="252" cy="48" r="7.5"/><circle cx="276" cy="34" r="9"/></g>
-          <g class="hearts" fill="#DE5F72" aria-hidden="true"><path d="M66 78c-10-10-26 7 0 25 26-18 10-35 0-25z"/><path d="M256 86c-8-8-20 6 0 20 20-14 8-28 0-20z"/></g>
-          <g class="body">
-            <path d="M74 300 C74 222 108 196 160 196 C212 196 246 222 246 300 Z" fill="#C2531A"/>
-            <path d="M136 198 L160 236 L184 198 Z" fill="#FFF8F0"/>
-            <path d="M136 198 L160 236 L150 250 L126 206 Z" fill="#A9440F"/><path d="M184 198 L160 236 L170 250 L194 206 Z" fill="#A9440F"/>
-            <path d="M146 200 C146 230 150 250 160 262 M174 200 C174 230 170 250 160 262" stroke="#F4B23A" stroke-width="3" fill="none"/>
-            <rect x="148" y="258" width="24" height="30" rx="4" fill="#fff" stroke="#F4B23A" stroke-width="2"/>
-            <path d="M160 280s-6-3.6-6-7.6a3 3 0 0 1 6-1.5 3 3 0 0 1 6 1.5c0 4-6 7.6-6 7.6z" fill="#DE5F72"/>
-            <g class="armDown"><path d="M96 232 C88 252 92 280 104 300 L124 300 C114 278 112 256 116 236 Z" fill="#B24A14"/><path d="M224 232 C232 252 228 280 216 300 L196 300 C206 278 208 256 204 236 Z" fill="#B24A14"/></g>
-            <g class="armChin"><path d="M96 232 C88 252 92 280 104 300 L124 300 C114 278 112 256 116 236 Z" fill="#B24A14"/><path d="M222 226 C238 240 214 262 192 190 L204 182 C220 232 232 222 222 226 Z" fill="#B24A14"/><circle cx="196" cy="180" r="13" fill="#F4C3A0"/></g>
-            <g class="armUp"><path d="M96 232 C88 252 92 280 104 300 L124 300 C114 278 112 256 116 236 Z" fill="#B24A14"/><path d="M206 214 C222 190 236 160 244 128 L260 134 C252 168 236 200 222 226 Z" fill="#B24A14"/><circle cx="252" cy="118" r="16" fill="#F4C3A0"/><path d="M244 104 v-12 M252 102 v-14 M260 104 v-12" stroke="#F4C3A0" stroke-width="7" stroke-linecap="round"/></g>
-            <rect x="146" y="168" width="28" height="32" rx="10" fill="#EBB48E"/>
-            <g class="head">
-              <path d="M96 116 C88 54 132 36 162 38 C200 40 230 66 222 122 C232 150 226 178 210 188 L208 120 Z M98 120 L112 188 C94 178 88 150 98 120 Z" fill="#3B2A22"/>
-              <circle cx="160" cy="122" r="58" fill="#F6CBA8"/>
-              <circle cx="104" cy="128" r="10" fill="#F6CBA8"/><circle cx="216" cy="128" r="10" fill="#F6CBA8"/>
-              <path d="M102 118 C104 72 136 60 164 62 C192 64 214 82 218 116 C200 94 176 84 150 86 C130 88 114 98 102 118 Z" fill="#3B2A22"/>
-              <circle cx="104" cy="140" r="4" fill="#F4B23A"/><circle cx="216" cy="140" r="4" fill="#F4B23A"/>
-              <g class="pupils"><ellipse cx="138" cy="124" rx="6" ry="7.5" fill="#2D1F18"/><ellipse cx="182" cy="124" rx="6" ry="7.5" fill="#2D1F18"/><circle cx="140" cy="121" r="2" fill="#fff"/><circle cx="184" cy="121" r="2" fill="#fff"/></g>
-              <rect class="lid" x="130" y="115" width="16" height="18" rx="8" fill="#F6CBA8"/><rect class="lid" x="174" y="115" width="16" height="18" rx="8" fill="#F6CBA8"/>
-              <path d="M126 108 q12 -7 22 -1 M172 107 q10 -6 22 1" stroke="#3B2A22" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-              <ellipse cx="124" cy="144" rx="10" ry="6" fill="#F08A80" opacity=".45"/><ellipse cx="196" cy="144" rx="10" ry="6" fill="#F08A80" opacity=".45"/>
-              <path class="mSmile" d="M144 146 Q160 162 176 146" stroke="#7A3A26" stroke-width="4" fill="none" stroke-linecap="round"/>
-              <ellipse class="mTalk" cx="160" cy="151" rx="11" ry="9" fill="#7A3A26"/>
-            </g>
-          </g>
-        </svg>
+      <div class="stage" id="stage">
+        <div id="stview" aria-hidden="true"></div>
+        <div class="st-floor" aria-hidden="true"></div>
+        <button type="button" class="st-desk" id="stdesk" aria-label="打開桌上的小驚喜，看這個月的會務提醒" title="點我看小驚喜" hidden></button>
+        <div class="clerkwrap" id="clerkwrap" title="點我打招呼">
+          <div class="nudge" id="nudge"></div>
+          <!-- 這張小屏由 cast.js 的 PTCast.svg('ping') 產生，改造型請改 cast.js，再用 test-20261223-stage.cjs 裡的說明更新 -->
+          <svg id="clerk" class="pup has-hold clerk" data-who="ping" data-fit="uniform" viewBox="0 0 240 340" role="img" aria-label="櫃檯服務員小屏"><defs><radialGradient id="fc1" cx="42%" cy="34%" r="78%"><stop offset="0" stop-color="#FDE0C6"/><stop offset="1" stop-color="#F3BE97"/></radialGradient><linearGradient id="sc1" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#DB6A2B"/><stop offset="1" stop-color="#B94A12"/></linearGradient></defs><ellipse class="shade" cx="120" cy="325" rx="56" ry="8" fill="rgba(35,22,14,.2)"/><rect class="hit" x="58" y="16" width="124" height="312" fill="none"/><g transform="translate(0.0 0.0) scale(1)"><g class="all"><g class="behind"><g transform="translate(120 208)"></g></g><g class="leg legL" style="transform-origin:103px 242px"><path d="M103 242V302" fill="none" stroke="#4A3A5A" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><path d="M90 318c0-13 5-17 13-17s13 4 13 17c0 5-4 7-13 7s-13-2-13-7Z" fill="#3A2A24"/><path d="M94 321h18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g><g class="leg legR" style="transform-origin:137px 242px"><path d="M137 242V302" fill="none" stroke="#4A3A5A" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><path d="M124 318c0-13 5-17 13-17s13 4 13 17c0 5-4 7-13 7s-13-2-13-7Z" fill="#3A2A24"/><path d="M128 321h18" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g><g class="upper"><rect x="107" y="144" width="26" height="24" rx="10" fill="#F3BE97"/><path d="M80 180C86 165 102 159 120 159S154 165 160 180C168 200 170 224 169 250 154 259 86 259 71 250 70 224 72 200 80 180Z" fill="url(#sc1)"/><path d="M102 160L120 196 138 160C128 157 112 157 102 160Z" fill="#FFF8F0"/><path d="M102 160L120 196 110 212 90 170ZM138 160L120 196 130 212 150 170Z" fill="#A9440F"/><path d="M120 210V254" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="120" cy="236" r="3" fill="#FFE3B8"/><path d="M104 162C106 186 112 200 120 208M136 162C134 186 128 200 120 208" fill="none" stroke="#F4B23A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><rect x="107" y="206" width="26" height="31" rx="4" fill="#fff" stroke="#F4B23A" stroke-width="2.400"/><g transform="translate(120 221) scale(0.78)"><path d="M0 9C-13 0-10-10-4.500-10-1.500-10 0-7.500 0-6.500 0-7.500 1.500-10 4.500-10 10-10 13 0 0 9Z" fill="#DE5F72"/></g><g class="arm armL"><path d="M82 184L75 214" fill="none" stroke="#C2531A" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/><g class="fore foreL"><path d="M75 214L74 236" fill="none" stroke="#C2531A" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 240h16" fill="none" stroke="#FFF3E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g class="hold" style="transform-origin:74px 246px"><g transform="translate(74 246) scale(1.16)"><path d="M-22-30H-4L2-24H24V14C24 17 22 18 20 18H-18C-21 18-22 17-22 14Z" fill="#F0A93A"/><rect x="-18" y="-26" width="38" height="36" rx="2" fill="#fff"/><path d="M-11-17H13M-11-9H13M-11-1H4" fill="none" stroke="#E3D3C2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M-22-16H24V14C24 17 22 18 20 18H-18C-21 18-22 17-22 14Z" fill="#FFC95C"/><g transform="translate(1 2) scale(0.8)"><path d="M0 9C-13 0-10-10-4.500-10-1.500-10 0-7.500 0-6.500 0-7.500 1.500-10 4.500-10 10-10 13 0 0 9Z" fill="#DE5F72"/></g></g></g><g class="note" style="transform-origin:74px 246px"><g transform="translate(74 246)"><rect x="-20" y="-26" width="36" height="44" rx="3" fill="#fff" stroke="#E3C9AE" stroke-width="2"/><path d="M-13-16H9M-13-7H9M-13 2H3" fill="none" stroke="#D9C6B2" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g><circle cx="74" cy="246" r="10.5" fill="#F6CBA8"/><ellipse cx="82" cy="242" rx="4" ry="6" fill="#F6CBA8" transform="rotate(30 82 242)"/></g></g><g class="arm armR"><path d="M158 184L165 214" fill="none" stroke="#C2531A" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/><g class="fore foreR"><path d="M165 214L166 236" fill="none" stroke="#C2531A" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="M158 240h16" fill="none" stroke="#FFF3E3" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><g class="pen" style="transform-origin:166px 246px"><g transform="translate(166 246)"><path d="M4-14L-6 16" fill="none" stroke="#3D7FB6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M-6 16L-8 21" fill="none" stroke="#2D1F18" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g><g class="palm"><path d="M160 251L157 262M166 253L166 266M172 251L175 262" fill="none" stroke="#F6CBA8" stroke-width="6.4" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="166" cy="246" r="10.5" fill="#F6CBA8"/><ellipse cx="158" cy="242" rx="4" ry="6" fill="#F6CBA8" transform="rotate(-30 158 242)"/></g></g><g class="head"><path d="M58 104C50 42 90 24 121 24S192 42 182 104C190 132 188 156 174 164 162 170 152 164 150 154H90C88 164 78 170 66 164 52 156 50 132 58 104Z" fill="#33241D"/><ellipse cx="66" cy="110" rx="7.5" ry="9.5" fill="#F6CBA8"/><ellipse cx="174" cy="110" rx="7.5" ry="9.5" fill="#F6CBA8"/><circle cx="66" cy="122" r="3.6" fill="#F4B23A"/><circle cx="174" cy="122" r="3.6" fill="#F4B23A"/><path d="M67 100C67 66 90 52 120 52S173 66 173 100C173 134 150 154 120 154S67 134 67 100Z" fill="url(#fc1)"/><g class="brows"><path d="M91 91q8 -5.500 17 -1.500M132 89.5q9 -4 17 1.500" fill="none" stroke="#3B2A22" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></g><g class="eyes" style="transform-origin:120px 108px"><g class="look"><ellipse cx="100" cy="108" rx="6.6" ry="8.6" fill="#2D1F18"/><circle cx="102.2" cy="104.6" r="2.600" fill="#fff"/><circle cx="97.6" cy="111.4" r="1.300" fill="#fff" opacity=".8"/><path d="M94 102l-4.5 -3.500" fill="none" stroke="#2D1F18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="140" cy="108" rx="6.6" ry="8.6" fill="#2D1F18"/><circle cx="142.2" cy="104.6" r="2.600" fill="#fff"/><circle cx="137.6" cy="111.4" r="1.300" fill="#fff" opacity=".8"/><path d="M146 102l4.5 -3.500" fill="none" stroke="#2D1F18" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></g><g class="eyesHappy"><path d="M92 110q8 -9 16 0M132 110q8 -9 16 0" fill="none" stroke="#2D1F18" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g><g class="cheeks"><ellipse cx="85" cy="125" rx="9" ry="5.5" fill="#F0857A" opacity=".5"/><ellipse cx="155" cy="125" rx="9" ry="5.5" fill="#F0857A" opacity=".5"/></g><path d="M118 119q2 1.800 4 0" fill="none" stroke="#D99A72" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><g class="mouths" style="transform-origin:120px 130px"><g class="mSmile"><path d="M109 130q11 10 22 0" fill="none" stroke="#8A3F2B" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g><g class="mTalk"><path d="M109 128h22c0 9-5 14-11 14s-11-5-11-14Z" fill="#8A3F2B"/><path d="M113 137c4-4 10-4 14 0-4 5-10 5-14 0Z" fill="#E8716B"/></g><g class="mO"><ellipse cx="120" cy="133" rx="5" ry="6" fill="#8A3F2B"/></g></g><path d="M62 104C58 56 90 34 122 34 156 34 182 58 178 104 172 86 160 74 143 68 138 78 122 86 104 87 86 88 72 92 62 104Z" fill="#3B2A22"/><path d="M84 58C94 48 108 43 123 43" fill="none" stroke="#6B4A3A" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/><g transform="translate(164 74) rotate(12)"><path d="M0 9C-13 0-10-10-4.500-10-1.500-10 0-7.500 0-6.500 0-7.500 1.500-10 4.500-10 10-10 13 0 0 9Z" fill="#DE5F72"/></g><g class="hat"></g></g><g class="neck"><g transform="translate(120 163)"></g></g></g></g></g><g class="fxheart"><g transform="translate(188 62) rotate(12) scale(1.5)"><path d="M0 9C-13 0-10-10-4.500-10-1.500-10 0-7.500 0-6.500 0-7.500 1.500-10 4.500-10 10-10 13 0 0 9Z" fill="#DE5F72"/></g><g transform="translate(52 74) rotate(-14) scale(1.1)"><path d="M0 9C-13 0-10-10-4.500-10-1.500-10 0-7.500 0-6.500 0-7.500 1.500-10 4.500-10 10-10 13 0 0 9Z" fill="#F08394"/></g><g transform="translate(204 98) rotate(6) scale(0.9)"><path d="M0 9C-13 0-10-10-4.500-10-1.500-10 0-7.500 0-6.500 0-7.500 1.500-10 4.500-10 10-10 13 0 0 9Z" fill="#F4B23A"/></g></g><g class="dots"><circle cx="182" cy="44" r="6" fill="currentColor"/><circle cx="200" cy="30" r="7.5" fill="currentColor"/><circle cx="222" cy="14" r="9" fill="currentColor"/></g></svg>
+        </div>
+        <button type="button" class="st-mate" id="stmate" hidden></button>
+        <div class="status"><span class="live"><i></i>線上服務中</span><span class="qno">服務號碼 <b id="qno">0001</b></span></div>
       </div>
-      <div class="nameplate"><div><div class="n hu">小屏</div><small>人民團體服務專員</small></div><span class="mood" id="mood">歡迎光臨</span></div>
-      <div class="clerkprompt" id="clerkprompt" role="status"></div>
+      <div class="talkbox">
+        <div class="tb-name"><span class="n hu" id="tbname">小屏</span><span class="mood" id="mood">歡迎光臨</span></div>
+        <div class="tb-text"><div class="clerkprompt" id="clerkprompt" role="status"></div><p class="tb-idle">我是人民團體服務專員，有問題直接打字問我。</p></div>
+      </div>
     </aside>
     <section class="board" aria-label="櫃檯回覆">
       <div class="boardbody" id="board" aria-live="polite"></div>
@@ -4346,11 +4302,14 @@ touch();
 <script src="dialogue.js?v=20261223-dlg16"></script>
 <script src="deadline-calc.js?v=20261222-dc1"></script>
 <script src="prepare.js?v=20261222-pp1"></script>
-<script src="site-tools.js?v=20261223-st4"></script>
+<script src="site-tools.js?v=20261223-st5"></script>
 <script src="count-calc.js?v=20261223-cc2"></script>
 <script src="group-service.js?v=20261223-gs6"></script>
-<script src="clerk-roam.js?v=20261222-roam3"></script>
-<script src="festive.js?v=20261222-seat1" defer></script>
+<script src="cast.js?v=20261223-ct1"></script>
+<script src="stage-art.js?v=20261223-sa1"></script>
+<script src="clerk-roam.js?v=20261223-roam4"></script>
+<script src="stage.js?v=20261223-sg1"></script>
+<script src="festive.js?v=20261223-fv1" defer></script>
 </body>
 </html>
 

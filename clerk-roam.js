@@ -1,18 +1,20 @@
 /* 小屏走動版（clerk-roam.js）
-   一個會在網頁上走動的全身版小屏：
+   一個會在網頁上走動的全身版小屏（造型和首頁櫃檯小舞台相同，跟著節日和季節換裝，圖在 cast.js）：
    - 滑鼠移到法條上（或手機點開法條），小屏會走到旁邊，用站內已收錄的「逐條法規說明」講這一條的重點。
      說明文字只取自 data/knowledge.json 的逐條法規說明（articleRows），這裡不另外寫法律內容；查不到就請民眾看原文。
-   - 換頁時走出來介紹這一頁怎麼用，手上的道具會跟著換（法規：書；查詢：放大鏡；書表：資料夾；聯絡：手機；辦理：導覽旗）。
+   - 換頁時走出來介紹這一頁怎麼用，手上的道具會跟著換；有時候由今天的搭檔出來介紹。
    - 滑鼠移到上方選單，會說明那一頁可以做什麼。
    - 點小屏可以請她休息（記在這台裝置），左下角的小圓鈕可以再叫她出來。
-   - 系統設定「減少動態效果」時不播走路動畫，直接出現在定位。
+   - 系統設定「減少動態效果」或關掉「動態效果」時不播走路動畫，直接出現在定位。
    測試開關：網址加 ?roam=0 這次不啟用。 */
 (function () {
   'use strict';
   if (window.ClerkRoam || !document.body) return;
   const qs = new URLSearchParams(location.search);
-  if (qs.get('roam') === '0') return;
-  const REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (qs.get('roam') === '0' || !window.PTCast) return;
+  const Cast = window.PTCast;
+  const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const still = () => REDUCE || !!(window.PTStage && !window.PTStage.motion());
   const OFF_KEY = 'pt-roam-off';
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 
@@ -21,42 +23,10 @@
 .roam.snap{transition:none}
 .roam[hidden],.roam-bubble[hidden],.roam-wake[hidden]{display:none}
 .roam svg{display:block;width:100%;height:100%;overflow:visible}
-.roam .flip{transform-origin:60px 85px;transition:transform .18s}
-.roam.left .flip{transform:scaleX(-1)}
-.roam .legL,.roam .legR{transform-origin:60px 118px}
-.roam .armL{transform-origin:38px 90px}.roam .armR{transform-origin:82px 90px;transition:transform .25s}
-.roam .bob{transform-origin:60px 160px}
-.roam .eyes{transform-origin:60px 52px}
-.roam .talk{display:none}
-.roam.talking .smile{display:none}.roam.talking .talk{display:block}
-.roam.point .armR{transform:rotate(-135deg)}
-.roam [data-p]{display:none}
-.roam[data-prop="book"] [data-p="book"],.roam[data-prop="lens"] [data-p="lens"],.roam[data-prop="folder"] [data-p="folder"],.roam[data-prop="phone"] [data-p="phone"],.roam[data-prop="flag"] [data-p="flag"]{display:block}
-.roam[data-prop]:not([data-prop=""]) .armL{transform:rotate(38deg)}
-@media (prefers-reduced-motion:no-preference){
-.roam .bob{animation:roamBreath 3.2s ease-in-out infinite}
-.roam .eyes{animation:roamBlink 4.6s infinite}
-.roam.walking .bob{animation:roamBob .36s ease-in-out infinite}
-.roam.walking .legL{animation:roamLeg .36s ease-in-out infinite}
-.roam.walking .legR{animation:roamLeg .36s ease-in-out infinite reverse}
-.roam.walking .armR{animation:roamArm .36s ease-in-out infinite}
-.roam.walking .shadow{animation:roamShadow .36s ease-in-out infinite}
-.roam.talking .talk{animation:roamTalk .32s ease-in-out infinite}
-.roam.wave .armR{animation:roamWave .5s ease-in-out 3}
-.roam.hop .bob{animation:roamHop .45s ease-out 1}
-.roam-bubble{animation:roamPop .18s ease-out}
-}
-@keyframes roamBreath{50%{transform:scaleY(1.015)}}
-@keyframes roamBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
-@keyframes roamBob{50%{transform:translateY(-3px)}}
-@keyframes roamLeg{0%{transform:rotate(20deg)}50%{transform:rotate(-20deg)}100%{transform:rotate(20deg)}}
-@keyframes roamArm{0%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}100%{transform:rotate(-18deg)}}
-@keyframes roamShadow{50%{transform:scaleX(.86)}}
-@keyframes roamTalk{50%{transform:scaleY(.45)}}
-@keyframes roamWave{0%,100%{transform:rotate(-150deg)}50%{transform:rotate(-118deg)}}
-@keyframes roamHop{40%{transform:translateY(-12px)}}
+.roam .turnbox{width:100%;height:100%;transition:transform .18s}
+.roam.left .turnbox{transform:scaleX(-1)}
+@media (prefers-reduced-motion:no-preference){.roam-bubble{animation:roamPop .18s ease-out}}
 @keyframes roamPop{from{opacity:0;transform:translateY(6px) scale(.96)}}
-.roam .shadow{transform-origin:60px 163px}
 .roam-bubble{position:fixed;left:0;top:0;z-index:901;width:min(290px,calc(100vw - 24px));box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#2D1F18);border:2px solid var(--primary,#C2531A);border-radius:16px;padding:12px 34px 12px 14px;font-size:15px;line-height:1.6;box-shadow:0 10px 28px rgba(60,30,10,.2)}
 .roam-bubble::after{content:"";position:absolute;left:var(--tail,40px);width:14px;height:14px;background:inherit;border:2px solid var(--primary,#C2531A);border-top:0;border-left:0;transform:rotate(45deg);bottom:-9px}
 .roam-bubble.below::after{bottom:auto;top:-9px;transform:rotate(225deg)}
@@ -76,53 +46,36 @@
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  const HEAD = `
-<path d="M25 52C22 24 42 10 61 11c21 1 37 16 34 41 4 12 2 24-4 30l-3-28ZM25 54l7 28c-8-5-11-17-7-28Z" fill="#3B2A22"/>
-<circle cx="60" cy="50" r="30" fill="url(#roamFace)"/>
-<circle cx="30.5" cy="54" r="5" fill="#F3C4A0"/><circle cx="89.5" cy="54" r="5" fill="#F3C4A0"/>
-<circle cx="30.5" cy="60.5" r="2.2" fill="#F4B23A"/><circle cx="89.5" cy="60.5" r="2.2" fill="#F4B23A"/>
-<path d="M30 49C32 25 47 17 62 18c16 1 28 11 29 29-9-11-21-16-35-15-11 1-20 7-26 17Z" fill="#3B2A22"/>
-<path d="M36 34c6-9 16-13 27-12" stroke="#6B4A3A" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/>
-<path d="M82 27c-3-3-8 2 0 8 8-6 3-11 0-8Z" fill="#DE5F72"/>
-<g class="eyes"><ellipse cx="49" cy="52" rx="3.5" ry="4.6" fill="#2D1F18"/><ellipse cx="71" cy="52" rx="3.5" ry="4.6" fill="#2D1F18"/><circle cx="50.2" cy="50.2" r="1.2" fill="#fff"/><circle cx="72.2" cy="50.2" r="1.2" fill="#fff"/></g>
-<path d="M43 44q6-4 11-1M66 43q5-3 11 1" stroke="#3B2A22" stroke-width="2" fill="none" stroke-linecap="round"/>
-<ellipse cx="42" cy="61" rx="5.5" ry="3.2" fill="#F08A80" opacity=".5"/><ellipse cx="78" cy="61" rx="5.5" ry="3.2" fill="#F08A80" opacity=".5"/>`;
-  const SVG = `<svg viewBox="0 0 120 170" aria-hidden="true">
-<defs>
-<radialGradient id="roamFace" cx="42%" cy="36%" r="75%"><stop offset="0" stop-color="#FDE3CB"/><stop offset="1" stop-color="#EFB98F"/></radialGradient>
-<linearGradient id="roamSuit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0732F"/><stop offset="1" stop-color="#A9440F"/></linearGradient>
-<linearGradient id="roamLeg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5A4032"/><stop offset="1" stop-color="#3B2A22"/></linearGradient>
-</defs>
-<ellipse class="shadow" cx="60" cy="163" rx="30" ry="5" fill="rgba(45,31,24,.22)"/>
-<g class="flip"><g class="bob">
-<g class="legL"><rect x="43" y="114" width="13" height="38" rx="6" fill="url(#roamLeg)"/><ellipse cx="47" cy="154" rx="10.5" ry="5.5" fill="#2D1F18"/></g>
-<g class="legR"><rect x="64" y="114" width="13" height="38" rx="6" fill="url(#roamLeg)"/><ellipse cx="72" cy="154" rx="10.5" ry="5.5" fill="#2D1F18"/></g>
-<g class="armL"><rect x="31" y="86" width="12" height="32" rx="6" fill="#B24A14"/><circle cx="37" cy="119" r="6" fill="#F3C4A0"/>
-<g data-p="book"><rect x="20" y="112" width="26" height="20" rx="2.5" fill="#2F6FA8"/><rect x="20" y="112" width="5" height="20" rx="2" fill="#1F4E7A"/><rect x="29" y="117" width="12" height="3" rx="1.5" fill="#fff"/><rect x="29" y="123" width="9" height="2.4" rx="1.2" fill="#fff" opacity=".7"/></g>
-<g data-p="lens"><path d="M36 122l10 14" stroke="#6B4A2B" stroke-width="4.5" stroke-linecap="round"/><circle cx="30" cy="113" r="11" fill="rgba(190,225,255,.55)" stroke="#6B4A2B" stroke-width="3.5"/><path d="M24 109q4-5 9-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></g>
-<g data-p="folder"><path d="M18 112h10l3 4h17v18a2 2 0 0 1-2 2H20a2 2 0 0 1-2-2Z" fill="#F4B23A"/><rect x="18" y="119" width="30" height="17" rx="2" fill="#FFCB5C"/></g>
-<g data-p="phone"><rect x="29" y="104" width="15" height="27" rx="3.5" fill="#2D1F18"/><rect x="31" y="108" width="11" height="17" rx="1.5" fill="#8FD3C1"/></g>
-<g data-p="flag"><path d="M37 78v44" stroke="#6B4A2B" stroke-width="3" stroke-linecap="round"/><path d="M38 79l22 8-22 9Z" fill="#DE5F72"/></g>
-</g>
-<path d="M35 124C32 94 44 80 60 80s28 14 25 44Z" fill="url(#roamSuit)"/>
-<path d="M51 81l9 14 9-14Z" fill="#FFF8F0"/>
-<path d="M54 84c0 12 2 18 6 22M66 84c0 12-2 18-6 22" stroke="#F4B23A" stroke-width="1.6" fill="none"/>
-<rect x="54.5" y="104" width="11" height="13" rx="2" fill="#fff" stroke="#F4B23A" stroke-width="1.2"/><path d="M60 114s-3-1.8-3-3.8a1.5 1.5 0 0 1 3-.7 1.5 1.5 0 0 1 3 .7c0 2-3 3.8-3 3.8Z" fill="#DE5F72"/>
-<g class="armR"><rect x="77" y="86" width="12" height="32" rx="6" fill="#B24A14"/><circle cx="83" cy="119" r="6" fill="#F3C4A0"/></g>
-<rect x="54" y="74" width="12" height="10" rx="4" fill="#EBB48E"/>
-${HEAD}
-<path class="smile" d="M52 63q8 8 16 0" stroke="#7A3A26" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<ellipse class="talk" cx="60" cy="65" rx="5.5" ry="4.6" fill="#7A3A26" style="transform-origin:60px 65px"/>
-</g></g></svg>`;
+  /* 手上的道具：法規拿書、查詢拿放大鏡、書表拿資料夾、聯絡拿手機、辦理拿導覽旗 */
+  const PROPS = {
+    book: () => Cast.HOLD.book(), lens: () => Cast.HOLD.lens(), folder: () => Cast.HOLD.folder(),
+    phone: () => '<rect x="-13" y="-30" width="26" height="46" rx="6" fill="#2D1F18"/><rect x="-9" y="-24" width="18" height="30" rx="2.5" fill="#8FD3C1"/><circle cx="0" cy="11" r="2.4" fill="#fff"/>',
+    flag: () => '<path d="M0 24V-52" stroke="#6B4A2B" stroke-width="5" stroke-linecap="round"/><path d="M2-52L42-38 2-22Z" fill="#DE5F72"/>',
+  };
+  let who = 'ping', fit = 'uniform';
+  function figure() {
+    const box = document.createElement('div'); box.innerHTML = Cast.svg(who, { fit });
+    const svg = box.firstChild, hold = svg.querySelector('.hold'), p = PROPS[fig.dataset.prop];
+    if (hold && p) hold.innerHTML = `<g transform="translate(74 246) scale(1.16)">${p()}</g>`;
+    turn.innerHTML = ''; turn.appendChild(svg);
+  }
+  const POSE = ['walk', 'talk', 'point', 'wave', 'hop'];
+  const act = (name, on) => { const s = turn.firstChild; if (s) s.classList.toggle(name, on); };
+  const calm = () => { const s = turn.firstChild; if (s) s.classList.remove(...POSE); };
+  function setProp(v) { if ((fig.dataset.prop || '') !== (v || '')) { fig.dataset.prop = v || ''; figure(); } }
+  function setWho(v) { const was = who; who = v; if (was !== v) { fig.setAttribute('aria-label', '走動的' + Cast.WHO[v].name + '，點一下可以說話'); figure(); } }
 
   const fig = document.createElement('div');
   fig.className = 'roam snap'; fig.hidden = true; fig.setAttribute('role', 'button'); fig.tabIndex = 0;
-  fig.setAttribute('aria-label', '走動的小屏，點一下可以跟她說話'); fig.innerHTML = SVG;
+  fig.setAttribute('aria-label', '走動的小屏，點一下可以跟她說話'); fig.innerHTML = '<div class="turnbox"></div>'; const turn = fig.firstChild;
   const bub = document.createElement('div');
   bub.className = 'roam-bubble'; bub.hidden = true; bub.setAttribute('role', 'status'); bub.setAttribute('aria-live', 'polite');
   const wake = document.createElement('button');
   wake.className = 'roam-wake'; wake.type = 'button'; wake.hidden = true; wake.title = '叫小屏出來'; wake.setAttribute('aria-label', '叫小屏出來');
-  wake.innerHTML = `<svg viewBox="22 14 76 76" aria-hidden="true">${HEAD}<path d="M52 63q8 8 16 0" stroke="#7A3A26" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`;
+  const wakeFace = () => { wake.innerHTML = Cast.face('ping', fit); };
+  wakeFace(); figure();
+  /* 換佈景時跟著換裝 */
+  document.addEventListener('pt:look', e => { fit = e.detail.fit; wakeFace(); figure(); });
   document.body.append(fig, bub, wake);
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -148,13 +101,13 @@ ${HEAD}
     const s = size();
     x = Math.max(minX(), Math.min(x, vw() - s.w - 4)); y = Math.max(headerH() + 4, Math.min(y, vh() - s.h - 4));
     const dist = Math.hypot(x - cur.x, y - cur.y);
-    if (REDUCED || dist < 6) { place(x, y, 0); fig.classList.remove('walking'); done && done(); return; }
+    if (still() || dist < 6) { place(x, y, 0); fig.classList.remove('walking'); act('walk', false); done && done(); return; }
     const dur = Math.max(.35, Math.min(dist / 300, 1.8));
     if (Math.abs(x - cur.x) > 4) fig.classList.toggle('left', x < cur.x);
-    fig.classList.remove('point', 'wave', 'talking');
+    calm();
     fig.getBoundingClientRect(); // 先套用目前位置，轉場才會從這裡開始
-    fig.classList.add('walking'); place(x, y, dur);
-    walkTimer = setTimeout(() => { fig.classList.remove('walking'); done && done(); }, dur * 1000 + 30);
+    fig.classList.add('walking'); act('walk', true); place(x, y, dur);
+    walkTimer = setTimeout(() => { fig.classList.remove('walking'); act('walk', false); done && done(); }, dur * 1000 + 30);
   }
   function enter() { // 從櫃檯（首頁的小屏卡片）或畫面左邊走出來
     if (out) return; out = true; fig.hidden = false;
@@ -167,7 +120,7 @@ ${HEAD}
     document.querySelectorAll('.roam-away').forEach(e => e.classList.remove('roam-away'));
   }
   function goHome() {
-    anchor = null; hideBubble(); fig.classList.remove('point');
+    anchor = null; hideBubble(); act('point', false);
     if (!out) return;
     if (document.querySelector('#v-home.on')) { // 首頁有櫃檯的小屏，走動版回櫃檯
       const card = document.querySelector('#clerk'), r = card && card.getBoundingClientRect(), s = size();
@@ -177,7 +130,7 @@ ${HEAD}
     const h = home(); walkTo(h.x, h.y, () => fig.classList.remove('left'));
   }
 
-  function hideBubble() { const was = !bub.hidden; bub.hidden = true; clearTimeout(talkTimer); clearTimeout(hideTimer); fig.classList.remove('talking'); if (was) setTimeout(tuck, 400); }
+  function hideBubble() { const was = !bub.hidden; bub.hidden = true; clearTimeout(talkTimer); clearTimeout(hideTimer); act('talk', false); if (was) setTimeout(tuck, 400); }
   function positionBubble() {
     if (bub.hidden) return;
     const s = size(), bw = bub.offsetWidth, bh = bub.offsetHeight;
@@ -196,7 +149,7 @@ ${HEAD}
     bub._acts = opts.acts || [];
     bub._page = !!opts.page; bub._y0 = window.scrollY;
     bub.hidden = false; positionBubble();
-    fig.classList.add('talking'); talkTimer = setTimeout(() => fig.classList.remove('talking'), 2200);
+    act('talk', true); talkTimer = setTimeout(() => act('talk', false), 2200);
     if (opts.ttl !== 0) hideTimer = setTimeout(() => { if (!anchor) { hideBubble(); if (viewName() === 'home') goHome(); } }, opts.ttl || 9000);
   }
 
@@ -239,10 +192,10 @@ ${HEAD}
     if (anchor === target && !bub.hidden) return;
     const spot = spotFor(target); if (!spot) return;
     enter(); anchor = target; hideBubble();
-    fig.dataset.prop = 'book';
+    setWho('ping'); setProp('book');
     walkTo(spot.x, spot.y, () => {
       if (anchor !== target) return;
-      fig.classList.toggle('left', spot.left); fig.classList.add('point');
+      fig.classList.toggle('left', spot.left); act('point', true);
       const line = statuteLine(key), name = `${esc(key.law)} 第${esc(key.no)}條`;
       const isOrig = target.matches('.statute-original');
       if (line) say(`<p><b>${name}</b>，簡單說：${esc(line)}</p><p class="rb-note">${isOrig ? (opened ? '條文原文在下面，可以對照著看。' : '點開可以看條文原文。') : '這是輔助說明，實際辦理請以條文原文為準。'}</p>`, { ttl: 0 });
@@ -271,14 +224,15 @@ ${HEAD}
   function onView() {
     if (resting) return;
     const v = viewName(), cfg = VIEWS[v];
-    anchor = null; hideBubble(); fig.classList.remove('point');
+    anchor = null; hideBubble(); act('point', false);
     if (!cfg) { if (out) leave(); return; }
     if (v === 'home') { if (out) goHome(); return; }
-    enter(); fig.dataset.prop = cfg.prop;
+    if (!out) { const m = window.PTStage && window.PTStage.state.mate; setWho(m && !still() && !seen.has(v) && Math.random() < .4 ? m : 'ping'); } /* 有時候由今天的搭檔出來介紹 */
+    enter(); setProp(cfg.prop);
     const h = home();
     walkTo(h.x, h.y, () => {
       fig.classList.remove('left');
-      if (cfg.tip && !seen.has(v)) { seen.add(v); fig.classList.add('wave'); setTimeout(() => fig.classList.remove('wave'), 1600); say(`<p>${cfg.tip}</p>`, { ttl: 10000, page: true }); }
+      if (cfg.tip && !seen.has(v)) { seen.add(v); act('wave', true); setTimeout(() => act('wave', false), 1600); say(`<p>${who === 'ping' ? '' : `<b>${esc(Cast.WHO[who].name)}</b>：`}${cfg.tip}</p>`, { ttl: 10000, page: true }); }
       else tuck();
     });
   }
@@ -295,8 +249,8 @@ ${HEAD}
       if (t.matches('a')) {
         const v = t.getAttribute('href').slice(1), tip = NAVTIP[v]; if (!tip) return;
         const r = t.getBoundingClientRect(), s = size();
-        enter(); anchor = t; hideBubble(); fig.dataset.prop = (VIEWS[v] || {}).prop || '';
-        walkTo(r.left + r.width / 2 - s.w / 2, r.bottom + 6, () => { if (anchor !== t) return; fig.classList.add('point'); say(`<p>${esc(tip)}</p>`, { ttl: 0 }); });
+        enter(); anchor = t; hideBubble(); setWho('ping'); setProp((VIEWS[v] || {}).prop);
+        walkTo(r.left + r.width / 2 - s.w / 2, r.bottom + 6, () => { if (anchor !== t) return; act('point', true); say(`<p>${esc(tip)}</p>`, { ttl: 0 }); });
       } else explain(t, t.parentElement && t.parentElement.open);
     }, 320);
   }, true);
@@ -304,7 +258,7 @@ ${HEAD}
     if (e.pointerType !== 'mouse') return;
     const t = e.target.closest && e.target.closest('header .nav a[href^="#"]');
     if (dwellEl && (!e.relatedTarget || !dwellEl.contains(e.relatedTarget))) { clearTimeout(dwell); dwellEl = null; }
-    if (t && anchor === t) { anchor = null; hideBubble(); fig.classList.remove('point'); if (viewName() === 'home') goHome(); else { const h = home(); walkTo(h.x, h.y); } }
+    if (t && anchor === t) { anchor = null; hideBubble(); act('point', false); if (viewName() === 'home') goHome(); else { const h = home(); walkTo(h.x, h.y); } }
   }, true);
   document.addEventListener('toggle', e => { // 手機沒有滑鼠：點開法條時過去說明
     const d = e.target;
@@ -321,9 +275,9 @@ ${HEAD}
     const b = e.target.closest('[data-ra]'); if (b) { const a = bub._acts[+b.dataset.ra]; a && a.run && a.run(); }
   });
   function menu() {
-    anchor = null; fig.classList.remove('point');
+    anchor = null; act('point', false);
     if (cur.x < 4) place(8, cur.y, .2);
-    fig.classList.add('hop'); setTimeout(() => fig.classList.remove('hop'), 500);
+    act('hop', true); setTimeout(() => act('hop', false), 500);
     say('<p>我可以陪您逛網站：滑鼠移到法條上（手機請點開法條），我會走過去說明重點。</p>', {
       ttl: 12000, acts: [
         { label: '我要問問題', run() { hideBubble(); location.hash = '#home'; setTimeout(() => { const q = document.querySelector('#q'); q && q.focus(); }, 200); } },
