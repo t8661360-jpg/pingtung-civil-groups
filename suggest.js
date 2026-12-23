@@ -97,6 +97,7 @@
     if (!IDX) return null;
     const fix = t => { try { return root.ReadQuestion ? root.ReadQuestion.read(t).typo : t; } catch (e) { return t; } }, max = root.matchMedia && matchMedia('(max-width:640px)').matches ? 5 : 7;
     let g = [], p = []; try { g = groups(v, STORE.dir.rows, 2); } catch (e) {} try { p = papers(v, STORE.forms.catalog.files, 1); } catch (e) {}
+    if (!g.length) { let o = ''; try { o = root.Dialogue && root.Dialogue.orgWord ? root.Dialogue.orgWord(v) : ''; } catch (e) {} if (o) g = [o]; } // 「潮州」「太極拳」：名冊上太多個，列一項「有哪些團體」
     const l = find(v, max - g.length - p.length, fix);
     return g.map(n => ({ q: n, h: '<i>團體</i>' + mark(n, v) })).concat(l.map(q => ({ q: show(q), h: mark(show(q), v) })), p.map(n => ({ q: n, h: '<i>書表</i>' + mark(n, v), go: ['forms', '找:' + n] })));
   };

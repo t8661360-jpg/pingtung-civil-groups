@@ -31,9 +31,10 @@ jobs:
         run: |
           node scripts/build-keyword-index.mjs
           node scripts/build-statute-hints.mjs
-      - name: 題庫有變才重算網頁內建語意索引
+      # 2026-12-23：題庫已經先重做好才推上來時，原本會以為「沒有變」而漏掉索引；改成直接比對索引裡的題目和題庫是不是同一份
+      - name: 索引和題庫對不上才重算網頁內建語意索引
         run: |
-          if ! git diff --quiet -- data/keyword-questions.json; then
+          if ! node scripts/semantic-index-current.mjs; then
             npm install --no-save --no-package-lock onnxruntime-node@1
             node scripts/build-semantic-index.mjs
           fi

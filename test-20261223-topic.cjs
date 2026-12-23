@@ -23,6 +23,14 @@ p = D.plan('保險', after('志工'), h); ok(p.act === 'topic' && p.aspect.t ===
 p = D.plan('要多少錢', after('志工保險'), h); ok(p.text === '志工保險要多少錢', JSON.stringify(p));
 p = D.plan('改選', { prev: null, group: '合作社', groupSrc: 'self' }, h); ok(p.text === '合作社改選怎麼辦理', JSON.stringify(p));
 p = D.plan('任期', { prev: null, group: '合作社', groupSrc: 'self' }, h); ok(p.act === 'topic' && p.aspect.list.every(q => /合作社/.test(q)), JSON.stringify(p));
+// 正在談別的事：忽然打地名或活動是要查團體；兩個不相干的詞不硬湊；說過職務只打「辭職」是那個職務的事
+{
+  const at = Date.now(), prev = { q: '監事可以查帳嗎', raw: '監事可以查帳嗎', title: '監事可以查帳', root: '監事可以查帳嗎', at, dir: false, how: '' }, h2 = Object.assign({}, h, { org: t => (t === '太極拳' ? '有沒有太極拳的協會' : '') });
+  let q = D.plan('太極拳', { prev }, h2); ok(q.type === 'fixed' && q.text === '有沒有太極拳的協會', JSON.stringify(q));
+  q = D.plan('會費', after('投票'), h); ok(q.act === 'topic' && q.aspect.t === '會費', JSON.stringify(q));
+  q = D.plan('退會', after('會費'), h); ok(q.type === 'fixed' && q.text === '會員想退會怎麼辦', JSON.stringify(q));
+  q = D.plan('辭職', { prev: null, role: { k: '理事長', w: '理事長', at } }, Object.assign({}, h, { dry: t => (t === '理事長辭職' ? '理事長請辭：書面提出' : '') })); ok(q.how === 'role' && q.text === '理事長辭職', JSON.stringify(q));
+}
 // 地名、活動、某一類團體：換成查團體的問法
 const G = require('./group-service.js'), rows2 = ['屏東縣潮州登山會', '屏東縣太極拳協會', '國際獅子會屏東分會', '屏東縣長青會', '屏東縣國際青年商會', '屏東縣記帳士公會', '屏東縣讀書會'].map(x => ({ n: x, s: '存續' })).concat([{ n: '屏東縣桌球協會', s: '已解散' }]), O = { townOf: t => (/潮州/.test(t) ? '潮州鎮' : /小琉球|琉球/.test(t) ? '琉球鄉' : ''), wordsFor: G.wordsFor };
 for (const [t, q] of [['潮州', '潮州鎮有哪些團體'], ['潮州鎮', '潮州鎮有哪些團體'], ['小琉球', '琉球鄉有哪些團體'], ['太極拳', '有沒有太極拳的協會'], ['登山會', '有沒有登山會的協會'], ['幫我查登山會', '有沒有登山會的協會'], ['查詢太極拳', '有沒有太極拳的協會'], ['獅子會', '有沒有獅子會的協會'], ['青商會', '有沒有青年商會的協會'], ['讀書會', '有沒有讀書會的協會'], ['辦登山', ''], ['參加登山會', ''], ['桌球', ''], ['王小明', ''], ['家長會', ''], ['理事會', ''], ['醫師公會', ''], ['協會', ''], ['社區', ''], ['縣府', ''], ['怎麼辦', ''], ['理事長過世', '']]) ok(T.org(t, rows2, O) === q, t + ' → ' + T.org(t, rows2, O));

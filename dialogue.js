@@ -343,12 +343,16 @@
       const P = st.prev && st.prev.how === 'topic' && now - st.prev.at < FRESH ? st.prev.q : '', b = bare(text).replace(/^(?:那麼|那|所以|請問|它的?|這個|這)+(?=.{2,})/, ''), nn = h.TW.noun(text), g = st.groupSrc === 'self' && /合作社|公會/.test(st.group || '') ? st.group : '', R = st.role && now - st.role.at < FRESH ? st.role.k : '';
       const go = (t, how) => ({ type: 'follow', kind: 'swap', matter: '', text: t, raw, how, cands: [], body: text, alts: [], root: t }), menu = m => m && { type: 'act', act: 'topic', aspect: m };
       if (g && nn && !groupsIn(text).length) { const q = h.TW.direct(g + b); if (q && has(q)) return { type: 'group', text: q, raw, group: g }; const m = h.TW.pair(g, text, h.SG); if (m) return menu(m); }
+      if (R && !g && b.length >= 2 && b.length <= 5 && !ASKW.test(b) && !rolesOf(text).size) { const t3 = [R + b, R + b + '怎麼辦'].find(t => { const n = (dry(t) || '').split(/[：:]/)[0]; return n.startsWith(R) && rolesOf(n).has(R); }); if (t3) return go(t3, 'role'); } // 說過「我是監事」，只打「查帳」「辭職」
       if (P && b.length <= 12 && !b.includes(P) && !groupsIn(text).some(x => /合作社|公會|工會/.test(x))) {
         const t2 = P + b;
-        if (nn) { const q = h.TW.direct(t2); if (q && has(q)) return go(q, 'compose'); const m = h.TW.menu(t2, h.SG) || h.TW.pair(P, text, h.SG); if (m) return menu(m); if (has(t2) || dry(t2)) return go(t2, 'compose'); }
+        if (nn) {
+          const q = h.TW.direct(t2); if (q && has(q)) return go(q, 'compose');
+          const own = h.TW.direct(text), one = own && has(own) ? { type: 'fixed', text: own, raw } : menu(h.TW.menu(text, h.SG)), two = menu(h.TW.pair(P, text, h.SG)), m = menu(h.TW.menu(t2, h.SG)) || (/合作社|公會|工會|社區發展協會/.test(P) ? two || one : one || two); if (m) return m; // 「投票」→「會費」：各是一件事，不要硬湊成「投票的會費」
+          if (has(t2) || dry(t2)) return go(t2, 'compose');
+        }
         else if (has(t2) || !dry(text) || !(entsOf(text).length || hasTopic(text))) return go(t2, 'compose');
       }
-      if (R && nn && !g) { const t2 = R + b; if (!rolesOf(text).size && rolesOf((dry(t2) || '').split(/[：:]/)[0]).has(R)) return go(t2, 'role'); }
     }
     /* 只問「要準備什麼」「要多少錢」這類問法、沒說哪一件事：正在談某件事就接著答，不知道就先問清楚（which-matter.js） */
     const WM = h.WM, SP = /合作社|公會|工會/, special0 = (st.groupSrc === 'self' && SP.test(st.group || '')) || (st.matter && /^(?:coop|guild)$/.test(st.matter.k)) || (st.prev && !st.prev.dir && groupsIn(st.prev.q).some(x => SP.test(x))); // 合作社、公會的規定不一樣，照原本的方式接
@@ -375,7 +379,8 @@
     const prev = st.prev && now - st.prev.at < FRESH ? st.prev : null, exact = has(text), gs = groupsIn(text);
     /* 只打了一個詞（「修改章程」「會議紀錄」）：是一件要辦的事就直接說怎麼辦；只有名詞，列出這件事常問的幾題（topic-word.js） */
     const TW = !fix && !exact && !special0 && h.TW, short = bare(text).length <= 6, menuOf = () => { const m = TW && (short || !dry(text)) && TW.menu(text, h.SG); if (m) return { type: 'act', act: 'topic', aspect: m }; const g = TW && h.org && bare(text).length <= 12 && h.org(text); return g ? { type: 'fixed', text: g, raw } : null; }; // 六個字以內的詞，後面本來就一律列選單（keyword-menu.js），這裡換成整理過的
-    if (TW) { const q = TW.direct(text); if (q && (has(q) || dry(q)) && (short || !dry(text))) return { type: 'fixed', text: q, raw }; if (!prev || prev.dir) { const m = menuOf(); if (m) return m; } }
+    if (TW) { const q = TW.direct(text); if (q && (has(q) || dry(q)) && (short || !dry(text))) return { type: 'fixed', text: q, raw }; if (!prev || prev.dir) { const m = menuOf(); if (m) return m; }
+      else if (h.org && TW.noun(text) && !entsOf(text).length && !hasTopic(text)) { const g = h.org(text); if (g) return { type: 'fixed', text: g, raw }; } } // 正在談別的事，忽然打「太極拳」「潮州」：是要查團體，不是接著問
     // 只講了情況、沒有問句（「會員大會我沒辦法參加」「會費收不到」）：當成在問怎麼辦；自己就說得清楚，不接上一題。原句本來就有直接答案的不動
     const special = (st.groupSrc === 'self' && st.group && st.group !== '協會') || (prev && groupsIn(prev.q).some(x => x !== '協會'));
     if (!fix && !exact && !special && saying(text) && !PRON.test(text) && !dry(text)) { const t = text.replace(/[。！!～~，,\s]+$/, '') + '怎麼辦'; if (dry(t)) return { type: 'fixed', text: t, raw }; }
@@ -383,7 +388,7 @@
     if (f && !(exact && (f.kind === 'soft' || f.kind === 'slot'))) { // 題庫原題本身就有答案，不當成追問
       if (prev.dir && (f.kind === 'pronoun' || f.kind === 'this')) return { type: 'pass' }; // 查團體名冊的追問，原本就會接
       const c = compose(text, prev, f), grp = gs.length === 1 ? gs[0] : st.group || '';
-      if (TW && !prev.dir && !f.lead && TW.noun(text) && (f.kind === 'slot' || f.kind === 'soft' || (f.kind === 'swap' && !entsOf(prev.q).some(x => (f.ents || []).some(e => e.cat === x.cat))))) { const d0 = c.texts.map(x => dry(withGroup(x, grp))).find(Boolean); if (d0 ? d0 === prev.title : f.kind === 'swap') { const m = menuOf(); if (m) return m; } } // 「會員大會怎麼開」→「會議紀錄」：接起來還是同一則答案，改列會議紀錄常問的幾題
+      if (TW && !prev.dir && !f.lead && TW.noun(text) && (f.kind === 'slot' || f.kind === 'soft' || (f.kind === 'swap' && !entsOf(prev.q).some(x => (f.ents || []).some(e => e.cat === x.cat))))) { const d0 = c.texts.map(x => dry(withGroup(x, grp))).find(Boolean), hit = typeof h.dryText !== 'function' || c.texts.some(x => mentions(String(h.dryText(withGroup(x, grp)) || ''), text)); if (d0 ? d0 === prev.title || !hit : f.kind === 'swap') { const m = menuOf(); if (m) return m; if (d0 && !hit && bank.some(x => x.includes(bare(text)))) return { type: 'pass', maybe: true }; } } // 「會員大會怎麼開」→「會議紀錄」：接起來還是同一則答案，改列會議紀錄常問的幾題
       if (c.texts.length) {
         const ms = h.LU && bank.length ? match(h.LU, bank, text, prev, f, grp) : [], m = ms[0];
         const any = () => c.texts.some(x => dry(withGroup(x, grp)));
@@ -891,5 +896,5 @@
   const css = document.createElement('style');
   css.textContent = '.dlg-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 14px;padding:10px 14px;border-radius:12px;background:var(--soft,#f6f1e8);font-size:.95em;line-height:1.7}.dlg-note b{font-weight:700}.dlg-not{font:inherit;font-size:.95em;color:var(--primary);background:none;border:0;border-bottom:1px solid currentColor;padding:4px 0;cursor:pointer;min-height:32px}.dlg-point{margin:0 0 14px;padding:14px 18px;border:1.5px solid var(--sun);border-radius:14px;background:var(--surface);line-height:1.85}.dlg-point strong{display:block;color:var(--primary);font-size:.92rem;margin-bottom:4px}.dlg-next{margin:22px 0 4px}.dlg-next h3{font-size:1rem;margin:0 0 8px}.dlg-quick{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px}.dlg-quick button{font:inherit;font-size:.95rem;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;min-height:42px;cursor:pointer}.dlg-quick button:hover{border-color:var(--primary);color:var(--primary)}.dlg-quick button:focus-visible,.dlg-not:focus-visible{outline:3px solid var(--sun);outline-offset:2px}#board.ac-wait .dlg-next,#board.ac-wait .dlg-quick{display:none}@media print{.dlg-quick,.dlg-next,.dlg-not{display:none}}';
   document.head.append(css);
-  window.Dialogue = { state: S, context, dry, dryText, near, localNear, formsFor, has, typedText: t => (S.turn && bare(S.turn.raw) === bare(t) ? S.turn.text : t) };
+  window.Dialogue = { state: S, context, orgWord, dry, dryText, near, localNear, formsFor, has, typedText: t => (S.turn && bare(S.turn.raw) === bare(t) ? S.turn.text : t) };
 })(typeof window !== 'undefined' ? window : globalThis);
