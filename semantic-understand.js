@@ -183,6 +183,7 @@
   }
   function recheck(raw, q, a, title, lu) {
     if (raw !== asked() || /^您問了兩件事/.test(title)) return;
+    if (window.Dialogue && window.Dialogue.sure && window.Dialogue.sure()) return; // 接著上一題、已經逐一核對過答案的說法，不再用相似度換掉
     if (window.__p1Display && window.__p1Display.canon === q) return; // 已換成人工核對過的標準問句
     const bs = BSM();
     if (!base && !(bs && bs.ready())) return;

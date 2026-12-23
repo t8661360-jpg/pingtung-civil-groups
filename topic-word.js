@@ -108,7 +108,10 @@
     for (const c of y === core ? [y] : [y, core]) if (c.length >= 2 && n(wf(c)) >= 1) return '有沒有' + c + '的協會';
     return '';
   }
-  const api = { direct, menu, pair, noun, org, bare, DO, PICK };
+  /* 「有沒有教太極拳的」「哪裡可以學書法」「我想參加登山」：想找團體，拿出那個活動 */
+  const LEARN = /^(?:請問|想問|不好意思|你好|您好|小屏)*(?:屏東縣?|縣內|我們縣|這附近|附近|這裡)?(?:有沒有|有|哪裡(?:有|可以)?|哪邊(?:有|可以)?|(?:我|我們|家人|媽媽|爸爸|孩子)?(?:想要?|要)(?:找|去)?|推薦|介紹)(?:人|地方|可以|在|團體)*(?:教|學|練|打|跳|參加|加入|玩|唱|推廣)([^，,。？?]{2,6}?)(?:的|的人|的地方|班|課|的班|的課|社團|團體|協會|活動)*(?:嗎|呢|啊)?$/;
+  const learn = t => { const m = String(t == null ? '' : t).normalize('NFKC').replace(/臺/g, '台').replace(/[\s。．.？?！!]/g, '').match(LEARN); return m && !/協會|社團|團體|開會|大會|選舉|改選|補助|會議|理事|監事|會員|志工|公會|合作社|比賽|活動/.test(m[1]) ? m[1] : ''; };
+  const api = { direct, menu, pair, noun, org, learn, bare, DO, PICK };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.TopicWord = api;
 })(typeof window !== 'undefined' ? window : globalThis);

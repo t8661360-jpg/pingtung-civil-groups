@@ -351,6 +351,10 @@ function assemblyAnswer(t,f){
     stat,['棄權、空白票不算同意票，也不能從出席人數裡扣掉。'],[{label:'看會員大會辦理',view:'meet',sub:'m-assembly'},...CONTACT],'calc-assembly-vote');
   }
   if(N===null)return null;
+  /* 「來了 45 人，可以改章程嗎」：能開會之外，還要說這件事要幾票 */
+  if(matter&&!generic&&/可以|能|可不可以|能不能|行嗎/.test(t))return ans('會議與選舉','會員 '+N+' 人、'+(Z!==null?'出席連同委託共 '+T+' 人':'出席 '+X+' 人')+'：大會可以開，'+matter+'要 '+W+' 票同意才通過',
+   '人數夠開會，'+matter+'能不能通過要看票數：至少 '+W+' 票同意。\n'+quorumLine+'\n'+matter+'要出席人數三分之二以上同意（人民團體法第27條但書）；出席 '+T+' 人的三分之二'+share(T,2,3,'票')+'。'+(Z!==null?'\n'+proxyRule:'')+(legal.length?'\n'+legal.join('\n'):''),
+   stat,['棄權、空白票不算同意票，也不能從出席人數裡扣掉。',proNote],[{label:'看會員大會辦理',view:'meet',sub:'m-assembly'},...CONTACT],'calc-assembly-vote');
   return ans('會議與選舉','會員 '+N+' 人、'+(Z!==null?'出席連同委託共 '+T+' 人':'出席 '+X+' 人')+'：已過半數，大會可以開',
    '可以開。會員（會員代表）大會要有會員過半數出席（人民團體法第27條）；會員 '+N+' 人的過半數是 '+K+' 人，'+who+'，已經達到。'+(over?'\n'+over:'')+(Z!==null?'\n'+proxyRule:'')+'\n表決門檻：一般議案要出席人數過半數（或較多數）同意，出席 '+T+' 人就是 '+V+' 票；修改章程、會員除名、罷免理監事、處分財產、解散等重大事項，要出席人數三分之二以上同意，也就是 '+W+' 票。',
    [law27,...(Z!==null?[P(42)]:[])],[proNote,'出席人數以簽到或報到的人數計算（人民團體會務輔導辦法第16條第1項）。'],[{label:'看會員大會辦理',view:'meet',sub:'m-assembly'},...CONTACT],'calc-assembly-quorum');

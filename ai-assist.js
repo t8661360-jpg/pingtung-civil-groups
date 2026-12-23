@@ -29,7 +29,7 @@
   renderAnswer=function(q,a){
     prev(q,a);
     ++seq;
-    if(!a||!a.unanswered)return;
+    if(!a||!a.unanswered||window.__quiet)return; // __quiet：在背後試問（multi-ask.js），畫面不顯示，也不呼叫雲端
     if(typeof navigator!=='undefined'&&navigator.webdriver)return; // 1222：自動檢查不呼叫（每小時幾千題會耗用額度，也會留下假的查詢紀錄）
     if(window.AiFirst&&window.AiFirst.on&&window.AiFirst.on())return; // 1222：由 ai-first.js 先請 Claude 依法條擬答，沒有結果才回來用這裡
     run(q);

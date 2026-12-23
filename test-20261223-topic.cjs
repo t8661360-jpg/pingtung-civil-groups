@@ -30,6 +30,9 @@ p = D.plan('任期', { prev: null, group: '合作社', groupSrc: 'self' }, h); o
   q = D.plan('會費', after('投票'), h); ok(q.act === 'topic' && q.aspect.t === '會費', JSON.stringify(q));
   q = D.plan('費用', Object.assign(after('名稱'), { matter: { k: 'found', at } }), h); ok(q.text === '成立協會要多少錢', JSON.stringify(q));
   q = D.plan('文件', { prev: Object.assign({}, prev, { q: '章程怎麼修改', title: '修改章程要怎麼辦' }), matter: { k: 'charter', at } }, h); ok(/附什麼/.test(q.text), JSON.stringify(q));
+  q = D.plan('文件', Object.assign(after('名稱'), { matter: { k: 'found', at } }), h); ok(q.how === 'matter' && /立案|成立/.test(q.text), JSON.stringify(q));
+  q = D.plan('文件', { prev: null }, h); ok(q.act === 'which' && q.aspect === 'docs', JSON.stringify(q));
+  q = D.plan('文件', after('便當'), h); ok(q.act === 'which' && q.aspect === 'docs', JSON.stringify(q));
   q = D.plan('統編', Object.assign(after('清算'), { matter: { k: 'dissolve', at } }), h); ok(/解散/.test(q.text), JSON.stringify(q));
   q = D.plan('退會', after('會費'), h); ok(q.type === 'fixed' && q.text === '會員想退會怎麼辦', JSON.stringify(q));
   q = D.plan('辭職', { prev: null, role: { k: '理事長', w: '理事長', at } }, Object.assign({}, h, { dry: t => (t === '理事長辭職' ? '理事長請辭：書面提出' : '') })); ok(q.how === 'role' && q.text === '理事長辭職', JSON.stringify(q));
@@ -37,6 +40,7 @@ p = D.plan('任期', { prev: null, group: '合作社', groupSrc: 'self' }, h); o
 // 地名、活動、某一類團體：換成查團體的問法
 const G = require('./group-service.js'), rows2 = ['屏東縣潮州登山會', '屏東縣太極拳協會', '國際獅子會屏東分會', '屏東縣長青會', '屏東縣國際青年商會', '屏東縣記帳士公會', '屏東縣讀書會'].map(x => ({ n: x, s: '存續' })).concat([{ n: '屏東縣桌球協會', s: '已解散' }]), O = { townOf: t => (/潮州/.test(t) ? '潮州鎮' : /小琉球|琉球/.test(t) ? '琉球鄉' : ''), wordsFor: G.wordsFor };
 for (const [t, q] of [['潮州', '潮州鎮有哪些團體'], ['潮州鎮', '潮州鎮有哪些團體'], ['小琉球', '琉球鄉有哪些團體'], ['太極拳', '有沒有太極拳的協會'], ['登山會', '有沒有登山會的協會'], ['幫我查登山會', '有沒有登山會的協會'], ['查詢太極拳', '有沒有太極拳的協會'], ['獅子會', '有沒有獅子會的協會'], ['青商會', '有沒有青年商會的協會'], ['讀書會', '有沒有讀書會的協會'], ['辦登山', ''], ['參加登山會', ''], ['桌球', ''], ['王小明', ''], ['家長會', ''], ['理事會', ''], ['醫師公會', ''], ['協會', ''], ['社區', ''], ['縣府', ''], ['怎麼辦', ''], ['理事長過世', '']]) ok(T.org(t, rows2, O) === q, t + ' → ' + T.org(t, rows2, O));
+for (const [t, w] of [['有沒有教太極拳的', '太極拳'], ['哪裡可以學書法', '書法'], ['我想參加登山', '登山'], ['屏東有沒有學插花的地方', '插花'], ['我想加入協會', ''], ['哪裡可以參加會員大會', ''], ['有沒有補助', ''], ['我要參加改選', '']]) ok(T.learn(t) === w, t + ' → ' + T.learn(t));
 for (const t of ['查團體', '團體查詢', '我想查協會', '幫我查團體資料']) ok(D.actOf(t) === 'find', t + ' → ' + D.actOf(t));
 for (const t of ['查團體的承辦人', '協會名冊要寫什麼', '幫我查屏東縣登山會', '會員名冊']) ok(D.actOf(t) !== 'find', t);
 console.log('test-20261223-topic: ' + n + ' 項通過');

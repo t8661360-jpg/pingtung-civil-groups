@@ -104,7 +104,7 @@
     else if (!p.ctx && C && C.entsOf && /^(?:任期|名額|人數|資格|條件|費用|期限|時間|薪水|酬勞|流程|手續)/.test(p.say)) { const m = prevQ.replace(/^(?:請問(?:一下)?|(?:我)?(?:想|要)(?:請)?(?:知道|問|了解|查)(?:一下)?|如果|那)/, '').match(/^([^，,]{2,14}?)(?=可以|可不可以|能不能|能夠|要不要|需要|需不需要|要(?!點|求|件)|會不會|是不是|有沒有|怎麼|如何|多久|幾|什麼|誰|哪)/); if (m) add(m[1] + p.say); }
     if (C && C.plan) {
       const st = { prev: { q: prevQ, raw: prevQ, title: prev.ans ? prev.ans.title : '', root: first.full || prevQ, at: h.now }, group: '', groupSrc: '' };
-      let r = null; try { r = C.plan(p.raw && !p.ctx ? p.raw : p.say, st, { bank: h.bank, LU: h.LU, dry: h.dry, dryText: h.dryText, has: h.has, now: h.now }); } catch (e) { r = null; }
+      let r = null; try { r = (C.plan0 || C.plan)(p.raw && !p.ctx ? p.raw : p.say, st, { bank: h.bank, LU: h.LU, dry: h.dry, dryText: h.dryText, has: h.has, now: h.now }); } catch (e) { r = null; }
       if (r && r.type === 'follow') { add(r.text); if (r.kind === 'swap') { p.swap = true; return out; } (r.alts || []).forEach(add); }   // 「那理事咧」：只換對象，不用再猜別的說法
       if (r && r.type === 'fixed') add(r.text);
       p.solo = !!r && r.type === 'pass' && !r.maybe && !OPEN.test(p.say) && (C.hasTopic(p.say) || C.entsOf(p.say).length > 0) && C.own(p.say) >= 2; // 自己就說得清楚的一句：照原本的流程回答就好
@@ -346,5 +346,7 @@
   css.textContent = '.mq-wait .mq-hear{margin:14px 0 6px;font-size:1.05rem}.mq-wait ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}.mq-wait li{position:relative;padding:12px 16px 12px 44px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface)}.mq-wait li::before{content:"";position:absolute;left:15px;top:16px;width:16px;height:16px;border-radius:50%;border:3px solid var(--soft,#eee);border-top-color:var(--primary);animation:mqspin 1s linear infinite}@keyframes mqspin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.mq-wait li::before{animation:none}}'
     + '.answer-first.mq-list{padding:0;border:0;background:none;display:grid;gap:14px}.mq{padding:16px 18px;border-left:5px solid var(--sun);border-radius:14px;background:var(--soft2)}.mq .mq-q{display:flex;gap:10px;align-items:flex-start;margin:0 0 6px;color:var(--muted);font-size:.98rem;line-height:1.6}.mq .mq-q span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:var(--primary-ink);font-size:.86rem;font-weight:700}.mq h3{margin:0 0 10px;font-size:1.14rem;line-height:1.6;color:var(--ink)}.mq p{margin:0 0 10px}.mq details{margin-top:4px}.mq details>summary{cursor:pointer;color:var(--primary);font-weight:700;padding:8px 0;min-height:44px;display:flex;align-items:center}.mq details[open]>summary{margin-bottom:4px}.mq .qbtn{margin-bottom:8px}';
   document.head.append(css);
-  window.MultiAsk = { lookup, quiet, resolve: q => resolve(q, hooks()), last: () => last };
+  /* 給 dialogue.js 用：先在背後問一次，看頁面會給哪一則答案。試問期間其他層都當成「還在回答」，不會去查雲端、請 Claude 核對或回報 */
+  async function trial(q) { const w = working; working = true; try { return await quiet(q); } finally { working = w; } }
+  window.MultiAsk = { lookup, quiet, trial, resolve: q => resolve(q, hooks()), last: () => last };
 })(typeof window !== 'undefined' ? window : globalThis);

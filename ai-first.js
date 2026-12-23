@@ -171,7 +171,7 @@
     const out=prevRender(q,a);
     ++seq;
     try{
-      if(!enabled||!a||!a.unanswered)return out;
+      if(!enabled||!a||!a.unanswered||window.__quiet)return out; // __quiet：在背後試問（multi-ask.js），不呼叫雲端
       const shown=window.__p1Display&&window.__p1Display.canon===q?window.__p1Display.user:q;
       const ac=window.AnswerCheck;
       if(ac&&ac.takes&&(a.semantic||ac.takes(String(shown||'').trim(),a,String(a.title||''))))return out; // 先由 Claude 到題庫找同一題，真的沒有才會呼叫 answer()
