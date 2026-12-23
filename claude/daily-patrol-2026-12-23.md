@@ -76,3 +76,14 @@
 - 本機 40 題修改前後比對：只有 #6、#22、#38 標題改變，#24 標題不變但第一問改為有答案，其餘 36 題相同。
 
 ## 上線
+- 上線 commit：1985a73（round-fixes.js、gap-answers.js、answer-guard.js、local-understand.js；index.html 四檔版本字串改為 20261223-patrol1；scripts/site-smoke.mjs CHECKS 最前面加 5 筆）。
+- 補正 commit：d07f34b。1985a73 把 answer-guard.js 版本字串改成 20261223-patrol1，單元測試 test-fallback-copy.cjs 要求結尾是 -fallback1，CI 的 unit job 失敗；改為 20261223-patrol1-fallback1 後本機全部 test-*.cjs 通過。（我第一次跑單元測試是在改版本字串之前，所以沒抓到，這是巡檢流程的疏失：以後版本字串改完要再跑一次全部測試。）
+- semantic-refresh 51271821346 success，產生 8bfebeb（語意索引自動更新）。
+- Pages 部署：1985a73 的部署被 8bfebeb 取代（cancelled）；8bfebeb 的 pages build and deployment 51271922761 success（07:04:15Z）；d07f34b 的 51274650433 success（07:20:04Z）。
+- site-check：
+  - 51271821380（push，1985a73）在 Pages 部署完成前就開始，不算數。
+  - 51272544837（手動觸發，8bfebeb，Pages 部署後 07:06:59Z 開始，含本次修正）：unit 失敗（上面的版本字串問題，已由 d07f34b 修正）；6 個 check job 共 5,650 筆 PASS｜、1 筆 FAIL｜。本次新加 5 筆 CHECKS 全部 PASS｜（5/5）。唯一的 FAIL 是對話檢查「協會要換會址 → 要不要開大會」（等 8 秒沒等到「一般不用」）；本機用同樣步驟重跑，修改前後都 PASS，判斷是等待逾時的偶發失敗，與本次修改無關。
+  - 51274651916（push，d07f34b，排隊到 Pages 部署完成後才開始）作為重新觸發的那一次：巡檢結束時尚未跑完，請以它的結果為準。
+
+## 仍需使用者決定的事項
+- 無。
