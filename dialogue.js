@@ -345,11 +345,13 @@
       if (g && nn && !groupsIn(text).length) { const q = h.TW.direct(g + b); if (q && has(q)) return { type: 'group', text: q, raw, group: g }; const m = h.TW.pair(g, text, h.SG); if (m) return menu(m); }
       if (R && !g && b.length >= 2 && b.length <= 5 && !ASKW.test(b) && !rolesOf(text).size) { const t3 = [R + b, R + b + '怎麼辦'].find(t => { const n = (dry(t) || '').split(/[：:]/)[0]; return n.startsWith(R) && rolesOf(n).has(R); }); if (t3) return go(t3, 'role'); } // 說過「我是監事」，只打「查帳」「辭職」
       if (P && b.length <= 12 && !b.includes(P) && !groupsIn(text).some(x => /合作社|公會|工會/.test(x))) {
-        const t2 = P + b;
+        const t2 = P + b, W2 = h.WM, k0 = st.matter && now - st.matter.at < FRESH ? st.matter.k : '';
+        if (nn && k0 && W2 && W2.next && !/^(?:coop|guild)$/.test(k0)) { const n0 = W2.aspectNoun(text), q = W2.next(text, k0) || (n0 && W2.pick(n0, k0)) || ''; if (q) return { type: 'follow', kind: 'matter', matter: k0, text: q, raw, how: 'matter', cands: [], body: text, alts: [], root: q }; } // 「清算」→「統編」：還在談解散
         if (nn) {
           const q = h.TW.direct(t2); if (q && has(q)) return go(q, 'compose');
           const own = h.TW.direct(text), one = own && has(own) ? { type: 'fixed', text: own, raw } : menu(h.TW.menu(text, h.SG)), two = menu(h.TW.pair(P, text, h.SG)), m = menu(h.TW.menu(t2, h.SG)) || (/合作社|公會|工會|社區發展協會/.test(P) ? two || one : one || two); if (m) return m; // 「投票」→「會費」：各是一件事，不要硬湊成「投票的會費」
-          if (has(t2) || dry(t2)) return go(t2, 'compose');
+          if (has(t2) || (typeof h.dryText === 'function' ? String(h.dryText(t2) || '').includes(b) : dry(t2))) return go(t2, 'compose');
+          const o = h.org ? h.org(text) : ''; return o ? { type: 'fixed', text: o, raw, look: true } : { type: 'pass', maybe: true }; // 兩個詞湊不起來：當成另外問的一個詞
         }
         else if (has(t2) || !dry(text) || !(entsOf(text).length || hasTopic(text))) return go(t2, 'compose');
       }
@@ -367,20 +369,20 @@
     /* 剛才在談理事長出缺，接著說「補選要開大會嗎」：補選的是理事長（由理事會選），不是理事、監事 */
     if (!h.auto && !fix && prevSoon(st, now) && /補選/.test(text) && /大會|開會|什麼會|誰|怎麼選|投票|幾票/.test(text) && !/理事|監事|代表|總幹事|召集人|主席/.test(text)) { const p0 = String(st.prev.root || st.prev.q) + st.prev.q; if (/理事長/.test(p0) && !/理事(?!長)|監事/.test(p0.replace(/理事長/g, ''))) { const q = /^補選/.test(text) ? '理事長' + text : '理事長' + text.replace(/^(?:那|所以|請問)+/, ''); if (!dry || dry(q)) return { type: 'follow', kind: 'swap', text: q, raw, how: 'compose', cands: [], body: text, alts: [], root: q }; } }
     if (WM && !special0) {
-      const seen = !h.auto && st.matter && now - st.matter.at < FRESH ? st.matter.k : '', asp = !has(raw) || seen ? WM.aspectIn(text) : '';
+      const seen = !h.auto && st.matter && now - st.matter.at < FRESH ? st.matter.k : '', asp = !has(raw) || seen ? WM.aspectIn(text) || (seen && WM.aspectNoun ? WM.aspectNoun(text) : '') : '';
       if (asp && seen) { const q = WM.pick(asp, seen); if (q) return { type: 'follow', kind: 'matter', matter: seen, text: q, raw, how: 'matter', cands: [], body: text, alts: [], root: (st.prev && (st.prev.root || st.prev.q)) || q }; }
       if (!h.auto && st.asking && now - st.asking.at < 6e5 && !WM.aspectOf(text) && bare(text).length <= 12) { const k = /^(?:wrong|store)$/.test(st.asking.k) && WM.docOf ? WM.docOf(text) : WM.matterOf(text), q = k && WM.pick(st.asking.k, k); if (q && !has(raw)) return { type: 'follow', kind: 'matter', matter: k, text: q, raw, how: 'matter', cands: [], body: text, alts: [], root: q }; }
       const only1 = !has(raw) && WM.aspectOf(text);
       const blank = !!st.prev && (Object.values(WM.GENERAL).includes(st.prev.q) || !!WM.aspectOf(st.prev.q)); // 上一題也沒說是哪一件事，接上去只會更亂
       if (only1 === 'any' && !blank && prevSoon(st, now) && /^(?:那|那麼|所以|這樣|結果)/.test(bare(text))) return { type: 'act', act: 'next' }; // 「那怎麼辦」：接著剛才那一題往下說，不用重問是哪一件事
-      if (only1 && !(prevSoon(st, now) && !blank && only1 !== 'any' && WM.general(only1) === '')) { const g = WM.general(only1); return g ? { type: 'fixed', text: g, raw } : { type: 'act', act: 'which', aspect: only1 }; }
+      if (only1 && !(!h.auto && prevSoon(st, now) && !blank && only1 !== 'any' && WM.general(only1) === '')) { const g = WM.general(only1); return g ? { type: 'fixed', text: g, raw } : { type: 'act', act: 'which', aspect: only1 }; }
     }
     if (h.auto) return fix ? { type: 'pass' } : { type: 'pass' };
     const prev = st.prev && now - st.prev.at < FRESH ? st.prev : null, exact = has(text), gs = groupsIn(text);
     /* 只打了一個詞（「修改章程」「會議紀錄」）：是一件要辦的事就直接說怎麼辦；只有名詞，列出這件事常問的幾題（topic-word.js） */
-    const TW = !fix && !exact && !special0 && h.TW, short = bare(text).length <= 6, menuOf = () => { const m = TW && (short || !dry(text)) && TW.menu(text, h.SG); if (m) return { type: 'act', act: 'topic', aspect: m }; const g = TW && h.org && bare(text).length <= 12 && h.org(text); return g ? { type: 'fixed', text: g, raw } : null; }; // 六個字以內的詞，後面本來就一律列選單（keyword-menu.js），這裡換成整理過的
+    const TW = !fix && !exact && !special0 && h.TW, short = bare(text).length <= 6, menuOf = () => { const m = TW && (short || !dry(text)) && TW.menu(text, h.SG); if (m) return { type: 'act', act: 'topic', aspect: m }; const g = TW && h.org && bare(text).length <= 12 && h.org(text); return g ? { type: 'fixed', text: g, raw, look: true } : null; }; // 六個字以內的詞，後面本來就一律列選單（keyword-menu.js），這裡換成整理過的
     if (TW) { const q = TW.direct(text); if (q && (has(q) || dry(q)) && (short || !dry(text))) return { type: 'fixed', text: q, raw }; if (!prev || prev.dir) { const m = menuOf(); if (m) return m; }
-      else if (h.org && TW.noun(text) && !entsOf(text).length && !hasTopic(text)) { const g = h.org(text); if (g) return { type: 'fixed', text: g, raw }; } } // 正在談別的事，忽然打「太極拳」「潮州」：是要查團體，不是接著問
+      else if (h.org && TW.noun(text) && !entsOf(text).length && !hasTopic(text)) { const g = TW.menu(text, h.SG) ? '' : h.org(text); if (g) return { type: 'fixed', text: g, raw, look: true }; } } // 正在談別的事，忽然打「太極拳」「潮州」：是要查團體，不是接著問
     // 只講了情況、沒有問句（「會員大會我沒辦法參加」「會費收不到」）：當成在問怎麼辦；自己就說得清楚，不接上一題。原句本來就有直接答案的不動
     const special = (st.groupSrc === 'self' && st.group && st.group !== '協會') || (prev && groupsIn(prev.q).some(x => x !== '協會'));
     if (!fix && !exact && !special && saying(text) && !PRON.test(text) && !dry(text)) { const t = text.replace(/[。！!～~，,\s]+$/, '') + '怎麼辦'; if (dry(t)) return { type: 'fixed', text: t, raw }; }
@@ -388,7 +390,7 @@
     if (f && !(exact && (f.kind === 'soft' || f.kind === 'slot'))) { // 題庫原題本身就有答案，不當成追問
       if (prev.dir && (f.kind === 'pronoun' || f.kind === 'this')) return { type: 'pass' }; // 查團體名冊的追問，原本就會接
       const c = compose(text, prev, f), grp = gs.length === 1 ? gs[0] : st.group || '';
-      if (TW && !prev.dir && !f.lead && TW.noun(text) && (f.kind === 'slot' || f.kind === 'soft' || (f.kind === 'swap' && !entsOf(prev.q).some(x => (f.ents || []).some(e => e.cat === x.cat))))) { const d0 = c.texts.map(x => dry(withGroup(x, grp))).find(Boolean), hit = typeof h.dryText !== 'function' || c.texts.some(x => mentions(String(h.dryText(withGroup(x, grp)) || ''), text)); if (d0 ? d0 === prev.title || !hit : f.kind === 'swap') { const m = menuOf(); if (m) return m; if (d0 && !hit && bank.some(x => x.includes(bare(text)))) return { type: 'pass', maybe: true }; } } // 「會員大會怎麼開」→「會議紀錄」：接起來還是同一則答案，改列會議紀錄常問的幾題
+      if (TW && !prev.dir && !f.lead && TW.noun(text) && (f.kind === 'slot' || f.kind === 'soft' || (f.kind === 'swap' && !entsOf(prev.q).some(x => (f.ents || []).some(e => e.cat === x.cat))))) { const d0 = c.texts.map(x => dry(withGroup(x, grp))).find(Boolean), hit = typeof h.dryText !== 'function' || c.texts.some(x => mentions(String(h.dryText(withGroup(x, grp)) || ''), text)); const top = h.LU && bank.length ? match(h.LU, bank, text, prev, f, grp)[0] : null; if (!(top && top.score >= 0.72) && (!d0 || d0 === prev.title || !hit)) { const m = menuOf(); if (m) return m; if (d0 && !hit && bank.some(x => x.includes(bare(text)))) return { type: 'pass', maybe: true }; } } // 「會員大會怎麼開」→「會議紀錄」：接起來還是同一則答案，改列會議紀錄常問的幾題
       if (c.texts.length) {
         const ms = h.LU && bank.length ? match(h.LU, bank, text, prev, f, grp) : [], m = ms[0];
         const any = () => c.texts.some(x => dry(withGroup(x, grp)));
@@ -547,7 +549,7 @@
       let paper = ''; try { paper = window.Suggest.papers(m.t, STORE.forms.catalog.files, 1)[0] || ''; } catch (e) {}
       plain(q, { category: '請選擇問題', title: '「' + m.t + '」想知道哪一點？', summary: '點一題就有答案，也可以直接把您的情況說出來。' + (paper ? '\n\n要找範本的話，按最下面的「找書表」。' : ''), choices: m.list.map(x => ch(x)), choiceHeading: '大家常問', questionState: { focus: 'topic-menu' }, actions: paper ? [{ label: '找書表：' + m.t, view: 'forms', sub: '找:' + m.t }] : /期限|日期|時程/.test(m.t) ? [{ label: '算期限', view: 'meet', sub: 'm-dates' }] : [], mood: ['listen', '想知道哪一點呢'] });
       const at = Date.now(), k = window.WhichMatter ? window.WhichMatter.matterOf(m.t) : ''; // 記住這個詞，下一句「怎麼寫」「要多久」才接得上
-      S.prev = { q: m.t.replace(/的(?=.{2,})/, ''), raw: q, title: '', root: m.t, at, dir: false, how: 'topic' }; S.matter = k ? { k, at } : null; S.asking = null;
+      S.prev = { q: m.t.replace(/的(?=.{2,})/, ''), raw: q, title: '', root: m.t, at, dir: false, how: 'topic' }; S.matter = k ? { k, at } : S.matter && at - S.matter.at < FRESH ? { k: S.matter.k, at } : null; S.asking = null; // 談成立協會時打了「名稱」，接著打「費用」：還是在談成立協會
     },
     /* 「我是監事」：先記住，再列出這個職務常問的幾件事 */
     role(q, r) {
@@ -768,7 +770,7 @@
       if (p.type === 'follow') p.text = await refine(p);
       if (p.type === 'follow' || p.type === 'group' || p.type === 'fixed') {
         if (HIST.length) HIST[HIST.length - 1].as = p.text; // 下一句要附前文時，用還原後的句子（「要開會嗎」→「協會搬家要開會嗎」），Claude 才看得懂在談什麼
-        S.turn = { raw, text: p.text, how: p.type, me: p.how === 'role' && S.role ? S.role.w : '', group: p.group || '', alts: p.alts || [], root: p.root || '', matter: p.matter || '', before: S.last ? S.last.title : '', prevQ: S.prev ? S.prev.q : '', fixes: rd.fixes };
+        S.turn = { raw, text: p.text, how: p.type, look: !!p.look, me: p.how === 'role' && S.role ? S.role.w : '', group: p.group || '', alts: p.alts || [], root: p.root || '', matter: p.matter || '', before: S.last ? S.last.title : '', prevQ: S.prev ? S.prev.q : '', fixes: rd.fixes };
         return await nextAsk.call(this, p.text);
       }
       if (p.maybe && S.prev) S.turn = { raw, text: raw, how: 'maybe', alts: [], root: '', before: '', prevQ: S.prev.q };

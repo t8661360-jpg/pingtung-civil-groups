@@ -136,6 +136,9 @@
     /* 2026-12-23：問自己協會裡的事，不能換成跨到別的團體的題目（「監事可以兼總幹事嗎」不可以；兼別的協會的總幹事可以） */
     const ELSEWHERE = /(?:別的?|其他的?|其它的?|另(?:外)?(?:一|的)?(?:個|家|間)?|兩(?:個|家|間)|隔壁的?|不同的?|別人的?)(?:的)?(?:協會|團體|公會|合作社|社區|單位|縣市|鄉鎮)/;
     if (ELSEWHERE.test(n) !== ELSEWHERE.test(c)) return false;
+    /* 2026-12-23：大會分兩個會場開，和分兩天開，是兩件事 */
+    const PLACES = /(?:兩|二|三|幾|不同|多)個?(?:會場|場地|地方|地點)|分(?:區|場)/, DAYS = /(?:兩|二|三|幾|不同)天|隔天|分天/;
+    if (/開/.test(n) && (PLACES.test(n) !== PLACES.test(c) || DAYS.test(n) !== DAYS.test(c))) return false;
     return KIND(n) === KIND(c) && LOCUS.test(n) === LOCUS.test(c);
   }
   const sameType = (q, cand) => sameSet(slotOf(norm(q), SLOTS[0][1]), slotOf(norm(cand), SLOTS[0][1]));

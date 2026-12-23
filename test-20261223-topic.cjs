@@ -28,6 +28,9 @@ p = D.plan('任期', { prev: null, group: '合作社', groupSrc: 'self' }, h); o
   const at = Date.now(), prev = { q: '監事可以查帳嗎', raw: '監事可以查帳嗎', title: '監事可以查帳', root: '監事可以查帳嗎', at, dir: false, how: '' }, h2 = Object.assign({}, h, { org: t => (t === '太極拳' ? '有沒有太極拳的協會' : '') });
   let q = D.plan('太極拳', { prev }, h2); ok(q.type === 'fixed' && q.text === '有沒有太極拳的協會', JSON.stringify(q));
   q = D.plan('會費', after('投票'), h); ok(q.act === 'topic' && q.aspect.t === '會費', JSON.stringify(q));
+  q = D.plan('費用', Object.assign(after('名稱'), { matter: { k: 'found', at } }), h); ok(q.text === '成立協會要多少錢', JSON.stringify(q));
+  q = D.plan('文件', { prev: Object.assign({}, prev, { q: '章程怎麼修改', title: '修改章程要怎麼辦' }), matter: { k: 'charter', at } }, h); ok(/附什麼/.test(q.text), JSON.stringify(q));
+  q = D.plan('統編', Object.assign(after('清算'), { matter: { k: 'dissolve', at } }), h); ok(/解散/.test(q.text), JSON.stringify(q));
   q = D.plan('退會', after('會費'), h); ok(q.type === 'fixed' && q.text === '會員想退會怎麼辦', JSON.stringify(q));
   q = D.plan('辭職', { prev: null, role: { k: '理事長', w: '理事長', at } }, Object.assign({}, h, { dry: t => (t === '理事長辭職' ? '理事長請辭：書面提出' : '') })); ok(q.how === 'role' && q.text === '理事長辭職', JSON.stringify(q));
 }

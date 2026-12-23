@@ -132,6 +132,8 @@ const NEXT = [
   [W('(?:如果|要是|萬一)?(?:都)?(?:沒有?人|沒人)(?:要|想|願意|肯|出來)*(?:選|參選|當|做|登記|接)(?:理事長|理事|監事)?(?:怎麼辦)?|(?:候選人|人選)(?:不夠|太少)(?:怎麼辦)?'), { elect: '改選時沒有人要當理事怎麼辦', chair: '理事長沒人要做怎麼辦' }],
   [W('(?:候選人)?(?:要|需要|要不要)(?:先)?(?:登記|報名|登記參選)'), { elect: '候選人要先登記嗎' }],
   [W('(?:誰|要找誰|要不要)?(?:來)?監票(?:員|人)?(?:要|是)?(?:誰|幾個人?)?'), { elect: '選舉要不要有監票員' }],
+  [W('(?:領據|領款收據)(?:要)?(?:怎麼寫|怎麼開|寫什麼)?'), { settle: '請問補助核銷的領據要怎麼寫', grant: '請問補助核銷的領據要怎麼寫' }],
+  [W('(?:活動)?(?:照片|相片|成果照片)(?:要)?(?:幾張|拍什麼|附幾張)?'), { settle: '核銷的照片要拍什麼', grant: '核銷的照片要拍什麼' }],
   [W('選票(?:要)?(?:怎麼做|怎麼印|怎麼寫|長怎樣|有範本|格式)?'), { elect: '選舉票怎麼做' }],
   [W('(?:如果|要是|萬一)?(?:票數|得票|選票|票)(?:都)?(?:一樣|相同|同票|平手)(?:多)?(?:怎麼辦|誰當選)?|(?:如果)?(?:同票|平手)(?:怎麼辦)?'), { elect: '選舉票數相同怎麼辦', chair: '選舉票數相同怎麼辦' }],
   [W('(?:可以|能)?(?:用來|拿來|拿去)?買(?:電腦|設備|桌椅|冷氣|音響|器材|東西|影印機)(?:可以)?'), { grant: '補助可以買設備嗎', settle: '補助可以買設備嗎' }],
@@ -198,7 +200,10 @@ const pick = (aspect, matter) => (T[aspect] && T[aspect][matter]) || '';
 const label = (aspect, k) => (OWN[aspect] && OWN[aspect][k]) || LABEL[k] || k;
 const menu = aspect => ASK[aspect] ? { title: ASK[aspect][0], summary: ASK[aspect][1] + '請先點一個，小屏就只說那一件。', choices: Object.keys(T[aspect]).map(k => ({ label: label(aspect, k), question: T[aspect][k] })) } : null;
 const general = aspect => GENERAL[aspect] || '';
-const api = { NEXT, next, aspectOf, aspectIn, matterOf, docOf, still, pick, menu, general, T, GENERAL, ASPECT, LABEL };
+/* 只打一個詞（「費用」「文件」「時間」）：正在談某一件事時，就是問那件事的這一點 */
+const NOUN = { fee: /^(?:費用|花費|規費|手續費|價錢|錢)$/, docs: /^(?:文件|資料|表格|書表|證件|應備文件|準備文件)$/, time: /^(?:時間|天數|時程|辦理時間|審查時間)$/, when: /^(?:期限|時限|截止日?|最後期限)$/, howmany: /^(?:人數)$/, where: /^(?:地點|送件地點|單位|窗口)$/, fine: /^(?:罰則|罰款|處罰|罰錢|罰鍰)$/, votes: /^(?:門檻|票數|同意人數)$/, report: /^(?:報備|備查|核備)$/ };
+const aspectNoun = t => { const x = bare(t); for (const k in NOUN) if (NOUN[k].test(x)) return k; return ''; };
+const api = { NEXT, next, aspectNoun, aspectOf, aspectIn, matterOf, docOf, still, pick, menu, general, T, GENERAL, ASPECT, LABEL };
 root.WhichMatter = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

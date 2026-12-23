@@ -219,6 +219,7 @@
     if (typeof scrubPII === 'function' && scrubPII(raw) !== raw) return ''; // 含個資的問句不送出
     if (window.__p1Display && window.__p1Display.user === raw && window.__p1Display.canon !== raw && !(window.__looseAlias && window.__looseAlias.has(raw))) return ''; // 人工核對過的說法（用句型比對的不算，照樣請 Claude 看過）
     const d = DG(); if (d && d.has && d.has(raw)) return ''; // 題庫裡一字不差的題目，答案逐題核對過
+    if (d && d.state && d.state.turn && d.state.turn.look && nq(d.state.turn.text) === nq(raw)) return ''; // 只打了地名、活動（「潮州」「太極拳」），已換成查團體：名冊資料，不用再問 Claude
     return miss ? 'miss' : 'answer';
   }
   renderAnswer = function (q, a) {

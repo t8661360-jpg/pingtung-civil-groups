@@ -128,11 +128,12 @@
   /* 挑可以直接回答的一題：取團體類型等條件一致（compatible）的第一名，相似度夠高、詞語把關也通過才採用。
      第一名被把關擋下就不再往下找（代表問句和題庫最像的那題有出入，維持原本的選單比較安全）。
      一句問好幾件事、太短的問句不處理。 */
-  async function choose(q, top, embed, compatible) {
+  /* skipSelf：畫面上是選單或「難倒小屏」時用。題庫裡有這一題，卻沒有直接的答案，要跳過它自己，看第二接近的（2026-12-23：索引補齊後，這種題目只找得到自己，永遠停在選單） */
+  async function choose(q, top, embed, compatible, skipSelf) {
     if (String(q || '').trim().length < 6 || multiPart(q)) return null;
     for (const t of top || []) {
       if (!t || !(t.s >= MIN)) break;
-      if (t.q === q) return null;
+      if (t.q === q) { if (skipSelf) continue; return null; }
       if (compatible && !compatible(q, t.q)) continue;
       const w = await wordCheck(q, t.q, embed);
       return w.ok ? Object.assign({ worst: w.worst }, t) : null;
@@ -193,10 +194,10 @@
     return { ok: true, top: topK(st.idx, st.extra, v, k || 5) };
   }
   // 整套判斷：找最接近的 5 題，挑出可以直接回答的一題（沒有就是 null）
-  async function decide(q) {
+  async function decide(q, skipSelf) {
     const r = await search(q, 5);
     const lu = window.LocalUnderstand;
-    const hit = await choose(String(q || '').trim(), r.top, embedText, lu && lu.compatible);
+    const hit = await choose(String(q || '').trim(), r.top, embedText, lu && lu.compatible, skipSelf);
     return { top: r.top, hit };
   }
   // 民眾第一次點提問框就開始在背景下載，等到真的需要時多半已經好了

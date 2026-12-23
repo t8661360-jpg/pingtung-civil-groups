@@ -59,6 +59,7 @@ const POS = {
   'lively-assembly': ['幫我想一下大會要怎麼辦比較熱鬧'],
   'being-sued': ['我只是想幫忙社區，結果被人家告', '我是協會理事，被廠商告了怎麼辦', '協會被會員告了怎麼辦', '他說要告我們'],
   'assoc-join-chamber': ['協會可以加入縣商業會嗎'],
+  'two-venue-assembly': ['會員大會可以分成兩個會場開嗎', '大會能不能在兩個地方同時開'],
   'infighting': ['協會的人都在搶權力好累'],
   'stubborn-chair': ['理事長很固執都不聽大家的意見'],
   'alternate-director': ['候補理事跟理事差在哪'],

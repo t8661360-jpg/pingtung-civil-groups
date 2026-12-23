@@ -57,11 +57,11 @@
   // 問的是自己協會裡的事，還是跨到別的團體：「監事可以兼總幹事嗎」（不可以）不能換成「監事可以同時兼別的協會的總幹事嗎」（可以）
   const ELSEWHERE = /(?:別的?|其他的?|其它的?|另(?:外)?(?:一|的)?(?:個|家|間)?|兩(?:個|家|間)|隔壁的?|不同的?|別人的?)(?:的)?(?:協會|團體|社團|公會|合作社|社區|單位|縣市|鄉鎮)/;
   const guard = (q, c) => COMPARE.test(q) === COMPARE.test(c) && POLAR.every(re => re.test(q) === re.test(c)) && LOCUS.test(q) === LOCUS.test(c) && ELSEWHERE.test(q) === ELSEWHERE.test(c);
-  function pick(q, top) {
+  function pick(q, top, skipSelf) { // skipSelf：畫面還是選單時，跳過題庫裡一模一樣的那一題（它沒有直接的答案），看第二接近的
     const lu = LU();
     for (const t of top || []) {
       if (!t || typeof t.q !== 'string' || !(t.s >= NEAR)) break; // 依相似度排序，低於門檻後面也不用看
-      if (t.q === q) return null; // 本來就是題庫原題，原本答案已經是它
+      if (t.q === q) { if (skipSelf) continue; return null; } // 本來就是題庫原題，原本答案已經是它
       if (t.s < MIN && !(hasR(t) && t.r >= RR_HI)) continue;
       if (hasR(t) && t.r < RR_OK) continue;
       if (lu && typeof lu.compatible === 'function' && lu.compatible(q, t.q)) return guard(q, t.q) && !multiPart(q, t.q) ? t : null;
@@ -75,7 +75,7 @@
     // 模型第一次下載還沒好時最多等 8 秒，等不到就照原本方式查雲端（模型繼續在背景下載，下一題就能用）
     const wait = bs.ready() ? Promise.resolve(true) : Promise.race([bs.load().then(() => true, () => false), new Promise(r => setTimeout(() => r(false), 8000))]);
     if (!(await wait)) return null;
-    try { const r = await bs.decide(raw); window.__bsemLast = { q: raw, top: r.top, pick: r.hit ? r.hit.q : '' }; return r.hit; } catch (e) { return null; }
+    try { const r = await bs.decide(raw, true); window.__bsemLast = { q: raw, top: r.top, pick: r.hit ? r.hit.q : '' }; return r.hit; } catch (e) { return null; }
   }
   // 送出雲端查詢（和網頁內建模型同時進行，省下排隊等待的時間）；回傳 { j, hit } 或 null
   function cloudStart(raw) {
@@ -85,7 +85,7 @@
       const lu = LU();
       const hit = j && j.ok ? (pick(raw, j.top) || (lu ? learnedHit(raw, j, lu) : null)) : null;
       window.__semLast = { q: raw, top: j && j.top, pick: hit ? hit.q : '' };
-      return j && j.ok ? { j, hit } : null;
+      return j && j.ok ? { j, hit, next: hit || pick(raw, j.top, true) } : null; // next：畫面是選單時用
     });
   }
   function menuOf(raw, j, lu) {
@@ -142,7 +142,7 @@
     res.then(r => {
       if (lu.busy() || !stillMenu(raw)) return; // 等待期間畫面已經換成別的答案
       if (!r) return localMenu(raw, lu);          // 雲端沒有回應
-      const { j, hit } = r;
+      const { j } = r, hit = r.hit || r.next;
       if (hit) return lu.rescue(raw, hit.q, undefined, () => stillMenu(raw));
       const rel = menuOf(raw, j, lu);
       if (rel.length < 2) return lastResort(raw) || statuteFallback(raw, j); // 題目不夠列選單：改列最相關的法條
@@ -243,7 +243,7 @@
     const res = cloudStart(raw);
     const bs = BSM();
     // 網頁模型還在第一次下載時，雲端若先有把握的答案就先用，不讓民眾多等
-    if (res && !(bs && bs.ready())) res.then(r => { if (r && r.hit && !lu.busy() && stillMenu(raw)) lu.rescue(raw, r.hit.q, undefined, () => stillMenu(raw)); });
+    if (res && !(bs && bs.ready())) res.then(r => { const h = r && (r.hit || r.next); if (h && !lu.busy() && stillMenu(raw)) lu.rescue(raw, h.q, undefined, () => stillMenu(raw)); });
     browserHit(raw).then(hit => {
       if (hit) { if (!lu.busy() && stillMenu(raw)) lu.rescue(raw, hit.q, undefined, () => stillMenu(raw)); return; }
       if (stillMenu(raw)) cloud(raw, lu, res);
