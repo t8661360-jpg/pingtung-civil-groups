@@ -38,6 +38,7 @@ const POS = {
   'guild-breach': ['公會沒照章程做會怎樣', '公會沒編預算會怎樣'],
   'guild-director-count': ['公會理事可以選二十個人嗎', '公會理事最多幾個人'],
   'guild-chair-refuse': ['公會理事長不想開會怎麼辦'],
+  'guild-fee-change': ['公會想要調整會費 需要什麼程序', '公會會費可以調漲嗎', '公會要降低常年會費要怎麼做'],
   'guild-charter': ['公會章程可以加新的業務項目嗎', '公會章程備查要附什麼資料'],
   'guild-vice-chair': ['公會副理事長是做什麼的'],
   'guild-indicted': ['公會理事長被起訴，就一定不能再當理事長嗎？'],

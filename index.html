@@ -928,7 +928,7 @@ function specificName(q){
   const src=String(q).replace(/\s/g,"");
   for(const m of src.matchAll(NAME_RE_G)){
     const full=m[1].replace(CUT_RE,"").replace(LEAD_RE,"");
-    const tail=src.slice(m.index+m[0].length);if(/^(要多少|要花|有什麼不|有何不同|差在哪|的差別|有沒有立案|是否立案|跟|和|與|還是)/.test(tail))continue;
+    const tail=src.slice(m.index+m[0].length);if(/^(要多少|要花|有什麼不|有何不同|差在哪|的差別|有沒有立案|是否立案|跟|和|與|還是)|^(?:是|也|都)*(?:歸|由|屬於)(?:你們|誰|哪|縣府|縣政府|社會處|內政部|農業處).{0,8}(?:管|負責|處理)|^(?:你們|縣府|社會處)(?:有|也)*(?:在)?管/.test(tail))continue;
     if(/^的?(地方)?(分會|分社)?.{0,4}(要向|該向|向哪|要去哪|去哪|要在哪).{0,8}(立案|登記|申請)|^的?(地方)?(分會|分社)?.{0,4}(要|該|應該)?(向|跟)(縣府|縣政府|內政部|中央).{0,4}(立案|登記|申請)/.test(tail))continue; /* 交叉巡檢1202-49：「國際青年商會的地方分會要向縣府立案嗎」是在問立案機關，不是查名冊 */
     let cand=full.replace(/^屏東縣/,"");
     if(/^(社區發展協會|社區協會|協會|公會|學會|合作社|工會|基金會)[的]?(和|與|及|或|、)/.test(cand))continue;
@@ -1039,7 +1039,11 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener("hashchange",route);
+/* 2026-12-23：有些答案的按鈕還寫著舊的頁面代號（task、flow、ask、dir）或沒有這個書表分類，按了沒有反應、或開錯地方；統一對到現在的頁面。測試：test-20261223-buttons.cjs */
+const GO_ALIAS={"task|dissolve":["ask","協會怎麼解散"],"flow|dissolve":["ask","協會怎麼解散"],"flow|":["ask","協會怎麼解散"],"task|found":["ask","怎麼成立協會"],"task|finance":["meet","m-finance"],"task|assembly":["meet","m-assembly"],"dir|":["search",""],"forms|財務":["forms","常年會"],"forms|會員大會":["forms","常年會"],"forms|章程":["forms","成立大會"],"forms|申請":["forms","成立大會"],"forms|範本":["forms","改選"]};
 function goTo(view,sub){
+  [view,sub]=GO_ALIAS[view+"|"+(sub||"")]||[view,sub];
+  if(view==="ask"&&sub){ask(sub);return}
   if(view==="biz"&&sub&&BIZ[sub])bizType=sub;
   if(view==="meet"&&sub)pendingFocus=sub;
   if(view==="law"&&sub)lawCat=sub;
@@ -3905,9 +3909,9 @@ touch();
   route();
 })();
 </script>
-<script src="round-fixes.js?v=20261223-rf5"></script>
-<script src="coop-guild.js?v=20261223-cg3"></script>
-<script src="gap-answers.js?v=20261223-gap27"></script>
+<script src="round-fixes.js?v=20261223-rf6"></script>
+<script src="coop-guild.js?v=20261223-cg4"></script>
+<script src="gap-answers.js?v=20261223-gap28"></script>
 <script src="own-entry.js?v=20261222-own1"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
@@ -4344,7 +4348,7 @@ touch();
 <script src="prepare.js?v=20261222-pp1"></script>
 <script src="site-tools.js?v=20261223-st4"></script>
 <script src="count-calc.js?v=20261223-cc2"></script>
-<script src="group-service.js?v=20261223-gs5"></script>
+<script src="group-service.js?v=20261223-gs6"></script>
 <script src="clerk-roam.js?v=20261222-roam3"></script>
 <script src="festive.js?v=20261222-seat1" defer></script>
 </body>
