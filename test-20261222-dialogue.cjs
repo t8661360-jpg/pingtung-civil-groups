@@ -113,4 +113,7 @@ assert.deepEqual([D.nthOf('第二個'), D.nthOf('2'), D.nthOf('選3'), D.nthOf('
 // 「小屏講的可以當依據嗎」問的是可不可信，不是要看法條；抱怨之後才講真正的問題，取後半句
 assert.equal(D.actOf('可以當依據嗎'), ''); assert.equal(D.actOf('依據是什麼'), 'source');
 assert.equal(D.correction('你剛剛講的我聽不懂，我只是想知道要不要重新立案'), '要不要重新立案'); assert.equal(D.correction('我只是想知道會費要繳多少'), '會費要繳多少'); assert.equal(D.correction('我想知道會費要繳多少'), '');
+// 「要送哪幾張」問的是文件內容，不是送到哪裡
+{ const st = q => ({ prev: { q, title: '年度終了後三個月內編造決算', at: Date.now() }, group: '' }), hh = { bank: [], has: () => false, dry: () => '', dryText: () => '' };
+  const r1 = D.plan('要送哪幾張', st('財報什麼時候要送'), hh); assert.ok(!/會務文件/.test(r1.text || ''), r1.text); const r2 = D.plan('要送去哪裡', st('改選的資料什麼時候要送'), hh); assert.match(r2.text || '', /會務文件/); }
 console.log('test-20261222-dialogue: ok');

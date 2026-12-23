@@ -205,7 +205,7 @@
       add(core + body); if (role) add(role.w + body); add(body);
       return { texts: out, core };
     }
-    if (/^(?:要|應該|該|是)*(?:送|寄|交|拿)(?:件|出)?(?:去|到|給)?(?:哪|誰|什麼地方)/.test(body) && !/補助|統編|統一編號|稅|法人|法院|勸募|募款|保險/.test(pq)) { add('會務文件' + body); return { texts: out, core }; }
+    if (/^(?:要|應該|該|是)*(?:送|寄|交|拿)(?:件|出)?(?:去|到|給)?(?:哪(?!幾|些|種|一?(?:張|份|本|項))|誰|什麼地方)/.test(body) && !/補助|統編|統一編號|稅|法人|法院|勸募|募款|保險/.test(pq)) { add('會務文件' + body); return { texts: out, core }; }
     add(core + body);
     for (const e of pe) if (e.cat !== 'group') add(e.w + body);
     const tp = (pq.match(TOPIC) || [])[0]; if (tp) add(tp + body);

@@ -24,4 +24,13 @@ assert.equal(M.resolve('理事長可以連任幾次', h), null); { const x = M.r
 { const b2 = { '合作社理事可以領出席費嗎': A('合作社理事、監事是無給職', '合作社法。'), '理事主席可以領薪水嗎': A('協會理事、監事是無給職', '社會團體。') }, h2 = Object.assign({}, h, { core: Object.assign({}, h.core, { plan: () => ({ type: 'pass' }) }), lookup: q => b2[q.replace(/[？?]/g, '')] || null }), x = M.resolve('合作社理事可以領出席費嗎，理事主席可以領薪水嗎', h2); assert.ok(x.parts[0].ans); assert.ok(!x.parts[1].ans || !/^協會/.test(x.parts[1].ans.title), JSON.stringify(x.parts[1].ans)); }
 /* 知識庫裡標題就是兩個問題的條目：照原本的流程 */
 assert.ok(M.resolve('合作社的清算人由誰擔任？什麼時候要報備？', Object.assign({}, h, { two: () => true })).exact);
+/* 2026-12-23：「協會理事長又是怎樣」「合作社理事也一樣嗎」＝換一個對象再問一次；一句話裡只有一件事的不受影響 */
+assert.equal(M.split('公會理事長可以連任嗎，協會理事長又是怎樣')[1].say, '協會理事長呢'); assert.equal(M.split('協會理事任期幾年，合作社理事也一樣嗎')[1].say, '合作社理事呢'); assert.equal(M.split('公會會員欠會費可以停權嗎，協會也可以這樣做嗎')[1].say, '協會呢'); assert.equal(M.split('會費可以不繳嗎，不繳會怎樣')[1].say, '不繳會怎樣');
+assert.ok(F(A('協會可以登記為社團法人：先經縣府核准立案，再向法院聲請登記', '向法院聲請登記。'), '要換嗎') < F(A('法人登記證書：查到的法規沒有寫有效期限；但登記的事項有變，要向法院辦變更登記', '變更登記。'), '要換嗎'));
+/* 前面問的是合作社：後面那一件不能拿協會的規定來答 */
+{ const b3 = { '合作社監事可以解除職權嗎': A('合作社監事解除職權：依全體社員算', '合作社法。'), '可以把另一個監事一起換掉嗎': A('協會理事長可以同時擔任其他團體的理監事', '人民團體法。合作社另有規定。') }, h3 = Object.assign({}, h, { core: Object.assign({}, h.core, { plan: () => ({ type: 'pass' }) }), lookup: q => b3[q.replace(/[？?]/g, '')] || null }), x = M.resolve('合作社監事可以解除職權嗎，可以把另一個監事一起換掉嗎', h3); assert.equal(x.parts[1].ans, undefined); }
+assert.ok(F(A('補助可以付人事費嗎：工作津貼不補助；研習活動的講師鐘點費可以申請', '屏東縣政府補助要點規定，工作津貼不予補助。'), '協會要請專職會計 薪水可以用政府補助來付嗎') >= 0.42);
+/* 2026-12-23：「第一次改選」的「第一次」不是開場白；「我想知道財報…」接著問的那一件，主詞是財報，不是「我想知道財報」 */
+assert.equal(M.split('第一次改選要準備什麼，候補理事一定要選嗎')[0].say, '第一次改選要準備什麼'); assert.equal(M.split('請問第一，會費要繳多少，第二，不繳會怎樣')[0].say, '會費要繳多少'); assert.equal(M.split('第一個問題是會費要繳多少，第二個問題是不繳會怎樣')[1].say, '不繳會怎樣');
+{ const ps = M.split('我想知道財報什麼時候要送，要送哪幾張'); assert.equal(ps.length, 2); assert.ok(M.candidates(ps[1], 1, ps, h).includes('財報要送哪幾張'), JSON.stringify(M.candidates(ps[1], 1, ps, h))); }
 console.log('multi-ask: split, restore and fit work');

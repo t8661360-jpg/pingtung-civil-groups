@@ -21,6 +21,13 @@ const EXCLUDE = ['阮協會的會員過身了，伊的會籍會使予後生接�
 /* 理解把關1202-45：「理事長當選證書誰發」類短題會讓「理監事當選證書可以自己印嗎」湊滿選單、列出不相干的題目，不當候選 */
 EXCLUDE.push('理事長當選證書誰發', '理事長證書怎麼申請');
 for (const q of EXCLUDE) set.delete(q);
+/* 2026-12-23：故意寫錯字、注音、簡體字的檢查題不當候選（不能列給民眾選；錯字進了題庫，也會被當成正常的詞，反而改不回正確的字） */
+const TYPO = /[\u3105-\u3129]|理是長|監視|立按|章成|張程|合銷|[会监帐协涨费吗这们]/;
+for (const q of [...set]) if (TYPO.test(q)) set.delete(q);
+/* 2026-12-23：一次問好幾件事、要分開回答的檢查題（預期「您問了兩件事…」）也不當候選：選單一次只列一件事；題庫裡有一字不差的句子時會照原本的流程答，反而不拆開。
+   保留的那一題是 local-understand.js 人工核對過的對應題 */
+const KEEP = new Set(['協會想辦旅遊，費用可以從會費出嗎，非會員可以參加嗎']);
+for (const [q, want] of CHECKS) if (!KEEP.has(q) && (Array.isArray(want) ? want : [want]).some(w => /^您問了[兩三四]件事/.test(String(w)))) set.delete(q.trim());
 const list = [...set].sort((a, b) => a.length - b.length);
 /* 題目沒變就保留原本的日期，避免每天重跑都產生沒有內容的變更（雲端與網頁語意索引用日期＋題數判斷要不要重建） */
 let old = null; try { old = JSON.parse(fs.readFileSync('data/keyword-questions.json', 'utf8')); } catch (e) {}
