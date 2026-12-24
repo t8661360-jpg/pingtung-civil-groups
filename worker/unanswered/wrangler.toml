@@ -1,0 +1,31 @@
+# Claude 核對與無法回答的問題回報（Cloudflare Worker「pingtung-unanswered」）的更新設定。
+# 程式在 ../unanswered-relay.js。main 分支的程式一改，Cloudflare 會自己換上新版（後台：設定 → 建置 → Git 存放庫）。
+# 金鑰（ANTHROPIC_API_KEY、GITHUB_TOKEN、DRAFT_KEY）和變數（REPO、PROVIDER、CF_MODEL…）都在 Cloudflare 後台設定，更新時保留；這裡不寫任何金鑰。
+name = "pingtung-unanswered"
+main = "../unanswered-relay.js"
+compatibility_date = "2026-11-11"
+no_bundle = true
+find_additional_modules = false
+keep_vars = true
+workers_dev = true
+preview_urls = false
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "RATE"
+id = "71e339b103a34b25bfc5678ee6297f87"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false

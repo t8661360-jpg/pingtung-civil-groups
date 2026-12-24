@@ -1,0 +1,34 @@
+# 備援核對與語意查詢（Cloudflare Worker「pingtung-semantic」）的更新設定。
+# 程式在 ../semantic.js。main 分支的程式一改，Cloudflare 會自己換上新版（後台：設定 → 建置 → Git 存放庫）。
+# CHECK_CAP、CHECK_MODEL 兩個變數在 Cloudflare 後台設定，keep_vars 讓更新時保留；這裡不寫任何金鑰。
+name = "pingtung-semantic"
+main = "../semantic.js"
+compatibility_date = "2026-12-12"
+no_bundle = true
+find_additional_modules = false
+keep_vars = true
+workers_dev = true
+preview_urls = false
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "SEM"
+id = "1cb2dcb2fc3f4af4bdf3e2906992a3a1"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = false
