@@ -2,6 +2,23 @@
 
 GitHub Pages 是靜態網頁，不能放 GitHub 權杖，所以民眾的問題要經過這支 Worker 代為開 Issue。免費額度（每日 10 萬次）綽綽有餘。
 
+## 更新方式（2026-12-24 起：推上 main 就自動換新）
+
+兩支 Worker 都接上 Cloudflare 官方的 GitHub 連結，改好程式推上 main，約 1 分鐘後線上就是新版。
+
+| Worker | 程式 | 更新設定 |
+|---|---|---|
+| `pingtung-unanswered` | `worker/unanswered-relay.js` | `worker/unanswered/wrangler.toml` |
+| `pingtung-semantic` | `worker/semantic.js` | `worker/semantic/wrangler.toml` |
+
+- 只有那支程式或它的資料夾有改才會更新，改網站其他檔案不會。
+- 結果看 GitHub 提交旁的檢查「Workers Builds: …」，或 Cloudflare 後台該 Worker 的「部署」分頁。更新失敗時，線上維持原來的版本。
+- 退回舊版：後台 → 該 Worker → 部署 → 選舊版復原。main 上的程式也要改回去，不然下次更新又會換上。
+- **不要再到後台貼程式**，下次自動更新會蓋掉。下面各節寫的「貼上 → Deploy」是第一次建立時的做法。
+- 金鑰和變數都在後台設定，更新時會保留（`keep_vars`）。新增 KV 之類的綁定，要一起寫進 `wrangler.toml`，不然更新時會被拿掉。
+- 推之前先跑 `node test-20261223-worker-limits.cjs`、`node test-20261224-check-quota.cjs`。
+- 能改 main 的人就等於能改這兩支程式，而 `pingtung-unanswered` 放著 Claude 金鑰：合併別人的 PR 前，先看 `worker/` 有沒有被改。
+
 ## 1. 建 GitHub 權杖
 GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → Generate new token
 - Repository access：Only select repositories → `pingtung-civil-groups`
