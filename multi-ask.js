@@ -40,6 +40,8 @@
       if (parts.some(x => bare(x.say) === bare(core))) continue;                                                // 同一句重複打了兩次
       /* 2026-12-25：「理事長一直不開會，請問可以怎麼處理，可以自己召開嗎」——前一件只是泛問怎麼辦，後面才是真正想問的做法，算同一個問題，不拆 */
       if (last && !ctx.length && isQ(s) && /^(?:請問|想問|想請問)?(?:這樣|那|我們|會員|大家)?(?:可以|該|要|應該|到底|能)*(?:怎麼辦|怎麼處理|怎麼做|如何處理|怎麼解決|怎麼應對)(?:呢|才好|比較好)*$/.test(bare(last.raw || '')) && /^(?:那|請問)?(?:我們|會員|大家)?(?:可以|能不能|可不可以|能|是不是可以|是否可以)(?:自己|自行|直接|私下|另外)/.test(core) && bare(core).length <= 14) { last.say += '，' + core; continue; }
+      /* 2026-12-25：「改選結果要公告嗎，要公告幾天」「紀錄要保存嗎，要保存幾年」——後面只是同一件事接著問多久，算同一個問題，不拆 */
+      if (last && !ctx.length) { const m = bare(core).match(/^(?:那)?(?:還)?(?:要|需要|應該|該|得)?(公告|公布|公佈|張貼|保存|保留|保管)(?:幾天|幾日|多久|幾年|幾個月|到什麼時候|到何時)(?:嗎|呢)?$/); if (m && new RegExp('(?:要|需要|應該|該|得|可以|必須)(?:不要)?' + m[1] + '(?:嗎|呢)?$').test(bare(last.say))) { last.say += '，' + core; continue; } }
       if (isQ(s)) { parts.push({ ctx: ctx.join('，'), say: core, raw: s }); ctx = []; } else ctx.push(s);
     }
     if (ctx.length && parts.length) parts[parts.length - 1].tail = ctx.join('，');
