@@ -1,5 +1,6 @@
 # 備援核對與語意查詢（Cloudflare Worker「pingtung-semantic」）的更新設定。
 # 程式在 ../semantic.js。main 分支的程式一改，Cloudflare 會自己換上新版（後台：設定 → 建置 → Git 存放庫）。
+# 2026-12-24 起連上 GitHub；只有 worker/semantic.js 或這個資料夾有改時才會更新，更新紀錄在後台的「部署」分頁。
 # CHECK_CAP、CHECK_MODEL 兩個變數在 Cloudflare 後台設定，keep_vars 讓更新時保留；這裡不寫任何金鑰。
 name = "pingtung-semantic"
 main = "../semantic.js"
