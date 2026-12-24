@@ -71,3 +71,14 @@
 - 單元測試：全部 1,651 支 test-*.cjs 通過（平行跑時 test-20261222-dialogue.cjs 逾時一次，單獨重跑 28 秒通過，和 12/23 相同情形）。
 - 離線比對（site-smoke CHECKS 6,188 句，verifiedRoundAnswer 修改前後）：0 句改變（第一版的傳閱觸發詞太寬，改動了 8 句，已收窄到 0）。
 - 本機 40 題修改前後比對：只有 #17、#35 標題改變，其餘 38 題相同。
+
+## 上線
+- 上線 commit：f5567ab（round-fixes.js；index.html 的 round-fixes.js 版本字串改為 20261224-patrol1；scripts/site-smoke.mjs CHECKS 最前面加 4 筆）。
+- semantic-refresh 51531877159 success，產生 6aeb652（語意索引自動更新）。
+- Pages 部署：f5567ab 的部署被 6aeb652 取代（cancelled）；6aeb652 的 pages build and deployment 51531969049 success（07:03:01Z）。
+- site-check：
+  - 51531877005（push，f5567ab，07:01:22Z 開始）在 Pages 部署完成前就開始，不算數。
+  - 51532180730（手動觸發，6aeb652，07:03:19Z 開始，Pages 部署後、含本次修正）：unit job 已 success；6 個 check job 等了 25 分鐘仍在跑，巡檢結束時「尚未跑完」，新加 4 筆 CHECKS 的 PASS｜結果請以這次 run 為準。
+
+## 仍需使用者決定的事項
+- 是否要收錄「儲蓄互助社法」並回答「儲蓄互助社也是找你們嗎」這類問題（目前站內法規原文沒有這部法，這次不寫答案）。
