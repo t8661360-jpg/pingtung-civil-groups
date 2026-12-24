@@ -104,6 +104,8 @@
     // 「臨時動議可以改選嗎，可以改章程嗎」「會員名冊要給誰看，可以拒絕給嗎」：主詞和前一句相同，直接接在前一句的主詞後面
     if (!p.ctx && OPEN.test(p.say)) { const m = prevQ.replace(/^(?:請問(?:一下)?|(?:我)?(?:想|要)(?:請)?(?:知道|問|了解|查)(?:一下)?|如果|那)/, '').match(/^([^，,]{2,14}?)(?=可以|可不可以|能不能|能夠|要不要|需要|需不需要|要(?!點|求|件)|會不會|是不是|有沒有|怎麼|如何|多久|幾|什麼|誰|哪)/); if (m && !/^(?:要|會|有|是|我|我們|你們)$/.test(m[1])) { p.subj = m[1]; add(m[1] + p.say); } }
     else if (!p.ctx && C && C.entsOf && /^(?:任期|名額|人數|資格|條件|費用|期限|時間|薪水|酬勞|流程|手續)/.test(p.say)) { const m = prevQ.replace(/^(?:請問(?:一下)?|(?:我)?(?:想|要)(?:請)?(?:知道|問|了解|查)(?:一下)?|如果|那)/, '').match(/^([^，,]{2,14}?)(?=可以|可不可以|能不能|能夠|要不要|需要|需不需要|要(?!點|求|件)|會不會|是不是|有沒有|怎麼|如何|多久|幾|什麼|誰|哪)/); if (m) add(m[1] + p.say); }
+    // 「理事長一屆是幾年，可以改成兩年嗎」：要改的是前一句問的任期
+    if (!p.ctx && /^(?:那)?(?:可以|可不可以|能不能|能)(?:改成?|改為|訂成?|訂為|變成|縮短成?|縮成|延長成?|延到)?[一二兩三四五六七八九十\d]+年(?:嗎|呢)?$/.test(p.say) && /任期|一屆|一任|每屆|做幾年|當幾年/.test(prevQ)) { p.subj = '任期'; p.term = nfk('任期' + p.say.replace(/^那/, '')); out.unshift(p.term); }
     if (C && C.plan) {
       const st = { prev: { q: prevQ, raw: prevQ, title: prev.ans ? prev.ans.title : '', root: first.full || prevQ, at: h.now }, group: '', groupSrc: '' };
       let r = null; try { r = (C.plan0 || C.plan)(p.raw && !p.ctx ? p.raw : p.say, st, { bank: h.bank, LU: h.LU, dry: h.dry, dryText: h.dryText, has: h.has, now: h.now }); } catch (e) { r = null; }
@@ -137,7 +139,7 @@
       cs.forEach((c, k) => {
         const a = h.lookup(c); if (!a || !a.title || HAND.test(String(a.summary || '')) || !kindOk(a, c) || !sameKind(a, p, parts)) return;
         const again = parts.slice(0, i).some(x => x.ans && x.ans.title === a.title); if (again && c === raw) return;
-        const f = p.swap ? 0.9 : (again ? -0.14 : 0) + fit(a, (p.ctx ? p.ctx + ' ' : '') + p.say, topic) + 0.03 * fit(a, c === raw ? '' : c, '') - k * 0.01 - off(a) + (p.subj && p.subj.length >= 3 && a.title.includes(p.subj) ? 0.15 : 0); p.tried.push([c, a.title, +f.toFixed(2)]);
+        const f = p.swap ? 0.9 : p.term === c && /任期/.test(a.title) && !again ? 0.8 : (again ? -0.14 : 0) + fit(a, (p.ctx ? p.ctx + ' ' : '') + p.say, topic) + 0.03 * fit(a, c === raw ? '' : c, '') - k * 0.01 - off(a) + (p.subj && p.subj.length >= 3 && a.title.includes(p.subj) ? 0.15 : 0); p.tried.push([c, a.title, +f.toFixed(2)]);
         if (!best || f > best.f) best = { f, full: c, ans: a };
       });
       if (best && p.solo) { const own = p.tried.find(x => x[0] === (p.ctx ? p.ctx + '，' : '') + p.say + (!i && p.tail ? '，' + p.tail : '')); if (own && own[2] < best.f && own[2] >= 0.2 && best.f - own[2] < 0.12) { const a = h.lookup(own[0]); if (a) best = { f: own[2], full: own[0], ans: a }; } }

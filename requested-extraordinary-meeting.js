@@ -113,6 +113,8 @@ function route(question,last){
  const unwilling=/(?:理事長|主席|負責人).{0,17}(?:不(?:肯|願)?(?:開|召集|召開)|沒(?:有)?(?:開|召集|召開)|拖(?:著|延)|不配合)|(?:一直|遲遲|拒絕).{0,6}(?:不開|開會|召集)/.test(t);
  const ordinaryPetition=(!isCoop&&(isAssoc||registrationDenied)&&membersMeeting&&unwilling&&petition);
  const memberPetition=petition&&/(?:不為|未|沒|不).{0,8}(?:排會|開完|召集|開會|發通知)|自己(?:開|召集)|書面.{0,12}收到|臨時.{0,8}大會/.test(t);
+ // 2026-12-25 只是問「臨時大會誰可以提議開」：沒有連署、送達、拒絕這些情節，交給「誰可以要求開臨時會員大會」那一則直接回答
+ if(!follow&&!correctedCorporate&&!pick&&/誰(?:才)?(?:可以|能|有權|有資格)?(?:來)?(?:提議|提出|提案|提|發起|要求|請求)/.test(t)&&!/連署|聯名|簽名|簽[了書]|書面|寄|收到|收件|送達|拒絕|不肯|不願|不開|不召集|沒開|[0-9]|逾期|法院|合作社|社員|理事會|監事會/.test(t))return null;
  if(!(formal&&petition||follow||correctedCorporate||ordinaryPetition||incorporated&&memberPetition||corporateMemberCue||boardOffice&&petition&&(isAssoc||isCoop||eligibleBoardSwitch)))return null;
  const board=!corporateMemberCue&&(!!boardOffice||/臨時(?:理事|監事)會|這次是(?:理事|監事)會|請(?:理事長|監事會召集人).{0,7}開.{0,3}(?:理事|監事)會/.test(t));
  const assembly=(/臨時會員|臨時大會/.test(t)&&!ordinaryPetition||ordinaryPetition&&registrationDenied)&&!isCoop;
