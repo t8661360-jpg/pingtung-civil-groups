@@ -188,7 +188,9 @@
     /* 理解把關1130-18：後半只說「如果是視訊呢／改用線上呢」，前半在講理事會、監事會、大會 → 後半當成「（那個會議）可以用視訊開嗎」 */
     const mt18 = (p1.match(/理監事會|理事會|監事會|會員代表大會|會員大會|社員大會|大會/) || [''])[0];
     const vid18 = mt18 && /^(那|那麼|但是?|可是|不過)?(如果|假如|要是|若是?)?(是|改?用|改成?|換成)?(視訊|線上|遠端|LINE|line)(會議|開會|的方式|參加|出席|的話)*(呢|可以嗎|行嗎)?$/.test(String(parts[1].ask || '')) ? withType(mt18 + '可以用視訊開嗎', p1) : '';
-    const tries = [vid18, chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
+    /* 2026-12-25：前半問任期幾年（一屆幾年、可以做幾年），後半只說「可以改成兩年嗎」→ 要改的是任期，不是在問理事長能不能連任 */
+    const term25 = /^(那|那麼)?(可以|可不可以|能不能|能)(改成?|改為|訂成?|訂為|變成|縮短成?|縮成|延長成?|延到)?[一二兩三四五六七八九十\d]+年(嗎|呢)?$/.test(p2) && /任期|一屆|一任|每屆|做幾年|當幾年/.test(p1) ? withType('任期' + p2.replace(/^(那麼|那)/, ''), p1) : '';
+    const tries = [term25, vid18, chan14, /^[他她它]/.test(p2) && role ? withType(role, p1) + p2.slice(1) : '', !/^[他她它]/.test(p2) && role && !ROLE.test(p2) ? withType(role + p2, p1) : '', /^[他她它]/.test(p2) ? '' : withType(p2, p1), h && !/^[他她它]/.test(p2) ? h + p2 : ''];
     /* 理解把關1201-39：「前半開頭＋後半」其實就是整句，配回前半同一則答案不算後半有答（「辦表演要繳稅嗎？要報縣府嗎」） */
     const hp39 = h && !/^[他她它]/.test(p2) ? h + p2 : '';
     /* 理解把關第58輪：後半省略了前半的時間點（「改選完要報什麼，還有銀行帳戶負責人要不要改」）→ 補上前半的「改選完／解散後」再找答案 */
@@ -228,6 +230,10 @@
     const merge = (list, base) => { const seen = new Set(); const st = list.flatMap(x => x.statutes || []).filter(x => { const k = x && x.title; if (!k || seen.has(k)) return false; seen.add(k); return true; });
       return { ...base, direct: true, guarded: true, statutes: st, refs: list.flatMap(x => x.refs || []), notes: [...new Set(list.flatMap(x => x.notes || []))], questionState: { focus: 'compound' } }; };
     if (elect51 && A && B && tA !== tB && !/(選舉|改選)/.test(String(tA)) && /(選舉|改選)/.test(String(tB)))
+      return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
+        summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', A) + '\n\n' + block('二', B), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : A.actions) || [] });
+    /* 2026-12-25：前半問任期幾年、後半「可以改成N年嗎」：兩件分開回答（原答案裡剛好有「可以」兩個字，會被當成已經講到後半） */
+    if (term25 && p2 === term25 && A && B && tA !== tB && /任期/.test(String(tB)) && /^(可以|不可以)/.test(String(tB)))
       return merge([A, B], { category: A.category === B.category ? A.category : '人民團體會務說明', title: '您問了兩件事，小屏分開回答',
         summary: '您一次問了兩件事，小屏分開回答。\n\n' + block('一', A) + '\n\n' + block('二', B), steps: [], docs: [], laws: [], actions: (a.actions && a.actions.length ? a.actions : A.actions) || [] });
     if (A && B && tA !== tB) {
