@@ -1,5 +1,7 @@
-/* 相關法令頁：分層瀏覽（2026-12-14）
-   先選團體類型 → 再選要看「法規條文、函釋、實務問答」哪一種 → 法規依常用程度排列、附一句說明 → 點開看條文。
+/* 相關法令頁：分層瀏覽（2026-12-14；2026-12-25 重新整理選項和法規分類）
+   最上面是搜尋 → 選要看「法規條文、函釋、實務問答」哪一種 → 可以只看某一種團體 → 法規照性質分成五類、附一句說明 → 點開看條文。
+   法規分類（CATS）是照法規本身分：人民團體基本法規、社會團體的財務和工作人員、合作社、職業團體各自的法律、遇到特定事情會用到的法規；
+   「募款、志工、稅務、聘僱」不再當成一種團體類型。
    這裡只重新整理站內已收錄資料的分類和呈現方式：
    - 條文開頭取自 data/statutes.json.gz 的原文；每部法規的一句說明只寫該法規第1、2條所定的範圍。
    - 團體類型的說明沿用本站「業務辦理」頁已公布的文字，不新增法規內容。 */
@@ -53,21 +55,16 @@ const MED=['醫師','護理人員','藥師','助產人員','物理治療師','�
 const OTHERPRO=['社會工作師','植物診療師'];
 const pair=n=>[n+'法',n+'法施行細則'];
 const BASE5=['人民團體法','人民團體選舉罷免辦法','人民團體會務輔導辦法','社會團體財務處理辦法','社會團體工作人員管理辦法'];
-const TYPES=[
- {id:'social',icon:'👥',name:'協會、社團',sub:'社會團體：協會、學會、聯誼會、宗親會、同鄉會、校友會',
-  lead:'以公益為目的，由個人或團體組成的協會、學會等（人民團體法第39條）。會用到的就是下面這五部，由上往下是最常查的順序。',
-  sets:[{laws:BASE5}]},
- {id:'community',icon:'🏘️',name:'社區發展協會',sub:'以村里為單位的社區組織',
-  lead:'社區發展協會的申請設立、會員、會議、聘僱工作人員和會務、財務處理，適用人民團體法及相關規定（社區發展工作要點第17點），所以要看的法規和一般協會相同。',
-  box:['cd2','cdorg'],
-  sets:[{laws:BASE5}]},
- {id:'coop',icon:'🤝',name:'合作社',sub:'設立、社員與股金、選舉、財務',
-  lead:'合作社依合作社法組織，不適用協會的人民團體法；主管機關在縣（市）是縣（市）政府（合作社法第2條之1）。',
+/* 法規分類：照法規本身的性質分成五類。types＝哪幾種團體會用到，用來做「只看某一種團體」的篩選 */
+const CATS=[
+ {id:'base',icon:'📘',name:'人民團體基本法規',sub:'協會、社區發展協會、職業團體都會用到',types:['social','community','pro'],
+  sets:[{laws:['人民團體法','人民團體選舉罷免辦法','人民團體會務輔導辦法']}]},
+ {id:'social',icon:'👥',name:'社會團體的財務和工作人員',sub:'協會、社團、社區發展協會',types:['social','community'],
+  sets:[{laws:['社會團體財務處理辦法','社會團體工作人員管理辦法']}]},
+ {id:'coop',icon:'🤝',name:'合作社',sub:'合作社依合作社法組織，不適用協會的人民團體法',types:['coop'],
   sets:[{laws:['合作社法','合作社法施行細則','合作社選舉罷免辦法','合作社財務報表及經費處理準則','合作社決算報表查核辦法','合作社監事監查規則','合作社業務提供非社員使用辦法','合作社組織編制及人事管理準則']}]},
- {id:'pro',icon:'💼',name:'職業團體',sub:'商業會、工業會、各職業公會、教育會、工會',
-  lead:'由同一行業的單位或同一職業的從業人員組成。各職業團體另有自己的法律；自己的法律有特別規定的，先適用那一部，沒有規定的才回到人民團體法（人民團體法第1條）。',
+ {id:'pro',icon:'💼',name:'職業團體各自的法律',sub:'商業會、工業會、各職業公會、教育會、工會',types:['pro'],
   sets:[
-   {name:'每一種職業團體都會用到',laws:['人民團體法','人民團體選舉罷免辦法','人民團體會務輔導辦法']},
    {name:'商業會、商業同業公會',laws:['商業團體法','商業團體法施行細則','工商團體財務處理辦法','工商團體會務工作人員管理辦法']},
    {name:'工業會、工業同業公會',laws:['工業團體法','工業團體法施行細則','工商團體財務處理辦法','工商團體會務工作人員管理辦法']},
    {name:'醫事人員公會',fold:true,note:'醫師、護理師、藥師等各有一部法律，公會的規定寫在各該法律的「公會」章。',laws:MED.flatMap(pair).concat(['醫事人員執業登記及繼續教育辦法'])},
@@ -75,8 +72,7 @@ const TYPES=[
    {name:'教育會、教師會',fold:true,laws:['教育會法','教育會法施行細則','教師法','教師法施行細則']},
    {name:'工會',fold:true,note:'工會依工會法辦理，主管機關是勞工主管機關，不是社會處。在屏東縣請洽屏東縣政府勞動暨青年發展處，電話 08-7558048。',laws:['工會法','工會法施行細則','工會財務處理準則']}
   ]},
- {id:'common',icon:'🧩',name:'共通事項',sub:'募款、志工、稅務、聘僱員工',
-  lead:'不分團體類型，遇到下面這些事情時會用到的法規。',
+ {id:'matter',icon:'🧩',name:'遇到這些事情會用到',sub:'對外募款、志工、所得稅、聘僱員工',types:['social','community','coop','pro'],
   sets:[
    {name:'對外公開募款',laws:['公益勸募條例','公益勸募條例施行細則','公益勸募許可辦法']},
    {name:'志工',laws:['志願服務法','志願服務證及服務紀錄冊管理辦法','志願服務獎勵辦法']},
@@ -84,6 +80,18 @@ const TYPES=[
    {name:'聘僱員工',laws:['勞動基準法','勞資爭議處理法']},
    {name:'政黨與政治獻金',fold:true,laws:['政黨法','政治獻金法']}
   ]}
+];
+/* 團體類型：只用來篩選；open＝選了這一種時先展開哪幾類 */
+const TYPES=[
+ {id:'social',icon:'👥',name:'協會、社團',open:['base','social'],
+  lead:'以公益為目的，由個人或團體組成的協會、學會等（人民團體法第39條）。最常查的是「人民團體基本法規」和「社會團體的財務和工作人員」這五部。'},
+ {id:'community',icon:'🏘️',name:'社區發展協會',open:['base','social'],
+  lead:'社區發展協會的申請設立、會員、會議、聘僱工作人員和會務、財務處理，適用人民團體法及相關規定（社區發展工作要點第17點），所以要看的法規和一般協會相同。',
+  box:['cd2','cdorg']},
+ {id:'coop',icon:'🤝',name:'合作社',open:['coop'],
+  lead:'合作社依合作社法組織，不適用協會的人民團體法；主管機關在縣（市）是縣（市）政府（合作社法第2條之1）。'},
+ {id:'pro',icon:'💼',name:'職業團體',open:['base','pro'],
+  lead:'由同一行業的單位或同一職業的從業人員組成。各職業團體另有自己的法律；自己的法律有特別規定的，先適用那一部，沒有規定的才回到人民團體法（人民團體法第1條）。'}
 ];
 /* 各專門職業的法律都有資格、執業和公會的規定（逐部核對過條文） */
 MED.concat(OTHERPRO).forEach(n=>{DESC[n+'法']=n+'的資格、執業，和'+n+'公會的規定';DESC[n+'法施行細則']=n+'法的補充規定'});
@@ -133,7 +141,7 @@ function model(){
  const rows=STORE.kn.rows;
  if(cache&&cache.n===rows.length&&cache.first===rows[0])return cache;
  const laws=new Map();const lawScope=new Map();
- for(const t of TYPES)for(const s of t.sets)for(const n of s.laws){if(!lawScope.has(n))lawScope.set(n,new Set());lawScope.get(n).add(t.id)}
+ for(const c of CATS)for(const s of c.sets)for(const n of s.laws){if(!lawScope.has(n))lawScope.set(n,new Set());c.types.forEach(t=>lawScope.get(n).add(t))}
  const list=[];
  for(const r of rows){
   if(HIDDEN_CATS.includes(r.cat))continue;
@@ -197,7 +205,7 @@ function fillLaw(el,m){
 }
 
 /* ---------- 畫面 ---------- */
-const st={type:'social',kind:'law',topic:'',q:'',limit:20,lastCat:null};
+const st={type:'all',kind:'law',topic:'',q:'',limit:20,lastCat:null};
 function typeFromSite(){
  if(typeof lawCat==='string'&&lawCat!==st.lastCat){st.lastCat=lawCat;
   if(lawCat==='合作社'){st.type='coop';st.kind='law'}
@@ -210,23 +218,23 @@ function counts(m,type,q){
  for(const it of m.list){if(!inScope(it,type))continue;if(q&&!hay(it).includes(q))continue;c[it.kind]++}
  c.all=c.law+c.official+c.practice;return c;
 }
-function lawsOfType(t,m){const seen=new Set();for(const s of t.sets)for(const n of s.laws)if(m.laws.has(n))seen.add(n);return seen.size}
+function lawsOfType(t,m){const seen=new Set();for(const c of CATS)if(c.types.includes(t.id))for(const s of c.sets)for(const n of s.laws)if(m.laws.has(n))seen.add(n);return seen.size}
 
 renderLaw=function(){
  const tabs=$('#lawtabs');if(tabs)tabs.innerHTML='';
  typeFromSite();
  const body=$('#lawbody');
  body.innerHTML=`<div class="panel lawbrowse">
-  <h2>法規與函釋說明</h2>
-  <p class="lead">先選您的團體類型，就會列出這類團體會用到的法規。也可以直接輸入關鍵字找。</p>
-  <p class="lb-label" id="lb-type-label">您的團體是哪一種？</p>
-  <div class="lb-types" role="radiogroup" aria-labelledby="lb-type-label">${TYPES.map(t=>`<button type="button" class="lb-type" role="radio" data-law-scope="${t.id}" aria-checked="false"><i aria-hidden="true">${t.icon}</i><b>${esc(t.name)}</b><small>${esc(t.sub)}</small></button>`).join('')}<button type="button" class="lb-type lb-type-all" role="radio" data-law-scope="all" aria-checked="false"><i aria-hidden="true">📚</i><b>不確定，全部都找</b><small>不分團體類型</small></button></div>
-  <p class="lb-typelead" id="lb-typelead"></p>
-  <div id="lb-box"></div>
-  <p class="lb-label" id="lb-kind-label">想看哪一種資料？</p>
+  <h2>找法規、函釋和實務問答</h2>
+  <div class="field lb-search"><label for="law-query">輸入關鍵字、法規名稱、條號或文號</label><div class="lb-qrow"><input id="law-query" type="search" placeholder="例如：改選、委託、人民團體法第8條" autocomplete="off"><button class="btn ghost" type="button" id="law-clear" hidden>清除</button></div></div>
+  <div class="row lb-chips lb-words" id="lb-words"><span class="lb-chiplabel">常找的字：</span>${TOPIC_WORDS.map(s=>`<button class="btn ghost" type="button" data-law-topic="${s}">${s}</button>`).join('')}</div>
+  <p class="lb-label" id="lb-kind-label">要看哪一種資料？</p>
   <div class="kindtabs" role="tablist" aria-labelledby="lb-kind-label">${['law','official','practice','all'].map(k=>`<button class="kindtab" type="button" role="tab" data-law-kind="${k}" aria-selected="false">${KIND_LABEL[k]} <small data-kind-count="${k}"${k==='official'?' id="official-count"':''}></small></button>`).join('')}</div>
   <p class="kindhint" id="law-kindhint"></p>
-  <div class="field lb-search"><label for="law-query">用關鍵字、條號或文號找</label><div class="lb-qrow"><input id="law-query" type="search" placeholder="例如：改選、委託、人民團體法第8條" autocomplete="off"><button class="btn ghost" type="button" id="law-clear" hidden>清除</button></div></div>
+  <p class="lb-label lb-label2" id="lb-type-label">只看某一種團體：</p>
+  <div class="lb-typechips" role="radiogroup" aria-labelledby="lb-type-label"><button type="button" class="lb-tchip" role="radio" data-law-scope="all" aria-checked="false">全部</button>${TYPES.map(t=>`<button type="button" class="lb-tchip" role="radio" data-law-scope="${t.id}" aria-checked="false"><i aria-hidden="true">${t.icon}</i>${esc(t.name)}</button>`).join('')}</div>
+  <p class="lb-typelead" id="lb-typelead" hidden></p>
+  <div id="lb-box"></div>
   <div class="row lb-chips" id="lb-chips"></div>
   <p id="law-count" aria-live="polite"></p>
   <div id="law-results"></div>
@@ -234,7 +242,7 @@ renderLaw=function(){
   <div class="sec" id="official-law-links"></div>
  </div>`;
  $('#law-query').value=st.q;
- const KH={law:'法規的條文原文和白話說明。點法規名稱展開，再點條號看內容。',official:'主管機關對具體問題的正式解釋，依發文日期由新到舊排列，每一則都附文號和原文連結。',practice:'承辦實務上常被問到的問題與說明。',all:'法規條文、函釋和實務問答一起找，函釋排在前面。'};
+ const KH={law:'法規的條文原文和白話說明。先點分類，再點法規名稱展開，就能看每一條。',official:'主管機關對具體問題的正式解釋，依發文日期由新到舊排列，每一則都附文號和原文連結。',practice:'承辦實務上常被問到的問題與說明。',all:'法規條文、函釋和實務問答一起找，函釋排在前面。'};
  const results=$('#law-results');
 
  function draw(){
@@ -243,7 +251,7 @@ renderLaw=function(){
   const c=counts(m,st.type,q);
   body.querySelectorAll('[data-law-scope]').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.lawScope===st.type)));
   const T=TYPE_BY_ID[st.type];
-  $('#lb-typelead').textContent=T?T.lead:'不分團體類型，站內收錄的法規、函釋和實務問答都會列出來。';
+  $('#lb-typelead').textContent=T?T.lead:'';$('#lb-typelead').hidden=!T;
   $('#lb-box').innerHTML=T&&T.box&&typeof lawBox==='function'?lawBox(T.box):'';
   body.querySelectorAll('[data-law-kind]').forEach(b=>{const k=b.dataset.lawKind;b.setAttribute('aria-selected',String(k===st.kind));b.hidden=k==='all'&&!q;
    const el=b.querySelector('[data-kind-count]');
@@ -258,7 +266,7 @@ renderLaw=function(){
   if(st.kind==='official'){const pool=m.list.filter(it=>it.kind==='official'&&inScope(it,st.type)&&(!q||hay(it).includes(q)));const cnt={};pool.forEach(it=>topicOfRuling(it.row).forEach(n=>cnt[n]=(cnt[n]||0)+1));chips=RTOPICS.map(([n])=>n).concat(['其他']).filter(n=>cnt[n]).map(n=>[n,cnt[n]])}
   else if(st.kind==='practice'){const pool=m.list.filter(it=>it.kind==='practice'&&inScope(it,st.type)&&(!q||hay(it).includes(q)));const cnt={};pool.forEach(it=>{const n=themeOfPractice(it.row);cnt[n]=(cnt[n]||0)+1});chips=PTHEMES.map(([n])=>n).concat(['其他']).filter(n=>cnt[n]).map(n=>[n,cnt[n]])}
   if(chips.length&&!chips.some(([n])=>n===st.topic))st.topic='';
-  if(st.kind==='law'||st.kind==='all'){st.topic='';chipBox.innerHTML=`<span class="lb-chiplabel">常找的字：</span>`+TOPIC_WORDS.map(s=>`<button class="btn ghost" type="button" data-law-topic="${s}">${s}</button>`).join('')}
+  if(st.kind==='law'||st.kind==='all'){st.topic='';chipBox.innerHTML=''}
   else chipBox.innerHTML=chips.length?`<span class="lb-chiplabel">依主題看：</span><button class="btn ghost lb-chip" type="button" data-lb-topic="" aria-pressed="${st.topic===''}">全部</button>`+chips.map(([n,k])=>`<button class="btn ghost lb-chip" type="button" data-lb-topic="${esc(n)}" aria-pressed="${st.topic===n}">${esc(n)} <small>${k}</small></button>`).join(''):'';
 
   const scopeName=T?`「${T.name}」`:'全部團體';
@@ -266,20 +274,22 @@ renderLaw=function(){
 
   /* 一、沒有關鍵字、看法規：目錄 */
   if(st.kind==='law'&&!q){
-   const types=T?[T]:TYPES;
-   let html='';let total=0;const seenAll=new Set();
-   types.forEach(t=>{
-    if(!T)html+=`<h3 class="lb-typehead"><span aria-hidden="true">${t.icon}</span> ${esc(t.name)}</h3>`;
-    t.sets.forEach((s,si)=>{
+   const cats=CATS.filter(c=>!T||c.types.includes(T.id)),openSet=new Set(T?T.open:['base']);
+   let html='';let shown=0;const seenAll=new Set();
+   cats.forEach(c=>{
+    let inner='';const mine=new Set();
+    c.sets.forEach(s=>{
      const names=s.laws.filter(n=>m.laws.has(n));if(!names.length)return;
-     names.forEach(n=>{if(!seenAll.has(n)){seenAll.add(n);total++}});
-     const inner=(s.note?`<p class="lb-note">${esc(s.note)}</p>`:'')+names.map((n,i)=>lawBlock(n,m,{open:false})).join('');
-     if(s.fold)html+=`<details class="lb-fold"><summary><b>${esc(s.name)}</b><small>${names.length} 部</small></summary>${inner}</details>`;
-     else html+=`<section class="lb-set">${s.name?`<h4>${esc(s.name)}</h4>`:''}${inner}</section>`;
+     names.forEach(n=>{mine.add(n);seenAll.add(n)});
+     const part=(s.note?`<p class="lb-note">${esc(s.note)}</p>`:'')+names.map(n=>lawBlock(n,m,{open:false})).join('');
+     if(s.fold)inner+=`<details class="lb-fold"><summary><b>${esc(s.name)}</b><small>${names.length} 部</small></summary>${part}</details>`;
+     else inner+=`<section class="lb-set">${s.name?`<h4>${esc(s.name)}</h4>`:''}${part}</section>`;
     });
+    if(!mine.size)return;shown++;
+    html+=`<details class="lb-cat" data-cat="${c.id}"${openSet.has(c.id)?' open':''}><summary><i aria-hidden="true">${c.icon}</i><span><b>${esc(c.name)}</b><em>${esc(c.sub)}</em></span><small>${mine.size} 部</small></summary><div class="lb-catbody">${inner}</div></details>`;
    });
-   if(!T&&m.others.length){html+=`<h3 class="lb-typehead">其他法規</h3><section class="lb-set">${m.others.map(n=>lawBlock(n,m)).join('')}</section>`;total+=m.others.length}
-   $('#law-count').textContent=T?`${scopeName}會用到的法規共 ${total} 部。點法規名稱展開，就能看每一條。`:`站內收錄 ${m.laws.size} 部法規，依團體類型分組。`;
+   if(!T&&m.others.length){html+=`<details class="lb-cat" data-cat="other"><summary><i aria-hidden="true">📎</i><span><b>其他法規</b><em>站內另外收錄的法規</em></span><small>${m.others.length} 部</small></summary><div class="lb-catbody"><section class="lb-set">${m.others.map(n=>lawBlock(n,m)).join('')}</section></div></details>`;shown++}
+   $('#law-count').textContent=T?`${scopeName}會用到的法規共 ${seenAll.size} 部，分成 ${shown} 類。點分類展開，再點法規名稱看每一條。`:`站內收錄 ${m.laws.size} 部法規，分成 ${shown} 類。點分類展開，再點法規名稱看每一條。`;
    results.innerHTML=html||'<p>這個類型目前沒有收錄法規條文。</p>';
    links();return;
   }
@@ -372,6 +382,24 @@ css.textContent=`
 .lb-chip[aria-pressed=true]{background:var(--primary);color:var(--primary-ink);border-color:var(--primary)}
 .lawbrowse #law-count{margin:18px 0 6px;font-weight:700}
 .lb-typehead{margin:26px 0 4px;font-size:1.15rem}
+.lawbrowse .lb-search{margin-top:4px}.lawbrowse .lb-search label{font-weight:700;font-size:1.02rem}
+.lawbrowse .lb-label2{margin:14px 0 6px;font-size:.95rem;color:var(--muted);font-weight:500}
+.lb-typechips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.lb-typechips::-webkit-scrollbar{display:none}
+.lb-tchip{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;color:var(--ink);border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.lb-tchip i{font-style:normal}.lb-tchip:hover{border-color:var(--primary)}
+.lb-tchip[aria-checked=true]{border-color:var(--primary);background:var(--primary);color:var(--primary-ink);font-weight:700}
+.lb-tchip:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.lb-cat{border:1.5px solid var(--line);border-radius:18px;background:var(--surface);margin:12px 0;overflow:hidden}
+.lb-cat>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:13px 14px;background:var(--soft2)}
+.lb-cat>summary::-webkit-details-marker{display:none}
+.lb-cat>summary i{font-style:normal;font-size:1.5rem;line-height:1}
+.lb-cat>summary span{display:flex;flex-direction:column;min-width:0}.lb-cat>summary b{font-size:1.08rem;line-height:1.4}.lb-cat>summary em{font-style:normal;color:var(--muted);font-size:.86rem;line-height:1.5}
+.lb-cat>summary small{color:var(--primary-t,var(--primary));font-weight:700;white-space:nowrap}
+.lb-cat>summary small::after{content:"";display:inline-block;width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg);margin:0 2px 3px 10px;transition:transform .2s}
+.lb-cat[open]>summary small::after{transform:rotate(-135deg);margin-bottom:-3px}
+.lb-cat>summary:focus-visible{outline:3px solid var(--sun);outline-offset:-3px}
+.lb-catbody{padding:2px 12px 12px}.lb-catbody .lb-set:first-child h4{margin-top:12px}
+@media(max-width:640px){.lb-words{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}.lb-words::-webkit-scrollbar{display:none}.lb-words>*{flex:none}.lawbrowse .kindtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lawbrowse .kindtab{padding-inline:6px;text-align:center}.lawbrowse .kindtab small{display:block}.lb-catbody{padding:2px 8px 10px}}
 .lb-set h4{margin:18px 0 0;font-size:1rem;color:var(--muted);font-weight:700}
 .lb-note{margin:8px 0 0;color:var(--muted);font-size:.95rem;max-width:70ch}
 .lb-fold{margin:12px 0;border:1px dashed var(--line);border-radius:14px;padding:0 12px}

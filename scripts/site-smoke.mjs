@@ -1367,8 +1367,8 @@ const CHECKS = [
   // 理解把關 1201 第26輪：台語「幾工」＝幾天、選票上要蓋什麼章（不查名冊、不配改選流程）、預算通過後錢不夠想改、解散公告登報幾天不配「報縣府」、住院慰問金不配「暫時不能視事」、場地多大與用台語寫紀錄出選單（guard34）
   ['阮協會的會員大會通知單愛提早幾工寄', '原則上十五日前通知'],
   ['會員大會通知單要提早幾天寄', '原則上十五日前通知'],
-  ['選票上要蓋什麼章', '一般協會選票沒印章'],
-  ['選票上要蓋協會的章嗎', '一般協會選票沒印章'],
+  ['選票上要蓋什麼章', '一般協會印選票：不是每張依法一律要蓋圖記和監事章'],   // 2026-12-25 問「要蓋什麼章」是在準備選票，直接回答，不再反問
+  ['選票上要蓋協會的章嗎', '一般協會印選票：不是每張依法一律要蓋圖記和監事章'],
   ['如果會員大會已經通過預算，但是後來錢不夠，可以直接改嗎', '法規沒有明定追加預算的程序'],
   ['會員大會通過的預算可以直接改嗎', '預算中途可以修改嗎'],
   ['預算要經過會員大會通過嗎', '預算和決算都要提會員大會通過'],
@@ -6420,6 +6420,39 @@ const CHECKS = [
   ['可以請會計師嗎', ['1,500萬元以上的協會，可以委請會計師簽證']],
   ['會員行動不便可以投票嗎', ['會員生病、行動不便，一樣可以投票']],
   ['會費可以打折嗎', ['會費可以減免或打折嗎']],
+  /* 2026-12-25 第十五輪：兩組共 207 題沒用過的問法離線量測後補的（先說結論、不搶走原本的答案、真的詞不當錯字改） */
+  ['籌備會跟成立大會可以同一天開嗎', ['籌備會和成立大會不能合成一場']],
+  ['可以限制只有某個里的人才能入會嗎', ['限制只有某個地區的居民才能入會：可以']],
+  ['停權的會員算不算出席人數', ['停權的會員算不算應出席人數']],
+  ['理事連續沒來開會會怎樣', ['連續兩次無故缺席，視同辭職', '連續二次無故缺席理事會']],
+  ['改選時現任理事可以繼續選嗎', ['可以連選連任']],
+  ['選舉票要蓋什麼章', ['一般協會印選票：不是每張依法一律要蓋圖記和監事章']],
+  ['任期到了沒人要當理事長怎麼辦', ['沒人當理事長：先開理事會互選一位']],
+  ['登記法人有什麼好處', ['法人登記不是一定要辦']],
+  ['辦園遊會義賣要申請嗎', ['義賣要不要申請勸募許可']],
+  ['可以幫我看一下我寫的章程嗎', ['小屏看不到您的文件']],
+  ['我們協會的理事長一直不開會，會員很不滿，請問可以怎麼處理，可以自己召開嗎', ['會員可以要求開臨時大會', '會員不能自己召集會員大會']],
+  ['教會要登記成協會嗎', ['教會不是這個櫃檯（人民團體）的業務']],
+  ['教會可以成立協會嗎', ['教會的教友可以另外成立協會']],
+  ['可以用協會名義去標政府的案子嗎', ['協會可以承接政府標案']],
+  ['想問一下協會的章程到底是誰在核准的', ['章程是協會自己訂的']],
+  ['申請書送出去之後被退件要怎麼補', ['縣府要求補正']],
+  ['30個發起人一定都要屏東人嗎', ['外縣市的人可以當發起人嗎']],
+  ['年底還沒把錢花完要繳回去嗎', ['結餘怎麼處理']],
+  ['去年的決算今年七月才送可以嗎', ['預算、決算沒依規定辦']],
+  ['工作計畫要寫到多細', ['年度工作計畫沒有規定格式']],
+  ['會費可以一次收十年嗎', ['會費可以一次繳好幾年嗎']],
+  ['候補理事可以開會嗎', ['候補理事、候補監事可以列席']],
+  ['大會可以表決不公開嗎', ['表決方式不一定要舉手']],
+  ['大會決議可以被理事會推翻嗎', ['理事會不能推翻會員大會的決議']],
+  ['合作社社員可以退社嗎要多久', ['合作社社員可以退社']],
+  ['我問的問題會被記錄嗎', ['答不出來的問題會記下來改進']],
+  ['我想檢舉一個協會要找誰', ['想檢舉協會']],
+  ['協會可以告理事長嗎', ['要不要對理事長或幹部提告']],
+  ['前理事長捲款跑了怎麼辦', ['懷疑理事長或幹部亂用協會的錢']],
+  ['協會的帳會被查嗎', ['協會的帳由監事會查核']],
+  ['主管機關會查協會的帳嗎', ['協會的帳由監事會查核']],
+  ['沒報稅會被查嗎', ['所得稅結算申報']],
 ];
 
 const fails = []; const log = m => console.log(m);
@@ -6582,7 +6615,47 @@ try {
   /* 2026-12-23 櫃檯小舞台：小屏、搭檔、桌上的小驚喜、換搭檔選單 */
   const stg = await page.evaluate(() => ({ lead: !!document.querySelector('#clerk .head'), mate: !!document.querySelector('#stmate .pup'), desk: !!document.querySelector('#stdesk svg'), view: (document.querySelector('#stview') || { children: [] }).children.length, side: document.documentElement.scrollWidth - innerWidth }));
   log(`櫃檯小舞台：${JSON.stringify(stg)}`);
-  if (!stg.lead || !stg.mate || !stg.desk || stg.view < 4) fails.push('櫃檯小舞台沒有畫出來'); if (stg.side > 1) fails.push('首頁會左右捲動'); if (!/今天的搭檔/.test(pt)) fails.push('佈景面板沒有搭檔選單');
+  if (!stg.lead || !stg.mate || !stg.desk || stg.view < 4) fails.push('櫃檯小舞台沒有畫出來'); if (stg.side > 1) fails.push('首頁會左右捲動'); if (!/今天誰值班/.test(pt)) fails.push('佈景面板沒有值班人員選單');
+  /* 2026-12-25：會務辦理、業務辦理先列出項目，點了才看那一件事；相關法令分五類；櫃檯七位人員輪流值班 */
+  try {
+    await page.goto(BASE + 'index.html' + bust + '&n=25#meet'); await page.waitForTimeout(2500);
+    const g1 = await page.evaluate(() => ({ on: document.querySelector('#v-meet').classList.contains('pg-on'), cards: document.querySelectorAll('#v-meet [data-pg-open]').length, shown: [...document.querySelectorAll('#v-meet .pg-item')].filter(e => e.offsetParent).length, tools: document.querySelectorAll('#v-meet [data-pg-tool]').length }));
+    log(`會務辦理：${JSON.stringify(g1)}`);
+    if (!g1.on || g1.cards < 4) fails.push('會務辦理頁沒有列出要辦的項目：' + JSON.stringify(g1)); if (g1.shown > 0) fails.push('會務辦理頁一開始就把每一項的內容全部攤開'); if (g1.tools < 2) fails.push('會務辦理頁少了期限試算或人數試算的按鈕');
+    await page.click('#v-meet [data-pg-open]'); await page.waitForTimeout(500);
+    const g2 = await page.evaluate(() => ({ detail: document.querySelector('#v-meet').classList.contains('pg-detail'), shown: [...document.querySelectorAll('#v-meet .pg-item')].filter(e => e.offsetParent).length, back: !!document.querySelector('#v-meet [data-pg-back]'), text: (document.querySelector('#v-meet .pg-item:not([hidden])') || document.body).innerText.replace(/\s+/g, ' ').slice(0, 400) }));
+    if (!g2.detail || g2.shown !== 1 || !g2.back) fails.push('會務辦理頁點了項目沒有只顯示那一項：' + JSON.stringify({ detail: g2.detail, shown: g2.shown, back: g2.back }));
+    if (!/步驟|流程/.test(g2.text) || !/文件|書表/.test(g2.text)) fails.push('會務項目裡看不到步驟或要準備的文件：' + g2.text.slice(0, 80));
+    await page.goBack(); await page.waitForTimeout(500);
+    if (await page.evaluate(() => document.querySelector('#v-meet').classList.contains('pg-detail') || !location.hash.startsWith('#meet'))) fails.push('會務辦理頁按返回鍵沒有回到項目清單');
+    await page.evaluate(() => goTo('meet', 'm-elect')); await page.waitForTimeout(600);
+    if (!(await page.evaluate(() => { const e = document.querySelector('#m-elect'); return !!e && !!e.offsetParent && document.querySelector('#v-meet').classList.contains('pg-detail'); }))) fails.push('答案下面的「看改選流程」開不到理監事改選那一項');
+    await page.goto(BASE + 'index.html' + bust + '&n=26#biz'); await page.waitForTimeout(2200);
+    const g3 = await page.evaluate(() => ({ cards: document.querySelectorAll('#v-biz [data-pg-open]').length, shown: [...document.querySelectorAll('#v-biz .pg-item')].filter(e => e.offsetParent).length }));
+    log(`業務辦理：${JSON.stringify(g3)}`); if (g3.cards < 3 || g3.shown > 0) fails.push('業務辦理頁沒有先列出要辦的事：' + JSON.stringify(g3));
+    await page.goto(BASE + 'index.html' + bust + '&n=27#law'); await page.waitForTimeout(2500);
+    const g4 = await page.evaluate(() => ({ cats: document.querySelectorAll('#lawbody details.lb-cat').length, scope: document.querySelectorAll('#lawbody [data-law-scope]').length, kinds: document.querySelectorAll('#lawbody [data-law-kind]').length, words: document.querySelectorAll('#lb-words button').length, count: (document.querySelector('#law-count') || {}).innerText || '', firstInput: (document.querySelector('#lawbody input') || {}).id || '' }));
+    log(`相關法令：${JSON.stringify(g4)}`);
+    if (g4.cats !== 5) fails.push('相關法令頁的法規不是分成五類：' + g4.cats); if (g4.scope !== 5) fails.push('相關法令頁「只看某一種團體」不是五個選項：' + g4.scope); if (g4.words < 4) fails.push('相關法令頁少了常找的字');
+    if (!/7\d 部|[89]\d 部/.test(g4.count)) fails.push('相關法令頁沒有顯示收錄幾部法規：' + g4.count);
+    await page.click('#lawbody [data-law-scope="coop"]'); await page.waitForTimeout(500);
+    const g5 = await page.evaluate(() => [...document.querySelectorAll('#lawbody details.lb-cat')].filter(e => e.offsetParent).map(e => (e.querySelector('summary') || e).innerText.replace(/\s+/g, ' ').slice(0, 14)));
+    if (!g5.length || g5.some(t => /人民團體基本|職業團體|社會團體的財務/.test(t))) fails.push('只看合作社時還列出協會或職業團體的法規：' + g5.join('｜'));
+    await page.fill('#law-query', '委託'); await page.waitForTimeout(900);
+    const g6 = await page.innerText('#law-count').catch(() => '');
+    if (!/委託/.test(g6) && !/\d+/.test(g6)) fails.push('相關法令頁搜尋「委託」沒有結果：' + g6);
+    /* 值班人員：自動檢查時固定是小屏；網址指定別人值班時，名牌、問候語和走動的人都要跟著換 */
+    await page.goto(BASE + 'index.html' + bust + '&n=28&duty=dan&mate=coco#home'); await page.waitForTimeout(2600);
+    const g7 = await page.evaluate(() => ({ who: (document.querySelector('#clerk') || {}).dataset.who, tag: (document.querySelector('#tbname') || {}).innerText, hi: (document.querySelector('#board h2, .board h2') || {}).innerText || '', mate: (document.querySelector('#stmate .st-tag') || {}).innerText || '', staff: window.PTCast && PTCast.STAFF.length, animals: window.PTArt ? Object.keys(PTArt.MOVER).concat(Object.keys(PTArt.PROP)).filter(k => /hawk|gull|bat|butterfly|rabbit|turtle|magpie|deer/.test(k)).length : -1 }));
+    log(`值班人員：${JSON.stringify(g7)}`);
+    if (g7.who !== 'dan' || g7.tag !== '阿丹伯' || !/阿丹伯/.test(g7.hi)) fails.push('指定阿丹伯值班，名牌或問候語沒有換：' + JSON.stringify(g7)); if (g7.mate !== '可可姐') fails.push('旁邊幫忙的同事不是指定的可可姐：' + g7.mate);
+    if (g7.staff !== 7 || g7.animals !== 0) fails.push('櫃檯人員應該是七位、佈景裡不應該有動物：' + JSON.stringify({ staff: g7.staff, animals: g7.animals }));
+    for (const k of ['socialwork', 'coopday', 'chongyang', 'volunteer', 'dongzhi']) {
+      await page.goto(BASE + 'index.html' + bust + '&n=29&look=' + k + '#home'); await page.waitForTimeout(1500);
+      const s = await page.evaluate(() => ({ scene: (document.querySelector('#stage') || {}).dataset.scene, fit: (document.querySelector('#clerk') || {}).dataset.fit, banner: !!document.querySelector('#stview text'), n: (document.querySelector('#stview') || { children: [] }).children.length }));
+      if (s.scene !== k || s.fit !== k || !s.banner || s.n < 4) fails.push(`新節日佈景 ${k} 沒有畫出來：` + JSON.stringify(s));
+    }
+  } catch (e) { fails.push('2026-12-25 新版面的檢查無法完成：' + e.message.split('\n')[0]); }
   // 2. 書表下載頁
   await page.goto(BASE + '#forms'); await page.waitForTimeout(3000);
   await page.click('#formtabs [data-f="改選"]').catch(() => fails.push('書表下載頁找不到「改選」分類'));
@@ -6598,7 +6671,7 @@ try {
     if (/案件編號|查.{0,3}進度|送出申辦/.test(pp)) fails.push('送件準備頁還寫著可以線上送出或查進度');
     if ((await page.$$('#pp-docs [data-tpl]')).length < 10) fails.push('送件準備頁的範本按鈕不到 10 個');
     await page.goto(BASE + '#meet'); await page.waitForTimeout(1200);
-    await page.fill('#m-dates input[type=date]', '2027-06-20'); await page.waitForTimeout(300);
+    await page.click('[data-pg-tool="m-dates"][aria-expanded="false"]').catch(() => {}); await page.fill('#m-dates input[type=date]', '2027-06-20'); await page.waitForTimeout(300);
     const dc = await page.innerText('#m-dates .dc-out');
     for (const w of ['116年6月5日', '116年7月20日', '人民團體法第26條']) if (!dc.includes(w)) fails.push('期限試算少了「' + w + '」：' + dc.slice(0, 80));
     await page.goto(BASE + 'index.html' + bust + '&s=1#ask=' + encodeURIComponent('會員可以除名嗎'), { waitUntil: 'load' });
@@ -6610,6 +6683,7 @@ try {
   // 2c. 人數試算、我的團體、一次問兩件事（2026-12-23）
   try {
     await page.goto(BASE + 'index.html' + bust + '&c=1#meet'); await page.waitForTimeout(2500);
+    await page.click('[data-pg-tool="m-count"][aria-expanded="false"]').catch(() => {});
     const cv = page.locator('#m-count [data-cv]');
     await cv.nth(0).fill('60'); await cv.nth(1).fill('20'); await cv.nth(2).fill('15'); await page.waitForTimeout(300);
     const ct = await page.innerText('#m-count .cc-out');
@@ -6637,7 +6711,7 @@ try {
     await page.click('[data-ff-clear]'); await page.waitForTimeout(500); if ((await page.$$('#formtabs [data-f]')).length < 6) fails.push('清除找書表之後，分類沒有回來');
     await page.goto(BASE + 'index.html' + bust + '&n=2#home'); await page.waitForTimeout(3000);
     await page.fill('#q', '理事長可以連任幾次'); await page.click('#askform button[type=submit]'); await page.locator('#board [data-at="keep"]').click({ timeout: 9000 });
-    await page.goto(BASE + 'index.html' + bust + '&n=3#meet'); await page.waitForTimeout(2500); await page.fill('#m-dates input[type=date]', '2027-06-20'); await page.waitForTimeout(300); await page.click('#m-dates [data-note]'); await page.goto(BASE + 'index.html' + bust + '&n=4#home'); await page.waitForTimeout(2500);
+    await page.goto(BASE + 'index.html' + bust + '&n=3#meet'); await page.waitForTimeout(2500); await page.click('[data-pg-tool="m-dates"][aria-expanded="false"]').catch(() => {}); await page.fill('#m-dates input[type=date]', '2027-06-20'); await page.waitForTimeout(300); await page.click('#m-dates [data-note]'); await page.goto(BASE + 'index.html' + bust + '&n=4#home'); await page.waitForTimeout(2500);
     const mn = await page.innerText('#mynotes').catch(() => ''); for (const w of ['我記下來的事', '理事長連任以一次為限', '6月5日', '只記在這台裝置']) if (!mn.includes(w)) fails.push('「我記下來的事」少了「' + w + '」：' + mn.slice(0, 80));
     await page.click('#mynotes [data-mn-clear]'); await page.click('#mynotes [data-mn-clear]'); await page.waitForTimeout(200); if (await page.isVisible('#mynotes')) fails.push('「全部清除」之後還留著記下來的事');
     log('邊打邊提示、找書表、我記下來的事：檢查完成');

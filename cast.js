@@ -1,10 +1,11 @@
-/* 櫃檯人物（cast.js，2026-12-23）
-   小屏和五位搭檔的全身造型，全部是程式畫的原創圖形，沒有使用任何既有角色或機關標誌。
-   - 每個人物用同一副骨架（頭、身體、上臂、前臂、兩條腿），所以動作和節日服裝可以共用。
+/* 櫃檯人物（cast.js，2026-12-23；2026-12-25 改成七位都是人物、比例拉長、誰都可以當值班人員）
+   全部是程式畫的原創人物，沒有使用任何既有角色、真實人物或機關標誌；名字是用屏東的地名和物產取的暱稱。
+   - 每個人用同一副骨架（頭、身體、上臂、前臂、兩條腿），所以動作和節日服裝可以共用。頭身比例大約一比三。
    - 動作由最外層的 class 決定：wave 揮手、think 想一想、talk 說話、listen 記筆記、point 請看這裡、
-     happy 開心、bow 鞠躬、clap 拍手、spin 轉圈、peek 躲一下、walk 走路。
-   - 服裝 fit＝季節或節日；人物本身和問答內容無關。
-   對外：PTCast.svg(人物, {fit, cls, id, label})、PTCast.face(人物)、PTCast.WHO、PTCast.MATES、PTCast.CSS */
+     happy 開心、bow 鞠躬、clap 拍手、spin 轉圈、cheer 加油、stretch 伸懶腰、sip 喝口茶、walk 走路。
+   - 服裝 fit＝季節或節日。值班的人（full）穿整套季節或節日服裝；在旁邊幫忙的同事穿自己的背心，只換帽子和小配件。
+   - 這裡不放動物造型，也不放動物耳朵之類的配件。
+   對外：PTCast.svg(人物, {fit, full, cls, id, label})、PTCast.face(人物)、PTCast.WHO、PTCast.STAFF、PTCast.CSS */
 (function (root) {
 'use strict';
 let seq = 0;
@@ -14,11 +15,12 @@ const e = (x, y, rx, ry, f, a) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="$
 const c = (x, y, r, f, a) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${a ? ' ' + a : ''}/>`;
 const g = (cls, body, a) => `<g class="${cls}"${a ? ' ' + a : ''}>${body}</g>`;
 const at = (x, y, s, r, body) => `<g transform="translate(${x} ${y})${r ? ` rotate(${r})` : ''}${s && s !== 1 ? ` scale(${s})` : ''}">${body}</g>`;
+const HS = .8, LEG = 36, VH = 340 + LEG, FOOT = 325 + LEG; /* 頭縮小的比例、腿加長的長度、整張圖的高、腳底的位置 */
 const HEART = 'M0 9C-13 0-10-10-4.500-10-1.500-10 0-7.500 0-6.500 0-7.500 1.500-10 4.500-10 10-10 13 0 0 9Z';
 
 /* ---------- 帽子與頭飾：原點＝頭頂中央，寬 100 等於一個頭寬，往上畫 ---------- */
 const HAT = {
- flowerclip: () => at(34, 14, 1, 0, [0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-9" rx="6.500" ry="8.500" fill="#F7A8B8" transform="rotate(${a})"/>`).join('') + c(0, 0, 5, '#F4B23A')) + at(48, 26, .7, 0, p('M0 0C10-8 20-4 22 6 12 10 4 8 0 0Z', '#6FAF5F')),
+ flowerclip: k => at(34, 14, 1, 0, [0, 72, 144, 216, 288].map(a => `<ellipse cx="0" cy="-9" rx="6.500" ry="8.500" fill="${k && k.a || '#F7A8B8'}" transform="rotate(${a})"/>`).join('') + c(0, 0, 5, k && k.b || '#F4B23A')) + at(48, 26, .7, 0, p('M0 0C10-8 20-4 22 6 12 10 4 8 0 0Z', '#6FAF5F')),
  straw: () => e(0, 8, 74, 14, '#E2B65C') + e(0, 5, 74, 12, '#F0CB7A') + p('M-38 6C-38-30-22-40 0-40S38-30 38 6C20 12-20 12-38 6Z', '#F0CB7A') + p('M-38 6C-38 0-37-6-36-10-16-3 16-3 36-10 37-6 38 0 38 6 20 12-20 12-38 6Z', '#D9534F') + l('M-22-28C-14-34-6-36 2-36', '#FBE3AE', 3),
  beanie: k => p('M-47 14C-50-28-26-42 0-42S50-28 47 14Z', k && k.a || '#A8454F') + p('M-50 8C-18 0 18 0 50 8L49 22C18 14-18 14-49 22Z', k && k.b || '#F3E3D3') + c(0, -45, 11, k && k.b || '#F3E3D3') + l('M-28-22L-24-4M-10-30L-8-6M10-30L8-6M28-22L24-4', 'rgba(255,255,255,.25)', 3),
  santa: () => p('M-48 12C-46-30-18-50 16-50 44-50 62-34 66-10 54-16 46-18 40-16 46-6 48 2 48 12Z', '#C9252F') + p('M16-50C40-48 58-34 66-10 54-16 46-18 40-16 36-28 28-40 16-50Z', '#A51A25') + c(66, -8, 11, '#fff') + `<rect x="-54" y="4" width="108" height="19" rx="9.500" fill="#fff"/>`,
@@ -34,12 +36,12 @@ const HAT = {
  propeller: () => p('M-46 14C-46-24-24-36 0-36S46-24 46 14Z', '#2D9CDB') + p('M-16-33C-24-16-24 0-22 13H22C24 0 24-16 16-33 6-37-6-37-16-33Z', '#FFC83D') + p('M-50 8C-18 1 18 1 50 8L48 20C18 13-18 13-48 20Z', '#EB5757') + l('M0-36V-46', '#6B5A4A', 4) + `<g class="prop"><path d="M0-48C-10-58-28-56-32-48-28-42-10-42 0-48Z" fill="#EB5757"/><path d="M0-48C10-38 28-40 32-48 28-54 10-54 0-48Z" fill="#6BCB77"/></g>`,
  carnation: () => at(32, 14, 1, 0, l('M0 4C2 14 8 18 14 20', '#5E9C6B', 3) + p('M0-14L5-8 13-10 11-2 17 4 9 6 6 13 0 8-6 13-9 6-17 4-11-2-13-10-5-8Z', '#E0526A') + p('M0-7L3-3 8-3 5 2 6 7 0 4-6 7-5 2-8-3-3-3Z', '#F08394')),
  zong: () => l('M-46 16C-32-6 32-6 46 16', '#2F7D4F', 8) + p('M0-34L24 8C12 14-12 14-24 8Z', '#5E9C3F') + p('M0-34L24 8C16 12 8 13 4 13Z', '#4A8232') + l('M-16-4C-6 0 6 0 16-4M-10-15C-4-12 4-12 10-15', '#F4E3B0', 3) + l('M0-34C4-42 10-44 16-42', '#F4E3B0', 2.5),
- bunny: () => l('M-46 16C-32-6 32-6 46 16', '#fff', 7) + at(-20, -2, 1, -10, e(0, -30, 11, 32, '#fff') + e(0, -28, 5, 22, '#F7B6C2')) + at(20, -2, 1, 12, e(0, -30, 11, 32, '#fff') + e(0, -28, 5, 22, '#F7B6C2')),
+ pomelo: () => p('M-46 14C-48-22-26-38 0-38S48-22 46 14L36 6 26 15 14 5 0 15-14 5-26 15-36 6Z', '#C9D65A') + p('M0-38C26-38 48-22 46 14L36 6 26 15C30-6 22-28 0-38Z', '#AFC043') + l('M-24-22C-16-30-6-33 4-33', '#E6EE9A', 3.5) + l('M0-38C2-46 8-49 14-47', '#6E8B2F', 4) + p('M14-47C22-54 32-50 34-42 26-40 18-42 14-47Z', '#7FA83A'),
  gradcap: () => p('M-34 2V18C-18 28 18 28 34 18V2Z', '#3B3842') + p('M0-30L66-6 0 16-66-6Z', '#2D2A32') + p('M0-30L66-6 0-2-66-6Z', '#47434F') + l('M0-6L50 2V22', '#F4B23A', 3) + c(50, 26, 5, '#F4B23A'),
  witch: () => e(0, 10, 72, 13, '#33244A') + p('M-34 8C-26-22-14-44 18-70 16-54 20-44 24-40 14-40 30-14 34 8 16 16-16 16-34 8Z', '#46325F') + p('M-34 8C-33 1-31-5-29-11-10-3 12-3 29-11 31-5 33 1 34 8 16 16-16 16-34 8Z', '#FF8A2B') + `<rect x="-9" y="-6" width="18" height="15" rx="3" fill="none" stroke="#FFD66B" stroke-width="4"/>`,
  pumpkinhat: () => p('M0-34C-34-44-54-20-50 14-24 22 24 22 50 14 54-20 34-44 0-34Z', '#F08A2B') + l('M0-34C-10-20-12 0-10 17M0-34C10-20 12 0 10 17M-26-32C-38-16-38 2-34 15M26-32C38-16 38 2 34 15', '#C96A14', 3) + p('M-5-34C-6-46 0-52 12-54L14-46C6-46 5-42 5-34Z', '#4F8A4A'),
  sweatband: () => p('M-50 8C-18-2 18-2 50 8L49 24C18 14-18 14-49 24Z', '#C8102E') + l('M44 14L62 4M44 18L64 20', '#C8102E', 7),
- bird: () => at(26, 6, 1, 0, p('M-16 4C-12-10 8-12 14-2L24-4 16 6C12 16-10 16-16 4Z', '#C99A63') + c(8, -1, 2, '#2D1F18') + p('M16-2L25 0 16 4Z', '#F4B23A'))
+ cap: k => p('M-46 14C-48-24-26-40 0-40S48-24 46 14Z', k && k.a || '#F6C445') + p('M0-40C26-40 48-24 46 14H22C26-6 18-28 0-40Z', k && k.b || '#E0A21C') + p('M-50 7C-28 0 12-2 34 2 54 5 70 12 76 20 54 15 20 15-48 22Z', k && k.b || '#E0A21C') + c(0, -40, 4.5, k && k.b || '#E0A21C') + at(-16, -10, 1.15, 0, p(HEART, k && k.c || '#fff'))
 };
 /* ---------- 圍在脖子上的東西：原點＝脖子下緣中央 ---------- */
 const NECK = {
@@ -50,7 +52,11 @@ const NECK = {
  ribbon: k => at(-24, 26, 1, 0, p(HEART, k && k.a || '#DE5F72'))
 };
 /* ---------- 拿在手上的東西：原點＝手心 ---------- */
+const RAINBOW = ['#E23D3D', '#F28B30', '#F4C93A', '#5FA777', '#3D8FB6', '#5B5FC7', '#8E5BBF'];
 const HOLD = {
+ heartsign: () => l('M0 20V-8', '#C99D66', 5) + c(0, -27, 21, '#fff') + c(0, -27, 21, 'none', 'stroke="#DE5F72" stroke-width="3"') + at(0, -26, 1.3, 0, p(HEART, '#DE5F72')),
+ rflag: () => l('M-10 20V-48', '#8A6A4A', 4) + RAINBOW.map((k, i) => `<rect x="-50" y="${-46 + i * 4.2}" width="38" height="4.400" fill="${k}"/>`).join('') + c(-10, -50, 3.6, '#F4C93A'),
+ bowl: () => p('M-21-8H21C21 7 13 16 0 16S-21 7-21-8Z', '#C8102E') + e(0, -8, 21, 6.5, '#F6E9D2') + [[-10, -10, '#F7A8B8'], [1, -11, '#fff'], [11, -9, '#F9D774']].map(([x, y, k]) => c(x, y, 5, k)).join('') + l('M-14 3C-5 9 5 9 14 3', '#F2B544', 2.2) + `<g class="steam">${l('M-6-20C-10-26-2-30-6-36M6-20C2-26 10-30 6-36', 'rgba(150,120,100,.55)', 3)}</g>`,
  folder: () => p('M-22-30H-4L2-24H24V14C24 17 22 18 20 18H-18C-21 18-22 17-22 14Z', '#F0A93A') + `<rect x="-18" y="-26" width="38" height="36" rx="2" fill="#fff"/>` + l('M-11-17H13M-11-9H13M-11-1H4', '#E3D3C2', 3) + p('M-22-16H24V14C24 17 22 18 20 18H-18C-21 18-22 17-22 14Z', '#FFC95C') + at(1, 2, .8, 0, p(HEART, '#DE5F72')),
  pot: () => p('M-16-6H16L12 18H-12Z', '#C9704A') + `<rect x="-19" y="-12" width="38" height="9" rx="3" fill="#DB8660"/>` + l('M0-12C0-24 0-30 0-36', '#4F8A4A', 3.5) + p('M0-24C-16-26-20-36-18-44-6-44 0-36 0-24Z', '#7DB86A') + p('M0-30C14-32 20-42 18-52 6-50 0-42 0-30Z', '#5E9C4F'),
  fan: () => p('M0 6L-34-26C-20-46 20-46 34-26Z', '#fff') + p('M0 6L-34-26C-29-33-23-37-16-39ZM0 6L0-41C6-41 11-40 16-39ZM0 6L-9-40C-14-40-12-40-16-39Z', '#5BC0DE', 'opacity=".55"') + l('M0 8L-34-26M0 8L34-26M0 8V-41M0 8L-18-38M0 8L18-38', '#C98A52', 2.2) + l('M0 6V16', '#C98A52', 5),
@@ -72,6 +78,8 @@ const HOLD = {
  stamp: () => p('M-7-6H7L10 14H-10Z', '#B9794A') + c(0, -14, 12, '#D79A66') + c(-4, -18, 3.4, '#EBBE93') + `<rect x="-22" y="13" width="44" height="13" rx="4" fill="#8A5530"/><rect x="-19" y="25" width="38" height="6" rx="2" fill="#C9303B"/>`,
  lens: () => l('M-2 8L-12 26', '#8A5A2B', 7) + c(4, -10, 18, 'rgba(200,232,250,.7)', 'stroke="#8A5A2B" stroke-width="5"') + l('M-5-16C-2-21 4-23 9-21', '#fff', 3),
  tablet: () => `<rect x="-24" y="-30" width="48" height="38" rx="4" fill="#2C4A57"/><rect x="-20" y="-26" width="40" height="30" rx="2" fill="#D5F0F6"/>` + l('M-13-18L-9-14-3-21', '#3F8A5C', 3) + l('M3-18H13M-13-6H13', '#7FB4C2', 3),
+ calc: () => `<rect x="-17" y="-30" width="34" height="46" rx="5" fill="#3E4A63"/><rect x="-12" y="-25" width="24" height="11" rx="2" fill="#CFEBD8"/>` + [[-8, -6], [0, -6], [8, -6], [-8, 2], [0, 2], [8, 2], [-8, 10], [0, 10]].map(([x, y]) => `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1.500" fill="#E9EEF7"/>`).join('') + `<rect x="5" y="7" width="6" height="6" rx="1.500" fill="#F4B23A"/>`,
+ clipboard: () => `<rect x="-20" y="-30" width="40" height="50" rx="4" fill="#B9794A"/><rect x="-16" y="-24" width="32" height="40" rx="2" fill="#fff"/><rect x="-8" y="-34" width="16" height="9" rx="3" fill="#8A8F99"/>` + l('M-10-14L-7-11-2-17M2-13H11M-10-3L-7 0-2-6M2-2H11M-10 8H11', '#3F8A5C', 2.6),
  calendar: () => `<rect x="-22" y="-28" width="44" height="40" rx="4" fill="#fff"/><path d="M-22-24c0-3 1-4 4-4h36c3 0 4 1 4 4v7h-44z" fill="#D9534F"/>` + l('M-12-33V-25M12-33V-25', '#7A5A48', 3.5) + l('M-13-8L-6 1 12-12', '#3F8A5C', 4.5)
 };
 /* ---------- 背後的東西：原點＝背心中央 ---------- */
@@ -97,21 +105,28 @@ const FIT = {
  dragonboat: { suit: ['#4F9C60', '#2A6F42'], sleeve: '#3E8850', lapel: '#F4E3B0', pants: '#33493B', style: 'tee', short: true, hat: 'zong', hold: 'paddle', mate: { hat: 'sweatband' } },
  father: { suit: ['#3F7FA6', '#235776'], sleeve: '#326D91', lapel: '#1C4760', pants: '#38404F', neck: ['bow', { a: '#F4B23A', b: '#C98516' }], hold: ['giftbox', { a: '#27668C', a2: '#3A7FA8', b: '#F4B23A' }], mate: { neck: ['bow', { a: '#27668C', b: '#1D4F6E' }] } },
  qixi: { suit: ['#7F72C9', '#54479C'], sleeve: '#6B5DB6', lapel: '#F3C6DA', pants: '#3A3468', style: 'tang', hat: ['hairpin', { a: '#FFE08A' }], hold: ['rlantern', { a: '#E77FA8' }], mate: { hat: ['hairpin', { a: '#F3A0C2' }] } },
- midautumn: { suit: ['#E9B84A', '#BF8720'], sleeve: '#D7A233', lapel: '#8A5A12', pants: '#3E3A5E', style: 'tang', hat: 'bunny', hold: 'mooncake', mate: { hat: 'bunny' } },
+ midautumn: { suit: ['#E9B84A', '#BF8720'], sleeve: '#D7A233', lapel: '#8A5A12', pants: '#3E3A5E', style: 'tang', hat: 'pomelo', hold: 'mooncake', mate: { hat: 'pomelo' } },
  teacher: { suit: ['#7E9A3F', '#56701F'], sleeve: '#6A872D', lapel: '#465C16', pants: '#4A4334', hat: 'gradcap', hold: 'book', mate: { hat: 'gradcap' } },
  doubleten: { suit: ['#3A5FC0', '#203C8C'], sleeve: '#2D4EA8', lapel: '#E0312B', pants: '#33364F', hat: ['party', { a: '#E0312B', b: '#fff' }], hold: 'sparkler', mate: { hat: ['party', { a: '#1F3F99', b: '#FFE08A' }], neck: ['scarf', { a: '#E0312B', b: '#fff' }] } },
  halloween: { suit: ['#5B4380', '#3A2858'], sleeve: '#4B356D', lapel: '#FF8A2B', pants: '#2A2038', hat: 'witch', back: 'cape', hold: 'candy', mate: { hat: 'pumpkinhat' } },
+ socialwork: { suit: ['#3FA08F', '#1F7A6B'], sleeve: '#2F8E7D', lapel: '#17665A', pants: '#3F4A52', neck: ['ribbon', { a: '#F28BA8' }], hold: 'heartsign', mate: { neck: ['ribbon', { a: '#F28BA8' }] } },
+ coopday: { suit: ['#7A5BC0', '#5B3FA0'], sleeve: '#6A4CB0', lapel: '#F4C93A', pants: '#3A3550', hat: ['cap', { a: '#7A5BC0', b: '#5B3FA0', c: '#F4C93A' }], hold: 'rflag', mate: { hat: ['cap', { a: '#3D8FB6', b: '#2A6F92', c: '#fff' }] } },
+ chongyang: { suit: ['#D9A441', '#B07A1C'], sleeve: '#C48E2B', lapel: '#8A5A12', pants: '#5B4A3E', style: 'tang', hat: ['flowerclip', { a: '#F2B23A', b: '#E58A1F' }], hold: 'mug', mate: { neck: ['scarf', { a: '#B5651D', b: '#F2E3B4' }] } },
+ volunteer: { suit: ['#F6C445', '#E0A21C'], sleeve: '#FBF6EE', lapel: '#C98516', pants: '#3F4A5A', style: 'vest', hat: ['cap', { a: '#F6C445', b: '#E0A21C' }], hold: 'heartsign', mate: { hat: ['cap', { a: '#F6C445', b: '#E0A21C' }] } },
+ dongzhi: { suit: ['#C4626E', '#96404C'], sleeve: '#B05560', lapel: '#7E3340', pants: '#4A3A44', hat: ['beanie', { a: '#F28BA8', b: '#FFF3E3' }], neck: ['scarf', { a: '#FFF3E3', b: '#C8102E' }], hold: 'bowl', mate: { hat: ['beanie', { a: '#E9B949', b: '#FFF3E3' }], neck: ['scarf', { a: '#E9B949', b: '#8E3B46' }] } },
  christmas: { suit: ['#CF2F3A', '#9C1622'], sleeve: '#B8212D', lapel: '#fff', pants: '#3E3238', style: 'santa', hat: 'santa', hold: 'giftbox', mate: { hat: 'elf', neck: ['scarf', { a: '#2F7D4F', b: '#F6E3C5' }] } }
 };
 /* 有些搭檔戴同一頂帽子不好看，各自換一種 */
 const MATE_SWAP = {
- deer: { christmas: { hat: 'lights', neck: 'bell' }, winter: { hat: null, neck: ['scarf', { a: '#3F7F8C', b: '#F3E3D3' }] } },
- turtle: { christmas: { hat: 'wreath', neck: ['bow', { a: '#C9252F', b: '#8E0C17' }] }, dragonboat: { hat: 'zong' } },
- auntie: { christmas: { hat: 'santa', neck: ['scarf', { a: '#2F7D4F', b: '#F6E3C5' }] }, dragonboat: { hat: 'zong' }, lunarny: { hat: 'plum', neck: null } }
+ auntie: { christmas: { hat: 'santa', neck: ['scarf', { a: '#2F7D4F', b: '#F6E3C5' }] }, dragonboat: { hat: 'zong' }, lunarny: { hat: 'plum', neck: null } },
+ dan: { christmas: { hat: 'beanie', neck: ['scarf', { a: '#C9252F', b: '#F6E3C5' }] }, lunarny: { hat: 'cnycap' }, winter: { hat: 'beanie' } },
+ meng: { christmas: { hat: 'wreath' }, lunarny: { hat: 'plum' } },
+ coco: { christmas: { hat: 'wreath', neck: ['bow', { a: '#C9252F', b: '#8E0C17' }] }, lunarny: { hat: 'plum', neck: null } },
+ heng: { christmas: { hat: 'santa' } }
 };
 const item = (set, v) => { if (!v) return ''; const [k, o] = Array.isArray(v) ? v : [v]; return set[k] ? set[k](o) : ''; };
 /* 帽子要往下戴一點才像真的戴著；夾在頭髮旁邊的花和髮簪不用 */
-const HAT_DY = { santa: 17, beanie: 17, witch: 15, straw: 15, propeller: 17, cnycap: 17, gradcap: 15, pumpkinhat: 15, elf: 17, party: 7, bunny: 8, hearts: 8, zong: 8, lights: 10, wreath: 6, sweatband: 14, plum: 4 };
+const HAT_DY = { santa: 17, beanie: 17, witch: 15, straw: 15, propeller: 17, cnycap: 17, gradcap: 15, pumpkinhat: 15, elf: 17, party: 7, pomelo: 16, cap: 16, hearts: 8, zong: 8, lights: 10, wreath: 6, sweatband: 14, plum: 4 };
 const CLIP = { flowerclip: 1, purpleflower: 1, carnation: 1, hairpin: 1 };
 const hatName = v => Array.isArray(v) ? v[0] : v;
 const hatAt = (x, y, s, v) => v ? at(x, y + (HAT_DY[hatName(v)] || 0) * s, s, 0, item(HAT, v)) : '';
@@ -142,8 +157,8 @@ function arms(o) {
  return { L, R };
 }
 function legs(o) {
- const w = o.lw || 25, pants = o.pants, shoe = o.shoe || '#3A2A24', y = o.legTop || 242;
- const one = (x, cls, d) => g('leg ' + cls, l(`M${x} ${y}V${o.ankle || 302}`, pants, w) + (o.shoeArt ? o.shoeArt(x, d) : p(`M${x - 13} 318c0-13 5-17 13-17s13 4 13 17c0 5-4 7-13 7s-13-2-13-7Z`, shoe) + l(`M${x - 9} 321h18`, 'rgba(255,255,255,.25)', 2.5)), `style="transform-origin:${x}px ${y}px"`);
+ const w = o.lw || 25, pants = o.pants, shoe = o.shoe || '#3A2A24', y = o.legTop || 242, a = (o.ankle || 302) + LEG;
+ const one = (x, cls, d) => g('leg ' + cls, l(`M${x} ${y}V${a}`, pants, w) + (o.hem ? l(`M${x - w / 2 + 2} ${a - 3}h${w - 4}`, o.hem, 5) : '') + at(0, LEG, 1, 0, o.shoeArt ? o.shoeArt(x, d) : p(`M${x - 13} 318c0-13 5-17 13-17s13 4 13 17c0 5-4 7-13 7s-13-2-13-7Z`, shoe) + l(`M${x - 9} 321h18`, 'rgba(255,255,255,.25)', 2.5)), `style="transform-origin:${x}px ${y}px"`);
  return one(120 - (o.legX || 17), 'legL', -1) + one(120 + (o.legX || 17), 'legR', 1);
 }
 /* 上衣 */
@@ -151,7 +166,7 @@ function torso(o, id) {
  const f = o.fit, base = 'M80 180C86 165 102 159 120 159S154 165 160 180C168 200 170 224 169 250 154 259 86 259 71 250 70 224 72 200 80 180Z';
  let s = p(base, `url(#s${id})`);
  const shirt = o.shirt || '#FFF8F0';
- if (o.vest) { /* 背心：白上衣加背心 */
+ if (o.vest || f.style === 'vest') { /* 背心：白上衣加背心 */
   s = p(base, o.under || '#fff') + p('M80 180C84 170 92 164 102 161L112 196V257C96 257 80 255 71 250 70 224 72 200 80 180ZM160 180C156 170 148 164 138 161L128 196V257C144 257 160 255 169 250 170 224 168 200 160 180Z', `url(#s${id})`) + p('M104 160L120 184 136 160C126 157 114 157 104 160Z', o.under2 || '#EEF3F5');
  } else if (f.style === 'tang') { /* 立領盤扣 */
   s += p('M103 158C112 164 128 164 137 158L134 168C126 173 114 173 106 168Z', f.lapel) + l('M120 170V250', f.lapel, 2.6) + [184, 204, 224].map(y => l(`M108 ${y}H132`, f.lapel, 3.6) + c(120, y, 4.4, f.lapel)).join('') + l('M73 246C96 254 144 254 167 246', f.lapel, 4);
@@ -170,7 +185,7 @@ function torso(o, id) {
  return s;
 }
 
-/* ---------- 三位同事 ---------- */
+/* ---------- 七位同事（都是人） ---------- */
 const HUMAN = {
  ping: {
   skin: ['#FDE0C6', '#F3BE97'], hand: '#F6CBA8', hairC: '#3B2A22',
@@ -180,7 +195,7 @@ const HUMAN = {
   face: { lash: true, brow: '#3B2A22' }, hat: [120, 36, 1.12]
  },
  hai: {
-  skin: ['#EDB98C', '#D9945F'], hand: '#E3A877', hairC: '#231A17', vest: ['#2E8C9E', '#17616F'], under: '#F7FAFB', sleeve: '#F7FAFB', pants: '#C9AE84', shoe: '#2C5561', lanyard: '#F4B23A', aw: 25, hold: 'tablet', scale: 1.05,
+  skin: ['#EDB98C', '#D9945F'], hand: '#E3A877', hairC: '#231A17', vest: ['#2E8C9E', '#17616F'], under: '#F7FAFB', sleeve: '#F7FAFB', pants: '#C9AE84', shoe: '#2C5561', lanyard: '#F4B23A', aw: 25, hold: 'tablet', scale: 1.05, cuff: '#DCE8EC',
   back: () => p('M66 98C58 52 88 28 122 28S184 52 174 98L172 120H68Z', '#1C1512'),
   front: () => p('M64 100C60 62 76 34 106 30 102 26 108 20 118 26 126 18 136 20 138 27 150 22 160 28 158 36 176 46 180 70 176 100 172 86 168 78 160 72 152 80 138 82 128 76 116 84 98 84 86 76 74 80 68 88 64 100Z', '#2A1F1B') + l('M92 48C100 42 112 39 122 40', '#5B463C', 4, 'opacity=".7"'),
   ears: () => e(65, 110, 8, 10, '#E3A877') + e(175, 110, 8, 10, '#E3A877'),
@@ -188,121 +203,112 @@ const HUMAN = {
   extra: () => l('M76 236q6-6 12 0t12 0 10-2M130 234q4 6 10 2t12 0 12 0', '#BFE7EE', 3.4)
  },
  auntie: {
-  skin: ['#FBDCC2', '#EDB48C'], hand: '#F3C7A3', hairC: '#A79C98', vest: ['#D65770', '#A93650'], under: '#8C6FB0', under2: '#A78CC7', sleeve: '#8C6FB0', pants: '#4B4458', shoe: '#6B4A3A', lanyard: '#fff', hold: 'thermos', scale: .95, lw: 27,
+  skin: ['#FBDCC2', '#EDB48C'], hand: '#F3C7A3', hairC: '#A79C98', vest: ['#D65770', '#A93650'], under: '#8C6FB0', under2: '#A78CC7', sleeve: '#8C6FB0', pants: '#4B4458', shoe: '#6B4A3A', lanyard: '#fff', hold: 'thermos', scale: .95, lw: 27, cuff: '#B9A2D6',
   back: () => c(120, 26, 21, '#B9AEA9') + l('M108 20C114 14 126 14 132 20', '#D9D1CC', 3.5) + p('M62 104C54 56 84 32 120 32S186 56 178 104C185 122 182 140 172 146 164 151 156 146 154 138H86C84 146 76 151 68 146 58 140 55 122 62 104Z', '#A1958F'),
   front: () => p('M62 106C56 74 74 42 104 38 112 32 128 32 136 38 166 42 184 74 178 106 172 96 168 86 158 82 156 72 142 66 134 72 128 64 112 64 106 72 98 66 84 72 82 82 72 86 68 96 62 106Z', '#B9AEA9') + l('M88 62C94 54 102 50 112 48M132 48C140 50 148 54 152 60', '#DDD5D0', 3.6),
   ears: () => e(66, 112, 7.5, 9.5, '#F3C7A3') + e(174, 112, 7.5, 9.5, '#F3C7A3') + c(66, 124, 3.4, '#5BAF97') + c(174, 124, 3.4, '#5BAF97'),
   face: { brow: '#8C817C', erx: 5.6, ery: 7.2, smile: 13, cheek: '#EE7F78' }, hat: [120, 40, 1.1],
   glasses: () => `<g fill="rgba(255,255,255,.22)" stroke="#8E3B52" stroke-width="3"><circle cx="100" cy="109" r="16"/><circle cx="140" cy="109" r="16"/></g>` + l('M116 107q4-3 8 0M84 106L70 102M156 106L170 102', '#8E3B52', 3) + l('M92 128q4 3 8 2M140 130q4 1 8-2', '#E0A27C', 2),
   extra: () => at(92, 206, 1.05, 0, p(HEART, '#fff'))
+ },
+ /* 阿丹伯：萬丹來的老前輩，期限記得最牢 */
+ dan: {
+  skin: ['#EBC39C', '#D49A68'], hand: '#DFAE80', hairC: '#9A958F', vest: ['#5C8A63', '#39643F'], under: '#F6F1E7', under2: '#E6DFD0', sleeve: '#F6F1E7', pants: '#5C5247', shoe: '#3F332A', lanyard: '#F4B23A', hold: 'calendar', scale: 1.01, cuff: '#DDD5C6', lw: 26,
+  back: () => p('M67 100C60 56 90 32 121 32S182 56 173 100L171 122H69Z', '#8C8781'),
+  front: () => p('M65 100C60 70 72 44 98 37 110 33 132 33 144 37 168 44 180 70 175 100 172 86 166 76 156 70 146 62 132 58 120 58S94 62 84 70C74 76 68 86 65 100Z', '#A8A39D') + l('M90 50C100 44 112 41 124 42', '#C9C4BE', 4, 'opacity=".8"'),
+  ears: () => e(65, 111, 8, 10, '#DFAE80') + e(175, 111, 8, 10, '#DFAE80'),
+  face: { brow: '#8C8781', browW: 5.6, erx: 5.4, ery: 6.8, smile: 10, cheek: '#E08A6A', nose: '#B9723F', mouthY: 134 },
+  glasses: () => p('M106 124C111 119 117 120 120 123 123 120 129 119 134 124 130 127 124 127 120 125 116 127 110 127 106 124Z', '#B4AFA9') + l('M80 122q-5 3-6 8M160 122q5 3 6 8', '#C98A62', 2, 'opacity=".7"'),
+  hat: [120, 42, 1.1],
+  extra: () => `<rect x="134" y="204" width="20" height="15" rx="3" fill="rgba(0,0,0,.14)"/>` + l('M138 204V198M144 204V196', '#D9534F', 3)
+ },
+ /* 小檬：九如來的年輕同事，書表和蓋章都找她 */
+ meng: {
+  skin: ['#FDE3CC', '#F4C3A0'], hand: '#F7D0B0', hairC: '#6B4226', vest: ['#F3C04E', '#D99A22'], under: '#FFFDF6', under2: '#F1F5E6', sleeve: '#F3C04E', pants: '#5E6B8C', shoe: '#F4F1EC', lanyard: '#7BAE5A', hold: 'stamp', scale: .96, cuff: '#FFF3C9',
+  back: () => p('M166 50C192 34 214 58 210 92 208 112 198 128 186 130 194 108 190 84 172 72Z', '#5C3820') + p('M62 104C54 50 88 28 121 28S188 50 180 104L178 128H64Z', '#5C3820'),
+  front: () => p('M63 106C58 60 88 36 121 36 154 36 184 60 179 106 176 92 170 82 160 76 150 86 132 92 112 90 92 92 74 94 63 106Z', '#6B4226') + l('M86 58C96 49 108 45 121 45', '#9A6A46', 4, 'opacity=".75"') + c(172, 66, 8, '#F4E04D') + c(172, 66, 3.4, '#FFF7B0'),
+  ears: () => e(66, 111, 7.5, 9.5, '#F7D0B0') + e(174, 111, 7.5, 9.5, '#F7D0B0'),
+  face: { lash: true, brow: '#5C3820', cheek: '#F59A8E', smile: 11 }, hat: [120, 38, 1.12],
+  extra: () => at(96, 214, .9, 0, e(0, 0, 9, 7, '#FFF7B0') + l('M-5 0H5M0-4V4', '#D99A22', 2))
+ },
+ /* 阿恆：恆春來的外勤同事，三十三個鄉鎮市都跑過，找團體最快 */
+ heng: {
+  skin: ['#E2AE80', '#C98652'], hand: '#D69B6B', hairC: '#1F1A1A', vest: ['#D1AE66', '#A9853E'], under: '#31507F', under2: '#27426B', sleeve: '#31507F', pants: '#4A4F5C', shoe: '#6B4A2E', lanyard: '#F6E3C5', aw: 25, hold: 'lens', scale: 1.06, cuff: '#27426B',
+  back: () => p('M66 98C58 50 90 27 122 27S186 50 174 98L172 119H68Z', '#191515'),
+  front: () => p('M64 102C60 62 82 36 118 34 152 32 181 56 176 102 173 90 168 82 161 77 151 72 140 62 134 50 120 66 96 74 76 78 70 84 66 92 64 102Z', '#231C1C') + l('M92 50C102 43 114 40 126 41', '#4A3E3E', 4, 'opacity=".7"'),
+  ears: () => e(65, 110, 8, 10, '#D69B6B') + e(175, 110, 8, 10, '#D69B6B'),
+  face: { brow: '#1F1A1A', browW: 4.6, smile: 11, cheek: '#D97A5A', nose: '#B06A3C' }, hat: [120, 37, 1.1],
+  glasses: () => `<g fill="rgba(255,255,255,.2)" stroke="#2B2B33" stroke-width="3.200"><rect x="83" y="96" width="32" height="24" rx="7"/><rect x="125" y="96" width="32" height="24" rx="7"/></g>` + l('M115 106h10M83 104L69 100M157 104L171 100', '#2B2B33', 3),
+  extra: () => `<rect x="82" y="212" width="24" height="18" rx="3" fill="rgba(0,0,0,.16)"/><rect x="134" y="212" width="24" height="18" rx="3" fill="rgba(0,0,0,.16)"/>` + l('M82 216h24M134 216h24', 'rgba(255,255,255,.35)', 2)
+ },
+ /* 可可姐：內埔來的財務好手，帳目和報表找她 */
+ coco: {
+  skin: ['#F8D6B8', '#E8AE84'], hand: '#EFC09B', hairC: '#4A2F27', vest: ['#7A62C9', '#523F9C'], under: '#FFF6EC', under2: '#F3E6D6', sleeve: '#7A62C9', pants: '#3F3A5A', shoe: '#5A3A44', lanyard: '#F4B23A', hold: 'calc', scale: .99, cuff: '#E4DAFB',
+  back: () => p('M56 108C46 48 88 22 121 22S196 48 184 108C194 122 192 140 182 148 176 153 168 152 164 146 160 152 150 154 146 148H94C90 154 80 152 76 146 72 152 64 153 58 148 48 140 46 122 56 108Z', '#3E2720'),
+  front: () => p('M62 106C56 58 88 32 122 32 156 32 186 58 178 106 177 96 173 90 166 88 168 78 158 70 148 73 142 63 126 60 118 68 108 61 94 65 90 75 80 76 72 84 72 94 67 96 64 100 62 106Z', '#4A2F27') + l('M86 54C96 45 110 41 124 42', '#7A5446', 4, 'opacity=".7"'),
+  ears: () => e(66, 112, 7.5, 9.5, '#EFC09B') + e(174, 112, 7.5, 9.5, '#EFC09B') + c(66, 125, 4, '#FFF8EC', 'stroke="#D9C7A8" stroke-width="1"') + c(174, 125, 4, '#FFF8EC', 'stroke="#D9C7A8" stroke-width="1"'),
+  face: { lash: true, brow: '#4A2F27', smile: 12, cheek: '#EE8A80', lip: '#B5433F' }, hat: [120, 36, 1.14],
+  extra: () => c(120, 178, 3.2, '#FFF8EC') + c(112, 175, 2.6, '#FFF8EC') + c(128, 175, 2.6, '#FFF8EC')
  }
 };
 function human(who, fitKey, id, opt) {
- const o = HUMAN[who], lead = who === 'ping', F = FIT[fitKey] || FIT.uniform, w = wear(who, fitKey);
- const f = lead ? F : { suit: o.vest, sleeve: o.sleeve, lapel: '#fff' };
- const short = lead && F.short;
- const hold = lead ? item(HOLD, F.hold) : item(HOLD, w.hold || o.hold);
- const A = arms({ sleeve: lead ? F.sleeve : o.sleeve, hand: o.hand, aw: o.aw, short, cuff: lead ? (F.style === 'santa' ? '#fff' : F.style === 'tang' ? F.lapel : '#FFF3E3') : (who === 'hai' ? '#DCE8EC' : '#B9A2D6'), hold });
+ const o = HUMAN[who], F = FIT[fitKey] || FIT.uniform;
+ /* full＝值班的人，穿整套季節或節日服裝；平常的制服（uniform）每個人穿自己的 */
+ const full = (opt && opt.full != null ? !!opt.full : who === 'ping') && (who === 'ping' || fitKey !== 'uniform');
+ const w = wear(who, fitKey, full), own = o.vest ? { suit: o.vest, sleeve: o.sleeve, lapel: '#fff' } : FIT.uniform;
+ const f = full ? F : own, vest = !full && !!o.vest, short = full && F.short;
+ const holdKey = full ? F.hold : (w.hold || o.hold || FIT.uniform.hold), hold = item(HOLD, holdKey);
+ const A = arms({ sleeve: full ? F.sleeve : (o.sleeve || FIT.uniform.sleeve), hand: o.hand, aw: o.aw, short, cuff: full ? (F.style === 'santa' ? '#fff' : F.style === 'tang' ? F.lapel : '#FFF3E3') : (o.cuff || '#FFF3E3'), hold });
  const defs = `<radialGradient id="f${id}" cx="42%" cy="34%" r="78%"><stop offset="0" stop-color="${o.skin[0]}"/><stop offset="1" stop-color="${o.skin[1]}"/></radialGradient><linearGradient id="s${id}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="${f.suit[0]}"/><stop offset="1" stop-color="${f.suit[1]}"/></linearGradient>`;
- const body = g('behind', at(120, 208, 1, 0, item(BACK, w.back))) + legs({ pants: lead ? F.pants : o.pants, shoe: o.shoe, lw: o.lw }) +
-  g('upper', `<rect x="107" y="144" width="26" height="24" rx="10" fill="${o.skin[1]}"/>` + torso({ fit: f, vest: !lead, under: o.under, under2: o.under2, skin: o.hand, lanyard: o.lanyard }, id) + (o.extra ? o.extra() : '') + A.L + A.R +
-   g('head', o.back() + o.ears() + `<path d="M67 100C67 66 90 52 120 52S173 66 173 100C173 134 150 154 120 154S67 134 67 100Z" fill="url(#f${id})"/>` + face(o.face) + (o.glasses ? o.glasses() : '') + o.front(w) + g('hat', hatAt(o.hat[0], o.hat[1], o.hat[2], w.hat))) +
+ const body = g('behind', at(120, 208, 1, 0, item(BACK, w.back))) + legs({ pants: full ? F.pants : (o.pants || FIT.uniform.pants), shoe: o.shoe, lw: o.lw }) +
+  g('upper', `<rect x="108" y="146" width="24" height="22" rx="10" fill="${o.skin[1]}"/>` + torso({ fit: f, vest, under: o.under, under2: o.under2, skin: o.hand, lanyard: o.lanyard }, id) + (vest && o.extra ? o.extra() : '') + A.L + A.R +
+   g('head', `<g transform="translate(${(120 * (1 - HS)).toFixed(1)} ${(156 * (1 - HS)).toFixed(1)}) scale(${HS})">` + o.back() + o.ears() + `<path d="M67 100C67 66 90 52 120 52S173 66 173 100C173 134 150 154 120 154S67 134 67 100Z" fill="url(#f${id})"/>` + face(o.face) + (o.glasses ? o.glasses() : '') + o.front(w) + g('hat', hatAt(o.hat[0], o.hat[1], o.hat[2], w.hat)) + '</g>') +
    g('neck', at(120, 163, 1, 0, item(NECK, w.neck))));
- return { defs, body, scale: o.scale };
+ return { defs, body, scale: o.scale, hold: !!holdKey };
 }
-function wear(who, fitKey) {
+function wear(who, fitKey, full) {
  const F = FIT[fitKey] || FIT.uniform;
- if (who === 'ping') return F;
+ if (full === undefined) full = who === 'ping';
+ if (full) return F;
  return Object.assign({}, F.mate || {}, (MATE_SWAP[who] || {})[fitKey] || {});
 }
 
-/* ---------- 三位動物搭檔 ---------- */
-const ANIMAL = {
- /* 慢慢：小琉球的海龜 */
- turtle(fitKey, id) {
-  const w = wear('turtle', fitKey), G1 = '#9CCB9A', G2 = '#5F9E72', skin = '#7FB787';
-  const flip = (x, y, d) => p(`M${x - 11} ${y - 14}C${x - 16} ${y + 2} ${x - 12} ${y + 16} ${x - d * 2} ${y + 18}C${x + 12} ${y + 14} ${x + 14} ${y} ${x + 10} ${y - 14}Z`, skin) + c(x - 3, y - 2, 3, G2, 'opacity=".55"') + c(x + 4, y + 6, 2.4, G2, 'opacity=".55"');
-  const A = arms({ sleeve: skin, hand: skin, aw: 21, handArt: flip, hold: item(HOLD, w.hold || 'calendar') });
-  const defs = `<radialGradient id="f${id}" cx="42%" cy="32%" r="80%"><stop offset="0" stop-color="#B9DDB0"/><stop offset="1" stop-color="#73B183"/></radialGradient><radialGradient id="s${id}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#A9793F"/><stop offset="1" stop-color="#6E4A24"/></radialGradient>`;
-  const shell = e(120, 214, 68, 62, '#5A3C1D') + e(120, 212, 63, 57, `url(#s${id})`) + [0, 40, 80, 120, 160, 200, 240, 280, 320].map(a => `<path d="M120 153v10" stroke="#D9B26B" stroke-width="5" stroke-linecap="round" transform="rotate(${a} 120 212)"/>`).join('');
-  const belly = p('M84 186C92 168 148 168 156 186 164 214 158 246 146 258 130 264 110 264 94 258 82 246 76 214 84 186Z', '#F7E9C3') + l('M92 204H148M88 226H152M94 246H146M120 176V260', '#E0C68E', 3);
-  const body = g('behind', at(120, 208, 1, 0, item(BACK, w.back))) + legs({ pants: skin, lw: 29, legX: 24, legTop: 254, ankle: 298, shoeArt: x => p(`M${x - 17} 316c0-13 7-18 17-18s17 5 17 18c0 7-6 9-17 9s-17-2-17-9Z`, skin) + [-8, 0, 8].map(k => c(x + k, 320, 2.6, '#F3F0D8')).join('') }) +
-   g('upper', shell + belly + A.L + A.R + g('neck', at(120, 172, .92, 0, item(NECK, w.neck))) +
-    g('head', p('M100 140H140V178C132 184 108 184 100 178Z', skin) + `<path d="M64 100C62 60 90 44 120 44S178 60 176 100C176 134 152 156 120 156S64 134 64 100Z" fill="url(#f${id})"/>` +
-     [[96, 62, 9], [120, 56, 10], [144, 62, 9], [82, 78, 6], [158, 78, 6]].map(([x, y, r]) => `<path d="M${x - r} ${y}l${r / 2} ${-r * .8}h${r}l${r / 2} ${r * .8}l${-r / 2} ${r * .8}h${-r}z" fill="${G2}" opacity=".5"/>`).join('') +
-     face({ eyeX: 25, eyeY: 104, erx: 8, ery: 10, mouthY: 128, smile: 13, cheek: '#F28B7A', nose: '#4F8A5F', lip: '#3E6B4C', brow: '#4F8A5F', browW: 3 }) + g('hat', hatAt(120, 46, 1.02, w.hat))));
-  return { defs, body, scale: .93 };
- },
- /* 點點：墾丁的梅花鹿 */
- deer(fitKey, id) {
-  const w = wear('deer', fitKey), fur = '#C98A52', furD = '#A46A36', cream = '#FBEBD3';
-  const hoof = (x, y) => p(`M${x - 10} ${y - 8}h20l2 12c0 6-4 8-12 8s-12-2-12-8z`, '#5B3D29') + l(`M${x} ${y + 2}v9`, '#3E2817', 2);
-  const A = arms({ sleeve: fur, hand: fur, aw: 21, handArt: hoof, hold: item(HOLD, w.hold || 'stamp') });
-  const defs = `<radialGradient id="f${id}" cx="42%" cy="32%" r="80%"><stop offset="0" stop-color="#E3AC74"/><stop offset="1" stop-color="#BE7D44"/></radialGradient><linearGradient id="s${id}" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#4E8F72"/><stop offset="1" stop-color="#2D6550"/></linearGradient>`;
-  const antler = d => `<g transform="translate(${120 + d * 26} 56) scale(${d} 1)">${l('M0 0C6-16 4-30 14-46M5-18C14-22 20-24 24-34', '#8A5E37', 8)}${l('M2-4C7-18 5-30 13-42', '#B58556', 3)}</g>`;
-  const spots = [[86, 236], [100, 248], [154, 238], [142, 250], [78, 214], [163, 214]].map(([x, y]) => c(x, y, 4.2, cream)).join('');
-  const body = g('behind', at(120, 208, 1, 0, item(BACK, w.back))) + legs({ pants: fur, lw: 22, legX: 18, shoeArt: x => p(`M${x - 13} 303h26l2 14c0 6-5 8-15 8s-15-2-15-8z`, '#5B3D29') + l(`M${x} 310v13`, '#3E2817', 2.4) }) +
-   g('upper', `<rect x="106" y="142" width="28" height="26" rx="11" fill="${furD}"/>` + p('M80 180C86 165 102 159 120 159S154 165 160 180C168 200 170 224 169 250 154 259 86 259 71 250 70 224 72 200 80 180Z', fur) + spots + p('M82 176C88 166 96 162 104 160L114 196V240C98 240 82 236 74 230 74 208 76 190 82 176ZM158 176C152 166 144 162 136 160L126 196V240C142 240 158 236 166 230 166 208 164 190 158 176Z', `url(#s${id})`) + p('M104 160L114 196V256H126V196L136 160C126 157 114 157 104 160Z', cream) + c(108, 214, 3, '#F4C54A') + c(132, 214, 3, '#F4C54A') + A.L + A.R +
-    g('head', antler(-1) + antler(1) + `<path d="M74 84C56 66 36 68 28 82 40 98 58 104 74 100ZM166 84C184 66 204 68 212 82 200 98 182 104 166 100Z" fill="${furD}"/><path d="M68 86C56 76 44 76 38 83 48 92 58 96 68 95ZM172 86C184 76 196 76 202 83 192 92 182 96 172 95Z" fill="#F2B9A2"/>` +
-     `<path d="M68 98C68 66 90 50 120 50S172 66 172 98C172 134 150 154 120 154S68 134 68 98Z" fill="url(#f${id})"/>` + p('M88 132C88 116 102 112 120 112S152 116 152 132C152 146 138 154 120 154S88 146 88 132Z', cream) + [[92, 68], [108, 60], [132, 60], [148, 68], [120, 72]].map(([x, y]) => c(x, y, 4, cream)).join('') +
-     face({ eyeX: 27, eyeY: 100, erx: 7.4, ery: 9.4, mouthY: 136, smile: 9, cheek: '#EE8A6A', brow: '#7A4A24', lash: true, lip: '#7A4A33', nose: 'transparent' }) + p('M110 118C110 113 130 113 130 118 130 125 124 128 120 128S110 125 110 118Z', '#4A2F22') + c(116, 118, 1.8, '#fff', 'opacity=".8"') + g('hat', hatAt(120, 50, .74, w.hat))) +
-    g('neck', at(120, 163, 1, 0, item(NECK, w.neck))));
-  return { defs, body, scale: 1 };
- },
- /* 小灰：每年十月過境恆春半島的灰面鵟鷹 */
- hawk(fitKey, id) {
-  const w = wear('hawk', fitKey), br = '#8A6446', brD = '#5F4330', cream = '#F6EBDC';
-  const wing = (x, y, d) => p(`M${x - 11} ${y - 26}C${x - 15} ${y - 4} ${x - 12} ${y + 12} ${x - d * 6} ${y + 20}L${x - d} ${y + 8}C${x + d * 2} ${y + 14} ${x + d * 4} ${y + 16} ${x + d * 5} ${y + 14}L${x + d * 5} ${y + 2}L${x + 11} ${y + 4}V${y - 26}Z`, brD);
-  const A = arms({ sleeve: br, hand: brD, aw: 26, handArt: wing, hold: item(HOLD, w.hold || 'lens') });
-  const defs = `<radialGradient id="f${id}" cx="42%" cy="32%" r="80%"><stop offset="0" stop-color="#AFA39B"/><stop offset="1" stop-color="#857971"/></radialGradient><linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9A7252"/><stop offset="1" stop-color="#75543B"/></linearGradient>`;
-  const bars = [190, 206, 222, 238].map((y, i) => l(`M${98 - i} ${y}q6 6 11 0t11 0 11 0 11 0`, '#B98A62', 4.4)).join('');
-  const feet = x => l(`M${x} 304V312M${x} 312L${x - 11} 322M${x} 312V324M${x} 312L${x + 11} 322`, '#F0A93A', 7);
-  const bill = p('M104 112C106 104 134 104 136 112 138 124 130 130 126 146 122 150 116 146 114 138 110 130 102 126 104 112Z', '#46505A') + p('M104 113C106 103 134 103 136 113 128 118 112 118 104 113Z', '#F4C04A') + c(113, 111, 1.6, '#9A7420') + c(127, 111, 1.6, '#9A7420') + l('M112 121C116 124 124 124 128 121', '#6B7782', 2.4);
-  const beak = g('mouths', g('mSmile', bill + l('M103 124C98 130 94 131 91 129M137 124C142 130 146 131 149 129', '#5F4330', 3)) + g('mTalk', p('M110 126C114 140 126 140 130 126 132 146 126 156 120 156S108 146 110 126Z', '#A8453B') + bill) + g('mO', bill), 'style="transform-origin:120px 112px"');
-  const body = g('behind', at(120, 208, 1, 0, item(BACK, w.back)) + p('M96 244L88 306 104 296 112 312 120 298 128 312 136 296 152 306 144 244Z', brD)) + legs({ pants: br, lw: 24, legX: 17, ankle: 290, shoeArt: x => feet(x) }) +
-   g('upper', p('M78 182C84 164 102 156 120 156S156 164 162 182C172 206 170 236 158 254 140 266 100 266 82 254 70 236 68 206 78 182Z', `url(#s${id})`) + p('M96 172C104 162 136 162 144 172 152 200 150 236 138 254 130 260 110 260 102 254 90 236 88 200 96 172Z', cream) + bars + l('M104 162C106 182 112 194 120 200M136 162C134 182 128 194 120 200', '#3D7FB6', 3) + `<rect x="108" y="198" width="24" height="28" rx="4" fill="#fff" stroke="#3D7FB6" stroke-width="2.400"/>` + at(120, 211, .7, 0, p(HEART, '#DE5F72')) + A.L + A.R +
-    g('head', p('M64 104C58 62 86 44 112 42 116 36 126 32 134 36 131 39 132 42 134 43 160 50 180 66 176 104 176 136 152 156 120 156S64 136 64 104Z', '#6B4C36') + l('M88 58C94 54 100 52 106 51M136 52C143 54 149 57 154 61M78 72C82 67 86 64 90 62', '#8A6446', 3.4) +
-     p('M70 112C72 100 84 98 96 104 108 110 132 110 144 104 156 98 168 100 170 112 168 136 148 151 120 151S72 136 70 112Z', `url(#f${id})`) + p('M98 134C108 142 132 142 142 134 144 146 134 154 120 154S96 146 98 134Z', '#fff') + l('M120 146V155', '#4F382A', 5) +
-     l('M70 94C78 84 96 82 110 90M170 94C162 84 144 82 130 90', '#fff', 5.5) +
-     `<circle cx="95" cy="104" r="11" fill="#F9D34A"/><circle cx="145" cy="104" r="11" fill="#F9D34A"/>` + face({ eyeX: 25, eyeY: 104, erx: 7, ery: 7.8, noBrow: true, cheek: '#EE8A6A', beak }) + l('M82 93C90 89 100 89 107 93M158 93C150 89 140 89 133 93', '#4F382A', 5) + g('hat', hatAt(120, 42, 1.04, w.hat))) +
-    g('neck', at(120, 163, 1, 0, item(NECK, w.neck))));
-  return { defs, body, scale: .97 };
- }
-};
-
 /* ---------- 名單與個性：links＝點他時會帶民眾去的站內功能或問題 ---------- */
 const WHO = {
- ping: { name: '小屏', role: '人民團體服務專員', tag: '櫃檯主角', color: '#C2531A' },
- hai: { name: '阿海', role: '東港來的新同事', tag: '最會講步驟', color: '#17616F' },
+ ping: { name: '小屏', role: '人民團體服務專員', tag: '什麼都可以先問她', color: '#C2531A' },
+ hai: { name: '阿海', role: '東港來的同事', tag: '最會講步驟', color: '#17616F' },
  auntie: { name: '阿蓮姨', role: '社區資深志工', tag: '最懂志工和社區', color: '#A93650' },
- turtle: { name: '慢慢', role: '小琉球的海龜', tag: '期限記得最牢', color: '#3E7A52' },
- deer: { name: '點點', role: '墾丁的梅花鹿', tag: '蓋章和書表都找他', color: '#8A5426' },
- hawk: { name: '小灰', role: '十月才路過的灰面鵟鷹', tag: '眼力好，專找團體', color: '#6B4C36' }
+ dan: { name: '阿丹伯', role: '萬丹來的老前輩', tag: '期限記得最牢', color: '#39643F' },
+ meng: { name: '小檬', role: '九如來的年輕同事', tag: '書表和蓋章都找她', color: '#B57A12' },
+ heng: { name: '阿恆', role: '恆春來的外勤同事', tag: '找團體最快', color: '#27426B' },
+ coco: { name: '可可姐', role: '內埔來的財務好手', tag: '帳目和報表找她', color: '#523F9C' }
 };
-const MATES = ['hai', 'auntie', 'turtle', 'deer', 'hawk'];
+/* 值班名單：每一位都可以站櫃檯，也都可以在旁邊幫忙 */
+const STAFF = ['ping', 'hai', 'auntie', 'dan', 'meng', 'heng', 'coco'];
+const MATES = STAFF.filter(x => x !== 'ping');
 
 function svg(who, opt) {
  opt = opt || {}; const id = (opt.id || 'c') + (++seq), fit = FIT[opt.fit] ? opt.fit : 'uniform';
- const r = HUMAN[who] ? human(who, fit, id, opt) : ANIMAL[who] ? ANIMAL[who](fit, id) : human('ping', fit, id, opt);
- const w = wear(HUMAN[who] || ANIMAL[who] ? who : 'ping', fit), hold = who === 'ping' ? FIT[fit].hold : true;
+ if (!HUMAN[who]) who = 'ping';
+ const r = human(who, fit, id, opt), hold = r.hold;
  const s = opt.fitBox === false ? 1 : (r.scale || 1);
- const inner = `<defs>${r.defs}</defs><ellipse class="shade" cx="120" cy="325" rx="56" ry="8" fill="rgba(35,22,14,.2)"/><rect class="hit" x="58" y="16" width="124" height="312" fill="none"/><g transform="translate(${(120 * (1 - s)).toFixed(1)} ${(326 * (1 - s)).toFixed(1)}) scale(${s})">${g('all', r.body)}</g>${g('fxheart', at(188, 62, 1.5, 12, p(HEART, '#DE5F72')) + at(52, 74, 1.1, -14, p(HEART, '#F08394')) + at(204, 98, .9, 6, p(HEART, '#F4B23A')))}${g('dots', c(182, 44, 6, 'currentColor') + c(200, 30, 7.5, 'currentColor') + c(222, 14, 9, 'currentColor'))}`;
+ const inner = `<defs>${r.defs}</defs><ellipse class="shade" cx="120" cy="${FOOT}" rx="54" ry="8" fill="rgba(35,22,14,.2)"/><rect class="hit" x="62" y="36" width="116" height="${FOOT - 34}" fill="none"/><g transform="translate(${(120 * (1 - s)).toFixed(1)} ${((FOOT + 1) * (1 - s)).toFixed(1)}) scale(${s})">${g('all', r.body)}</g>${g('fxheart', at(0, 22, 1, 0, at(182, 62, 1.5, 12, p(HEART, '#DE5F72')) + at(58, 74, 1.1, -14, p(HEART, '#F08394')) + at(198, 98, .9, 6, p(HEART, '#F4B23A'))))}${g('dots', at(-6, 26, 1, 0, c(176, 44, 6, 'currentColor') + c(194, 30, 7.5, 'currentColor') + c(216, 14, 9, 'currentColor')))}${g('zzz', `<text x="176" y="70" font-size="26" font-weight="700" fill="currentColor" font-family="sans-serif">♪</text>`)}`;
  if (opt.inner) return inner;
- return `<svg${opt.elId ? ` id="${opt.elId}"` : ''} class="pup${hold ? ' has-hold' : ''}${opt.cls ? ' ' + opt.cls : ''}" data-who="${who}" data-fit="${fit}" viewBox="0 0 240 340" ${opt.label ? `role="img" aria-label="${opt.label}"` : 'aria-hidden="true" focusable="false"'}>${inner}</svg>`;
+ return `<svg${opt.elId ? ` id="${opt.elId}"` : ''} class="pup${hold ? ' has-hold' : ''}${opt.cls ? ' ' + opt.cls : ''}" data-who="${who}" data-fit="${fit}" viewBox="0 0 240 ${VH}" ${opt.label ? `role="img" aria-label="${opt.label}"` : 'aria-hidden="true" focusable="false"'}>${inner}</svg>`;
 }
-/* 只有臉的小圖（選單、叫小屏出來的圓鈕） */
-function faceIcon(who, fit) { return svg(who, { fit: fit || 'uniform', cls: 'pup-face', fitBox: false }).replace('viewBox="0 0 240 340"', 'viewBox="40 4 160 160"'); }
+/* 只有臉的小圖（選單、叫人出來的圓鈕） */
+function faceIcon(who, fit) { return svg(who, { fit: fit || 'uniform', cls: 'pup-face', fitBox: false, full: false }).replace(`viewBox="0 0 240 ${VH}"`, 'viewBox="52 34 136 136"'); }
 
 /* ---------- 動作 ---------- */
 const CSS = `
 .pup{display:block;overflow:visible;color:var(--primary,#C2531A)}
 .pup g{transform-box:view-box}
-.pup .all{transform-origin:120px 325px}.pup .upper{transform-origin:120px 252px}.pup .head{transform-origin:120px 156px}
+.pup .all{transform-origin:120px ${FOOT}px}.pup .upper{transform-origin:120px 252px}.pup .head{transform-origin:120px 156px}
 .pup .armL{transform-origin:82px 184px;transform:rotate(9deg)}.pup .armR{transform-origin:158px 184px;transform:rotate(-9deg)}
 .pup .foreL{transform-origin:75px 214px;transform:rotate(-7deg)}.pup .foreR{transform-origin:165px 214px;transform:rotate(7deg)}
 .pup .arm,.pup .fore,.pup .hold,.pup .head,.pup .upper{transition:transform .3s cubic-bezier(.3,1.35,.5,1)}
 .pup.has-hold .foreL{transform:rotate(-72deg)}.pup.has-hold .hold{transform:rotate(63deg)}
-.pup .mTalk,.pup .mO,.pup .eyesHappy,.pup .note,.pup .pen,.pup .dots,.pup .fxheart,.pup .palm{opacity:0}
+.pup .mTalk,.pup .mO,.pup .eyesHappy,.pup .note,.pup .pen,.pup .dots,.pup .fxheart,.pup .palm,.pup .zzz{opacity:0}
 .pup.wave .palm,.pup.point .palm,.pup.happy .palm,.pup.talk .palm{opacity:1}
 .pup .look{transform:translate(var(--ex,0px),var(--ey,0px));transition:transform .18s ease-out}
 .pup-face .hold,.pup-face .arm{display:none}
@@ -319,8 +325,11 @@ const CSS = `
 .pup.bow .upper{transform:translateY(10px) scaleY(.93)}.pup.bow .head{transform:translateY(12px) scaleY(.94)}
 .pup.clap .armL,.pup.has-hold.clap .armL{transform:rotate(-4deg)}.pup.clap .foreL,.pup.has-hold.clap .foreL{transform:rotate(-104deg)}.pup.clap .armR{transform:rotate(4deg)}.pup.clap .foreR{transform:rotate(104deg)}.pup.clap .hold{opacity:0}
 .pup.oops .mO{opacity:1}.pup.oops .mSmile{opacity:0}.pup.oops .head{transform:rotate(5deg)}
-.pup[data-who="turtle"].peek .head{transform:translateY(74px) scale(.6)}.pup.peek .mO{opacity:1}.pup.peek .mSmile{opacity:0}
-.pup[data-who="hawk"].happy .armL{transform:rotate(104deg)}.pup[data-who="hawk"].happy .armR{transform:rotate(-104deg)}
+.pup.peek .mO{opacity:1}.pup.peek .mSmile{opacity:0}
+.pup.cheer .armR{transform:rotate(-150deg)}.pup.cheer .foreR{transform:rotate(-12deg)}.pup.cheer .palm{opacity:1}.pup.cheer .eyes{opacity:0}.pup.cheer .eyesHappy{opacity:1}.pup.cheer .mTalk{opacity:1}.pup.cheer .mSmile{opacity:0}
+.pup.stretch .armL,.pup.has-hold.stretch .armL{transform:rotate(150deg)}.pup.stretch .foreL,.pup.has-hold.stretch .foreL{transform:rotate(10deg)}.pup.stretch .armR{transform:rotate(-150deg)}.pup.stretch .foreR{transform:rotate(-10deg)}.pup.stretch .hold{opacity:0}.pup.stretch .eyes{opacity:0}.pup.stretch .eyesHappy{opacity:1}.pup.stretch .mO{opacity:1}.pup.stretch .mSmile{opacity:0}
+.pup.hum .zzz{opacity:1}.pup.hum .eyes{opacity:0}.pup.hum .eyesHappy{opacity:1}.pup.hum .head{transform:rotate(-5deg)}
+.pup.sip .armL,.pup.has-hold.sip .armL{transform:rotate(30deg)}.pup.sip .foreL,.pup.has-hold.sip .foreL{transform:rotate(-128deg)}.pup.sip .eyes{opacity:0}.pup.sip .eyesHappy{opacity:1}
 @media (prefers-reduced-motion:no-preference){
 .fx-on .pup .upper{animation:pupBreath 3.6s ease-in-out infinite}
 .fx-on .pup .eyes{animation:pupBlink 5.2s infinite}
@@ -332,6 +341,9 @@ const CSS = `
 .fx-on .pup.happy .all{animation:pupJump .5s cubic-bezier(.3,.1,.4,1) 3}
 .fx-on .pup.happy .fxheart{animation:pupHeart 1.5s ease-out both}
 .fx-on .pup.hop .all{animation:pupJump .46s ease-out 1}
+.fx-on .pup.cheer .all{animation:pupJump .5s ease-out 2}.fx-on .pup.cheer .foreR{animation:pupWave .32s ease-in-out infinite alternate}
+.fx-on .pup.stretch .upper{animation:pupStretch 1.6s ease-in-out 1}
+.fx-on .pup.hum .zzz{animation:pupNote 1.6s ease-out infinite}.fx-on .pup.hum .upper{animation:pupSwayB .8s ease-in-out infinite alternate}
 .fx-on .pup.spin .all{animation:pupSpin .8s ease-in-out 1}
 .fx-on .pup.laugh .upper{animation:pupLaugh .18s ease-in-out 8 alternate}
 .fx-on .pup.nod .head{animation:pupNod .46s ease-in-out 2}
@@ -356,6 +368,9 @@ const CSS = `
 @keyframes pupClapR{from{transform:rotate(86deg)}to{transform:rotate(106deg)}}
 @keyframes pupJump{0%,100%{transform:translateY(0) scale(1,1)}12%{transform:translateY(0) scale(1.05,.93)}50%{transform:translateY(-22px) scale(.98,1.03)}}
 @keyframes pupSpin{50%{transform:scaleX(-1)}}
+@keyframes pupStretch{40%,70%{transform:translateY(-5px) scaleY(1.03)}}
+@keyframes pupNote{0%{transform:translate(0,10px);opacity:0}30%{opacity:1}100%{transform:translate(12px,-22px);opacity:0}}
+@keyframes pupSwayB{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
 @keyframes pupLaugh{to{transform:translateY(3px)}}
 @keyframes pupNod{50%{transform:rotate(-3deg) translateY(5px)}}
 @keyframes pupDot{0%,100%{opacity:.25}50%{opacity:1}}
@@ -370,7 +385,7 @@ const CSS = `
 @keyframes pupSteam{0%,100%{opacity:.2;transform:translateY(3px)}50%{opacity:1;transform:translateY(-3px)}}
 @keyframes pupBulb{from{opacity:.45}to{opacity:1}}
 `;
-const api = { svg, face: faceIcon, WHO, MATES, FIT, CSS, wear, HAT, HOLD, NECK };
+const api = { svg, face: faceIcon, WHO, STAFF, MATES, FIT, CSS, wear, HAT, HOLD, NECK, VH, FOOT, RATIO: 240 / VH };
 root.PTCast = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

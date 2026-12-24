@@ -31,7 +31,11 @@ for (const set of [A.TILE, A.PROP, A.MOVER, A.TREAT]) for (const [k, fn] of Obje
 const on = d => F.festivalOn(new Date(d + 'T04:00:00Z')), DAY = {
   '2026-12-24': 'christmas', '2026-12-26': null, '2026-12-31': 'newyear', '2027-01-02': 'newyear', '2027-01-03': null, '2027-02-04': null, '2027-02-05': 'lunarny', '2027-02-06': 'lunarny', '2027-02-10': 'lunarny', '2027-02-11': null,
   '2027-02-14': 'valentine', '2027-02-18': 'lantern', '2027-02-20': 'lantern', '2027-02-21': null, '2027-03-08': 'women', '2027-04-04': 'children', '2027-05-09': 'mother', '2027-05-10': null, '2027-06-09': 'dragonboat', '2027-06-10': null, '2027-08-06': 'father', '2027-08-08': 'qixi',
-  '2027-09-15': 'midautumn', '2027-09-28': 'teacher', '2027-10-10': 'doubleten', '2027-10-31': 'halloween', '2028-01-25': 'lunarny', '2030-02-02': 'lunarny', '2030-02-01': null, '2030-02-17': 'lantern', '2040-02-12': 'lunarny' };
+  '2027-09-15': 'midautumn', '2027-09-28': 'teacher', '2027-10-10': 'doubleten', '2027-10-31': 'halloween', '2028-01-25': 'lunarny', '2030-02-02': 'lunarny', '2030-02-01': null, '2030-02-17': 'lantern', '2040-02-12': 'lunarny',
+  /* 2026-12-25 新增：社工日、國際合作社節（七月第一個星期六和前一天）、重陽、國際志工日、冬至 */
+  '2027-04-01': 'children', '2027-04-02': 'socialwork', '2027-04-03': 'children', '2027-07-02': 'coopday', '2027-07-03': 'coopday', '2027-07-04': null, '2027-07-10': null, '2028-06-30': 'coopday', '2028-07-01': 'coopday', '2028-07-07': null, '2029-07-06': 'coopday', '2029-07-07': 'coopday',
+  '2027-10-07': 'chongyang', '2027-10-08': 'chongyang', '2027-10-09': 'doubleten', '2035-10-09': 'chongyang', '2035-10-10': 'doubleten', '2033-10-01': 'chongyang', '2027-12-04': 'volunteer', '2027-12-05': 'volunteer', '2027-12-06': null,
+  '2027-12-21': 'dongzhi', '2027-12-22': 'dongzhi', '2027-12-23': 'christmas', '2028-12-20': 'dongzhi', '2028-12-21': 'dongzhi', '2028-12-22': 'christmas', '2026-12-25': 'christmas' };
 for (const [d, k] of Object.entries(DAY)) { assert.strictEqual(on(d), k, `${d} 應該是 ${k}，現在是 ${on(d)}`); n++; }
 [[1, 'winter'], [2, 'winter'], [3, 'spring'], [5, 'spring'], [6, 'summer'], [8, 'summer'], [9, 'autumn'], [11, 'autumn'], [12, 'winter']].forEach(([m, k]) => { assert.strictEqual(F.seasonOf(m), k); n++; });
 /* 4. 首頁一開始就畫出來的小屏，和 cast.js 現在的造型一樣 */
@@ -40,6 +44,12 @@ assert.strictEqual(plain(first), plain(C.svg('ping', { elId: 'clerk', cls: 'cler
 /* 5. 首頁需要的位置都在；程式載入順序：人物 → 圖 → 走動版 → 舞台 → 佈景 */
 ['id="stage"', 'id="stview"', 'id="stdesk"', 'id="stmate"', 'id="tbname"', 'id="mood"', 'id="nudge"', 'id="clerkprompt"', 'id="clerkwrap"', 'id="qno"'].forEach(k => ok(html.includes(k), '首頁少了 ' + k));
 const pos = ['cast.js', 'stage-art.js', 'clerk-roam.js', 'stage.js', 'festive.js'].map(f => html.indexOf('<script src="' + f + '?v=')); ok(pos.every((v, i) => v > 0 && (!i || v > pos[i - 1])), '人物與舞台的程式順序不對');
+/* 5b. 2026-12-25：櫃檯人物全部是人，佈景裡也不放動物；七位都有名字和專長，節日面板排得到每個節日 */
+ok(C.STAFF.length === 7 && C.STAFF.every(k => C.WHO[k] && C.WHO[k].name && C.WHO[k].tag), '櫃檯服務人員應該是七位');
+for (const k of C.STAFF) ok(!/shell|antler|beak|wing|tail/.test(C.svg(k, { fit: 'uniform' }).match(/class="[^"]*"/g).join(' ')), k + ' 不應該有動物的部位');
+for (const set of [A.PROP, A.MOVER]) for (const k of Object.keys(set)) ok(!/^(?:hawks?|gulls?|bats?|butterfly|rabbit|turtle|magpies|deer|bird)$/.test(k), '佈景不應該有動物：' + k);
+ok(!/rabbit:|\bbat:/.test(read('festive.js')), '吊飾不應該有動物');
+for (const k of Object.keys(F.FEST)) { ok(F.FEST[k].greet && F.FEST[k].vars, k + ' 缺問候語或配色'); ok(new RegExp("['\"]?" + k + "['\"]?:'").test(read('festive.js').split('const ICON=')[1].split('\n')[0]), k + ' 沒有圖示'); }
 /* 6. 沒有把音樂、音效加回來 */
 for (const f of ['cast.js', 'stage-art.js', 'stage.js', 'festive.js']) ok(!/AudioContext|new Audio\(|\.mp3|\.ogg/.test(read(f)), f + ' 不應該有聲音');
 /* 7. 小驚喜的短句：數字都要出現在同一則會務提醒裡（不多寫） */

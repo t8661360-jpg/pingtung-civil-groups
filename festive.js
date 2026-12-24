@@ -20,9 +20,9 @@ const THEMES={
 };
 /* ---------- 四季：平常日「跟著時節」時使用 ---------- */
 const SEASON={
- spring:{name:'春天',note:'木棉和蝴蝶',icon:'🦋',vars:{bg:'#F5FAF1',surface:'#FFFFFF',soft:'#E2F0DA',soft2:'#EEF7E9',ink:'#24331F',muted:'#586B51',primary:'#3B773C','primary-ink':'#FFFFFF',sun:'#F2A64B',line:'#D2E4C8'}},
+ spring:{name:'春天',note:'木棉花和飛行傘',icon:'🌺',vars:{bg:'#F5FAF1',surface:'#FFFFFF',soft:'#E2F0DA',soft2:'#EEF7E9',ink:'#24331F',muted:'#586B51',primary:'#3B773C','primary-ink':'#FFFFFF',sun:'#F2A64B',line:'#D2E4C8'}},
  summer:{name:'夏天',note:'小琉球的海',icon:'🌊',vars:THEMES.ocean.vars},
- autumn:{name:'秋天',note:'芒草和灰面鵟鷹',icon:'🍂',vars:{bg:'#FFF8EA',surface:'#FFFFFF',soft:'#FBE8C4',soft2:'#FDF1DA',ink:'#3A2A16',muted:'#75603F',primary:'#9C520D','primary-ink':'#FFFFFF',sun:'#E9A93A',line:'#F0DDB6'}},
+ autumn:{name:'秋天',note:'芒草和紙飛機',icon:'🍂',vars:{bg:'#FFF8EA',surface:'#FFFFFF',soft:'#FBE8C4',soft2:'#FDF1DA',ink:'#3A2A16',muted:'#75603F',primary:'#9C520D','primary-ink':'#FFFFFF',sun:'#E9A93A',line:'#F0DDB6'}},
  winter:{name:'冬天',note:'紅豆田和落山風',icon:'🫘',vars:{bg:'#FBF5F2',surface:'#FFFFFF',soft:'#F5E2DC',soft2:'#FAEDE8',ink:'#3A2422',muted:'#775C57',primary:'#97323F','primary-ink':'#FFFFFF',sun:'#E9B949',line:'#ECD4CB'}}
 };
 const seasonOf=m=>m>=3&&m<=5?'spring':m>=6&&m<=8?'summer':m>=9&&m<=11?'autumn':'winter';
@@ -44,6 +44,11 @@ const FEST={
  teacher:{name:'教師節',greet:'教師節快樂',vars:{bg:'#F5F7EF',soft:'#E3EAD0',soft2:'#EDF2E0',primary:'#5C7A1F',sun:'#E9A93A',line:'#D5DFBC'}},
  doubleten:{name:'國慶日',greet:'國慶日快樂',vars:{bg:'#F4F6FC',soft:'#DCE3F6',soft2:'#E9EDF9',primary:'#1F3F99',sun:'#E0312B',line:'#CBD4EE'}},
  halloween:{name:'萬聖節',greet:'萬聖節快樂，不給糖就搗蛋',dark:true,vars:{bg:'#1B1424',surface:'#281D35',soft:'#3A2A4D',soft2:'#312341',ink:'#F7ECDD',muted:'#C8B6CF',primary:'#FF8A2B','primary-ink':'#24120A',sun:'#FFC94D',line:'#46345A'}},
+ socialwork:{name:'社工日',greet:'社工日快樂，謝謝每一位社工夥伴',vars:{bg:'#F1F8F6',soft:'#D5EBE5',soft2:'#E4F3EF',primary:'#1F7A6B',sun:'#F4B23A',line:'#C4E0D8'}},
+ coopday:{name:'國際合作社節',greet:'國際合作社節快樂，大家一起合作更有力',vars:{bg:'#F6F4FB',soft:'#E3DDF3',soft2:'#EEEAF8',primary:'#5B3FA0',sun:'#F4B23A',line:'#D5CDEB'}},
+ chongyang:{name:'重陽節',greet:'重陽節快樂，祝長輩們健康平安',vars:{bg:'#FFF9EA',soft:'#FBE9BD',soft2:'#FDF2D6',primary:'#A8620B',sun:'#E9A93A',line:'#F1DFAF'}},
+ volunteer:{name:'國際志工日',greet:'國際志工日快樂，謝謝每一位志工',vars:{bg:'#FFF8EC',soft:'#FFE7BF',soft2:'#FFF0D6',primary:'#B8520F',sun:'#F4B23A',line:'#F5DDB0'}},
+ dongzhi:{name:'冬至',greet:'冬至快樂，記得吃碗湯圓',vars:{bg:'#FFF6F3',soft:'#FADCD6',soft2:'#FCEAE6',primary:'#B03A48',sun:'#E9B949',line:'#F1CFC8'}},
  christmas:{name:'聖誕節',greet:'聖誕快樂',vars:{bg:'#F3F8F4',soft:'#DCEBDD',soft2:'#E8F2E9',primary:'#B3202C',sun:'#E9B949',line:'#CCE0CE'}}
 };
 const lunarFmt=(()=>{try{return new Intl.DateTimeFormat('en-u-ca-chinese',{month:'numeric',day:'numeric',timeZone:'Asia/Taipei'})}catch(e){return null}})();
@@ -51,6 +56,8 @@ function lunar(d){if(!lunarFmt)return null;try{const p=lunarFmt.formatToParts(d)
 function solar(d){const s=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'numeric',day:'numeric',weekday:'short'}).formatToParts(d);const g=t=>s.find(x=>x.type===t).value;return{y:+g('year'),m:+g('month'),d:+g('day'),w:g('weekday')}}
 /* 春節（正月初一）的國曆日期。瀏覽器內建的農曆換算在 2027、2030 年的正月會差一天，所以春節和元宵改查這張表
    （2026-12-23 用 lunardate、sxtwl 兩套曆書核對一致；端午、七夕、中秋 2026–2040 年和瀏覽器換算結果相同）。 */
+/* 冬至的國曆日期（12 月幾日）；2026-12-25 用 sxtwl 的節氣核對。重陽（農曆九月初九）2026–2040 年瀏覽器換算和 lunardate、sxtwl 一致 */
+const DZ={2026:22,2027:22,2028:21,2029:21,2030:22,2031:22,2032:21,2033:21,2034:22,2035:22,2036:21,2037:21,2038:22,2039:22,2040:21};
 const CNY={2026:'02-17',2027:'02-06',2028:'01-26',2029:'02-13',2030:'02-03',2031:'01-23',2032:'02-11',2033:'01-31',2034:'02-19',2035:'02-08',2036:'01-28',2037:'02-15',2038:'02-04',2039:'01-24',2040:'02-12'};
 function festivalOn(date){
  const s=solar(date),l=lunar(date),nx=lunar(new Date(date.getTime()+864e5));
@@ -66,19 +73,27 @@ function festivalOn(date){
   if(l.m===5&&l.d>=3&&l.d<=5)return'dragonboat';
   if(l.m===7&&l.d>=6&&l.d<=7)return'qixi';
   if(l.m===8&&l.d>=13&&l.d<=15)return'midautumn';
+  if(l.m===9&&l.d>=8&&l.d<=9)return'chongyang'; /* 重陽和前一天 */
  }
  if(md===1231||md<=102)return'newyear';
  if(md>=212&&md<=214)return'valentine';
  if(md===308)return'women';
+ if(md===402)return'socialwork'; /* 4 月 2 日社工日 */
  if(md>=401&&md<=404)return'children';
  if(s.m===5&&s.d>=6&&s.d<=14){ /* 五月第二個星期日及前兩天 */
   const dow=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(s.w);const toSun=(7-dow)%7;const sunDay=s.d+toSun;
   if(sunDay>=8&&sunDay<=14&&toSun<=2)return'mother';
  }
+ { /* 國際合作社節：七月第一個星期六，前一天一起慶祝 */
+  const sat=s.w==='Sat'&&s.m===7&&s.d<=7,fri=s.w==='Fri'&&((s.m===7&&s.d<=6)||md===630);
+  if(sat||fri)return'coopday';
+ }
  if(md>=806&&md<=808)return'father';
  if(md===928)return'teacher';
  if(md>=1009&&md<=1010)return'doubleten';
  if(md>=1025&&md<=1031)return'halloween';
+ if(md>=1204&&md<=1205)return'volunteer'; /* 12 月 5 日國際志工日和前一天 */
+ if(s.m===12){const dz=DZ[s.y]||(s.y%4>=2?22:21);if(s.d===dz||s.d===dz-1)return'dongzhi'} /* 冬至和前一天 */
  if(md>=1215&&md<=1225)return'christmas';
  return null;
 }
@@ -104,11 +119,12 @@ const ORN={
  sock:(c,d)=>`<path d="M-7 0h14v20l8 6a7 7 0 0 1-4 12H-1a8 8 0 0 1-6-8z" fill="${c}"/><rect x="-9" y="0" width="18" height="8" rx="3" fill="${d}"/>`,
  flake:(c)=>[0,60,120].map(a=>`<path d="M0-14v28M-4-10l4 4 4-4M-4 10l4-4 4 4" transform="translate(0 16) rotate(${a})" stroke="${c}" stroke-width="2.2" stroke-linecap="round" fill="none"/>`).join(''),
  pumpkin:(c,d)=>`<path d="M0 6v-6" stroke="${d}" stroke-width="3" stroke-linecap="round"/><ellipse cx="-8" cy="20" rx="9" ry="13" fill="${c}"/><ellipse cx="8" cy="20" rx="9" ry="13" fill="${c}"/><ellipse cx="0" cy="20" rx="8" ry="14" fill="${c}"/><path d="M-9 17l4-4 3 4zM9 17l-4-4-3 4zM-8 24q8 7 16 0" fill="${d}"/>`,
- bat:(c)=>`<path d="M0 8C-4 2-9 6-9 6-14 2-22 6-24 14c5-3 8-1 10 3 3-4 7-4 9 0 1 4 3 6 5 6s4-2 5-6c2-4 6-4 9 0 2-4 5-6 10-3C22 6 14 2 9 6 9 6 4 2 0 8z" fill="${c}"/>`,
+ mum:(c,d)=>[0,45,90,135,180,225,270,315].map(a=>`<ellipse cx="0" cy="-10" rx="4.4" ry="10" fill="${c}" transform="translate(0 17) rotate(${a})"/>`).join('')+`<circle cx="0" cy="17" r="5.5" fill="${d}"/>`,
  balloon:(c,d)=>`<ellipse cx="0" cy="16" rx="13" ry="16" fill="${c}"/><path d="M-3 32h6l-3-4z" fill="${c}"/><path d="M-6 9a8 8 0 0 1 4-4" stroke="rgba(255,255,255,.7)" stroke-width="2.2" fill="none" stroke-linecap="round"/>`,
  book:(c,d)=>`<path d="M-15 4Q-7 0 0 5 7 0 15 4V28Q7 24 0 29-7 24-15 28z" fill="${c}"/><path d="M0 5v24" stroke="${d}" stroke-width="1.6"/>`,
  tie:(c,d)=>`<path d="M-16 4l12 8-12 8zM16 4L4 12l12 8z" fill="${c}"/><rect x="-5" y="7" width="10" height="10" rx="2" fill="${d}"/>`,
- rabbit:(c,d)=>`<ellipse cx="-5" cy="8" rx="3.6" ry="9" fill="${c}"/><ellipse cx="5" cy="8" rx="3.6" ry="9" fill="${c}"/><circle cx="0" cy="24" r="11" fill="${c}"/><circle cx="-4" cy="22" r="1.5" fill="${d}"/><circle cx="4" cy="22" r="1.5" fill="${d}"/>`,
+ pomelo:(c,d)=>`<path d="M0 4C-5 4-8 10-13 16-20 25-16 36 0 36S20 25 13 16C8 10 5 4 0 4z" fill="${c}"/><path d="M0 5C-8-2-15 0-16 3-11 8-5 8 0 5z" fill="#6BAA49"/><path d="M-6 14C-9 19-10 24-8 29" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2.2" stroke-linecap="round"/>`,
+ ghost:(c,d)=>`<path d="M-13 34C-15 14-12 0 0 0S15 14 13 34C10 31 8 31 6 35 4 31 2 31 0 35-2 31-4 31-6 35-8 31-10 31-13 34z" fill="#fff" opacity=".94"/><ellipse cx="-4.5" cy="13" rx="2.2" ry="3.2" fill="${d}"/><ellipse cx="4.5" cy="13" rx="2.2" ry="3.2" fill="${d}"/><ellipse cx="0" cy="20" rx="2.4" ry="2.8" fill="${d}"/>`,
  gift:(c,d)=>`<rect x="-13" y="8" width="26" height="22" rx="2" fill="${c}"/><rect x="-15" y="4" width="30" height="7" rx="2" fill="${c}"/><path d="M0 4v26" stroke="${d}" stroke-width="5"/><path d="M0 4C-8-4-12 4 0 4 12 4 8-4 0 4z" fill="${d}"/>`
 };
 /* 每個佈景掛哪些吊飾、用哪些顏色；scene＝底部風景，pat＝底紋 */
@@ -132,10 +148,15 @@ const DECOR={
  dragonboat:{orn:['zongzi','leaf','zongzi','lantern'],col:['#3E8E5A','#6FAF5F','#2F7D4F','#C8102E'],acc:'#E9C46A',scene:'waves',pat:'wave'},
  father:{orn:['tie','star','flag','gift'],col:['#27668C','#4F8FB5','#F4B23A','#7A8FA6'],scene:'hills',pat:'dots'},
  qixi:{orn:['star','heart','moon','star'],col:['#FFD66B','#F3A0C2','#B9A7FF','#FFFFFF'],scene:'night',pat:'stars',lights:true},
- midautumn:{orn:['rabbit','lantern','moon','star'],col:['#F7EFD9','#F2C14E','#FFE08A','#F0A04B'],acc:'#F2C14E',scene:'night',pat:'stars',moon:true,lights:true},
+ midautumn:{orn:['pomelo','lantern','moon','star'],col:['#D9C84A','#F2C14E','#FFE08A','#F0A04B'],acc:'#F2C14E',scene:'night',pat:'stars',moon:true,lights:true},
  teacher:{orn:['book','leaf','star','flag'],col:['#5C7A1F','#8FAE4B','#E9A93A','#B5651D'],scene:'forest',pat:'leaf'},
  doubleten:{orn:['flag','star','flag','ball'],col:['#1F3F99','#E0312B','#FFFFFF','#F4B23A'],scene:'hills',pat:'dots',lights:true},
- halloween:{orn:['pumpkin','bat','pumpkin','star'],col:['#FF8A2B','#8E6BBF','#FFA94D','#FFC94D'],acc:'#3A2A4D',scene:'spooky',pat:'stars',lights:true},
+ halloween:{orn:['pumpkin','ghost','pumpkin','star'],col:['#FF8A2B','#8E6BBF','#FFA94D','#FFC94D'],acc:'#3A2A4D',scene:'spooky',pat:'stars',lights:true},
+ socialwork:{orn:['heart','flower','flag','star'],col:['#1F7A6B','#F28BA8','#F4B23A','#7FBFA8'],scene:'hills',pat:'heart'},
+ coopday:{orn:['flag','balloon','flag','star','flag','balloon','flag'],col:['#E23D3D','#F28B30','#E0B020','#5FA777','#3D8FB6','#5B5FC7','#8E5BBF'],scene:'hills',pat:'dots'},
+ chongyang:{orn:['mum','leaf','mum','lantern'],col:['#F2B23A','#B5651D','#E58A1F','#C2531A'],acc:'#E58A1F',scene:'hills',pat:'petal'},
+ volunteer:{orn:['heart','flag','star','gift'],col:['#E8743B','#F4B23A','#3D8FB6','#5FA777'],scene:'hills',pat:'heart'},
+ dongzhi:{orn:['ball','lantern','ball','star'],col:['#F28BA8','#C8102E','#E9B949','#B03A48'],acc:'#F2B544',scene:'hills',pat:'dots',lights:true},
  christmas:{orn:['ball','sock','flake','gift','ball'],col:['#B3202C','#2F7D4F','#E9B949','#3D8FB6'],acc:'#F3E3B0',scene:'snow',pat:'flake',lights:true}
 };
 let garland,scene,wall,decorKey='warm',lastW=0;
@@ -163,7 +184,7 @@ function sceneOf(key){const A=ART();if(!A)return null;const x=A.SCENE[key]||A.SC
 const GROUND={christmas:[['mtn',['#C6DCE2','#BBD6C8']],['hills',['#CFE5D2','#AFD3B7','#92C3A1']]],newyear:[['mtn',['#EFDDB4','#EAD0A0']],['field',['#F2DCA6','#E5C988','#FAECC6']]],lunarny:[['mtn',['#F0C9BC','#EDBFA8']],['street']],lantern:[['mtn',['#F3D9B6','#EFCDA2']],['street']],doubleten:[['mtn',['#C6D1EC','#D6D8C2']],['grass']]};
 function groundArt(key){const A=ART(),x=sceneOf(key);if(!x)return'none';return(GROUND[key]||x.tiles).filter(t=>!/^wave/.test(t[0])).map(t=>uri(A.S(400,200,A.TILE[t[0]](t[1])))).reverse().join(',')}
 function passerArt(key){
- const A=ART(),x=sceneOf(key);if(!x)return null;const m=x.movers.find(v=>v[1]<90&&!/turtle/.test(v[0]))||x.movers.find(v=>!/cloud/.test(v[0]));if(!m)return null;
+ const A=ART(),x=sceneOf(key);if(!x)return null;const m=x.movers.find(v=>v[1]<90)||x.movers.find(v=>!/cloud/.test(v[0]));if(!m)return null;
  const a=A.MOVER[m[0]](m[5]||{});return{svg:A.S(a[0],a[1],a[2]),w:a[0]/a[1],high:m[1]>=90,back:!!(m[5]&&m[5].back)};
 }
 /* 整頁背景飄落的小東西：數量少、在文字後面，不擋閱讀 */
@@ -236,15 +257,17 @@ function apply(){
 }
 
 /* ---------- 換佈景面板 ---------- */
-const ICON={newyear:'🎆',lunarny:'🧧',lantern:'🏮',valentine:'💝',women:'💜',children:'🎈',mother:'🌷',dragonboat:'🚣',father:'👔',qixi:'🌌',midautumn:'🥮',teacher:'📖',doubleten:'🎇',halloween:'🎃',christmas:'🎄'};
+const ICON={newyear:'🎆',lunarny:'🧧',lantern:'🏮',valentine:'💝',women:'💜',children:'🎈',mother:'🌷',dragonboat:'🚣',father:'👔',qixi:'🌌',midautumn:'🥮',teacher:'📖',doubleten:'🎇',halloween:'🎃',christmas:'🎄',socialwork:'🤝',coopday:'🌈',chongyang:'🌼',volunteer:'💛',dongzhi:'🥣'};
+/* 面板上照一年的先後排 */
+const FORDER=['newyear','lunarny','lantern','valentine','women','socialwork','children','mother','dragonboat','coopday','father','qixi','midautumn','teacher','chongyang','doubleten','halloween','volunteer','dongzhi','christmas'].filter(k=>FEST[k]);Object.keys(FEST).forEach(k=>{if(!FORDER.includes(k))FORDER.push(k)});
 let panel,fab;
 function build(){
- fab=document.createElement('button');fab.type='button';fab.id='themefab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');fab.title='換佈景、換搭檔';fab.innerHTML='<span aria-hidden="true">🎨</span><span class="tf-l">換佈景</span>';
- panel=document.createElement('div');panel.id='themepanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','換佈景');panel.hidden=true;
+ fab=document.createElement('button');fab.type='button';fab.id='themefab';fab.setAttribute('aria-haspopup','dialog');fab.setAttribute('aria-expanded','false');fab.title='換佈景、換值班人員';fab.innerHTML='<span aria-hidden="true">🎨</span><span class="tf-l">換佈景</span>';
+ panel=document.createElement('div');panel.id='themepanel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','換佈景和值班人員');panel.hidden=true;
  document.body.append(fab,panel);
  /* 首頁的按鈕放在櫃檯的說話框裡；其他頁面，手機放頁尾、電腦放左下角，都不會蓋到內容 */
  const mq=window.matchMedia&&matchMedia('(max-width:900px)'),foot=document.querySelector('footer'),talk=document.querySelector('.talkbox');
- const seat=()=>{const h=document.getElementById('v-home'),home=!!(talk&&h&&h.classList.contains('on')),ft=!home&&!!(mq&&mq.matches&&foot);(home?talk:ft?foot:document.body).append(fab);fab.className=home?'intalk':ft?'infoot':''};
+ const seat=()=>{const h=document.getElementById('v-home'),home=!!(talk&&h&&h.classList.contains('on')),ft=!home&&!!(mq&&mq.matches&&foot);(home?(talk.querySelector('.tb-tools')||talk):ft?foot:document.body).append(fab);fab.className=home?'intalk':ft?'infoot':''};
  seat();if(mq&&mq.addEventListener)mq.addEventListener('change',seat);addEventListener('hashchange',()=>setTimeout(()=>{seat();shut()},70));
  const shut=back=>{if(panel.hidden)return;panel.hidden=true;fab.setAttribute('aria-expanded','false');if(back)fab.focus()};
  fab.addEventListener('click',e=>{e.stopPropagation();if(!panel.hidden)return shut();panel.hidden=false;fab.setAttribute('aria-expanded','true');paint();panel.scrollTop=0;const f=panel.querySelector('.tclose');if(f)f.focus({preventScroll:true})});
@@ -255,6 +278,7 @@ function build(){
   if(on('.tclose'))return shut(true);
   if(t=on('[data-theme-pick]')){store.set('theme',t.dataset.themePick);ses.set('preview','');urlLook='';apply();return}
   if(t=on('[data-look]')){ses.set('preview',t.dataset.look);urlLook='';apply();return}
+  if(t=on('[data-duty]')){const v=t.dataset.duty;store.set('duty',v);if(window.PTStage){if(v==='random')PTStage.nextDuty();else PTStage.setDuty(v)}setTimeout(paint,60);return}
   if(t=on('[data-mate]')){store.set('mate',t.dataset.mate);if(window.PTStage){PTStage.forget();if(t.dataset.mate==='random')PTStage.nextMate();else apply()}paint();return}
   if(t=on('[data-fit]')){let v=t.dataset.fit;if(v==='next'){const all=Object.keys(PTCast.FIT),i=all.indexOf(current.fit);v=all[(i+1)%all.length]}store.set('fit',v);apply();return}
   if(t=on('[data-toggle]')){const k=t.dataset.toggle,def=k==='fx'?(reduce?'off':'on'):'on',now=store.get(k,def)==='on'?'off':'on';store.set(k,now);if(window.PTStage)PTStage.syncMotion();apply()}
@@ -262,16 +286,18 @@ function build(){
 }
 function paint(){
  if(!panel||panel.hidden)return;
- const D=decide(),pref=store.get('theme','auto'),mate=store.get('mate','random'),fit=store.get('fit','auto'),pv=!D.auto&&(ses.get('preview')||urlLook),on=k=>store.get(k,k==='fx'?(reduce?'off':'on'):'on')==='on';
+ const D=decide(),pref=store.get('theme','auto'),mate=store.get('mate','random'),dutyPref=store.get('duty','random'),dutyNow=window.PTStage?PTStage.duty:'ping',fit=store.get('fit','auto'),pv=!D.auto&&(ses.get('preview')||urlLook),on=k=>store.get(k,k==='fx'?(reduce?'off':'on'):'on')==='on';
  const chip=(attr,id,icon,name,p)=>`<button type="button" class="tchip" data-${attr}="${id}" aria-pressed="${!!p}"><span aria-hidden="true">${icon}</span>${name}</button>`;
  const sw=(k,label)=>`<button type="button" class="tswitch" data-toggle="${k}" role="switch" aria-checked="${on(k)}"><span>${label}</span><i></i></button>`;
  const C=window.PTCast,autoName=(D.today?FEST[D.today]:SEASON[D.season]).name,top=panel.scrollTop;
  const face=id=>`<button type="button" class="tmate" data-mate="${id}" aria-pressed="${mate===id}"><span aria-hidden="true">${C.face(id)}</span><b>${C.WHO[id].name}</b></button>`;
- panel.innerHTML=`<div class="thead"><h2>換佈景</h2><button type="button" class="tclose" aria-label="關閉">×</button></div>
+ panel.innerHTML=`<div class="thead"><h2>換佈景和值班人員</h2><button type="button" class="tclose" aria-label="關閉">×</button></div>
  <div class="tchips">${chip('theme-pick','auto','🎉','跟著時節（'+autoName+'）',D.auto)}${Object.entries(THEMES).map(([id,t])=>chip('theme-pick',id,t.icon,t.name,!pv&&pref===id)).join('')}</div>
- <h3>四季和節日先看看</h3><div class="tchips">${Object.entries(SEASON).map(([id,t])=>chip('look',id,t.icon,t.name,pv===id)).join('')}${Object.entries(FEST).map(([id,f])=>chip('look',id,ICON[id]||'🎉',f.name,pv===id)).join('')}</div>
- ${C?`<h3>今天的搭檔</h3><div class="tmates"><button type="button" class="tmate" data-mate="random" aria-pressed="${mate==='random'}"><span class="tdice" aria-hidden="true">🎲</span><b>隨機</b></button>${C.MATES.map(face).join('')}<button type="button" class="tmate" data-mate="none" aria-pressed="${mate==='none'}"><span aria-hidden="true">${C.face('ping')}</span><b>只要小屏</b></button></div>
- <h3>小屏的衣服</h3><div class="tchips">${chip('fit','auto','🗓️','跟著佈景',fit==='auto')}${chip('fit','uniform','🧥','制服',fit==='uniform')}${chip('fit','next','👗','換下一套',fit!=='auto'&&fit!=='uniform')}</div>`:''}
+ <h3>四季和節日先看看</h3><div class="tchips">${Object.entries(SEASON).map(([id,t])=>chip('look',id,t.icon,t.name,pv===id)).join('')}${FORDER.map(id=>chip('look',id,ICON[id]||'🎉',FEST[id].name,pv===id)).join('')}</div>
+ ${C?`<h3>今天誰值班</h3><div class="tmates"><button type="button" class="tmate" data-duty="random" aria-pressed="${dutyPref==='random'}"><span class="tdice" aria-hidden="true">🎲</span><b>每次隨機</b></button>${C.STAFF.map(id=>`<button type="button" class="tmate${dutyNow===id?' now':''}" data-duty="${id}" aria-pressed="${dutyPref===id}" title="${C.WHO[id].role}，${C.WHO[id].tag}"><span aria-hidden="true">${C.face(id)}</span><b>${C.WHO[id].name}</b></button>`).join('')}</div>
+ <p class="tnote">七位都是畫出來的虛擬人物，不是真的承辦人員；要找承辦人員請看「聯絡承辦」。</p>
+ <h3>旁邊幫忙的同事</h3><div class="tchips">${chip('mate','random','🎲','每次隨機',mate==='random')}${chip('mate','none','🙅','不用',mate==='none')}${C.STAFF.filter(id=>id!==dutyNow).map(id=>chip('mate',id,'🙂',C.WHO[id].name,mate===id)).join('')}</div>
+ <h3>值班人員的衣服</h3><div class="tchips">${chip('fit','auto','🗓️','跟著佈景',fit==='auto')}${chip('fit','uniform','🧥','制服',fit==='uniform')}${chip('fit','next','👗','換下一套',fit!=='auto'&&fit!=='uniform')}</div>`:''}
  <div class="tsw">${sw('fx','動態效果')}${sw('decor','佈置裝飾（吊飾、風景）')}${sw('festauto','節日時自動換佈景')}</div>`;panel.scrollTop=top;
 }
 const css=document.createElement('style');css.textContent=`
@@ -313,6 +339,8 @@ footer{margin-bottom:0}
 .tmate{display:flex;flex-direction:column;align-items:center;gap:2px;border:1.5px solid var(--line);background:var(--soft2);color:var(--ink);border-radius:14px;padding:6px 4px;cursor:pointer;font-family:inherit;min-width:0}
 .tmate span{width:46px;height:46px;border-radius:50%;overflow:hidden;background:var(--surface);display:grid;place-items:center}.tmate svg{width:46px;height:46px}.tmate .tdice{font-size:26px}
 .tmate b{font-size:.84rem;font-weight:500}.tmate[aria-pressed="true"]{border-color:var(--primary);box-shadow:0 0 0 1.5px var(--primary)}
+.tmate.now b::after{content:"・值班中";font-size:.72rem;color:var(--primary-t,var(--primary))}
+.tnote{margin:-4px 0 12px;font-size:.82rem;color:var(--muted);line-height:1.6}
 .tsw{margin-top:6px}
 @media (max-width:640px){#themepanel{left:0;right:0;bottom:0;width:auto;max-height:78vh;border-radius:22px 22px 0 0;border-width:1px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
 .tchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}

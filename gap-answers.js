@@ -24,6 +24,7 @@ const NOT_ASSOC=/合作社|社員|公會|工會|農會|漁會|政黨|基金會|�
 /* ── 換句話說：答案原本就有，只是這種問法接不到 ── */
 function alias(q){
  const t=norm(q).replace(/[?？。!！]+$/,'');
+ {const a=alias1225(q);if(a&&norm(a).replace(/[?？。!！]+$/,'')!==t)return a}
  {const a=alias1223(q);if(a&&norm(a).replace(/[?？。!！]+$/,'')!==t)return a}
  if(t.length>40)return alias1222(q);
  if(t.length<5)return '';
@@ -556,6 +557,32 @@ const COURT={title:'民事事件費用徵收標準（司法院公布）',source:
 const manyAsked=q=>{try{const M=root&&root.MultiAskCore;return !!(M&&M.split(String(q||'')))}catch(e){return false}};
 const DATES={label:'算會議期限',view:'meet',sub:'m-dates'};
 const forms=sub=>({label:'下載書表',view:'forms',sub});
+/* 2026-12-25 用 121 題沒用過的說法離線量測後補的說法：答案原本就有，詞序倒過來或說法繞一點才接不到 */
+function alias1225(q){
+ const t=norm(q).replace(/[?？。!！~～]+$/,'');
+ if(t.length<4||t.length>70||manyAsked(q))return '';
+ if(/(?<!法人)登記(?:社團)?法人(?!登記)/.test(t)&&/好處|壞處|用處|有什麼用|有用嗎|優點|缺點|為什麼要|有差/.test(t)&&!/財團|合作社|公會|怎麼辦|流程|文件/.test(t))return '法人登記有什麼好處';
+ if(/標(?:政府|公所|縣府|鄉公所|市公所|機關|公家|學校|國營).{0,4}(?:案子?|標案|工程|計畫|採購)|(?:政府|公所|縣府|機關|公家)(?:單位|機關)?的?(?:案子|標)(?:可以|能)?.{0,3}(?:標|接|投)/.test(t)&&/協會|我們|社區|團體|本會/.test(t)&&!/合作社|公會|理事的公司|廠商|名稱(?!義)|取名/.test(t))return '協會可以承接政府標案嗎';
+ if(/(?:沒有?人|找不到人|都不).{0,4}(?:要|想|願意|肯)?.{0,2}(?:當|接|做|選|擔任)(?:下一任|下屆|下一屆)?(?:理事長|會長)/.test(t)&&/任期|屆滿|到期|改選|下一屆|下屆|下一任/.test(t)&&/怎麼辦|怎麼處理|可以怎|會怎樣|如何/.test(t)&&!/解散|合作社|公會|監事|理事(?!長)/.test(t))return '沒人要當理事長怎麼辦';
+ if(/義賣/.test(t)&&/園遊會|市集|擺攤|跳蚤市場|活動/.test(t)&&/(?:要|需要|需不需要|要不要|用不用|是否).{0,3}(?:申請|報備|許可|核准)|申請嗎/.test(t)&&!/合作社|公會|稅|發票|捐款箱|收據|全捐|弱勢/.test(t))return '協會辦義賣要不要申請';
+ if(/(?:現任|原來的?|原本的?|這一?屆的?|本屆的?|原任)(?:的)?(?:理事長|會長)/.test(t)&&/繼續(?:選|參選|當|做)|再(?:選|參選|當|做)(?!出)|還(?:可以|能)(?:選|參選|當)|可以(?:選|參選)(?:嗎)?$|留任|續任/.test(t)&&!/合作社|公會|罷免|印章|收錢|沒改選|未改選|任期到|簽|領錢|代表協會|開會|辭|監事|總幹事|理事(?!長)|流會|人數不夠|人數不足|沒開成|開不成|沒選成|延期|延後|來不及/.test(t))return '理事長可以連任嗎';
+ if(/(?:現任|原來的?|原本的?|舊的?|這一?屆的?|本屆的?|上一?屆的?|原任)(?:的)?(?:理事|監事|理監事)(?!長|會|主席)/.test(t)&&/繼續(?:選|參選|當|做)|再(?:選|參選|被選|當|做)(?!出)|還(?:可以|能)(?:選|參選|被選|當)|可以(?:選|參選|被選)(?:嗎)?$|留任|續任/.test(t)&&!/流會|人數不夠|人數不足|沒開成|開不成|沒選成|延期|延後|來不及/.test(t)&&!/理事長|會長|合作社|公會|幾次|幾屆|沒改選|未改選|任期到|簽|領錢|代表協會|開會|辭/.test(t))return '理事可以連任嗎';
+ /* 第二組（86 題沒用過的說法）量測後補的 */
+ if(/(?:退件|被退(?:回|件)?|退回來|打回(?:來|票)?|叫我們?補|要求補正|補正|補件)/.test(t)&&/申請|送件|資料|文件|申請書|公文/.test(t)&&/怎麼辦|怎麼補|要怎麼|如何|怎麼處理/.test(t)&&!/選票|會費|入會|退費|退會|補助|核銷|法人|合作社|公會/.test(t))return '協會送的資料要補正怎麼辦';
+ if(/發起人/.test(t)&&/屏東人|本縣人|在地人|本地人|外縣市|外地|別的縣市|其他縣市|設籍在?(?:屏東|本縣)|戶籍在?(?:屏東|本縣)/.test(t)&&/一定|都要|必須|只能|可以|能不能|嗎/.test(t)&&!/幾個人?才|要幾|多少個|名冊|身分證|未成年|歲|合作社|公會/.test(t))return '外縣市的人可以當發起人嗎';
+ if(/年底|年度|今年|去年/.test(t)&&/(?:錢|經費|預算|會費)(?:還)?(?:沒|沒有)(?:花|用)完|(?:沒|沒有)(?:花|用)完的?(?:錢|經費)|(?:沒|沒有)把(?:錢|經費).{0,2}(?:花|用)完|有剩|剩下的錢|花不完|用不完/.test(t)&&/繳回|上繳|退回|怎麼辦|怎麼處理|可以留|留著|要還/.test(t)&&!/補助|縣府給|公所給|委託|合作社|公會|活動/.test(t))return '年度結餘怎麼處理';
+ if(/決算|財務報表|會計報告/.test(t)&&/[\d一二三四五六七八九十]+月(?:份)?才(?:要)?(?:送|報|交)|現在才(?:要)?(?:送|報|交)|(?:到現在|一直)?(?:都)?還沒(?:送|報|交)|拖到|忘了(?:送|報|交)|慢了|遲(?:交|送|報)/.test(t)&&/可以嗎|會怎|怎麼辦|會不會|罰|來得及|有關係/.test(t)&&!/補助|稅|解散|合作社|公會|預算|工作計畫/.test(t))return '沒有報決算會怎樣';
+ if(/工作計畫|年度計畫/.test(t)&&/多細|多詳細|詳細到|寫到什麼程度|寫多少|幾頁|要寫幾|格式|怎麼寫|寫什麼|寫哪些|範例/.test(t)&&!/什麼時候|期限|幾月|補助|預算表|報告|決算|合作社|公會|社區/.test(t))return '工作計畫怎麼寫';
+ if(/候補(?:理事|監事|理監事)/.test(t)&&/(?:可以|能不能|能|可不可以|要不要|需不需要|要|需要)(?:來|去|一起)?(?:開會|參加|出席|列席|投票|表決|發言)/.test(t)&&!/遞補|出缺|辭|幾個|名額|選(?!舉權)|合作社|公會|當選|通知/.test(t))return /投票|表決/.test(t)?'候補理事有表決權嗎':'候補理事可以列席理事會嗎';
+ if(/表決|投票/.test(t)&&/不公開|不記名|無記名|秘密|匿名|舉手/.test(t)&&/可以|一定|能不能|嗎|還是/.test(t)&&/大會|議案|提案|開會|表決/.test(t)&&!/選舉|改選|選理事|選監事|選票|通訊|視訊|LINE|line|群組|罷免|合作社|公會/.test(t))return '會員大會表決一定要舉手嗎';
+ if(/合作社|社員/.test(t)&&/退社|出社|退出合作社|不想當社員/.test(t)&&/可以|怎麼|多久|手續|流程|嗎|要寫/.test(t)&&!/理事|監事|股金|再入社|再加入|重新入社|除名|開除|死亡|過世|協會|公會|大會|人數|出席|表決|選舉|債|負擔|責任|還要算|算不算|算我|退社(?:後|以後|之後)|還沒到年底/.test(t))return '合作社社員怎麼退社';
+ if(/我問的|我打的|我輸入的|問的問題|這些問題|對話|聊天|提問|問過的/.test(t)&&/(?:會被|會不會被?|有沒有被?|是否會?被?|會)(?:你們?|小屏|縣府|政府)?(?:記錄|紀錄|記下來?|保存|儲存|存起來|留存|留下來?|看到|公開|外流|拿去)/.test(t)&&!/會議|協會|會員|名冊|帳/.test(t))return '你會記住我問的問題嗎';
+ if(/個資|個人資料|隱私/.test(t)&&/會被|會不會|安全嗎|外流|保存|存起來|記錄|紀錄|洩漏|洩露|拿去/.test(t)&&/你|妳|小屏|這裡|網站|這個網站|問問題|輸入/.test(t)&&!/會員|名冊|協會|入會|申請書|同意書|蒐集|理事|公會|合作社/.test(t))return '你會記住我問的問題嗎';
+ if(/檢舉|舉發|投訴|告發/.test(t)&&/協會|社團|團體|社區發展協會/.test(t)&&/找誰|去哪|哪裡|哪個單位|怎麼|向誰|要找|可以嗎|管道/.test(t)&&!/被檢舉|遭檢舉|被人檢舉|被(?:人)?(?:投訴|舉發|告發)|有人(?:要|想|去|來|跑去|說要)?(?:檢舉|投訴|舉發|告發)|(?:檢舉|投訴|舉發|告發)(?:我們|本會|我的協會)|買票|選舉|承辦|縣府人員|公務員|小屏|合作社|公會|工會/.test(t))return '檢舉協會要找誰';
+ if((/帳(?:目|冊|務|本)?(?:會|會不會|有可能|有沒有可能)?被(?:縣府|縣政府|政府|主管機關|社會處|上面|人)?(?:來|抽)?查(?!到|出|獲|扣)/.test(t)||/(?:主管機關|社會處|縣政府|政府|上面|公家)(?:的人)?(?:會|會不會|可以|能|有沒有|是否會)?(?:來|派人|定期|主動)*(?:查|看|檢查|抽查|稽查)(?:我們|協會|社團|本會|團體)?(?:的)?帳/.test(t))&&!/補助|國稅|稅|合作社|公會|會計師|簽證|檢舉|投訴|準備|勸募|捐款|誰查|監事/.test(t))return '縣府會來查帳嗎';
+ if(/捲款|捲走|錢(?:都|全)?(?:領|帶|拿|提)走|盜領|侵吞|掏空|虧空|捲錢|帶著錢跑|落跑/.test(t)&&/理事長|會長|會計|出納|總幹事|幹部|理事|前任/.test(t)&&/怎麼辦|怎麼處理|可以怎|找誰|報警|要不要/.test(t)&&!/合作社|公會|社員/.test(t))return '協會的錢被理事長拿走了怎麼辦';
+ return '';
+}
 function alias1223(q){
  const t=norm(q).replace(/[?？。!！~～]+$/,'');
  if(t.length<4||t.length>60||manyAsked(q))return '';
@@ -1733,10 +1760,10 @@ function elsewhere(t){
 }
 /* strict：句型寫得很窄、逐條對過法規的答案。Claude 停用、改由備援模型核對時，不讓備援模型換掉（answer-check.js、multi-ask.js） */
 function gap(q){try{const s=gap1223(q);if(s){s.strict=true;return s}return gap1222(q)||crossGroupOfficer(q)||gapAnswer(q)||redirect(q)||(root&&root.coopGuildAnswer?root.coopGuildAnswer(q,priorKind,x=>root.verifiedRoundAnswer?root.verifiedRoundAnswer(x,{}):null):null)}catch(e){return null}}
-if(typeof module!=='undefined'&&module.exports){module.exports={gap,gapAnswer,gap1222,gap1223,crossGroupOfficer,alias,alias1223,elsewhere};return}
+if(typeof module!=='undefined'&&module.exports){module.exports={gap,gapAnswer,gap1222,gap1223,crossGroupOfficer,alias,alias1223,alias1225,elsewhere};return}
 root.gapAnswer=gap;
 /* 換句話說接到既有的機制：ask() 一開始就會呼叫 paraphraseCanon，畫面仍顯示民眾原句 */
 const prev=root.paraphraseCanon;
 const loose=root.__looseAlias=new Set(); // 用句型比對接到的說法：答案照樣請 Claude 核對（answer-check.js）
-root.paraphraseCanon=function(q){let a='';try{a=alias(q);if(a&&(a===alias1222(q)||a===alias1223(q))){if(loose.size>200)loose.clear();loose.add(String(q||'').trim())}}catch(e){a=''}if(a&&a.replace(/[?？]+$/,'')!==String(q||'').trim().replace(/[?？]+$/,''))return a;return typeof prev==='function'?prev(q):''};
+root.paraphraseCanon=function(q){let a='';try{a=alias(q);if(a&&(a===alias1222(q)||a===alias1223(q)||a===alias1225(q))){if(loose.size>200)loose.clear();loose.add(String(q||'').trim())}}catch(e){a=''}if(a&&a.replace(/[?？]+$/,'')!==String(q||'').trim().replace(/[?？]+$/,''))return a;return typeof prev==='function'?prev(q):''};
 })(typeof window!=='undefined'?window:globalThis);

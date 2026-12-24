@@ -1,16 +1,20 @@
-/* 櫃檯小舞台（stage.js，2026-12-23）
-   首頁的櫃檯卡片變成一個小舞台：窗外是屏東的風景，小屏全身站在櫃檯旁，每次進站隨機來一位搭檔。
+/* 櫃檯小舞台（stage.js，2026-12-23；2026-12-25 改成「誰值班都可以」）
+   首頁的櫃檯卡片是一個小舞台：窗外是屏東的風景，值班的人全身站在櫃檯旁，旁邊再來一位幫忙的同事。
+   - 值班的人每次來訪隨機一位（七位都是人物，名單在 cast.js 的 STAFF），不一定是小屏；同一次來訪不會自己換人。
+     是誰值班由 index.html 開頭的一小段程式先決定（window.PTDuty），這裡照著擺；自動檢查時固定是小屏。
+   - 「小屏」同時是這個櫃檯的名字，所以答案裡寫的「小屏」不用跟著改；換人值班時，招呼語會說「今天輪到我在小屏櫃檯值班」。
    - 風景由 festive.js 決定（四季、節日、自己選的佈景），這裡只負責擺出來；天色跟著台北時間變。
-   - 點小屏、點搭檔、點桌上的小驚喜都有反應；話裡附的按鈕都是站內已經有的問題或功能，不另外寫答案。
-   - 桌上的小驚喜說的是「這個月的會務提醒」（site-tools.js 已核對的內容）。
+   - 點值班的人、點同事、點桌上的小驚喜、點風景裡的東西都有反應；話裡附的按鈕都是站內已經有的問題或功能，不另外寫答案。
    - 舞台捲出畫面、分頁切到背景、系統設定「減少動態效果」或關掉「動態效果」時，全部停下來。
-   網址加 ?look=christmas（節日或佈景）、&mate=turtle（搭檔）、&tod=night（天色）可以先看，不會改到設定。 */
+   網址加 ?look=christmas（節日或佈景）、&duty=hai（值班）、&mate=coco（同事）、&tod=night（天色）可以先看，不會改到設定。 */
 (function () {
 'use strict';
 const C = window.PTCast, A = window.PTArt, root = document.documentElement, $ = s => document.querySelector(s);
 const stage = $('#stage'), wrap = $('#clerkwrap'), lead = $('#clerk'), view = $('#stview'), desk = $('#stdesk'), mateBtn = $('#stmate'), tbName = $('#tbname'), prompt = $('#clerkprompt');
 if (!C || !A || !stage || !lead || window.PTStage) return;
 let urlMate = new URLSearchParams(location.search).get('mate') || '';
+const STAFF = C.STAFF, ses = { get(k) { try { return sessionStorage.getItem('pt_' + k) || ''; } catch (e) { return ''; } }, set(k, v) { try { sessionStorage.setItem('pt_' + k, v); } catch (e) {} } };
+let duty = window.PTDuty && C.WHO[window.PTDuty.who] ? window.PTDuty.who : 'ping';
 const qs = new URLSearchParams(location.search), AUTO = navigator.webdriver === true;
 const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const store = { get(k, d) { try { const v = localStorage.getItem('pt_' + k); return v === null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('pt_' + k, v); } catch (e) {} } };
@@ -67,45 +71,60 @@ function deskArt() {
 
 /* ---------- 人物 ---------- */
 function setLead(fit) {
-  const x = document.createElement('div'); x.innerHTML = C.svg('ping', { fit }); const s = x.firstChild;
-  lead.innerHTML = s.innerHTML; lead.dataset.fit = fit; lead.classList.toggle('has-hold', s.classList.contains('has-hold'));
+  const x = document.createElement('div'); x.innerHTML = C.svg(duty, { fit, full: true }); const s = x.firstChild, w = C.WHO[duty];
+  lead.innerHTML = s.innerHTML; lead.dataset.fit = fit; lead.dataset.who = duty; lead.setAttribute('viewBox', s.getAttribute('viewBox')); lead.classList.toggle('has-hold', s.classList.contains('has-hold'));
+  lead.setAttribute('aria-label', '櫃檯服務員' + w.name); if (card) card.setAttribute('aria-label', '櫃檯服務員' + w.name);
+  root.classList.remove('duty-other'); nameTexts();
+}
+/* 名牌、招呼語跟著值班的人換 */
+function nameTexts() {
+  const w = C.WHO[duty], other = duty !== 'ping';
+  window.PTDuty = { who: duty, name: w.name, role: w.role };
+  if (tbName && voice === duty) tbName.textContent = w.name;
+  const idleP = $('.tb-idle'); if (idleP) idleP.textContent = other ? `我是${w.role}${w.name}，今天輪到我值班，有問題直接打字問我。` : '我是人民團體服務專員，有問題直接打字問我。';
+  const h = $('#board .greet h2'); if (h) h.textContent = h.textContent.replace(/我是[^。]*。/, '我是' + w.name + '。');
+  const sub = $('#board .greet .sub'); if (sub && !sub.dataset.base) sub.dataset.base = sub.textContent.replace(/^今天輪到我在小屏櫃檯值班。/, '');
+  if (sub) sub.textContent = (other ? '今天輪到我在小屏櫃檯值班。' : '') + sub.dataset.base;
+  wrap.title = '點' + w.name + '打招呼';
 }
 const mateSvg = () => mateBtn.querySelector('.pup');
 function todaysMate() {
-  if (urlMate === 'none' || C.MATES.includes(urlMate)) return urlMate;
-  const v = store.get('mate', 'random'); if (v === 'none' || (v !== 'random' && C.MATES.includes(v))) return v;
-  if (AUTO) return 'turtle'; if (cur.mate && cur.random) return cur.mate;
-  const last = store.get('lastmate', ''); const m = pick(C.MATES.filter(x => x !== last)); store.set('lastmate', m); return m;
+  const ok = x => STAFF.includes(x) && x !== duty;
+  if (urlMate === 'none' || ok(urlMate)) return urlMate;
+  const v = store.get('mate', 'random'); if (v === 'none' || (v !== 'random' && ok(v))) return v;
+  if (AUTO) return duty === 'hai' ? 'ping' : 'hai'; if (cur.mate && cur.random && ok(cur.mate)) return cur.mate;
+  const keep = ses.get('matenow'); if (ok(keep) && !cur.mate) return keep;
+  const last = store.get('lastmate', ''); const m = pick(STAFF.filter(x => ok(x) && x !== last)); store.set('lastmate', m); ses.set('matenow', m); return m;
 }
 function setMate(who, fit) {
   cur.random = store.get('mate', 'random') === 'random';
-  if (!C.WHO[who] || who === 'ping') { mateBtn.hidden = true; mateBtn.innerHTML = ''; cur.mate = ''; stage.classList.add('solo'); return; }
+  if (!C.WHO[who] || who === duty) { mateBtn.hidden = true; mateBtn.innerHTML = ''; cur.mate = ''; stage.classList.add('solo'); return; }
   stage.classList.remove('solo'); cur.mate = who; const w = C.WHO[who];
-  mateBtn.innerHTML = C.svg(who, { fit }) + `<span class="st-tag" style="background:${w.color}">${w.name}</span>`;
-  mateBtn.setAttribute('aria-label', `今天的搭檔${w.name}，${w.role}。點一下打招呼`); mateBtn.title = '點我打招呼'; mateBtn.hidden = false;
+  mateBtn.innerHTML = C.svg(who, { fit, full: false }) + `<span class="st-tag" style="background:${w.color}">${w.name}</span>`;
+  mateBtn.setAttribute('aria-label', `今天一起幫忙的${w.name}，${w.role}。點一下打招呼`); mateBtn.title = '點我打招呼'; mateBtn.hidden = false;
 }
-const ACTS = ['wave', 'think', 'talk', 'listen', 'point', 'nod', 'happy', 'bow', 'clap', 'oops', 'laugh', 'spin', 'hop', 'peek', 'walk'];
+const ACTS = ['wave', 'think', 'talk', 'listen', 'point', 'nod', 'happy', 'bow', 'clap', 'oops', 'laugh', 'spin', 'hop', 'peek', 'walk', 'cheer', 'stretch', 'hum', 'sip'];
 let mt = 0;
 function mateAct(cls, ms) { const s = mateSvg(); if (!s) return; clearTimeout(mt); s.classList.remove(...ACTS); if (cls) { void s.getBoundingClientRect(); s.classList.add(...cls.split(' ')); } if (ms) mt = setTimeout(() => s.classList.remove(...ACTS), ms); }
 let lt = 0;
 function leadAct(cls, ms) { clearTimeout(lt); lead.classList.remove(...ACTS); void lead.getBoundingClientRect(); lead.classList.add(...cls.split(' ')); lt = setTimeout(() => lead.classList.remove(...ACTS), ms || 1500); }
 
 /* ---------- 說話：名牌會換成正在說話的人 ---------- */
-let voice = 'ping';
-function speaker(who) { voice = who; const w = C.WHO[who] || C.WHO.ping; if (tbName) { tbName.textContent = w.name; tbName.parentElement.style.background = who === 'ping' ? '' : w.color; tbName.parentElement.style.color = who === 'ping' ? '' : '#fff'; tbName.parentElement.classList.toggle('is-mate', who !== 'ping'); stage.classList.toggle('mate-talk', who !== 'ping'); } }
+let voice = duty;
+function speaker(who) { voice = who; const w = C.WHO[who] || C.WHO[duty], me = who === duty; if (tbName) { tbName.textContent = w.name; tbName.parentElement.style.background = me ? '' : w.color; tbName.parentElement.style.color = me ? '' : '#fff'; tbName.parentElement.classList.toggle('is-mate', !me); stage.classList.toggle('mate-talk', !me); } }
 if (typeof window.say === 'function') {
   const say0 = window.say; let back = 0;
-  window.say = function (text, btn, who) { speaker(who || 'ping'); const r = say0.call(this, text, btn); clearTimeout(back); back = setTimeout(() => speaker('ping'), 7000); return r; };
+  window.say = function (text, btn, who) { speaker(who || duty); const r = say0.call(this, text, btn); clearTimeout(back); back = setTimeout(() => speaker(duty), 7000); return r; };
 }
 if (typeof window.pose === 'function') {
   const pose0 = window.pose;
   window.pose = function (name, ms, label) {
-    clearTimeout(lt); lead.classList.remove('bow', 'clap', 'oops', 'laugh', 'spin', 'hop', 'peek', 'walk');
+    clearTimeout(lt); lead.classList.remove('bow', 'clap', 'oops', 'laugh', 'spin', 'hop', 'peek', 'walk', 'cheer', 'stretch', 'hum', 'sip');
     let n = name || '';
     if (/point/.test(n) && /難倒小屏/.test(($('#board') || {}).textContent || '')) { n = 'bow'; pose0.call(this, '', ms, '真不好意思'); leadAct('bow', ms || 2400); mateAct('oops', 2400); return; }
     pose0.call(this, name, ms, label);
-    if (/think/.test(n)) mateAct(cur.mate === 'hawk' ? 'think' : 'think', 0); else if (/listen/.test(n)) mateAct('nod', 900);
-    else if (/happy/.test(n)) mateAct('happy', 1700); else if (/point|talk/.test(n)) mateAct('clap', 1500); else if (/wave/.test(n)) mateAct('wave', 1700); else mateAct('', 0);
+    if (/think/.test(n)) mateAct('think', 0); else if (/listen/.test(n)) mateAct('nod', 900);
+    else if (/happy/.test(n)) mateAct(pick(['happy', 'cheer', 'clap']), 1700); else if (/point|talk/.test(n)) mateAct('clap', 1500); else if (/wave/.test(n)) mateAct('wave', 1700); else mateAct('', 0);
   };
 }
 const goTo2 = (v, sub) => { if (typeof window.goTo === 'function') window.goTo(v, sub); else location.hash = '#' + v; };
@@ -116,13 +135,16 @@ function speak(who, text, o) { /* o.q＝站內問題，o.go＝[頁面, 位置, �
 }
 /* 每位搭檔各有專長，點了會帶到對應的功能；問題都是站內已經答得出來的 */
 const LINES = {
+  ping: [['不知道從哪裡問起嗎？用自己的話直接問就可以。', {}], ['想找團體的電話或地址，打團體名稱就行。', { go: ['search', '', '查團體'] }], ['開會、改選、財務報告這些常辦的事，我都整理好了。', { go: ['meet', '', '看會務辦理'] }]],
   hai: [['成立協會要先找齊發起人，步驟我都排好了。', { q: '怎麼成立社會團體' }], ['改選有先後順序，一步一步來就不會亂。', { q: '理監事改選怎麼辦？' }], ['第一次開會員大會嗎？要準備的我列給您看。', { q: '會員大會怎麼開' }]],
   auntie: [['想找人一起來幫忙嗎？志工隊可以這樣成立。', { q: '協會可以成立志工隊嗎' }], ['社區的事我最熟，社區發展協會怎麼成立可以問我。', { q: '社區發展協會怎麼成立' }], ['請志工來服務，保險別忘了喔。', { q: '志工要保險嗎' }]],
-  turtle: [['我走得慢，期限倒是記得很牢。要不要算算最晚哪一天？', { go: ['meet', 'm-dates', '算期限'] }], ['開會通知要提早寄，千萬別像我一樣慢慢來。', { q: '會員大會幾天前要通知' }], ['送件之前先把文件對一遍，少跑一趟。', { go: ['apply', '', '準備送件'] }]],
-  deer: [['申請書、名冊、會議紀錄，書表都放在這裡。', { go: ['forms', '', '下載書表'] }], ['圖記不見了先別慌，可以這樣處理。', { q: '圖記遺失怎麼辦' }], ['會議紀錄要寫哪些，我說給您聽。', { q: '會議紀錄要寫什麼' }]],
-  hawk: [['我眼力好，把團體名稱告訴我，我幫您找。', { go: ['search', '', '查團體'] }], ['每年十月我會飛過恆春半島，今天留下來幫忙看櫃檯。', {}], ['想知道附近有哪些社區發展協會嗎？', { q: '長治鄉有哪些社區發展協會？' }]]
+  dan: [['期限我記得最牢。要不要算算最晚哪一天？', { go: ['meet', 'm-dates', '算期限'] }], ['開會通知要提早寄，別拖到最後一天。', { q: '會員大會幾天前要通知' }], ['送件之前先把文件對一遍，少跑一趟。', { go: ['apply', '', '準備送件'] }]],
+  meng: [['申請書、名冊、會議紀錄，書表都放在這裡。', { go: ['forms', '', '下載書表'] }], ['圖記不見了先別慌，可以這樣處理。', { q: '圖記遺失怎麼辦' }], ['會議紀錄要寫哪些，我說給您聽。', { q: '會議紀錄要寫什麼' }]],
+  heng: [['把團體名稱告訴我，我幫您找。', { go: ['search', '', '查團體'] }], ['三十三個鄉鎮市我都跑過，找團體交給我。', { go: ['search', '', '查團體'] }], ['想知道附近有哪些社區發展協會嗎？', { q: '長治鄉有哪些社區發展協會？' }]],
+  coco: [['年度的預算和決算什麼時候要送，我說給您聽。', { q: '預算決算什麼時候要送' }], ['協會的錢要怎麼管、可以開幾個戶頭？', { q: '協會可以開幾個戶頭' }], ['人數夠不夠開會、要幾票才通過，可以先算一算。', { go: ['meet', 'm-count', '算人數'] }]]
 };
-const MATE_MOVE = { hai: ['clap', 'point', 'happy'], auntie: ['laugh', 'wave', 'clap'], turtle: ['peek', 'wave', 'happy'], deer: ['hop happy', 'wave', 'laugh'], hawk: ['happy', 'point', 'wave'] };
+const MATE_MOVE = { ping: ['wave', 'happy', 'point'], hai: ['clap', 'point', 'happy'], auntie: ['laugh', 'wave', 'clap'], dan: ['nod', 'wave', 'laugh'], meng: ['hop happy', 'wave', 'cheer'], heng: ['point', 'happy', 'wave'], coco: ['clap', 'point', 'laugh'] };
+const IDLE = { ping: ['nod', 'hop', 'wave', 'hum'], hai: ['nod', 'clap', 'hop', 'stretch'], auntie: ['laugh', 'nod', 'wave', 'sip'], dan: ['nod', 'stretch', 'sip', 'laugh'], meng: ['hop', 'hum', 'nod', 'cheer'], heng: ['nod', 'stretch', 'hop', 'wave'], coco: ['nod', 'hum', 'laugh', 'sip'] };
 const turn = {};
 function tapMate() {
   const w = cur.mate; if (!w) return; const i = turn[w] = (turn[w] || 0) + 1, line = LINES[w][(i - 1) % LINES[w].length];
@@ -133,10 +155,11 @@ function tapMate() {
 mateBtn.addEventListener('click', tapMate);
 let taps = 0;
 wrap.addEventListener('click', e => {
-  if (e.target.closest('.nudge')) return; taps++; speaker('ping');
+  if (e.target.closest('.nudge')) return; taps++; speaker(duty);
   const r = lead.getBoundingClientRect(), y = (e.clientY - r.top) / r.height, x = (e.clientX - r.left) / r.width;
   if (taps === 1) return; /* 第一次點：照原本的揮手和小提醒 */
-  leadAct(y < .45 ? 'laugh' : x > .62 ? 'happy' : pick(['spin', 'hop laugh', 'bow', 'clap']), 1500); mateAct(pick(['laugh', 'clap', 'hop']), 1200);
+  if (taps % 3 === 0) { const L = LINES[duty], line = L[(taps / 3 - 1) % L.length]; leadAct('talk', 1800); speak(duty, line[0], line[1]); return; }
+  leadAct(y < .3 ? 'laugh' : x > .62 ? 'happy' : pick(['spin', 'hop laugh', 'bow', 'clap', 'cheer']), 1500); mateAct(pick(['laugh', 'clap', 'hop']), 1200);
   if (taps % 5 === 0) shower(16);
 });
 /* 桌上的小驚喜：這個月的會務提醒 */
@@ -144,8 +167,27 @@ let gi = 0;
 desk.addEventListener('click', () => {
   const list = window.PTMonth || []; desk.classList.remove('open'); void desk.offsetWidth; desk.classList.add('open');
   leadAct('happy', 1700); mateAct('clap', 1700); shower(18);
-  if (list.length) { const m = list[gi++ % list.length]; speak('ping', '小提醒：' + (m[4] || m[0] + '，' + m[1]), { q: m[2] }); }
-  else speak('ping', '有問題直接打字問我，我馬上幫您查。');
+  if (list.length) { const m = list[gi++ % list.length]; speak(duty, '小提醒：' + (m[4] || m[0] + '，' + m[1]), { q: m[2] }); }
+  else speak(duty, '有問題直接打字問我，我馬上幫您查。');
+});
+
+/* ---------- 點背景：放一個應景的小東西飛上去（天燈、煙火、氣球、愛心…），只是好玩，不影響問答 ---------- */
+const POP = { lantern: 'lamp', midautumn: 'lamp', qixi: 'star', night: 'star', halloween: 'star', newyear: 'work', doubleten: 'work', lunarny: 'work', valentine: 'heart', mother: 'heart', women: 'heart', socialwork: 'heart', volunteer: 'heart', children: 'balloon', coopday: 'balloon', christmas: 'snow', dongzhi: 'lamp', summer: 'bubble', ocean: 'bubble', father: 'bubble', dragonboat: 'bubble', spring: 'petal', sakura: 'petal', forest: 'leaf2', autumn: 'leaf', chongyang: 'leaf', teacher: 'leaf' };
+const POP_SAY = { lamp: '天燈飛上去了，許個願吧。', work: '放煙火囉，好漂亮！', heart: '收到您的愛心了，謝謝。', balloon: '氣球飛上去囉。', snow: '雪花飄起來了。', bubble: '泡泡飛起來了。', star: '星星亮了一下。' };
+const POP_ART = {
+  lamp: () => A.S(40, 52, `<path d="M8 6C8 2 32 2 32 6L36 34C36 40 4 40 4 34Z" fill="#F7A15A"/><path d="M20 3C28 3 32 4 32 6L36 34C36 38 28 39 20 39Z" fill="#EE8A3C"/><ellipse cx="20" cy="36" rx="13" ry="5" fill="rgba(255,236,160,.9)"/><path d="M20 40C17 35 20 32 20 28 20 32 24 35 20 40Z" fill="#FFE08A"/>`),
+  balloon: () => { const k = pick(['#EB5757', '#FFC83D', '#4DB6E5', '#6BCB77', '#A77BF3']); return A.S(30, 52, `<path d="M15 30Q18 40 14 52" fill="none" stroke="#B9A58F" stroke-width="1.200"/><ellipse cx="15" cy="16" rx="12" ry="15" fill="${k}"/><path d="M12 30h6l-3-4z" fill="${k}"/><ellipse cx="10" cy="10" rx="3" ry="5" fill="rgba(255,255,255,.55)"/>`); },
+  work: () => BURST(pick(['#FFD66B', '#8FE0C8', '#F3A0C2', '#FF8A75']), pick(['#FFFFFF', '#FFD66B', '#9DA8FF']))
+};
+let pops = 0;
+stage.addEventListener('click', e => {
+  if (!motion() || e.target.closest('.clerkwrap,.st-mate,.st-desk,.status,.nudge,button,a')) return;
+  const r = view.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (y > r.height * .8 || view.querySelectorAll('.st-pop').length > 7) return;
+  const kind = POP[cur.scene] || (stage.dataset.tod === 'night' ? 'star' : 'heart'), art = POP_ART[kind] ? POP_ART[kind]() : A.FALL[kind] || A.FALL.star;
+  const i = document.createElement('i'); i.className = 'st-pop' + (kind === 'work' ? ' burst' : ''); i.style.cssText = `left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--w:${kind === 'work' ? 58 : kind === 'lamp' || kind === 'balloon' ? 26 : 17};--dx:${rnd(-26, 26).toFixed(0)};background-image:${uri(art).replace(/"/g, "'")}`;
+  view.appendChild(i); setTimeout(() => i.remove(), 2100);
+  if (++pops % 3 === 1) mateAct('clap', 900);
+  if (pops === 3 && POP_SAY[kind] && !lead.classList.contains('think') && !lead.classList.contains('talk')) { leadAct('happy', 1500); speak(duty, POP_SAY[kind], {}); }
 });
 
 /* ---------- 眼睛跟著游標或手指 ---------- */
@@ -168,6 +210,14 @@ function shower(n, wide) {
   document.body.appendChild(b); setTimeout(() => b.remove(), wide ? 7400 : 3500);
 }
 const card = $('.clerkcard');
+/* 說話框右邊的兩顆小按鈕：換人、換佈景（換佈景那一顆由 festive.js 放進來） */
+const talk = $('.talkbox'); let dutyBtn = null;
+if (talk && !AUTO) {
+  const tools = document.createElement('div'); tools.className = 'tb-tools'; talk.appendChild(tools);
+  dutyBtn = document.createElement('button'); dutyBtn.type = 'button'; dutyBtn.id = 'dutybtn'; dutyBtn.title = '換另一位服務人員值班'; dutyBtn.innerHTML = '<span aria-hidden="true">🙋</span><span>換人</span>';
+  dutyBtn.addEventListener('click', e => { e.stopPropagation(); store.set('duty', 'random'); nextDuty(); });
+  tools.appendChild(dutyBtn);
+}
 
 /* ---------- 閒著的時候自己動一動 ---------- */
 let idle = 0;
@@ -176,8 +226,8 @@ function idleTick() {
   clearTimeout(idle); idle = setTimeout(() => {
     const busy2 = lead.classList.contains('think') || lead.classList.contains('listen') || lead.classList.contains('talk');
     if (motion() && !root.classList.contains('fx-rest') && !document.hidden && homeOn() && !stage.classList.contains('st-paused') && !busy2) {
-      if (cur.mate && Math.random() < .55) mateAct(pick({ hai: ['nod', 'clap', 'hop'], auntie: ['laugh', 'nod', 'wave'], turtle: ['peek', 'nod', 'hop'], deer: ['hop', 'nod', 'laugh'], hawk: ['happy', 'nod', 'hop'] }[cur.mate]), 1400);
-      else leadAct(pick(['nod', 'hop', 'wave', 'laugh']), 1500);
+      if (cur.mate && Math.random() < .5) mateAct(pick(IDLE[cur.mate] || IDLE.ping), 1700);
+      else leadAct(pick(IDLE[duty] || IDLE.ping), 1700);
     }
     idleTick();
   }, rnd(9000, 15000));
@@ -198,13 +248,31 @@ let first = true;
 function apply(o) { /* {scene, fit} 由 festive.js 決定 */
   syncMotion(); const who = todaysMate(), chg = cur.scene !== o.scene || cur.tod !== tod();
   if (chg) { drawScene(o.scene); cur.scene = o.scene; cur.tod = tod(); }
-  if (cur.fit !== o.fit || first) setLead(o.fit);
+  if (cur.fit !== o.fit || first || lead.dataset.who !== duty) setLead(o.fit);
   if (cur.fit !== o.fit || cur.mate !== who || first) setMate(who, o.fit);
   cur.fit = o.fit; stage.classList.add('ready');
   if (first) { first = false; if (motion() && homeOn()) enter(); idleTick(); }
   else if (motion() && homeOn()) { leadAct('spin', 900); mateAct('hop', 900); shower(16); }
-  document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, scene: cur.scene } }));
+  document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, duty, scene: cur.scene } }));
 }
+/* 換人值班：原本的人揮手走出去，新的人走進來打招呼 */
+let swapping = 0;
+function setDuty(who, quiet) {
+  if (!C.WHO[who] || who === duty || swapping) return duty;
+  const go = () => {
+    duty = who; ses.set('dutynow', who); store.set('lastduty', who); voice = duty; speaker(duty); setLead(cur.fit);
+    if (cur.mate === duty) { cur.mate = ''; setMate(todaysMate(), cur.fit); }
+    document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, duty, scene: cur.scene } }));
+  };
+  if (quiet || !motion() || !homeOn()) { go(); return duty; }
+  swapping = 1; leadAct('wave', 600); stage.classList.add('leaving'); lead.classList.add('walk');
+  setTimeout(() => {
+    go(); stage.classList.remove('leaving'); stage.classList.add('entering'); lead.classList.add('walk');
+    setTimeout(() => { stage.classList.remove('entering'); lead.classList.remove('walk'); swapping = 0; leadAct('wave', 1900); mateAct('clap', 1500); const w = C.WHO[duty]; speak(duty, `換我來！我是${w.name}，${w.tag}。`, {}); }, 950);
+  }, 620);
+  return who;
+}
+function nextDuty() { const i = STAFF.indexOf(duty); return setDuty(STAFF[(i + 1) % STAFF.length]); }
 function enter() { /* 進場：小屏和搭檔走到櫃檯旁 */
   stage.classList.add('entering'); lead.classList.add('walk'); const m = mateSvg(); if (m) m.classList.add('walk');
   setTimeout(() => { stage.classList.remove('entering'); lead.classList.remove('walk'); if (m) m.classList.remove('walk'); if (!lead.classList.contains('think')) { leadAct('wave', 1900); mateAct('wave', 1900); } }, 1150);
@@ -212,7 +280,7 @@ function enter() { /* 進場：小屏和搭檔走到櫃檯旁 */
   if (!done) setTimeout(() => { if (document.activeElement !== qin) shower(innerWidth < 700 ? 16 : 34, true); }, 900);
 }
 setInterval(() => { if (cur.scene && cur.tod !== tod() && !document.hidden) { drawScene(cur.scene); cur.tod = tod(); } }, 6e4);
-window.PTStage = { apply, tod, motion, syncMotion, shower, get state() { return Object.assign({}, cur); }, forget() { urlMate = ''; }, nextMate() { urlMate = ''; store.set('mate', 'random'); cur.random = false; cur.mate = ''; setMate(todaysMate(), cur.fit); mateAct('wave', 1700); document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, scene: cur.scene } })); return cur.mate; } };
+window.PTStage = { apply, tod, motion, syncMotion, shower, setDuty, nextDuty, get duty() { return duty; }, get state() { return Object.assign({ duty }, cur); }, forget() { urlMate = ''; }, nextMate() { urlMate = ''; store.set('mate', 'random'); cur.random = false; cur.mate = ''; setMate(todaysMate(), cur.fit); mateAct('wave', 1700); document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, duty, scene: cur.scene } })); return cur.mate; } };
 
 /* ---------- 樣式 ---------- */
 const css = document.createElement('style'); css.textContent = C.CSS + `
@@ -244,9 +312,9 @@ const css = document.createElement('style'); css.textContent = C.CSS + `
 .st-drops{inset:0}
 .st-shoot{width:calc(var(--u)*46);height:2px;left:64%;top:calc(var(--u)*26);background:linear-gradient(90deg,#fff,transparent);transform:rotate(-24deg);opacity:0}
 .st-work{width:calc(var(--u)*56);height:calc(var(--u)*56);margin-left:calc(var(--u)*-28);background-size:contain;background-repeat:no-repeat;opacity:.9}
-.st-desk{position:absolute;z-index:2;left:50%;bottom:calc(var(--u)*7);width:var(--desk);height:calc(var(--desk)*.967);margin-left:calc(var(--desk)*-.46);padding:0;border:0;background:none;cursor:pointer}
+.st-desk{position:absolute;z-index:2;left:50%;bottom:calc(var(--u)*7 + var(--lift,0px));width:var(--desk);height:calc(var(--desk)*.967);margin-left:calc(var(--desk)*-.46);padding:0;border:0;background:none;cursor:pointer}
 .st-desk svg{display:block;width:100%;height:100%;overflow:visible}.st-treat{transition:transform .3s}
-.st-mate{position:absolute;z-index:3;right:var(--mx);bottom:calc(var(--u)*5);height:var(--mate);width:calc(var(--mate)*.706);padding:0;border:0;background:none;cursor:pointer}
+.st-mate{position:absolute;z-index:3;right:var(--mx);bottom:calc(var(--u)*5 + var(--lift,0px));height:var(--mate);width:calc(var(--mate)*.638);padding:0;border:0;background:none;cursor:pointer}
 .clerkwrap::before,.st-mate::before{content:"";position:absolute;inset:2% -8% 14%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.62),rgba(255,255,255,.34) 55%,rgba(255,255,255,0));pointer-events:none}
 .stage[data-tod=night] .clerkwrap::before,.stage[data-tod=night] .st-mate::before{background:radial-gradient(closest-side,rgba(255,226,160,.42),rgba(255,226,160,.2) 55%,rgba(255,226,160,0))}
 .clerkwrap .pup,.st-mate .pup{position:relative}
@@ -256,6 +324,15 @@ const css = document.createElement('style'); css.textContent = C.CSS + `
 .st-tag{position:absolute;left:50%;bottom:calc(var(--u)*-3);transform:translateX(-50%);color:#fff;border-radius:999px;padding:0 10px;font-size:.8rem;line-height:1.75;white-space:nowrap;font-family:"Huninn","Noto Sans TC",sans-serif}
 .mate-talk .st-tag{opacity:0}
 .stage.solo .st-desk{margin-left:calc(var(--desk)*.1)}
+.tb-tools{flex:none;display:flex;flex-direction:column;gap:4px;align-items:stretch}
+#dutybtn,.tb-tools #themefab.intalk{position:static;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:0;height:auto;min-height:32px;border:1.5px solid var(--line);border-radius:12px;background:var(--soft2);color:var(--ink);padding:2px 10px;font-family:inherit;font-size:15px;line-height:1.2;box-shadow:none;cursor:pointer}
+#dutybtn span+span,.tb-tools #themefab.intalk .tf-l{position:static;font-size:.8rem;white-space:nowrap}
+#dutybtn:hover,.tb-tools #themefab.intalk:hover{border-color:var(--primary)}
+.st-pop{z-index:3;width:calc(var(--u)*var(--w));height:calc(var(--u)*var(--w));margin:calc(var(--u)*var(--w)/-2) 0 0 calc(var(--u)*var(--w)/-2);background-size:contain;background-repeat:no-repeat;background-position:50% 50%;animation:stPopUp 1.9s ease-out both}
+.st-pop.burst{animation:stPopBurst 1.2s ease-out both}
+@keyframes stPopUp{0%{transform:translate3d(0,0,0) scale(.3);opacity:0}14%{opacity:1;transform:translate3d(0,calc(var(--u)*-6),0) scale(1)}100%{transform:translate3d(calc(var(--dx)*1px),calc(var(--u)*-84),0) scale(1.08);opacity:0}}
+@keyframes stPopBurst{0%{transform:scale(.1);opacity:0}18%{opacity:1}70%{transform:scale(1);opacity:.95}100%{transform:scale(1.18);opacity:0}}
+.stage{cursor:pointer}.clerkcard .talkbox{cursor:auto}
 .st-show{position:fixed;z-index:24;pointer-events:none;overflow:hidden;border-radius:28px}.st-show.wide{inset:0;border-radius:0}
 .st-show i{position:absolute;top:-24px;width:calc(15px*var(--s));height:calc(15px*var(--s));background-size:contain;background-repeat:no-repeat;animation:stShow var(--t) var(--dl) cubic-bezier(.3,.2,.6,1) both}
 .st-show.wide i{--dist:104vh}
@@ -276,6 +353,7 @@ const css = document.createElement('style'); css.textContent = C.CSS + `
 .fx-on .st-desk .st-treat{animation:stTreat 4.8s ease-in-out infinite}.fx-on .st-desk.open .st-treat{animation:stOpen .7s ease-out 1}
 .fx-on .st-desk .steam{animation:pupSteam 2.8s ease-in-out infinite}
 .fx-on .st-desk .spinny{animation:pupTurn 2.4s linear infinite}.fx-on .st-desk .swingy{animation:pupSwing 2.6s ease-in-out infinite alternate}
+.fx-on .stage.leaving .clerkwrap{animation:stOutL .62s cubic-bezier(.5,0,.8,.4) both}
 .fx-on .stage.entering .clerkwrap{animation:stInL 1.15s cubic-bezier(.3,.5,.4,1) both}.fx-on .stage.entering .st-mate{animation:stInR 1.15s cubic-bezier(.3,.5,.4,1) both}
 }
 .stage.st-paused #stview *,.stage.st-paused .st-desk *,.stage.st-paused .pup *,.fx-rest #stview *,.fx-rest .st-desk *,.fx-rest .pup *,.fx-rest #ptfall i,.fx-rest #ptpass,.fx-rest #ptgarland *{animation-play-state:paused!important}
@@ -303,6 +381,7 @@ const css = document.createElement('style'); css.textContent = C.CSS + `
 @keyframes stTreat{0%,86%,100%{transform:translate(60px,30px)}90%{transform:translate(60px,22px) rotate(-5deg)}94%{transform:translate(60px,30px) rotate(4deg)}}
 @keyframes stOpen{30%{transform:translate(60px,4px) scale(1.25) rotate(-10deg)}60%{transform:translate(60px,10px) scale(1.2) rotate(9deg)}}
 @keyframes stInL{from{transform:translateX(-120%)}}
+@keyframes stOutL{to{transform:translateX(-130%)}}
 @keyframes stInR{from{transform:translateX(120%)}}
 @keyframes stShow{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}10%{opacity:1}75%{opacity:1}100%{transform:translate3d(calc(var(--sx)*1px),var(--dist,320px),0) rotate(420deg);opacity:0}}
 @media print{.stage,.st-show{display:none!important}}

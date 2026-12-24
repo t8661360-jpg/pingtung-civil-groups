@@ -38,6 +38,8 @@
       if (TAG.test(core)) { if (ctx.length) { parts.push({ ctx: ctx.slice(0, -1).join('，'), say: ctx[ctx.length - 1] + '，' + core, raw: s }); ctx = []; } else if (last) last.say += '，' + core; else ctx.push(s); continue; }
       if (last && !ctx.length && /^(?:要|該|應該|到底)*(?:怎麼辦|怎麼處理|怎麼做|怎麼弄|如何處理)(?:呢|才好|比較好)*$/.test(core)) { last.say += '，' + core; continue; }
       if (parts.some(x => bare(x.say) === bare(core))) continue;                                                // 同一句重複打了兩次
+      /* 2026-12-25：「理事長一直不開會，請問可以怎麼處理，可以自己召開嗎」——前一件只是泛問怎麼辦，後面才是真正想問的做法，算同一個問題，不拆 */
+      if (last && !ctx.length && isQ(s) && /^(?:請問|想問|想請問)?(?:這樣|那|我們|會員|大家)?(?:可以|該|要|應該|到底|能)*(?:怎麼辦|怎麼處理|怎麼做|如何處理|怎麼解決|怎麼應對)(?:呢|才好|比較好)*$/.test(bare(last.raw || '')) && /^(?:那|請問)?(?:我們|會員|大家)?(?:可以|能不能|可不可以|能|是不是可以|是否可以)(?:自己|自行|直接|私下|另外)/.test(core) && bare(core).length <= 14) { last.say += '，' + core; continue; }
       if (isQ(s)) { parts.push({ ctx: ctx.join('，'), say: core, raw: s }); ctx = []; } else ctx.push(s);
     }
     if (ctx.length && parts.length) parts[parts.length - 1].tail = ctx.join('，');

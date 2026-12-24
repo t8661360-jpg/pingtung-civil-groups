@@ -19,7 +19,7 @@
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
 
   const css = `
-.roam{position:fixed;left:0;top:0;z-index:900;width:var(--rw);height:var(--rh);transform:translate3d(var(--rx,0px),var(--ry,0px),0);transition:transform var(--rd,.6s) linear;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;--rw:78px;--rh:110px;filter:drop-shadow(0 4px 6px rgba(60,30,10,.18))}
+.roam{position:fixed;left:0;top:0;z-index:900;width:var(--rw);height:var(--rh);transform:translate3d(var(--rx,0px),var(--ry,0px),0);transition:transform var(--rd,.6s) linear;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;--rw:74px;--rh:116px;filter:drop-shadow(0 4px 6px rgba(60,30,10,.18))}
 .roam.snap{transition:none}
 .roam[hidden],.roam-bubble[hidden],.roam-wake[hidden]{display:none}
 .roam svg{display:block;width:100%;height:100%;overflow:visible}
@@ -41,7 +41,7 @@
 .roam-wake{position:fixed;left:18px;bottom:76px;z-index:25;width:44px;height:44px;border-radius:50%;border:2px solid var(--primary,#C2531A);background:var(--surface,#fff);padding:0;cursor:pointer;box-shadow:0 4px 12px rgba(60,30,10,.18);overflow:hidden}
 .roam-wake svg{width:100%;height:100%;display:block}
 .clerk.roam-away{opacity:.45;transition:opacity .3s}
-@media (max-width:640px){.roam{--rw:58px;--rh:82px}.roam-bubble{font-size:14.5px}}
+@media (max-width:640px){.roam{--rw:54px;--rh:85px}.roam-bubble{font-size:14.5px}}
 @media print{.roam,.roam-bubble,.roam-wake{display:none!important}}
 `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -52,9 +52,10 @@
     phone: () => '<rect x="-13" y="-30" width="26" height="46" rx="6" fill="#2D1F18"/><rect x="-9" y="-24" width="18" height="30" rx="2.5" fill="#8FD3C1"/><circle cx="0" cy="11" r="2.4" fill="#fff"/>',
     flag: () => '<path d="M0 24V-52" stroke="#6B4A2B" stroke-width="5" stroke-linecap="round"/><path d="M2-52L42-38 2-22Z" fill="#DE5F72"/>',
   };
-  let who = 'ping', fit = 'uniform';
+  const lead = () => (window.PTStage && window.PTStage.duty) || (window.PTDuty && window.PTDuty.who) || 'ping'; /* 走動的人＝今天值班的人 */
+  let who = lead(), fit = 'uniform';
   function figure() {
-    const box = document.createElement('div'); box.innerHTML = Cast.svg(who, { fit });
+    const box = document.createElement('div'); box.innerHTML = Cast.svg(who, { fit, full: who === lead() });
     const svg = box.firstChild, hold = svg.querySelector('.hold'), p = PROPS[fig.dataset.prop];
     if (hold && p) hold.innerHTML = `<g transform="translate(74 246) scale(1.16)">${p()}</g>`;
     turn.innerHTML = ''; turn.appendChild(svg);
@@ -72,7 +73,7 @@
   bub.className = 'roam-bubble'; bub.hidden = true; bub.setAttribute('role', 'status'); bub.setAttribute('aria-live', 'polite');
   const wake = document.createElement('button');
   wake.className = 'roam-wake'; wake.type = 'button'; wake.hidden = true; wake.title = '叫小屏出來'; wake.setAttribute('aria-label', '叫小屏出來');
-  const wakeFace = () => { wake.innerHTML = Cast.face('ping', fit); };
+  const wakeFace = () => { wake.innerHTML = Cast.face(lead(), fit); const n = Cast.WHO[lead()].name; wake.title = '叫' + n + '出來'; wake.setAttribute('aria-label', '叫' + n + '出來'); };
   wakeFace(); figure();
   /* 換佈景時跟著換裝 */
   document.addEventListener('pt:look', e => { fit = e.detail.fit; wakeFace(); figure(); });
@@ -192,7 +193,7 @@
     if (anchor === target && !bub.hidden) return;
     const spot = spotFor(target); if (!spot) return;
     enter(); anchor = target; hideBubble();
-    setWho('ping'); setProp('book');
+    setWho(lead()); setProp('book');
     walkTo(spot.x, spot.y, () => {
       if (anchor !== target) return;
       fig.classList.toggle('left', spot.left); act('point', true);
@@ -206,9 +207,9 @@
   /* ===== 各頁導覽 ===== */
   const VIEWS = {
     home: { prop: '', tip: '' },
-    biz: { prop: 'flag', tip: '這裡是<b>業務辦理</b>：先選團體類型，就能看到辦理流程、要準備的文件和法規依據。' },
-    meet: { prop: 'flag', tip: '這裡是<b>會務辦理</b>：開會、改選、財務報告、會員和職員異動，都在這一頁。' },
-    law: { prop: 'book', tip: '這裡是<b>相關法令</b>：先選團體類型，就會列出會用到的法規。點開條文，我會過去說明重點。' },
+    biz: { prop: 'flag', tip: '這裡是<b>業務辦理</b>：先選團體類型，再點要辦的事，就會列出步驟、要準備的文件和法規依據。' },
+    meet: { prop: 'flag', tip: '這裡是<b>會務辦理</b>：點要辦的事，就會列出步驟、要準備的文件和法規依據；下面還有算期限、算人數的小工具。' },
+    law: { prop: 'book', tip: '這裡是<b>相關法令</b>：可以直接輸入關鍵字找，或照分類一部一部看。點開條文，我會過去說明重點。' },
     search: { prop: 'lens', tip: '這裡是<b>團體查詢</b>：輸入名稱、類別或鄉鎮市，就能查人民團體和合作社。' },
     forms: { prop: 'folder', tip: '這裡是<b>書表下載</b>：先選協會或合作社，再依辦理階段下載需要的書表。' },
     apply: { prop: 'folder', tip: '這裡是<b>送件準備</b>：選好要辦的事，要帶的文件、最晚的日期、送去哪裡，都幫您列好。' },
@@ -227,12 +228,12 @@
     anchor = null; hideBubble(); act('point', false);
     if (!cfg) { if (out) leave(); return; }
     if (v === 'home') { if (out) goHome(); return; }
-    if (!out) { const m = window.PTStage && window.PTStage.state.mate; setWho(m && !still() && !seen.has(v) && Math.random() < .4 ? m : 'ping'); } /* 有時候由今天的搭檔出來介紹 */
+    if (!out) { const m = window.PTStage && window.PTStage.state.mate; setWho(m && !still() && !seen.has(v) && Math.random() < .4 ? m : lead()); } /* 有時候由今天的搭檔出來介紹 */
     enter(); setProp(cfg.prop);
     const h = home();
     walkTo(h.x, h.y, () => {
       fig.classList.remove('left');
-      if (cfg.tip && !seen.has(v)) { seen.add(v); act('wave', true); setTimeout(() => act('wave', false), 1600); say(`<p>${who === 'ping' ? '' : `<b>${esc(Cast.WHO[who].name)}</b>：`}${cfg.tip}</p>`, { ttl: 10000, page: true }); }
+      if (cfg.tip && !seen.has(v)) { seen.add(v); act('wave', true); setTimeout(() => act('wave', false), 1600); if (innerWidth > 700) say(`<p>${who === lead() ? '' : `<b>${esc(Cast.WHO[who].name)}</b>：`}${cfg.tip}</p>`, { ttl: 10000, page: true }); else setTimeout(tuck, 1700); } /* 手機畫面窄，說明框會蓋住頁面標題，只揮手不說話（頁面上方本來就有同樣的說明） */
       else tuck();
     });
   }
@@ -249,7 +250,7 @@
       if (t.matches('a')) {
         const v = t.getAttribute('href').slice(1), tip = NAVTIP[v]; if (!tip) return;
         const r = t.getBoundingClientRect(), s = size();
-        enter(); anchor = t; hideBubble(); setWho('ping'); setProp((VIEWS[v] || {}).prop);
+        enter(); anchor = t; hideBubble(); setWho(lead()); setProp((VIEWS[v] || {}).prop);
         walkTo(r.left + r.width / 2 - s.w / 2, r.bottom + 6, () => { if (anchor !== t) return; act('point', true); say(`<p>${esc(tip)}</p>`, { ttl: 0 }); });
       } else explain(t, t.parentElement && t.parentElement.open);
     }, 320);
@@ -281,7 +282,7 @@
     say('<p>我可以陪您逛網站：滑鼠移到法條上（手機請點開法條），我會走過去說明重點。</p>', {
       ttl: 12000, acts: [
         { label: '我要問問題', run() { hideBubble(); location.hash = '#home'; setTimeout(() => { const q = document.querySelector('#q'); q && q.focus(); }, 200); } },
-        { label: '請小屏休息', ghost: true, run() { rest(true); } },
+        { label: '請' + Cast.WHO[lead()].name + '休息', ghost: true, run() { rest(true); } },
       ]
     });
   }
