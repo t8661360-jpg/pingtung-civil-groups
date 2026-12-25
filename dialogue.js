@@ -919,6 +919,7 @@
       const rd = readIt(raw), said = rd.text;
       const fact = t => { try { const r = typeof window.factCalc === 'function' ? window.factCalc(t) : null; return (r && r.title) || ''; } catch (e) { return ''; } };
       let p = plan(said, S, { fact, canon: t => { try { return typeof window.paraphraseCanon === 'function' ? window.paraphraseCanon(t) || '' : ''; } catch (e) { return ''; } }, bank: bankOf(), LU: LU(), dry, dryText, has, auto: AUTO, WM: window.WhichMatter, TW: window.TopicWord, SG: window.Suggest, org: orgWord, town: t => { try { return typeof townOf === 'function' ? townOf(t) || '' : ''; } catch (e) { return ''; } } });
+      if (!AUTO && window.TempleAnswers) { const tf = window.TempleAnswers.follow(said, S.last); if (tf) p = { type: 'follow', text: tf, raw, how: 'best', sure: true, settled: true }; } // 剛才在問寺廟登記：「要多久」「土地呢」接的是寺廟，不是成立協會（2026-12-25）
       if (!ASKW.test(said) && /\d|[一二兩三四五六七八九十百]/.test(said) && said.length <= 40) S.says = (S.says || []).concat({ t: said.replace(/[。！!～~，,\s]+$/, ''), at: Date.now() }).slice(-4); else if (p.type === 'pass' && bare(said).length >= 8) S.says = []; // 記住這幾句講的人數
       if (p.type === 'group' && p.group === '社區發展協會' && window.MultiAsk && window.MultiAsk.trial && !has(said)) { // 加上「社區發展協會」以後，頁面給的答案反而是別件事：照原句
         const t1 = dry(p.text), t0 = dry(said); if (t0 && mentions(t0, said)) { const keepS = Object.assign({}, S), x = await window.MultiAsk.trial(p.text).catch(() => null); Object.assign(S, keepS); if (x && x.title !== t1 && !mentions(String(x.title), said)) p = { type: 'pass' }; }
