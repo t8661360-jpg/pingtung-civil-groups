@@ -197,7 +197,10 @@
     /* 1222：題庫那題多說了「忘了、漏了、逾期、被…」這種情況，或民眾問「怎麼」、題庫那題只問「可不可以」，都不是同一件事：
        「志工保險要怎麼辦」不能換成「忘了幫志工辦保險怎麼辦」，「章程要怎麼修改」不能換成「章程可以修改嗎」 */
     const STATE = /忘|漏|逾期|過期|超過|遲|來不及|弄丟|遺失|不見|被/, HOW = /怎麼|如何|怎樣|流程|步驟|程序/;
-    const other = canon => (STATE.test(canon) && !STATE.test(raw)) || (HOW.test(raw) && !HOW.test(canon) && /可以|能不能|能|行/.test(canon) && !/可以|能不能|行不行/.test(raw));
+    /* 巡檢 2026-12-25：「理事長的兒子可以當總幹事嗎」（現任：不可以）不能換成「前任理事長的兒子可以繼續當總幹事嗎」（前任：可以），
+       前任、卸任、上一任這類時間身分，兩句要一致 */
+    const PAST = /前任|卸任|上一任|上屆|舊任|已退休|退休的/;
+    const other = canon => (PAST.test(canon) !== PAST.test(raw)) || (STATE.test(canon) && !STATE.test(raw)) || (HOW.test(raw) && !HOW.test(canon) && /可以|能不能|能|行/.test(canon) && !/可以|能不能|行不行/.test(raw));
     const apply = canon => {
       if (lu.busy() || !same() || more(canon) || other(canon)) return;
       pending = { raw, canon, q, a, title };

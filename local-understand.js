@@ -110,6 +110,7 @@
     if (!r.length) return null;
     const [a, b] = r;
     if (norm(a.q) === norm(q)) return null; // 本來就是題庫原題
+    if (/前任|卸任|上一任|上屆|舊任|已退休|退休的/.test(a.q) !== /前任|卸任|上一任|上屆|舊任|已退休|退休的/.test(String(q || ''))) return null; // 巡檢 2026-12-25：現任、前任要一致
     if (a.s < MIN) return null;
     if (b && a.s - b.s < GAP) return null;
     return { canon: a.q, score: a.s, runnerUp: b ? b.q : '' };
@@ -136,6 +137,9 @@
     /* 2026-12-23：問自己協會裡的事，不能換成跨到別的團體的題目（「監事可以兼總幹事嗎」不可以；兼別的協會的總幹事可以） */
     const ELSEWHERE = /(?:別的?|其他的?|其它的?|另(?:外)?(?:一|的)?(?:個|家|間)?|兩(?:個|家|間)|隔壁的?|不同的?|別人的?)(?:的)?(?:協會|團體|公會|合作社|社區|單位|縣市|鄉鎮)/;
     if (ELSEWHERE.test(n) !== ELSEWHERE.test(c)) return false;
+    /* 巡檢 2026-12-25：現任和前任（卸任、上一任）的規定不同（社會團體工作人員管理辦法第5條只限制現任理事長的親屬），兩句要一致 */
+    const PAST = /前任|卸任|上一任|上屆|舊任|已退休|退休的/;
+    if (PAST.test(n) !== PAST.test(c)) return false;
     /* 2026-12-23：大會分兩個會場開，和分兩天開，是兩件事 */
     const PLACES = /(?:兩|二|三|幾|不同|多)個?(?:會場|場地|地方|地點)|分(?:區|場)/, DAYS = /(?:兩|二|三|幾|不同)天|隔天|分天/;
     if (/開/.test(n) && (PLACES.test(n) !== PLACES.test(c) || DAYS.test(n) !== DAYS.test(c))) return false;
