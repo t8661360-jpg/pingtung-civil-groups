@@ -268,6 +268,10 @@ for(const [q,k] of [['那要準備什麼文件','steps'],['要多久','time'],['
 for(const q of ['協會要改選怎麼辦','怎麼成立協會','會費可以退嗎','理事長可以連任嗎','謝謝'])ok(!T.follow(q,L('寺廟登記怎麼辦')),`「${q}」是另一件事，不接寺廟登記`);
 ok(!T.follow('要多久',{a:{questionState:{focus:'gap-1214'}}}),'上一題不是寺廟登記，「要多久」不能接過來');
 ok(F('那寺廟呢',null)==='steps','「那寺廟呢」');
+/* 同一件事接著問「還有別的選擇嗎」不拆成兩題；真的兩件事照樣拆 */
+globalThis.window=globalThis;require('./multi-ask.js');const M=globalThis.MultiAskCore;
+ok(!M.split('請問要立案宮廟一定要先成立社團法人的協會登記土地嗎，還有別的選擇嗎'),'「還有別的選擇嗎」是同一個問題');
+ok((M.split('寺廟登記要先成立協會嗎，土地過戶要繳稅嗎')||[]).length===2,'兩件事要分開回答');
 /* 網頁有載入 */
 const html=fs.readFileSync(__dirname+'/index.html','utf8');ok(html.indexOf('src="temple-answers.js')>html.indexOf('src="gap-answers-2.js')&&html.indexOf('src="temple-answers.js')<html.indexOf('src="dialogue.js'),'index.html 要在 gap-answers-2.js 之後、dialogue.js 之前載入');
 console.log('寺廟登記：'+n+' 項全過');
