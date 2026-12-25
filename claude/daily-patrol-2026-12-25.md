@@ -89,7 +89,12 @@
 - 本機網頁比對：本次 40 題修改前後只有 #6、#17、#30、#32 標題改變；CHECKS 裡含「前任、卸任、上屆」等詞的 37 句，以及含「舊／前任／卸任理事長」或「理事長＋配偶」的 32 句，本機重問全部符合期望值。
 
 ## 上線
-- （上線結果於 push 後補上）
+- 上線 commit：f873eaa（round-fixes.js、semantic-understand.js、local-understand.js、gap-answers.js、gap-answers-2.js；index.html 這五個檔案的版本字串改為 20261225-patrol1；scripts/site-smoke.mjs CHECKS 最前面加 8 筆）。
+- semantic-refresh 51747580209 success，產生 f61545b（語意索引自動更新）。
+- Pages 部署：f873eaa 的部署被 f61545b 取代（cancelled）；f61545b 的 pages build and deployment 51747639866 success（07:30:23Z）。
+- site-check：
+  - 51747580152（push，f873eaa，07:28:53Z 開始）在 Pages 部署完成前就開始，不算數。
+  - 51748269834（手動觸發，f61545b，07:34:02Z 開始，Pages 部署後、含本次修正）：unit job 已 success；6 個 check job 等了 25 分鐘（到 07:59Z）仍在跑，巡檢結束時「尚未跑完」，新加 8 筆 CHECKS 的 PASS｜結果請以這次 run 為準。
 
 ## 仍需使用者決定的事項
 - 「社區發展協會的財務報表要送哪裡」「里長可以兼社區發展協會總幹事嗎」目前出選單。社區發展工作要點不在 data/statutes.json.gz，巡檢無法核對原文；是否要把要點收進站內法規原文，之後再補這類答案？
