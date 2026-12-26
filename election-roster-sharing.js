@@ -36,6 +36,7 @@ function reviewTiming(q){
 }
 function route(q){
  const raw=String(q??'').trim(),t=raw.normalize('NFKC').replace(/\s/g,'');
+ if(/志工|義工|志願服務/.test(t)&&!/選舉|改選|投票|選票|候選|會員名冊/.test(t))return null; /* 巡檢 2026-12-26：「志工名冊要不要報縣府」不是選舉名冊 */
  if(!t||t.length>470||/信用合作社|信合社|保險合作社|商業同業公會|職業公會|工會|農會|漁會|政黨|公益勸募|捐款人|低收入戶/.test(t))return null;
  if(/公職|選舉委員會|立委選舉|縣長選舉|村里長候選|村長選舉|議員選舉/.test(t)&&!/不是公職|非公職/.test(t))return null;
  const roster=/名冊|名簿|簽到表|聯絡簿|全員簽名|選舉.{0,12}名單|選舉想.{0,10}名單|社員名單/.test(t);
