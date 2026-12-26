@@ -310,9 +310,9 @@
     if (!R || !R.parts.some(p => p.ans)) return nextAsk.apply(this, arguments);
     // 題庫裡一字不差的句子：原本的流程有直接答案就照原本的；只列得出選單的，才拆開回答
     // 2026-12-26 案情推理算出了日期或人數：原本整句的那一則如果沒有算到同一個結果（沒算日期，或把人數看錯），就改用算出來的；有算到的照原本的
-    const keysOf = p => (p.reasoned && p.ans && p.ans.keys) || [], force = !!(R.cr && R.parts.some(p => keysOf(p).length));
+    const keysOf = p => (p.reasoned && p.ans && p.ans.keys) || [], pinOf = p => !!(p.reasoned && p.ans && p.ans.pin), force = !!(R.cr && R.parts.some(p => keysOf(p).length || pinOf(p)));   // pin＝前後文很明確、直接用站內核對過的那一則
     const withPlan = W => (R.cr && R.cr.plan && W && W.title && !W.multi && !(W.steps || []).length ? Object.assign({}, W, { steps: R.cr.plan.steps, stepsTitle: R.cr.plan.title, guarded: true }) : null);
-    const agrees = W => { if (!W || !W.title) return false; const all = String(W.title + (W.summary || '') + JSON.stringify(W.steps || [])).replace(/\s/g, ''); return R.parts.every(p => keysOf(p).every(k => all.includes(String(k).replace(/\s/g, '')))); };
+    const agrees = W => { if (!W || !W.title) return false; const all = String(W.title + (W.summary || '') + JSON.stringify(W.steps || [])).replace(/\s/g, ''); return R.parts.every(p => keysOf(p).every(k => all.includes(String(k).replace(/\s/g, ''))) && (!pinOf(p) || W.title === p.ans.title)); };
     if (R.exact) { let keep = false, Wx = null; working = true; try { Wx = await quiet(raw); keep = !!Wx || TWOKINDS.test(lastSum); await quiet(PLAIN); } catch (e) {} working = false; if (keep && force && !agrees(Wx)) keep = false;
       if (keep && force && withPlan(Wx)) { window.__p1Display = null; const V = withPlan(Wx); renderAnswer(raw, V); note(raw, V); return; }   // 原本那一則已經算對了：照用，後面補上照日期排好的步驟
       if (keep) return nextAsk.apply(this, arguments); }

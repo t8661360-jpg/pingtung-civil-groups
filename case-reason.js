@@ -78,7 +78,11 @@
     rel(/大後天/, () => addD(now, 3)); rel(/後天/, () => addD(now, 2)); rel(/明天|明日/, () => addD(now, 1)); rel(/昨天|昨日/, () => addD(now, -1)); rel(/前天/, () => addD(now, -2));
     rel(/(下下個月|下個月|下月|上個月|上月|這個月|本月)(\d{1,2})[日號]/, x => { const k = /下下/.test(x[1]) ? 2 : /下/.test(x[1]) ? 1 : /上/.test(x[1]) ? -1 : 0, b = addM(D(ny, now.getUTCMonth() + 1, 1), k); return ok(b.getUTCFullYear(), b.getUTCMonth() + 1, +x[2]) ? D(b.getUTCFullYear(), b.getUTCMonth() + 1, +x[2]) : null; });
     rel(/(下下|下|這|本)?(?:週|周|星期|禮拜)([一二三四五六日天])/, x => { const w = '日一二三四五六'.indexOf(x[2] === '天' ? '日' : x[2]), mon = addD(now, -((now.getUTCDay() + 6) % 7)); return addD(mon, (w + 6) % 7 + (x[1] === '下下' ? 14 : x[1] === '下' ? 7 : 0)); });
-    return hits.sort((a, b) => a.at - b.at);
+    hits.sort((a, b) => a.at - b.at);
+    /* 同一小句裡有兩個日期（「4月1日開理事會決定5月1日開會員大會」「8月15日開理事會、9月20日開會員大會」）：每個日期只看自己前後的字，後面只看到下一個日期為止 */
+    hits.forEach((h, i) => { const prev = hits[i - 1], next = hits[i + 1]; let a = h.at, b = h.at + h.len; while (a > 0 && !SEP.test(t[a - 1])) a--; while (b < t.length && !SEP.test(t[b])) b++;
+      if (next && next.at < b) b = next.at; const L = prev && prev.at + prev.len > a ? prev.at + prev.len : a; h.clause = t.slice(L, h.at) + '⟦D⟧' + t.slice(h.at + h.len, b); });
+    return hits;
   }
   /* 這個日期是什麼：看它所在的那一小句（⟦D⟧＝日期的位置） */
   function roleOf(c) {
@@ -125,10 +129,13 @@
     { const m = s.match(new RegExp('選(?:出)?理事(\\d+)' + U + '?[、,和及與]?監事(\\d+)' + U)); if (m) { n.dirSeat = +m[1]; n.supSeat = +m[2]; s = s.slice(0, m.index) + '#'.repeat(m[0].length) + s.slice(m.index + m[0].length); } }
     if (n.dirSeat == null) n.dirSeat = take([/(?:要|應|該|改)?選(?:出)?(\d+)(?:個|位|名|席)?理事(?!長)/, new RegExp('(?:選(?:出)?理事|理事(?:應選|要選|選))(\\d+)' + U)]);
     if (n.supSeat == null) n.supSeat = take([/(?:要|應|該|改)?選(?:出)?(\d+)(?:個|位|名|席)?監事/, new RegExp('(?:選(?:出)?監事|監事(?:應選|要選|選))(\\d+)' + U)]);
-    n.dir = take([new RegExp('理事(?!長)(?:會)?(?:名額|編制|定額|總共|共有|共|有|是|應有)?(\\d+)' + U), /(\d+)(?:個|位|名|席)理事(?!長)/]);
-    n.sup = take([new RegExp('監事(?:會)?(?:名額|編制|定額|總共|共有|共|有|是|應有)?(\\d+)' + U), /(\d+)(?:個|位|名|席)監事/]);
+    n.standing = /常務(?:理事|監事)|監事會召集人/.test(t);                                                     /* 常務理事、常務監事出缺是另一條規定（一個月內補選），不能當成理事的名額來算 */
+    n.dir = take([new RegExp('(?<!常務)理事(?!長)(?:會)?(?:名額|編制|定額|總共|共有|共|有|是|應有)?(\\d+)' + U), /(\d+)(?:個|位|名|席)(?!常務)理事(?!長)/]);
+    n.sup = take([new RegExp('(?<!常務)監事(?:會)?(?:名額|編制|定額|總共|共有|共|有|是|應有)?(\\d+)' + U), /(\d+)(?:個|位|名|席)(?!常務)監事/]);
     n.left = take([new RegExp('(?:只|僅|還)?剩(?:下)?(?:不到)?(\\d+)' + U + '?')]);
     n.come = take([new RegExp('(?:只|才|實際|當天|現場)?(?:出席|到場|到會|報到|簽到|來開會|來了|到了|來|到)(?:的)?(?:只有|只|才|有|了|共|是)?(\\d+)' + U), new RegExp('(\\d+)' + U + '(?:出席|到場|到會|簽到|報到|有來|來開會)')]);
+    n.agree = take([/(?:贊成|同意|支持)(?:票)?(?:[^，,。；0-9]{0,8})?(?:的)?(?:有|是|共|只有|只|才)?(\d+)(?:票|個人|人|位|個)/, /(\d+)(?:票|個人|人|位|個)(?:都)?(?:贊成|同意|支持)/]);
+    n.suspended = take([/(\d+)(?:個人|人|位|個)(?:[^，,。；0-9]{0,10})?(?:被)?停權/, /停權(?:的)?(?:會員)?(?:有|共)?(\d+)(?:個人|人|位|個)/]);
     n.mem = take([new RegExp('(?:會員代表|會員|應到)(?:人數|總數|大約|約|現在|目前)?(?:有|是|共|為)?(\\d+)' + U), /(\d+)(?:個|位|名)(?:會員代表|會員)/]);
     return n;
   }
@@ -140,6 +147,14 @@
     const own = hits.find(h => h.role === 'today'); if (own) { setYear(own, now); c.today = D(own.y, own.m, own.d || 1); c.todayGiven = true; } else c.today = now;
     { const te = hits.find(h => h.role === 'termEnd'); if (te) { setYear(te, c.today); const ted = D(te.y, te.m, te.d || lastDay(te.y, te.m)); hits.filter(h => h.role === 'moveTo' && !h.yr).forEach(h => { const y0 = ted.getUTCFullYear(), mk = y => D(y, h.m, h.d || lastDay(y, h.m)); h.y = mk(y0) >= ted ? y0 : y0 + 1; h.yr = 0; h.fixed = 1; }); } }
     hits.forEach(h => { if (!h.fixed) setYear(h, c.today); h.date = D(h.y, h.m, h.d || lastDay(h.y, h.m)); if (h.month) { h.from = D(h.y, h.m, h.month === '底' ? Math.max(1, lastDay(h.y, h.m) - 5) : 1); h.to = D(h.y, h.m, lastDay(h.y, h.m)); } });
+    { /* 「大會9月10日開，9月1日才寄通知，決議有效嗎」：會已經開過了；開會日要排在寄通知那天以後、今天以前最近的一次 */
+      const held = /決議.{0,8}(?:有效|無效|算數|算不算|效力)|要(?:不要)?重開|重新開會|重開1次|已經開完|開完了/.test(t), sentH = hits.find(h => h.role === 'sent'), mk = (h, y) => D(y, h.m, h.d || lastDay(y, h.m));
+      hits.filter(h => h.role === 'asmPlan' && !h.yr && !h.month).forEach(h => {
+        if (held) { h.role = 'asmDone'; const y0 = c.today.getUTCFullYear(), pick = [y0, y0 - 1].map(y => mk(h, y)).find(d => d <= c.today) || mk(h, y0 - 1); h.y = pick.getUTCFullYear(); h.date = pick; }
+      });
+      /* 寄通知的日期沒寫年份：取開會日以前最近的那一次（「1月20日要開大會，1月10日才寄通知」是同一年的事） */
+      if (sentH && !sentH.yr) { const m = hits.find(h => (h.role === 'asmDone' || h.role === 'asmPlan') && !h.month); if (m) { const y0 = m.date.getUTCFullYear(), pick = [y0, y0 - 1].map(y => mk(sentH, y)).find(d => d <= m.date); if (pick) { sentH.y = pick.getUTCFullYear(); sentH.date = pick; } } }
+    }
     c.dates = hits; c.anyYear = hits.some(h => h.yr && !h.rel);
     const get = (...roles) => { const h = hits.find(x => roles.includes(x.role)); return h || null; };
     c.termEnd = get('termEnd'); c.elected = get('elected'); c.vacancy = get('vacancy'); c.received = get('received'); c.failed = get('failed'); c.founded = get('founded'); c.foundPlan = get('foundPlan');
@@ -157,8 +172,10 @@
     c.dirNow = c.dir == null || midway ? null : goneN ? c.dir - goneN : n.left != null && c.body !== 'asm' && vac ? n.left : null;
     if (c.dir != null && c.dirNow == null && !midway && vac && n.left != null && /理事/.test(t)) c.dirNow = n.left;
     c.sup = n.sup != null ? n.sup : c.body === 'sup' ? n.total : null; c.supCome = c.body === 'sup' ? n.come : null;
+    c.supNow = c.sup != null && c.body === 'sup' && !midway && vac && !n.standing ? (goneN ? c.sup - goneN : n.left != null ? n.left : null) : null;
+    if (n.standing) { c.dirNow = null; }
     c.dirSeat = n.dirSeat; c.supSeat = n.supSeat;
-    c.hasNums = [c.members, c.attend, c.dir, c.sup, c.dirSeat, n.daysN].some(x => x != null);
+    c.hasNums = [c.members, c.attend, c.dir, c.sup, c.dirSeat, n.daysN, n.agree].some(x => x != null);
     return c;
   }
 
@@ -171,12 +188,23 @@
     f.rest = d => { const w = d.getUTCDay(); return w === 0 || w === 6 ? f(d) + ' 是星期' + WD[w] + '，請提早在前一個上班日辦好。' : ''; };
     return f;
   }
-  const ans = (title, lines, statutes, actions, extra) => Object.assign({ direct: true, strict: true, reasoned: true, category: CAT, title, summary: lines.filter(Boolean).join('\n'), statutes, steps: [], docs: [], notes: [], actions: actions || [CONTACT] }, extra || {});
+  const ans = (title, lines, statutes, actions, extra) => Object.assign({ direct: true, strict: true, guarded: true, reasoned: true, category: CAT, title, summary: lines.filter(Boolean).join('\n'), statutes, steps: [], docs: [], notes: [], actions: actions || [CONTACT] }, extra || {});
+  /* 理事（監事）出缺：還能不能開會、要不要補選 */
+  function vacancy(who, n, m, c, a) {
+    const k = n - m, t23 = twoThirds(n), gone = c.n.gone.length ? '（' + c.n.gone.map(g => g.kind + ' ' + g.n + ' 人').join('、') + '）' : '', askSup = /補選|遞補|怎麼補|要不要補|要補|缺額/.test(a) && !/開.{0,3}(?:理事會|監事會|會)|還能開|可以開|能開|還夠|夠不夠/.test(a);
+    if (askSup) return ans(m >= t23 ? `${who} ${n} 人、現任 ${m} 人：還沒低於三分之二（${t23} 人），先由候補${who}遞補，法規沒有要求一定要補選` : `${who} ${n} 人、現任 ${m} 人：低於三分之二（${t23} 人），候補遞補後還不夠就要補選足額`, ['先遞補，再看要不要補選（人民團體選舉罷免辦法第17條第1項）：', `1. ${who}出缺，先由候補${who}依次遞補。`,
+      `2. 遞補以後，${who}人數如果沒有達到章程所定名額的三分之二，就要補選足額。`, `章程名額 ${n} 人的三分之二${share(n, 2, 3, '人')}；出缺 ${k} 人${gone}，現任 ${m} 人。`,
+      m >= t23 ? `就算沒有候補${who}可以遞補，也還沒有低於這個人數，所以法規沒有要求一定要補選；想補滿，可以在下次會員大會補選。` : `已經低於這個人數：有候補${who}的先遞補；遞補後還是不到 ${t23} 人，就要開會員（會員代表）大會補選足額。`,
+      `辭職的${who}要用書面提出，經${who}會決議通過後才解任（同辦法第27條第1項、人民團體會務輔導辦法第9條第3項）。`], [E(17), E(27), G(9)], A_BOARD);
+    return ans(`${who} ${n} 人、出缺 ${k} 人，現任 ${m} 人：${who}會可以開，要 ${half(m)} 人以上出席`, ['可以開，但出席人數要夠。', `${who}會的決議，要有${who}過半數出席、出席人數過半數或較多數同意（人民團體法第29條第2項）。`,
+      `出缺 ${k} 人${gone}，現任 ${m} 人的過半數是 ${half(m)} 人。`, `計算基準如果有疑義（以章程名額 ${n} 人計算，過半數是 ${half(n)} 人），保守的做法是出席 ${half(n)} 人以上；仍有疑義請洽承辦人員。`,
+      `有候補${who}的，先依次遞補（人民團體選舉罷免辦法第17條第1項），遞補後再算人數。`, `${who}要親自出席，不能委託別人代理（人民團體法第31條）。`], [P(29), P(31), E(17)], A_BOARD);
+  }
   let BASE = null;                                           /* 原本的試算（fact-calc.js）；已經會算的題型交給它，寫法不變 */
   const base = (q, c) => { try { const a = BASE ? BASE(q, { today: c.today }) : null; return a && a.title ? Object.assign({}, a, { reasoned: true }) : null; } catch (e) { return null; } };
 
   /* ---------- 六、規則：每一條都寫明依據 ---------- */
-  const ASKT = /什麼時候|何時|哪1?天|幾號|幾月|最晚|最慢|最遲|期限|多久|幾天|到期|截止/;
+  const ASKT = /什麼時候|何時|哪1?天|幾號|幾月|最晚|最慢|最遲|期限|多久|(?<![這那前過])幾天|到期|截止/;
   const RULES = [
     /* 來不及15日前通知 */
     { id: 'lateNotice', test: (a, c) => c.asmPlan && !c.asmPlan.month && (c.todayGiven || c.sent || /來不及|趕不上|不到15|不滿15|太趕/.test(c.t)) && gap((c.sent ? c.sent.date : c.today), c.asmPlan.date) < 15 && gap((c.sent ? c.sent.date : c.today), c.asmPlan.date) >= 0 && /來不及|來得及|趕不上|怎麼辦|可以嗎|有效|延期|改期|順延|延後|可以延|照開|還能開/.test(a),
@@ -187,6 +215,15 @@
           `1. 把大會改到 ${f(addD(T, 15))} 或更晚，重新發通知，並報請縣府派員列席（同條第2項）。`,
           el ? '2. 改期以後如果超過任期屆滿日，要在屆滿前向縣府申請延長改選，延長不得超過三個月（人民團體選舉罷免辦法第21條）。' : '2. 已經報給縣府的會期，也要一併更新。',
           '硬照原日期開，召集程序不合規定，縣府可以警告、撤銷決議（人民團體法第58條）。'], el ? [P(26), E(21), P(58)] : [P(26), P(58)], el ? A_ELECT : A_ASM); } },
+    /* 會已經開完，才發現通知寄得太晚 */
+    { id: 'lateNoticeDone', test: (a, c) => c.asmDone && !c.asmDone.month && c.sent && gap(c.sent.date, c.asmDone.date) < 15 && gap(c.sent.date, c.asmDone.date) >= 0 && /有效|無效|算數|效力|重開|怎麼辦|可以嗎|有關係|會怎樣|補救/.test(a),
+      make(c, a, f) { const Dm = c.asmDone.date, T = c.sent.date, left = gap(T, Dm), ex = LOOK ? LOOK('開會通知太晚寄了怎麼辦') : null; if (!ex || !ex.summary) return null;
+        return ans(`大會 ${f(Dm)} 開、${f(T)} 才寄通知：只隔 ${left} 天，不到15日，召集程序不符規定`, [`${f(T)} 寄通知、${f(Dm)} 開會，中間只隔 ${left} 天；會員大會要在15日前通知各會員（人民團體法第26條第1項），照規定最晚 ${f(addD(Dm, -15))} 就要寄出。`,
+          '只有因緊急事故召集的臨時會議，才可以在開會前一日送達通知（同條但書）。', '後果和補救：', String(ex.summary).replace(/^開會一定要依規定時間通知[^\n]*\n+/, '')], ex.statutes && ex.statutes.length ? ex.statutes : [P(26), P(58)], A_ASM); } },
+    /* 停權的會員算不算應出席人數：兩種算法都算給民眾看，算不算依站內核對過的那一則 */
+    { id: 'suspended', test: (a, c) => c.members != null && c.n.suspended != null && c.n.suspended < c.members && /停權/.test(c.t) && /幾個?人出席|出席.{0,4}幾|要多少人|幾個?人才能開|過半|出席人數|可以開|能開|算不算/.test(a),
+      make(c, a, f) { const N = c.members, K = c.n.suspended, ex = LOOK ? LOOK('停權的會員算不算應出席人數') : null; if (!ex || !ex.summary) return null;
+        return ans(`會員 ${N} 人、其中 ${K} 人停權：停權的人列入應出席人數時要 ${half(N)} 人出席，不列入時要 ${half(N - K)} 人`, [`兩種算法：停權的 ${K} 人列入應出席人數，會員 ${N} 人的過半數是 ${half(N)} 人；不列入，${N - K} 人的過半數是 ${half(N - K)} 人（人民團體法第27條）。`, '要用哪一種：', String(ex.summary)], ex.statutes && ex.statutes.length ? ex.statutes : [P(27), G(10)], A_ASM); } },
     /* 出席人數夠不夠：親自和委託分開講的，先加起來 */
     { id: 'asmQuorum', test: (a, c) => c.body === 'asm' && c.members != null && c.attend != null && (c.proxy != null || /應出席|會員代表大會/.test(c.t)) && /可以開|能開|開得成|能不能開|可不可以開|成會|算數|夠不夠|人數夠|可以等|還能開|有效/.test(a),
       make(c, a, f) { const N = c.members, A = c.attend, need = half(N), ok = A >= need, both = c.proxy != null && !c.n.incl, px = both ? Math.min(c.proxy, c.self) : 0;
@@ -234,15 +271,11 @@
           `保險的做法是把收到當天也算進去，在 ${f(addD(L, -1))} 以前辦好並回文。`, f.rest(L),
           el ? `改選要開會員大會，大會15日前要通知會員（人民團體法第26條），所以最晚 ${f(addD(L, -15))} 以前要寄出開會通知；來不及的話，請在期限以前先打電話，並用公文向承辦人員說明原因和預計完成的日期。` : ''], el ? [AP(48), P(26)] : [AP(48)], el ? A_ELECT : A_DATE); } },
     /* 理事出缺：還能不能開會、要不要補選 */
-    { id: 'dirVacancy', test: (a, c) => c.dir != null && c.dirNow != null && c.dirNow < c.dir && c.dirNow > 0 && /開.{0,3}(?:理事會|會)|理事會|還能開|可以開|能開|補選|遞補|怎麼補|要不要補|缺額/.test(a),
-      make(c, a, f) { const n = c.dir, m = c.dirNow, k = n - m, t23 = twoThirds(n), gone = c.n.gone.length ? '（' + c.n.gone.map(g => g.kind + ' ' + g.n + ' 人').join('、') + '）' : '', askSup = /補選|遞補|怎麼補|要不要補|缺額/.test(a) && !/開.{0,3}(?:理事會|會)|還能開|可以開|能開/.test(a);
-        if (askSup) return ans(m >= t23 ? `理事 ${n} 人、現任 ${m} 人：還沒低於三分之二（${t23} 人），先由候補理事遞補，法規沒有要求一定要補選` : `理事 ${n} 人、現任 ${m} 人：低於三分之二（${t23} 人），候補遞補後還不夠就要補選足額`, ['先遞補，再看要不要補選（人民團體選舉罷免辦法第17條第1項）：', '1. 理事出缺，先由候補理事依次遞補。',
-          '2. 遞補以後，理事人數如果沒有達到章程所定名額的三分之二，就要補選足額。', `章程名額 ${n} 人的三分之二${share(n, 2, 3, '人')}；出缺 ${k} 人${gone}，現任 ${m} 人。`,
-          m >= t23 ? '就算沒有候補理事可以遞補，也還沒有低於這個人數，所以法規沒有要求一定要補選；想補滿，可以在下次會員大會補選。' : `已經低於這個人數：有候補理事的先遞補；遞補後還是不到 ${t23} 人，就要開會員（會員代表）大會補選足額。`,
-          '辭職的理事要用書面提出，經理事會決議通過後才解任（同辦法第27條第1項、人民團體會務輔導辦法第9條第3項）。'], [E(17), E(27), G(9)], A_BOARD);
-        return ans(`理事 ${n} 人、出缺 ${k} 人，現任 ${m} 人：理事會可以開，要 ${half(m)} 人以上出席`, ['可以開，但出席人數要夠。', '理事會的決議，要有理事過半數出席、出席人數過半數或較多數同意（人民團體法第29條第2項）。',
-          `出缺 ${k} 人${gone}，現任 ${m} 人的過半數是 ${half(m)} 人。`, `計算基準如果有疑義（以章程名額 ${n} 人計算，過半數是 ${half(n)} 人），保守的做法是出席 ${half(n)} 人以上；仍有疑義請洽承辦人員。`,
-          '有候補理事的，先依次遞補（人民團體選舉罷免辦法第17條第1項），遞補後再算人數。', '理事要親自出席，不能委託別人代理（人民團體法第31條）。'], [P(29), P(31), E(17)], A_BOARD); } },
+    { id: 'dirVacancy', test: (a, c) => c.dir != null && c.dirNow != null && c.dirNow < c.dir && c.dirNow > 0 && /開.{0,3}(?:理事會|會)|理事會|還能開|可以開|能開|還夠|夠不夠|補選|遞補|怎麼補|要不要補|要補|缺額/.test(a),
+      make(c, a, f) { return vacancy('理事', c.dir, c.dirNow, c, a); } },
+    /* 監事出缺：算法和理事一樣（人民團體法第29條第2項、選舉罷免辦法第17條都是理事、監事一起規定） */
+    { id: 'supVacancy', test: (a, c) => c.sup != null && c.supNow != null && c.supNow < c.sup && c.supNow > 0 && /開.{0,3}(?:監事會|會)|監事會|還能開|可以開|能開|還夠|夠不夠|補選|遞補|怎麼補|要不要補|要補|缺額/.test(a),
+      make(c, a, f) { return vacancy('監事', c.sup, c.supNow, c, a); } },
     /* 想延到某個月再改選 */
     { id: 'extend', test: (a, c) => c.termEnd && /延|晚1?點|緩|拖/.test(a) && /可以|能|行嗎|嗎/.test(a) && c.elect,
       make(c, a, f) { const Ed = c.termEnd.date, L = addM(Ed, 3), X = c.moveTo, xs = X ? f.h(X) : '', ok = X ? (X.to || X.date) <= L : null, part = X && X.from && X.from <= L && X.to > L;
@@ -299,27 +332,31 @@
     { id: 'permitLimit', test: (a, c) => c.dates.some(h => h.role === 'permitted' && !h.month) && /成立.{0,12}(?:最晚|什麼時候|何時|期限|多久)|(?:最晚|什麼時候|何時).{0,8}成立/.test(a), q: (c, f) => `許可籌組是${f.q(c.dates.find(h => h.role === 'permitted'))}，最晚什麼時候要成立` },
     { id: 'memAttend', test: (a, c) => c.body === 'asm' && c.members != null && c.attend != null && c.proxy == null && /可以開|能開|開得成|能不能開|成會|算數|夠不夠|人數夠|還能開/.test(a), q: c => `會員${c.members}人，出席${c.attend}人，大會可以開嗎` },
     { id: 'fewMembers', test: (a, c) => c.members != null && c.members < 30 && c.attend == null && /補到幾|要幾個人|最少要|至少要|要補|夠不夠|太少|繼續運作|會不會被解散/.test(a), q: c => `協會會員只剩${c.members}人還可以繼續運作嗎` },
+    { id: 'voteResult', test: (a, c) => c.body === 'asm' && c.attend != null && c.n.agree != null && c.n.agree <= c.attend && /通過|有效|算數|成立|過了嗎|有過嗎/.test(a), q: c => { const m = /修改?章程|修章|變更章程|改章程|章程修正/.test(c.t) ? '修改章程' : /解散/.test(c.t) ? '解散' : /除名/.test(c.t) ? '會員除名' : /罷免/.test(c.t) ? '罷免' : /處分財產|賣(?:掉)?(?:土地|房子|會館|不動產)/.test(c.t) ? '處分財產' : ''; return `會員大會出席${c.attend}人，${c.n.agree}人同意${m}，有通過嗎`; } },
     { id: 'memQuorum', test: (a, c) => c.body === 'asm' && c.members != null && c.attend == null && /幾個?人出席|出席.{0,4}幾|要多少人|幾個?人才能開|幾個?人到/.test(a), q: c => `會員${c.members}人，開會員大會要幾個人出席` }
   ];
   /* 前後文看得出在問哪一件、站內已經有核對過的答案：直接用那一則（LOOK＝規則層的查詢） */
   let LOOK = null;
   const PIN = [
     { id: 'viceChair', test: (a, c) => /理事長.{0,8}(?:過世|去世|往生|辭職|請辭|出缺|不做了|卸任|被罷免)/.test(c.t) && /副理事長.{0,10}(?:接任|接手|代理|直接當|遞補|升|當理事長)/.test(a), q: '理事長過世了副理事長可以直接接任嗎' },
+    { id: 'standingVacancy', test: (a, c) => /常務(?:理事|監事).{0,12}(?:過世|去世|往生|辭職|請辭|出缺|不做了|解任|被罷免)|(?:過世|辭職|出缺)的?常務(?:理事|監事)/.test(c.t) && /補選|遞補|多久|幾天|期限|怎麼辦|要不要|處理/.test(a), q: '常務理事出缺要補選嗎' },
+    { id: 'afterTerm', test: (a, c) => /任期.{0,10}(?:屆滿|到期|期滿|過了|已經到)|屆滿/.test(c.t) && /還沒改選|沒有?改選|才開大會改選|才改選|來不及改選|這幾天|這段(?:時間|期間)|屆滿(?:後|之後|以後)/.test(c.t) && /簽|文件|公文|職權|權限|代表|有效|算數|繼續當|還可以當|還能當|還是理事長/.test(a), q: '任期屆滿後理事長簽的文件有效嗎' },
+    { id: 'foundLate', test: (a, c) => (c.founded || /成立大會/.test(c.t)) && /立案/.test(c.t) && /逾期|超過|沒送|沒有送|沒報|太晚|來不及/.test(a) && /會怎樣|會怎麼樣|怎麼辦|後果|會如何|可以嗎|有關係/.test(a), q: '成立大會後超過30天沒送立案會怎樣' },
     { id: 'failedWhat', test: (a, c) => /流會/.test(c.t) && /流會.{0,8}(?:怎麼處理|怎麼辦|要怎麼|怎麼做)|^(?:那)?(?:要)?(?:怎麼處理|怎麼辦)$/.test(a), q: '會員大會流會怎麼辦' },
     { id: 'failedQuorum', test: (a, c) => /流會/.test(c.t) && /(?:第2次|下次|再開|重開).{0,12}(?:出席|人數|幾個?人)|出席人數.{0,8}(?:多少|幾|才算)|降低|門檻/.test(a) && c.members == null, q: '第一次會員大會沒過半流會，第二次可以降低門檻嗎' }
   ];
   const md = d => (d.getUTCMonth() + 1) + '月' + d.getUTCDate() + '日';
   const KEYS = {
     lateNotice: c => [md(addD(c.sent ? c.sent.date : c.today, 15))], asmQuorum: c => ['出席' + c.attend + '人'], ballot: c => ['最多圈' + (c.dirSeat != null ? c.dirSeat : c.supSeat) + '人'],
-    boardBefore: c => [md(addD((c.asmPlan || c.foundPlan).date, -15))], boardNext: c => [md(addM(c.boardLast.date, 6))], deadlineN: c => [md(addD(c.received.date, c.n.daysN))], dirVacancy: c => ['現任' + c.dirNow + '人'],
+    boardBefore: c => [md(addD((c.asmPlan || c.foundPlan).date, -15))], boardNext: c => [md(addM(c.boardLast.date, 6))], deadlineN: c => [md(addD(c.received.date, c.n.daysN))], dirVacancy: c => ['現任' + c.dirNow + '人'], supVacancy: c => ['現任' + c.supNow + '人'], lateNoticeDone: c => ['只隔' + gap(c.sent.date, c.asmDone.date) + '天'], suspended: c => [half(c.members) + '人', half(c.members - c.n.suspended) + '人'],
     extend: c => [md(addM(c.termEnd.date, 3))], reopen: c => [md(addD(c.failed.date, 15))], minutesLate: c => [md(addD(c.asmDone.to || c.asmDone.date, 30))], afterReport: c => { const h = c.asmPlan || c.asmDone; return h && !h.month ? [md(addD(h.date, 30))] : []; }
   };
   const keysOf = (id, c, x) => { try { if (KEYS[id]) return KEYS[id](c); if (HAND.some(h => h.id === id)) return (String(x.title || '').match(/\d{1,2}月\d{1,2}日/g) || []).filter((k, i, l) => !c.t.includes(k) && l.indexOf(k) === i); } catch (e) {} return []; };
   function finding(c, say, f) {
     const a = prep(say), bare = !c.dates.length && !c.hasNums;
+    for (const h of PIN) { let ok = false; try { ok = h.test(a, c); } catch (e) { ok = false; } if (ok && LOOK) { let x = null; try { x = LOOK(h.q); } catch (e) { x = null; } if (x && x.title) { x = Object.assign({}, x, { summary: String(x.summary || '').replace(/^您(?:一次)?問了(?:兩|三|好幾)件事[^\n]*\n+/, ''), reasoned: true, guarded: true, pin: true, rule: h.id }); return x; } } }
     if (!bare) for (const r of RULES) { let ok = false; try { ok = r.test(a, c); } catch (e) { ok = false; } if (ok) { const x = r.make(c, a, f); if (x) { x.rule = r.id; x.keys = keysOf(r.id, c, x); return x; } } }
     if (!bare) for (const h of HAND) { let ok = false; try { ok = h.test(a, c); } catch (e) { ok = false; } if (ok) { const x = base(h.q(c, f), c); if (x) { x.rule = h.id; x.keys = keysOf(h.id, c, x); return x; } } }
-    for (const h of PIN) { let ok = false; try { ok = h.test(a, c); } catch (e) { ok = false; } if (ok && LOOK) { let x = null; try { x = LOOK(h.q); } catch (e) { x = null; } if (x && x.title) { x = Object.assign({}, x, { summary: String(x.summary || '').replace(/^您(?:一次)?問了(?:兩|三|好幾)件事[^\n]*\n+/, ''), reasoned: true, rule: h.id }); return x; } } }
     return null;
   }
 
@@ -331,7 +368,8 @@
     if (c.members != null) L.push('會員：' + c.members + ' 人');
     if (c.attend != null && c.body === 'asm') L.push(c.proxy != null && !c.n.incl ? `出席：親自 ${c.self} 人、委託 ${c.proxy} 人` : `出席：${c.attend} 人`);
     if (c.dir != null) L.push('理事：' + c.dir + ' 人' + (c.dirNow != null && c.dirNow < c.dir ? `，出缺 ${c.dir - c.dirNow} 人，現任 ${c.dirNow} 人` : ''));
-    if (c.sup != null && c.body === 'sup') L.push('監事：' + c.sup + ' 人' + (c.supCome != null ? `，出席 ${c.supCome} 人` : ''));
+    if (c.sup != null && c.body === 'sup') L.push('監事：' + c.sup + ' 人' + (c.supNow != null && c.supNow < c.sup ? `，出缺 ${c.sup - c.supNow} 人，現任 ${c.supNow} 人` : c.supCome != null ? `，出席 ${c.supCome} 人` : ''));
+    if (c.n.agree != null) L.push('同意：' + c.n.agree + ' 人'); if (c.n.suspended != null) L.push('停權：' + c.n.suspended + ' 人');
     if (c.dirSeat != null) L.push('應選理事：' + c.dirSeat + ' 人'); if (c.supSeat != null) L.push('應選監事：' + c.supSeat + ' 人');
     if (c.n.daysN) L.push('期限：' + c.n.daysN + ' 天內'); if (c.n.termYears) L.push('任期：' + c.n.termYears + ' 年');
     return L;
@@ -380,9 +418,11 @@
     const s = String(q || ''); if (s.length < 8 || s.length > 120) return null;
     if (splitParts(s)) return null;                                                                        /* 一次問好幾件：交給分題那一層，逐件回答 */
     const r = assist(s, [{ say: s }], opts); if (!r || !r.answers[0]) return null;
-    const a = r.answers[0], c = r.case; if (!a.rule || HAND.some(h => h.id === a.rule)) return null;            /* 原本就會算的，照原本的流程 */
-    const misread = (a.rule === 'lateNotice' && c.todayGiven) || (a.rule === 'asmQuorum' && c.proxy != null && !c.n.incl) || (a.rule === 'dirVacancy' && c.n.gone.length >= 2);   /* 原本的試算確定會看錯的三種句型 */
-    if (!misread) { let o = null; try { o = (BASE && BASE(s, opts)) || (LOOK && LOOK(s)); } catch (e) { o = null; } if (o && o.title && !/難倒小屏|^抱歉/.test(o.title)) return null; }   /* 站內原本就有答案的：照原本的 */
+    const a = r.answers[0], c = r.case; if (!a.rule) return null;
+    if (HAND.some(h => h.id === a.rule)) { let b = null; try { b = BASE && BASE(s, opts); } catch (e) { b = null; } return b && b.title ? null : (a.keys && a.keys.length) || /voteResult|supQuorum|memAttend/.test(a.rule) ? a : null; }   /* 原本就會算的，照原本的流程；原本讀不懂這種寫法、換成標準問法才算得出來的，用算出來的 */
+    const misread = (a.rule === 'lateNotice' && c.todayGiven) || (a.rule === 'asmQuorum' && c.proxy != null && !c.n.incl) || (a.rule === 'dirVacancy' && c.n.gone.length >= 2) || a.rule === 'suspended' || a.rule === 'lateNoticeDone';   /* 原本的試算確定會看錯的三種句型 */
+    if (!misread) { let o = null; try { o = (BASE && BASE(s, opts)) || (LOOK && LOOK(s)); } catch (e) { o = null; } if (o && o.title === a.title) return a;                                                     /* 規則層自己也是這一則：直接用，不必再繞過後面的反問 */
+      if (o && o.title && !/難倒小屏|^抱歉|^先確認|^先分清|^請先確認|您是不是要問/.test(o.title)) return null; }   /* 站內原本就有答案的：照原本的 */
     return a;
   }
   const api = { solve, assist, parseCase, prep, scanDates, scanNums, RULES: RULES.map(r => r.id), setBase(fn) { BASE = fn; }, setSplit(m) { MA = m; }, setLook(fn) { LOOK = fn; } };

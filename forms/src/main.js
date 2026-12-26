@@ -47,6 +47,8 @@ const CMDS = {
         <span class="seg mseg" role="radiogroup" aria-label="版面">${Object.keys(LAYOUTS).map(k => `<button type="button" role="radio" aria-checked="${PREFS.layout === k}" class="${PREFS.layout === k ? 'on' : ''}" data-cmd="layout" data-v="${k}">${k === 'auto' ? '自動' : LAYOUTS[k]}</button>`).join('')}</span></div>
       <div class="mset"><span class="msl"><b>${icon('help')}操作提示</b><small>${tipsOn() ? '已開啟：滑鼠移到欄位或按鈕上會顯示說明' : '開啟後，滑鼠移到欄位或按鈕上會顯示說明與提醒'}</small></span>
         <button type="button" class="tgl" role="switch" aria-checked="${tipsOn()}" data-cmd="tips"><span></span><b>${tipsOn() ? '開' : '關'}</b></button></div>
+      <div class="mset"><span class="msl"><b>A＋ 放大字體</b><small>${S.ui.large ? '已放大' : '字太小看不清楚時打開'}</small></span>
+        <button type="button" class="tgl" role="switch" aria-checked="${!!S.ui.large}" data-cmd="font"><span></span><b>${S.ui.large ? '開' : '關'}</b></button></div>
       <button data-cmd="sample">${icon('doc')}<span><b>載入範例資料</b><small>看看填好的樣子（會覆蓋目前資料）</small></span></button>
       ${cloudReady() ? `<button data-cmd="cloud">${icon('cloud')}<span><b>雲端存檔（Google 帳號）</b><small>${cloudOn() ? `已連線${S.cloud.email ? '：' + esc(S.cloud.email) : ''}` : '登入後自動存到自己的雲端硬碟，換裝置也能接著填'}</small></span></button>` : ''}
       <button data-cmd="backup">${icon('dl')}<span><b>備份資料</b><small>下載 .json 檔，換裝置或交接時使用${(S.meta || {}).lastBackup ? `（上次 ${fmtTime(S.meta.lastBackup)}）` : ''}</small></span></button>
@@ -140,6 +142,17 @@ const CMDS = {
   },
   pvOpen() { const list = pvDocs(S.ui.scen).length ? pvDocs(S.ui.scen) : selDocs(S.ui.scen).filter(x => x.kind !== 'attach' && !isUp(x)); if (list.length) openPreview(list.some(x => x.id === S.ui.pvDoc) ? S.ui.pvDoc : list[0].id); },
   pvClose() { closePreview(); },
+  /* 下載頁按「回去補填」：回到填寫資料，打開第一個還沒填完的區塊（指定文件時，只看那份文件用到的區塊） */
+  toMissing(t) {
+    const sc = S.ui.scen, id = t && t.dataset ? t.dataset.doc : '', x = id ? selDocs(sc).find(d => d.id === id) : null;
+    const ks = x && !isUp(x) ? ['org', ...docSecs(x)] : [];
+    S.ui.step = 'fill'; S.ui.open = ks.find(k => !secDone(k).done) || ''; save(); render();
+    const el = S.ui.open ? document.getElementById('sec-' + S.ui.open.replace(/[:.]/g, '-')) : null;
+    if (el) { const top = el.getBoundingClientRect().top + window.scrollY - (document.querySelector('.bar').offsetHeight + (document.querySelector('.steps') ? document.querySelector('.steps').offsetHeight : 0) + 8); window.scrollTo({ top: Math.max(0, top) }); const f = [...el.querySelectorAll('.f.req input, .f.req textarea, .f.req select')].find(i => !String(i.value || '').trim()); if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} } }
+    else window.scrollTo({ top: 0 });
+    toast('已回到填寫資料：標 * 的是必填');
+  },
+  font() { S.ui.large = !S.ui.large; save(); document.documentElement.classList.toggle('large', S.ui.large); const b = $('#fontBtn'); if (b) b.setAttribute('aria-pressed', S.ui.large); CMDS.menu(); },
   toPost() { const sc = S.ui.scen; S.batch = S.batch || {}; S.batch[sc] = { pre: false, post: true }; S.ui.step = 'docs'; save(); render(); window.scrollTo({ top: 0 }); toast('已切換到「② 會後：會議紀錄送件」'); },
   async ics(t) {
     const sc = t.dataset.scen, today = isoToday();

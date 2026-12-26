@@ -263,7 +263,10 @@ function chkList(items) { const L = items.filter(i => i.lv === 'err' || i.lv ===
 function checkSummary(sc) {
   const list = selDocs(sc), res = list.map(x => ({ x, st: docCheckState(sc, x) })).filter(r => r.st.items.some(i => i.lv === 'err' || i.lv === 'warn'));
   const ne = res.reduce((s, r) => s + r.st.items.filter(i => i.lv === 'err').length, 0), nw = res.reduce((s, r) => s + r.st.items.filter(i => i.lv === 'warn').length, 0);
-  if (!res.length) return `<section class="card ckall ok">${icon('check')}<div><b>送件前自動檢查：沒有發現格式或計算錯誤</b><small>已核對財務報表平衡、身分證字號、出席人數、發文期限與上傳檔案。</small></div></section>`;
-  return `<section class="card ckall ${ne ? 'err' : 'warn'}">${icon(ne ? 'x' : 'warn')}<div><b>送件前自動檢查：${ne ? `${ne} 個錯誤` : ''}${ne && nw ? '、' : ''}${nw ? `${nw} 個提醒` : ''}</b>
+  /* 2026-12-26：必填資料還沒填完時，先講清楚還缺什麼、缺了會怎樣，並給一個回去補填的按鈕；不要只顯示綠色的「沒有發現錯誤」 */
+  const miss = []; list.forEach(x => { if (x.kind === 'attach') return; docMissing(sc, x).forEach(m => { if (!miss.includes(m)) miss.push(m); }); });
+  const need = miss.length ? `<section class="card ckall need">${icon('warn')}<div><b>還有 ${miss.length} 項必填資料沒填</b><small>沒填的地方，下載的文件會留空白。建議先補齊再下載。</small><ul class="needl">${miss.slice(0, 6).map(m => `<li>${esc(m)}</li>`).join('')}${miss.length > 6 ? `<li>…還有 ${miss.length - 6} 項</li>` : ''}</ul><button type="button" class="needbtn" data-cmd="toMissing">${icon('back')}回去補填</button></div></section>` : '';
+  if (!res.length) return need + `<section class="card ckall ok">${icon('check')}<div><b>${miss.length ? '已經填的部分：沒有發現格式或計算錯誤' : '送件前自動檢查：沒有發現格式或計算錯誤'}</b><small>已核對財務報表平衡、身分證字號、出席人數、發文期限與上傳檔案。</small></div></section>`;
+  return need + `<section class="card ckall ${ne ? 'err' : 'warn'}">${icon(ne ? 'x' : 'warn')}<div><b>送件前自動檢查：${ne ? `${ne} 個錯誤` : ''}${ne && nw ? '、' : ''}${nw ? `${nw} 個提醒` : ''}</b>
     <details${ne ? ' open' : ''}><summary>查看內容</summary>${res.map(r => `<div class="ckdoc"><b>${esc(r.x.name)}</b>${chkList(r.st.items)}</div>`).join('')}</details></div></section>`;
 }

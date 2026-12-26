@@ -165,6 +165,49 @@ for (const q of ['修改章程要出席2/3以上同意嗎', '會員大會要三�
   eq(a.rule, 'fewMembers'); ok(/可以繼續運作/.test(a.title), a.title);
 }
 
+/* ── 3b. 第二輪沒看過的問法量出來的 ── */
+{ /* 同一小句裡有兩個日期：理事會的日期不能當成大會的日期 */
+  const c = C.parseCase('我們4月1日開理事會決定5月1日開會員大會，通知哪天前要寄，要報縣府嗎', today);
+  eq(ymd(c.asmPlan.date), '2027-05-01', '大會是5月1日，不是開理事會的4月1日'); eq(ymd(c.boardPlan.date), '2027-04-01');
+  ok(/4月16日/.test(part('我們4月1日開理事會決定5月1日開會員大會，通知哪天前要寄，要報縣府嗎', 0).title));
+  const d = C.parseCase('協會八月十五日開理事會、九月二十日開會員大會，兩場收支報告各要做到哪天', today);
+  eq(d.asmPlan.m, 9, '頓號隔開的兩個日期也要分開看'); eq(d.boardPlan.m, 8);
+}
+{ /* 常務理事不是理事的名額；出缺要一個月內補選 */
+  const c = C.parseCase('常務理事3人有1人過世，要補選嗎，多久內', today); eq(c.dir, null, '「常務理事3人」不能當成理事只有3人'); eq(c.dirNow, null);
+  const a = part('常務理事3人有1人過世，要補選嗎，多久內', 0); eq(a.rule, 'standingVacancy'); ok(/一個月內補選/.test(a.title), a.title); ok(a.pin, '這是站內核對過的那一則');
+  eq(C.parseCase('理事9人常務理事3人，理事有2人辭職，還能開理事會嗎', today).dir, 9, '同一句有理事和常務理事：理事的人數照樣讀');
+}
+{ /* 監事出缺 */
+  const q = '監事3人有1人辭職，監事會還能開嗎，要補選嗎', a = part(q, 0), b = part(q, 1);
+  eq(a.rule, 'supVacancy'); ok(/監事 3 人、出缺 1 人，現任 2 人：監事會可以開，要 2 人以上出席/.test(a.title), a.title); ok(/候補監事/.test(a.summary) && !/候補理事/.test(a.summary), '講的要是監事');
+  ok(/還沒低於三分之二（2 人）/.test(b.title) && /監事會決議通過後才解任/.test(b.summary), b.title);
+}
+{ /* 出席幾人、同意幾人：換成標準問法交給原本的試算 */
+  const a = C.solve('會員大會出席70人，贊成修改章程的有45人，有通過嗎', { today });
+  ok(a && a.rule === 'voteResult' && /同意 45 票/.test(a.title) && /不算通過/.test(a.title), a && a.title); ok(/47 票/.test(a.summary), '70 人的三分之二要 47 票');
+  eq(C.parseCase('會員大會出席70人，贊成修改章程的有45人，有通過嗎', today).n.agree, 45);
+  eq(C.solve('會員大會出席70人，45人同意修改章程，有通過嗎', { today }), null, '原本的試算讀得懂的寫法，照原本的');
+}
+{ /* 會已經開完才發現通知太晚寄：年份要前後一致，後果用站內核對過的那一則 */
+  const q = '大會9月10日開，9月1日才寄通知，決議有效嗎，要重開嗎', c = C.parseCase(q, today);
+  eq(ymd(c.asmDone.date), '2026-09-10', '問決議有沒有效：會已經開過了'); eq(ymd(c.sent.date), '2026-09-01'); eq(c.asmPlan, null);
+  const a = part(q, 0); eq(a.rule, 'lateNoticeDone'); ok(/只隔 9 天/.test(a.title) && /召集程序不符規定/.test(a.title), a.title); ok(/8月26日/.test(a.summary) && /撤銷決議/.test(a.summary) && /第58條/.test(a.summary), a.summary);
+  /* 還沒開的會：寄通知的日期和開會日期也要排在同一段時間（開會日在寄通知之後） */
+  const e = C.parseCase('1月20日要開會員大會，1月10日才寄通知，來得及嗎', today); ok(e.sent && e.asmPlan && e.asmPlan.date >= e.sent.date && (e.asmPlan.date - e.sent.date) / 864e5 === 10, '寄通知和開會日相隔 10 天');
+}
+{ /* 停權 */
+  const a = C.solve('會員50人，其中10人沒繳會費被停權，開會要幾個人出席', { today });
+  ok(a && a.rule === 'suspended' && /26 人/.test(a.title) && /21 人/.test(a.title), a && a.title); ok(/看章程/.test(a.summary) && /第10條/.test(a.summary), '算不算要照站內那一則的說法');
+}
+{ /* 任期過了才改選：問的是簽的文件有沒有效，不是改選期間；「這幾天」不是在問幾天 */
+  const a = part('理事長6月30日任期屆滿，7月5日才開大會改選，這幾天他簽的文件有效嗎', 0);
+  eq(a.rule, 'afterTerm'); ok(/法規沒有寫舊任理事、監事能不能繼續行使職權/.test(a.title), a.title);
+  const b = part('成立大會是11月30日開的，立案最晚哪天送，逾期會怎樣', 1); eq(b.rule, 'foundLate'); ok(/逾期會怎樣法規沒有寫/.test(b.title), b.title);
+}
+/* 照條文算出來的答案和原本的試算一樣，不再被把關層換成選單 */
+for (const q of ['理事15人，其中3人辭職、1人過世，還能開理事會嗎', '會員50人，其中10人沒繳會費被停權，開會要幾個人出席']) eq(C.solve(q, { today }).guarded, true);
+
 /* ── 4. 日期的算法：月底、跨年、閏年 ── */
 {
   const t = q => text(part(q, 0));

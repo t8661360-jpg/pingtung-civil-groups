@@ -6613,7 +6613,17 @@ const CHECKS = [
   ['理事長過世了，副理事長可以直接接任嗎，要不要開會選，多久內要處理', ['副理事長不能直接接任']],
   ['籌備會1月10日開第一次，成立大會最晚什麼時候要開，籌備期間可以收會費嗎', ['許可籌組那天起算6個月內']],
   ['去年12月開完大會到現在3月了會議紀錄還沒送縣府，現在補送可以嗎，會被罰嗎', ['請儘快補送']],
+  // 2026-12-26 第二輪沒看過的問法：同一小句兩個日期、常務理事、監事出缺、同意票數、通知太晚才發現、停權
+  ['我們4月1日開理事會決定5月1日開會員大會，通知哪天前要寄，要報縣府嗎', ['4月16日']],
+  ['常務理事3人有1人過世，要補選嗎，多久內', ['一個月內補選']],
+  ['監事3人有1人辭職，監事會還能開嗎，要補選嗎', ['您問了兩件事', '現任 2 人', '候補監事']],
+  ['會員大會出席70人，贊成修改章程的有45人，有通過嗎', ['出席 70 人、同意 45 票', '不算通過']],
+  ['大會9月10日開，9月1日才寄通知，決議有效嗎，要重開嗎', ['只隔 9 天', '召集程序不符規定']],
+  ['會員50人，其中10人沒繳會費被停權，開會要幾個人出席', ['26 人', '21 人']],
+  ['理事長6月30日任期屆滿，7月5日才開大會改選，這幾天他簽的文件有效嗎', ['法規沒有寫舊任理事、監事能不能繼續行使職權']],
+  ['成立大會是11月30日開的，立案最晚哪天送，逾期會怎樣', ['12月30日', '逾期會怎樣法規沒有寫']],
   // 2026-12-26 資料庫檢查補上的答案（逐條對過原文）
+  ['開票要公開嗎', '當場開'],
   ['立案後多久內要辦法人登記', '法人登記沒有期限'],
   ['我們是去年10月5日核准立案的，法人登記有期限嗎，要先辦什麼，要帶哪些文件', ['法人登記沒有期限']],
   ['會議紀錄逾期沒報會被罰嗎', '沒有針對這件事訂罰鍰'],
@@ -6824,6 +6834,23 @@ try {
       if (s.scene !== k || s.fit !== k || !s.banner || s.n < 4) fails.push(`新節日佈景 ${k} 沒有畫出來：` + JSON.stringify(s));
     }
   } catch (e) { fails.push('2026-12-25 新版面的檢查無法完成：' + e.message.split('\n')[0]); }
+  /* 2026-12-26：線上填報併入櫃檯——主選單有入口，入口列出九件事和三個步驟；填報網頁最上面可以回櫃檯、「清除記憶」還在、下載前會講還缺哪些必填資料並可以回去補填 */
+  try {
+    await page.goto(BASE + 'index.html' + bust + '&n=30#fill'); await page.waitForTimeout(2500);
+    const f1 = await page.evaluate(() => ({ on: document.querySelector('#v-fill').classList.contains('on'), nav: !!document.querySelector('.nav a[href="#fill"]'), cards: [...document.querySelectorAll('#v-fill a.fe-card')].map(a => a.getAttribute('href')), steps: document.querySelectorAll('#v-fill .fe-steps li').length, side: document.documentElement.scrollWidth - innerWidth }));
+    log(`線上填報入口：${JSON.stringify({ on: f1.on, nav: f1.nav, cards: f1.cards.length, steps: f1.steps })}`);
+    if (!f1.on || !f1.nav || f1.cards.length !== 9 || f1.steps !== 3 || !f1.cards.every(h => /^forms\/#[a-zA-Z]+$/.test(h))) fails.push('線上填報入口沒有列出九件事和三個步驟：' + JSON.stringify(f1)); if (f1.side > 1) fails.push('線上填報入口會左右捲動');
+    await page.goto(BASE + 'forms/index.html' + bust + '#annual'); await page.waitForTimeout(2500);
+    const f2 = await page.evaluate(() => ({ back: (document.querySelector('.sitebar a') || { getAttribute: () => '' }).getAttribute('href'), wipe: !!document.querySelector('header.bar #wipeBtn'), title: (document.querySelector('#hTitle') || {}).textContent || '', steps: document.querySelectorAll('#steps button').length }));
+    if (f2.back !== '../index.html#fill' || !f2.wipe || !/常年/.test(f2.title) || f2.steps !== 3) fails.push('填報網頁沒有回櫃檯的那一列、少了清除記憶，或沒有打開指定的事項：' + JSON.stringify(f2));
+    await page.evaluate(() => [...document.querySelectorAll('#steps button')][2].click()); await page.waitForTimeout(1200);
+    const f3 = await page.evaluate(() => ({ need: !!document.querySelector('.ckall.need [data-cmd=toMissing]'), text: (document.querySelector('.ckall.need b') || {}).textContent || '' }));
+    if (!f3.need || !/項必填資料沒填/.test(f3.text)) fails.push('填報網頁的下載頁沒有先講還缺哪些必填資料：' + JSON.stringify(f3));
+    await page.click('.ckall.need [data-cmd=toMissing]'); await page.waitForTimeout(1200);
+    const f4 = await page.evaluate(() => [...document.querySelectorAll('#steps button')].findIndex(b => b.classList.contains('on')));
+    log(`填報網頁：${JSON.stringify({ ...f2, ...f3, backToFill: f4 })}`);
+    if (f4 !== 1) fails.push('按「回去補填」沒有回到填寫資料');
+  } catch (e) { fails.push('2026-12-26 線上填報的檢查無法完成：' + e.message.split('\n')[0]); }
   // 2. 書表下載頁
   await page.goto(BASE + '#forms'); await page.waitForTimeout(3000);
   await page.click('#formtabs [data-f="改選"]').catch(() => fails.push('書表下載頁找不到「改選」分類'));
