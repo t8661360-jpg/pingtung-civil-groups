@@ -44,8 +44,8 @@ assert.strictEqual(plain(first), plain(C.svg('ping', { elId: 'clerk', cls: 'cler
 /* 5. 首頁需要的位置都在；程式載入順序：人物 → 圖 → 走動版 → 舞台 → 佈景 */
 ['id="stage"', 'id="stview"', 'id="stdesk"', 'id="stmate"', 'id="tbname"', 'id="mood"', 'id="nudge"', 'id="clerkprompt"', 'id="clerkwrap"', 'id="qno"'].forEach(k => ok(html.includes(k), '首頁少了 ' + k));
 const pos = ['cast.js', 'stage-art.js', 'clerk-roam.js', 'stage.js', 'festive.js'].map(f => html.indexOf('<script src="' + f + '?v=')); ok(pos.every((v, i) => v > 0 && (!i || v > pos[i - 1])), '人物與舞台的程式順序不對');
-/* 5b. 2026-12-25：櫃檯人物全部是人，佈景裡也不放動物；七位都有名字和專長，節日面板排得到每個節日 */
-ok(C.STAFF.length === 7 && C.STAFF.every(k => C.WHO[k] && C.WHO[k].name && C.WHO[k].tag), '櫃檯服務人員應該是七位');
+/* 5b. 2026-12-25：櫃檯人物全部是人，佈景裡也不放動物；每一位都有名字和專長，節日面板排得到每個節日（2026-12-26 增加到十二位） */
+ok(C.STAFF.length === 12 && C.STAFF.every(k => C.WHO[k] && C.WHO[k].name && C.WHO[k].tag), '櫃檯服務人員應該是十二位');
 for (const k of C.STAFF) ok(!/shell|antler|beak|wing|tail/.test(C.svg(k, { fit: 'uniform' }).match(/class="[^"]*"/g).join(' ')), k + ' 不應該有動物的部位');
 for (const set of [A.PROP, A.MOVER]) for (const k of Object.keys(set)) ok(!/^(?:hawks?|gulls?|bats?|butterfly|rabbit|turtle|magpies|deer|bird)$/.test(k), '佈景不應該有動物：' + k);
 ok(!/rabbit:|\bbat:/.test(read('festive.js')), '吊飾不應該有動物');

@@ -6622,6 +6622,28 @@ const CHECKS = [
   ['會員50人，其中10人沒繳會費被停權，開會要幾個人出席', ['26 人', '21 人']],
   ['理事長6月30日任期屆滿，7月5日才開大會改選，這幾天他簽的文件有效嗎', ['法規沒有寫舊任理事、監事能不能繼續行使職權']],
   ['成立大會是11月30日開的，立案最晚哪天送，逾期會怎樣', ['12月30日', '逾期會怎樣法規沒有寫']],
+  // 2026-12-26 新加入的五位櫃檯人員開口會帶民眾去看的答案（台詞寫在 stage.js 的 LINES，答案要一直在）
+  ['協會辦活動要保公共意外責任險嗎', '法規沒規定一定要買'],
+  ['協會辦摸彩要申請嗎', '不用向社會處申請'],
+  ['協會要怎麼申請縣府補助', '實施計畫、經費概算明細表'],
+  ['會員可以退會嗎要怎麼辦', '會員想退會'],
+  ['入會要理事會通過嗎', '看協會章程'],
+  ['會員名冊可以給其他會員看嗎', '會員名冊可依法閱覽'],
+  ['會員大會的議程要有哪些', '報告、討論提案、選舉、臨時動議'],
+  ['會員大會流會怎麼辦', '要重新通知再開'],
+  ['會議紀錄要寫什麼', '會議紀錄必載三項'],
+  ['理事長過世了副理事長可以直接接任嗎', '副理事長不能直接接任'],
+  ['理事長交接要移交哪些東西', '新舊任理事長要辦交接'],
+  // 原本七位的台詞裡，還沒有列進檢查的幾題一起補上（test-20261226-lively.cjs 會核對每一句台詞帶去的問題都在這份清單裡）
+  ['怎麼成立社會團體', '怎麼成立社會團體'],
+  ['理監事改選怎麼辦？', '任期屆滿前一個月內開會員大會選出新理監事'],
+  ['協會可以成立志工隊嗎', '協會可以成立志工隊'],
+  ['社區發展協會怎麼成立', '怎麼成立社區發展協會'],
+  ['會員大會幾天前要通知', '十五日前通知'],
+  ['圖記遺失怎麼辦', '法規沒有補發制度'],
+  ['長治鄉有哪些社區發展協會？', '長治鄉｜社區發展協會公開團體名冊'],
+  ['預算決算什麼時候要送', '年度終了後三個月內編造決算'],
+  ['協會可以開幾個戶頭', '協會可以開不只一個戶頭'],
   // 2026-12-26 資料庫檢查補上的答案（逐條對過原文）
   ['開票要公開嗎', '當場開'],
   ['立案後多久內要辦法人登記', '法人登記沒有期限'],
@@ -6778,7 +6800,7 @@ try {
     await d.close();
   } catch (e) { fails.push('接著問的檢查無法完成：' + e.message); }
   if (shardK === 0) {
-  // 1b. 函釋目錄與佈景（沒有音樂開關）
+  // 1b. 函釋目錄與佈景（2026-12-26：使用者要求加回音效和音樂，預設關閉、要自己打開）
   await page.goto(BASE + '#law'); await page.waitForTimeout(2500);
   const hasKind = await page.click('[data-law-kind=official]').then(() => true).catch(() => false);
   await page.waitForTimeout(800);
@@ -6788,10 +6810,13 @@ try {
   await page.click('#themefab').catch(() => fails.push('找不到佈景按鈕'));
   const pt = await page.innerText('#themepanel').catch(() => '');
   log(`佈景面板：${pt.replace(/\s+/g, ' ').slice(0, 60)}`);
-  if (/音樂|音效/.test(pt)) fails.push('佈景面板仍有音樂開關'); if (!/佈置/.test(pt)) fails.push('佈景面板沒有佈置開關');
+  if (!/音效/.test(pt) || !/背景音樂/.test(pt)) fails.push('佈景面板沒有音效和背景音樂的開關'); if (!/佈置/.test(pt)) fails.push('佈景面板沒有佈置開關');
+  const snd = await page.evaluate(() => ({ sw: [...document.querySelectorAll('#themepanel [data-toggle="sfx"],#themepanel [data-toggle="music"]')].map(e => e.getAttribute('aria-checked')), btn: (document.querySelector('#soundbtn') || { getAttribute: () => 'none' }).getAttribute('aria-pressed'), on: window.PTSound ? PTSound.on : null }));
+  log(`音效和音樂：${JSON.stringify(snd)}`);
+  if (snd.sw.length !== 2 || snd.sw.some(v => v !== 'false') || snd.btn !== 'false' || !snd.on || snd.on.sfx || snd.on.music || snd.on.playing) fails.push('音效和音樂應該預設關閉，而且櫃檯畫面上要有開關：' + JSON.stringify(snd));
   if (!(await page.$('#ptgarland svg'))) fails.push('頁面上方沒有吊飾佈置');
   /* 2026-12-23 櫃檯小舞台：小屏、搭檔、桌上的小驚喜、換搭檔選單 */
-  const stg = await page.evaluate(() => ({ lead: !!document.querySelector('#clerk .head'), mate: !!document.querySelector('#stmate .pup'), desk: !!document.querySelector('#stdesk svg'), view: (document.querySelector('#stview') || { children: [] }).children.length, side: document.documentElement.scrollWidth - innerWidth }));
+  const stg = await page.evaluate(() => ({ lead: !!document.querySelector('#clerk .head'), mate: !!document.querySelector('#stmate .pup') || document.querySelector('#stage').classList.contains('solo') /* 2026-12-26：平常只有值班的一個人，節日才有同事 */, desk: !!document.querySelector('#stdesk svg'), view: (document.querySelector('#stview') || { children: [] }).children.length, side: document.documentElement.scrollWidth - innerWidth }));
   log(`櫃檯小舞台：${JSON.stringify(stg)}`);
   if (!stg.lead || !stg.mate || !stg.desk || stg.view < 4) fails.push('櫃檯小舞台沒有畫出來'); if (stg.side > 1) fails.push('首頁會左右捲動'); if (!/今天誰值班/.test(pt)) fails.push('佈景面板沒有值班人員選單');
   /* 2026-12-25：會務辦理、業務辦理先列出項目，點了才看那一件事；相關法令分五類；櫃檯七位人員輪流值班 */
@@ -6827,13 +6852,37 @@ try {
     const g7 = await page.evaluate(() => ({ who: (document.querySelector('#clerk') || {}).dataset.who, tag: (document.querySelector('#tbname') || {}).innerText, hi: (document.querySelector('#board h2, .board h2') || {}).innerText || '', mate: (document.querySelector('#stmate .st-tag') || {}).innerText || '', staff: window.PTCast && PTCast.STAFF.length, animals: window.PTArt ? Object.keys(PTArt.MOVER).concat(Object.keys(PTArt.PROP)).filter(k => /hawk|gull|bat|butterfly|rabbit|turtle|magpie|deer/.test(k)).length : -1 }));
     log(`值班人員：${JSON.stringify(g7)}`);
     if (g7.who !== 'dan' || g7.tag !== '阿丹伯' || !/阿丹伯/.test(g7.hi)) fails.push('指定阿丹伯值班，名牌或問候語沒有換：' + JSON.stringify(g7)); if (g7.mate !== '可可姐') fails.push('旁邊幫忙的同事不是指定的可可姐：' + g7.mate);
-    if (g7.staff !== 7 || g7.animals !== 0) fails.push('櫃檯人員應該是七位、佈景裡不應該有動物：' + JSON.stringify({ staff: g7.staff, animals: g7.animals }));
+    if (g7.staff !== 12 || g7.animals !== 0) fails.push('櫃檯人員應該是十二位、佈景裡不應該有動物：' + JSON.stringify({ staff: g7.staff, animals: g7.animals }));
+    /* 2026-12-26：平常（四季佈景）只有值班的一個人；節日佈景才有同事一起 */
+    for (const [k, want] of [['winter', true], ['summer', true], ['christmas', false], ['lunarny', false]]) {
+      await page.goto(BASE + 'index.html' + bust + '&n=31&look=' + k + '#home'); await page.waitForTimeout(1500);
+      const s2 = await page.evaluate(() => ({ solo: document.querySelector('#stage').classList.contains('solo'), mate: !!document.querySelector('#stmate .pup'), lead: !!document.querySelector('#clerk .head') }));
+      if (!s2.lead || s2.solo !== want || s2.mate === want) fails.push(`${k} 佈景時，櫃檯應該${want ? '只有一個人' : '有同事一起'}：` + JSON.stringify(s2));
+      const crowdN = await page.evaluate(() => document.querySelectorAll('#lv-crowd .lv-face').length);
+      if (want ? crowdN !== 0 : crowdN < 4) fails.push(`${k} 佈景時，「過節同事都來了」那一排應該${want ? '不出現' : '出現'}：${crowdN}`);
+    }
     for (const k of ['socialwork', 'coopday', 'chongyang', 'volunteer', 'dongzhi']) {
       await page.goto(BASE + 'index.html' + bust + '&n=29&look=' + k + '#home'); await page.waitForTimeout(1500);
       const s = await page.evaluate(() => ({ scene: (document.querySelector('#stage') || {}).dataset.scene, fit: (document.querySelector('#clerk') || {}).dataset.fit, banner: !!document.querySelector('#stview text'), n: (document.querySelector('#stview') || { children: [] }).children.length }));
       if (s.scene !== k || s.fit !== k || !s.banner || s.n < 4) fails.push(`新節日佈景 ${k} 沒有畫出來：` + JSON.stringify(s));
     }
   } catch (e) { fails.push('2026-12-25 新版面的檢查無法完成：' + e.message.split('\n')[0]); }
+  /* 2026-12-26：首頁六個入口各有顏色，字和底的對比要夠（淺色、深色佈景都看）；節日時櫃檯下面那一排同事只排一排 */
+  try {
+    for (const k of ['winter', 'midautumn', 'lunarny']) {
+      await page.goto(BASE + 'index.html' + bust + '&n=31&look=' + k); await page.waitForTimeout(2200);
+      const tk = await page.evaluate(() => {
+        const rgb = v => { let m = /^rgba?\(([^)]+)\)/.exec(v); if (m) return m[1].split(/[ ,/]+/).slice(0, 3).map(Number); m = /^color\(srgb ([^)]+)\)/.exec(v); return m ? m[1].split(/[ /]+/).slice(0, 3).map(x => Math.round(parseFloat(x) * 255)) : null; };
+        const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+        const rows = [...document.querySelectorAll('.taskgrid .task')].map(t => { const cs = getComputedStyle(t), bg = rgb(cs.backgroundColor), fg = rgb(cs.color); if (!bg || !fg) return { bg: cs.backgroundColor, cr: 0 }; const a = lum(bg), b = lum(fg); return { bg: bg.join(), cr: +((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(2) }; });
+        const row = document.querySelector('#lv-crowd .lv-row'), faces = row ? [...row.querySelectorAll('.lv-face')] : [];
+        return { n: rows.length, colors: new Set(rows.map(r => r.bg)).size, min: Math.min(...rows.map(r => r.cr)), faces: faces.length, lines: new Set(faces.map(f => Math.round(f.getBoundingClientRect().top))).size };
+      });
+      log(`六個入口（${k}）：${JSON.stringify(tk)}`);
+      if (tk.n !== 6 || tk.colors < 6 || tk.min < 4.5) fails.push(`${k} 佈景時，首頁六個入口的顏色或對比不對：` + JSON.stringify(tk));
+      if (k !== 'winter' && tk.lines !== 1) fails.push(`${k} 佈景時，「過節同事都來了」折成了 ${tk.lines} 排`);
+    }
+  } catch (e) { fails.push('2026-12-26 六個入口顏色的檢查無法完成：' + e.message.split('\n')[0]); }
   /* 2026-12-26：線上填報併入櫃檯——主選單有入口，入口列出九件事和三個步驟；填報網頁最上面可以回櫃檯、「清除記憶」還在、下載前會講還缺哪些必填資料並可以回去補填 */
   try {
     await page.goto(BASE + 'index.html' + bust + '&n=30#fill'); await page.waitForTimeout(2500);

@@ -80,6 +80,9 @@ const HOLD = {
  tablet: () => `<rect x="-24" y="-30" width="48" height="38" rx="4" fill="#2C4A57"/><rect x="-20" y="-26" width="40" height="30" rx="2" fill="#D5F0F6"/>` + l('M-13-18L-9-14-3-21', '#3F8A5C', 3) + l('M3-18H13M-13-6H13', '#7FB4C2', 3),
  calc: () => `<rect x="-17" y="-30" width="34" height="46" rx="5" fill="#3E4A63"/><rect x="-12" y="-25" width="24" height="11" rx="2" fill="#CFEBD8"/>` + [[-8, -6], [0, -6], [8, -6], [-8, 2], [0, 2], [8, 2], [-8, 10], [0, 10]].map(([x, y]) => `<rect x="${x - 3}" y="${y - 3}" width="6" height="6" rx="1.500" fill="#E9EEF7"/>`).join('') + `<rect x="5" y="7" width="6" height="6" rx="1.500" fill="#F4B23A"/>`,
  clipboard: () => `<rect x="-20" y="-30" width="40" height="50" rx="4" fill="#B9794A"/><rect x="-16" y="-24" width="32" height="40" rx="2" fill="#fff"/><rect x="-8" y="-34" width="16" height="9" rx="3" fill="#8A8F99"/>` + l('M-10-14L-7-11-2-17M2-13H11M-10-3L-7 0-2-6M2-2H11M-10 8H11', '#3F8A5C', 2.6),
+ megaphone: () => p('M-22-6L8-22V18L-22 2Z', '#F4B23A') + p('M8-22C20-16 20 12 8 18Z', '#E08A1F') + `<rect x="-28" y="-8" width="8" height="12" rx="3" fill="#8A5530"/>` + l('M-12 4L-8 18', '#8A5530', 6) + l('M22-12L30-17M24-2H33M22 8L30 13', '#F4B23A', 3),
+ phone: () => `<rect x="-13" y="-28" width="26" height="46" rx="6" fill="#2D3A4A"/><rect x="-10" y="-23" width="20" height="34" rx="3" fill="#E8F6FF"/>` + l('M-5-14H5M-5-7H5', '#7FB4C2', 3) + at(0, 4, .5, 0, p(HEART, '#DE5F72')) + c(0, 14.5, 1.8, '#9AA7B5'),
+ map: () => p('M-26-22L-9-28 9-22 26-28V16L9 22-9 16-26 22Z', '#FFF6DE') + p('M-9-28L9-22V22L-9 16Z', '#F4E7BE') + l('M-20-10C-14-14-12-4-4-8S6 2 12-4 20-2 22-8', '#5E9C6B', 2.6) + l('M-18 8H-12M2 10H8', '#C9A66B', 2.4) + at(14, -10, .6, 0, p('M0 12C-9 2-8-10 0-10S9 2 0 12Z', '#DE5F72') + c(0, -2, 3, '#fff')),
  calendar: () => `<rect x="-22" y="-28" width="44" height="40" rx="4" fill="#fff"/><path d="M-22-24c0-3 1-4 4-4h36c3 0 4 1 4 4v7h-44z" fill="#D9534F"/>` + l('M-12-33V-25M12-33V-25', '#7A5A48', 3.5) + l('M-13-8L-6 1 12-12', '#3F8A5C', 4.5)
 };
 /* ---------- 背後的東西：原點＝背心中央 ---------- */
@@ -185,7 +188,7 @@ function torso(o, id) {
  return s;
 }
 
-/* ---------- 七位同事（都是人） ---------- */
+/* ---------- 十二位同事（都是人；2026-12-26 新增阿潮、琉琉、小霧、阿竹嬸、滿叔） ---------- */
 const HUMAN = {
  ping: {
   skin: ['#FDE0C6', '#F3BE97'], hand: '#F6CBA8', hairC: '#3B2A22',
@@ -249,6 +252,53 @@ const HUMAN = {
   ears: () => e(66, 112, 7.5, 9.5, '#EFC09B') + e(174, 112, 7.5, 9.5, '#EFC09B') + c(66, 125, 4, '#FFF8EC', 'stroke="#D9C7A8" stroke-width="1"') + c(174, 125, 4, '#FFF8EC', 'stroke="#D9C7A8" stroke-width="1"'),
   face: { lash: true, brow: '#4A2F27', smile: 12, cheek: '#EE8A80', lip: '#B5433F' }, hat: [120, 36, 1.14],
   extra: () => c(120, 178, 3.2, '#FFF8EC') + c(112, 175, 2.6, '#FFF8EC') + c(128, 175, 2.6, '#FFF8EC')
+ },
+ /* 阿潮：潮州來的活動企劃，辦活動、借場地先問他 */
+ chao: {
+  skin: ['#F6D2B0', '#E3A77A'], hand: '#EEBE94', hairC: '#2B1D16', vest: ['#4C9BE8', '#2F74C0'], under: '#FFFFFF', under2: '#EAF2FB', sleeve: '#FFFFFF', pants: '#3F4A66', shoe: '#2B3350', lanyard: '#F4B23A', aw: 24, hold: 'megaphone', scale: 1.03, cuff: '#DCEBFA',
+  back: () => p('M65 98C58 50 90 26 122 26S186 50 175 98L173 120H67Z', '#22160F'),
+  front: () => p('M63 100C58 60 82 34 120 32 158 30 183 56 177 100 175 90 171 82 164 78 148 78 122 70 100 52 92 62 80 72 70 78 66 86 64 92 63 100Z', '#2B1D16') + l('M100 44C112 38 128 37 142 42', '#5A4234', 4, 'opacity=".7"'),
+  ears: () => e(65, 110, 8, 10, '#EEBE94') + e(175, 110, 8, 10, '#EEBE94'),
+  face: { brow: '#2B1D16', browW: 4.2, smile: 12, cheek: '#E88B74', nose: '#C98A5E' }, hat: [120, 37, 1.1],
+  glasses: () => `<g fill="rgba(255,255,255,.2)" stroke="#3A3A44" stroke-width="2.800"><circle cx="100" cy="109" r="15"/><circle cx="140" cy="109" r="15"/></g>` + l('M115 107q5-3 10 0M85 106L70 102M155 106L170 102', '#3A3A44', 2.8),
+  extra: () => at(148, 212, .5, 0, p('M0-14L4-4 15-4 6 3 9 14 0 7-9 14-6 3-15-4-4-4Z', '#FFE08A'))
+ },
+ /* 琉琉：小琉球來的新同事，線上填報和手機操作找她 */
+ liu: {
+  skin: ['#F1C59C', '#DB9E6E'], hand: '#E6B184', hairC: '#3A2418', vest: ['#F47C6A', '#D2553F'], under: '#FFFDF8', under2: '#FFEFE6', sleeve: '#FFFDF8', pants: '#3E6C8C', shoe: '#F6F3EE', lanyard: '#2BB3A3', hold: 'phone', scale: .97, cuff: '#FFE1D8',
+  back: () => p('M104 34C96 8 118-8 138 2 152 10 154 28 142 42 134 30 118 28 104 34Z', '#3A2418') + l('M118 6C126 2 136 6 140 14', '#6B4A3A', 3.5, 'opacity=".7"') + p('M63 102C55 50 88 28 121 28S187 50 179 102L177 124H65Z', '#33201A'),
+  front: () => p('M63 104C58 60 88 36 121 36 154 36 184 60 179 104 177 92 170 80 158 72 146 64 133 60 121 62 109 60 96 64 84 72 72 80 65 92 63 104Z', '#3A2418') + l('M70 104C67 116 69 128 73 136M172 104C175 116 173 128 169 136', '#3A2418', 6) + l('M88 56C98 48 110 44 122 44', '#6B4A3A', 4, 'opacity=".7"') + `<rect x="109" y="27" width="26" height="9" rx="4.500" fill="#2BB3A3"/>`,
+  ears: () => e(66, 111, 7.5, 9.5, '#E6B184') + e(174, 111, 7.5, 9.5, '#E6B184') + c(66, 123, 3.4, '#F47C6A') + c(174, 123, 3.4, '#F47C6A'),
+  face: { lash: true, brow: '#3A2418', cheek: '#F08A6E', smile: 12, nose: '#C4865A' }, hat: [120, 38, 1.12],
+  extra: () => c(96, 214, 6, '#FFE08A') + l('M96 204V200M86 214H82M96 224V228M106 214H110M89 207L86 204M103 207L106 204M89 221L86 224M103 221L106 224', '#FFE08A', 2)
+ },
+ /* 小霧：林邊來的會員服務，入會、退會、名冊問她 */
+ wu: {
+  skin: ['#FEE4D0', '#F5C4A4'], hand: '#F8D2B6', hairC: '#2E2230', vest: ['#9BBF3B', '#6F9422'], under: '#FFFEF5', under2: '#F2F7DD', sleeve: '#FFFEF5', pants: '#6B5B7A', shoe: '#7A4B5A', lanyard: '#E94F7C', hold: 'clipboard', scale: .95, cuff: '#E9F2C6',
+  back: () => p('M58 104C50 46 88 24 121 24S192 46 182 104C187 124 185 140 176 148 162 153 150 149 148 140H92C90 149 78 153 64 148 55 140 53 124 58 104Z', '#261C28'),
+  front: () => p('M62 104C58 56 90 34 122 34 156 34 182 58 178 104 177 96 175 90 171 86L170 77C150 82 92 82 70 77L69 86C65 90 63 96 62 104Z', '#2E2230') + l('M71 60C92 44 150 44 169 60', '#E94F7C', 7) + at(160, 50, .8, 20, p('M0 0C-12-10-14 6 0 0ZM0 0C12-10 14 6 0 0Z', '#E94F7C') + c(0, 0, 3.4, '#FF8FB0')) + l('M90 72V80M106 74V81M134 74V81M150 72V80', '#4A3A4E', 2, 'opacity=".6"'),
+  ears: () => e(66, 111, 7, 9, '#F8D2B6') + e(174, 111, 7, 9, '#F8D2B6'),
+  face: { lash: true, brow: '#2E2230', erx: 7, ery: 9, cheek: '#F79AA6', smile: 11 }, hat: [120, 37, 1.12],
+  extra: () => at(96, 212, 1, 0, p('M0-7C5-7 8-1 7 5 4 9-4 9-7 5-8-1-5-7 0-7Z', '#E94F7C') + l('M0-7V-11', '#6F9422', 2.4) + l('M-3 6H3', '#FFC6D6', 2))
+ },
+ /* 阿竹嬸：竹田來的資深幹部，開會的眉角她最懂 */
+ zhu: {
+  skin: ['#F9D9BC', '#E9B48C'], hand: '#F0C6A2', hairC: '#5A3D33', vest: ['#B5714A', '#8A4F2E'], under: '#FFF4E0', under2: '#F6E6CC', sleeve: '#FFF4E0', pants: '#4F4A44', shoe: '#5A3F33', lanyard: '#F4B23A', hold: 'mug', scale: .96, lw: 27, cuff: '#F1DFC0',
+  back: () => p('M64 100C58 54 90 30 120 30S182 54 176 100L174 122H66Z', '#4E342B') + [[64, 98], [66, 76], [76, 56], [92, 42], [110, 34], [130, 34], [148, 42], [164, 56], [174, 76], [176, 98]].map(([x, y]) => c(x, y, 15, '#5A3D33')).join(''),
+  front: () => p('M66 98C62 70 76 46 100 40 112 36 128 36 140 40 164 46 178 70 174 98 170 84 164 74 154 68H86C76 74 70 84 66 98Z', '#5A3D33') + [[82, 68], [97, 58], [113, 53], [129, 53], [145, 58], [159, 68]].map(([x, y]) => c(x, y, 11.5, '#6B4A3E')).join('') + l('M92 50C100 45 110 43 120 43M134 45C142 47 150 52 154 58', '#8A6658', 3.4, 'opacity=".7"'),
+  ears: () => e(66, 112, 7.5, 9.5, '#F0C6A2') + e(174, 112, 7.5, 9.5, '#F0C6A2') + c(66, 125, 3.8, '#FFF8EC', 'stroke="#D9C7A8" stroke-width="1"') + c(174, 125, 3.8, '#FFF8EC', 'stroke="#D9C7A8" stroke-width="1"'),
+  face: { brow: '#5A3D33', erx: 5.8, ery: 7.4, smile: 13, cheek: '#EE8A7C', lip: '#A9483F' }, hat: [120, 40, 1.12],
+  extra: () => `<rect x="84" y="214" width="26" height="20" rx="4" fill="rgba(0,0,0,.14)"/>` + l('M84 219h26', 'rgba(255,255,255,.4)', 2) + c(128, 176, 2.8, '#FFF4E0') + c(120, 178, 2.8, '#FFF4E0') + c(112, 176, 2.8, '#FFF4E0')
+ },
+ /* 滿叔：滿州來的老理事長，改選和交接問他 */
+ man: {
+  skin: ['#E6B88E', '#CC8E5E'], hand: '#D9A377', hairC: '#C9C5BF', vest: ['#4A6FA5', '#2C4A7C'], under: '#F4F1EA', under2: '#E4E0D6', sleeve: '#F4F1EA', pants: '#5B5348', shoe: '#33302B', lanyard: '#F4B23A', aw: 25, hold: 'map', scale: 1.04, cuff: '#DAD5CA', lw: 26,
+  back: () => p('M67 100C60 56 90 32 121 32S182 56 173 100L171 122H69Z', '#A9A49E'),
+  front: () => p('M65 100C60 62 80 36 120 34 160 36 180 62 175 100 172 88 166 78 156 72 150 60 136 52 120 52 104 52 90 60 84 72 74 78 68 88 65 100Z', '#C9C5BF') + l('M92 50C102 43 114 40 126 41M134 44C144 47 152 53 156 60', '#E6E3DE', 3.6, 'opacity=".85"'),
+  ears: () => e(65, 111, 8, 10, '#D9A377') + e(175, 111, 8, 10, '#D9A377'),
+  face: { brow: '#B9B4AE', browW: 5.8, erx: 5.4, ery: 6.8, smile: 9, cheek: '#D9805C', nose: '#A86A3E', mouthY: 136 }, hat: [120, 42, 1.1],
+  glasses: () => p('M100 125C106 117 116 119 120 123 124 119 134 117 140 125 133 130 125 129 120 126 115 129 107 130 100 125Z', '#C9C5BF') + l('M80 122q-5 3-6 8M160 122q5 3 6 8', '#B97F54', 2, 'opacity=".7"'),
+  extra: () => `<rect x="134" y="204" width="20" height="15" rx="3" fill="rgba(0,0,0,.16)"/>` + l('M139 204V197', '#F4B23A', 3) + l('M146 204V199', '#fff', 3)
  }
 };
 function human(who, fitKey, id, opt) {
@@ -266,11 +316,15 @@ function human(who, fitKey, id, opt) {
    g('neck', at(120, 163, 1, 0, item(NECK, w.neck))));
  return { defs, body, scale: o.scale, hold: !!holdKey };
 }
+/* 短頭髮夾不住花和髮簪：這幾位遇到要戴花、戴髮簪的日子，春節改戴瓜皮帽，其他日子就不戴頭飾（衣服和手上的東西照樣換） */
+const NO_CLIP = { hai: 1, dan: 1, heng: 1, chao: 1, man: 1 };
+const ORNAMENT = { flowerclip: 1, purpleflower: 1, carnation: 1, hairpin: 1, plum: 1 };
 function wear(who, fitKey, full) {
  const F = FIT[fitKey] || FIT.uniform;
  if (full === undefined) full = who === 'ping';
- if (full) return F;
- return Object.assign({}, F.mate || {}, (MATE_SWAP[who] || {})[fitKey] || {});
+ const w = full ? F : Object.assign({}, F.mate || {}, (MATE_SWAP[who] || {})[fitKey] || {});
+ if (NO_CLIP[who] && ORNAMENT[hatName(w.hat)]) return Object.assign({}, w, { hat: fitKey === 'lunarny' ? 'cnycap' : null });
+ return w;
 }
 
 /* ---------- 名單與個性：links＝點他時會帶民眾去的站內功能或問題 ---------- */
@@ -281,10 +335,15 @@ const WHO = {
  dan: { name: '阿丹伯', role: '萬丹來的老前輩', tag: '期限記得最牢', color: '#39643F' },
  meng: { name: '小檬', role: '九如來的年輕同事', tag: '書表和蓋章都找她', color: '#B57A12' },
  heng: { name: '阿恆', role: '恆春來的外勤同事', tag: '找團體最快', color: '#27426B' },
- coco: { name: '可可姐', role: '內埔來的財務好手', tag: '帳目和報表找她', color: '#523F9C' }
+ coco: { name: '可可姐', role: '內埔來的財務好手', tag: '帳目和報表找她', color: '#523F9C' },
+ chao: { name: '阿潮', role: '潮州來的活動企劃', tag: '辦活動、申請補助先問他', color: '#2F74C0' },
+ liu: { name: '琉琉', role: '小琉球來的新同事', tag: '線上填報和視訊開會找她', color: '#C74A35' },
+ wu: { name: '小霧', role: '林邊來的會員服務', tag: '入會、退會、名冊問她', color: '#5F8219' },
+ zhu: { name: '阿竹嬸', role: '竹田來的資深幹部', tag: '開會的眉角她最懂', color: '#8A4F2E' },
+ man: { name: '滿叔', role: '滿州來的老理事長', tag: '改選和交接問他', color: '#2C4A7C' }
 };
 /* 值班名單：每一位都可以站櫃檯，也都可以在旁邊幫忙 */
-const STAFF = ['ping', 'hai', 'auntie', 'dan', 'meng', 'heng', 'coco'];
+const STAFF = ['ping', 'hai', 'auntie', 'dan', 'meng', 'heng', 'coco', 'chao', 'liu', 'wu', 'zhu', 'man'];
 const MATES = STAFF.filter(x => x !== 'ping');
 
 function svg(who, opt) {
