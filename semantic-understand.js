@@ -200,7 +200,9 @@
     /* 巡檢 2026-12-25：「理事長的兒子可以當總幹事嗎」（現任：不可以）不能換成「前任理事長的兒子可以繼續當總幹事嗎」（前任：可以），
        前任、卸任、上一任這類時間身分，兩句要一致 */
     const PAST = /前任|卸任|上一任|上屆|舊任|已退休|退休的/;
-    const other = canon => (PAST.test(canon) !== PAST.test(raw)) || (STATE.test(canon) && !STATE.test(raw)) || (HOW.test(raw) && !HOW.test(canon) && /可以|能不能|能|行/.test(canon) && !/可以|能不能|行不行/.test(raw));
+    /* 巡檢 2026-12-26：「會址設在理事長家裡可以收租金嗎」問的是租金，不能換成「會址設在理事長家要附租約嗎」 */
+    const RENT = /租金|房租|付租(?!約)|收租(?!約)/;
+    const other = canon => (PAST.test(canon) !== PAST.test(raw)) || (RENT.test(canon) !== RENT.test(raw)) || (STATE.test(canon) && !STATE.test(raw)) || (HOW.test(raw) && !HOW.test(canon) && /可以|能不能|能|行/.test(canon) && !/可以|能不能|行不行/.test(raw));
     const apply = canon => {
       if (lu.busy() || !same() || more(canon) || other(canon)) return;
       pending = { raw, canon, q, a, title };
