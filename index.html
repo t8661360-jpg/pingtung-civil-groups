@@ -1278,7 +1278,7 @@ function renderAnswer(q,a){
    <div class="summary">${esc(a.summary||"")}</div>
    ${groups.length?`<div class="sec"><h3>${ICON.org}團體資料</h3><div class="glist">${groups.map((g,i)=>groupCard(g,a.hitFirst&&i===0)).join("")}</div>${a.dirMeta?`<div class="lawfoot">${esc(a.dirMeta)}</div>`:""}</div>`:""}
    ${staff.length?`<div class="sec"><h3>${ICON.person}承辦人</h3><div class="contactlist">${staff.map(staffCard).join("")}</div></div>`:""}
-   ${steps.length?`<div class="sec"><h3>${ICON.step}辦理步驟</h3>${stepsList(steps)}</div>`:""}
+   ${steps.length?`<div class="sec"><h3>${ICON.step}${esc(a.stepsTitle||"辦理步驟")}</h3>${stepsList(steps)}</div>`:""}
    ${docs.length?`<div class="sec"><h3>${ICON.doc}應備文件</h3>${docsList(docs)}</div>`:""}
    ${(a.guide||[]).length?`<div class="sec"><h3>${ICON.note}填寫教學</h3><ul class="anotes">${a.guide.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`:""}
    ${(a.where||[]).length?`<div class="sec"><h3>${ICON.org}辦理地點與聯絡</h3><ul class="anotes">${a.where.map(n=>`<li>${esc(n)}</li>`).join("")}</ul></div>`:""}
@@ -3883,6 +3883,7 @@ touch();
 <script src="gap-answers-2.js?v=20261225-patrol1"></script>
 <script src="temple-answers.js?v=20261225-t1"></script>
 <script src="backlog-answers.js?v=20261225-b2"></script>
+<script src="gap-answers-3.js?v=20261226-g1"></script>
 <script src="own-entry.js?v=20261222-own1"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
@@ -4235,6 +4236,7 @@ touch();
 <script src="association-political-donation.js?v=20261213-r2"></script>
 <script src="association-political-giving.js?v=20261213-pg2"></script>
 <script src="fact-calc.js?v=20261225-calc8"></script>
+<script src="case-reason.js?v=20261226-cr1"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
@@ -4313,7 +4315,7 @@ touch();
 <script src="answer-check.js?v=20261223-one15"></script>
 <script src="round-priority.js?v=20261212-rp3"></script>
 <script src="read-question.js?v=20261225-rq4"></script>
-<script src="multi-ask.js?v=20261225-mq13"></script>
+<script src="multi-ask.js?v=20261226-mq13"></script>
 <script src="which-matter.js?v=20261224-wm4"></script>
 <script src="topic-word.js?v=20261224-tw2"></script>
 <script src="dialogue.js?v=20261225-dlg24"></script>

@@ -134,10 +134,13 @@
     const parts = split(raw); if (!parts) return null;
     const whole = h.lookup(raw); if (whole && HAND.test(String(whole.summary || '').trim())) return null;       // 已經人工寫好的兩件事答案
     const C = h.core, topicOf = p => { try { return C && C.coreOf ? C.coreOf(p.ctx || p.full || p.say) : ''; } catch (e) { return ''; } };
+    // 2026-12-26 句子裡有日期、人數的：案情推理先把每個數字是什麼看清楚，算得出來的那幾件直接用它的答案，其餘照舊
+    let cr = null; try { cr = root.CaseReason && root.CaseReason.assist ? root.CaseReason.assist(raw, parts, h.today ? { today: h.today } : null) : null; } catch (e) { cr = null; }
     parts.forEach((p, i) => {
       if (!i) p.solo = true;
       const ev = i ? eventOf(parts[0].ctx || '') || eventOf(parts[i - 1].full || parts[i - 1].say) : '', off = a => !p.solo && !p.swap && !eventOf(p.say) && ev && EVKEY[ev] && !EVKEY[ev].test(a.title + (a.summary || '')) ? (keyw(p.say).some(x => !/^(?:上限|下限|限制|規定|時間|地點|方式|格式|範例|流程|手續|條件|資格|期限|通知|申請|辦理)$/.test(x)) ? 0.18 : 0.5) : 0; // 接著問的那一件，答案要還在談同一件事；自己沒有關鍵字的（「要寫什麼東西嗎」）更要看這一點
       p.off = off;
+      if (cr && cr.answers[i]) { p.ans = cr.answers[i]; p.f = 0.96; p.reasoned = true; p.full = (p.ctx ? p.ctx + '，' : '') + p.say; p.tried = []; return; }
       const cs = candidates(p, i, parts, h), topic = p.swap || !i ? '' : topicOf(parts[0]); let best = null; p.tried = [];
       p.rawq = raw; if (i && !p.swap) cs.push(raw);                                                                          // 整句一起問得到的答案，也可能正好在講這一件
       cs.forEach((c, k) => {
@@ -149,7 +152,7 @@
       if (best && p.solo) { const own = p.tried.find(x => x[0] === (p.ctx ? p.ctx + '，' : '') + p.say + (!i && p.tail ? '，' + p.tail : '')); if (own && own[2] < best.f && own[2] >= 0.2 && best.f - own[2] < 0.12) { const a = h.lookup(own[0]); if (a) best = { f: own[2], full: own[0], ans: a }; } }
       if (best && (best.f >= 0.42 || (p.solo && whoOk(best.ans, (p.ctx || '') + p.say)))) { p.full = best.full; p.ans = best.ans; p.f = +best.f.toFixed(2); if (p.full === raw) { p.whole = true; p.full = cs.length > 1 ? cs[0] : p.say; } } else p.full = cs[0] || p.say;
     });
-    return { raw, parts, whole, exact: h.has(raw) || !!(h.two && h.two(raw)) };
+    return { raw, parts, whole, cr, exact: h.has(raw) || !!(h.two && h.two(raw)) };
   }
   const api = { split, fit, whoOk, words, isQ, bare, nfk, candidates, resolve, HAND };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -221,7 +224,7 @@
     // 兩件找到的是同一則答案，而且那一則講到了兩件：只核對一次，結果一起用
     parts.forEach((p, i) => { p.twin = p.ans && i ? parts.slice(0, i).find(x => x.ans && !x.twin && x.ans.title === p.ans.title && !p.swap && tells(x.ans, p)) || null : null; });
     await Promise.all(parts.map(async p => {
-      if (p.twin) return;
+      if (p.twin || p.reasoned) return;                                                                       // 照條文算出來的那幾件不用再請雲端核對
       if (p.ans && D() && D().has(p.full)) return;                                                            // 題庫一字不差的題目，答案逐題核對過
       const c = { before: raw.replace(/[\s「」<>]+/g, ' ').slice(0, 70), say: p.say, as: p.full && bare(p.full) !== bare(p.say) ? p.full.slice(0, 40) : '' };
       const sem = su && su.search ? su.search(p.full).catch(() => null) : Promise.resolve(null);
@@ -239,20 +242,21 @@
   const uniq = (l, k) => { const s = new Set(); return l.filter(x => { const v = k(x); if (!v || s.has(v)) return false; s.add(v); return true; }); };
   const stepLine = x => Array.isArray(x) ? [x[0], x[1]].filter(Boolean).join('：') : String(x);
   const bodyOf = a => String(a.summary || '').replace(/^您一次問了[^\n]*\n+/, '').trim() + ((a.steps || []).length ? '\n辦理步驟：\n' + a.steps.map((x, i) => (i + 1) + '. ' + stepLine(x)).join('\n') : '') + ((a.docs || []).length ? '\n要準備的文件：' + a.docs.map(x => typeof x === 'string' ? x : x.name || x.n || x[0] || '').filter(Boolean).join('、') + '。' : '');
-  function combine(raw, parts) {
+  function combine(raw, parts, cr) {
     const ok = parts.filter(p => p.ans), A = ok.map(p => p.ans), n = Math.min(4, parts.reduce((s, p) => s + 1 + (p.also || []).length, 0));
     return { direct: true, guarded: true, semantic: true, topicGuard: true, multi: parts.map(p => ({ say: say1(p), full: p.full, title: p.ans ? p.ans.title : '', body: p.ans ? bodyOf(p.ans) : '', near: p.near || [], ans: p.ans || null })),
       category: A.every(a => a.category === A[0].category) ? A[0].category : '人民團體會務說明', title: '您問了' + NUM[n] + '件事，小屏分開回答',
-      summary: '您一次問了' + NUM[n] + '件事，小屏分開回答。\n\n' + parts.map((p, i) => '第' + ['一', '二', '三', '四'][i] + '個問題：' + say1(p) + '\n' + (p.ans ? p.ans.title + '\n' + bodyOf(p.ans) : '這一部分小屏沒有把握，怕答錯，建議您單獨再問一次，或電洽承辦人員：縣府總機 08-7320415 轉社會處。')).join('\n\n'),
+      caseFacts: cr && cr.facts.length ? cr.facts : null, stepsTitle: cr && cr.plan ? cr.plan.title : '',
+      summary: '您一次問了' + NUM[n] + '件事，小屏分開回答。\n\n' + (cr && cr.facts.length ? '小屏先整理您說的情況：' + cr.facts.join('；') + '。\n\n' : '') + parts.map((p, i) => '第' + ['一', '二', '三', '四'][i] + '個問題：' + say1(p) + '\n' + (p.ans ? p.ans.title + '\n' + bodyOf(p.ans) : '這一部分小屏沒有把握，怕答錯，建議您單獨再問一次，或電洽承辦人員：縣府總機 08-7320415 轉社會處。')).join('\n\n'),
       statutes: uniq(A.flatMap(a => a.statutes || []), x => x && x.title), laws: uniq(A.flatMap(a => a.laws || []), x => x), refs: uniq(A.flatMap(a => a.refs || []), x => x && x.title), notes: uniq(A.flatMap(a => a.notes || []), x => x), staff: uniq(A.flatMap(a => a.staff || []), x => x && x.name),
-      steps: [], docs: [], related: [], actions: uniq(A.flatMap(a => a.actions || []), x => x && x.view + '|' + (x.sub || '')).slice(0, 4), questionState: { focus: 'compound' } };
+      steps: cr && cr.plan ? cr.plan.steps : [], docs: [], related: [], actions: uniq(A.flatMap(a => a.actions || []), x => x && x.view + '|' + (x.sub || '')).slice(0, 4), questionState: { focus: 'compound' } };
   }
   const cut2 = t => { const ps = t.split(/\n+|(?<=[。！？])\s*/).map(x => x.trim()).filter(Boolean); let n = 0, k = 0; while (k < ps.length && (k < 2 || n + ps[k].length <= 120)) { n += ps[k].length; k++; if (n > 150) break; } return ps.slice(k).join('').length < 50 ? [ps, []] : [ps.slice(0, k), ps.slice(k)]; };
   function layout(a) {
     const box = board() && board().querySelector('.summary .answer-first'); if (!box || !a.multi) return;
     const open = navigator.webdriver ? ' open' : '', P = l => l.map(x => '<p>' + E(x) + '</p>').join('');
     box.classList.add('mq-list');
-    box.innerHTML = a.multi.map((m, i) => { const [h, r] = m.body ? cut2(m.body) : [[], []];
+    box.innerHTML = (a.caseFacts ? '<div class="mq-facts"><b>小屏先整理您說的情況</b><ul>' + a.caseFacts.map(x => '<li>' + E(x) + '</li>').join('') + '</ul><small>有看錯的話，請把日期或人數寫完整再問一次。</small></div>' : '') + a.multi.map((m, i) => { const [h, r] = m.body ? cut2(m.body) : [[], []];
       return '<section class="mq"><p class="mq-q"><span>' + (i + 1) + '</span>' + E(m.say) + '</p>' + (m.title ? '<h3>' + E(m.title) + '</h3>' + P(h) + (r.length ? '<details' + open + '><summary>看更多說明</summary>' + P(r) + '</details>' : '')
         : '<p>這一部分小屏沒有把握，怕答錯。' + (m.near.length ? '您想問的是下面這幾題嗎？' : '建議您單獨再問一次，或電洽承辦人員：縣府總機 08-7320415 轉社會處。') + '</p>' + m.near.map(x => '<button type="button" class="qbtn" data-q="' + E(x) + '">' + E(x) + '</button>').join('')) + '</section>'; }).join('');
   }
@@ -263,6 +267,7 @@
   const tells = (a, p) => { const w = keyw(p.say), all = bare(a.title + a.summary + (a.steps || []).join('')), same = SAME.filter(([x]) => x.test(p.say)); if (!w.length) return true; return share(w, x => all.includes(x) || same.some(([m, y]) => m.test(x) && y.test(all))) >= 0.34 || (same.length > 0 && same.every(([, y]) => y.test(all))); };
   // 這一則答案其實也講到了另一件：不用再列一次
   const covers = (a, p) => {
+    if (p.reasoned) return !!(p.ans && a.title === p.ans.title);                                              // 算出來的答案：兩件算出同一則才合併，其餘各自顯示
     if (p.ans && a.title === p.ans.title) return tells(a, p); if (p.swap) return false;
     if (/協會|社團/.test(p.say) && /公會|合作社|工會/.test(a.title) && !/協會|社會團體/.test(a.title)) return false;                    // 「協會多久開一次大會？公會呢？」：公會的答案不能代替協會的
     { const g = ((p.full || '') + p.say).match(/公會|合作社|工會/); if (g && !a.title.includes(g[0]) && p.ans && p.ans.title.includes(g[0])) return false; }                                      // 反過來也一樣：公會的問題，不能用協會的答案代替
@@ -304,16 +309,22 @@
     window.__multiLast = last = R;
     if (!R || !R.parts.some(p => p.ans)) return nextAsk.apply(this, arguments);
     // 題庫裡一字不差的句子：原本的流程有直接答案就照原本的；只列得出選單的，才拆開回答
-    if (R.exact) { let keep = false; working = true; try { keep = !!(await quiet(raw)) || TWOKINDS.test(lastSum); await quiet(PLAIN); } catch (e) {} working = false; if (keep) return nextAsk.apply(this, arguments); }
+    // 2026-12-26 案情推理算出了日期或人數：原本整句的那一則如果沒有算到同一個結果（沒算日期，或把人數看錯），就改用算出來的；有算到的照原本的
+    const keysOf = p => (p.reasoned && p.ans && p.ans.keys) || [], force = !!(R.cr && R.parts.some(p => keysOf(p).length));
+    const withPlan = W => (R.cr && R.cr.plan && W && W.title && !W.multi && !(W.steps || []).length ? Object.assign({}, W, { steps: R.cr.plan.steps, stepsTitle: R.cr.plan.title, guarded: true }) : null);
+    const agrees = W => { if (!W || !W.title) return false; const all = String(W.title + (W.summary || '') + JSON.stringify(W.steps || [])).replace(/\s/g, ''); return R.parts.every(p => keysOf(p).every(k => all.includes(String(k).replace(/\s/g, '')))); };
+    if (R.exact) { let keep = false, Wx = null; working = true; try { Wx = await quiet(raw); keep = !!Wx || TWOKINDS.test(lastSum); await quiet(PLAIN); } catch (e) {} working = false; if (keep && force && !agrees(Wx)) keep = false;
+      if (keep && force && withPlan(Wx)) { window.__p1Display = null; const V = withPlan(Wx); renderAnswer(raw, V); note(raw, V); return; }   // 原本那一則已經算對了：照用，後面補上照日期排好的步驟
+      if (keep) return nextAsk.apply(this, arguments); }
     const parts = R.parts, done = waiting(raw, parts); let single = null; working = true;
     try {
       // 原本的流程對整句就有專門核對過的答案（不是把關層臨時拼起來的，也不只是其中一件的答案），而且每一件都講到：用那一則
       const W = await quiet(raw); R.w = W ? W.title : '';
       // 開會日期未定、同時問財報和通知：原本就有一起問日期的表單，直接用它
       if (!W && board() && board().querySelector('[data-finance-kind],#finance-meeting-date') && parts.every(p => /通知|幾天|財報|報表|決算|收支|報告|財務/.test(p.say))) { working = false; done(); return nextAsk.apply(this, arguments); }
-      if (!W && (/^難倒小屏了[：:]/.test(lastTitle) || TWOKINDS.test(lastSum))) { working = false; return nextAsk.apply(this, arguments); }              // 專門寫好的「查不到，但可以確定的是…」
+      if (!W && !force && (/^難倒小屏了[：:]/.test(lastTitle) || TWOKINDS.test(lastSum))) { working = false; return nextAsk.apply(this, arguments); }              // 專門寫好的「查不到，但可以確定的是…」
       for (const p of parts) {
-        if (p.whole) continue; const a = await quiet(p.full), s = (p.ctx ? p.ctx + ' ' : '') + p.say, x = p.ans; if (!a || !a.title || !kindOk(a, p.full) || !sameKind(a, p, parts)) continue;
+        if (p.whole || p.reasoned) continue; const a = await quiet(p.full), s = (p.ctx ? p.ctx + ' ' : '') + p.say, x = p.ans; if (!a || !a.title || !kindOk(a, p.full) || !sameKind(a, p, parts)) continue;
         // 完整流程的答案優先；和規則直接找到的不同時，看哪一則真的講到民眾問的這一件
         if (p.off && p.off(a) >= 0.5) continue;
         const fa = fit(a, s, ''), fx = x ? fit(x, s, '') : 0.42; p.alt = x ? [x.title, a.title, +fx.toFixed(2), +fa.toFixed(2)] : null;
@@ -322,16 +333,16 @@
       }
       // 「總幹事可以由理事長的太太當嗎，要不要理事會同意」：同意什麼？同意聘總幹事。找到的答案沒提到前面那個主詞，就把主詞補上再找一次
       for (const p of parts) {
-        const w = p.subj && !p.swap && !p.whole && window.DialogueCore && window.DialogueCore.entsOf ? window.DialogueCore.entsOf(p.subj).filter(e => e.cat === 'role' && !/^(?:會員|理事|監事|理事長)$/.test(e.w)).map(e => e.w).pop() : ''; if (!w || (p.ans && (p.ans.title + (p.ans.summary || '')).includes(w))) continue;
+        const w = p.subj && !p.swap && !p.whole && !p.reasoned && window.DialogueCore && window.DialogueCore.entsOf ? window.DialogueCore.entsOf(p.subj).filter(e => e.cat === 'role' && !/^(?:會員|理事|監事|理事長)$/.test(e.w)).map(e => e.w).pop() : ''; if (!w || (p.ans && (p.ans.title + (p.ans.summary || '')).includes(w))) continue;
         const q2 = p.subj + p.say, a = await quiet(q2), s = (p.ctx ? p.ctx + ' ' : '') + p.say; if (!a || !a.title || !(a.title + (a.summary || '')).includes(w) || !kindOk(a, q2) || !sameKind(a, p, parts) || parts.some(x => x !== p && x.ans && x.ans.title === a.title)) continue;
         const f = fit(a, s, ''); if (f >= 0.42) { p.ans = a; p.full = q2; p.f = +f.toFixed(2); }
       }
       // 整句用原本那一則：前面背景查過好幾句，先清掉它們留下的「等您補充」狀態，再照原句完整跑一次
-      if (W && special(W, parts, raw)) { await quiet(PLAIN); const V = (await quiet(raw)) || W; working = false; done(); window.__p1Display = null; renderAnswer(raw, Object.assign({}, V, { guarded: true })); note(raw, V); return; }
+      if (W && (!force || agrees(W)) && special(W, parts, raw)) { await quiet(PLAIN); const V0 = (await quiet(raw)) || W, V = (force && agrees(V0) && withPlan(V0)) || V0; working = false; done(); window.__p1Display = null; renderAnswer(raw, Object.assign({}, V, { guarded: true })); note(raw, V); return; }
       // 整句一起問得到的那一則，比單獨問這一件找到的更切題：這一件就用它
-      if (W && !HAND.test(String(W.summary || '')) && !GENERIC.test(W.title)) for (const p of parts) { const s = (p.ctx ? p.ctx + ' ' : '') + p.say, fw = fit(W, s, ''), fp = p.ans ? fit(p.ans, s, '') : 0.4; if (parts.some(x => x !== p && x.ans && x.ans.title === W.title)) continue; if (kindOk(W, p.full || s) && fw >= 0.5 && fw >= fp + 0.12) { p.ans = W; p.f = +fw.toFixed(2); p.whole = true; } }
+      if (W && !HAND.test(String(W.summary || '')) && !GENERIC.test(W.title)) for (const p of parts) { if (p.reasoned) continue; const s = (p.ctx ? p.ctx + ' ' : '') + p.say, fw = fit(W, s, ''), fp = p.ans ? fit(p.ans, s, '') : 0.4; if (parts.some(x => x !== p && x.ans && x.ans.title === W.title)) continue; if (kindOk(W, p.full || s) && fw >= 0.5 && fw >= fp + 0.12) { p.ans = W; p.f = +fw.toFixed(2); p.whole = true; } }
       await verify(raw, parts);
-      parts.forEach((p, i) => { if (p.ans && i && !p.swap && parts.slice(0, i).some(x => x.ans && x.ans.title === p.ans.title) && !tells(p.ans, p)) p.ans = null; });
+      parts.forEach((p, i) => { if (p.ans && i && !p.swap && !p.reasoned && parts.slice(0, i).some(x => x.ans && x.ans.title === p.ans.title) && !tells(p.ans, p)) p.ans = null; });
       const got = parts.filter(p => p.ans);
       if (!got.length) { working = false; return nextAsk.apply(this, arguments); }
       // 兩件其實是同一則答案，或其中一則已經把另一件也講到了：只顯示那一則
@@ -339,12 +350,12 @@
       const keep = []; for (const p of parts) { const by = keep.find(k => k.ans && covers(k.ans, p)); if (by) { p.dup = true; (by.also = by.also || []).push(p); continue; } if (p.ans) for (const k of keep.slice()) if (k.ans && covers(p.ans, k)) { k.dup = true; p.also = [k, ...(k.also || []), ...(p.also || [])]; keep.splice(keep.indexOf(k), 1); } keep.push(p); }
       const at = x => parts.indexOf(x); keep.sort((a, b) => Math.min(at(a), ...(a.also || []).map(at)) - Math.min(at(b), ...(b.also || []).map(at)));   // 一則回答了兩件：小標題兩件都列出來
       R.keep = keep;
-      if (keep.length === 1 && keep[0].ans) single = keep[0].ans; else R.parts = keep;
+      if (keep.length === 1 && keep[0].ans) single = R.cr && R.cr.plan && keep[0].reasoned ? Object.assign({}, keep[0].ans, { steps: R.cr.plan.steps, stepsTitle: R.cr.plan.title }) : keep[0].ans; else R.parts = keep;
       await quiet(PLAIN);                                                                                     // 背景查過的句子可能留下「等您補充」的狀態，清掉才不會影響下一題
     } catch (e) { console.warn('multi', e); working = false; return nextAsk.apply(this, arguments); } finally { working = false; done(); }
     window.__p1Display = null;
     if (single) { const a = Object.assign({}, single, { guarded: true, semantic: parts.every(p => p.checked || p.dup) }); renderAnswer(raw, a); note(raw, a); return; }
-    const a = combine(raw, R.parts); renderAnswer(raw, a); note(raw, a);
+    const a = combine(raw, R.parts, R.cr); renderAnswer(raw, a); note(raw, a);
   };
   function note(raw, a) {
     try { $('#qno').textContent = String(++qcount).padStart(4, '0'); recent.unshift({ q: raw, a }); if (recent.length > 4) recent.pop(); renderRecent(); convo.push({ q: raw, s: a.summary }); } catch (e) {}
@@ -352,7 +363,7 @@
   }
   const css = document.createElement('style');
   css.textContent = '.mq-wait .mq-hear{margin:14px 0 6px;font-size:1.05rem}.mq-wait ol{margin:0;padding:0;list-style:none;display:grid;gap:10px}.mq-wait li{position:relative;padding:12px 16px 12px 44px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface)}.mq-wait li::before{content:"";position:absolute;left:15px;top:16px;width:16px;height:16px;border-radius:50%;border:3px solid var(--soft,#eee);border-top-color:var(--primary);animation:mqspin 1s linear infinite}@keyframes mqspin{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.mq-wait li::before{animation:none}}'
-    + '.answer-first.mq-list{padding:0;border:0;background:none;display:grid;gap:14px}.mq{padding:16px 18px;border-left:5px solid var(--sun);border-radius:14px;background:var(--soft2)}.mq .mq-q{display:flex;gap:10px;align-items:flex-start;margin:0 0 6px;color:var(--muted);font-size:.98rem;line-height:1.6}.mq .mq-q span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:var(--primary-ink);font-size:.86rem;font-weight:700}.mq h3{margin:0 0 10px;font-size:1.14rem;line-height:1.6;color:var(--ink)}.mq p{margin:0 0 10px}.mq details{margin-top:4px}.mq details>summary{cursor:pointer;color:var(--primary);font-weight:700;padding:8px 0;min-height:44px;display:flex;align-items:center}.mq details[open]>summary{margin-bottom:4px}.mq .qbtn{margin-bottom:8px}';
+    + '.answer-first.mq-list{padding:0;border:0;background:none;display:grid;gap:14px}.mq{padding:16px 18px;border-left:5px solid var(--sun);border-radius:14px;background:var(--soft2)}.mq .mq-q{display:flex;gap:10px;align-items:flex-start;margin:0 0 6px;color:var(--muted);font-size:.98rem;line-height:1.6}.mq .mq-q span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--primary);color:var(--primary-ink);font-size:.86rem;font-weight:700}.mq h3{margin:0 0 10px;font-size:1.14rem;line-height:1.6;color:var(--ink)}.mq p{margin:0 0 10px}.mq details{margin-top:4px}.mq details>summary{cursor:pointer;color:var(--primary);font-weight:700;padding:8px 0;min-height:44px;display:flex;align-items:center}.mq details[open]>summary{margin-bottom:4px}.mq .qbtn{margin-bottom:8px}.mq-facts{padding:14px 18px;border:1.5px dashed var(--line);border-radius:14px;background:var(--surface)}.mq-facts b{display:block;margin-bottom:6px}.mq-facts ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px 8px}.mq-facts li{padding:4px 12px;border-radius:999px;background:var(--soft2);font-size:.95rem;line-height:1.6}.mq-facts small{display:block;margin-top:8px;color:var(--muted);font-size:.86rem}';
   document.head.append(css);
   /* 給 dialogue.js 用：先在背後問一次，看頁面會給哪一則答案。試問期間其他層都當成「還在回答」，不會去查雲端、請 Claude 核對或回報 */
   async function trial(q) { const w = working; working = true; try { return await quiet(q); } finally { working = w; } }
