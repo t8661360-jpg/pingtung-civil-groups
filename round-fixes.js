@@ -8405,13 +8405,19 @@ function patrol56(t){
 
 /* 2026-12-26 使用者指正：縣級、鄉鎮市級名稱冠行政區域原本兩處各寫一套、說法相反，還把寫稿提醒講給民眾聽。
    改成只有這一則；round-fixes 的 patrol59 和 counter-upgrade 的 socialRegionalNameAnswer 都用它。
-   依據：人民團體法第7條；內政部89年2月21日台內社字第8906177號函（法無明文，主管機關得於輔導籌組時建議加冠）。 */
+   同日使用者再指示「法律拿掉，只要留函釋解釋就好」：冠縣名的答案只講內政部89年2月21日台內社字第8906177號函，不提人民團體法。 */
 function regionNameAnswer(township){
  const full=township?'屏東縣○○鄉（鎮、市）':'屏東縣',eg=township?'屏東縣潮州鎮○○協會':'屏東縣○○協會';
  return {direct:true,category:'協會名稱預查',title:township?'鄉鎮市的協會，名稱請加上「屏東縣」和鄉鎮市名':'屏東縣的協會，名稱請加上「屏東縣」',
-  summary:'申請時，請在名稱最前面加上「'+full+'」，例如「'+eg+'」。這樣大家一看就知道是哪裡的團體、由哪個機關主管。\n這是依內政部函釋，由主管機關在輔導籌組時建議的取名方式，人民團體法沒有強制規定。\n另外，名稱不能和已許可的團體相同，不能讓人誤以為和政府機關（構）、政府捐助的財團法人或營利團體有關，也不能有歧視性或仇恨性文字（人民團體法第7條）。\n名稱能不能用，以縣府審查為準。送件前，可以先打縣府總機 08-7320415，請總機轉社會處承辦人員，確認您想好的完整名稱。',
-  statutes:[P(7),{title:'內政部台內社字第8906177號函',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=220069'}],
+  summary:'申請時，請在名稱最前面加上「'+full+'」，例如「'+eg+'」。\n內政部函釋說明，為了方便民眾辨識，也釐清由哪個機關主管，主管機關可以在輔導籌組時，建議團體加冠行政區域（內政部89年2月21日台內社字第8906177號函）。\n送件前，可以先打縣府總機 08-7320415，請總機轉社會處承辦人員，確認您想好的完整名稱。',
+  statutes:[{title:'內政部台內社字第8906177號函',source:'https://www.moi.gov.tw/News_Content.aspx?n=14119&s=220069'}],
   questionState:{focus:'social-regional-name',domain:'social'},notes:[],actions:[{label:'查詢團體名稱',view:'search',sub:''},{label:'聯絡承辦',view:'contact',sub:''}]};
+}
+/* 「協會名稱怎麼取」問的是取名限制：冠縣名的說明之外，保留人民團體法第7條 */
+function namingAnswer(){
+ const x=regionNameAnswer(false),p=x.summary.split('\n');
+ p.splice(2,0,'另外，名稱不能和已許可的團體相同，不能讓人誤以為和政府機關（構）、政府捐助的財團法人或營利團體有關，也不能有歧視性或仇恨性文字（人民團體法第7條）。名稱能不能用，以縣府審查為準。');
+ return Object.assign(x,{title:'協會名稱怎麼取：前面加上「屏東縣」，不要和別的團體同名',summary:p.join('\n'),statutes:[P(7)].concat(x.statutes)});
 }
 /* 第五十九輪：成立與籌組、章程與會址（條文已對照 statutes.json.gz：人民團體法第7、8、9、10、27、54、55條） */
 function patrol59(t){
@@ -8436,7 +8442,7 @@ function patrol59(t){
  }
  // 2026-12-26：直接問名稱怎麼取、要不要加鄉鎮名（原本被當成改名，或答不出來）
  if(/(協會|學會|社團|團體)/.test(t)&&/(名稱|名字|取名|命名|團名)/.test(t)&&!/(英文|重複|一樣|相同|改名|更名|變更|換|改|公司|政府|機關|宮|廟|分會|國際)/.test(t)){
-  if(/(怎麼取|如何取|怎樣取|該怎麼取|怎麼命名|如何命名|怎麼訂|取什麼|取名要注意|命名要注意)/.test(t))return Object.assign(regionNameAnswer(false),{title:'協會名稱怎麼取：前面加上「屏東縣」，不要和別的團體同名'});
+  if(/(怎麼取|如何取|怎樣取|該怎麼取|怎麼命名|如何命名|怎麼訂|取什麼|取名要注意|命名要注意)/.test(t))return namingAnswer();
   if(/(?:加|冠|冠上|加上)[\u4e00-\u9fff]{2,3}[鄉鎮]/.test(t.replace(/屏東縣/g,'')))return regionNameAnswer(true);
  }
  // 名稱可否用縣名開頭

@@ -123,6 +123,7 @@
     '開會的時候，主席和紀錄可以是同一個人嗎？',
     '會議紀錄開完會幾天內要報縣府？',
     '會員大會至少要多少人出席才能開？',
+    '協會的名稱一定要加上「屏東縣」這類行政區域嗎？', // 2026-12-26：名稱冠行政區域只留一套說法（round-fixes.js 的 regionNameAnswer）
   ];
   const norm = s => String(s || '').normalize('NFKC').replace(/臺/g, '台').replace(/^【[^】]*】/, '').replace(/[\s，,。、．.？?！!；;：:「」『』（）()【】〔〕~～…\-—_'"“”]/g, '').toLowerCase();
   const skip = new Set(SKIP.map(norm));

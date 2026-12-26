@@ -797,7 +797,7 @@ async function saveChunked(coll,rows,metaExtra){
 async function loadAll(force){
   if(loadPromise&&!force)return loadPromise;
   loadPromise=(async()=>{
-    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261214-kb1";
+    const base=document.baseURI.replace(/[^/]*$/,"")+"data/";const DV="?v=20261226-kb2";
     const jf=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
     const jgz=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);const b=new Uint8Array(await r.arrayBuffer());if(b[0]!==31||b[1]!==139)return JSON.parse(new TextDecoder().decode(b));if(typeof DecompressionStream==="undefined")throw new Error("gzip unsupported");const text=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip"))).text();return JSON.parse(text)};
     const [d,s,k,f]=await Promise.allSettled([jf(base+"directory.json"+DV),jf(base+"staff.json"+DV),jgz(base+"knowledge.json.gz"+DV).catch(()=>jf(base+"knowledge.json"+DV)),jf(base+"forms-catalog.json?v=20261105-5")]);
@@ -3883,14 +3883,14 @@ touch();
   route();
 })();
 </script>
-<script src="round-fixes.js?v=20261226-name1"></script>
+<script src="round-fixes.js?v=20261226-name2"></script>
 <script src="coop-guild.js?v=20261223-cg4"></script>
 <script src="gap-answers.js?v=20261225-patrol1"></script>
 <script src="gap-answers-2.js?v=20261225-patrol1"></script>
 <script src="temple-answers.js?v=20261225-t1"></script>
 <script src="backlog-answers.js?v=20261225-b2"></script>
 <script src="gap-answers-3.js?v=20261226-g2"></script>
-<script src="own-entry.js?v=20261222-own1"></script>
+<script src="own-entry.js?v=20261226-name1"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
 <script src="founding-meeting-notice.js?v=1"></script>
