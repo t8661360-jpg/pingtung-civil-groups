@@ -525,7 +525,7 @@ const BIZ={
   {id:"p-new",title:"職業團體籌組立案",steps:[["確認適用法規","依行業別確認專屬法律、發起人數與會員資格。"],["申請籌組","檢具申請書、章程草案、發起人名冊向縣府申請。"],["籌備與成立大會","召開發起人會議、籌備會議、成立大會，並通知縣府派員列席。"],["報請立案","檢送會議紀錄、章程、會員名冊、選任職員簡歷冊等報請核准立案。"]],docs:["籌組申請書","章程草案","發起人名冊","執業或營業證明","成立大會紀錄","會員名冊"],laws:["pg35","pg8"],forms:["籌備會","成立大會"]}]},
  community:{name:"社區發展協會",lead:"由社區居民組成，以推動社區發展為宗旨，組織區域以村里為單位；設立、會員與財務適用人民團體法（社區發展工作要點）。",laws:["cd2","cdorg"],items:[
   {id:"c-new",title:"成立社區發展協會",steps:[["確認社區範圍","向鄉鎮市公所確認已劃定之社區範圍。"],["申請籌組","社區居民發起，檢具申請書、章程草案、發起人名冊提出申請。"],["籌備與成立大會","召開發起人會議、籌備會議、成立大會選出理監事，並通知縣府與公所派員列席。"],["報請立案","檢送章程、會員名冊、選任職員簡歷冊等報縣府立案。"],["擬定社區計畫","立案後擬定社區發展計畫與年度工作計畫。"]],docs:["籌組申請書","章程草案","發起人名冊","社區範圍圖","會員名冊","選任職員簡歷冊"],laws:["cd2","cdorg","pg8"],forms:[]},
-  {id:"c-plan",title:"年度工作計畫與成果",steps:[["會員大會通過","年度工作計畫與經費預算提會員大會通過。"],["報送備查","工作計畫、預算書與上年度成果、決算書依規定送公所轉縣府備查。"],["申請補助","依當年度補助作業規定申請社區活動與福利服務經費。"]],docs:["年度工作計畫","收支預算表","工作成果報告","收支決算表","會員大會紀錄"],laws:["cdorg"],forms:[]}]},
+  {id:"c-plan",title:"年度工作計畫與成果",steps:[["會員大會通過","年度工作計畫與經費預算提會員大會通過。"],["報送備查","工作計畫、預算書與上年度成果、決算書，送所在地的鄉鎮市公所，由公所轉縣府備查。"],["申請補助","依當年度補助作業規定申請社區活動與福利服務經費。"]],docs:["年度工作計畫","收支預算表","工作成果報告","收支決算表","會員大會紀錄"],laws:["cdorg"],forms:[]}]},
  coop:{name:"合作社",lead:"依合作社法組織，以平等互助、共同經營謀社員經濟利益與生活改善。主管機關在縣為縣政府。",laws:["cp1","cpset"],items:[
   {id:"o-new",title:"合作社設立登記",steps:[["發起與籌備","社員至少 7 人，擬定章程草案與業務計畫，召開籌備會議。"],["召開創立會","通過章程、選舉理事監事，確認社股金額與繳納。"],["申請設立登記","檢具申請書、章程、社員名冊、職員名冊、業務計畫等向縣府申請。"],["核發登記證","縣府核准後發給合作社登記證，即可開始營運。"]],docs:["合作社成立登記申請書1份","創立大會會議紀錄（含簽到）","第一屆第1次理事會會議紀錄（含簽到）","第一屆第1次監事會會議紀錄（含簽到）","章程正本一式2份","理監事簡歷冊","社員名冊","年度業務計畫書及收支預算表","創立大會手冊","合作社股金存款證明正本","合作社股票存根聯影本","社址使用同意書正本或租賃契約書影本","社址之房屋所有權狀影本"],laws:["cp1","cpset"],forms:[]},
   {id:"o-annual",title:"合作社年度決算",steps:[["編造決算表冊","理事會準備業務報告書、資產負債表、收支餘絀表、財產目錄，以及結餘分配或短絀分攤資料。"],["監事會審核","監事會審核並提出審核報告。"],["社員大會承認","提社員（代表）大會承認後報縣府。"]],docs:["公文","社員大會紀錄（含簽到）","監事會決算審核報告書","業務報告書","資產負債表","收支餘絀表","財產目錄","結餘分配表／短絀分攤表","業務計畫書暨收支預算表"],laws:["cpfin"],forms:[]}]}
@@ -3883,13 +3883,14 @@ touch();
   route();
 })();
 </script>
-<script src="round-fixes.js?v=20261226-name2"></script>
+<script src="round-fixes.js?v=20261226-cf1"></script>
 <script src="coop-guild.js?v=20261223-cg4"></script>
 <script src="gap-answers.js?v=20261225-patrol1"></script>
 <script src="gap-answers-2.js?v=20261225-patrol1"></script>
 <script src="temple-answers.js?v=20261225-t1"></script>
 <script src="backlog-answers.js?v=20261225-b2"></script>
 <script src="gap-answers-3.js?v=20261226-g2"></script>
+<script src="community-finance-filing.js?v=20261226-cf1"></script>
 <script src="own-entry.js?v=20261226-name1"></script>
 <script src="ordinary-association-notice.js?v=1"></script>
 <script src="member-expulsion-phrasing.js?v=1"></script>
@@ -4304,7 +4305,7 @@ touch();
 <script src="answer-arbiter.js?v=20261213-topicgate1"></script>
 <script src="question-understanding.js?v=20261222-term1"></script>
 <script src="record-access-role-guard.js?v=20261203-role-not-assumed-association-mixed-member-20261204"></script>
-<script src="counter-upgrade.js?v=20261226-name1"></script>
+<script src="counter-upgrade.js?v=20261226-cf1"></script>
 <script src="law-browse.js?v=20261225-lb2"></script>
 <script src="service-touch.js?v=20261214-st1"></script>
 <script src="keyword-menu.js?v=20261208-company"></script>
@@ -4326,7 +4327,7 @@ touch();
 <script src="topic-word.js?v=20261224-tw2"></script>
 <script src="dialogue.js?v=20261225-dlg24"></script>
 <script src="deadline-calc.js?v=20261223-dc2"></script>
-<script src="prepare.js?v=20261223-pp2"></script>
+<script src="prepare.js?v=20261226-cf1"></script>
 <script src="fill-entry.js?v=20261226-fe1"></script>
 <script src="site-tools.js?v=20261223-st6"></script>
 <script src="my-notes.js?v=20261223-mn1"></script>

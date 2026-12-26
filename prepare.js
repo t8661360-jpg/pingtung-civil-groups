@@ -45,6 +45,8 @@
     return t.map(([label, f, name]) => { const i = files.findIndex(x => x.f === f && x.name === name); return i < 0 ? '' : '<button type="button" class="btn ghost small" data-tpl="' + i + '" aria-label="下載範本：' + E(doc + (label ? '，' + label : '')) + '">' + (label ? '下載（' + E(label) + '）' : '下載範本') + '</button>'; }).join('');
   }
   function where(id) {
+    /* 社區發展協會的年度計畫、預算、決算：和 community-finance-filing.js 同一套說法 */
+    if (id === 'c-plan') return '<p><b>所在地的鄉（鎮、市）公所</b>，由公所轉縣府備查。</p><p>要幾份、附哪些表，先問公所的社區業務承辦人，可以少跑一趟。</p><p>電話：<a href="tel:087320415">08-7320415</a>（縣府總機，轉社會處）</p><p class="pp-warn">文件要由團體簽名、用印。這個網站不能代收文件。</p>';
     const t = typeOf(id), list = [];
     list.push('<p><b>屏東縣政府社會處</b>（屏東市自由路527號），可以親自送達或郵寄。</p><p>各項文件要幾份、需不需要親自送，不確定的話先打電話問承辦人員，可以少跑一趟。</p>');
     if (t === 'community') list.unshift('<p>社區發展協會先問<b>所在地的鄉（鎮、市）公所</b>，社區範圍要先確認。</p>');
