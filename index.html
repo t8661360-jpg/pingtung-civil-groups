@@ -24,6 +24,7 @@
   --bg:#FFF6EE; --surface:#FFFFFF; --soft:#FFEBDA; --soft2:#FFF2E6; --ink:#3A281D; --muted:#7B6355;
   --primary:#C2531A; --primary-ink:#FFFFFF; --sun:#F4B23A; --rose:#DE5F72; --leaf:#3F8A5C;
   --line:#F1DCC8; --danger:#B53A2A;
+  --tk2:#0F7480; --tk3:#2E7D32; --tk4:#A45A00; --tk5:#2A62B8; --tk6:#8A3FA6;   /* 首頁六個入口各自的顏色：各帶一點主色，換佈景時跟著變 */
   --shadow:0 18px 40px -24px rgba(122,62,20,.45);
   color-scheme:light; box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
@@ -31,11 +32,13 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#1D1511; --surface:#281D17; --soft:#3A2A20; --soft2:#30231B; --ink:#F7EADF; --muted:#C9AE9C;
   --primary:#F08A4B; --primary-ink:#2A160A; --sun:#F6C25A; --rose:#F08394; --leaf:#78C394;
-  --line:#47352A; --danger:#F29483; --shadow:0 18px 40px -24px rgba(0,0,0,.8); color-scheme:dark;}}
+  --line:#47352A; --danger:#F29483; --shadow:0 18px 40px -24px rgba(0,0,0,.8); color-scheme:dark;
+  --tk2:#8FD9E2; --tk3:#A8DFA0; --tk4:#F6CE78; --tk5:#A9C6FA; --tk6:#DDB0EE;}}
 :root[data-theme="dark"]{
   --bg:#1D1511; --surface:#281D17; --soft:#3A2A20; --soft2:#30231B; --ink:#F7EADF; --muted:#C9AE9C;
   --primary:#F08A4B; --primary-ink:#2A160A; --sun:#F6C25A; --rose:#F08394; --leaf:#78C394;
-  --line:#47352A; --danger:#F29483; color-scheme:dark;}
+  --line:#47352A; --danger:#F29483; color-scheme:dark;
+  --tk2:#8FD9E2; --tk3:#A8DFA0; --tk4:#F6CE78; --tk5:#A9C6FA; --tk6:#DDB0EE;}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 80px)}
 html.fz1{font-size:18px}html.fz1 body{font-size:18.6px}html.fz2{font-size:20px}html.fz2 body{font-size:20.6px}
@@ -194,7 +197,8 @@ main{max-width:1200px;margin:0 auto;padding:28px 24px 72px}
 .qmore{margin-top:10px;background:none;border:0;color:var(--primary);font-weight:700;cursor:pointer;font-size:.95rem;font-family:inherit;padding:4px 2px}
 .qmore:hover{text-decoration:underline}
 .taskgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.task{display:flex;align-items:center;gap:12px;background:var(--primary);color:#fff;text-decoration:none;border-radius:18px;padding:18px 20px;font-size:1.1rem}
+.task{display:flex;align-items:center;gap:12px;background:var(--primary);color:var(--primary-ink);text-decoration:none;border-radius:18px;padding:18px 20px;font-size:1.1rem}
+@supports (background:color-mix(in srgb,red 50%,blue)){.task:nth-child(2){background:color-mix(in srgb,var(--primary) 25%,var(--tk2))}.task:nth-child(3){background:color-mix(in srgb,var(--primary) 25%,var(--tk3))}.task:nth-child(4){background:color-mix(in srgb,var(--primary) 25%,var(--tk4))}.task:nth-child(5){background:color-mix(in srgb,var(--primary) 25%,var(--tk5))}.task:nth-child(6){background:color-mix(in srgb,var(--primary) 25%,var(--tk6))}}
 .task span{font-size:1.7rem;line-height:1}
 .task:hover{filter:brightness(1.08);box-shadow:var(--shadow)}
 .svcitem i{font-style:normal;font-size:1.8rem;line-height:1;display:block;margin-bottom:8px}
@@ -284,10 +288,11 @@ footer div{max-width:1200px;margin:0 auto;padding:18px 24px}
 <main>
 <section class="view on" id="v-home">
   <div class="hero">
-    <script>/* 今天誰值班：每次來訪隨機一位，同一次來訪不換人；自動檢查時固定小屏。名單和 cast.js 的 STAFF 相同 */
-(function(){var N={ping:'小屏',hai:'阿海',auntie:'阿蓮姨',dan:'阿丹伯',meng:'小檬',heng:'阿恆',coco:'可可姐'},L=Object.keys(N),w='ping';
-try{var q=new URLSearchParams(location.search).get('duty'),p=localStorage.getItem('pt_duty')||'random',s=sessionStorage.getItem('pt_dutynow');
-if(N[q])w=q;else if(navigator.webdriver===true)w='ping';else if(N[p])w=p;else if(N[s])w=s;else{var last=localStorage.getItem('pt_lastduty'),c=L.filter(function(x){return x!==last});w=c[Math.floor(Math.random()*c.length)];localStorage.setItem('pt_lastduty',w)}
+    <script>/* 今天誰值班：每次打開網頁隨機一位（不會連續兩次同一個人）；自動檢查時固定小屏。名單和 cast.js 的 STAFF 相同。
+   2026-12-26：十二位；以前存在瀏覽器裡的「固定某一位」設定（pt_duty）不再沿用，要固定請到「換佈景」重新選（存成 pt_duty2） */
+(function(){var N={ping:'小屏',hai:'阿海',auntie:'阿蓮姨',dan:'阿丹伯',meng:'小檬',heng:'阿恆',coco:'可可姐',chao:'阿潮',liu:'琉琉',wu:'小霧',zhu:'阿竹嬸',man:'滿叔'},L=Object.keys(N),w='ping';
+try{var q=new URLSearchParams(location.search).get('duty'),p=localStorage.getItem('pt_duty2')||'random';
+if(N[q])w=q;else if(navigator.webdriver===true)w='ping';else if(N[p])w=p;else{var last=localStorage.getItem('pt_lastduty'),c=L.filter(function(x){return x!==last});w=c[Math.floor(Math.random()*c.length)];localStorage.setItem('pt_lastduty',w)}
 if(!N[q])sessionStorage.setItem('pt_dutynow',w)}catch(e){}
 window.PTDuty={who:w,name:N[w]};if(w!=='ping')document.documentElement.classList.add('duty-other')})();</script>
     <aside class="clerkcard" aria-label="櫃檯服務員小屏">
@@ -3884,7 +3889,7 @@ touch();
   route();
 })();
 </script>
-<script src="round-fixes.js?v=20261226-patrol1"></script>
+<script src="round-fixes.js?v=20261227-patrol2"></script>
 <script src="coop-guild.js?v=20261223-cg4"></script>
 <script src="gap-answers.js?v=20261225-patrol1"></script>
 <script src="gap-answers-2.js?v=20261225-patrol1"></script>
@@ -4243,7 +4248,7 @@ touch();
 <script src="association-political-donation.js?v=20261213-r2"></script>
 <script src="association-political-giving.js?v=20261213-pg2"></script>
 <script src="fact-calc.js?v=20261225-calc8"></script>
-<script src="case-reason.js?v=20261226-cr2"></script>
+<script src="case-reason.js?v=20261227-cr3"></script>
 <script src="association-live-quorum-recount.js?v=20261206-known-motion-count-stage"></script>
 <script src="association-address-steps.js?v=20261203-distinguish-address-and-venue-20261204-address-negation-venue-only-address-oral"></script>
 <script src="cooperative-election-postmark.js?v=20261206-election-mailing-day"></script>
@@ -4322,7 +4327,7 @@ touch();
 <script src="answer-check.js?v=20261223-one15"></script>
 <script src="round-priority.js?v=20261212-rp3"></script>
 <script src="read-question.js?v=20261225-rq4"></script>
-<script src="multi-ask.js?v=20261226-mq14"></script>
+<script src="multi-ask.js?v=20261227-mq15"></script>
 <script src="which-matter.js?v=20261224-wm4"></script>
 <script src="topic-word.js?v=20261224-tw2"></script>
 <script src="dialogue.js?v=20261225-dlg24"></script>
@@ -4335,12 +4340,13 @@ touch();
 <script src="forms-find.js?v=20261223-ff1"></script>
 <script src="count-calc.js?v=20261223-cc2"></script>
 <script src="group-service.js?v=20261225-gs8"></script>
-<script src="cast.js?v=20261225-ct2"></script>
+<script src="cast.js?v=20261226-ct3"></script>
 <script src="stage-art.js?v=20261225-sa2"></script>
 <script src="clerk-roam.js?v=20261225-roam5"></script>
-<script src="stage.js?v=20261225-sg2"></script>
+<script src="lively.js?v=20261227-lv2"></script>
+<script src="stage.js?v=20261226-sg3"></script>
 <script src="page-guide.js?v=20261225-pg1"></script>
-<script src="festive.js?v=20261225-fv2" defer></script>
+<script src="festive.js?v=20261226-fv3" defer></script>
 </body>
 </html>
 

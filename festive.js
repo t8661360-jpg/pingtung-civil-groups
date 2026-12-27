@@ -250,7 +250,7 @@ function apply(){
  }else delete root.dataset.theme;
  const dark=root.dataset.theme==='dark'||(!conf.vars&&osDark);
  decorate(D.key,dark);
- if(window.PTStage)window.PTStage.apply({scene:D.key,fit:D.fit});
+ if(window.PTStage)window.PTStage.apply({scene:D.key,fit:D.fit,fest:D.fest||''});
  const changed=current.fest!==D.fest;current={theme:store.get('theme','auto'),fest:D.fest,key:D.key,fit:D.fit};
  if(D.fest&&changed&&typeof window.say==='function'){setTimeout(()=>{try{window.say(FEST[D.fest].greet+'！有問題直接問我就可以囉。')}catch(e){}},1300)}
  paint();
@@ -278,15 +278,15 @@ function build(){
   if(on('.tclose'))return shut(true);
   if(t=on('[data-theme-pick]')){store.set('theme',t.dataset.themePick);ses.set('preview','');urlLook='';apply();return}
   if(t=on('[data-look]')){ses.set('preview',t.dataset.look);urlLook='';apply();return}
-  if(t=on('[data-duty]')){const v=t.dataset.duty;store.set('duty',v);if(window.PTStage){if(v==='random')PTStage.nextDuty();else PTStage.setDuty(v)}setTimeout(paint,60);return}
-  if(t=on('[data-mate]')){store.set('mate',t.dataset.mate);if(window.PTStage){PTStage.forget();if(t.dataset.mate==='random')PTStage.nextMate();else apply()}paint();return}
+  if(t=on('[data-duty]')){const v=t.dataset.duty;store.set('duty2',v);if(window.PTStage){if(v==='random')PTStage.nextDuty();else PTStage.setDuty(v)}setTimeout(paint,60);return}
+  if(t=on('[data-mate]')){store.set('mate2',t.dataset.mate);if(window.PTStage){PTStage.forget();if(t.dataset.mate==='always')PTStage.nextMate();else apply()}paint();return}
   if(t=on('[data-fit]')){let v=t.dataset.fit;if(v==='next'){const all=Object.keys(PTCast.FIT),i=all.indexOf(current.fit);v=all[(i+1)%all.length]}store.set('fit',v);apply();return}
-  if(t=on('[data-toggle]')){const k=t.dataset.toggle,def=k==='fx'?(reduce?'off':'on'):'on',now=store.get(k,def)==='on'?'off':'on';store.set(k,now);if(window.PTStage)PTStage.syncMotion();apply()}
+  if(t=on('[data-toggle]')){const k=t.dataset.toggle,def=k==='fx'?(reduce?'off':'on'):k==='sfx'||k==='music'?'off':'on',now=store.get(k,def)==='on'?'off':'on';store.set(k,now);if(window.PTStage)PTStage.syncMotion();apply()}
  });
 }
 function paint(){
  if(!panel||panel.hidden)return;
- const D=decide(),pref=store.get('theme','auto'),mate=store.get('mate','random'),dutyPref=store.get('duty','random'),dutyNow=window.PTStage?PTStage.duty:'ping',fit=store.get('fit','auto'),pv=!D.auto&&(ses.get('preview')||urlLook),on=k=>store.get(k,k==='fx'?(reduce?'off':'on'):'on')==='on';
+ const D=decide(),pref=store.get('theme','auto'),mate=store.get('mate2','auto'),dutyPref=store.get('duty2','random'),dutyNow=window.PTStage?PTStage.duty:'ping',fit=store.get('fit','auto'),pv=!D.auto&&(ses.get('preview')||urlLook),on=k=>store.get(k,k==='fx'?(reduce?'off':'on'):k==='sfx'||k==='music'?'off':'on')==='on';
  const chip=(attr,id,icon,name,p)=>`<button type="button" class="tchip" data-${attr}="${id}" aria-pressed="${!!p}"><span aria-hidden="true">${icon}</span>${name}</button>`;
  const sw=(k,label)=>`<button type="button" class="tswitch" data-toggle="${k}" role="switch" aria-checked="${on(k)}"><span>${label}</span><i></i></button>`;
  const C=window.PTCast,autoName=(D.today?FEST[D.today]:SEASON[D.season]).name,top=panel.scrollTop;
@@ -295,10 +295,11 @@ function paint(){
  <div class="tchips">${chip('theme-pick','auto','🎉','跟著時節（'+autoName+'）',D.auto)}${Object.entries(THEMES).map(([id,t])=>chip('theme-pick',id,t.icon,t.name,!pv&&pref===id)).join('')}</div>
  <h3>四季和節日先看看</h3><div class="tchips">${Object.entries(SEASON).map(([id,t])=>chip('look',id,t.icon,t.name,pv===id)).join('')}${FORDER.map(id=>chip('look',id,ICON[id]||'🎉',FEST[id].name,pv===id)).join('')}</div>
  ${C?`<h3>今天誰值班</h3><div class="tmates"><button type="button" class="tmate" data-duty="random" aria-pressed="${dutyPref==='random'}"><span class="tdice" aria-hidden="true">🎲</span><b>每次隨機</b></button>${C.STAFF.map(id=>`<button type="button" class="tmate${dutyNow===id?' now':''}" data-duty="${id}" aria-pressed="${dutyPref===id}" title="${C.WHO[id].role}，${C.WHO[id].tag}"><span aria-hidden="true">${C.face(id)}</span><b>${C.WHO[id].name}</b></button>`).join('')}</div>
- <p class="tnote">七位都是畫出來的虛擬人物，不是真的承辦人員；要找承辦人員請看「聯絡承辦」。</p>
- <h3>旁邊幫忙的同事</h3><div class="tchips">${chip('mate','random','🎲','每次隨機',mate==='random')}${chip('mate','none','🙅','不用',mate==='none')}${C.STAFF.filter(id=>id!==dutyNow).map(id=>chip('mate',id,'🙂',C.WHO[id].name,mate===id)).join('')}</div>
+ <p class="tnote">十二位都是畫出來的虛擬人物，不是真的承辦人員；要找承辦人員請看「聯絡承辦」。</p>
+ <h3>旁邊幫忙的同事</h3><div class="tchips">${chip('mate','auto','🎉','節日才出現',mate==='auto')}${chip('mate','always','🎲','每次都有',mate==='always')}${chip('mate','none','🙅','不用',mate==='none')}${C.STAFF.filter(id=>id!==dutyNow).map(id=>chip('mate',id,'🙂',C.WHO[id].name,mate===id)).join('')}</div>
  <h3>值班人員的衣服</h3><div class="tchips">${chip('fit','auto','🗓️','跟著佈景',fit==='auto')}${chip('fit','uniform','🧥','制服',fit==='uniform')}${chip('fit','next','👗','換下一套',fit!=='auto'&&fit!=='uniform')}</div>`:''}
- <div class="tsw">${sw('fx','動態效果')}${sw('decor','佈置裝飾（吊飾、風景）')}${sw('festauto','節日時自動換佈景')}</div>`;panel.scrollTop=top;
+ <div class="tsw">${sw('fx','動態效果')}${sw('decor','佈置裝飾（吊飾、風景）')}${sw('festauto','節日時自動換佈景')}${sw('sfx','音效（按鈕、答案出來的聲音）')}${sw('music','背景音樂（每個節日不一樣）')}</div>
+ <p class="tnote">音效和音樂預設是關的，要自己打開才會有聲音；都是網頁當場合成的，沒有用任何現成的歌曲。</p>`;panel.scrollTop=top;
 }
 const css=document.createElement('style');css.textContent=`
 #ptwall{position:fixed;inset:0;z-index:0;pointer-events:none;background-repeat:repeat}

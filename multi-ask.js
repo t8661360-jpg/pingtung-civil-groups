@@ -52,7 +52,7 @@
   }
 
   /* ===== 二、這則答案有沒有講到這一件 ===== */
-  const FN = /每一次|每次|一次|可不可以|可以|能不能|能否|是不是|有沒有|會不會|要不要|需不需要|怎麼辦|怎麼樣|怎麼|如何|怎樣|什麼時候|什麼|甚麼|哪些|哪裡|哪個|哪|多少|多久|多長|幾|誰|一定|需要|應該|必須|請問|還要|還有|另外|到底|我們|你們|他們|自己|人家|如果|萬一|的話|之後|以後|之前|以前|直接|或是|或者|以及|那邊|這邊|東西|大概|差不多|最多|最少|至少|天內|天前|送到|送給|送出|講清楚|負責|經過|(?<![大事協學公工開])會(?![員費址議計務籍長])|[嗎呢咧吧啊喔的了是在有要能也都就還又再把被給跟和與或及去來說個位]/g;
+  const FN = /幾個人到|幾個人|幾人|個人到|才能|才可以|才會|才算|才夠|才行|哪一天|哪天|每一次|每次|一次|可不可以|可以|能不能|能否|是不是|有沒有|會不會|要不要|需不需要|怎麼辦|怎麼樣|怎麼|如何|怎樣|什麼時候|什麼|甚麼|哪些|哪裡|哪個|哪|多少|多久|多長|幾|誰|一定|需要|應該|必須|請問|還要|還有|另外|到底|我們|你們|他們|自己|人家|如果|萬一|的話|之後|以後|之前|以前|直接|或是|或者|以及|那邊|這邊|東西|大概|差不多|最多|最少|至少|天內|天前|送到|送給|送出|講清楚|負責|經過|(?<![大事協學公工開])會(?![員費址議計務籍長])|[嗎呢咧吧啊喔的了是在有要能也都就還又再把被給跟和與或及去來說個位]/g;
   // 說法不同、意思相同的：民眾的話裡有左邊，答案裡有右邊，就算有講到
   const SAME = [[/候選|參選|被選/, /參選|候選|被選/], [/沒寫|沒有寫|沒訂|沒有訂|沒規定/, /要先.{0,8}章程|章程.{0,8}(?:訂|寫)|沒有明文|沒有(?:寫|訂)/], [/一定要|可以不|必須|可不可以不/, /不一定|可設可不設|可以不|不用|不能沒有|要設|應該?設|均應|沒有規定一定|一定要/], [/幫幾個|代幾個|幾張委託/, /代理/], [/代替|代理|幫.{0,4}(?:開會|出席|投票)|找人|別人來/, /委託|代理/], [/收掉|倒|結束|不做/, /解散|清算/], [/搬|換地方/, /會址|遷/], [/漲價|調漲|調整|改多/, /會費|數額|調整/], [/罰|怎樣|後果|怎麼樣/, /罰|處分|警告|限期|解除|解職|視同|撤|廢止|指定|不予|無效/], [/錢|費/, /元|費|錢|款|經費|開銷/], [/你們|縣府|縣政府|政府/, /縣府|主管機關|社會處/], [/資料|文件|東西|附/, /文件|紀錄|名冊|簡歷|表|書|影本/], [/補(?:上來|進來|人)|補選/, /遞補|補選/], [/開除|踢|除名/, /除名/], [/薪水|薪資|人事費|酬勞|領錢/, /無給|薪|酬|出席費|待遇|人事費|津貼/], [/太太|老婆|先生|家人|親戚|兒子|女兒|夫妻/, /配偶|親屬|親等|夫妻|家人/], [/算數|有效|無效|作廢/, /有效|無效|效力|影響決議|撤銷/], [/要換|換嗎|換發|換新/, /換|變更|更新|重新/], [/登報/, /登報|公告|新聞紙/], [/假單|請假/, /請假/], [/當地|戶籍|住/, /戶籍|居住|設籍|組織區域/], [/報稅|繳稅|稅/, /稅/], [/申訴|不服/, /反映|異議|訴願|說明理由|救濟/], [/保證/, /保證/], [/同意|批准|點頭|核准|通過/, /同意|決議|通過|核准|核備/], [/上任|就任|接任|上台/, /就任|接任|起算|任期從/], [/不做了|不幹|不想做|不當了|不想當/, /辭職|辭任|解任/], [/蓋章|用印/, /蓋.{0,8}章|用印/], [/定存/, /定存|定期/]];
   // 常見的名詞先切開：「合作社監事」不會切出「社監」，「協會辦理事長選舉」不會切出「辦理」這種假的關鍵字
@@ -154,7 +154,10 @@
     });
     return { raw, parts, whole, cr, exact: h.has(raw) || !!(h.two && h.two(raw)) };
   }
-  const api = { split, fit, whoOk, words, isQ, bare, nfk, candidates, resolve, HAND };
+  /* 「那次的決議算數嗎」「那個議案還要再提嗎」：拆題時開頭的「那」被當成接話的語助詞拿掉了，找答案不受影響，但顯示出來會變成「次的決議算數嗎」；顯示時放回去 */
+  const DEMO = /^(?:那麼(?=[多少久早晚快慢大小遠近貴高低長短])|那(?=[次個天時邊些位年場種裡樣屆筆張份件回段期間幾兩一二三四五六七八九十\d]))/;
+  const shown = p => { const r = String((p && p.raw) || ''), m = r.match(DEMO); return m && r.slice(m[0].length) === p.say ? r : String((p && p.say) || ''); };
+  const api = { split, fit, whoOk, words, isQ, bare, nfk, candidates, resolve, HAND, shown };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.MultiAskCore = api;
 
@@ -216,7 +219,7 @@
   }
   // 卡片上顯示的小問題：用民眾自己的話；「那總幹事呢」這種換對象的，顯示還原後的句子
   const say1 = p => p.also && p.also.length ? [p, ...p.also].sort((a, b) => (a.no || 0) - (b.no || 0)).map(say0).join(' ') : say0(p);
-  const say0 = p => { const t = p.swap && p.full ? p.full : (p.ctx ? p.ctx + '，' : '') + p.say; return t.replace(/[，,。；;\s]+$/, '').replace(/,/g, '，') + (/[嗎呢？?]$|怎麼辦$/.test(t) ? '' : '？'); };
+  const say0 = p => { const t = p.swap && p.full ? p.full : (p.ctx ? p.ctx + '，' : '') + shown(p); return t.replace(/[，,。；;\s]+$/, '').replace(/,/g, '，') + (/[嗎呢？?]$|怎麼辦$/.test(t) ? '' : '？'); };
   /* ---------- 正式網站：一件一件請 Claude 核對（自動檢查不會呼叫） ---------- */
   async function verify(raw, parts) {
     const AC = window.AnswerCheck, lu = LU(), su = window.SemanticUnderstand; if (!AC || !AC.on || !AC.on() || !lu) return;
@@ -277,7 +280,8 @@
     if (!w0.length) return need.length > 0 && (num(head) || (num(all) && (!p.ans || (p.f || 0) < 0.6)));                                                        // 「幾天內要送到」：答案已經寫了 30 日內
     const same = SAME.filter(([x]) => x.test(p.say)), inIt = t => x => t.includes(x) || same.some(([m, y]) => m.test(x) && y.test(t));
     const act = p.ans && (p.f || 0) >= 0.6 && p.ans.title !== a.title ? (p.say.match(/(?:怎麼|如何|怎樣|誰來?|誰)(選|開|報|改|寫|換|退|收|付|買|賣|借|租|罰|查|送)/) || [])[1] : '';   // 「會員代表怎麼選，任期多久」：任期那一則的標題有「會員代表」，但沒有講怎麼選
-    if (w.every(inIt(head)) && num(head) && meetIn(p.say, head) && !(act && !head.includes(act))) return true;                                                         // 標題就已經把兩件都講了（「合作社理事任期最長三年，可以連選連任」）
+    const lone = /蓋.{0,4}章|用印|蓋印|簽章|圖記|印章/.test(p.say) && !/章|圖記|印/.test(head);                                    // 「選票要蓋什麼章」拆出來的詞只剩「選票」，別則的標題剛好有「選票」不算講到蓋章
+    if (!lone && w.every(inIt(head)) && num(head) && meetIn(p.say, head) && !(act && !head.includes(act))) return true;                                                         // 標題就已經把兩件都講了（「合作社理事任期最長三年，可以連選連任」）
     if (!p.ans && fit(a, p.say, '') >= 0.62) return true;
     return (!p.ans || (!p.solo && (p.f || 0) < 0.5)) && share(w, inIt(all)) >= 0.8 && num(all);
   };
@@ -310,7 +314,7 @@
     if (!R || !R.parts.some(p => p.ans)) return nextAsk.apply(this, arguments);
     // 題庫裡一字不差的句子：原本的流程有直接答案就照原本的；只列得出選單的，才拆開回答
     // 2026-12-26 案情推理算出了日期或人數：原本整句的那一則如果沒有算到同一個結果（沒算日期，或把人數看錯），就改用算出來的；有算到的照原本的
-    const keysOf = p => (p.reasoned && p.ans && p.ans.keys) || [], pinOf = p => !!(p.reasoned && p.ans && p.ans.pin), force = !!(R.cr && R.parts.some(p => keysOf(p).length || pinOf(p)));   // pin＝前後文很明確、直接用站內核對過的那一則
+    const keysOf = p => (p.reasoned && p.ans && p.ans.keys) || [], pinOf = p => !!(p.reasoned && p.ans && (p.ans.pin || p.ans.own)), force = !!(R.cr && R.parts.some(p => keysOf(p).length || pinOf(p)));   // pin＝前後文很明確、直接用站內核對過的那一則
     const withPlan = W => (R.cr && R.cr.plan && W && W.title && !W.multi && !(W.steps || []).length ? Object.assign({}, W, { steps: R.cr.plan.steps, stepsTitle: R.cr.plan.title, guarded: true }) : null);
     const agrees = W => { if (!W || !W.title) return false; const all = String(W.title + (W.summary || '') + JSON.stringify(W.steps || [])).replace(/\s/g, ''); return R.parts.every(p => keysOf(p).every(k => all.includes(String(k).replace(/\s/g, ''))) && (!pinOf(p) || W.title === p.ans.title)); };
     if (R.exact) { let keep = false, Wx = null; working = true; try { Wx = await quiet(raw); keep = !!Wx || TWOKINDS.test(lastSum); await quiet(PLAIN); } catch (e) {} working = false; if (keep && force && !agrees(Wx)) keep = false;
@@ -347,6 +351,7 @@
       if (!got.length) { working = false; return nextAsk.apply(this, arguments); }
       // 兩件其實是同一則答案，或其中一則已經把另一件也講到了：只顯示那一則
       parts.forEach((p, i) => { p.no = i; p.also = []; });
+      R.all = parts.map(p => ({ say: p.say, full: p.full, ans: p.ans, f: p.f, alt: p.alt, reasoned: p.reasoned, whole: p.whole, swap: p.swap, tried: p.tried }));   // 併掉以前每一件各配到什麼（查問題用）
       const keep = []; for (const p of parts) { const by = keep.find(k => k.ans && covers(k.ans, p)); if (by) { p.dup = true; (by.also = by.also || []).push(p); continue; } if (p.ans) for (const k of keep.slice()) if (k.ans && covers(p.ans, k)) { k.dup = true; p.also = [k, ...(k.also || []), ...(p.also || [])]; keep.splice(keep.indexOf(k), 1); } keep.push(p); }
       const at = x => parts.indexOf(x); keep.sort((a, b) => Math.min(at(a), ...(a.also || []).map(at)) - Math.min(at(b), ...(b.also || []).map(at)));   // 一則回答了兩件：小標題兩件都列出來
       R.keep = keep;

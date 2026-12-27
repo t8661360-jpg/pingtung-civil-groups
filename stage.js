@@ -91,13 +91,15 @@ const mateSvg = () => mateBtn.querySelector('.pup');
 function todaysMate() {
   const ok = x => STAFF.includes(x) && x !== duty;
   if (urlMate === 'none' || ok(urlMate)) return urlMate;
-  const v = store.get('mate', 'random'); if (v === 'none' || (v !== 'random' && ok(v))) return v;
+  /* 2026-12-26：平常只有值班的一個人；節日才有同事一起（mate2：auto＝節日才出現、always＝每次都有、none＝不用、或指定某一位） */
+  const v = store.get('mate2', 'auto'); if (v === 'none' || (v !== 'auto' && v !== 'always' && ok(v))) return v;
+  if (v === 'auto' && !cur.fest) return 'none';
   if (AUTO) return duty === 'hai' ? 'ping' : 'hai'; if (cur.mate && cur.random && ok(cur.mate)) return cur.mate;
   const keep = ses.get('matenow'); if (ok(keep) && !cur.mate) return keep;
   const last = store.get('lastmate', ''); const m = pick(STAFF.filter(x => ok(x) && x !== last)); store.set('lastmate', m); ses.set('matenow', m); return m;
 }
 function setMate(who, fit) {
-  cur.random = store.get('mate', 'random') === 'random';
+  cur.random = /^(?:auto|always)$/.test(store.get('mate2', 'auto'));
   if (!C.WHO[who] || who === duty) { mateBtn.hidden = true; mateBtn.innerHTML = ''; cur.mate = ''; stage.classList.add('solo'); return; }
   stage.classList.remove('solo'); cur.mate = who; const w = C.WHO[who];
   mateBtn.innerHTML = C.svg(who, { fit, full: false }) + `<span class="st-tag" style="background:${w.color}">${w.name}</span>`;
@@ -141,10 +143,15 @@ const LINES = {
   dan: [['期限我記得最牢。要不要算算最晚哪一天？', { go: ['meet', 'm-dates', '算期限'] }], ['開會通知要提早寄，別拖到最後一天。', { q: '會員大會幾天前要通知' }], ['送件之前先把文件對一遍，少跑一趟。', { go: ['apply', '', '準備送件'] }]],
   meng: [['申請書、名冊、會議紀錄，書表都放在這裡。', { go: ['forms', '', '下載書表'] }], ['圖記不見了先別慌，可以這樣處理。', { q: '圖記遺失怎麼辦' }], ['會議紀錄要寫哪些，我說給您聽。', { q: '會議紀錄要寫什麼' }]],
   heng: [['把團體名稱告訴我，我幫您找。', { go: ['search', '', '查團體'] }], ['三十三個鄉鎮市我都跑過，找團體交給我。', { go: ['search', '', '查團體'] }], ['想知道附近有哪些社區發展協會嗎？', { q: '長治鄉有哪些社區發展協會？' }]],
-  coco: [['年度的預算和決算什麼時候要送，我說給您聽。', { q: '預算決算什麼時候要送' }], ['協會的錢要怎麼管、可以開幾個戶頭？', { q: '協會可以開幾個戶頭' }], ['人數夠不夠開會、要幾票才通過，可以先算一算。', { go: ['meet', 'm-count', '算人數'] }]]
+  coco: [['年度的預算和決算什麼時候要送，我說給您聽。', { q: '預算決算什麼時候要送' }], ['協會的錢要怎麼管、可以開幾個戶頭？', { q: '協會可以開幾個戶頭' }], ['人數夠不夠開會、要幾票才通過，可以先算一算。', { go: ['meet', 'm-count', '算人數'] }]],
+  chao: [['辦活動要不要買保險？我跟您說。', { q: '協會辦活動要保公共意外責任險嗎' }], ['辦摸彩、抽獎，獎品金額大的要注意扣稅。', { q: '協會辦摸彩要申請嗎' }], ['活動想申請補助，先看要準備什麼。', { q: '協會要怎麼申請縣府補助' }]],
+  liu: [['會務文件可以直接在網頁上填，我帶您去。', { go: ['fill', '', '線上填報'] }], ['開會可以用視訊嗎？章程要先寫明喔。', { q: '理事會可以用視訊開嗎' }], ['一次問好幾件事也可以，我們會一件一件回答。', {}]],
+  wu: [['會員想退會要怎麼辦？', { q: '會員可以退會嗎要怎麼辦' }], ['入會要誰同意？看章程怎麼寫。', { q: '入會要理事會通過嗎' }], ['會員名冊可以給誰看？', { q: '會員名冊可以給其他會員看嗎' }]],
+  zhu: [['會員大會的議程，照這個順序排。', { q: '會員大會的議程要有哪些' }], ['人數不夠流會了？別急，這樣處理。', { q: '會員大會流會怎麼辦' }], ['會議紀錄要寫哪些，我說給您聽。', { q: '會議紀錄要寫什麼' }]],
+  man: [['改選每一步的日期，我幫您算。', { go: ['meet', 'm-dates', '算期限'] }], ['理事長出缺了？原則上一個月內要補選。', { q: '理事長過世了副理事長可以直接接任嗎' }], ['交接要點交哪些東西，別漏了。', { q: '理事長交接要移交哪些東西' }]]
 };
-const MATE_MOVE = { ping: ['wave', 'happy', 'point'], hai: ['clap', 'point', 'happy'], auntie: ['laugh', 'wave', 'clap'], dan: ['nod', 'wave', 'laugh'], meng: ['hop happy', 'wave', 'cheer'], heng: ['point', 'happy', 'wave'], coco: ['clap', 'point', 'laugh'] };
-const IDLE = { ping: ['nod', 'hop', 'wave', 'hum'], hai: ['nod', 'clap', 'hop', 'stretch'], auntie: ['laugh', 'nod', 'wave', 'sip'], dan: ['nod', 'stretch', 'sip', 'laugh'], meng: ['hop', 'hum', 'nod', 'cheer'], heng: ['nod', 'stretch', 'hop', 'wave'], coco: ['nod', 'hum', 'laugh', 'sip'] };
+const MATE_MOVE = { ping: ['wave', 'happy', 'point'], hai: ['clap', 'point', 'happy'], auntie: ['laugh', 'wave', 'clap'], dan: ['nod', 'wave', 'laugh'], meng: ['hop happy', 'wave', 'cheer'], heng: ['point', 'happy', 'wave'], coco: ['clap', 'point', 'laugh'], chao: ['cheer', 'point', 'wave'], liu: ['hop happy', 'wave', 'clap'], wu: ['wave', 'happy', 'nod'], zhu: ['laugh', 'clap', 'wave'], man: ['nod', 'point', 'laugh'] };
+const IDLE = { ping: ['nod', 'hop', 'wave', 'hum'], hai: ['nod', 'clap', 'hop', 'stretch'], auntie: ['laugh', 'nod', 'wave', 'sip'], dan: ['nod', 'stretch', 'sip', 'laugh'], meng: ['hop', 'hum', 'nod', 'cheer'], heng: ['nod', 'stretch', 'hop', 'wave'], coco: ['nod', 'hum', 'laugh', 'sip'], chao: ['hop', 'nod', 'cheer', 'wave'], liu: ['hum', 'hop', 'nod', 'wave'], wu: ['nod', 'hum', 'wave', 'hop'], zhu: ['laugh', 'nod', 'sip', 'wave'], man: ['nod', 'stretch', 'laugh', 'sip'] };
 const turn = {};
 function tapMate() {
   const w = cur.mate; if (!w) return; const i = turn[w] = (turn[w] || 0) + 1, line = LINES[w][(i - 1) % LINES[w].length];
@@ -215,7 +222,7 @@ const talk = $('.talkbox'); let dutyBtn = null;
 if (talk && !AUTO) {
   const tools = document.createElement('div'); tools.className = 'tb-tools'; talk.appendChild(tools);
   dutyBtn = document.createElement('button'); dutyBtn.type = 'button'; dutyBtn.id = 'dutybtn'; dutyBtn.title = '換另一位服務人員值班'; dutyBtn.innerHTML = '<span aria-hidden="true">🙋</span><span>換人</span>';
-  dutyBtn.addEventListener('click', e => { e.stopPropagation(); store.set('duty', 'random'); nextDuty(); });
+  dutyBtn.addEventListener('click', e => { e.stopPropagation(); store.set('duty2', 'random'); nextDuty(); });
   tools.appendChild(dutyBtn);
 }
 
@@ -246,7 +253,7 @@ if ('IntersectionObserver' in window) new IntersectionObserver(x => { seen = x[x
 /* ---------- 對外 ---------- */
 let first = true;
 function apply(o) { /* {scene, fit} 由 festive.js 決定 */
-  syncMotion(); const who = todaysMate(), chg = cur.scene !== o.scene || cur.tod !== tod();
+  syncMotion(); cur.fest = !!o.fest; const who = todaysMate(), chg = cur.scene !== o.scene || cur.tod !== tod();
   if (chg) { drawScene(o.scene); cur.scene = o.scene; cur.tod = tod(); }
   if (cur.fit !== o.fit || first || lead.dataset.who !== duty) setLead(o.fit);
   if (cur.fit !== o.fit || cur.mate !== who || first) setMate(who, o.fit);
@@ -280,7 +287,7 @@ function enter() { /* 進場：小屏和搭檔走到櫃檯旁 */
   if (!done) setTimeout(() => { if (document.activeElement !== qin) shower(innerWidth < 700 ? 16 : 34, true); }, 900);
 }
 setInterval(() => { if (cur.scene && cur.tod !== tod() && !document.hidden) { drawScene(cur.scene); cur.tod = tod(); } }, 6e4);
-window.PTStage = { apply, tod, motion, syncMotion, shower, setDuty, nextDuty, get duty() { return duty; }, get state() { return Object.assign({ duty }, cur); }, forget() { urlMate = ''; }, nextMate() { urlMate = ''; store.set('mate', 'random'); cur.random = false; cur.mate = ''; setMate(todaysMate(), cur.fit); mateAct('wave', 1700); document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, duty, scene: cur.scene } })); return cur.mate; } };
+window.PTStage = { apply, tod, motion, syncMotion, shower, setDuty, nextDuty, get duty() { return duty; }, get state() { return Object.assign({ duty }, cur); }, forget() { urlMate = ''; }, nextMate() { urlMate = ''; store.set('mate2', 'always'); cur.random = false; cur.mate = ''; setMate(todaysMate(), cur.fit); mateAct('wave', 1700); document.dispatchEvent(new CustomEvent('pt:look', { detail: { fit: cur.fit, mate: cur.mate, duty, scene: cur.scene } })); return cur.mate; } };
 
 /* ---------- 樣式 ---------- */
 const css = document.createElement('style'); css.textContent = C.CSS + `
