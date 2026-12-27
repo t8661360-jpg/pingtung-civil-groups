@@ -101,7 +101,7 @@ let lastFx = 0;
 function fx(name) {
   if (AUTO || !on('sfx') || !FX[name]) return false; const c = audio(); if (!c) return false;
   const now = performance.now(); if (name === 'tick' && now - lastFx < 90) return false; lastFx = now;
-  try { if (c.state === 'suspended') c.resume(); FX[name](c.currentTime + .01); } catch (e) { return false; }
+  try { if (c.state !== 'running') c.resume(); FX[name](c.currentTime + .01); } catch (e) { return false; }
   return true;
 }
 /* 樂器 */
@@ -134,7 +134,7 @@ function stopMusic() { if (timer) { clearInterval(timer); timer = 0; } if (ctx &
 function sceneNow() { try { return (root.PTStage && root.PTStage.state.scene) || ''; } catch (e) { return ''; } }
 function playMusic(key) {
   if (AUTO || !on('music') || doc.hidden) { stopMusic(); return false; } const c = audio(); if (!c) return false;
-  try { if (c.state === 'suspended') c.resume(); } catch (e) {}
+  try { if (c.state !== 'running') c.resume(); } catch (e) {}
   const t = compose(key || sceneNow() || 'spring'); if (timer && tKey === t.key) return true;
   tune = t; tKey = t.key; pos = 0; nextT = c.currentTime + .15; muBus.gain.cancelScheduledValues(c.currentTime); muBus.gain.setTargetAtTime(.5, c.currentTime, .5);
   clearInterval(timer); timer = setInterval(tick, 90); tick(); return true;
@@ -156,9 +156,15 @@ function mount() {
 }
 root.PTSound = { fx, sync, toggle, tune: compose, STYLE, get on() { return { sfx: on('sfx'), music: on('music'), playing: !!timer, key: tKey }; } };
 
-/* 上次開著的：瀏覽器要等民眾第一次點畫面才准出聲 */
-const wake = () => { doc.removeEventListener('pointerdown', wake, true); doc.removeEventListener('keydown', wake, true); if (on('music')) playMusic(); };
-doc.addEventListener('pointerdown', wake, true); doc.addEventListener('keydown', wake, true);
+/* 上次開著的：瀏覽器要等民眾第一次點畫面才准出聲。手機（尤其 iPhone）要在手指放開、點到的那一刻才准，所以這幾種動作都聽；
+   講電話、切換程式之後聲音被系統停掉，也是下一次點畫面時接回來。音效和音樂都關著的時候什麼都不做，也不會去開聲音裝置 */
+const wake = () => {
+  if (AUTO || doc.hidden || !(on('music') || on('sfx'))) return; const c = audio(); if (!c) return;
+  const go = () => { if (on('music') && !timer && !doc.hidden) playMusic(); };
+  if (c.state === 'running') return go();
+  try { const p = c.resume(); if (p && p.then) p.then(go, () => {}); } catch (e) {}
+};
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(t => doc.addEventListener(t, wake, true));
 doc.addEventListener('visibilitychange', () => { if (doc.hidden) stopMusic(); else if (on('music')) playMusic(); });
 let lastDuty = '', lastScene = '';
 doc.addEventListener('pt:look', e => {

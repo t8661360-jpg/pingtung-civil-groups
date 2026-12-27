@@ -41,6 +41,11 @@ ok(/const on = k => store\.get\(k, 'off'\) === 'on'/.test(src), '音效和音樂
 ok(/if \(!AC \|\| AUTO\) return null/.test(src) && /if \(AUTO \|\| !on\('sfx'\)/.test(src) && /if \(AUTO \|\| !on\('music'\) \|\| doc\.hidden\)/.test(src), '自動檢查時、分頁在背景時不出聲');
 ok(!/new Audio\(|\.mp3|\.ogg|\.wav|https?:\/\/|fetch\(|XMLHttpRequest|import\(/.test(src), '不能載入音檔或外部資源');
 ok(/visibilitychange/.test(src) && /stopMusic\(\)/.test(src), '切到別的分頁要停');
+/* 2026-12-27：上次開著的聲音，重新打開網頁後要在「放開手指／點到」的動作接回來（iPhone 不認按下去那一刻）；兩個都關著時不去開聲音裝置 */
+ok(/\['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'\]\.forEach\(t => doc\.addEventListener\(t, wake, true\)\)/.test(src), '要聽放開手指和點到的動作');
+ok(/const wake = \(\) => \{\n  if \(AUTO \|\| doc\.hidden \|\| !\(on\('music'\) \|\| on\('sfx'\)\)\) return; const c = audio\(\);/.test(src), '音效和音樂都關著時不開聲音裝置');
+ok(!/c\.state === 'suspended'/.test(src) && (src.match(/c\.state !== 'running'/g) || []).length === 2, '被系統中斷（interrupted）也要接回來');
+ok(/<script src="lively\.js\?v=20261227-lv2"><\/script>/.test(html), 'lively.js 的版本字串要換');
 ok(/id = 'soundbtn'/.test(src) && /aria-pressed/.test(src) && /音樂和音效/.test(src), '要有看得到的開關');
 for (const k of ['tick', 'pop', 'chime', 'multi', 'oops', 'hello', 'swap', 'cheer', 'page', 'off']) ok(new RegExp('\\n  ' + k + ': t =>').test(src), `少了音效 ${k}`);
 ok(/prefers-reduced-motion:no-preference/.test(src) && /const motion = \(\) => !AUTO && !reduce && store\.get\('fx', 'on'\) === 'on'/.test(src), '減少動態效果時不做動作');
