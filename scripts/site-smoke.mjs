@@ -17,6 +17,22 @@ const CHECKS = [
   ['社區發展協會大會開完資料要送哪裡', '送所在地的鄉鎮市公所，由公所轉縣府備查'],
   ['協會決算要送哪裡', '再報縣府備查'],
   ['社區發展協會先找公所還是縣府', '社區發展協會先找所在地的鄉鎮市公所'],
+  /* 每日巡檢 2026-12-28：入會退會、解散清算（贊助會員有沒有選舉權誤判成名冊註明沒有選舉權、入會申請書寄電子郵件答成送縣府、會員要不要是屏東人與理事長能否自己讓人入會原難倒小屏） */
+  ['贊助會員有沒有選舉權', '法律沒有分類規定，看章程怎麼訂'],
+  ['榮譽會員有沒有投票權', '法律沒有分類規定，看章程怎麼訂'],
+  ['入會申請書可以用電子郵件寄嗎', '入會可不可以線上申請'],
+  ['加入協會的申請書可以傳真嗎', '入會可不可以線上申請'],
+  ['會員一定要是屏東縣的人嗎', '人民團體法沒有限制，看協會章程的會員資格'],
+  ['加入協會一定要是屏東縣民嗎', '人民團體法沒有限制，看協會章程的會員資格'],
+  ['理事長自己可以決定讓某人入會嗎', '會員資格或入會誰決定'],
+  ['總幹事可以自己同意讓人入會嗎', '會員資格或入會誰決定'],
+  /* 每日巡檢 2026-12-27：志工、會址與章程（外籍配偶當志工原答成聘僱外國人、志工跟民眾吵架、縣府不准章程備查原難倒小屏） */
+  ['外籍配偶可以當協會的志工嗎', '志願服務法沒有限制國籍或身分'],
+  ['新住民可以當我們協會的志工嗎', '志願服務法沒有限制國籍或身分'],
+  ['志工在服務時跟民眾吵架協會要負責嗎', '由運用單位負賠償責任'],
+  ['志工跟家屬有糾紛協會要賠嗎', '由運用單位負賠償責任'],
+  ['大會通過的章程縣府不准備查怎麼辦', '縣府不同意怎麼辦'],
+  ['章程報上去社會處不核備怎麼辦', '縣府不同意怎麼辦'],
   /* 2026-12-26 使用者指正：縣級、鄉鎮市級名稱冠行政區域要同一套說法 */
   ['屏東縣級協會名稱一定要加屏東縣嗎？', '名稱請加上「屏東縣」'],
   ['鄉鎮市級協會名稱要加行政區域嗎？', '名稱請加上「屏東縣」和鄉鎮市名'],
@@ -6637,6 +6653,61 @@ const CHECKS = [
   ['會員50人，其中10人沒繳會費被停權，開會要幾個人出席', ['26 人', '21 人']],
   ['理事長6月30日任期屆滿，7月5日才開大會改選，這幾天他簽的文件有效嗎', ['法規沒有寫舊任理事、監事能不能繼續行使職權']],
   ['成立大會是11月30日開的，立案最晚哪天送，逾期會怎樣', ['12月30日', '逾期會怎樣法規沒有寫']],
+  // 2026-12-27 案情推理第三輪：另出兩組沒看過的複合問題（各 30 題）找到的；日期都寫明年份，答案才不會跟著今天變。
+  // 30 個字以內、要分成好幾件回答的，期望值裡寫「您問了兩件事」，build-keyword-index.mjs 才不會把它收進題庫句子（收進去會改走原本整句的流程，只答到一件）
+  ['會員86人，當天親自來的40人，另外有5張委託書，這樣可以開會嗎，要選理監事夠不夠', ['出席 45 人（親自 40＋委託 5）', '當天就可以選']],
+  ['會員代表50人，出席26人，其中6人是委託的，可以開會嗎，可以選理監事嗎', ['出席 26 人（其中委託 6 人）：已過半數']],
+  ['理事15人，有2個辭職、1個喪失會員資格，候補理事只有2個，要補選嗎', ['現任 12 人、候補 2 人：遞補後 14 人，不用補選']],
+  ['理事9人，有一位理事過世了，候補理事2人，要補選嗎', ['遞補後 9 人，不用補選']],
+  ['理事11人，兩位理事搬到外縣市退會了，候補理事1人，需要補選嗎', ['遞補後 10 人，不用補選']],
+  ['監事3人有2個辭職了，候補監事1人，監事會還能開嗎，要補選嗎', ['您問了兩件事', '遞補後 2 人，監事會可以開，要 2 人以上出席', '遞補後 2 人，不用補選']],
+  ['理事長120年1月5日辭職，任期到120年6月30日，要補選還是可以找人代理，誰可以代理', ['剩下不到六個月', '120年2月4日']],
+  ['理事長120年1月5日過世，任期到120年12月31日，要補選還是可以找人代理', ['還有六個月以上', '不能只找人代理']],
+  ['我們120年3月5日開理事會決議120年4月16日開會員大會，會員名冊什麼時候要審定，通知什麼時候寄', ['會員名冊最晚 120年4月1日', '通知最晚 120年4月1日']],
+  ['我們想把理事從9人增加到15人要怎麼做，會員120人出席70人要幾票，改完多久內要報', ['修改章程至少要 47 票同意', '章程修改後：30日內報縣府核備']],
+  ['會員150人，出席90人，贊成解散的有55人，這樣解散案通過了嗎，之後要做什麼', ['沒有達到三分之二，不算通過', '解散案沒有通過：協會不解散，會務照常']],
+  ['理事長已經連任一次，這次改選他還可以選理事嗎，可以當常務理事嗎', ['可以選理事、當常務理事']],
+  ['我們會計年度是1月到12月，120年的預算什麼時候要通過，119年的決算什麼時候要送', ['120年度預算：120年1月1日以前由理事會編好', '119年度決算：120年3月31日以前由理事會編好']],
+  ['監事5人，監事會召集人過世了，候補監事只有1人，接下來怎麼辦，多久內要選新的召集人', ['監事會召集人出缺：一個月內補選', '遞補後 5 人']],
+  ['補選上來的理事長任期怎麼算，算不算一任', ['法規沒有明文']],
+  ['10月1日拿到籌備許可，成立大會最晚什麼時候要開，開完多久內要送立案', ['成立大會之後 30 日內']],
+  ['我們這屆理監事到120年2月28日任期屆滿，會員大會想辦在120年2月20日，通知最慢幾號要寄，選完要多久內交接', ['通知最晚 120年2月5日', '移交：新任理事長就任後15日內']],
+  ['我們要解散，會員40人要幾個人同意，剩下的錢要給誰', ['您問了兩件事', '先要 21 人以上出席', '剩餘財產']],
+  ['會員大會選舉理事9人監事3人，出席80人，一張票可以圈幾個，可以用通訊投票嗎', ['一張票最多圈 9 人', '通訊選舉']],
+  ['新當選的理事長120年1月10日就任，印鑑和帳戶什麼時候要變更，舊理事長要交什麼', ['最晚 120年1月25日 前接收完畢']],
+  ['我們的任期到120年5月31日，大會最早可以哪一天開，最晚哪一天，要不要先報縣府', ['改選要在 120年5月1日 到 120年5月31日 之間辦', '報請派員列席']],
+  ['改選當天要準備哪些東西，選票要蓋什麼章，監票的人要幾個', ['您問了三件事', '改選前要先做的事', '一般協會印選票', '選舉要設監票人員']],
+  ['2月5日開理事會，有2個理事請假，可以請別人代理出席嗎，要幾個人到才能開', ['不能委託別人出席', '過半數出席才能開']],
+  ['會員100人，有20人退會，開大會要幾個人出席', ['會員 80 人：至少要 41 人出席']],
+  ['理事會每3個月要開一次，我們上次是120年9月10日開的，最晚什麼時候要再開，沒開會怎樣', ['下一次最晚 121年3月10日 以前']],
+  ['我們理事9人，上次理事會只來4個人，那次的決議算數嗎，要重開嗎', ['理事 9 人只到 4 人：沒有過半數，不能開會']],
+  ['理事會決議把會費從500調到800，這樣就可以開始收了嗎，還要報縣府嗎', ['要經會員大會通過並報縣府核備']],
+  ['我們協會會員45人，上次大會只來20個，這次想用通訊方式開可以嗎，要幾個人回覆才算數', ['法規沒有寫可用通訊或群組取代開會']],
+  ['我們要辦改選，名冊上有10個人聯絡不到，可以不算他們嗎，通知寄不到怎麼辦', ['失聯不會自動退會']],
+  ['協會理事有15位，章程寫常務理事5位，現在只選出3位可以嗎，理事長要從誰裡面選', ['名額不超過總額的三分之一', '是由理事選出來的']],
+  ['理事請假3次了，可以把他解職嗎，候補第一位不想當可以跳過嗎', ['您問了兩件事', '可以書面放棄遞補']],
+  // 2026-12-26 新加入的五位櫃檯人員開口會帶民眾去看的答案（台詞寫在 stage.js 的 LINES，答案要一直在）
+  ['協會辦活動要保公共意外責任險嗎', '法規沒規定一定要買'],
+  ['協會辦摸彩要申請嗎', '不用向社會處申請'],
+  ['協會要怎麼申請縣府補助', '實施計畫、經費概算明細表'],
+  ['會員可以退會嗎要怎麼辦', '會員想退會'],
+  ['入會要理事會通過嗎', '看協會章程'],
+  ['會員名冊可以給其他會員看嗎', '會員名冊可依法閱覽'],
+  ['會員大會的議程要有哪些', '報告、討論提案、選舉、臨時動議'],
+  ['會員大會流會怎麼辦', '要重新通知再開'],
+  ['會議紀錄要寫什麼', '會議紀錄必載三項'],
+  ['理事長過世了副理事長可以直接接任嗎', '副理事長不能直接接任'],
+  ['理事長交接要移交哪些東西', '新舊任理事長要辦交接'],
+  // 原本七位的台詞裡，還沒有列進檢查的幾題一起補上（test-20261226-lively.cjs 會核對每一句台詞帶去的問題都在這份清單裡）
+  ['怎麼成立社會團體', '怎麼成立社會團體'],
+  ['理監事改選怎麼辦？', '任期屆滿前一個月內開會員大會選出新理監事'],
+  ['協會可以成立志工隊嗎', '協會可以成立志工隊'],
+  ['社區發展協會怎麼成立', '怎麼成立社區發展協會'],
+  ['會員大會幾天前要通知', '十五日前通知'],
+  ['圖記遺失怎麼辦', '法規沒有補發制度'],
+  ['長治鄉有哪些社區發展協會？', '長治鄉｜社區發展協會公開團體名冊'],
+  ['預算決算什麼時候要送', '年度終了後三個月內編造決算'],
+  ['協會可以開幾個戶頭', '協會可以開不只一個戶頭'],
   // 2026-12-26 資料庫檢查補上的答案（逐條對過原文）
   ['開票要公開嗎', '當場開'],
   ['立案後多久內要辦法人登記', '法人登記沒有期限'],
@@ -6793,7 +6864,7 @@ try {
     await d.close();
   } catch (e) { fails.push('接著問的檢查無法完成：' + e.message); }
   if (shardK === 0) {
-  // 1b. 函釋目錄與佈景（沒有音樂開關）
+  // 1b. 函釋目錄與佈景（2026-12-26：使用者要求加回音效和音樂，預設關閉、要自己打開）
   await page.goto(BASE + '#law'); await page.waitForTimeout(2500);
   const hasKind = await page.click('[data-law-kind=official]').then(() => true).catch(() => false);
   await page.waitForTimeout(800);
@@ -6803,10 +6874,13 @@ try {
   await page.click('#themefab').catch(() => fails.push('找不到佈景按鈕'));
   const pt = await page.innerText('#themepanel').catch(() => '');
   log(`佈景面板：${pt.replace(/\s+/g, ' ').slice(0, 60)}`);
-  if (/音樂|音效/.test(pt)) fails.push('佈景面板仍有音樂開關'); if (!/佈置/.test(pt)) fails.push('佈景面板沒有佈置開關');
+  if (!/音效/.test(pt) || !/背景音樂/.test(pt)) fails.push('佈景面板沒有音效和背景音樂的開關'); if (!/佈置/.test(pt)) fails.push('佈景面板沒有佈置開關');
+  const snd = await page.evaluate(() => ({ sw: [...document.querySelectorAll('#themepanel [data-toggle="sfx"],#themepanel [data-toggle="music"]')].map(e => e.getAttribute('aria-checked')), btn: (document.querySelector('#soundbtn') || { getAttribute: () => 'none' }).getAttribute('aria-pressed'), on: window.PTSound ? PTSound.on : null }));
+  log(`音效和音樂：${JSON.stringify(snd)}`);
+  if (snd.sw.length !== 2 || snd.sw.some(v => v !== 'false') || snd.btn !== 'false' || !snd.on || snd.on.sfx || snd.on.music || snd.on.playing) fails.push('音效和音樂應該預設關閉，而且櫃檯畫面上要有開關：' + JSON.stringify(snd));
   if (!(await page.$('#ptgarland svg'))) fails.push('頁面上方沒有吊飾佈置');
   /* 2026-12-23 櫃檯小舞台：小屏、搭檔、桌上的小驚喜、換搭檔選單 */
-  const stg = await page.evaluate(() => ({ lead: !!document.querySelector('#clerk .head'), mate: !!document.querySelector('#stmate .pup'), desk: !!document.querySelector('#stdesk svg'), view: (document.querySelector('#stview') || { children: [] }).children.length, side: document.documentElement.scrollWidth - innerWidth }));
+  const stg = await page.evaluate(() => ({ lead: !!document.querySelector('#clerk .head'), mate: !!document.querySelector('#stmate .pup') || document.querySelector('#stage').classList.contains('solo') /* 2026-12-26：平常只有值班的一個人，節日才有同事 */, desk: !!document.querySelector('#stdesk svg'), view: (document.querySelector('#stview') || { children: [] }).children.length, side: document.documentElement.scrollWidth - innerWidth }));
   log(`櫃檯小舞台：${JSON.stringify(stg)}`);
   if (!stg.lead || !stg.mate || !stg.desk || stg.view < 4) fails.push('櫃檯小舞台沒有畫出來'); if (stg.side > 1) fails.push('首頁會左右捲動'); if (!/今天誰值班/.test(pt)) fails.push('佈景面板沒有值班人員選單');
   /* 2026-12-25：會務辦理、業務辦理先列出項目，點了才看那一件事；相關法令分五類；櫃檯七位人員輪流值班 */
@@ -6842,13 +6916,37 @@ try {
     const g7 = await page.evaluate(() => ({ who: (document.querySelector('#clerk') || {}).dataset.who, tag: (document.querySelector('#tbname') || {}).innerText, hi: (document.querySelector('#board h2, .board h2') || {}).innerText || '', mate: (document.querySelector('#stmate .st-tag') || {}).innerText || '', staff: window.PTCast && PTCast.STAFF.length, animals: window.PTArt ? Object.keys(PTArt.MOVER).concat(Object.keys(PTArt.PROP)).filter(k => /hawk|gull|bat|butterfly|rabbit|turtle|magpie|deer/.test(k)).length : -1 }));
     log(`值班人員：${JSON.stringify(g7)}`);
     if (g7.who !== 'dan' || g7.tag !== '阿丹伯' || !/阿丹伯/.test(g7.hi)) fails.push('指定阿丹伯值班，名牌或問候語沒有換：' + JSON.stringify(g7)); if (g7.mate !== '可可姐') fails.push('旁邊幫忙的同事不是指定的可可姐：' + g7.mate);
-    if (g7.staff !== 7 || g7.animals !== 0) fails.push('櫃檯人員應該是七位、佈景裡不應該有動物：' + JSON.stringify({ staff: g7.staff, animals: g7.animals }));
+    if (g7.staff !== 12 || g7.animals !== 0) fails.push('櫃檯人員應該是十二位、佈景裡不應該有動物：' + JSON.stringify({ staff: g7.staff, animals: g7.animals }));
+    /* 2026-12-26：平常（四季佈景）只有值班的一個人；節日佈景才有同事一起 */
+    for (const [k, want] of [['winter', true], ['summer', true], ['christmas', false], ['lunarny', false]]) {
+      await page.goto(BASE + 'index.html' + bust + '&n=31&look=' + k + '#home'); await page.waitForTimeout(1500);
+      const s2 = await page.evaluate(() => ({ solo: document.querySelector('#stage').classList.contains('solo'), mate: !!document.querySelector('#stmate .pup'), lead: !!document.querySelector('#clerk .head') }));
+      if (!s2.lead || s2.solo !== want || s2.mate === want) fails.push(`${k} 佈景時，櫃檯應該${want ? '只有一個人' : '有同事一起'}：` + JSON.stringify(s2));
+      const crowdN = await page.evaluate(() => document.querySelectorAll('#lv-crowd .lv-face').length);
+      if (want ? crowdN !== 0 : crowdN < 4) fails.push(`${k} 佈景時，「過節同事都來了」那一排應該${want ? '不出現' : '出現'}：${crowdN}`);
+    }
     for (const k of ['socialwork', 'coopday', 'chongyang', 'volunteer', 'dongzhi']) {
       await page.goto(BASE + 'index.html' + bust + '&n=29&look=' + k + '#home'); await page.waitForTimeout(1500);
       const s = await page.evaluate(() => ({ scene: (document.querySelector('#stage') || {}).dataset.scene, fit: (document.querySelector('#clerk') || {}).dataset.fit, banner: !!document.querySelector('#stview text'), n: (document.querySelector('#stview') || { children: [] }).children.length }));
       if (s.scene !== k || s.fit !== k || !s.banner || s.n < 4) fails.push(`新節日佈景 ${k} 沒有畫出來：` + JSON.stringify(s));
     }
   } catch (e) { fails.push('2026-12-25 新版面的檢查無法完成：' + e.message.split('\n')[0]); }
+  /* 2026-12-26：首頁六個入口各有顏色，字和底的對比要夠（淺色、深色佈景都看）；節日時櫃檯下面那一排同事只排一排 */
+  try {
+    for (const k of ['winter', 'midautumn', 'lunarny']) {
+      await page.goto(BASE + 'index.html' + bust + '&n=31&look=' + k); await page.waitForTimeout(2200);
+      const tk = await page.evaluate(() => {
+        const rgb = v => { let m = /^rgba?\(([^)]+)\)/.exec(v); if (m) return m[1].split(/[ ,/]+/).slice(0, 3).map(Number); m = /^color\(srgb ([^)]+)\)/.exec(v); return m ? m[1].split(/[ /]+/).slice(0, 3).map(x => Math.round(parseFloat(x) * 255)) : null; };
+        const lum = c => { const v = c.map(x => x / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+        const rows = [...document.querySelectorAll('.taskgrid .task')].map(t => { const cs = getComputedStyle(t), bg = rgb(cs.backgroundColor), fg = rgb(cs.color); if (!bg || !fg) return { bg: cs.backgroundColor, cr: 0 }; const a = lum(bg), b = lum(fg); return { bg: bg.join(), cr: +((Math.max(a, b) + .05) / (Math.min(a, b) + .05)).toFixed(2) }; });
+        const row = document.querySelector('#lv-crowd .lv-row'), faces = row ? [...row.querySelectorAll('.lv-face')] : [];
+        return { n: rows.length, colors: new Set(rows.map(r => r.bg)).size, min: Math.min(...rows.map(r => r.cr)), faces: faces.length, lines: new Set(faces.map(f => Math.round(f.getBoundingClientRect().top))).size };
+      });
+      log(`六個入口（${k}）：${JSON.stringify(tk)}`);
+      if (tk.n !== 6 || tk.colors < 6 || tk.min < 4.5) fails.push(`${k} 佈景時，首頁六個入口的顏色或對比不對：` + JSON.stringify(tk));
+      if (k !== 'winter' && tk.lines !== 1) fails.push(`${k} 佈景時，「過節同事都來了」折成了 ${tk.lines} 排`);
+    }
+  } catch (e) { fails.push('2026-12-26 六個入口顏色的檢查無法完成：' + e.message.split('\n')[0]); }
   /* 2026-12-26：線上填報併入櫃檯——主選單有入口，入口列出九件事和三個步驟；填報網頁最上面可以回櫃檯、「清除記憶」還在、下載前會講還缺哪些必填資料並可以回去補填 */
   try {
     await page.goto(BASE + 'index.html' + bust + '&n=30#fill'); await page.waitForTimeout(2500);
