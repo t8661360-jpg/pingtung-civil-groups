@@ -135,7 +135,7 @@ function communityAnnualPlanAnswer(q){
  const t=String(q||'').normalize('NFKC').replace(/\s+/g,'');
  if(!/(?:社區發展協會|社區協會)/.test(t)||!/(?:年度計畫|工作計畫)/.test(t)||!/(?:怎麼報|如何報|報送|繳交|送哪|期限)/.test(t))return null;
  if(/合作社|工會|公會|成立/.test(t))return null;
- return {category:"社區會務",title:"社區發展協會年度計畫怎麼報？",summary:"先依章程完成協會內部審議，再依所在地鄉鎮市公所與縣府當年度通知的期限、格式及附件報送。\n這不是成立協會的申請流程。不同年度或補助計畫可能使用不同表式；請補充協會所在鄉鎮市與辦理年度，才能確認送件窗口和期限。",notes:["本站目前沒有足以確認全縣一律送件期限的官方資料，不直接猜測日期。"],questionState:{focus:'community-annual-plan',domain:'community'},actions:[{label:"聯絡承辦",view:'contact',sub:''}]};
+ return {category:"社區會務",title:"社區發展協會年度計畫怎麼報？",summary:"先依章程完成協會內部審議，再送所在地的鄉鎮市公所，由公所轉縣府備查；格式及附件依公所和縣府當年度的通知。\n這不是成立協會的申請流程。不同年度或補助計畫可能使用不同表式；請補充協會所在鄉鎮市與辦理年度，才能確認表式和期限。",notes:["本站目前沒有足以確認全縣一律送件期限的官方資料，不直接猜測日期。"],questionState:{focus:'community-annual-plan',domain:'community'},actions:[{label:"聯絡承辦",view:'contact',sub:''}]};
 }
 function coopAnnualReportsAnswer(q){
  const t=String(q||'').normalize('NFKC').replace(/\s+/g,'');
