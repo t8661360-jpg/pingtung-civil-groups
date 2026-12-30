@@ -16,7 +16,7 @@ ok(/^請先送公所，不要直接送縣府/.test(m.communityFinanceFiling('社
 {const a=m.communityFinanceFiling('社區發展協會大會紀錄和決算要送哪裡');ok(/閉會後30日內/.test(a.summary)&&a.statutes.some(s=>s.title==='人民團體會務輔導辦法第12條'),'一起問大會紀錄，要講30日')}
 /* 站上另外提到社區財報送件的地方，說法要一樣 */
 const A=q=>r.verifiedRoundAnswer(r.normalizeQuestion(q),{});
-for(const q of ['社區發展協會每年要報什麼給公所','社區發展協會的年度計畫什麼時候要送','社區發展協會要不要編年度工作計畫'])ok((A(q)||{summary:''}).summary.includes(m.WHERE),`「${q}」：${(A(q)||{}).summary}`);
+for(const q of ['社區發展協會每年要報什麼給公所','社區發展協會跟公會的財務報表要報給誰','社區發展協會的年度計畫什麼時候要送','社區發展協會要不要編年度工作計畫'])ok((A(q)||{summary:''}).summary.includes(m.WHERE),`「${q}」：${(A(q)||{}).summary}`);
 ok(m.yearly('社區發展協會大會開完資料要送哪裡')==='社區發展協會每年要報什麼給公所','大會後的整套資料');ok(!m.yearly('協會大會開完資料要送哪裡'),'一般協會不接');ok(!m.yearly('社區發展協會改選大會資料要送哪裡'),'改選另有答案');
 const src=f=>fs.readFileSync(__dirname+'/'+f,'utf8');
 ok(src('index.html').includes('決算書，'+m.WHERE),'業務辦理頁的社區年度計畫');ok(/id === 'c-plan'\) return '<p><b>所在地的鄉（鎮、市）公所<\/b>，由公所轉縣府備查/.test(src('prepare.js')),'送件準備頁的社區年度計畫');

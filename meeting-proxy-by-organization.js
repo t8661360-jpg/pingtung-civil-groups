@@ -184,7 +184,7 @@ function proxyRoute(q,previous){
  if(errors.test(narrow)||/分區預備會議|郵寄選票|通訊選舉|工業團體|無法開會.*流會|成立大會|罷免理事|回來.*投過|借個會場/.test(narrow))return null;
  const belong=Object.keys(aliases).filter(k=>aliases[k].test(narrow));
  const usage=/委託|代(?:理|替|出席|去|開會|投票|表決|按)|幫.{0,4}(?:投票|表決|去開會)|替.{0,5}(?:開會|出席|投票)|同事.{0,7}(?:去|到)|代.{0,10}(?:按|表決|投)|委任/.test(narrow)||belong.includes('commerce')&&/請人來代|請別人代到|請別人代出席/.test(narrow);
- const board=/理事會|監事會/.test(narrow)&&!/會員(?:代表)?大會|大會|社員/.test(narrow);
+ const board=/(?:理事|監事)會(?!員)/.test(narrow)&&/* 每日巡檢 2026-12-29：去空白後「選理事 會員代表」黏成「理事會員代表」 */!/會員(?:代表)?大會|大會|社員/.test(narrow);
  const isAsk=/誰|能|可|怎|算|最多|上限|幾份|幾張|規則|門檻|辦|嗎|行不行|如何/.test(narrow)||belong.includes('commerce')&&/多久(?:報|送|寄)|何時(?:報|送|寄)|幾天(?:報|送|寄)/.test(narrow);
  const explicitNew=/^(?:重開|另問|換題|換一題|新題|另外問)/.test(narrow);
  const inferred=/^(?:那|如果|所以|補充|再問|更正)/.test(narrow)&&previous?.kinds?.length&&!explicitNew&&!belong.length&&/代理|委託書|委託|受託|代表|代.*票|親到/.test(narrow)&&!/預算|欠費|除名|財務|會址|通知|財產/.test(narrow);
