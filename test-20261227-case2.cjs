@@ -285,7 +285,7 @@ const P = q => C.parseCase(q, today);
   ok(/const lone = \/蓋\.\{0,4\}章\|用印\|蓋印\|簽章\|圖記\|印章\/\.test\(p\.say\) && !\/章\|圖記\|印\/\.test\(head\);/.test(ma) && /if \(!lone && w\.every\(inIt\(head\)\)/.test(ma), '「選票要蓋什麼章」不能被別則的標題併掉');
   ok(/R\.all = parts\.map\(/.test(ma), '留下併掉以前每一件配到什麼，方便查');
   ok(C.SOFT.join() === 'amendReport,afterVote,reopenGap,budgetYear,supChair,handoverWhat,exChair', C.SOFT.join());
-  ok(/<script src="case-reason\.js\?v=20261227-cr3"><\/script>/.test(html) && /<script src="multi-ask\.js\?v=20261227-mq15"[^>]*><\/script>/.test(html), 'index.html 的版本字串要換');
+  ok(/<script src="case-reason\.js\?v=20261227-cr3"><\/script>/.test(html) && /<script src="multi-ask\.js\?v=20261230-patrol"[^>]*><\/script>/.test(html), 'index.html 的版本字串要換');
 }
 
 /* ── 5. 不搶 ── */
