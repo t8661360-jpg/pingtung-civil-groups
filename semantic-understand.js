@@ -200,7 +200,10 @@
     /* 巡檢 2026-12-25：「理事長的兒子可以當總幹事嗎」（現任：不可以）不能換成「前任理事長的兒子可以繼續當總幹事嗎」（前任：可以），
        前任、卸任、上一任這類時間身分，兩句要一致 */
     const PAST = /前任|卸任|上一任|上屆|舊任|已退休|退休的/;
-    const other = canon => (PAST.test(canon) !== PAST.test(raw)) || (STATE.test(canon) && !STATE.test(raw)) || (HOW.test(raw) && !HOW.test(canon) && /可以|能不能|能|行/.test(canon) && !/可以|能不能|行不行/.test(raw));
+    /* 巡檢 2026-12-31：「合作社社員代表大會是什麼」（代表制）不能換成「合作社社員大會怎麼表決」（全體社員開會），
+       社員代表、會員代表這類代表制，兩句要一致 */
+    const REP = /(?:社員|會員)代表|代表大會|代表制/;
+    const other = canon => (REP.test(canon) !== REP.test(raw)) || (PAST.test(canon) !== PAST.test(raw)) || (STATE.test(canon) && !STATE.test(raw)) || (HOW.test(raw) && !HOW.test(canon) && /可以|能不能|能|行/.test(canon) && !/可以|能不能|行不行/.test(raw));
     const apply = canon => {
       if (lu.busy() || !same() || more(canon) || other(canon)) return;
       pending = { raw, canon, q, a, title };
