@@ -1,0 +1,21 @@
+name: Issue 1057 one-off candidate browser verification
+on:
+  push:
+    branches: ['review/issue-1057-20270102']
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright@1.56.0
+      - run: npx playwright install --with-deps chromium
+      - run: node test-community-charter-comparison.cjs
+      - run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/issue-1057-server.log 2>&1 &
+          node scripts/issue-1057-browser-check.mjs
